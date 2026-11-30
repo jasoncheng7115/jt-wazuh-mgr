@@ -190,7 +190,7 @@
     <if_sid>131703,131719</if_sid>
     <field name="message" type="pcre2">^Login failed: </field>
     <options>no_full_log</options>
-    <description>Nextcloud: failed login from $(srcip): $(message)</description>
+    <description>Nextcloud: failed login from $(srcip) with $(userAgent): $(message)</description>
     <mitre>
       <id>T1110.001</id>
     </mitre>
@@ -208,7 +208,7 @@
     <if_matched_sid>131710</if_matched_sid>
     <same_source_ip />
     <options>no_full_log</options>
-    <description>[WARN] Nextcloud: 8 failed logins from $(srcip) in 10 minutes</description>
+    <description>[WARN] Nextcloud: 8 failed logins from $(srcip) in 10 minutes, last one by $(userAgent): $(message)</description>
     <mitre>
       <id>T1110</id>
     </mitre>
@@ -626,6 +626,41 @@
       <id>T1531</id>
     </mitre>
     <group>account_changed,</group>
+  </rule>
+
+  <!--
+    1.3.1. Which account a lockout hit, and which app or client caused it.
+    Nextcloud's password policy app disables an account after
+    maximumLoginAttempts consecutive failures (the default is off; a site that
+    sets 5 can lose an account to one client with an old password: a desktop
+    Talk client failed 14 times in one second, 2026-11). The policy line names
+    the account in context.uid and the client in userAgent; the admin_audit
+    line that follows says "User disabled" with no administrator (the user field is a double dash).
+  -->
+  <rule id="131787" level="10">
+    <if_sid>131703</if_sid>
+    <field name="app" type="pcre2">^password_policy$</field>
+    <field name="message" type="pcre2">^Too many consecutive failed login attempts</field>
+    <options>no_full_log</options>
+    <options>alert_by_email</options>
+    <description>[WARN] Nextcloud disabled account $(context.uid) after too many failed logins from $(srcip) with $(userAgent) (password policy); a client with an old password or an attack</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1531</id>
+    </mitre>
+    <group>account_changed,jt_auth_lockout,pci_dss_8.1.6,gdpr_IV_32.2,hipaa_164.312.a.1,nist_800_53_AC.7,tsc_CC6.1,</group>
+  </rule>
+
+  <rule id="131788" level="10">
+    <if_sid>131733</if_sid>
+    <field name="message" type="pcre2">^User disabled: </field>
+    <user type="pcre2">^--$</user>
+    <options>no_full_log</options>
+    <description>[WARN] Nextcloud account disabled automatically, not by an administrator: $(message), during a request from $(srcip) with $(userAgent)</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+    <group>account_changed,pci_dss_8.1.6,gdpr_IV_32.2,nist_800_53_AC.2,tsc_CC6.1,</group>
   </rule>
 
   <!-- Written only for accounts in Nextcloud's own database, not LDAP. -->
@@ -1123,6 +1158,36 @@
     <field name="version" type="pcre2">^(?:[1-9]|[12]\d|3[0-2])\.</field>
     <options>no_full_log</options>
     <description>Nextcloud $(version) is past its end of life and gets no security fixes</description>
+  </rule>
+
+</group>
+
+<!--
+  1.3.1. Which Nextcloud app is failing.
+  131789: after an upgrade the code and the installed version must match; when
+  they do not (a PHP opcache still serving the old code, an interrupted or
+  rolled-back upgrade), Nextcloud answers every request with an error and
+  logs "Detected downgrade attempt" for each: the site is down, which the
+  per-line error level (131704, 5) did not say (2026-11-26, six hours).
+  131790: any one app logging 20 errors in 10 minutes, named in the alert.
+-->
+<group name="nextcloud,jt_nextcloud,">
+
+  <rule id="131789" level="12" ignore="600">
+    <if_sid>131704,131705</if_sid>
+    <field name="message" type="pcre2">^Detected downgrade attempt</field>
+    <options>no_full_log</options>
+    <options>alert_by_email</options>
+    <description>[HIGH] Nextcloud refuses every request: $(message). The code and the installed version differ; reload PHP-FPM (opcache) or finish the upgrade</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="131790" level="10" frequency="20" timeframe="600" ignore="3600">
+    <if_matched_sid>131704</if_matched_sid>
+    <same_field>app</same_field>
+    <options>no_full_log</options>
+    <description>[WARN] Nextcloud app $(app) logged 20 errors in 10 minutes, latest: $(message)</description>
+    <group>service_availability,</group>
   </rule>
 
 </group>

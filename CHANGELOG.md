@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.40.4 (2026-11-30)
+
+- **jt-nextcloud 1.3.1**: alerts name the account, the app and the client. When the password policy app disables an account after too many failed logins, 131787 (level 10) names the account, the address and the client: a desktop Talk client with an old password locked its owner out in one second, and the alerts only said "8 failed logins". An account disabled with no administrator is 131788 (level 10). Failed logins name the client. "Detected downgrade attempt" — the code and the installed version differ, for example when PHP-FPM opcache keeps serving the old code after an automatic upgrade, so every request fails — is 131789 (level 12, once per 10 minutes); the site was down for six hours with only level 5 errors. Any one app logging 20 errors in 10 minutes is 131790 (level 10), naming the app.
+
 ## v1.40.3 (2026-11-27)
 
 - **jt-portable-detect 3.6.3**: the channel watchdog could leave the Wazuh agent stopped. When the agent took longer to exit than `Restart-Service` waits (about 40 s on a Windows 11 host after boot), the restart threw after the agent had already stopped, and every later run saw no agent process and exited, so the host stayed without an agent until someone noticed (once for nine days). The watchdog now waits for the old agent to exit and retries the start, and starts the agent whenever it finds the service stopped while set to start automatically (new rule 906192, level 10). To stop the agent on purpose, set the service to Manual or Disabled. Hosts that already run the watchdog need the new file copied over their local copy (new deployment step).

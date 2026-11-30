@@ -1319,6 +1319,43 @@
         "userName": "Alice Chen 陳",
         "dstuser": "3094106c-645c-4a1b-9f3e-2f0c6b7d8e11"
       }
+    },
+    {
+      "log": "jt-nextcloud: {\"reqId\":\"ynJndbxFIfC2eUNwAhPS\",\"time\":\"2026-11-30T14:50:30+08:00\",\"remoteAddr\":\"192.0.2.13\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/spreed/api/v4/room?modifiedSince=0&includeStatus=1&includeLastMessage=1\",\"scriptName\":\"/ocs/v2.php\",\"userAgent\":\"Mozilla/5.0 (Macintosh) Nextcloud-Talk v1.1.9\",\"version\":\"34.0.6.2\",\"level\":2,\"user\":\"--\",\"app\":\"password_policy\",\"message\":\"Too many consecutive failed login attempts, disabling user\",\"context\":{\"app\":\"password_policy\",\"uid\":\"3094106c-0000-4000-8000-5343dab4befe\"}}",
+      "location": "/var/log/jt-nextcloud/nextcloud.log",
+      "expect_rule": "131787",
+      "expect_level": 10,
+      "note": "real event (2026-11-30, account and address replaced): the password policy disabled an account after a desktop Talk client failed 14 times in one second"
+    },
+    {
+      "log": "jt-nextcloud: {\"reqId\":\"ynJndbxFIfC2eUNwAhPS\",\"time\":\"2026-11-30T14:50:30+08:00\",\"remoteAddr\":\"192.0.2.13\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/spreed/api/v4/room?modifiedSince=0&includeStatus=1&includeLastMessage=1\",\"scriptName\":\"/ocs/v2.php\",\"userAgent\":\"Mozilla/5.0 (Macintosh) Nextcloud-Talk v1.1.9\",\"version\":\"34.0.6.2\",\"level\":1,\"user\":\"--\",\"app\":\"admin_audit\",\"message\":\"User disabled: \\\"3094106c-0000-4000-8000-5343dab4befe\\\"\",\"context\":{\"app\":\"admin_audit\"}}",
+      "location": "/var/log/jt-nextcloud/audit.log",
+      "expect_rule": "131788",
+      "expect_level": 10,
+      "note": "real event: the admin_audit line that follows the lockout; no administrator (user --)"
+    },
+    {
+      "log": "jt-nextcloud: {\"reqId\":\"kV2mQe8sXy1pLr0aTn7c\",\"level\":3,\"time\":\"2026-11-26T02:14:05+08:00\",\"remoteAddr\":\"192.0.2.34\",\"user\":\"--\",\"app\":\"core\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/context_chat/queues/documents?n=32&format=json\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Detected downgrade attempt from installed 34.0.6.2 to code 34.0.5.1\",\"userAgent\":\"python-httpx/0.28.1\",\"version\":\"34.0.6.2\"}",
+      "location": "/var/log/jt-nextcloud/nextcloud.log",
+      "expect_rule": "131789",
+      "expect_level": 12,
+      "note": "real event (2026-11-26): after an automatic upgrade PHP-FPM opcache kept serving the old code and every request failed for six hours"
+    },
+    {
+      "log": "jt-nextcloud: {\"reqId\":\"Pq4rS7tUv0wXy3zA6bC9\",\"level\":3,\"time\":\"2026-11-30T14:50:40+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"alice\",\"app\":\"webdav\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Exception thrown: OCA\\\\DAV\\\\Connector\\\\Sabre\\\\Exception\\\\TooManyRequests\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\",\"version\":\"34.0.6.2\"}",
+      "location": "/var/log/jt-nextcloud/nextcloud.log",
+      "expect_rule": "131790",
+      "expect_level": 10,
+      "repeat": 20,
+      "note": "one app (webdav) logs 20 errors in 10 minutes"
+    },
+    {
+      "log": "jt-nextcloud: {\"reqId\":\"Pq4rS7tUv0wXy3zA6bC9\",\"level\":3,\"time\":\"2026-11-30T14:50:40+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"alice\",\"app\":\"webdav\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Exception thrown: OCA\\\\DAV\\\\Connector\\\\Sabre\\\\Exception\\\\TooManyRequests\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\",\"version\":\"34.0.6.2\"}",
+      "location": "/var/log/jt-nextcloud/nextcloud.log",
+      "expect_rule": "131704",
+      "expect_level": 5,
+      "repeat": 19,
+      "note": "near miss: 19 errors of one app stay single alerts"
     }
   ]
 }
