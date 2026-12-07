@@ -1002,6 +1002,54 @@
    "expect_rule": "554",
    "expect_level": 5,
    "note": "near miss: an ISO is not a snippet"
+  },
+  {
+   "log": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: invalid token value!",
+   "expect_rule": "131235",
+   "expect_level": 5,
+   "note": "real (host name changed); token secret wrong"
+  },
+  {
+   "log": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: no such token 'monitor' for user 'svc@pve'",
+   "expect_rule": "131235",
+   "expect_level": 5,
+   "note": "unknown token"
+  },
+  {
+   "log": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: invalid token value!",
+   "repeat": 8,
+   "expect_rule": "131236",
+   "expect_level": 10,
+   "note": "eight in two minutes"
+  },
+  {
+   "log": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: 401 permission denied - invalid PVE ticket",
+   "expect_rule": "131201",
+   "expect_level": 2,
+   "note": "expired ticket stays quiet (not a token)"
+  },
+  {
+   "log": "Dec  6 16:07:47 host-a pve-notify-worker[1478401]: could not notify via target `mail1`: SMTP request failed: permanent error (535): 5.7.8 Error: authentication failed: authentication failure",
+   "expect_rule": "131238",
+   "expect_level": 7,
+   "expect_in_description": [
+    "via mail1",
+    "535"
+   ],
+   "note": "real (host name changed); PVE 9.3 notify worker, beats 2501"
+  },
+  {
+   "log": "Dec  6 03:05:28 host-a pvescheduler[1372474]: could not notify via target `mail-to-root`: SMTP request failed: Connection error",
+   "expect_rule": "131238",
+   "expect_level": 7,
+   "note": "older release logs it from the sending process"
+  },
+  {
+   "log": "Dec  6 16:07:47 host-a pve-notify-worker[1478401]: could not notify via target `mail1`: SMTP request failed: Connection error",
+   "repeat": 3,
+   "expect_rule": "131239",
+   "expect_level": 10,
+   "note": "three in an hour"
   }
  ]
 }

@@ -1,0 +1,75 @@
+{
+ "pack": "jt-zulip",
+ "cases": [
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure'",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "133903",
+   "expect_level": 7,
+   "expect_fields": {
+    "zulip.level": "ERR",
+    "zulip.logger": "zulip.send_email"
+   },
+   "note": "real (addresses changed); beats 2501"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending password_reset email to ['user@example.com'] with error code 554: b'5.7.1 Relay access denied'",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "133903",
+   "expect_level": 7,
+   "note": "other template and SMTP code"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure' Traceback (most recent call last): File \"/home/zulip/deployments/current/zerver/lib/send_email.py\", line 300, in send_email smtplib.SMTPAuthenticationError: (535, b'5.7.8 Error: authentication failed: authentication failure')",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "133903",
+   "expect_level": 7,
+   "note": "traceback joined by multi-line-regex (replace wspace)"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure'",
+   "location": "/var/log/zulip/errors.log",
+   "repeat": 5,
+   "expect_rule": "133904",
+   "expect_level": 10,
+   "note": "five in ten minutes"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [django.request] Internal Server Error: /json/messages",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "133901",
+   "expect_level": 3,
+   "expect_fields": {
+    "zulip.logger": "django.request"
+   },
+   "note": "other error"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 ERR  [django.request] Internal Server Error: /json/messages",
+   "location": "/var/log/zulip/errors.log",
+   "repeat": 20,
+   "expect_rule": "133905",
+   "expect_level": 10,
+   "note": "twenty errors in ten minutes"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 CRIT [zulip.queue] queue worker crashed",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "133902",
+   "expect_level": 7,
+   "note": "critical"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 WARN [zulip.requests] User 1 rate limited",
+   "location": "/var/log/zulip/errors.log",
+   "expect_rule": "none",
+   "note": "warnings stay quiet"
+  },
+  {
+   "log": "2026-12-03 10:06:58.878 INFO [zr] 127.0.0.1       GET     200   5ms /api/v1/events (bot@example.com via ZulipMobile)",
+   "location": "/var/log/zulip/server.log",
+   "expect_rule": "none",
+   "note": "request lines in server.log stay quiet"
+  }
+ ]
+}

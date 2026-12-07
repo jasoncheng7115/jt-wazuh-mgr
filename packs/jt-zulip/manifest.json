@@ -1,0 +1,70 @@
+{
+ "id": "jt-zulip",
+ "name": "Zulip Server Errors",
+ "name_zh": "Zulip 伺服器錯誤",
+ "version": "1.0",
+ "summary": "Errors in the Zulip server log, above all e-mail that could not be sent: missed-message notifications, password resets and invitations that the mail server refused or never received, which Zulip only writes to errors.log.",
+ "summary_zh": "Zulip 伺服器記錄中的錯誤，尤其是寄不出去的信：未讀訊息通知、重設密碼、邀請等被郵件伺服器拒絕或根本沒送達的信，Zulip 只寫在 errors.log。",
+ "rule_id_range": "133900-133999",
+ "notes": [
+  "Zulip writes one error per e-mail it cannot send (zulip.send_email) and drops the mail. Without this pack the line reaches the generic syslog rule 2501 as a \"user authentication failure\" (level 5) when the SMTP login failed, and nothing at all for other causes.",
+  "133903 (level 7) is one e-mail that could not be sent; 133904 (level 10) is five in ten minutes on one server. 133901 (level 3) is any other error, 133905 (level 10) twenty in ten minutes, 133902 (level 7) a critical error.",
+  "The decoder reads the line as Zulip writes it: the millisecond timestamp is not a syslog one, so Wazuh's pre-decoder leaves the line whole (measured on 4.14.10). It works whichever group reads the file; the pack's group adds the multi-line joining of tracebacks."
+ ],
+ "notes_zh": [
+  "Zulip 每封寄不出去的信寫一筆錯誤（zulip.send_email），信就丟掉了。沒有這個套件時，SMTP 登入失敗的那一行會被通用 syslog 規則 2501 當成「使用者驗證失敗」（level 5），其他原因則完全沒有告警。",
+  "133903（level 7）是一封寄不出去的信；133904（level 10）是同一台伺服器十分鐘內五封。133901（level 3）是其他錯誤，133905（level 10）是十分鐘內二十筆，133902（level 7）是嚴重錯誤。",
+  "解碼器直接讀 Zulip 寫出的整行：含毫秒的時間戳記不是 syslog 格式，Wazuh 的前置解碼器不會拆它（4.14.10 實測）。不論哪個群組讀這個檔都有效；套件的群組另外把 traceback 併回同一筆。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.10"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-zulip_decoders.xml",
+   "dest": "etc/decoders/jt-zulip_decoders.xml",
+   "sha256": "ae5befd08c1f64e9fdfa7a5953a8a3bf1a9b6f56294a6f43e616ecc7d7897ec6"
+  },
+  {
+   "type": "rule",
+   "name": "zz-133900-jt_zulip_rules.xml",
+   "dest": "etc/rules/zz-133900-jt_zulip_rules.xml",
+   "sha256": "aeb99023d4abcb1dac4475b8a0b210304c3a61f37e6b82cc679c18d4c34db80d"
+  }
+ ],
+ "agent_group": {
+  "name": "zulip",
+  "config": "agent.conf",
+  "files": [],
+  "description": "The Zulip server error log (/var/log/zulip/errors.log), with tracebacks joined to their record"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_zulip lists the rules of zz-133900-jt_zulip_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_zulip，會列出 zz-133900-jt_zulip_rules.xml 的規則。"
+  },
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Add the Zulip server to the zulip group",
+   "title_zh": "把 Zulip 伺服器加入 zulip 群組",
+   "body": "1. On the Groups tab, add the Zulip server's agent to the group zulip. The agent restarts once to load it.\n2. If another group or the agent's own ossec.conf already reads /var/log/zulip/errors.log, remove that entry: when two definitions name the same file the agent keeps only one, and the pack's multi-line joining may be the one dropped.",
+   "body_zh": "1. 到「群組」分頁，把 Zulip 伺服器的 agent 加入 zulip 群組。agent 會重新啟動一次以載入設定。\n2. 如果其他群組或 agent 本機的 ossec.conf 已經讀 /var/log/zulip/errors.log，請移除那一段：同一個檔案定義兩次時 agent 只保留一個，被丟掉的可能是套件的多行合併設定。",
+   "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g zulip",
+   "verify": "After the next e-mail error, the alert is rule 133903 with the whole traceback in full_log, not rule 2501.",
+   "verify_zh": "下一次寄信錯誤時，告警是規則 133903，full_log 含完整的 traceback，而不是規則 2501。"
+  }
+ ]
+}

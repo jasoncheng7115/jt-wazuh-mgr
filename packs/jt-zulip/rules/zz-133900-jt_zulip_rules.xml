@@ -1,0 +1,55 @@
+<!--
+  jt-zulip: Zulip server errors, above all e-mail that cannot be sent
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 133900-133999.
+
+  Zulip sends missed-message notifications, password resets, invitations and
+  digests by e-mail. When the mail server refuses the login (535) or cannot be
+  reached, Zulip logs one error per message and the mail is lost; nobody sees it
+  unless someone reads errors.log. Measured: 58 such errors in a week on one
+  server, all while its mail server was being restarted, each one raised only by
+  the generic syslog rule 2501 (level 5) as "user authentication failure".
+-->
+
+<group name="zulip,">
+
+  <rule id="133900" level="0">
+    <decoded_as>jt-zulip</decoded_as>
+    <description>Zulip server log</description>
+  </rule>
+
+  <!-- E-mail that could not be sent (zerver/lib/send_email.py). -->
+  <rule id="133903" level="7">
+    <if_sid>133900</if_sid>
+    <field name="zulip.logger" type="pcre2">^zulip\.send_email$</field>
+    <field name="zulip.message" type="pcre2">^Error sending </field>
+    <description>Zulip could not send an e-mail: $(zulip.message)</description>
+  </rule>
+
+  <rule id="133902" level="7">
+    <if_sid>133900</if_sid>
+    <field name="zulip.level" type="pcre2">^CRIT$</field>
+    <description>Zulip critical error ($(zulip.logger)): $(zulip.message)</description>
+  </rule>
+
+  <rule id="133901" level="3">
+    <if_sid>133900</if_sid>
+    <field name="zulip.level" type="pcre2">^ERR$</field>
+    <description>Zulip error ($(zulip.logger)): $(zulip.message)</description>
+  </rule>
+
+  <!-- Correlations, after the rules they count. -->
+  <rule id="133904" level="10" frequency="5" timeframe="600" ignore="3600">
+    <if_matched_sid>133903</if_matched_sid>
+    <same_location />
+    <description>[WARN] Zulip: 5 e-mails could not be sent in 10 minutes, notifications are being lost (check the outgoing mail server and its login)</description>
+  </rule>
+
+  <rule id="133905" level="10" frequency="20" timeframe="600" ignore="3600">
+    <if_matched_sid>133901</if_matched_sid>
+    <same_location />
+    <description>[WARN] Zulip: 20 errors in 10 minutes on one server</description>
+  </rule>
+
+</group>

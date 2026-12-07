@@ -1,0 +1,29 @@
+<!--
+  jt-zulip: decoder for the Zulip server logs
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Zulip (zproject/computed_settings.py, zerver/lib/logging_util.py) writes every
+  record as
+    YYYY-MM-DD HH:MM:SS.mmm LEVEL [LOGGER] MESSAGE
+  with the level shortened to four letters (DEBG, INFO, WARN, ERR, CRIT), e.g.
+    2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to [...] with error code 535: b'5.7.8 Error: authentication failed: authentication failure'
+  errors.log holds WARN and above. A traceback follows on lines of its own; the
+  pack's agent group joins them to their record (multi-line-regex), so the
+  exception (smtplib.SMTPAuthenticationError ...) is part of the same event.
+
+  Wazuh's pre-decoder leaves these lines whole (the millisecond timestamp is not
+  a syslog one, measured on 4.14.10), so the decoder reads the full line.
+
+  Fields
+    zulip.level zulip.logger zulip.message
+-->
+
+<decoder name="jt-zulip">
+  <prematch type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} (?:DEBG|INFO|WARN|ERR|CRIT) +\[</prematch>
+</decoder>
+
+<decoder name="jt-zulip-fields">
+  <parent>jt-zulip</parent>
+  <regex type="pcre2">^\S+ \S+ (\S+) +\[([^\]]+)\] (.*)$</regex>
+  <order>zulip.level, zulip.logger, zulip.message</order>
+</decoder>

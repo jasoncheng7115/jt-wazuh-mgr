@@ -94,6 +94,23 @@
   <order>pve.severity, pve.vmid</order>
 </decoder>
 
+<!--
+  Notifications that could not be delivered (mail, webhook, gotify ...).
+  From pve-manager 9.3 they are sent by pve-notify-worker; earlier releases log
+  the same line from the process that sent it.
+    pve-notify-worker[1478401]: could not notify via target `mail1`: SMTP request failed: permanent error (535): ...
+-->
+<decoder name="jt-pve-notify">
+  <program_name type="pcre2">^(?:pve-notify-worker|pvescheduler|pveupdate|vzdump|pvesh)$</program_name>
+  <prematch type="pcre2">^could not notify via target \x60</prematch>
+</decoder>
+
+<decoder name="jt-pve-notify-fields">
+  <parent>jt-pve-notify</parent>
+  <regex type="pcre2">^could not notify via target \x60([^\x60]+)\x60: (.*)$</regex>
+  <order>pve.target, pve.error</order>
+</decoder>
+
 <!-- Cluster communication. Rules match the message text. -->
 <decoder name="jt-corosync">
   <program_name>^corosync$</program_name>

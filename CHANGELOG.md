@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.41.0 (2026-12-07)
+
+- **New pack jt-zulip 1.0** (rules 133900-133999): errors in the Zulip server log, above all e-mail it could not send. Zulip writes one error per missed-message notification, password reset or invitation the mail server refused, and drops the mail; the line only reached the generic rule 2501 as a "user authentication failure". 133903 (level 7) is one e-mail that could not be sent and 133904 (level 10) five in ten minutes; 133901 (level 3) is any other error, 133905 (level 10) twenty in ten minutes, 133902 (level 7) a critical error. The pack's agent group joins tracebacks to their record.
+- **jt-proxmox 1.3**: API token failures (131235, level 5; eight in two minutes on one node 131236, level 10), which only the generic rule 2501 reported, and notifications that could not be delivered (131238, level 7; three in an hour 131239, level 10). From pve-manager 9.3 notifications are sent by pve-notify-worker, which no rule covered.
+
 ## v1.40.5 (2026-12-07)
 
 - Traditional Chinese wording: 靜默 (mainland usage) is replaced on the project site, in the Chinese test plan and change log, and in pack text (jt-zimbra 3.8.2, jt-portable-detect 3.6.4 and jt-zenarmor 1.6.1; comments, notes and the summary only, no rule changed). The wording test now covers every Pages file and this term.
