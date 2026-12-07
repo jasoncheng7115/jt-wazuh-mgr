@@ -813,7 +813,7 @@
    父規則：554（檔案新增，內建 level 5）／61617（Sysmon EID 15，level 0）
    ※ FIM 規則的欄位名必須用「規則欄位名」而非 JSON 告警欄位名：
      file／changed_fields／process_name／effective_name／sha256
-     寫成 changed_attributes／audit.process.name 會靜默失效。
+     寫成 changed_attributes／audit.process.name 會無聲失效。
 -->
 
   <!-- C-1：使用者目錄出現可執行檔 -->
@@ -1261,7 +1261,7 @@
   <!--
     E-2：以完整路徑比對
 
-    ★★ 兩個實測確認的重點，寫錯會靜默失效 ★★
+    ★★ 兩個實測確認的重點，寫錯會無聲失效 ★★
 
     1. CDB 的 match_key 是「位元組精確比對」，不是子字串或結尾比對。
        image 欄位的值是「完整路徑」，因此 key 也必須是完整路徑。

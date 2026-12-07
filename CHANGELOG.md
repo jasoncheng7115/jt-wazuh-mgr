@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.40.5 (2026-12-07)
+
+- Traditional Chinese wording: 靜默 (mainland usage) is replaced on the project site, in the Chinese test plan and change log, and in pack text (jt-zimbra 3.8.2, jt-portable-detect 3.6.4 and jt-zenarmor 1.6.1; comments, notes and the summary only, no rule changed). The wording test now covers every Pages file and this term.
+
 ## v1.40.4 (2026-11-30)
 
 - **jt-nextcloud 1.3.1**: alerts name the account, the app and the client. When the password policy app disables an account after too many failed logins, 131787 (level 10) names the account, the address and the client: a desktop Talk client with an old password locked its owner out in one second, and the alerts only said "8 failed logins". An account disabled with no administrator is 131788 (level 10). Failed logins name the client. "Detected downgrade attempt" — the code and the installed version differ, for example when PHP-FPM opcache keeps serving the old code after an automatic upgrade, so every request fails — is 131789 (level 12, once per 10 minutes); the site was down for six hours with only level 5 errors. Any one app logging 20 errors in 10 minutes is 131790 (level 10), naming the app.

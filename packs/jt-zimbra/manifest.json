@@ -2,7 +2,7 @@
   "id": "jt-zimbra",
   "name": "Zimbra Detection Suite",
   "name_zh": "Zimbra 偵測套組",
-  "version": "3.8.1",
+  "version": "3.8.2",
   "summary": "FIM, web, authentication, account-takeover, administrative-change, SOAP, MTA and host-noise rules for Zimbra mail servers, with the decoders they need.",
   "summary_zh": "針對 Zimbra 郵件伺服器的檔案完整性、Web、認證、帳號接管、管理變更、SOAP、MTA 與主機雜訊規則，並附上所需的解碼器。",
   "rule_id_range": [
@@ -74,7 +74,8 @@
     "zimbra_additional_logging adds only the \"account not found\" line in 10.1.20. That line prints the typed name as it was sent (String.format, not Zimbra's escaping), so a client may be able to put a line break in it and start a line of its own in audit.log. This was not tested on a live server; until it is, the block-zimbra-bruteforce active response should stay off on servers with the setting.",
     "The agent-side filter for the SMTP AUTH tokens is an <ignore> on the /var/log/zimbra.log localfile and needs agent 4.6 or later; it matches lines such as \"zmpost: url=... returned buffer->data=...<authToken>...\". Zimbra's rsyslog file sends auth.* to /var/log/zimbra.log; with auth.info the debug lines are not written at all. Zimbra may rewrite that file on upgrade.",
     "3.7: unusual outgoing mail (133360-133368). Every message amavis marks {RelayedOutbound} from a local origin (ORIGINATING) is recorded at level 3 with sender, first recipient and size. One account sending 20 outgoing messages within 10 minutes is level 10, a second burst within 10 minutes level 12; one message to 20 or more recipients level 8, 50 or more level 10; a message of 10 MB or more level 5, three from one account within 10 minutes level 10 (data carried out by mail). On the host that hands mail to the internet (Zimbra itself or a Postfix gateway in front of it), 20 outgoing messages bounced by outside servers within 10 minutes is level 10, typical of spam sent to a harvested list. The thresholds suit an organisation sending tens of outside messages a day; raise them with overwrite=\"yes\" copies. The amavis decoder now also reads the after-queue origin ORIGINATING_POST (written by Zimbra 10 for mail submitted through the after-queue content filter); before 3.7 such lines had no action, flow or origin, so 100946/100948 did not see blocked outgoing viruses and spam in them, and 100945 would have reported a local infected message as inbound (level 7 instead of 12).",
-    "3.8.1: wording in a rule file's Chinese comment only; no rule changed."
+    "3.8.1: wording in a rule file's Chinese comment only; no rule changed.",
+    "3.8.2: Traditional Chinese wording only (rule-file comments and the 100807 note); no rule changed."
   ],
   "notes_zh": [
     "zimbra-webfiles 是原廠檔案基線。隨附的版本產生自 Zimbra 10.1.20（FOSS 與 NETWORK 版聯集），是起點而非自行產生的替代品。",
@@ -83,7 +84,7 @@
     "agent 端 syscheck 需以 whodata=yes 監控 Zimbra 目錄才能取得寫入程序資訊。",
     "原廠基線未含 WEB-INF/lib/*.jar 與 lib/ext，這是 100803 / 100806 誤報的主要來源；重建基線可從源頭解決，優於用抑制規則掩蓋。",
     "檔案完整性事件的雜湊比對由 jt-malware-hash 套件的規則 100141 提供，比對的是每晚重建的清單。本套件不再自帶雜湊清單：原本那份只有一個佔位符，讀取它的 level 15 規則從未觸發過。",
-    "規則 100807 原本是一條涵蓋 jsp 到 elf 全部副檔名、而且不看檔案權限的規則。在一台開發主機上實測 15 天產生 6,133 筆 level 12，其中 5,538 筆是 .py，多數是沒有執行權限位元的原始碼，根本不可能被執行。現在依「這個副檔名要不要 x 位元」拆開：100807 留下由容器載入、不看權限的網頁應用產物，100809 收下腳本與二進位檔並要求執行權限位元。實測：0755 的 .py 命中 100809，同一個檔案 0644 時靜默。規則 100810 再排除建置與測試工具鏈的暫存目錄 —— 在一台建置主機上，那類目錄一天就貢獻了其中 399 筆。 自 3.8 起，這三條規則改為 jt-portable-detect 的 906215、906214、906234：它們對所有 agent 生效，本來就不屬於 Zimbra 套件。",
+    "規則 100807 原本是一條涵蓋 jsp 到 elf 全部副檔名、而且不看檔案權限的規則。在一台開發主機上實測 15 天產生 6,133 筆 level 12，其中 5,538 筆是 .py，多數是沒有執行權限位元的原始碼，根本不可能被執行。現在依「這個副檔名要不要 x 位元」拆開：100807 留下由容器載入、不看權限的網頁應用產物，100809 收下腳本與二進位檔並要求執行權限位元。實測：0755 的 .py 命中 100809，同一個檔案 0644 時不告警。規則 100810 再排除建置與測試工具鏈的暫存目錄 —— 在一台建置主機上，那類目錄一天就貢獻了其中 399 筆。 自 3.8 起，這三條規則改為 jt-portable-detect 的 906215、906214、906234：它們對所有 agent 生效，本來就不屬於 Zimbra 套件。",
     "規則 100808（原廠檔案內容被改寫，level 13）在 2.7 之前不可能觸發：同層的 100800 先接走事件，其子規則 100801 又把所有原廠檔案變更定為 level 0。現在 100801 只收內容沒變的變動，其餘交給 100808，網站目錄與 lib/ext 都適用。Zimbra 每次升級都會改寫原廠檔案，會出現一批這條告警；升級後請重新產生基準清單。",
     "3.4：本套件移除了通用的 Linux 主機規則：100936（新增 NOPASSWD: ALL）、100937（套件管理程式寫入）、100938（PAM）、100939（sudo）、100940（cron）、100941（systemd 單元）與 100942（authorized_keys）。它們套用在每一台 Linux agent，而不只 Zimbra 伺服器，而且每一條只涵蓋該領域的一部分（cron.weekly、/etc/crontab、at、使用者層級單元、PAM 模組與帳號資料庫從來看不到）。jt-linux-integrity 套件以更廣的範圍、並依寫入檔案的程式決定等級來取代它們。請安裝它以維持涵蓋範圍；在那之前這些變更會退回內建規則 550、553、554（level 5 到 7）。站台規則若是這些 ID 的子規則，將不再被載入。",
     "3.0 起隨附解碼器。3.0 之前規則引用了三個套件裡沒有的解碼器，在沒有手動副本的管理端上 wazuh-analysisd 會拒絕載入整個規則集。解碼器檔名沿用這類副本的名稱（0001-zimbra_decoders.xml、0002-zimbra_mailbox_decoders.xml），安裝時會取代它，安裝程式會保留原檔備份。",
@@ -132,7 +133,8 @@
     "zimbra_additional_logging 在 10.1.20 只會多寫「account not found」這一行。那一行會把輸入的名稱原樣印出（String.format，沒有經過 Zimbra 的跳脫），用戶端可能可以在名稱裡放換行，在 audit.log 寫出自己的一行。尚未在實機上驗證；在驗證之前，開著這個設定的伺服器不應啟用 block-zimbra-bruteforce 主動回應。",
     "agent 端過濾 SMTP AUTH 權杖的方式，是 /var/log/zimbra.log 這個 localfile 上的 <ignore>，需要 4.6 以後的 agent；它比對的是「zmpost: url=... returned buffer->data=...<authToken>...」這類記錄。Zimbra 的 rsyslog 設定把 auth.* 寫進 /var/log/zimbra.log；改成 auth.info 後，這些 debug 記錄根本不會寫出。Zimbra 升級時可能改寫這個檔。",
     "3.7：異常的對外寄信（133360-133368）。amavis 標成 {RelayedOutbound}、而且來自本地（ORIGINATING）的每一封信，都以 level 3 記錄寄件人、第一個收件人與大小。同一帳號 10 分鐘內寄出 20 封外寄信為 level 10，10 分鐘內再一輪為 level 12；一封信 20 個以上收件人為 level 8，50 個以上為 level 10；10 MB 以上的外寄信為 level 5，同一帳號 10 分鐘內三封為 level 10（以郵件帶出資料）。負責把信送上網際網路的主機（Zimbra 本身或前面的 Postfix 閘道）10 分鐘內被外部伺服器退回 20 封為 level 10，這是寄給蒐集來的名單的垃圾信常見的樣子。門檻適合每天寄出數十封外寄信的單位；要調高請用 overwrite=\"yes\" 的副本。 amavis 解碼器現在也認得 after-queue 的來源標記 ORIGINATING_POST（Zimbra 10 對經過 after-queue 內容過濾的信會這樣寫）；3.7 以前這種行解不出動作、流向與來源，所以 100946／100948 看不到其中被攔下的外寄病毒與垃圾信，100945 還會把本地送出的中毒信當成外來信（level 7 而不是 12）。",
-    "3.8.1：只改規則檔中文註解的用語，規則沒有變動。"
+    "3.8.1：只改規則檔中文註解的用語，規則沒有變動。",
+    "3.8.2：只改規則檔註解與 100807 說明的用語（改為台灣用語），規則沒有變動。"
   ],
   "files": [
     {
@@ -157,13 +159,13 @@
       "type": "rule",
       "name": "01-zimbra_fim_rules.xml",
       "dest": "etc/rules/01-zimbra_fim_rules.xml",
-      "sha256": "864d577b55b203a79c766ea0f9501b4ecf0251d1916a5bb4e1cfd55413651038"
+      "sha256": "59d81f25041d1ca23b32c230140802cde0bd3133591478a8039ebaeb67e581cf"
     },
     {
       "type": "rule",
       "name": "02-zimbra_web_rules.xml",
       "dest": "etc/rules/02-zimbra_web_rules.xml",
-      "sha256": "37a6dc90fcb2cc614582e77dcb69fe22bcc028e7f8064782d03244d70cd80750"
+      "sha256": "1c66d4238bbc90336454f7ba8145225a68fa2c50251828568cd0ded743209f48"
     },
     {
       "type": "rule",

@@ -2,9 +2,9 @@
  "id": "jt-zenarmor",
  "name": "Zenarmor (OPNsense) Detection Suite",
  "name_zh": "Zenarmor (OPNsense) 偵測套組",
- "version": "1.6",
+ "version": "1.6.1",
  "summary": "Decoder and severity-graded rules for Zenarmor NGFW events forwarded from OPNsense: one alert per block, unblocked threats found in every record type (connection tags, TLS and web categories, DNS domain categories), quiet DNS lookups raised by their pattern (beaconing, DGA), DNS resolvers recognised without a site list, names that betray a tool (out-of-band testing, mining pools, tunnelling services, Cobalt Strike stager), and normalised fields for other packs.",
- "summary_zh": "OPNsense 上 Zenarmor NGFW 事件的解碼器與分級規則：每次阻擋只告警一次，從每種記錄（連線標籤、TLS 與網頁分類、DNS 網域分類）找出未被阻擋的威脅，DNS 查詢靜默記錄、依行為模式（beacon、DGA）提出，不需站台清單即可認出 DNS 解析器，認出暴露工具身分的名稱（頻外測試、挖礦礦池、通道服務、Cobalt Strike stager），並提供可供其他套件使用的標準化欄位。",
+ "summary_zh": "OPNsense 上 Zenarmor NGFW 事件的解碼器與分級規則：每次阻擋只告警一次，從每種記錄（連線標籤、TLS 與網頁分類、DNS 網域分類）找出未被阻擋的威脅，DNS 查詢只記錄不告警、依行為模式（beacon、DGA）提出，不需站台清單即可認出 DNS 解析器，認出暴露工具身分的名稱（頻外測試、挖礦礦池、通道服務、Cobalt Strike stager），並提供可供其他套件使用的標準化欄位。",
  "rule_id_range": "130800-130899",
  "author": "Jason Tools",
  "license": "AGPL-3.0-or-later",
@@ -33,7 +33,8 @@
   "Not covered: the syslog stream carries reporting records only, so Zenarmor engine errors, cloud and licence messages, policy changes and TLS-inspection failures are not in it. Allowed use of remote-access tools, DNS over HTTPS and VPN or proxy applications is not alerted per record (measured: thousands of AnyDesk records a week from one host); a first-seen alert would need first-time-seen tracking, which Wazuh cannot attach to a decoder that hands its fields to the JSON decoder. Generic web-filtering blocks (Ads, Social and other non-security categories) reach rule 130800 at level 0 by design. The pack ships no active response: every source address here is an internal client, and Zenarmor already blocks what it can.",
   "Verified on Wazuh 4.14.7: the <prematch>zenarmor</prematch> decoder from the vendor guide does not match; this pack uses <program_name>zenarmor</program_name>. Short tokens are anchored with \\b (otherwise Tor matches Torrent).",
   "What each stream type is for: without Alerts every blocked threat stays at level 2, because only the alert record carries Zenarmor's decision; without DNS no lookup pattern is detected and resolvers are not recognised; TLS and Web feed the unblocked threat sites (130851 to 130853) and the tool names (130841, 130866, 130868).",
-  "Stream volume, measured on one site over 7 days: 10.3 million records (conn 7.5 million, dns 1.7 million, http 0.58 million, tls 0.52 million, alert 15,000); conn records with an empty security_tags were 73% of it. Records that no rule needs end at level 0 and cost the manager little. A relay filter that keeps only blocked and tagged records, as before 1.6, still covers every blocked threat but hides unblocked threats and the tool names."
+  "Stream volume, measured on one site over 7 days: 10.3 million records (conn 7.5 million, dns 1.7 million, http 0.58 million, tls 0.52 million, alert 15,000); conn records with an empty security_tags were 73% of it. Records that no rule needs end at level 0 and cost the manager little. A relay filter that keeps only blocked and tagged records, as before 1.6, still covers every blocked threat but hides unblocked threats and the tool names.",
+  "1.6.1: Traditional Chinese wording only (the Chinese summary); no rule changed."
  ],
  "notes_zh": [
   "OPNsense 必須把 Zenarmor 的報表資料以 syslog 轉送到 Wazuh 管理端，程式名稱為 zenarmor（zenarmorngfw 也能解碼），而且串流除了 Connections、DNS 與 TLS 之外必須包含 Alerts。每次阻擋只有 alert 記錄會帶 Zenarmor 的判定結果與比對到的名稱。依原廠文件，Free 與 Home 版沒有串流功能。",
@@ -54,7 +55,8 @@
   "未涵蓋：syslog 串流只有報表記錄，Zenarmor 引擎錯誤、雲端與授權訊息、政策變更與 TLS 檢查失敗都不在其中。被允許的遠端控制工具、DNS over HTTPS 與 VPN 或代理程式的使用不逐筆告警（實測一台主機每週數千筆 AnyDesk 記錄）；「首次出現」告警需要 first-time-seen 追蹤，而 Wazuh 無法把它掛在交給 JSON 解碼器處理欄位的解碼器上。一般網頁過濾的阻擋（Ads、Social 等非資安分類）依設計停在 130800（level 0）。本套件不附主動回應：這裡的來源位址全是內部用戶端，而 Zenarmor 已經擋下它能擋的。",
   "Wazuh 4.14.7 實測：官方指南的 <prematch>zenarmor</prematch> 解碼器不會匹配，本套件改用 <program_name>zenarmor</program_name>。短詞一律加 \\b 邊界（否則 Tor 會誤中 Torrent）。",
   "各串流類型的用途：沒有 Alerts，所有被阻擋的威脅都停在 level 2，因為只有 alert 記錄帶 Zenarmor 的判定；沒有 DNS，任何查詢模式都偵測不到，也認不出解析器；TLS 與 Web 供未被阻擋的威脅網站（130851 到 130853）與工具名稱（130841、130866、130868）使用。",
-  "串流量（某站台 7 天實測）：1,030 萬筆（conn 750 萬、dns 170 萬、http 58 萬、tls 52 萬、alert 1.5 萬）；security_tags 為空的 conn 記錄佔 73%。沒有規則用到的記錄停在 level 0，對管理端負擔很小。像 1.6 之前那樣只保留被阻擋與帶標籤記錄的過濾，仍涵蓋所有被阻擋的威脅，但看不到未被阻擋的威脅與工具名稱。"
+  "串流量（某站台 7 天實測）：1,030 萬筆（conn 750 萬、dns 170 萬、http 58 萬、tls 52 萬、alert 1.5 萬）；security_tags 為空的 conn 記錄佔 73%。沒有規則用到的記錄停在 level 0，對管理端負擔很小。像 1.6 之前那樣只保留被阻擋與帶標籤記錄的過濾，仍涵蓋所有被阻擋的威脅，但看不到未被阻擋的威脅與工具名稱。",
+  "1.6.1：只改中文摘要的用語（改為台灣用語），規則沒有變動。"
  ],
  "files": [
   {
