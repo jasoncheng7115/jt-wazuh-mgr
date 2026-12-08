@@ -1022,24 +1022,26 @@ HTML_TEMPLATE = '''
         html { height: 100%; overflow: hidden; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100%; overflow: hidden; }
         .container { margin: 0 auto; padding: 20px 20px 10px 20px; flex: 1; display: flex; flex-direction: column; width: 100%; overflow: hidden; min-height: 0; }
-        header { background: var(--panel); padding: 20px; margin-bottom: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { color: var(--accent); }
-        .header-right { display: flex; align-items: center; gap: 20px; }
-        .user-info { color: var(--text-dim); font-size: 13px; text-align: center; }
-        .user-info > div { margin-bottom: 6px; }
+        /* Compact bar (2026-12-07, "takes too much height"): figures, account and
+           buttons each lay out on one line. */
+        header { background: var(--panel); padding: 8px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { color: var(--accent); font-size: 22px; }
+        .header-right { display: flex; align-items: center; gap: 14px; }
+        .user-info { color: var(--text-dim); font-size: 12px; text-align: center; line-height: 1.3; }
+        .user-info > div { margin-bottom: 2px; }
         .user-info > div:last-child { margin-bottom: 0; }
         .user-info strong { color: var(--accent); }
-        .header-buttons { display: flex; flex-direction: row; gap: 8px; align-self: stretch; }
-        .btn-settings { box-sizing: border-box; height: 100%; min-width: 62px; padding: 6px 14px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent-line); border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
+        .header-buttons { display: flex; flex-direction: row; gap: 6px; align-items: center; }
+        .btn-settings { box-sizing: border-box; height: 34px; padding: 0 12px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent-line); border-radius: 6px; cursor: pointer; font-size: 13px; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
         .btn-settings:hover { background: var(--hover); }
-        .btn-settings .icon { width: 18px; height: 18px; }
-        .btn-logout { box-sizing: border-box; height: 100%; min-width: 62px; padding: 6px 14px; background: #e94560; color: #fff; border: 1px solid #e94560; border-radius: 6px; cursor: pointer; text-decoration: none; font-size: 12px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+        .btn-settings .icon { width: 16px; height: 16px; }
+        .btn-logout { box-sizing: border-box; height: 34px; padding: 0 12px; background: #e94560; color: #fff; border: 1px solid #e94560; border-radius: 6px; cursor: pointer; text-decoration: none; font-size: 13px; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
         .btn-logout:hover { background: #ff6b6b; border-color: #ff6b6b; }
-        .btn-logout .icon { width: 18px; height: 18px; }
-        .stats-bar { display: flex; gap: 20px; }
-        .stat-item { background: var(--surface); padding: 10px 20px; border-radius: 6px; text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn-logout .icon { width: 16px; height: 16px; }
+        .stats-bar { display: flex; gap: 8px; }
+        .stat-item { background: var(--surface); padding: 4px 12px; border-radius: 6px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
         .stat-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px var(--shadow); }
-        .stat-value { font-size: 24px; font-weight: bold; color: var(--accent); overflow: hidden; position: relative; height: 32px; line-height: 32px; }
+        .stat-value { font-size: 20px; font-weight: bold; color: var(--accent); overflow: hidden; position: relative; height: 26px; line-height: 26px; }
         .stat-value span { display: block; }
         .stat-value span.slide-in { animation: slideIn 0.3s ease-out; }
         @keyframes slideIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -1487,8 +1489,7 @@ HTML_TEMPLATE = '''
                     <div class="stat-item pending" onclick="filterByStatus('pending')" title="Show pending agents"><div class="stat-value" id="pendingAgents"><span>-</span></div><div class="stat-label">Pending</div></div>
                 </div>
                 <div class="user-info">
-                    <div><span class="api-status connected">API Connected</span></div>
-                    <div><strong>{{ username }}</strong></div>
+                    <div><span class="api-status connected">API Connected</span> <strong>{{ username }}</strong></div>
                     <div id="sessionTimer" style="font-size:11px;color:var(--text-muted);"></div>
                 </div>
                 <div class="header-buttons">
@@ -1883,7 +1884,8 @@ HTML_TEMPLATE = '''
                     <option value="not-installed">Not installed</option>
                 </select>
                 <span style="color:var(--text-muted);font-size:12px;">Rule series maintained by Jason Tools. Each pack bundles rules, decoders and CDB lists, and can be removed again.</span>
-                <button class="btn btn-sm" style="margin-left:auto;" onclick="showAllPackDashboards()"><svg class="icon"><use href="#icon-upload"/></svg><span>Import all dashboards</span></button>
+                <button class="btn btn-warning btn-sm" id="packsUpdateAllBtn" style="margin-left:auto;display:none;" onclick="showUpdateAllPacks()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Update all</span></button>
+                <button class="btn btn-sm" id="packsDashAllBtn" style="margin-left:auto;" onclick="showAllPackDashboards()"><svg class="icon"><use href="#icon-upload"/></svg><span>Import all dashboards</span></button>
                 <button class="btn btn-primary btn-sm" onclick="refreshPacks()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg></button>
                 <span id="packsStatus" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
@@ -7445,6 +7447,11 @@ HTML_TEMPLATE = '''
             const updates = packsData.filter(p => p.update_available).length;
             status.innerHTML = '<span>' + packsData.length + ' packs, ' + installed + ' installed</span>' +
                 (updates ? ' &middot; <span class="pack-ver-new">' + updates + ' update(s) available</span>' : '');
+            // "Update all" only when there is something to update; it then takes the auto margin.
+            const upAll = document.getElementById('packsUpdateAllBtn');
+            const dashAll = document.getElementById('packsDashAllBtn');
+            if (upAll) upAll.style.display = updates ? '' : 'none';
+            if (dashAll) dashAll.style.marginLeft = updates ? '0' : 'auto';
             const fq = ((document.getElementById('packsFilter') || {}).value || '').trim().toLowerCase();
             const fs = (document.getElementById('packsStateFilter') || {}).value || '';
             const shown = packsData.filter(p => packMatchesFilter(p, fq, fs));
@@ -8263,6 +8270,114 @@ HTML_TEMPLATE = '''
             showModal('Pack updated', html + '</div>',
                 '<button class="btn btn-success" onclick="closeModal();reloadClusterRuleset()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Reload ruleset now</span></button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            refreshPacks();
+        }
+
+        // Update every pack with a newer version in one go (2026-12-07, "is there a button to
+        // update all packs"). Plans first, like a single update: what changes on the manager,
+        // which agent groups get new files, and files changed locally, which are kept. Then one
+        // pack after another through the same update route, and one ruleset reload at the end.
+        // A pack that needs a decision (a rule ID conflict, unreachable cluster nodes) is
+        // reported and left for its own Update button.
+        let packsUpdateAllIds = [];
+        async function showUpdateAllPacks() {
+            const ids = packsData.filter(p => p.update_available).map(p => p.id);
+            if (!ids.length) { showToast('Every installed pack is up to date', 'info'); return; }
+            showModal('Update all packs', '<div class="loading"><div class="spinner"></div>Loading...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+            const rows = [];
+            const groups = [];
+            let blocked = 0;
+            for (const id of ids) {
+                let plan = null;
+                try { plan = await api('/packs/' + encodeURIComponent(id) + '/update'); } catch (e) { plan = null; }
+                if (!document.getElementById('modalBody')) return;
+                if (!plan || plan.error) {
+                    blocked++;
+                    rows.push('<tr><td><code>' + escapeHtml(id) + '</code></td><td colspan="2" style="color:var(--danger);">' +
+                        escapeHtml((plan && plan.error) || 'Failed to load') + '</td></tr>');
+                    continue;
+                }
+                const changed = (plan.files || []).filter(f => f.action !== 'same').length;
+                const notes = [];
+                if ((plan.conflicts || []).length) { blocked++; notes.push('<span style="color:var(--danger);">' + escapeHtml('Rule ID conflict, update it on its own') + '</span>'); }
+                if (plan.group && (plan.group.files || []).some(g => g.action !== 'same')) {
+                    groups.push(plan.group.name);
+                    notes.push('<span>' + escapeHtml('Agent group') + '</span> <code>' + escapeHtml(plan.group.name) + '</code> <span>' + escapeHtml('gets new files') + '</span>');
+                }
+                if ((plan.needs_choice || []).length) notes.push('<span>' + escapeHtml('Files changed on this manager are kept:') + '</span> ' + plan.needs_choice.length);
+                if ((plan.setup_new || []).length) notes.push('<span>' + escapeHtml('New agent-side steps:') + '</span> ' + plan.setup_new.length);
+                rows.push('<tr><td><code>' + escapeHtml(id) + '</code></td><td style="white-space:nowrap;">' + escapeHtml(plan.from + ' → ' + plan.to) + '</td>' +
+                    '<td><span>' + escapeHtml('Files to change:') + '</span> ' + changed + (notes.length ? '<br>' + notes.join('<br>') : '') + '</td></tr>');
+            }
+            packsUpdateAllIds = ids;
+            let html = '<div class="pack-detail"><p class="pack-lead">' + escapeHtml(ids.length + ' packs have a newer version.') + '</p>' +
+                '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>Pack</th><th>Version</th><th>Changes</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+            if (groups.length) {
+                html += '<div class="alert alert-warning"><span>' + escapeHtml('Agents in these groups receive the changed files and restart their Wazuh agent once:') + '</span> <code>' +
+                    groups.map(escapeHtml).join('</code>, <code>') + '</code></div>';
+            }
+            html += '<p class="pack-lead">' + escapeHtml('Files changed on this manager are left as they are; to replace them, update that pack on its own. The ruleset is reloaded once at the end.') + '</p>' +
+                '<div id="packsUpdateAllResult"></div></div>';
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            body.innerHTML = html;
+            const footer = document.getElementById('modalFooter');
+            if (footer) {
+                footer.innerHTML = '<button class="btn btn-warning" id="packsUpdateAllGo" onclick="applyUpdateAllPacks()"' + (blocked >= ids.length ? ' disabled' : '') + '>' +
+                    '<svg class="icon"><use href="#icon-refresh"/></svg><span>Update all</span></button>' +
+                    '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>';
+            }
+        }
+
+        async function applyUpdateAllPacks() {
+            const ids = packsUpdateAllIds.slice();
+            const go = document.getElementById('packsUpdateAllGo');
+            if (go) go.disabled = true;
+            const out = [];
+            let ok = 0, failed = 0;
+            const setups = [];
+            const draw = (i, current) => {
+                const box = document.getElementById('packsUpdateAllResult');
+                if (!box) return;
+                box.innerHTML = (current ? '<div class="dash-progress-text">' + escapeHtml('Updating ' + current + ' (' + (i + 1) + ' of ' + ids.length + ')') + '</div>' : '') +
+                    '<div class="dash-progress"><div class="dash-progress-bar" style="width:' + Math.round(100 * i / ids.length) + '%"></div></div>' +
+                    '<div class="dash-progress-rows">' + out.join('') + '</div>';
+                const list = box.querySelector('.dash-progress-rows');
+                if (list) list.scrollTop = list.scrollHeight;
+            };
+            for (let i = 0; i < ids.length; i++) {
+                draw(i, ids[i]);
+                let r = null;
+                try { r = await api('/packs/' + encodeURIComponent(ids[i]) + '/update', 'POST', { overwrite_modified: false }); } catch (e) { r = null; }
+                const good = r && !r.error;
+                if (good) {
+                    ok++;
+                    if ((r.setup_new || []).length) setups.push(ids[i]);
+                } else {
+                    failed++;
+                }
+                out.push('<div style="font-family:monospace;font-size:12px;">' +
+                    (good ? '<span style="color:var(--success);">OK</span> ' + escapeHtml(ids[i] + ' ' + r.from + ' → ' + r.to)
+                          : '<span style="color:var(--danger);">FAILED</span> ' + escapeHtml(ids[i]) + ': ' + escapeHtml((r && r.error) || 'Request failed')) + '</div>');
+            }
+            draw(ids.length, '');
+            const box = document.getElementById('packsUpdateAllResult');
+            if (box) {
+                let extra = '<div class="alert ' + (failed ? 'alert-warning' : 'alert-success') + '"><div>' + escapeHtml('Updated ' + ok + ' of ' + ids.length + ' packs.') + '</div>' +
+                    (ok ? '<div>' + escapeHtml('Reload the ruleset on every node for the new rules to take effect.') + '</div>' : '') + '</div>';
+                if (setups.length) {
+                    extra += '<div class="alert alert-info"><span>' + escapeHtml('These packs have new agent-side steps; open their deployment notes:') + '</span> <code>' +
+                        setups.map(escapeHtml).join('</code>, <code>') + '</code></div>';
+                }
+                box.insertAdjacentHTML('afterbegin', extra);
+            }
+            const footer = document.getElementById('modalFooter');
+            if (footer) {
+                footer.innerHTML = (ok ? '<button class="btn btn-success" onclick="closeModal();reloadClusterRuleset()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Reload ruleset now</span></button>' : '') +
+                    '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            }
+            showToast('Updated ' + ok + ' of ' + ids.length + ' packs.', failed ? 'warning' : 'success');
             refreshPacks();
         }
 
@@ -9362,6 +9477,18 @@ _I18N_SCRIPT = r"""
       'Import': '匯入',
       'FAILED': '失敗',
       'Import all dashboards': '匯入所有看板',
+      'Update all': '全部更新',
+      'Update all packs': '更新所有套件',
+      'Every installed pack is up to date': '所有已安裝的套件都是最新版本',
+      'Rule ID conflict, update it on its own': '規則 ID 衝突，請單獨更新這個套件',
+      'gets new files': '會收到新的檔案',
+      'Files changed on this manager are kept:': '保留在這台 manager 上改過的檔案：',
+      'New agent-side steps:': '新的 agent 端步驟：',
+      'Files to change:': '要變更的檔案：',
+      'Changes': '變更',
+      'Agents in these groups receive the changed files and restart their Wazuh agent once:': '這些群組內的 agent 會收到變更的檔案，Wazuh agent 會重新啟動一次：',
+      'Files changed on this manager are left as they are; to replace them, update that pack on its own. The ruleset is reloaded once at the end.': '在這台 manager 上改過的檔案會保持原樣；要取代它們，請單獨更新該套件。全部更新完後只需重新載入一次規則集。',
+      'These packs have new agent-side steps; open their deployment notes:': '這些套件有新的 agent 端步驟，請開啟它們的部署說明：',
       'Stored in': '存放於',
       'Save settings': '儲存設定',
       'Install the pack to change its settings.': '安裝套件後才能變更設定。',
@@ -10240,6 +10367,18 @@ _I18N_SCRIPT = r"""
       'Import': 'インポート',
       'FAILED': '失敗',
       'Import all dashboards': 'すべてのダッシュボードをインポート',
+      'Update all': 'すべて更新',
+      'Update all packs': 'すべてのパックを更新',
+      'Every installed pack is up to date': 'インストール済みのパックはすべて最新です',
+      'Rule ID conflict, update it on its own': 'ルール ID が競合しています。このパックは個別に更新してください',
+      'gets new files': 'に新しいファイルが届きます',
+      'Files changed on this manager are kept:': 'このマネージャーで変更されたファイルは保持：',
+      'New agent-side steps:': '新しいエージェント側の手順：',
+      'Files to change:': '変更するファイル：',
+      'Changes': '変更',
+      'Agents in these groups receive the changed files and restart their Wazuh agent once:': 'これらのグループのエージェントは変更されたファイルを受け取り、Wazuh エージェントが一度再起動します：',
+      'Files changed on this manager are left as they are; to replace them, update that pack on its own. The ruleset is reloaded once at the end.': 'このマネージャーで変更されたファイルはそのまま残します。置き換えるには、そのパックを個別に更新してください。ルールセットの再読み込みは最後に一度だけです。',
+      'These packs have new agent-side steps; open their deployment notes:': 'これらのパックには新しいエージェント側の手順があります。デプロイメモを開いてください：',
       'Stored in': '保存先',
       'Save settings': '設定を保存',
       'Install the pack to change its settings.': '設定を変更するにはパックをインストールしてください。',
@@ -10867,6 +11006,9 @@ _I18N_SCRIPT = r"""
       [/^Imports the dashboards of (\d+) installed packs into the Wazuh dashboard\. Importing again overwrites the existing dashboards\.$/, function (m) { return '將 ' + m[1] + ' 個已安裝套件的看板匯入 Wazuh Dashboard。再次匯入會覆蓋原本的看板，不會重複。'; }],
       [/^Imported (\d+) of (\d+) dashboards\.$/, function (m) { return '已匯入 ' + m[1] + '／' + m[2] + ' 個看板。'; }],
       [/^Importing (\S+) \((\d+) of (\d+)\)$/, function (m) { return '正在匯入 ' + m[1] + '（' + m[2] + '／' + m[3] + '）'; }],
+      [/^(\d+) packs have a newer version\.$/, function (m) { return m[1] + ' 個套件有新版本。'; }],
+      [/^Updating (\S+) \((\d+) of (\d+)\)$/, function (m) { return '正在更新 ' + m[1] + '（' + m[2] + '／' + m[3] + '）'; }],
+      [/^Updated (\d+) of (\d+) packs\.$/, function (m) { return '已更新 ' + m[1] + '／' + m[2] + ' 個套件。'; }],
       [/^Stopped after (\d+) of (\d+) dashboards\.$/, function (m) { return '已中止：完成 ' + m[1] + '／' + m[2] + ' 個看板。'; }],
       [/^Update the pack first: installed (\S+), catalogue (\S+)$/, function (m) { return '請先更新套件：已安裝 ' + m[1] + '，目錄清單為 ' + m[2]; }],
       [/^These files were edited after installation: (.+)\. Remove them anyway\?$/, function (m) { return '這些檔案在安裝後被修改過：' + m[1] + '。仍要移除嗎？'; }],
@@ -11054,6 +11196,9 @@ _I18N_SCRIPT = r"""
       [/^Imports the dashboards of (\d+) installed packs into the Wazuh dashboard\. Importing again overwrites the existing dashboards\.$/, function (m) { return m[1] + ' 個のインストール済みパックのダッシュボードを Wazuh ダッシュボードにインポートします。再インポートすると既存のダッシュボードが上書きされ、重複はしません。'; }],
       [/^Imported (\d+) of (\d+) dashboards\.$/, function (m) { return m[2] + ' 個中 ' + m[1] + ' 個のダッシュボードをインポートしました。'; }],
       [/^Importing (\S+) \((\d+) of (\d+)\)$/, function (m) { return m[1] + ' をインポート中（' + m[2] + '／' + m[3] + '）'; }],
+      [/^(\d+) packs have a newer version\.$/, function (m) { return m[1] + ' 個のパックに新しいバージョンがあります。'; }],
+      [/^Updating (\S+) \((\d+) of (\d+)\)$/, function (m) { return m[1] + ' を更新中（' + m[2] + '／' + m[3] + '）'; }],
+      [/^Updated (\d+) of (\d+) packs\.$/, function (m) { return m[1] + '／' + m[2] + ' 個のパックを更新しました。'; }],
       [/^Stopped after (\d+) of (\d+) dashboards\.$/, function (m) { return m[2] + ' 個中 ' + m[1] + ' 個で中止しました。'; }],
       [/^Update the pack first: installed (\S+), catalogue (\S+)$/, function (m) { return '先にパックを更新してください：インストール済み ' + m[1] + '、カタログ ' + m[2]; }],
       [/^These files were edited after installation: (.+)\. Remove them anyway\?$/, function (m) { return '次のファイルはインストール後に編集されています：' + m[1] + '。それでも削除しますか？'; }],
@@ -11244,7 +11389,7 @@ _I18N_SCRIPT = r"""
     var st = document.createElement('style');
     st.id = 'jtwz-i18n-style';
     st.textContent =
-      '#langToggle svg,#themeToggle svg{width:18px;height:18px;flex:0 0 auto}' +
+      '#langToggle svg,#themeToggle svg{width:16px;height:16px;flex:0 0 auto}' +
       '.jtwz-lang-fab svg{width:16px;height:16px}' +
       '.jtwz-lang-fab{position:fixed;top:14px;right:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;' +
       'padding:7px 13px;background:var(--panel,#16213e);color:var(--accent,#4fc3f7);border:1px solid var(--accent-line,#4fc3f7);border-radius:8px;' +

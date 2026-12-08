@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.41.1 (2026-12-07)
+
+- **Rule Packs: Update all.** When packs have a newer version, an Update all button lists every one of them first (files that change, agent groups that get new files and so restart their agent once, files changed on this manager, which are kept, new agent-side steps), then updates them one after another with progress and offers one ruleset reload at the end. A pack that needs a decision (a rule ID conflict, unreachable cluster nodes) is reported and left for its own Update button.
+- The header is about half as tall: the agent figures, the account and the buttons each lay out on one line.
+
 ## v1.41.0 (2026-12-07)
 
 - **New pack jt-zulip 1.0** (rules 133900-133999): errors in the Zulip server log, above all e-mail it could not send. Zulip writes one error per missed-message notification, password reset or invitation the mail server refused, and drops the mail; the line only reached the generic rule 2501 as a "user authentication failure". 133903 (level 7) is one e-mail that could not be sent and 133904 (level 10) five in ten minutes; 133901 (level 3) is any other error, 133905 (level 10) twenty in ten minutes, 133902 (level 7) a critical error. The pack's agent group joins tracebacks to their record.
