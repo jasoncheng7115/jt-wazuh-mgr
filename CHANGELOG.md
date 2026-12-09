@@ -4,6 +4,12 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.42.0 (2026-12-09)
+
+- **AI, part 1: the foundations.** A new AI tab, off by default. It holds the LLM servers (any OpenAI-compatible server: Ollama, llama.cpp, vLLM, LM Studio), with a test that lists the server's models, reads its context window and where that figure comes from, and times one short answer; token limits for the site, each user and each server, per UTC day and month; token usage; and an AI audit trail. Settings are kept in `/etc/jt-wazuh-mgr/ai.json` (root, mode 600), outside the application directory and config.yaml. API keys never leave the server. An LLM outside the private network is refused unless it is explicitly allowed, after a confirmation that alert data will be sent there; link-local, multicast and unspecified addresses are always refused, also when a host name resolves to one.
+- **Indexer connection for the AI.** On a cluster each node keeps only its own agents' alerts, so the AI reads from the Wazuh indexer through a read-only account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) whose connection goes in `/etc/jt-wazuh-mgr/indexer-ai.json` (root, mode 600). The client also refuses anything but searches and counts on those index families, whatever the account may do. The AI tab shows the account, the alerts of the last 24 hours and the newest alert's time.
+- Analysis of incidents, proposed responses and an AI chat come in the next releases; nothing reads alerts yet.
+
 ## v1.41.1 (2026-12-07)
 
 - **Rule Packs: Update all.** When packs have a newer version, an Update all button lists every one of them first (files that change, agent groups that get new files and so restart their agent once, files changed on this manager, which are kept, new agent-side steps), then updates them one after another with progress and offers one ruleset reload at the end. A pack that needs a decision (a rule ID conflict, unreachable cluster nodes) is reported and left for its own Update button.

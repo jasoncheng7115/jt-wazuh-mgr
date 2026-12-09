@@ -197,7 +197,7 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"

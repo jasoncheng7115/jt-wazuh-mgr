@@ -1207,6 +1207,14 @@ HTML_TEMPLATE = '''
         .pack-summary-text { font-size: 16px; color: var(--text-prose-strong); margin-bottom: 6px; }
         .pack-meta { color: var(--text-meta); font-size: 13px; }
         .pack-lead { color: var(--text-meta); margin: 0 0 12px; }
+        .ai-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+        .ai-card h4 { color: var(--accent); margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+        .ai-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+        .ai-kv > span:nth-child(odd) { color: var(--text-muted); }
+        .ai-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+        .ai-form input:focus { outline: none; border-color: var(--accent); }
+        .ai-form input[type=text], .ai-form input[type=password], .ai-form input[type=number] { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; }
+        .ai-ok { color: var(--success); } .ai-bad { color: var(--danger); }
         .pack-h { color: var(--accent); font-size: 15px; margin: 18px 0 8px; }
         .pack-notes { margin: 0 0 0 20px; padding: 0; }
         .pack-notes li { margin-bottom: 6px; }
@@ -1477,6 +1485,7 @@ HTML_TEMPLATE = '''
         <symbol id="icon-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
         <symbol id="icon-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
         <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9l5 3.5L17 9"/><path d="M2 17V7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></symbol>
+        <symbol id="icon-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6Z"/></symbol>
     </svg>
     <div class="container">
         <header>
@@ -1509,6 +1518,7 @@ HTML_TEMPLATE = '''
             <button class="tab" data-tab="stats"><svg class="icon"><use href="#icon-stats"/></svg>Statistics</button>
             <button class="tab" data-tab="users"><svg class="icon"><use href="#icon-users"/></svg>API Users</button>
             <button class="tab" data-tab="logs"><svg class="icon"><use href="#icon-file"/></svg>Logs</button>
+            <button class="tab" data-tab="ai"><svg class="icon"><use href="#icon-ai"/></svg>AI</button>
         </div>
 
         <!-- Agents Panel -->
@@ -1969,6 +1979,15 @@ HTML_TEMPLATE = '''
             </div>
         </div>
 
+        <!-- AI Panel (2026-12: settings first; analysis, responses and chat build on it) -->
+        <div class="panel" id="ai-panel">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
+                <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
+            </div>
+            <div id="aiContent" style="flex:1;overflow:auto;min-height:0;"></div>
+        </div>
+
         <!-- Logs Panel -->
         <div class="panel" id="logs-panel">
             <div class="toolbar">
@@ -2299,6 +2318,7 @@ HTML_TEMPLATE = '''
                 else if (tabName === 'users') refreshUsers();
                 else if (tabName === 'logs') refreshLogs();
                 else if (tabName === 'packs') refreshPacks();
+                else if (tabName === 'ai') refreshAI();
             }
         }
 
@@ -8273,6 +8293,243 @@ HTML_TEMPLATE = '''
             refreshPacks();
         }
 
+        // ---- AI tab (2026-12, phase 0: settings, LLM servers, indexer, limits, usage, audit) ----
+        // Everything AI is off until it is turned on here; alert data goes only to the listed
+        // LLM servers, and to one outside the private network only after a confirmation.
+        let aiData = null;
+        async function refreshAI() {
+            const box = document.getElementById('aiContent');
+            if (!box) return;
+            box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const d = await api('/ai/settings');
+            if (!d || d.error) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
+                return;
+            }
+            aiData = d;
+            renderAI();
+            loadAIIndexer();
+            loadAIAudit();
+        }
+
+        function aiCard(title, inner, icon) {
+            return '<div class="ai-card"><h4><svg class="icon"><use href="#icon-' + (icon || 'ai') + '"/></svg><span>' +
+                escapeHtml(title) + '</span></h4>' + inner + '</div>';
+        }
+
+        function renderAI() {
+            const box = document.getElementById('aiContent');
+            if (!box || !aiData) return;
+            const s = aiData.settings, u = aiData.usage || {};
+            const st = document.getElementById('aiStatus');
+            if (st) st.innerHTML = s.enabled ? '<span class="ai-ok">AI is on</span>' : '<span>AI is off</span>';
+            let html = aiCard('AI features',
+                '<p class="pack-lead">AI analysis of alerts and incidents, proposed responses and an AI chat. Everything stays off until it is turned on here. Alert data is sent only to the LLM servers listed below.</p>' +
+                '<label class="pack-choice"><input type="checkbox" id="aiEnabled"' + (s.enabled ? ' checked' : '') +
+                ' onchange="saveAISettings({enabled: this.checked})"><span>Turn AI on</span></label>');
+            const rows = (s.llm_servers || []).map((v, i) =>
+                '<tr><td><strong>' + escapeHtml(v.name) + '</strong>' +
+                (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') + '</td>' +
+                '<td style="font-family:monospace;word-break:break-all;">' + escapeHtml(v.url) + '</td>' +
+                '<td style="font-family:monospace;">' + escapeHtml(v.model) + '</td>' +
+                '<td>' + (v.allow_external ? '<span class="ai-bad">External</span>' : '<span>Private network</span>') + '</td>' +
+                '<td style="white-space:nowrap;">' +
+                '<button class="btn btn-sm btn-primary" onclick="testLLMServer(' + i + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Test</span></button> ' +
+                '<button class="btn btn-sm" onclick="showLLMServerModal(' + i + ')"><svg class="icon"><use href="#icon-edit"/></svg><span>Edit</span></button> ' +
+                (v.name !== s.default_llm ? '<button class="btn btn-sm" onclick="setDefaultLLM(' + i + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Set as default</span></button> ' : '') +
+                '<button class="btn btn-sm btn-danger" onclick="deleteLLMServer(' + i + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Delete</span></button>' +
+                '</td></tr>').join('');
+            html += aiCard('LLM servers',
+                '<p class="pack-lead">OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.</p>' +
+                (rows ? '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+                      : '<p class="pack-lead">No LLM server yet.</p>') +
+                '<div style="margin-top:10px;"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>', 'server');
+            html += aiCard('Indexer connection', '<div id="aiIndexerBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'database');
+            const num = (id, v) => '<input type="number" min="0" id="' + id + '" value="' + escapeHtml(String(v || 0)) + '">';
+            html += aiCard('Token limits',
+                '<p class="pack-lead">0 means no limit. Days and months are counted in UTC.</p>' +
+                '<div class="ai-form">' +
+                '<label for="aiDaily">Whole site, per day</label>' + num('aiDaily', s.daily_tokens) +
+                '<label for="aiMonthly">Whole site, per month</label>' + num('aiMonthly', s.monthly_tokens) +
+                '<label for="aiUserDaily">Each user, per day</label>' + num('aiUserDaily', s.user_daily_tokens) +
+                '<label for="aiUserMonthly">Each user, per month</label>' + num('aiUserMonthly', s.user_monthly_tokens) +
+                '</div><div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAILimits()"><svg class="icon"><use href="#icon-save"/></svg><span>Save limits</span></button></div>', 'clock');
+            const bys = Object.keys(u.by_server || {}).map(k => '<span>' + escapeHtml(k || '-') + '</span><span>' + escapeHtml(String(u.by_server[k])) + '</span>').join('');
+            const byp = Object.keys(u.by_purpose || {}).map(k => '<span>' + escapeHtml(k || '-') + '</span><span>' + escapeHtml(String(u.by_purpose[k])) + '</span>').join('');
+            html += aiCard('Token usage',
+                '<div class="ai-kv"><span>Today (UTC)</span><span>' + escapeHtml(String(u.today || 0)) + '</span>' +
+                '<span>This month</span><span>' + escapeHtml(String(u.this_month || 0)) + '</span></div>' +
+                (bys ? '<h4 class="pack-h">By server, this month</h4><div class="ai-kv">' + bys + '</div>' : '') +
+                (byp ? '<h4 class="pack-h">By purpose, this month</h4><div class="ai-kv">' + byp + '</div>' : ''), 'stats');
+            html += aiCard('AI audit log', '<div id="aiAuditBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
+            box.innerHTML = html;
+        }
+
+        async function loadAIIndexer(btn) {
+            const box = document.getElementById('aiIndexerBox');
+            if (!box) return;
+            if (btn) box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const d = await api('/ai/indexer/status');
+            if (!document.getElementById('aiIndexerBox')) return;
+            if (!d || (!d.configured && !d.path)) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
+                return;
+            }
+            if (!d.configured) {
+                box.innerHTML = '<p class="pack-lead">The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents&#39; alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):</p>' +
+                    '<div class="pack-code"><pre>' + escapeHtml(d.path) + '</pre></div>' +
+                    '<button class="btn btn-sm" onclick="loadAIIndexer(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check again</span></button>';
+                return;
+            }
+            box.innerHTML = '<div class="ai-kv">' +
+                '<span>Indexer</span><span style="font-family:monospace;">' + escapeHtml(d.url || '') + '</span>' +
+                '<span>Account</span><span style="font-family:monospace;">' + escapeHtml(d.username || '') + '</span>' +
+                (d.ok ? '<span>Status</span><span class="ai-ok">Connected</span>' +
+                        '<span>Alerts, last 24 hours</span><span>' + escapeHtml(String(d.alerts_24h)) + '</span>' +
+                        '<span>Agents with alerts</span><span>' + escapeHtml(String(d.agents_24h)) + '</span>' +
+                        '<span>Manager nodes</span><span>' + escapeHtml((d.nodes || []).join(', ')) + '</span>' +
+                        '<span>Newest alert</span><span>' + escapeHtml(d.newest || '') + '</span>'
+                      : '<span>Status</span><span class="ai-bad">' + escapeHtml(d.error || 'Not connected') + '</span>') +
+                '</div><div style="margin-top:10px;"><button class="btn btn-sm" onclick="loadAIIndexer(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check again</span></button></div>';
+        }
+
+        async function loadAIAudit() {
+            const box = document.getElementById('aiAuditBox');
+            if (!box) return;
+            const d = await api('/ai/audit');
+            if (!document.getElementById('aiAuditBox')) return;
+            const rows = ((d && d.entries) || []).slice(0, 30);
+            if (!rows.length) { box.innerHTML = '<p class="pack-lead">Nothing yet.</p>'; return; }
+            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:12px;"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>' +
+                rows.map(r => '<tr><td style="white-space:nowrap;">' + escapeHtml(new Date(r.ts * 1000).toLocaleString()) + '</td><td>' +
+                    escapeHtml(r.user) + '</td><td style="font-family:monospace;">' + escapeHtml(r.action) + '</td><td style="font-family:monospace;word-break:break-all;">' +
+                    escapeHtml(String(r.detail || '').slice(0, 300)) + '</td></tr>').join('') + '</tbody></table></div>';
+        }
+
+        async function saveAISettings(changes) {
+            const r = await api('/ai/settings', 'POST', changes);
+            if (!r || r.error) {
+                showToast((r && r.error) || 'Save failed', 'error', 8000);
+                refreshAI();
+                return false;
+            }
+            aiData.settings = r.settings;
+            renderAI();
+            loadAIIndexer();
+            loadAIAudit();
+            showToast('Saved', 'success');
+            return true;
+        }
+
+        function saveAILimits() {
+            const v = id => parseInt((document.getElementById(id) || {}).value || '0', 10) || 0;
+            saveAISettings({ daily_tokens: v('aiDaily'), monthly_tokens: v('aiMonthly'),
+                             user_daily_tokens: v('aiUserDaily'), user_monthly_tokens: v('aiUserMonthly') });
+        }
+
+        function aiServers() {
+            return (aiData.settings.llm_servers || []).map(x => Object.assign({}, x));
+        }
+
+        function showLLMServerModal(i) {
+            const cur = i >= 0 ? aiData.settings.llm_servers[i] : { name: '', url: 'http://', model: '', api_key: '', timeout_seconds: 300,
+                temperature: 0.2, context_tokens: 0, daily_tokens: 0, monthly_tokens: 0, allow_external: false };
+            const t = (id, v, type, ph) => '<input type="' + (type || 'text') + '" id="' + id + '" value="' + escapeHtml(String(v == null ? '' : v)) + '"' +
+                (ph ? ' placeholder="' + escapeHtml(ph) + '"' : '') + ' autocomplete="off">';
+            const body = '<div class="ai-form">' +
+                '<label for="llmName">Name</label>' + t('llmName', cur.name, 'text', 'spark') +
+                '<label for="llmUrl">URL</label>' + t('llmUrl', cur.url, 'text', 'http://192.0.2.10:11434/v1') +
+                '<label for="llmModel">Model</label><div style="display:flex;gap:6px;">' + t('llmModel', cur.model) +
+                '<button class="btn btn-sm" type="button" onclick="loadLLMModels(' + i + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Load models</span></button></div>' +
+                '<label for="llmKey">API key</label>' + t('llmKey', cur.api_key, 'password', 'Leave empty when the server needs none') +
+                '<label for="llmTimeout">Timeout (seconds)</label>' + t('llmTimeout', cur.timeout_seconds, 'number') +
+                '<label for="llmTemp">Temperature</label>' + t('llmTemp', cur.temperature, 'number') +
+                '<label for="llmCtx">Context window (tokens, 0 = ask the server)</label>' + t('llmCtx', cur.context_tokens, 'number') +
+                '<label for="llmDaily">Tokens per day (0 = no limit)</label>' + t('llmDaily', cur.daily_tokens, 'number') +
+                '<label for="llmMonthly">Tokens per month (0 = no limit)</label>' + t('llmMonthly', cur.monthly_tokens, 'number') +
+                '</div><label class="pack-choice"><input type="checkbox" id="llmExternal"' + (cur.allow_external ? ' checked' : '') +
+                '><span>Allow an external LLM: the server may be outside the private network, and alert data will be sent there</span></label>' +
+                '<div id="llmModelList" style="margin-top:8px;"></div>';
+            showModal(i >= 0 ? 'Edit LLM server' : 'Add LLM server', body,
+                '<button class="btn btn-success" onclick="saveLLMServer(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+        }
+
+        function llmFormValues(i) {
+            const g = id => (document.getElementById(id) || {}).value || '';
+            const n = (id, d) => { const x = parseFloat(g(id)); return isNaN(x) ? d : x; };
+            const prev = i >= 0 ? aiData.settings.llm_servers[i] : null;
+            return { name: g('llmName').trim(), original_name: prev ? prev.name : '', kind: 'openai', url: g('llmUrl').trim(),
+                     model: g('llmModel').trim(), api_key: g('llmKey'), timeout_seconds: n('llmTimeout', 300),
+                     temperature: n('llmTemp', 0.2), context_tokens: n('llmCtx', 0), daily_tokens: n('llmDaily', 0),
+                     monthly_tokens: n('llmMonthly', 0), allow_external: !!(document.getElementById('llmExternal') || {}).checked };
+        }
+
+        async function loadLLMModels(i) {
+            const out = document.getElementById('llmModelList');
+            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const r = await api('/ai/llm/models', 'POST', { server: llmFormValues(i) });
+            if (!document.getElementById('llmModelList')) return;
+            if (!r || r.error) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed to load') + '</div>'; return; }
+            out.innerHTML = '<p class="pack-lead">Click a model to choose it.</p><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto;">' +
+                (r.models || []).map(m => '<button type="button" class="btn btn-sm" data-model="' + escapeHtml(m) + '" onclick="pickLLMModel(this)"><svg class="icon"><use href="#icon-check"/></svg><span>' + escapeHtml(m) + '</span></button>').join('') + '</div>';
+        }
+
+        function pickLLMModel(btn) {
+            const el = document.getElementById('llmModel');
+            if (el) el.value = btn.getAttribute('data-model') || '';
+        }
+
+        async function saveLLMServer(i) {
+            const v = llmFormValues(i);
+            const list = aiServers();
+            if (i >= 0) list[i] = v; else list.push(v);
+            const changes = { llm_servers: list };
+            if (v.allow_external && !aiData.settings.external_ack) {
+                if (!(await showConfirm('Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?', true))) return;
+                changes.external_ack = true;
+            }
+            if (!aiData.settings.default_llm) changes.default_llm = v.name;
+            if (await saveAISettings(changes)) closeModal();
+        }
+
+        async function deleteLLMServer(i) {
+            const v = aiData.settings.llm_servers[i];
+            if (!(await showConfirm('Delete the LLM server ' + v.name + '?', true))) return;
+            const list = aiServers();
+            list.splice(i, 1);
+            saveAISettings({ llm_servers: list });
+        }
+
+        function setDefaultLLM(i) {
+            saveAISettings({ default_llm: aiData.settings.llm_servers[i].name });
+        }
+
+        async function testLLMServer(i) {
+            const v = aiData.settings.llm_servers[i];
+            showModal('Test LLM server', '<div class="loading"><div class="spinner"></div>Testing...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const r = await api('/ai/llm/test', 'POST', { name: v.name });
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            if (!r || r.error && !('ok' in r)) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Request failed') + '</div>'; return; }
+            const f = r.facts || {};
+            body.innerHTML = '<div class="pack-detail">' +
+                (r.ok ? '<div class="alert alert-success">The server answered.</div>' : '<div class="alert alert-error">' + escapeHtml(r.error || 'Test failed') + '</div>') +
+                '<div class="ai-kv">' +
+                '<span>Server</span><span style="font-family:monospace;">' + escapeHtml(v.url) + '</span>' +
+                '<span>Models on the server</span><span>' + escapeHtml(String((r.models || []).length)) + '</span>' +
+                '<span>Model</span><span style="font-family:monospace;">' + escapeHtml(v.model) + '</span>' +
+                (f.server ? '<span>Server type</span><span>' + escapeHtml(f.server + (f.version ? ' ' + f.version : '')) + '</span>' : '') +
+                (f.context ? '<span>Context window</span><span>' + escapeHtml(String(f.context)) + ' (' + escapeHtml(f.source || '') + ')</span>' : '') +
+                (f.model_max ? '<span>Model maximum</span><span>' + escapeHtml(String(f.model_max)) + '</span>' : '') +
+                (r.ok ? '<span>Answer time</span><span>' + escapeHtml(String(r.elapsed_ms)) + ' ms</span><span>Tokens</span><span>' + escapeHtml(String(r.tokens)) + '</span>' : '') +
+                '</div>' +
+                (r.context_note ? '<div class="alert alert-warning" style="margin-top:10px;">' + escapeHtml(r.context_note) + '</div>' : '') +
+                '</div>';
+            loadAIAudit();
+        }
+
         // Update every pack with a newer version in one go (2026-12-07, "is there a button to
         // update all packs"). Plans first, like a single update: what changes on the manager,
         // which agent groups get new files, and files changed locally, which are kept. Then one
@@ -10031,7 +10288,93 @@ _I18N_SCRIPT = r"""
       'Rule': '規則',
       'none': '無',
       'No problem': '正常',
-      'Every active response on every node: settings, problems, recent runs, open blocks': '每個節點上的所有主動回應：設定、問題、最近的執行、仍在封鎖的位址'
+      'Every active response on every node: settings, problems, recent runs, open blocks': '每個節點上的所有主動回應：設定、問題、最近的執行、仍在封鎖的位址',
+      'AI': 'AI',
+      'AI is on': 'AI 已開啟',
+      'AI is off': 'AI 已關閉',
+      'AI features': 'AI 功能',
+      'AI analysis of alerts and incidents, proposed responses and an AI chat. Everything stays off until it is turned on here. Alert data is sent only to the LLM servers listed below.': '以 AI 分析告警與事件、提出處置建議，以及 AI 問答。在這裡開啟之前全部都是關閉的。告警資料只會送到下面列出的 LLM 伺服器。',
+      'Turn AI on': '開啟 AI',
+      'External': '外部',
+      'Private network': '內部網路',
+      'Test': '測試',
+      'Set as default': '設為預設',
+      'LLM servers': 'LLM 伺服器',
+      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.': '相容 OpenAI 的伺服器：Ollama、llama.cpp、vLLM 或 LM Studio（網址以 /v1 結尾）。分析時使用預設的伺服器。',
+      'URL': '網址',
+      'Model': '模型',
+      'No LLM server yet.': '還沒有 LLM 伺服器。',
+      'Add LLM server': '新增 LLM 伺服器',
+      'Edit LLM server': '編輯 LLM 伺服器',
+      'Test LLM server': '測試 LLM 伺服器',
+      'Indexer connection': 'Indexer 連線',
+      'Token limits': 'Token 上限',
+      '0 means no limit. Days and months are counted in UTC.': '0 表示不限制。日與月以 UTC 計算。',
+      'Whole site, per day': '全站，每日',
+      'Whole site, per month': '全站，每月',
+      'Each user, per day': '每位使用者，每日',
+      'Each user, per month': '每位使用者，每月',
+      'Save limits': '儲存上限',
+      'Token usage': 'Token 用量',
+      'Today (UTC)': '今天（UTC）',
+      'This month': '本月',
+      'By server, this month': '本月，依伺服器',
+      'By purpose, this month': '本月，依用途',
+      'AI audit log': 'AI 稽核記錄',
+      'Check again': '重新檢查',
+      'Indexer': 'Indexer',
+      'Account': '帳號',
+      'Connected': '已連線',
+      'Alerts, last 24 hours': '最近 24 小時的告警',
+      'Agents with alerts': '有告警的代理程式',
+      'Manager nodes': 'Manager 節點',
+      'Newest alert': '最新告警',
+      'Not connected': '未連線',
+      'Nothing yet.': '目前沒有。',
+      'User': '使用者',
+      'Detail': '詳細',
+      'Save failed': '儲存失敗',
+      'Saved': '已儲存',
+      'Load models': '載入模型清單',
+      'API key': 'API 金鑰',
+      'Leave empty when the server needs none': '伺服器不需要時留空',
+      'Timeout (seconds)': '逾時（秒）',
+      'Temperature': '溫度',
+      'Context window (tokens, 0 = ask the server)': '上下文長度（token，0＝向伺服器查詢）',
+      'Tokens per day (0 = no limit)': '每日 token（0＝不限制）',
+      'Tokens per month (0 = no limit)': '每月 token（0＝不限制）',
+      'Allow an external LLM: the server may be outside the private network, and alert data will be sent there': '允許外部 LLM：伺服器可以在內部網路之外，告警資料會送到那裡',
+      'Click a model to choose it.': '點選模型即可選用。',
+      'Private or external': '內部或外部',
+      'Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?': '告警資料（記錄行、位址、帳號名稱）會送到內部網路之外的伺服器。要繼續嗎？',
+      'The server answered.': '伺服器有回應。',
+      'Test failed': '測試失敗',
+      'Server': '伺服器',
+      'Models on the server': '伺服器上的模型數',
+      'Server type': '伺服器類型',
+      'Context window': '上下文長度',
+      'Model maximum': '模型上限',
+      'Answer time': '回應時間',
+      'Tokens': 'Token',
+      'No indexer connection': '沒有 Indexer 連線',
+      'Unknown LLM server': '沒有這個 LLM 伺服器',
+      'At most 10 LLM servers': '最多 10 台 LLM 伺服器',
+      'Bad server entry': '伺服器設定格式錯誤',
+      'Add an LLM server before turning AI on': '開啟 AI 前請先新增 LLM 伺服器',
+      'Confirm that alert data may leave the private network before allowing an external LLM': '允許外部 LLM 前，請先確認告警資料可以離開內部網路',
+      'Only OpenAI-compatible servers are supported': '只支援相容 OpenAI 的伺服器',
+      'LLM URL must be http(s)://host[:port]/v1': 'LLM 網址必須是 http(s)://主機[:埠]/v1',
+      'LLM URL must not carry credentials, a query or a fragment': 'LLM 網址不可含帳密、查詢字串或片段',
+      'Choose a model': '請選擇模型',
+      'Server name: 1-40 letters, digits, spaces, dots, underscores or hyphens': '伺服器名稱：1 到 40 個英文字母、數字、空白、點、底線或連字號',
+      'LLM URL points at a link-local, multicast or unspecified address': 'LLM 網址指向鏈結本地、多點傳送或未指定的位址',
+      'LLM host could not be resolved': '無法解析 LLM 主機名稱',
+      'LLM server is outside the private network; alert data would leave it. Turn on "Allow an external LLM" to use it anyway': 'LLM 伺服器在內部網路之外，告警資料會離開內部網路。若仍要使用，請勾選「允許外部 LLM」',
+      'LLM response too large': 'LLM 回應過大',
+      'LLM server returned something that is not JSON': 'LLM 伺服器回傳的不是 JSON',
+      'The server did not list its models (GET /models)': '伺服器沒有列出模型（GET /models）',
+      'Ollama does not say the window until the model is loaded; the figure is Ollama\'s default. Set OLLAMA_CONTEXT_LENGTH (or num_ctx) on the server, or the context window here.': 'Ollama 在模型載入前不會回報上下文長度，這個數字是 Ollama 的預設值。請在伺服器設定 OLLAMA_CONTEXT_LENGTH（或 num_ctx），或在這裡填上下文長度。',
+      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI 從 Wazuh indexer 讀取告警：叢集上每個節點只保留自己代理程式的告警，indexer 才有全部。請建立唯讀的 indexer 帳號（只對 wazuh-alerts-*、wazuh-archives-*、wazuh-states-* 有讀取權），把連線資訊寫進這個檔案（root、權限 600）：'
     },
     'ja': {
       // --- App / header / nav ---
@@ -10864,6 +11207,7 @@ _I18N_SCRIPT = r"""
       'By Network Segment': 'ネットワークセグメント別',
       'Count': '件数',
       'Network': 'ネットワーク',
+      'Private or external': '内部か外部か',
       'Network Segment': 'ネットワークセグメント',
       '(no group)': '（グループなし）',
       '(no node)': '（ノードなし）',
@@ -10906,13 +11250,109 @@ _I18N_SCRIPT = r"""
       'Rule': 'ルール',
       'none': 'なし',
       'No problem': '問題なし',
-      'Every active response on every node: settings, problems, recent runs, open blocks': 'すべてのノードのアクティブレスポンス：設定、問題、最近の実行、ブロック中のアドレス'
+      'Every active response on every node: settings, problems, recent runs, open blocks': 'すべてのノードのアクティブレスポンス：設定、問題、最近の実行、ブロック中のアドレス',
+      'AI': 'AI',
+      'AI is on': 'AI はオンです',
+      'AI is off': 'AI はオフです',
+      'AI features': 'AI 機能',
+      'AI analysis of alerts and incidents, proposed responses and an AI chat. Everything stays off until it is turned on here. Alert data is sent only to the LLM servers listed below.': 'AI によるアラートとインシデントの分析、対応の提案、AI チャット。ここでオンにするまですべてオフです。アラートのデータは下に並んだ LLM サーバーにだけ送られます。',
+      'Turn AI on': 'AI をオンにする',
+      'External': '外部',
+      'Private network': 'プライベートネットワーク',
+      'Test': 'テスト',
+      'Set as default': '既定にする',
+      'LLM servers': 'LLM サーバー',
+      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.': 'OpenAI 互換サーバー：Ollama、llama.cpp、vLLM、LM Studio（URL は /v1 で終わる）。分析には既定のサーバーを使います。',
+      'URL': 'URL',
+      'Model': 'モデル',
+      'No LLM server yet.': 'LLM サーバーはまだありません。',
+      'Add LLM server': 'LLM サーバーを追加',
+      'Edit LLM server': 'LLM サーバーを編集',
+      'Test LLM server': 'LLM サーバーをテスト',
+      'Indexer connection': 'インデクサー接続',
+      'Token limits': 'トークン上限',
+      '0 means no limit. Days and months are counted in UTC.': '0 は無制限です。日と月は UTC で数えます。',
+      'Whole site, per day': 'サイト全体、1 日あたり',
+      'Whole site, per month': 'サイト全体、1 か月あたり',
+      'Each user, per day': 'ユーザーごと、1 日あたり',
+      'Each user, per month': 'ユーザーごと、1 か月あたり',
+      'Save limits': '上限を保存',
+      'Token usage': 'トークン使用量',
+      'Today (UTC)': '今日（UTC）',
+      'This month': '今月',
+      'By server, this month': '今月、サーバー別',
+      'By purpose, this month': '今月、用途別',
+      'AI audit log': 'AI 監査ログ',
+      'Check again': '再確認',
+      'Indexer': 'インデクサー',
+      'Account': 'アカウント',
+      'Connected': '接続済み',
+      'Alerts, last 24 hours': '過去 24 時間のアラート',
+      'Agents with alerts': 'アラートのあるエージェント',
+      'Manager nodes': 'マネージャーノード',
+      'Newest alert': '最新のアラート',
+      'Not connected': '未接続',
+      'Nothing yet.': 'まだありません。',
+      'User': 'ユーザー',
+      'Detail': '詳細',
+      'Save failed': '保存に失敗しました',
+      'Saved': '保存しました',
+      'Load models': 'モデル一覧を読み込む',
+      'API key': 'API キー',
+      'Leave empty when the server needs none': 'サーバーが不要なら空欄',
+      'Timeout (seconds)': 'タイムアウト（秒）',
+      'Temperature': '温度',
+      'Context window (tokens, 0 = ask the server)': 'コンテキスト長（トークン、0＝サーバーに問い合わせ）',
+      'Tokens per day (0 = no limit)': '1 日のトークン（0＝無制限）',
+      'Tokens per month (0 = no limit)': '1 か月のトークン（0＝無制限）',
+      'Allow an external LLM: the server may be outside the private network, and alert data will be sent there': '外部 LLM を許可：サーバーがプライベートネットワークの外にあってもよく、アラートのデータはそこへ送られます',
+      'Click a model to choose it.': 'モデルをクリックして選択します。',
+      'Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?': 'アラートのデータ（ログ行、アドレス、アカウント名）がプライベートネットワーク外のサーバーに送られます。続けますか？',
+      'The server answered.': 'サーバーが応答しました。',
+      'Test failed': 'テストに失敗しました',
+      'Server': 'サーバー',
+      'Models on the server': 'サーバー上のモデル数',
+      'Server type': 'サーバーの種類',
+      'Context window': 'コンテキスト長',
+      'Model maximum': 'モデルの上限',
+      'Answer time': '応答時間',
+      'Tokens': 'トークン',
+      'No indexer connection': 'インデクサー接続がありません',
+      'Unknown LLM server': '不明な LLM サーバー',
+      'At most 10 LLM servers': 'LLM サーバーは最大 10 台',
+      'Bad server entry': 'サーバー設定の形式が不正です',
+      'Add an LLM server before turning AI on': 'AI をオンにする前に LLM サーバーを追加してください',
+      'Confirm that alert data may leave the private network before allowing an external LLM': '外部 LLM を許可する前に、アラートのデータがプライベートネットワーク外に出てもよいことを確認してください',
+      'Only OpenAI-compatible servers are supported': 'OpenAI 互換サーバーのみ対応しています',
+      'LLM URL must be http(s)://host[:port]/v1': 'LLM の URL は http(s)://ホスト[:ポート]/v1 の形式にしてください',
+      'LLM URL must not carry credentials, a query or a fragment': 'LLM の URL に認証情報、クエリ、フラグメントは含められません',
+      'Choose a model': 'モデルを選んでください',
+      'Server name: 1-40 letters, digits, spaces, dots, underscores or hyphens': 'サーバー名：英字、数字、空白、ドット、アンダースコア、ハイフンで 1～40 文字',
+      'LLM URL points at a link-local, multicast or unspecified address': 'LLM の URL がリンクローカル、マルチキャスト、または未指定のアドレスを指しています',
+      'LLM host could not be resolved': 'LLM ホスト名を解決できません',
+      'LLM server is outside the private network; alert data would leave it. Turn on "Allow an external LLM" to use it anyway': 'LLM サーバーはプライベートネットワークの外にあり、アラートのデータが外に出ます。それでも使う場合は「外部 LLM を許可」をオンにしてください',
+      'LLM response too large': 'LLM の応答が大きすぎます',
+      'LLM server returned something that is not JSON': 'LLM サーバーの応答が JSON ではありません',
+      'The server did not list its models (GET /models)': 'サーバーがモデル一覧を返しませんでした（GET /models）',
+      'Ollama does not say the window until the model is loaded; the figure is Ollama\'s default. Set OLLAMA_CONTEXT_LENGTH (or num_ctx) on the server, or the context window here.': 'Ollama はモデルを読み込むまでコンテキスト長を返しません。この数値は Ollama の既定値です。サーバーで OLLAMA_CONTEXT_LENGTH（または num_ctx）を設定するか、ここでコンテキスト長を指定してください。',
+      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI は Wazuh インデクサーからアラートを読みます。クラスターでは各ノードが自分のエージェントのアラートしか持たず、すべてを持つのはインデクサーです。読み取り専用のインデクサーアカウント（wazuh-alerts-*、wazuh-archives-*、wazuh-states-* の読み取りのみ）を作り、接続情報をこのファイル（root、モード 600）に書いてください：'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Delete the LLM server (.+)\?$/, function (m) { return '確定刪除 LLM 伺服器 ' + m[1] + '？'; }],
+      [/^Two servers are named (.+)$/, function (m) { return '有兩台伺服器都叫 ' + m[1]; }],
+      [/^The server does not offer the model (.+)$/, function (m) { return '伺服器沒有提供模型 ' + m[1]; }],
+      [/^The context window \((\d+) tokens\) is below the (\d+) an analysis needs\. Raise it on the LLM server\.$/, function (m) { return '上下文長度（' + m[1] + ' token）低於分析需要的 ' + m[2] + '，請在 LLM 伺服器上調高。'; }],
+      [/^The token limit is used up \((.+) limit of (\d+) tokens\)$/, function (m) { return 'Token 已用完（' + ({"the site's daily":'全站每日',"the site's monthly":'全站每月','your daily':'你的每日','your monthly':'你的每月',"this server's daily":'此伺服器每日',"this server's monthly":'此伺服器每月'}[m[1]] || m[1]) + '上限 ' + m[2] + '）'; }],
+      [/^LLM server did not answer within (\d+) s$/, function (m) { return 'LLM 伺服器在 ' + m[1] + ' 秒內沒有回應'; }],
+      [/^LLM server unreachable \((.+)\)$/, function (m) { return '無法連到 LLM 伺服器（' + m[1] + '）'; }],
+      [/^LLM server answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'LLM 伺服器回應 HTTP ' + m[1] + '：' + m[2]; }],
+      [/^The indexer refused the account \(HTTP (\d+)\)$/, function (m) { return 'Indexer 拒絕了這個帳號（HTTP ' + m[1] + '）'; }],
+      [/^Indexer unreachable: (.+)$/, function (m) { return '無法連到 Indexer：' + m[1]; }],
+      [/^Could not write the AI settings: (.+)$/, function (m) { return '無法寫入 AI 設定：' + m[1]; }],
       [/^Not an allowed value for (\S+)$/, function (m) { return m[1] + ' 不接受這個值'; }],
       [/^(\d+) active response\(s\) on (\d+) node\(s\); (\d+) with a problem$/, function (m) { return m[2] + ' 個節點上共有 ' + m[1] + ' 項主動回應，其中 ' + m[3] + ' 項有問題'; }],
       [/^Could not read this node: (.+)$/, function (m) { return '無法讀取這個節點：' + m[1]; }],
@@ -11104,6 +11544,17 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Delete the LLM server (.+)\?$/, function (m) { return 'LLM サーバー ' + m[1] + ' を削除しますか？'; }],
+      [/^Two servers are named (.+)$/, function (m) { return '同じ名前のサーバーが 2 台あります：' + m[1]; }],
+      [/^The server does not offer the model (.+)$/, function (m) { return 'サーバーにモデル ' + m[1] + ' がありません'; }],
+      [/^The context window \((\d+) tokens\) is below the (\d+) an analysis needs\. Raise it on the LLM server\.$/, function (m) { return 'コンテキスト長（' + m[1] + ' トークン）が分析に必要な ' + m[2] + ' を下回っています。LLM サーバーで引き上げてください。'; }],
+      [/^The token limit is used up \((.+) limit of (\d+) tokens\)$/, function (m) { return 'トークン上限に達しました（' + ({"the site's daily":'サイトの 1 日',"the site's monthly":'サイトの 1 か月','your daily':'あなたの 1 日','your monthly':'あなたの 1 か月',"this server's daily":'このサーバーの 1 日',"this server's monthly":'このサーバーの 1 か月'}[m[1]] || m[1]) + 'の上限 ' + m[2] + '）'; }],
+      [/^LLM server did not answer within (\d+) s$/, function (m) { return 'LLM サーバーが ' + m[1] + ' 秒以内に応答しませんでした'; }],
+      [/^LLM server unreachable \((.+)\)$/, function (m) { return 'LLM サーバーに接続できません（' + m[1] + '）'; }],
+      [/^LLM server answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'LLM サーバーの応答 HTTP ' + m[1] + '：' + m[2]; }],
+      [/^The indexer refused the account \(HTTP (\d+)\)$/, function (m) { return 'インデクサーがアカウントを拒否しました（HTTP ' + m[1] + '）'; }],
+      [/^Indexer unreachable: (.+)$/, function (m) { return 'インデクサーに接続できません：' + m[1]; }],
+      [/^Could not write the AI settings: (.+)$/, function (m) { return 'AI 設定を書き込めません：' + m[1]; }],
       [/^Not an allowed value for (\S+)$/, function (m) { return m[1] + ' にはこの値を使用できません'; }],
       [/^(\d+) active response\(s\) on (\d+) node\(s\); (\d+) with a problem$/, function (m) { return m[2] + ' ノードに ' + m[1] + ' 件のアクティブレスポンス、うち ' + m[3] + ' 件に問題あり'; }],
       [/^Could not read this node: (.+)$/, function (m) { return 'このノードを読み取れません：' + m[1]; }],
@@ -16851,6 +17302,111 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
         logger.info("5.x pack %s removed by '%s'", pack_id, user)
         return jsonify({'message': 'Removed %s.' % pack_id, 'steps': steps})
+
+    # ---- AI (2026-12, phase 0): settings, LLM servers, the indexer connection, usage, audit ----
+    # Every route needs a signed-in session; nothing here reads alerts yet. Changes are written to
+    # the operation log and to the AI audit trail. API keys never leave the server (masked).
+
+    @app.route('/api/ai/settings', methods=['GET'])
+    @login_required
+    def ai_settings_get():
+        from . import ai_store, ai_indexer
+        try:
+            usage = ai_store.usage_summary()
+        except Exception as e:  # a usage database problem must not hide the settings
+            usage = {'error': str(e)[:200]}
+        return jsonify({'settings': ai_store.public_settings(), 'indexer': ai_indexer.public_conn(),
+                        'usage': usage})
+
+    @app.route('/api/ai/settings', methods=['POST'])
+    @login_required
+    def ai_settings_post():
+        from . import ai_store
+        data = request.get_json(silent=True)
+        old = ai_store.load_settings()
+        new, err = ai_store.clean_settings(data, old)
+        if err:
+            return jsonify({'error': err}), 400
+        try:
+            ai_store.save_settings(new)
+        except OSError as e:
+            return jsonify({'error': 'Could not write the AI settings: %s' % e}), 500
+        changed = sorted(k for k in new if new.get(k) != old.get(k) and k != 'llm_servers')
+        if new.get('llm_servers') != old.get('llm_servers'):
+            changed.append('llm_servers')
+        summary = {k: new[k] for k in changed if k != 'llm_servers'}
+        if 'llm_servers' in changed:
+            summary['llm_servers'] = ['%s %s %s%s' % (x['name'], x['url'], x['model'], ' external' if x['allow_external'] else '')
+                                      for x in new['llm_servers']]
+        ai_store.audit(get_current_user(), 'settings', summary)
+        logger.info(f"AI SETTINGS: user={get_current_user()} changed={sanitize_for_log(','.join(changed))}")
+        return jsonify({'success': True, 'settings': ai_store.public_settings(new)})
+
+    def _ai_server_from_request(data):
+        """The server a test or model list is for: a saved one by name, or the values of the
+        form being edited (a masked key then means the saved key of the same URL)."""
+        from . import ai_store, ai_llm
+        settings = ai_store.load_settings()
+        if isinstance(data.get('server'), dict):
+            raw = dict(data['server'])
+            prev = None
+            for x in settings['llm_servers']:
+                if x['name'] in (raw.get('original_name'), raw.get('name')):
+                    prev = x
+                    break
+            if raw.get('api_key') == ai_llm.MASK:
+                raw['api_key'] = prev['api_key'] if prev and prev.get('url') == raw.get('url') else ''
+            if raw.get('allow_external') and not settings.get('external_ack'):
+                raw['allow_external'] = False
+            return ai_llm.LLMServer.from_dict(raw), settings
+        return ai_store.server_by_name(str(data.get('name') or ''), settings), settings
+
+    @app.route('/api/ai/llm/models', methods=['POST'])
+    @login_required
+    def ai_llm_models():
+        from . import ai_llm
+        data = request.get_json(silent=True) or {}
+        server, _settings = _ai_server_from_request(data)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        try:
+            return jsonify({'models': ai_llm.list_models(server)})
+        except ai_llm.LLMError as e:
+            return jsonify({'error': str(e)}), 502
+
+    @app.route('/api/ai/llm/test', methods=['POST'])
+    @login_required
+    def ai_llm_test():
+        from . import ai_llm, ai_store
+        data = request.get_json(silent=True) or {}
+        server, settings = _ai_server_from_request(data)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        why = ai_store.budget_left(settings, server, get_current_user())
+        if why:
+            return jsonify({'error': why}), 429
+        out = ai_llm.test_server(server)
+        if out.get('tokens'):
+            ai_store.record_usage(get_current_user(), server.name, server.model, 'test', out['tokens'])
+        ai_store.audit(get_current_user(), 'llm_test', {'server': server.name, 'model': server.model, 'ok': out.get('ok'),
+                                                         'error': out.get('error', '')[:200],
+                                                         'elapsed_ms': out.get('elapsed_ms')})
+        return jsonify(out)
+
+    @app.route('/api/ai/indexer/status', methods=['GET'])
+    @login_required
+    def ai_indexer_status():
+        from . import ai_indexer
+        return jsonify(ai_indexer.status())
+
+    @app.route('/api/ai/audit', methods=['GET'])
+    @login_required
+    def ai_audit_list():
+        from . import ai_store
+        try:
+            return jsonify({'entries': ai_store.recent_audit(100)})
+        except Exception as e:
+            return jsonify({'entries': [], 'error': str(e)[:200]})
 
     @app.route('/api/packs', methods=['GET'])
     @login_required

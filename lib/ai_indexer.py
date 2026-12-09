@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Jason Cheng (Jason Tools)
+"""Read-only access to the Wazuh indexer for the AI features.
+
+Why the indexer: on a cluster each node writes the alerts of ITS agents to its own
+alerts.json (the Windows agents of a site may all be on a worker), so a tool on the
+master that reads files sees half of them. The indexer has every node's alerts, the
+archives when logall_json is on, and the inventory states (wazuh-states-*), in 4.x and 5.x.
+
+The connection comes from /etc/jt-wazuh-mgr/indexer-ai.json (root, 0600):
+    {"url": "https://<indexer>:9200", "username": "...", "password": "...", "ca": "/path/root-ca.pem"}
+The account should be read-only: an indexer role with `read` and `view_index_metadata` on
+wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only (see docs). This client also refuses
+anything but searches and counts on those index families, whatever the account may do.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+import requests
+
+from .ai_store import ai_dir
+
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+TIMEOUT = 60
+# index expression: one or more comma-separated wazuh-alerts-*, wazuh-archives-*, wazuh-states-*
+_INDEX = re.compile(r'^(?:wazuh-(?:alerts|archives)-[0-9a-z.*-]*|wazuh-states-[0-9a-z.*_-]+)'
+                    r'(?:,(?:wazuh-(?:alerts|archives)-[0-9a-z.*-]*|wazuh-states-[0-9a-z.*_-]+))*$')
+_OPS = ('_search', '_count', '_field_caps')
+
+
+class IndexerError(Exception):
+    pass
+
+
+def conn_path() -> str:
+    return os.path.join(ai_dir(), 'indexer-ai.json')
+
+
+def load_conn() -> dict | None:
+    try:
+        with open(conn_path(), encoding='utf-8') as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict) or not d.get('url') or not d.get('username'):
+        return None
+    return d
+
+
+def public_conn() -> dict:
+    c = load_conn()
+    if not c:
+        return {'configured': False, 'path': conn_path()}
+    return {'configured': True, 'path': conn_path(), 'url': c.get('url'), 'username': c.get('username'),
+            'ca': c.get('ca') or ''}
+
+
+def _check(index: str, op: str) -> None:
+    if op not in _OPS:
+        raise IndexerError('Only searches and counts are allowed')
+    if not _INDEX.match(index or ''):
+        raise IndexerError('Only wazuh-alerts-*, wazuh-archives-* and wazuh-states-* may be read')
+
+
+def request(index: str, op: str, body: dict | None = None, params: dict | None = None,
+            conn: dict | None = None) -> dict:
+    """POST <index>/<op> with a JSON body; returns the parsed JSON. Raises IndexerError."""
+    _check(index, op)
+    c = conn or load_conn()
+    if not c:
+        raise IndexerError('No indexer connection: create %s' % conn_path())
+    url = '%s/%s/%s' % (c['url'].rstrip('/'), index, op)
+    verify = c.get('ca') or True
+    try:
+        r = requests.post(url, json=body or {}, params=params or {}, auth=(c['username'], c.get('password') or ''),
+                          verify=verify, timeout=TIMEOUT, allow_redirects=False, stream=True)
+        content = r.raw.read(MAX_RESPONSE_BYTES + 1, decode_content=True)
+        r.close()
+    except requests.exceptions.SSLError as e:
+        raise IndexerError('TLS error talking to the indexer: %s' % str(e)[:200])
+    except requests.RequestException as e:
+        raise IndexerError('Indexer unreachable: %s' % type(e).__name__)
+    if len(content) > MAX_RESPONSE_BYTES:
+        raise IndexerError('Indexer response too large')
+    if r.status_code in (401, 403):
+        raise IndexerError('The indexer refused the account (HTTP %d)' % r.status_code)
+    if r.status_code >= 300:
+        raise IndexerError('Indexer answered HTTP %d: %s' % (r.status_code, content[:300].decode('utf-8', 'replace')))
+    try:
+        return json.loads(content.decode('utf-8', 'replace'))
+    except ValueError:
+        raise IndexerError('Indexer returned something that is not JSON')
+
+
+def search(index: str, body: dict) -> dict:
+    return request(index, '_search', body)
+
+
+def count(index: str, query: dict | None = None) -> int:
+    d = request(index, '_count', {'query': query} if query else {})
+    return int(d.get('count') or 0)
+
+
+def status() -> dict:
+    """What the settings page shows: is the account usable, how many alerts in the last 24
+    hours, from how many agents, and the newest alert's time."""
+    out = public_conn()
+    if not out['configured']:
+        out['error'] = 'No indexer connection'
+        return out
+    try:
+        d = search('wazuh-alerts-*', {
+            'size': 0, 'track_total_hits': True,
+            'query': {'range': {'timestamp': {'gte': 'now-24h'}}},
+            'aggs': {'agents': {'cardinality': {'field': 'agent.id'}},
+                     'nodes': {'terms': {'field': 'manager.name', 'size': 10}},
+                     'newest': {'max': {'field': 'timestamp'}}}})
+        out.update(ok=True, alerts_24h=int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
+                   agents_24h=int(((d.get('aggregations') or {}).get('agents') or {}).get('value') or 0),
+                   nodes=[b.get('key') for b in ((d.get('aggregations') or {}).get('nodes') or {}).get('buckets') or []],
+                   newest=((d.get('aggregations') or {}).get('newest') or {}).get('value_as_string') or '')
+    except IndexerError as e:
+        out.update(ok=False, error=str(e))
+    return out
