@@ -782,6 +782,7 @@ _THEME_HEAD = """
     html[data-theme="light"] .alert-success { background: #d3efdb; border-color: #4ac26b; }
     html[data-theme="light"] .alert-error { background: #f9dcd9; border-color: #e5847f; }
     html[data-theme="light"] .alert-warning, html[data-theme="light"] .dry-run-notice { background: #f7eabb; border-color: #d4a72c; }
+    html[data-theme="light"] .alert-info { background: #dcebf9; border-color: #5a9bd8; }
 
     /* Toasts: off-white card with a coloured edge */
     html[data-theme="light"] .toast { background: #f9fafb; color: #24292f; border: 1px solid #c9d1d9; border-left: 4px solid #1f5bb0; box-shadow: 0 8px 24px rgba(36,41,47,0.18); }
@@ -1215,6 +1216,13 @@ HTML_TEMPLATE = '''
         .ai-form input:focus { outline: none; border-color: var(--accent); }
         .ai-form input[type=text], .ai-form input[type=password], .ai-form input[type=number] { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; }
         .ai-ok { color: var(--success); } .ai-bad { color: var(--danger); }
+        .ai-view.active { border-color: var(--accent); color: var(--accent); }
+        .ai-verdict { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+        .ai-v-malicious { color: var(--danger); } .ai-v-suspicious { color: var(--warning); }
+        .ai-v-benign { color: var(--success); } .ai-v-unclear, .ai-v-running, .ai-v-error { color: var(--text-muted); }
+        .ai-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+        .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
+        .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
         .pack-h { color: var(--accent); font-size: 15px; margin: 18px 0 8px; }
         .pack-notes { margin: 0 0 0 20px; padding: 0; }
         .pack-notes li { margin-bottom: 6px; }
@@ -1298,6 +1306,7 @@ HTML_TEMPLATE = '''
         .alert-success { background: #00c85333; border: 1px solid #00c853; }
         .alert-error { background: #e9456033; border: 1px solid #e94560; }
         .alert-warning { background: #ffc10733; border: 1px solid #ffc107; }
+        .alert-info { background: #3fa9f526; border: 1px solid #3fa9f5; }
 
         .loading { text-align: center; padding: 40px; color: var(--text-dim); }
         .spinner { border: 3px solid var(--border); border-top: 3px solid var(--accent-line); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
@@ -1983,6 +1992,8 @@ HTML_TEMPLATE = '''
         <div class="panel" id="ai-panel">
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
+                <button class="btn ai-view" id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
+                <button class="btn ai-view" id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
                 <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
             <div id="aiContent" style="flex:1;overflow:auto;min-height:0;"></div>
@@ -8307,9 +8318,192 @@ HTML_TEMPLATE = '''
                 return;
             }
             aiData = d;
+            if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
+            ['incidents', 'settings'].forEach(v => {
+                const b = document.getElementById(v === 'incidents' ? 'aiViewIncidents' : 'aiViewSettings');
+                if (b) b.classList.toggle('active', aiView === v);
+            });
+            if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
             loadAIAudit();
+        }
+
+        let aiView = null;
+        let aiIncidents = [];
+        const aiWatching = {};
+
+        function setAIView(v) {
+            aiView = v;
+            refreshAI();
+        }
+
+        function aiLang() {
+            try { const l = localStorage.getItem('jtwz_lang'); return (l === 'zh-TW' || l === 'ja') ? l : 'en'; }
+            catch (e) { return 'en'; }
+        }
+
+        function aiVerdictBadge(a) {
+            if (!a) return '';
+            const v = a.status === 'running' ? 'running' : (a.status === 'error' ? 'error' : (a.verdict || 'unclear'));
+            const label = { malicious: 'Malicious', suspicious: 'Suspicious', benign: 'Benign', unclear: 'Unclear',
+                            running: 'Analysing...', error: 'Failed' }[v] || v;
+            return '<span class="ai-verdict ai-v-' + escapeHtml(v) + '"><span>' + escapeHtml(label) + '</span></span>';
+        }
+
+        function aiTime(t) {
+            if (!t) return '';
+            const d = typeof t === 'number' ? new Date(t * 1000) : new Date(t);
+            return isNaN(d) ? String(t) : d.toLocaleString();
+        }
+
+        function renderAIIncidents() {
+            const box = document.getElementById('aiContent');
+            const s = aiData.settings;
+            const st = document.getElementById('aiStatus');
+            if (st) st.innerHTML = s.enabled ? '<span class="ai-ok">AI is on</span>' : '<span>AI is off</span>';
+            if (!s.enabled) {
+                box.innerHTML = aiCard('Incidents', '<p class="pack-lead">AI is off. Turn it on and add an LLM server under Settings.</p>', 'bell');
+                return;
+            }
+            const opt = (vals, cur, fmt) => vals.map(v => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + fmt(v) + '</option>').join('');
+            const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
+            box.innerHTML = aiCard('Incidents',
+                '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
+                '<div class="ai-filter"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
+                opt([6, 24, 72, 168], 24, v => v + ' h') + '</select>' +
+                '<label for="aiMinLevel">Level at least</label><select id="aiMinLevel" onchange="loadAIIncidents()">' +
+                opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select>' +
+                '<label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select></div>' +
+                '<div id="aiIncBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'bell') +
+                aiCard('Analyses', '<div id="aiAnaBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
+            loadAIIncidents();
+            loadAIAnalyses();
+        }
+
+        async function loadAIIncidents() {
+            const box = document.getElementById('aiIncBox');
+            if (!box) return;
+            box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const h = (document.getElementById('aiHours') || {}).value || 24;
+            const l = (document.getElementById('aiMinLevel') || {}).value || 10;
+            const d = await api('/ai/incidents?hours=' + encodeURIComponent(h) + '&min_level=' + encodeURIComponent(l));
+            if (!document.getElementById('aiIncBox')) return;
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            aiIncidents = d.incidents || [];
+            if (!aiIncidents.length) { box.innerHTML = '<p class="pack-lead">No alerts at this level in this period.</p>'; return; }
+            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr>' +
+                '<th>Level</th><th>Rule</th><th>Agent</th><th>Alerts</th><th>Last</th><th>AI opinion</th><th>Actions</th></tr></thead><tbody>' +
+                aiIncidents.map((r, i) => '<tr><td>' + escapeHtml(String(r.level)) + '</td>' +
+                    '<td><span style="font-family:monospace;">' + escapeHtml(r.rule_id) + '</span> ' + escapeHtml(r.description) + '</td>' +
+                    '<td>' + escapeHtml(r.agent_name) + ' <span style="color:var(--text-muted);font-family:monospace;">' + escapeHtml(r.agent_id) + '</span></td>' +
+                    '<td>' + escapeHtml(String(r.count)) + '</td>' +
+                    '<td style="white-space:nowrap;">' + escapeHtml(aiTime(r.last)) + '</td>' +
+                    '<td>' + (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') + '</td>' +
+                    '<td><button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button></td></tr>').join('') +
+                '</tbody></table></div>';
+        }
+
+        async function loadAIAnalyses() {
+            const box = document.getElementById('aiAnaBox');
+            if (!box) return;
+            const d = await api('/ai/analyses');
+            if (!document.getElementById('aiAnaBox')) return;
+            const rows = (d && d.analyses) || [];
+            if (!rows.length) { box.innerHTML = '<p class="pack-lead">Nothing yet.</p>'; return; }
+            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr>' +
+                '<th>Time</th><th>Rule</th><th>Agent</th><th>AI opinion</th><th>Confidence</th><th>Model</th><th>User</th><th>Actions</th></tr></thead><tbody>' +
+                rows.map(a => '<tr><td style="white-space:nowrap;">' + escapeHtml(aiTime(a.ts)) + '</td>' +
+                    '<td style="font-family:monospace;">' + escapeHtml(a.rule_id) + '</td><td style="font-family:monospace;">' + escapeHtml(a.agent_id) + '</td>' +
+                    '<td>' + aiVerdictBadge(a) + '</td><td>' + escapeHtml(aiConfidence(a.confidence)) + '</td>' +
+                    '<td style="font-family:monospace;">' + escapeHtml(a.model || '') + '</td><td>' + escapeHtml(a.user || '') + '</td>' +
+                    '<td><button class="btn btn-sm" onclick="showAIAnalysis(' + Number(a.id) + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>View</span></button></td></tr>').join('') +
+                '</tbody></table></div>';
+            rows.filter(a => a.status === 'running').forEach(a => watchAIAnalysis(a.id));
+        }
+
+        function aiConfidence(c) {
+            return { low: 'Low', medium: 'Medium', high: 'High' }[c] || (c || '');
+        }
+
+        async function startAIAnalysis(i, btn) {
+            const r = aiIncidents[i];
+            if (!r) return;
+            if (btn) btn.disabled = true;
+            const res = await api('/ai/analyze', 'POST', { rule_id: r.rule_id, agent_id: r.agent_id, lang: aiLang(),
+                server: (document.getElementById('aiServer') || {}).value || '',
+                hours: parseInt((document.getElementById('aiHours') || {}).value || '24', 10) });
+            if (btn) btn.disabled = false;
+            if (!res || res.error) { showToast((res && res.error) || 'Request failed', 'error', 8000); return; }
+            showToast('Analysis started; a local model can take a few minutes.', 'success', 6000);
+            loadAIAnalyses();
+            showAIAnalysis(res.id);
+        }
+
+        function watchAIAnalysis(id) {
+            if (aiWatching[id]) return;
+            aiWatching[id] = Date.now();
+            const tick = async () => {
+                const a = await api('/ai/analyses/' + id);
+                if (a && a.status === 'running' && Date.now() - aiWatching[id] < 900000) {
+                    setTimeout(tick, 5000);
+                    return;
+                }
+                delete aiWatching[id];
+                const body = document.getElementById('modalBody');
+                if (body && body.getAttribute('data-ai-analysis') === String(id) && a && !a.error_http) renderAIAnalysis(a);
+                if (document.getElementById('aiAnaBox')) { loadAIAnalyses(); loadAIIncidents(); }
+            };
+            setTimeout(tick, 5000);
+        }
+
+        async function showAIAnalysis(id) {
+            showModal('AI analysis', '<div class="loading"><div class="spinner"></div>Loading...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const body = document.getElementById('modalBody');
+            if (body) body.setAttribute('data-ai-analysis', String(id));
+            const a = await api('/ai/analyses/' + id);
+            if (!a || a.error && !a.status) { if (body) body.innerHTML = '<div class="alert alert-error">' + escapeHtml((a && a.error) || 'Failed to load') + '</div>'; return; }
+            renderAIAnalysis(a);
+            if (a.status === 'running') watchAIAnalysis(id);
+        }
+
+        function renderAIAnalysis(a) {
+            const body = document.getElementById('modalBody');
+            if (!body || body.getAttribute('data-ai-analysis') !== String(a.id)) return;
+            const ev = a.evidence || {};
+            const inc = ev.incident || {};
+            const head = '<div class="ai-kv">' +
+                '<span>Rule</span><span>' + escapeHtml(a.rule_id) + ' ' + escapeHtml(((inc.rule || {}).description) || '') + '</span>' +
+                '<span>Agent</span><span>' + escapeHtml(((inc.agent || {}).name) || '') + ' (' + escapeHtml(a.agent_id) + ')</span>' +
+                (inc.alerts != null ? '<span>Alerts</span><span>' + escapeHtml(String(inc.alerts)) + '</span>' : '') +
+                (ev.window ? '<span>Period</span><span>' + escapeHtml(aiTime(ev.window.from)) + ' - ' + escapeHtml(aiTime(ev.window.to)) + '</span>' : '') +
+                '<span>Model</span><span style="font-family:monospace;">' + escapeHtml((a.server || '') + ' / ' + (a.model || '')) + '</span>' +
+                (a.status !== 'running' ? '<span>Time taken</span><span>' + escapeHtml(String(Math.round((a.elapsed_ms || 0) / 1000))) + ' s, ' + escapeHtml(String(a.tokens || 0)) + ' tokens</span>' : '') +
+                '</div>';
+            if (a.status === 'running') {
+                body.innerHTML = '<div class="pack-detail">' + head + '<div class="loading" style="margin-top:12px;"><div class="spinner"></div>Analysing... a local model can take a few minutes.</div></div>';
+                return;
+            }
+            if (a.status === 'error') {
+                body.innerHTML = '<div class="pack-detail">' + head + '<div class="alert alert-error" style="margin-top:10px;">' + escapeHtml(a.error || 'Failed') + '</div></div>';
+                return;
+            }
+            const r = a.result || {};
+            const list = xs => (xs && xs.length) ? '<ul class="ai-list">' + xs.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul>' : '';
+            body.innerHTML = '<div class="pack-detail">' +
+                '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' + aiVerdictBadge(a) +
+                '<span>Confidence: ' + escapeHtml(aiConfidence(a.confidence)) + '</span></div>' +
+                '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
+                (a.unverified && a.unverified.length ? '<div class="alert alert-warning" style="margin-bottom:10px;">Addresses in this answer that the evidence does not contain (the model may have made them up): ' + escapeHtml(a.unverified.join(', ')) + '</div>' : '') +
+                '<p>' + escapeHtml(r.summary || '') + '</p>' +
+                (r.key_findings && r.key_findings.length ? '<h4 class="pack-h">Key findings</h4>' + list(r.key_findings) : '') +
+                (r.recommended_actions && r.recommended_actions.length ? '<h4 class="pack-h">Recommended actions</h4>' + list(r.recommended_actions) : '') +
+                (r.false_positive_notes ? '<h4 class="pack-h">When this would be harmless</h4><p>' + escapeHtml(r.false_positive_notes) + '</p>' : '') +
+                head +
+                '<details style="margin-top:10px;"><summary>Evidence sent to the model</summary><div class="pack-code ai-evidence"><pre>' +
+                escapeHtml(JSON.stringify(ev, null, 1)) + '</pre></div></details>' +
+                '</div>';
         }
 
         function aiCard(title, inner, icon) {
@@ -8344,6 +8538,11 @@ HTML_TEMPLATE = '''
                 (rows ? '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
                       : '<p class="pack-lead">No LLM server yet.</p>') +
                 '<div style="margin-top:10px;"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>', 'server');
+            html += aiCard('Site notes for the AI',
+                '<p class="pack-lead">Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.</p>' +
+                '<textarea id="aiSiteContext" rows="6" maxlength="4000" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:inherit;">' +
+                escapeHtml(s.site_context || '') + '</textarea>' +
+                '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save notes</span></button></div>', 'edit');
             html += aiCard('Indexer connection', '<div id="aiIndexerBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'database');
             const num = (id, v) => '<input type="number" min="0" id="' + id + '" value="' + escapeHtml(String(v || 0)) + '">';
             html += aiCard('Token limits',
@@ -10374,7 +10573,46 @@ _I18N_SCRIPT = r"""
       'LLM server returned something that is not JSON': 'LLM 伺服器回傳的不是 JSON',
       'The server did not list its models (GET /models)': '伺服器沒有列出模型（GET /models）',
       'Ollama does not say the window until the model is loaded; the figure is Ollama\'s default. Set OLLAMA_CONTEXT_LENGTH (or num_ctx) on the server, or the context window here.': 'Ollama 在模型載入前不會回報上下文長度，這個數字是 Ollama 的預設值。請在伺服器設定 OLLAMA_CONTEXT_LENGTH（或 num_ctx），或在這裡填上下文長度。',
-      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI 從 Wazuh indexer 讀取告警：叢集上每個節點只保留自己代理程式的告警，indexer 才有全部。請建立唯讀的 indexer 帳號（只對 wazuh-alerts-*、wazuh-archives-*、wazuh-states-* 有讀取權），把連線資訊寫進這個檔案（root、權限 600）：'
+      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI 從 Wazuh indexer 讀取告警：叢集上每個節點只保留自己代理程式的告警，indexer 才有全部。請建立唯讀的 indexer 帳號（只對 wazuh-alerts-*、wazuh-archives-*、wazuh-states-* 有讀取權），把連線資訊寫進這個檔案（root、權限 600）：',
+      'Incidents': '事件',
+      'Malicious': '惡意',
+      'Suspicious': '可疑',
+      'Benign': '無害',
+      'Unclear': '無法判斷',
+      'Analysing...': '分析中…',
+      'AI is off. Turn it on and add an LLM server under Settings.': 'AI 已關閉。請在「設定」開啟 AI 並新增 LLM 伺服器。',
+      'Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule\'s history, active responses) and gives an opinion. It changes nothing.': '同一條規則在同一個代理程式上的告警。AI 從 indexer 讀取固定的證據（來源位址與帳號在所有代理程式上的活動、成功登入、該代理程式的其他告警、這條規則的歷史、主動回應），提出看法。它不會改動任何東西。',
+      'Period': '期間',
+      'Level at least': '等級至少',
+      'LLM server': 'LLM 伺服器',
+      'Analyses': '分析記錄',
+      'No alerts at this level in this period.': '這段期間沒有這個等級以上的告警。',
+      'Alerts': '告警',
+      'AI opinion': 'AI 看法',
+      'Analyse': '分析',
+      'Confidence': '信心程度',
+      'Low': '低',
+      'Medium': '中',
+      'High': '高',
+      'Analysis started; a local model can take a few minutes.': '已開始分析；本機模型可能需要幾分鐘。',
+      'AI analysis': 'AI 分析',
+      'Time taken': '耗時',
+      'Analysing... a local model can take a few minutes.': '分析中…本機模型可能需要幾分鐘。',
+      'AI opinion, not a verified fact: check before acting.': '這是 AI 的看法，不是查證過的事實：採取行動前請先確認。',
+      'Key findings': '重點發現',
+      'Recommended actions': '建議處置',
+      'When this would be harmless': '什麼情況下是無害的',
+      'Evidence sent to the model': '送給模型的證據',
+      'AI is off: turn it on in the AI settings': 'AI 已關閉：請在 AI 設定中開啟',
+      'This incident is being analysed already': '這個事件正在分析中',
+      'Two analyses are running already; try again when one has finished': '已經有兩個分析在執行；請等其中一個完成後再試',
+      'Bad rule ID': '規則 ID 格式錯誤',
+      'Bad agent ID': '代理程式 ID 格式錯誤',
+      'The model did not return a usable analysis': '模型沒有回傳可用的分析',
+      'Interrupted (the service restarted or the thread died)': '已中斷（服務重新啟動或執行緒結束）',
+      'Site notes for the AI': '給 AI 的站台說明',
+      'Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.': '告訴 AI 這裡什麼是正常的：自己開發的軟體與部署在哪裡、掃描器、維護時段、服務帳號。每次分析都會讀這些說明；它們會送到上面的 LLM 伺服器。',
+      'Save notes': '儲存說明'
     },
     'ja': {
       // --- App / header / nav ---
@@ -11335,13 +11573,60 @@ _I18N_SCRIPT = r"""
       'LLM server returned something that is not JSON': 'LLM サーバーの応答が JSON ではありません',
       'The server did not list its models (GET /models)': 'サーバーがモデル一覧を返しませんでした（GET /models）',
       'Ollama does not say the window until the model is loaded; the figure is Ollama\'s default. Set OLLAMA_CONTEXT_LENGTH (or num_ctx) on the server, or the context window here.': 'Ollama はモデルを読み込むまでコンテキスト長を返しません。この数値は Ollama の既定値です。サーバーで OLLAMA_CONTEXT_LENGTH（または num_ctx）を設定するか、ここでコンテキスト長を指定してください。',
-      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI は Wazuh インデクサーからアラートを読みます。クラスターでは各ノードが自分のエージェントのアラートしか持たず、すべてを持つのはインデクサーです。読み取り専用のインデクサーアカウント（wazuh-alerts-*、wazuh-archives-*、wazuh-states-* の読み取りのみ）を作り、接続情報をこのファイル（root、モード 600）に書いてください：'
+      'The AI reads alerts from the Wazuh indexer: on a cluster each node keeps only its own agents\' alerts, the indexer has all of them. Create a read-only indexer account (read on wazuh-alerts-*, wazuh-archives-* and wazuh-states-* only) and put its connection in this file (root, mode 600):': 'AI は Wazuh インデクサーからアラートを読みます。クラスターでは各ノードが自分のエージェントのアラートしか持たず、すべてを持つのはインデクサーです。読み取り専用のインデクサーアカウント（wazuh-alerts-*、wazuh-archives-*、wazuh-states-* の読み取りのみ）を作り、接続情報をこのファイル（root、モード 600）に書いてください：',
+      'Incidents': 'インシデント',
+      'Malicious': '悪意あり',
+      'Suspicious': '不審',
+      'Benign': '無害',
+      'Unclear': '判断できない',
+      'Analysing...': '分析中…',
+      'AI is off. Turn it on and add an LLM server under Settings.': 'AI はオフです。「設定」で AI をオンにし、LLM サーバーを追加してください。',
+      'Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule\'s history, active responses) and gives an opinion. It changes nothing.': '1 つのエージェントで 1 つのルールが出したアラートです。AI はインデクサーから決まった証拠（送信元アドレスとアカウントの全エージェントでの動き、ログイン成功、そのエージェントの他のアラート、ルールの履歴、アクティブレスポンス）を読み、見解を示します。何も変更しません。',
+      'Period': '期間',
+      'Level at least': 'レベル下限',
+      'LLM server': 'LLM サーバー',
+      'Analyses': '分析履歴',
+      'No alerts at this level in this period.': 'この期間にこのレベル以上のアラートはありません。',
+      'Alerts': 'アラート',
+      'AI opinion': 'AI の見解',
+      'Analyse': '分析',
+      'Confidence': '確信度',
+      'Low': '低',
+      'Medium': '中',
+      'High': '高',
+      'Analysis started; a local model can take a few minutes.': '分析を開始しました。ローカルモデルでは数分かかることがあります。',
+      'AI analysis': 'AI 分析',
+      'Time taken': '所要時間',
+      'Analysing... a local model can take a few minutes.': '分析中…ローカルモデルでは数分かかることがあります。',
+      'AI opinion, not a verified fact: check before acting.': 'これは AI の見解で、検証済みの事実ではありません。対応する前に確認してください。',
+      'Key findings': '主な所見',
+      'Recommended actions': '推奨される対応',
+      'When this would be harmless': '無害と言える場合',
+      'Evidence sent to the model': 'モデルに送った証拠',
+      'AI is off: turn it on in the AI settings': 'AI はオフです：AI 設定でオンにしてください',
+      'This incident is being analysed already': 'このインシデントはすでに分析中です',
+      'Two analyses are running already; try again when one has finished': 'すでに 2 件の分析を実行中です。どちらかが終わってから再試行してください',
+      'Bad rule ID': 'ルール ID が不正です',
+      'Bad agent ID': 'エージェント ID が不正です',
+      'The model did not return a usable analysis': 'モデルが使える分析を返しませんでした',
+      'Interrupted (the service restarted or the thread died)': '中断されました（サービスの再起動またはスレッドの終了）',
+      'Site notes for the AI': 'AI へのサイトメモ',
+      'Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.': 'ここで何が正常かを AI に伝えます：自社のソフトウェアとその配置先、スキャナー、メンテナンス時間帯、サービスアカウント。毎回の分析でこのメモを読み、上の LLM サーバーに送られます。',
+      'Save notes': 'メモを保存'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^No indexer connection: create (.+)$/, function (m) { return '沒有 indexer 連線：請建立 ' + m[1]; }],
+      [/^TLS error talking to the indexer: (.+)$/, function (m) { return '與 indexer 的 TLS 連線錯誤：' + m[1]; }],
+      [/^Site notes: at most (\d+) characters$/, function (m) { return '站台說明最多 ' + m[1] + ' 個字元'; }],
+      [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '回答中出現、但證據裡沒有的位址（可能是模型自己編的）：' + m[1]; }],
+      [/^Confidence: (.+)$/, function (m) { return '信心程度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
+      [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒，' + m[2] + ' token'; }],
+      [/^(\d+) h$/, function (m) { return m[1] + ' 小時'; }],
+      [/^incident: no alert of rule (\d+) on agent (\d+) in the last (\d+) hours$/, function (m) { return '事件：最近 ' + m[3] + ' 小時內代理程式 ' + m[2] + ' 沒有規則 ' + m[1] + ' 的告警'; }],
       [/^Delete the LLM server (.+)\?$/, function (m) { return '確定刪除 LLM 伺服器 ' + m[1] + '？'; }],
       [/^Two servers are named (.+)$/, function (m) { return '有兩台伺服器都叫 ' + m[1]; }],
       [/^The server does not offer the model (.+)$/, function (m) { return '伺服器沒有提供模型 ' + m[1]; }],
@@ -11544,6 +11829,14 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^No indexer connection: create (.+)$/, function (m) { return 'インデクサー接続がありません：作成してください ' + m[1]; }],
+      [/^TLS error talking to the indexer: (.+)$/, function (m) { return 'インデクサーとの TLS エラー：' + m[1]; }],
+      [/^Site notes: at most (\d+) characters$/, function (m) { return 'サイトメモは最大 ' + m[1] + ' 文字'; }],
+      [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '証拠にないのに回答に出てきたアドレス（モデルの作り話の可能性があります）：' + m[1]; }],
+      [/^Confidence: (.+)$/, function (m) { return '確信度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
+      [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒、' + m[2] + ' トークン'; }],
+      [/^(\d+) h$/, function (m) { return m[1] + ' 時間'; }],
+      [/^incident: no alert of rule (\d+) on agent (\d+) in the last (\d+) hours$/, function (m) { return 'インシデント：過去 ' + m[3] + ' 時間にエージェント ' + m[2] + ' でルール ' + m[1] + ' のアラートはありません'; }],
       [/^Delete the LLM server (.+)\?$/, function (m) { return 'LLM サーバー ' + m[1] + ' を削除しますか？'; }],
       [/^Two servers are named (.+)$/, function (m) { return '同じ名前のサーバーが 2 台あります：' + m[1]; }],
       [/^The server does not offer the model (.+)$/, function (m) { return 'サーバーにモデル ' + m[1] + ' がありません'; }],
@@ -17407,6 +17700,84 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'entries': ai_store.recent_audit(100)})
         except Exception as e:
             return jsonify({'entries': [], 'error': str(e)[:200]})
+
+    # ---- AI part 2: incidents and their analysis (advisory only) ----
+
+    def _ai_on():
+        from . import ai_store
+        settings = ai_store.load_settings()
+        if not settings.get('enabled'):
+            return None, (jsonify({'error': 'AI is off: turn it on in the AI settings'}), 409)
+        return settings, None
+
+    @app.route('/api/ai/incidents', methods=['GET'])
+    @login_required
+    def ai_incidents():
+        from . import ai_analysis, ai_indexer, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        try:
+            hours = int(request.args.get('hours', 24))
+            min_level = int(request.args.get('min_level', settings.get('analysis_min_level') or 10))
+        except ValueError:
+            return jsonify({'error': 'Bad request'}), 400
+        try:
+            rows = ai_analysis.list_incidents(hours, min_level)
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': str(e)}), 502
+        latest = {}
+        for a in ai_store.list_analyses(500):
+            latest.setdefault((a['rule_id'], a['agent_id']), a)
+        for r in rows:
+            a = latest.get((r['rule_id'], r['agent_id']))
+            r['analysis'] = {k: a[k] for k in ('id', 'status', 'verdict', 'confidence', 'ts')} if a else None
+        return jsonify({'incidents': rows, 'hours': hours, 'min_level': min_level})
+
+    @app.route('/api/ai/analyze', methods=['POST'])
+    @login_required
+    def ai_analyze():
+        from . import ai_analysis, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        data = request.get_json(silent=True) or {}
+        server = ai_store.server_by_name(str(data.get('server') or ''), settings)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        why = ai_store.budget_left(settings, server, get_current_user())
+        if why:
+            return jsonify({'error': why}), 429
+        try:
+            hours = int(data.get('hours') or 24)
+        except (TypeError, ValueError):
+            hours = 24
+        aid, err = ai_analysis.start(settings, server, get_current_user(), str(data.get('rule_id') or ''),
+                                     str(data.get('agent_id') or ''), str(data.get('lang') or 'en'), hours=hours)
+        if err:
+            return jsonify({'error': err}), 409 if 'already' in err else 400
+        logger.info(f"AI ANALYSIS: user={get_current_user()} id={aid} rule={sanitize_for_log(str(data.get('rule_id')))} "
+                    f"agent={sanitize_for_log(str(data.get('agent_id')))} server={sanitize_for_log(server.name)}")
+        return jsonify({'id': aid})
+
+    @app.route('/api/ai/analyses', methods=['GET'])
+    @login_required
+    def ai_analyses():
+        from . import ai_store
+        rule_id = request.args.get('rule_id', '')
+        agent_id = request.args.get('agent_id', '')
+        if (rule_id and not rule_id.isdigit()) or (agent_id and not agent_id.isdigit()):
+            return jsonify({'error': 'Bad request'}), 400
+        return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
+
+    @app.route('/api/ai/analyses/<int:aid>', methods=['GET'])
+    @login_required
+    def ai_analysis_get(aid):
+        from . import ai_store
+        a = ai_store.get_analysis(aid)
+        if not a:
+            return jsonify({'error': 'Not found'}), 404
+        return jsonify(a)
 
     @app.route('/api/packs', methods=['GET'])
     @login_required

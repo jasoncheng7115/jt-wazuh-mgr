@@ -41,7 +41,9 @@ DEFAULTS = {
     'analysis_min_level': 10,
     'chat_enabled': False,        # phase 3: AI chat
     'external_ack': False,        # someone confirmed an LLM outside the private network may be used
+    'site_context': '',           # administrators' notes for the AI (own software, scanners, maintenance)
 }
+MAX_SITE_CONTEXT = 4000
 _lock = threading.Lock()
 
 
@@ -103,6 +105,11 @@ def clean_settings(new: dict, old: dict) -> tuple:
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):
         if k in new:
             out[k] = _int(new[k])
+    if 'site_context' in new:
+        text = str(new['site_context'] or '')
+        if len(text) > MAX_SITE_CONTEXT:
+            return None, 'Site notes: at most %d characters' % MAX_SITE_CONTEXT
+        out['site_context'] = text
     if 'analysis_min_level' in new:
         out['analysis_min_level'] = _int(new['analysis_min_level'], 3, 16) or 10
     if 'llm_servers' in new:
@@ -158,11 +165,21 @@ def save_settings(settings: dict) -> None:
 
 def _db():
     os.makedirs(data_dir(), mode=0o700, exist_ok=True)
-    con = sqlite3.connect(os.path.join(data_dir(), 'ai.db'), timeout=10)
+    path = os.path.join(data_dir(), 'ai.db')
+    con = sqlite3.connect(path, timeout=10)
     con.execute('CREATE TABLE IF NOT EXISTS usage (ts REAL, day TEXT, month TEXT, user TEXT, server TEXT, '
                 'model TEXT, purpose TEXT, tokens INTEGER)')
     con.execute('CREATE TABLE IF NOT EXISTS audit (ts REAL, user TEXT, action TEXT, detail TEXT)')
     con.execute('CREATE INDEX IF NOT EXISTS usage_day ON usage(day)')
+    con.execute('CREATE TABLE IF NOT EXISTS analysis (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user TEXT, '
+                'trigger TEXT, rule_id TEXT, agent_id TEXT, lang TEXT, server TEXT, model TEXT, status TEXT, '
+                'verdict TEXT, confidence TEXT, result TEXT, evidence TEXT, unverified TEXT, tokens INTEGER, '
+                'elapsed_ms INTEGER, error TEXT, finished REAL)')
+    con.execute('CREATE INDEX IF NOT EXISTS analysis_target ON analysis(rule_id, agent_id)')
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     return con
 
 
@@ -243,3 +260,82 @@ def budget_left(settings: dict, server: LLMServer, user: str) -> str | None:
     finally:
         con.close()
     return None
+
+
+# ---- analyses ----------------------------------------------------------------------------
+
+STALE_SECONDS = 1800   # a "running" row older than this lost its thread (the service restarted)
+_A_COLS = ('id', 'ts', 'user', 'trigger', 'rule_id', 'agent_id', 'lang', 'server', 'model', 'status', 'verdict',
+           'confidence', 'result', 'evidence', 'unverified', 'tokens', 'elapsed_ms', 'error', 'finished')
+
+
+def add_analysis(row: dict) -> int:
+    with _lock:
+        con = _db()
+        try:
+            cur = con.execute('INSERT INTO analysis (ts, user, trigger, rule_id, agent_id, lang, server, model, status, '
+                              'tokens, elapsed_ms, error) VALUES (?,?,?,?,?,?,?,?,?,0,0,?)',
+                              (time.time(), row.get('user') or '', row.get('trigger') or 'manual', row['rule_id'],
+                               row['agent_id'], row.get('lang') or 'en', row.get('server') or '', row.get('model') or '',
+                               row.get('status') or 'running', ''))
+            con.commit()
+            return int(cur.lastrowid)
+        finally:
+            con.close()
+
+
+def finish_analysis(aid: int, row: dict) -> None:
+    j = lambda v: None if v is None else json.dumps(v, ensure_ascii=False, default=str)  # noqa: E731
+    with _lock:
+        con = _db()
+        try:
+            con.execute('UPDATE analysis SET status=?, verdict=?, confidence=?, result=?, evidence=?, unverified=?, '
+                        'tokens=?, elapsed_ms=?, error=?, model=COALESCE(?, model), finished=? WHERE id=?',
+                        (row.get('status') or 'done', row.get('verdict'), row.get('confidence'), j(row.get('result')),
+                         j(row.get('evidence')), j(row.get('unverified') or []), int(row.get('tokens') or 0),
+                         int(row.get('elapsed_ms') or 0), row.get('error') or '', row.get('model'), time.time(),
+                         int(aid)))
+            con.commit()
+        finally:
+            con.close()
+
+
+def _a_row(r, full: bool) -> dict:
+    d = dict(zip(_A_COLS, r))
+    if d['status'] == 'running' and time.time() - (d['ts'] or 0) > STALE_SECONDS:
+        d['status'], d['error'] = 'error', 'Interrupted (the service restarted or the thread died)'
+    for k in ('result', 'unverified') + (('evidence',) if full else ()):
+        try:
+            d[k] = json.loads(d[k]) if d.get(k) else None
+        except ValueError:
+            d[k] = None
+    if not full:
+        d.pop('evidence', None)
+    return d
+
+
+def get_analysis(aid: int) -> dict | None:
+    con = _db()
+    try:
+        r = con.execute('SELECT %s FROM analysis WHERE id=?' % ','.join(_A_COLS), (int(aid),)).fetchone()
+    finally:
+        con.close()
+    return _a_row(r, True) if r else None
+
+
+def list_analyses(limit: int = 50, rule_id: str = '', agent_id: str = '') -> list:
+    where, args = [], []
+    if rule_id:
+        where.append('rule_id=?')
+        args.append(rule_id)
+    if agent_id:
+        where.append('agent_id=?')
+        args.append(agent_id)
+    sql = 'SELECT %s FROM analysis %s ORDER BY id DESC LIMIT ?' % (','.join(_A_COLS),
+                                                                  ('WHERE ' + ' AND '.join(where)) if where else '')
+    con = _db()
+    try:
+        rows = con.execute(sql, (*args, int(limit))).fetchall()
+    finally:
+        con.close()
+    return [_a_row(r, False) for r in rows]
