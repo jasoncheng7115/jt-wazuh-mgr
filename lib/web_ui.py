@@ -1247,6 +1247,7 @@ HTML_TEMPLATE = '''
         .ai-check .pack-choice { margin: 0; }
         .ai-check .ai-hint { margin-left: 26px; }
         .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .ai-pre { margin: 8px 0 0; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; overflow-x: auto; white-space: pre; }
         .ai-textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-family: inherit; font-size: 13px; resize: vertical; }
         .ai-textarea.ai-mono { font-family: monospace; }
         .ai-channels { display: flex; flex-direction: column; gap: 6px; }
@@ -2147,6 +2148,7 @@ HTML_TEMPLATE = '''
                         <p class="ai-compose-note" data-aic-html="ai_disclaimer" data-aic-icon="info">Answers come from what the tools return, but a model can still be wrong.</p>
                     </div>
                 </div>
+                <div class="aic-card ai-preview hidden" id="ai-preview" aria-label="Preview"></div>
             </div>
             <div id="ai-tips-modal" class="aic-overlay">
                 <div class="aic-modal ai-tips-card">
@@ -8966,6 +8968,25 @@ HTML_TEMPLATE = '''
                 aiCheck('aiEnabled', s.enabled, 'Turn AI on', '', 'saveAISettings({enabled: this.checked})') +
                 aiCheck('aiChatEnabled', s.chat_enabled, 'Turn AI chat on (questions about the alerts, answered from the indexer)', '', 'saveAISettings({chat_enabled: this.checked})') +
                 '</div>');
+            const mcpUrl = location.origin + '/mcp';
+            const mcpConf = JSON.stringify({ mcpServers: { 'jt-wazuh-mgr': { type: 'http', url: mcpUrl,
+                headers: { Authorization: 'Basic <base64 of user:password>' } } } }, null, 2);
+            html += aiSec('chat', 'AI chat', 'ai',
+                '<p class="pack-lead">How far one answer may go, how long conversations are kept, and the Wazuh dashboard that answers link to.</p>' +
+                '<div class="ai-fields">' +
+                aiField('aiChatRounds', 'Tool rounds per answer, at most', '<input type="number" id="aiChatRounds" min="1" max="15" value="' + escapeHtml(String(s.chat_max_rounds || 8)) + '">') +
+                aiField('aiChatRange', 'Longest time range, in days', '<input type="number" id="aiChatRange" min="1" max="3650" value="' + escapeHtml(String(s.chat_max_range_days || 90)) + '">') +
+                aiField('aiChatKeep', 'Keep conversations, in days', '<input type="number" id="aiChatKeep" min="0" max="3650" value="' + escapeHtml(String(s.chat_retention_days == null ? 180 : s.chat_retention_days)) + '">', '0 keeps them all; pinned conversations are always kept.') +
+                aiField('aiDashUrl', 'Wazuh dashboard address (optional)', '<input type="text" id="aiDashUrl" placeholder="https://dashboard.example" value="' + escapeHtml(s.dashboard_url || '') + '">',
+                        'Empty: this host on port 443.') +
+                '</div>' + aiSaveBtn('saveAIChat()') +
+                '<div class="ai-sub">MCP for external AI clients</div>' +
+                '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
+                '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
+                '<div class="ai-fields">' + aiField('aiMcpUrl', 'MCP address', '<input type="text" id="aiMcpUrl" readonly value="' + escapeHtml(mcpUrl) + '">',
+                    'With a self-signed certificate the client has to trust it.') + '</div>' +
+                '<div class="ai-hint">Client settings (most MCP clients take this form):</div>' +
+                '<pre class="ai-pre ai-mono" data-noi18n>' + escapeHtml(mcpConf) + '</pre>');
             const rows = (s.llm_servers || []).map((v, i) =>
                 '<tr><td><strong>' + escapeHtml(v.name) + '</strong>' +
                 (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') + '</td>' +
@@ -9108,6 +9129,12 @@ HTML_TEMPLATE = '''
             if (r && r.ok) showToast('Test message sent', 'success');
             else showToast((r && r.error) || 'Request failed', 'error', 10000);
             loadAIAudit();
+        }
+
+        function saveAIChat() {
+            const v = id => (document.getElementById(id) || {}).value;
+            saveAISettings({ chat_max_rounds: Number(v('aiChatRounds')), chat_max_range_days: Number(v('aiChatRange')),
+                             chat_retention_days: Number(v('aiChatKeep')), dashboard_url: (v('aiDashUrl') || '').trim() });
         }
 
         function saveAIAuto() {
@@ -11207,6 +11234,19 @@ _I18N_SCRIPT = r"""
       'Save notes': '儲存說明',
       'AI chat': 'AI 問答',
       'Turn AI chat on (questions about the alerts, answered from the indexer)': '開啟 AI 問答（針對告警提問，答案來自 indexer）',
+      'How far one answer may go, how long conversations are kept, and the Wazuh dashboard that answers link to.': '一次回答最多做多少事、對話保留多久，以及回答連到哪個 Wazuh 看板。',
+      'Tool rounds per answer, at most': '每次回答的工具回合上限',
+      'Longest time range, in days': '最長查詢範圍（天）',
+      'Keep conversations, in days': '對話保留天數',
+      '0 keeps them all; pinned conversations are always kept.': '0 表示全部保留；釘選的對話一律保留。',
+      'Wazuh dashboard address (optional)': 'Wazuh Dashboard 網址（選填）',
+      'Empty: this host on port 443.': '留空：本機的 443 埠。',
+      'MCP for external AI clients': '給外部 AI 用戶端的 MCP',
+      'Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh\'s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.': '讓 Claude Desktop、opencode、Open WebUI 等 MCP 用戶端使用與 AI 問答相同的唯讀工具。每個用戶端以自己的 Wazuh API 帳號登入（Basic 帳號:密碼，或 Bearer 加 Wazuh API token）；Wazuh API 工具套用該帳號在 Wazuh 的權限，每次呼叫工具都寫進 AI 稽核記錄。模型由用戶端自己執行，所以上面的 token 上限不適用。',
+      'Turn MCP on': '開啟 MCP',
+      'MCP address': 'MCP 網址',
+      'With a self-signed certificate the client has to trust it.': '使用自簽憑證時，用戶端要信任該憑證。',
+      'Client settings (most MCP clients take this form):': '用戶端設定（多數 MCP 用戶端接受這種格式）：',
       'AI chat is off. Turn it on in the AI response tab, under Settings.': 'AI 問答已關閉，請到「AI 應變」分頁的「設定」開啟。',
       'AI response': 'AI 應變',
       'New conversation': '新對話',
@@ -12337,6 +12377,19 @@ _I18N_SCRIPT = r"""
       'Save notes': 'メモを保存',
       'AI chat': 'AI チャット',
       'Turn AI chat on (questions about the alerts, answered from the indexer)': 'AI チャットをオンにする（アラートについて質問し、インデクサーから回答）',
+      'How far one answer may go, how long conversations are kept, and the Wazuh dashboard that answers link to.': '1 回の回答で行える範囲、会話の保存期間、回答のリンク先となる Wazuh ダッシュボード。',
+      'Tool rounds per answer, at most': '1 回答あたりのツール呼び出しラウンド上限',
+      'Longest time range, in days': '最長の時間範囲（日）',
+      'Keep conversations, in days': '会話の保存日数',
+      '0 keeps them all; pinned conversations are always kept.': '0 はすべて保存。ピン留めした会話は常に保存されます。',
+      'Wazuh dashboard address (optional)': 'Wazuh ダッシュボードのアドレス（任意）',
+      'Empty: this host on port 443.': '空欄：このホストの 443 番ポート。',
+      'MCP for external AI clients': '外部 AI クライアント向け MCP',
+      'Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh\'s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.': 'Claude Desktop、opencode、Open WebUI などの MCP クライアントが、AI チャットと同じ読み取り専用ツールを使えるようにします。各クライアントは自分の Wazuh API ユーザーでサインインし（Basic ユーザー:パスワード、または Wazuh API トークンの Bearer）、Wazuh API ツールにはそのユーザーの Wazuh 権限が適用され、ツール呼び出しはすべて AI 監査ログに記録されます。モデルはクライアント側で動くため、上記のトークン上限は適用されません。',
+      'Turn MCP on': 'MCP をオンにする',
+      'MCP address': 'MCP アドレス',
+      'With a self-signed certificate the client has to trust it.': '自己署名証明書の場合、クライアント側でその証明書を信頼させる必要があります。',
+      'Client settings (most MCP clients take this form):': 'クライアント設定（多くの MCP クライアントはこの形式です）：',
       'AI chat is off. Turn it on in the AI response tab, under Settings.': 'AI チャットはオフです。「AI 対応」タブの「設定」でオンにしてください。',
       'AI response': 'AI 対応',
       'New conversation': '新しい会話',
@@ -18883,6 +18936,107 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ai_store.audit(get_current_user(), 'chat_delete', {'conversation': int(cid)})
         return jsonify({'status': 'deleted'})
 
+    def _preview_response(kind, src, download_name=None):
+        from flask import Response
+        from . import ai_preview
+        theme = request.args.get('theme') if request.args.get('theme') in ('light', 'dark') else 'light'
+        lang = request.args.get('lang') if request.args.get('lang') in ('en', 'zh-TW', 'ja') else 'en'
+        if download_name:
+            body = src if kind != 'html' else ai_preview.document(kind, src, theme, lang)
+            return Response(body, mimetype='application/octet-stream',
+                            headers={'Content-Disposition': 'attachment; filename="%s"' % download_name,
+                                     'Content-Security-Policy': ai_preview.CSP})
+        return Response(ai_preview.document(kind, src, theme, lang), mimetype='text/html',
+                        headers={'Content-Security-Policy': ai_preview.CSP, 'X-Frame-Options': 'SAMEORIGIN',
+                                 'Cross-Origin-Resource-Policy': 'same-origin'})
+
+    @app.route('/api/ai/messages/<mid>/preview/<n>', methods=['GET'])
+    @login_required
+    def ai_message_preview(mid, n):
+        """A page, diagram, SVG or Markdown block of a stored answer, in the sandbox (ai_preview)."""
+        from . import ai_preview, ai_store
+        if not str(mid).isdigit() or len(str(mid)) > 12 or not str(n).isdigit() or len(str(n)) > 3:
+            return jsonify({'error': 'Message not found'}), 404
+        m = ai_store.chat_get_msg(int(mid))
+        if not m or m['role'] != 'assistant' or not _own_conv(m['conv_id']):
+            return jsonify({'error': 'Message not found'}), 404
+        bl = ai_preview.blocks(m['content'])
+        if int(n) >= len(bl):
+            return jsonify({'error': 'Nothing to preview'}), 404
+        kind, src = bl[int(n)]
+        name = 'jt-wazuh-mgr-ai-%d-%d.%s' % (int(mid), int(n) + 1, ai_preview.EXT[kind]) \
+            if request.args.get('download') else None
+        return _preview_response(kind, src, name)
+
+    @app.route('/api/ai/conversations/<cid>/live-preview/<n>', methods=['GET'])
+    @login_required
+    def ai_live_preview(cid, n):
+        """The page or diagram the model is writing right now, as far as it got; 404 once it is done."""
+        from . import ai_chat, ai_preview
+        if not _own_conv(cid) or not str(n).isdigit() or len(str(n)) > 3:
+            return jsonify({'error': 'Nothing is being written'}), 404
+        st = ai_chat.run_state(int(cid), get_current_user())
+        if not st or not st['running']:
+            return jsonify({'error': 'Nothing is being written'}), 404
+        bl = ai_preview.blocks(st.get('partial') or '', partial=True)
+        if int(n) >= len(bl):
+            return jsonify({'error': 'Nothing to preview'}), 404
+        kind, src = bl[int(n)]
+        return _preview_response(kind, src)
+
+    @app.route('/mcp', methods=['POST'])
+    def mcp_post():
+        """The AI chat's read-only tools for external MCP clients (ai_mcp). Authenticated with the caller's
+        own Wazuh API account, not a browser session; off unless turned on in the AI settings."""
+        from . import ai_mcp, ai_store, ai_tools
+        kind, a, b = ai_mcp.credentials(request.headers)
+        if not kind:
+            return jsonify({'error': 'Send your Wazuh API user: Authorization: Basic <user:password>, or Bearer '
+                                     '<Wazuh API token>'}), 401, {'WWW-Authenticate': 'Basic realm="jt-wazuh-mgr MCP"'}
+        settings = ai_store.load_settings()
+        if not (settings.get('enabled') and settings.get('mcp_enabled')):
+            return jsonify({'error': 'MCP is turned off in jt-wazuh-mgr'}), 403
+        ip = get_client_ip()
+        if ai_mcp.auth_fail_blocked(ip):
+            return jsonify({'error': 'Too many refused sign-ins'}), 429, {'Retry-After': '60'}
+        key = ai_mcp.rate_key('cred', '%s\0%s\0%s' % (kind, a, b))
+        if not ai_mcp.rate_ok(key):
+            return jsonify({'error': 'Too many requests'}), 429, {'Retry-After': '60'}
+        api, user, reason = ai_mcp.authenticate(WazuhAPISession, 'localhost', 55000, kind, a, b)
+        if not api:
+            ai_mcp.note_auth_fail(ip)
+            logger.warning(f"MCP SIGN-IN REFUSED: from={sanitize_for_log(ip)} reason={sanitize_for_log(reason)}")
+            return jsonify({'error': 'Wazuh API sign-in refused: %s' % reason}), 403
+        raw = request.get_data(cache=False)
+        if len(raw) > ai_mcp.MAX_BODY_BYTES:
+            return jsonify(ai_mcp._err(None, -32600, 'Request too large')), 413
+        try:
+            payload = json.loads(raw or b'null')
+        except (ValueError, RecursionError):
+            return jsonify(ai_mcp._err(None, -32700, 'Parse error')), 400
+        batch = payload if isinstance(payload, list) else [payload]
+        if isinstance(payload, list) and not batch:
+            return jsonify(ai_mcp._err(None, -32600, 'Invalid Request: empty batch')), 400
+        if len(batch) > ai_mcp.MAX_BATCH:
+            return jsonify(ai_mcp._err(None, -32600, 'Invalid Request: more than %d messages' % ai_mcp.MAX_BATCH)), 400
+        calls = sum(1 for m in batch if isinstance(m, dict) and m.get('method') == 'tools/call')
+        if calls > 1 and not ai_mcp.rate_ok(key, cost=calls - 1):
+            return jsonify({'error': 'Too many requests'}), 429, {'Retry-After': '60'}
+        ctx = ai_tools.Ctx(api=api, user=user, settings=settings)
+
+        def one(m):
+            try:
+                return ai_mcp.handle(m, ctx, VERSION)
+            except Exception:
+                return ai_mcp._err(m.get('id') if isinstance(m, dict) else None, -32603, 'Internal error')
+        out = [r for r in (one(m) for m in batch) if r is not None]
+        headers = {}
+        if any(isinstance(m, dict) and m.get('method') == 'initialize' for m in batch):
+            headers['Mcp-Session-Id'] = ai_mcp.new_session_id()
+        if not out:
+            return '', 202, headers
+        return jsonify(out if isinstance(payload, list) else out[0]), 200, headers
+
     @app.route('/api/ai/chat', methods=['POST'])
     @login_required
     def ai_chat_ask():
@@ -18931,7 +19085,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except Exception as e:
             logger.warning('AI chat retention prune failed: %s', e)
         try:
-            run = ai_chat.start(settings, server, get_api_session(), user, cid, history, question, qid, lang)
+            theme = body.get('theme') if body.get('theme') in ('light', 'dark') else 'light'
+            run = ai_chat.start(settings, server, get_api_session(), user, cid, history, question, qid, lang, theme)
         except ai_llm.LLMError as e:
             return jsonify({'error': str(e)}), 429
         ai_store.audit(user, 'chat', {'conversation': cid, 'llm': server.name, 'retry': retry, 'question': question[:200]})

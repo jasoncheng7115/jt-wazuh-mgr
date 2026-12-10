@@ -4,6 +4,15 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.49.0 (2026-12-10)
+
+- **AI chat preview pane.** HTML pages, Mermaid diagrams, SVG and Markdown in an answer can be shown in a pane beside the conversation: updated while the answer is written, the last one opened when it is done; drag to resize, enlarge, open in a new tab or download. The preview runs in an isolated frame (CSP sandbox: no network, no access to this page or your sign-in); Mermaid and Chart.js are served by this tool, not a CDN. In the light theme a dark page the model wrote is turned light. A diagram Mermaid cannot draw says so and can be sent back to the model to fix.
+- **Chart ideas.** Below "Ask next", an answer lists one or two "Draw it as a chart" suggestions; choosing one asks the model to draw it (in the colours of your current theme).
+- **Timeline.** A table of timed events in an answer can be shown as a timeline.
+- **MCP endpoint (off by default).** `POST /mcp` lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token) and Wazuh's permissions for that user apply; every call is written to the AI audit log; requests and failed sign-ins are rate limited. Turned on in the AI chat section of the AI settings, with a client configuration example.
+- New "AI chat" section in the AI settings: tool rounds per answer, longest time range, how long conversations are kept and the Wazuh dashboard address (settings that existed in v1.48.0 without a screen).
+- The SBOM lists Mermaid 11.4.1 and Chart.js 4.4.1.
+
 ## v1.48.0 (2026-12-10)
 
 - **AI chat, rebuilt after the same author's Graylog archive tool (jt-glogarch).** The "AI" tab is now two tabs: **AI response** (incidents, analyses, proposed responses, settings) and **AI chat**. The chat has jt-glogarch's layout and controls: a conversation list grouped by day with search, pins (up to 5) and a fold-away side, rename and Markdown download, a status bar (AI on, the model, private or external LLM, your account, where answers come from), prompt ideas, examples (including today's level 12+ incidents), Ctrl/⌘+Enter, and a "show thinking" switch.

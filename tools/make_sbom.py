@@ -105,6 +105,24 @@ def browser_components():
     return out
 
 
+def preview_components():
+    """The libraries the AI chat preview pane serves from lib/ai_assets (inlined into a sandboxed frame)."""
+    with io.open(os.path.join(ROOT, 'lib', 'ai_assets', 'assets.json'), encoding='utf-8') as fh:
+        assets = json.load(fh)
+    out = []
+    for fname, a in sorted(assets.items()):
+        if not a.get('version'):
+            continue  # our own code
+        purl = 'pkg:npm/%s@%s' % (a['name'], a['version'])
+        out.append({'type': 'library', 'name': a['name'], 'version': a['version'], 'purl': purl, 'bom-ref': purl,
+                    'hashes': [{'alg': 'SHA-256', 'content': a['sha256']}],
+                    'licenses': [{'license': {'id': a['license']}}],
+                    'externalReferences': [{'type': 'distribution', 'url': a['source']}],
+                    'properties': [{'name': 'jt-wazuh-mgr:location',
+                                    'value': 'lib/ai_assets/%s, served by jt-wazuh-mgr itself: %s' % (fname, a.get('used_for', ''))}]})
+    return out
+
+
 def trivy_component():
     with io.open(os.path.join(ROOT, 'packs', 'jt-container-vuln', 'agent', 'jt-container-vuln.py'),
                  encoding='utf-8') as fh:
@@ -129,7 +147,7 @@ def trivy_component():
 
 def bom():
     v = version()
-    comps = python_components() + browser_components() + trivy_component()
+    comps = python_components() + browser_components() + preview_components() + trivy_component()
     ref = 'pkg:github/jasoncheng7115/jt-wazuh-mgr@v%s' % v
     return {
         'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'version': 1,

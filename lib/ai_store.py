@@ -53,6 +53,7 @@ DEFAULTS = {
     'chat_max_range_days': 90,    # the longest time range one chat search reads
     'chat_retention_days': 180,   # conversations not touched this long go (0 = keep); pinned ones stay
     'dashboard_url': '',          # the Wazuh dashboard, for "open in the dashboard" (empty: this host on 443)
+    'mcp_enabled': False,         # the AI chat's tools for external MCP clients (POST /mcp)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -123,7 +124,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if url and not re.match(r'^https?://[A-Za-z0-9.\[\]:-]+(/[^\s]*)?$', url):
             return None, 'The dashboard address must start with https:// (or http://)'
         out['dashboard_url'] = url[:300]
-    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block'):
+    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled'):
         if k in new:
             out[k] = bool(new[k])
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):

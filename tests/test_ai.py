@@ -17,7 +17,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_actions, ai_analysis, ai_auto, ai_chat, ai_indexer, ai_llm, ai_notify, ai_service, ai_store, ai_tools  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_auto, ai_chat, ai_indexer, ai_llm, ai_mcp, ai_notify, ai_preview, ai_service, ai_store, ai_tools  # noqa: E402
+import base64  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -621,7 +622,7 @@ class TestChatRoutes(RouteBase):
                'calls': [{'name': 'count_alerts', 'ok': True, 'query': 'rule.level:>=12', 'count': 4,
                           'range': {'from': '2026-12-09T00:00:00.000Z', 'to': '2026-12-10T00:00:00.000Z'}}]}
 
-        def fake_run(server, ctx, history, question, lang, emit, should_stop=None, notes_text=''):
+        def fake_run(server, ctx, history, question, lang, emit, should_stop=None, notes_text='', theme='light'):
             emit({'phase': 'thinking', 'round': 1})
             return dict(res)
         with mock.patch.object(ai_chat, 'run_chat', side_effect=fake_run):
@@ -678,6 +679,194 @@ class TestChatRoutes(RouteBase):
         self.assertEqual(r.status_code, 200)
         self.assertIn(b'aicInit', r.data)
         r.close()
+
+
+ANSWER = ('Here is the page:\n\n```html\n<!doctype html><html><head><title>t</title></head><body>'
+          '<canvas id="c"></canvas><script>new Chart(document.getElementById("c"), {})</script></body></html>\n```\n\n'
+          'and the flow:\n\n```mermaid\nflowchart LR\n  a --> b\n```\n')
+
+
+class TestPreview(unittest.TestCase):
+    def test_blocks(self):
+        self.assertEqual([k for k, _ in ai_preview.blocks(ANSWER)], ['html', 'mermaid'])
+        self.assertEqual(ai_preview.blocks('```md\n# x\n```')[0][0], 'markdown')
+        self.assertEqual(ai_preview.blocks('```python\nx\n```'), [])
+        part = 'text\n```svg\n<svg><circle r="3"/>'
+        self.assertEqual(ai_preview.blocks(part), [])
+        self.assertEqual(ai_preview.blocks(part, partial=True), [('svg', '<svg><circle r="3"/>')])
+
+    def test_documents_carry_no_network_and_inline_libraries(self):
+        doc = ai_preview.document('html', ai_preview.blocks(ANSWER)[0][1], 'light')
+        self.assertIn('Chart.js', doc)            # the library is inlined, never fetched
+        self.assertNotIn('<script src', doc.lower())
+        self.assertIn("connect-src 'none'", ai_preview.CSP)
+        self.assertTrue(ai_preview.CSP.startswith('sandbox allow-scripts;'))
+        self.assertNotIn('allow-same-origin', ai_preview.CSP)
+        mm = ai_preview.document('mermaid', 'flowchart LR\n a-->b', 'dark', 'zh-TW')
+        self.assertIn('class="mermaid"', mm)
+        self.assertIn('mermaid', mm.lower())
+        md = ai_preview.document('markdown', '# Title\n\n| a | b |\n|---|---|\n| 1 | <b>x</b> |\n')
+        self.assertIn('<h1', md)
+        self.assertNotIn('<b>x</b>', md)          # Markdown text is escaped
+
+    def test_assets_match_their_hashes(self):
+        import hashlib
+        with open(os.path.join(ROOT, 'lib', 'ai_assets', 'assets.json'), encoding='utf-8') as fh:
+            assets = json.load(fh)
+        for name, a in assets.items():
+            if a.get('sha256'):
+                with open(os.path.join(ROOT, 'lib', 'ai_assets', name), 'rb') as fh:
+                    self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), a['sha256'], name)
+
+
+class TestPreviewRoutes(RouteBase):
+    def stored(self, user='tester'):
+        cid = ai_store.chat_new_conv(user, 'c')
+        ai_store.chat_add(cid, 'user', 'q')
+        return ai_store.chat_add(cid, 'assistant', ANSWER)
+
+    def test_preview_is_sandboxed(self):
+        mid = self.stored()
+        r = self.client.get('/api/ai/messages/%d/preview/0?theme=dark&lang=ja' % mid)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers['Content-Security-Policy'], ai_preview.CSP)
+        self.assertEqual(r.headers['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertIn(b'new Chart', r.data)
+        r = self.client.get('/api/ai/messages/%d/preview/1' % mid)
+        self.assertIn(b'class="mermaid"', r.data)
+        self.assertEqual(self.client.get('/api/ai/messages/%d/preview/2' % mid).status_code, 404)
+        self.assertEqual(self.client.get('/api/ai/messages/%d/preview/x' % mid).status_code, 404)
+
+    def test_download(self):
+        mid = self.stored()
+        r = self.client.get('/api/ai/messages/%d/preview/1?download=1' % mid)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('attachment; filename="jt-wazuh-mgr-ai-%d-2.mmd"' % mid, r.headers['Content-Disposition'])
+        self.assertEqual(r.data.decode(), 'flowchart LR\n  a --> b')
+
+    def test_other_users_answers_are_not_shown(self):
+        mid = self.stored('someone-else')
+        self.assertEqual(self.client.get('/api/ai/messages/%d/preview/0' % mid).status_code, 404)
+
+    def test_live_preview_needs_a_running_answer(self):
+        cid = ai_store.chat_new_conv('tester', 'c')
+        self.assertEqual(self.client.get('/api/ai/conversations/%d/live-preview/0' % cid).status_code, 404)
+
+
+class FakeSession:
+    """Stands in for WazuhAPISession: user 'mcp-user' with password 'pw', token 'tok'."""
+    made = []
+
+    def __init__(self, host, port, username, password):
+        self.username, self.password, self.token = username, password, None
+        FakeSession.made.append(self)
+
+    def authenticate(self):
+        if self.username == 'mcp-user' and self.password == 'pw':
+            self.token = 'tok'
+            return True
+        raise Exception('Invalid username or password')
+
+    def request(self, method, path, data=None, params=None):
+        if self.token != 'tok':
+            return {'error': 1, 'detail': 'Invalid token'}
+        if path == '/security/users/me':
+            return {'error': 0, 'data': {'affected_items': [{'username': 'mcp-user'}]}}
+        if path == '/agents':
+            return {'error': 0, 'data': {'affected_items': [{'id': '001', 'name': 'web1', 'status': 'active'}],
+                                         'total_affected_items': 1}}
+        return {'error': 0, 'data': {}}
+
+
+class TestMCP(RouteBase):
+    def setUp(self):
+        super().setUp()
+        ai_mcp._auth.clear()
+        ai_mcp._rate.clear()
+        self._sess = mock.patch.object(web_ui, 'WazuhAPISession', FakeSession)
+        self._sess.start()
+
+    def tearDown(self):
+        self._sess.stop()
+        ai_mcp._auth.clear()
+        ai_mcp._rate.clear()
+        super().tearDown()
+
+    def on(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'mcp_enabled': True})
+
+    def mcp(self, body, user='mcp-user', pw='pw', raw=None):
+        h = {'Authorization': 'Basic ' + base64.b64encode(('%s:%s' % (user, pw)).encode()).decode()} if user else {}
+        anon = self.app.test_client()             # no browser session: MCP never uses one
+        return anon.post('/mcp', data=raw if raw is not None else json.dumps(body),
+                         content_type='application/json', headers=h)
+
+    def test_needs_credentials_and_the_switch(self):
+        self.assertEqual(self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, user=None).status_code, 401)
+        self.assertEqual(self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}).status_code, 403)
+        self.assertFalse(ai_store.load_settings()['mcp_enabled'])
+        self.on()
+        self.assertEqual(self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}).get_json()['result'], {})
+
+    def test_wrong_password_is_refused(self):
+        self.on()
+        r = self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, pw='nope')
+        self.assertEqual(r.status_code, 403)
+        for _ in range(ai_mcp.AUTH_FAILS_PER_MIN):
+            self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, pw='nope')
+        self.assertEqual(self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}).status_code, 429)
+
+    def test_initialize_and_tools(self):
+        self.on()
+        r = self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18'}})
+        self.assertEqual(r.get_json()['result']['protocolVersion'], '2025-06-18')
+        self.assertRegex(r.headers['Mcp-Session-Id'], r'^[0-9a-f]{32}$')
+        names = {t['name'] for t in self.mcp({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}).get_json()['result']['tools']}
+        self.assertEqual(names, {t.name for t in ai_tools.TOOLS})
+        res = self.mcp({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+                        'params': {'name': 'list_agents', 'arguments': {}}}).get_json()['result']
+        self.assertFalse(res['isError'])
+        self.assertIn('web1', res['content'][0]['text'])
+        res = self.mcp({'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+                        'params': {'name': 'drop_everything', 'arguments': {}}}).get_json()['result']
+        self.assertTrue(res['isError'])
+        self.assertTrue(any(a['action'] == 'mcp_tool' for a in ai_store.recent_audit(50)))
+
+    def test_bearer_token(self):
+        self.on()
+        anon = self.app.test_client()
+        r = anon.post('/mcp', data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}),
+                      content_type='application/json', headers={'Authorization': 'Bearer tok'})
+        self.assertEqual(r.status_code, 200)
+        r = anon.post('/mcp', data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}),
+                      content_type='application/json', headers={'Authorization': 'Bearer bad'})
+        self.assertEqual(r.status_code, 403)
+
+    def test_json_rpc_errors(self):
+        self.on()
+        self.assertEqual(self.mcp(None, raw='{nope').get_json()['error']['code'], -32700)
+        self.assertEqual(self.mcp({'id': 1, 'method': 'ping'}).get_json()['error']['code'], -32600)
+        self.assertEqual(self.mcp({'jsonrpc': '2.0', 'id': 1, 'method': 'x/y'}).get_json()['error']['code'], -32601)
+        self.assertEqual(self.mcp([]).status_code, 400)
+        self.assertEqual(self.mcp([{'jsonrpc': '2.0', 'id': i, 'method': 'ping'}
+                                   for i in range(ai_mcp.MAX_BATCH + 1)]).status_code, 400)
+        r = self.mcp({'jsonrpc': '2.0', 'method': 'notifications/initialized'})
+        self.assertEqual(r.status_code, 202)
+        two = self.mcp([{'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, {'jsonrpc': '2.0', 'id': 2, 'method': 'ping'}])
+        self.assertEqual([m['id'] for m in two.get_json()], [1, 2])
+
+    def test_rate_limit(self):
+        self.assertTrue(all(ai_mcp.rate_ok('k', now=1000.0, limit=3) for _ in range(3)))
+        self.assertFalse(ai_mcp.rate_ok('k', now=1000.5, limit=3))
+        self.assertTrue(ai_mcp.rate_ok('k', now=1061.0, limit=3))
+
+
+class TestChatPrompt(unittest.TestCase):
+    def test_prompt_asks_for_chart_ideas_and_theme_colours(self):
+        p = ai_chat.system_prompt('zh-TW', '', None, 'dark')
+        self.assertIn('[[chart-ideas]]', p)
+        self.assertIn('#171c2d', p)
+        self.assertNotIn('#171c2d', ai_chat.system_prompt('en', '', None, 'light'))
 
 
 AR_CONF = """restart-wazuh0 - restart-wazuh - 0
@@ -1029,6 +1218,12 @@ class TestPackaging(unittest.TestCase):
             text = fh.read()
         listed = set(re.search(r'^STATIC_FILES="([^"]+)"', text, re.M).group(1).split())
         self.assertEqual(set(os.listdir(os.path.join(ROOT, 'lib', 'static'))), listed)
+
+    def test_every_preview_asset_is_installed(self):
+        with open(os.path.join(ROOT, 'install.sh'), encoding='utf-8') as fh:
+            text = fh.read()
+        listed = set(re.search(r'^ASSET_FILES="([^"]+)"', text, re.M).group(1).split())
+        self.assertEqual(set(os.listdir(os.path.join(ROOT, 'lib', 'ai_assets'))), listed)
 
 
 if __name__ == '__main__':

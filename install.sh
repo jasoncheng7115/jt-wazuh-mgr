@@ -197,7 +197,7 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"
@@ -210,6 +210,14 @@ mkdir -p "$INSTALL_DIR/lib/static"
 for file in $STATIC_FILES; do
     fetch "lib/static/$file" "$INSTALL_DIR/lib/static/$file"
     echo "  - lib/static/$file"
+done
+
+# The libraries the AI chat preview pane inlines into its sandboxed frame (served from here, never a CDN)
+ASSET_FILES="assets.json mermaid.min.js chart.umd.min.js mermaid_run.js"
+mkdir -p "$INSTALL_DIR/lib/ai_assets"
+for file in $ASSET_FILES; do
+    fetch "lib/ai_assets/$file" "$INSTALL_DIR/lib/ai_assets/$file"
+    echo "  - lib/ai_assets/$file"
 done
 
 # Download the Jason Tools rule packs (catalogue for the Rule Packs tab).
