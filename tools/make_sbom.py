@@ -123,6 +123,24 @@ def preview_components():
     return out
 
 
+def vendored_components():
+    """Python code kept as published in lib/vendor (the owner's mcp_wazuh), from its manifest."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(ROOT, 'lib', 'vendor', '*.json'))):
+        with io.open(path, encoding='utf-8') as fh:
+            m = json.load(fh)
+        purl = 'pkg:github/jasoncheng7115/jasontools-mcp@%s#%s' % (m.get('commit') or m['version'], m['name'])
+        out.append({'type': 'library', 'name': m['name'], 'version': m['version'], 'purl': purl, 'bom-ref': purl,
+                    'author': m.get('author', ''),
+                    'hashes': [{'alg': 'SHA-256', 'content': m['sha256']}],
+                    'licenses': [{'license': {'id': m['license']}}],
+                    'externalReferences': [{'type': 'vcs', 'url': m['upstream']}],
+                    'properties': [{'name': 'jt-wazuh-mgr:location',
+                                    'value': 'lib/vendor/%s.py, unmodified; its read-only tools are offered by the '
+                                             'AI chat and /mcp' % m['name']}]})
+    return out
+
+
 def trivy_component():
     with io.open(os.path.join(ROOT, 'packs', 'jt-container-vuln', 'agent', 'jt-container-vuln.py'),
                  encoding='utf-8') as fh:
@@ -147,7 +165,7 @@ def trivy_component():
 
 def bom():
     v = version()
-    comps = python_components() + browser_components() + preview_components() + trivy_component()
+    comps = python_components() + browser_components() + preview_components() + vendored_components() + trivy_component()
     ref = 'pkg:github/jasoncheng7115/jt-wazuh-mgr@v%s' % v
     return {
         'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'version': 1,

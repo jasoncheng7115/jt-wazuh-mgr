@@ -373,6 +373,8 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     prof = ai_llm.profile(server)
     ctx_tokens = int(prof['context'])
     answer_tokens = min(ANSWER_TOKENS_MAX, max(1024, ctx_tokens // 4)) if prof.get('known') else ANSWER_TOKENS
+    if server.max_output_tokens:   # set on the server entry: used as is, but never more than half the window
+        answer_tokens = max(256, min(server.max_output_tokens, ctx_tokens // 2))
     names = None
     tool_defs = ai_tools.definitions()
     est = ai_llm.estimate_tokens

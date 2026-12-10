@@ -2,7 +2,7 @@
  "id": "jt-alert-digest",
  "name": "Readable Alert Digest",
  "name_zh": "可讀的告警摘要信",
- "version": "1.15",
+ "version": "1.16",
  "summary": "Replaces wazuh-maild's raw notifications with one grouped, readable message per run, optionally posts the same digest to Zulip, Microsoft Teams, Telegram, Slack, Discord, Mattermost, LINE or any webhook, and reports its own failures in the console.",
  "summary_zh": "把 wazuh-maild 的原始通知換成分組整理過、讀得完的摘要信，可選擇同時發到 Zulip、Microsoft Teams、Telegram、Slack、Discord、Mattermost、LINE 或任何 webhook，並在主控台回報自己的故障。",
  "rule_id_range": "131100-131199",
@@ -87,7 +87,7 @@
   {
    "name": "jt-alert-digest.py",
    "dest": "etc/jt-packs/bin/jt-alert-digest.py",
-   "sha256": "ad0064e121d5c3819fbe2ff08a326049e2e3fb4e3c1057ab13c82037fa8c6bb2",
+   "sha256": "86959cb7b851c7644f681e9f29bd9b6ae351c9383e088b06a7c23073d84f9346",
    "cron": "*/2 * * * *",
    "args": "--wazuh-path {wazuh_path}",
    "description": "Groups new alerts and sends one readable message, using the mail settings already in ossec.conf, optionally also to Zulip, Teams, Telegram, Slack, Discord, Mattermost, LINE or a webhook; reports its own failures to the manager"
@@ -304,6 +304,15 @@
    "code": "( umask 077; printf '%s\\n' '3094106c-645c-103a-832e-5343dab4befe: Alice Chen (alice@example.com)' >> /var/ossec/etc/jt-packs/jt-alert-digest-names )\n/usr/bin/python3 /var/ossec/etc/jt-packs/bin/jt-alert-digest.py --check | grep 'account names'",
    "verify": "--check prints \"account names: N entries from ...\" and no REFUSED line.",
    "verify_zh": "--check 印出「account names: N entries from ...」，而且沒有 REFUSED 那一行。"
+  },
+  {
+   "platform": "manager",
+   "required": false,
+   "since": "1.16",
+   "title": "Nothing to do: the digest now says when this node's analysis stops",
+   "title_zh": "不需設定：摘要會在本節點的分析停止時通知",
+   "body": "From 1.16, each run checks that wazuh-analysisd is running on this node. When two runs in a row find it stopped, a message goes out by mail and every configured chat channel (no rule can raise this alert: the program that would is the one that stopped), again every hour while it lasts, and once more when alerts are written again.\nOptional: pipeline_stall_minutes = 15 in jt-alert-digest.conf also treats 15 minutes without a new alert as a stop (set it on busy nodes only; a quiet node can go that long without an alert).",
+   "body_zh": "自 1.16 起，每次執行都會確認本節點的 wazuh-analysisd 是否在執行。連續兩次發現它停止時，會以郵件與所有已設定的聊天管道發出通知（這種狀況沒有規則能告警：會發告警的程式正是停掉的那個），停止期間每小時再通知一次，恢復寫入告警時再通知一次。\n選用：在 jt-alert-digest.conf 設 pipeline_stall_minutes = 15，連續 15 分鐘沒有新告警也視為停止（只在告警量大的節點設定；安靜的節點本來就可能這麼久沒有告警）。"
   }
  ],
  "tested_with": [

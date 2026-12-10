@@ -1378,6 +1378,34 @@
    "expect_rule": "131599",
    "expect_level": 10,
    "note": "synthesized; credential theft"
+  },
+  {
+   "log": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":51820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":59820,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+   "location": "/var/log/suricata/eve.json",
+   "expect_rule": "131574",
+   "expect_level": 3,
+   "note": "WireGuard keepalive matching the worm P2P signature (source port 51820)"
+  },
+  {
+   "log": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":59820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":51820,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009206,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+   "location": "/var/log/suricata/eve.json",
+   "expect_rule": "131574",
+   "expect_level": 3,
+   "note": "same, other direction and the other signature"
+  },
+  {
+   "log": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":40000,\"dest_ip\":\"198.51.100.143\",\"dest_port\":40001,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+   "location": "/var/log/suricata/eve.json",
+   "expect_rule": "131599",
+   "expect_level": 10,
+   "note": "the same signature on another port stays a compromise sign"
+  },
+  {
+   "log": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":51820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":59820,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+   "location": "/var/log/suricata/eve.json",
+   "expect_rule": "131599",
+   "expect_level": 10,
+   "note": "TCP on 51820 is not WireGuard"
   }
  ]
 }

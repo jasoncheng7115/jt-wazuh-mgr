@@ -75,10 +75,13 @@ def tick(session_class, now=None) -> list:
         latest.setdefault((a['rule_id'], a['agent_id']), a.get('ts') or 0)
     rows = ai_analysis.list_incidents(2, int(s.get('analysis_min_level') or 10))
     lang = ((s.get('notify') or {}).get('language')) or 'zh-TW'
+    closed = ai_store.incident_states()
     for r in rows:
         if room <= 0:
             break
         if time.time() - latest.get((r['rule_id'], r['agent_id']), 0) < REANALYSE_HOURS * 3600:
+            continue
+        if (str(r['rule_id']), str(r['agent_id'])) in closed:     # closed as a false positive, until it expires
             continue
         aid, err = ai_analysis.start(s, server, 'auto', r['rule_id'], r['agent_id'], lang, trigger='auto', hours=2)
         if err:

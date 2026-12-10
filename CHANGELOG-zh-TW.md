@@ -4,6 +4,18 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.50.0（2026-12-10）
+
+- **新套件 jt-win-attack 1.0（134000-134099）**：Sysmon 與 Defender 記錄得到、但 Wazuh 內建規則停在 level 0 或根本看不到的 Windows 攻擊手法：刪除陰影複本與備份、關閉開機修復（L13）、清除事件記錄（L12，System 104 升為 L10）、以 comsvcs、procdump、rdrleakdiag 傾印 LSASS 或寫出 lsass*.dmp（L14）、停止或刪除 Defender、防火牆、Sysmon、Wazuh agent 或 EventLog 服務（L12～L13）、Sysmon 被改設定或停止、新增 Defender 排除項、關閉防火牆或新增 portproxy、Office 或 PDF 閱讀器開出 shell、LOLBin 代理執行（regsvr32、mshta、rundll32、msiexec、bitsadmin、MSBuild 等）、PowerShell 下載後執行與編碼指令、服務指向指令直譯器或使用者目錄、Cobalt Strike 與 PsExec 的具名管道、程序竄改、未簽章驅動程式、tscon 劫持工作階段、LOLBin 查詢網域名稱，以及同一父程序兩分鐘內跑五個不同的偵察工具。常見且無害的 Sysmon「Failed to find process image name」錯誤降為 level 2，不再觸發 61643。附選用的 Sysmon 設定片段。以 121 個案例驗證。
+- **新套件 jt-wazuh-health 1.0（134100-134199）**：代理程式斷線原本只發一次 level 3／5 的告警，之後離線再久都沒有動靜。現在由 manager 端腳本（每 15 分鐘、每個節點）回報：你列出的重要主機離線 30 分鐘（L10，寄信，之後每幾小時提醒）、任何主機離線一天（L7，之後每天提醒）、主機恢復連線、從未連線過的代理程式、兩個代理程式 ID 同名，以及代理程式的事件佇列一小時內溢出五次（L10）。
+- **jt-alert-digest 1.16**：本節點的分析引擎（wazuh-analysisd）沒在跑時，沒有任何規則能告警；摘要現在每次執行都會檢查，連續兩次發現停止就直接寄信並發到所有已設定的管道，停止期間每小時提醒，恢復寫入告警時再通知一次（選用：pipeline_stall_minutes，N 分鐘沒有新告警也算）。
+- jt-portable-detect 3.7：rundll32 或 regsvr32 從使用者可寫目錄或網路共享載入 DLL，以及寫入使用者自己的「啟動」資料夾（906114-906118）；核准清單的說明改為寫明 Windows 路徑 key 的反斜線要寫兩次。
+- jt-opnsense 1.2.3：蠕蟲 P2P 特徵 2009205／2009206 落在 WireGuard 流量（UDP 51820）時降為 level 3（131574）；某站台一週因此有 55,000 筆告警，把真正的 131599 淹沒。
+- **AI 應變**：分析現在也會讀取同一代理程式在事件前後 30 分鐘內發生的事、同一條規則在其他代理程式上的情形、同一個檔案或程式在其他地方的紀錄，以及這條規則先前的判斷。分析結論為無害且信心程度高時，事件會自動以誤報關閉（設定，預設開啟，保留 7 天）：離開未處理清單，自動分析也會略過；之後的分析若判為惡意或可疑則自動重新開啟。事件也可以手動關閉與重新開啟，清單可依狀態、代理程式、AI 看法篩選，代理程式 ID 獨立一欄。
+- **分析即時顯示**：分析進行中，視窗會依序顯示每一項證據查詢，接著即時顯示模型的思考過程與回答。
+- **內含 mcp_wazuh**：作者自己的 mcp_wazuh 1.3.8（MIT，jasoncheng7115/jasontools-mcp）原樣放在 lib/vendor，它的 23 個唯讀工具可在 AI 問答與 MCP 端點使用，以呼叫者自己的 Wazuh API token 與唯讀 indexer 帳號執行。每次發版都會檢查是否為最新發布的版本。
+- LLM 伺服器設定：模型改為從伺服器讀取的清單中選擇；上下文長度為 0 時，旁邊顯示伺服器回報的數值；新增「最大輸出 token」（0＝自動）。通知中連到 jt-wazuh-mgr 的連結空白時自動填入本站網址。AI 問答的輸入列在欄位變窄時會換行，不再重疊。
+
 ## v1.49.0（2026-12-10）
 
 - **AI 問答的預覽窗格。** 回答中的 HTML 頁面、Mermaid 圖、SVG 與 Markdown 可以在對話旁的窗格直接顯示：邊寫邊更新、回答完成後自動顯示最後一個，可拖曳調整寬度、放大、在新分頁開啟或下載。預覽在隔離的框架中執行（CSP sandbox，不能連網、不能讀本頁或你的登入），Mermaid 與 Chart.js 由本工具自己提供、不經 CDN；淺色主題下會把模型寫的深色頁面轉成淺色。Mermaid 畫不出來時會說明，並可一鍵請模型修正。

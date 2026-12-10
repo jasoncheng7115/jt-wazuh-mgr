@@ -1218,7 +1218,12 @@ HTML_TEMPLATE = '''
         .ai-kv > span:nth-child(odd) { color: var(--text-muted); }
         .ai-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; }
         .ai-form input:focus { outline: none; border-color: var(--accent); }
-        .ai-form input[type=text], .ai-form input[type=password], .ai-form input[type=number] { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; }
+        .ai-inline { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+        .ai-form .ai-inline > input[type=number] { width: 160px; max-width: 160px; flex: none; }
+        .ai-inline > select { flex: 1 1 260px; }
+        .ai-inline .ai-hint { margin: 0; }
+        .ai-inline .ai-src { color: var(--text-muted); }
+        .ai-form input[type=text], .ai-form input[type=password], .ai-form input[type=number], .ai-form select { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; }
         .ai-ok { color: var(--success); } .ai-bad { color: var(--danger); }
         /* AI settings: folding sections (as in the same author's Graylog archive tool), fields in an even grid, label above control */
         .ai-secs { display: flex; flex-direction: column; gap: 12px; }
@@ -1247,6 +1252,20 @@ HTML_TEMPLATE = '''
         .ai-check .pack-choice { margin: 0; }
         .ai-check .ai-hint { margin-left: 26px; }
         .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .ai-closed { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); margin-left: 4px; }
+        .ai-live { margin-top: 12px; }
+        .ai-live-status { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .ai-live-status .spinner { width: 18px; height: 18px; margin: 0; border-width: 2px; }
+        .ai-live-time { margin-left: auto; color: var(--text-muted); font-weight: normal; font-variant-numeric: tabular-nums; }
+        .ai-live-steps { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--text-muted); }
+        .ai-live-steps li { display: inline-flex; align-items: center; gap: 4px; }
+        .ai-live-steps li.done .icon { color: var(--success); }
+        .ai-live-steps li.busy { color: var(--text); }
+        .ai-live-steps li.busy .icon { color: var(--accent); animation: spin 1.2s linear infinite; }
+        .ai-live-box { margin-top: 10px; }
+        .ai-live-box summary, .ai-live-h { cursor: pointer; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+        .ai-live-h { cursor: default; }
+        .ai-stream { margin: 0; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 12.5px; line-height: 1.5; }
         .ai-pre { margin: 8px 0 0; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; overflow-x: auto; white-space: pre; }
         .ai-textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-family: inherit; font-size: 13px; resize: vertical; }
         .ai-textarea.ai-mono { font-family: monospace; }
@@ -8570,6 +8589,12 @@ HTML_TEMPLATE = '''
                 '<label for="aiMinLevel">Level at least</label><select id="aiMinLevel" onchange="loadAIIncidents()">' +
                 opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select>' +
                 '<label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select>' +
+                '<label for="aiIncStatus">Status</label><select id="aiIncStatus" onchange="drawAIIncidents()">' +
+                '<option value="open" selected>Open incidents</option><option value="closed">Closed as false positive</option><option value="">All incidents</option></select>' +
+                '<label for="aiIncAgent">Agent</label><select id="aiIncAgent" onchange="drawAIIncidents()"><option value="">All agents</option></select>' +
+                '<label for="aiIncVerdict">AI opinion</label><select id="aiIncVerdict" onchange="drawAIIncidents()">' +
+                '<option value="">All opinions</option><option value="malicious">Malicious</option><option value="suspicious">Suspicious</option>' +
+                '<option value="unclear">Unclear</option><option value="benign">Benign</option><option value="none">Not analysed</option></select>' +
                 '<input type="text" id="aiIncSearch" placeholder="Search rule, description or agent" oninput="drawAIIncidents()" style="height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:240px;">' +
                 '<span id="aiIncCount" style="color:var(--text-muted);margin-left:auto;"></span></div>' +
                 '<div id="aiIncBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'bell') +
@@ -8699,6 +8724,14 @@ HTML_TEMPLATE = '''
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             aiIncidents = d.incidents || [];
             aiIncidents.forEach((r, i) => { r._i = i; });
+            const sel = document.getElementById('aiIncAgent');
+            if (sel) {   // the agents in this period, keeping the one chosen when it is still there
+                const keep = sel.value, seen = {};
+                aiIncidents.forEach(r => { seen[r.agent_id] = r.agent_name || r.agent_id; });
+                const ids = Object.keys(seen).sort((a, b) => String(seen[a]).localeCompare(String(seen[b])));
+                sel.innerHTML = '<option value="">All agents</option>' + ids.map(id => '<option value="' + escapeHtml(id) + '"' + (id === keep ? ' selected' : '') + '>' +
+                    escapeHtml(seen[id] + ' (' + id + ')') + '</option>').join('');
+            }
             drawAIIncidents();
         }
 
@@ -8706,19 +8739,38 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('aiIncBox');
             if (!box) return;
             const q = ((document.getElementById('aiIncSearch') || {}).value || '').trim().toLowerCase();
-            const rows = aiIncidents.filter(r => !q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0);
+            const ag = (document.getElementById('aiIncAgent') || {}).value || '';
+            const vd = (document.getElementById('aiIncVerdict') || {}).value || '';
+            const verdictOf = r => !r.analysis ? 'none' : (r.analysis.status === 'done' ? (r.analysis.verdict || 'unclear') : r.analysis.status);
+            const stf = (document.getElementById('aiIncStatus') || {}).value || '';
+            const rows = aiIncidents.filter(r => (!q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0) &&
+                (!ag || r.agent_id === ag) && (!vd || verdictOf(r) === vd) && (!stf || (stf === 'closed') === !!r.closed));
             const cnt = document.getElementById('aiIncCount');
             if (cnt) cnt.textContent = rows.length + ' / ' + aiIncidents.length;
             box.innerHTML = aiGrid('aiIncTable', [
                 { key: 'level', label: 'Level', cls: 'ai-nowrap', sort: r => Number(r.level), cell: r => aiLevelPill(r.level) },
                 { key: 'rule', label: 'Rule', cls: 'ai-rule', sort: r => Number(r.rule_id), cell: r => '<span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) },
-                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) + ' <span class="ai-mono" style="color:var(--text-muted);">' + escapeHtml(r.agent_id) + '</span>' },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) },
+                { key: 'agent_id', label: 'ID', cls: 'ai-nowrap ai-mono', sort: r => String(r.agent_id || ''), cell: r => escapeHtml(r.agent_id) },
                 { key: 'count', label: 'Alerts', cls: 'ai-num', sort: r => Number(r.count), cell: r => escapeHtml(Number(r.count).toLocaleString()) },
                 { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: r => String(r.last || ''), cell: r => escapeHtml(aiTime(r.last)) },
                 { key: 'ai', label: 'AI opinion', cls: 'ai-nowrap', sort: r => (r.analysis ? ({ malicious: 0, suspicious: 1, unclear: 2, benign: 3 }[r.analysis.verdict] ?? 4) : 5),
-                  cell: r => r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '' },
-                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + r._i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button>' },
-            ], rows, aiIncidents.length ? 'No incident matches the search.' : 'No alerts at this level in this period.');
+                  cell: r => (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') +
+                      (r.closed ? ' <span class="ai-closed" title="' + escapeHtml((r.closed.by === 'ai' ? 'Closed by the AI' : 'Closed by ' + r.closed.by) + ' until ' + aiTime(r.closed.until) + (r.closed.reason ? ': ' + r.closed.reason : '')) + '"><span>' + escapeHtml(r.closed.by === 'ai' ? 'Auto-closed' : 'Closed by hand') + '</span></span>' : '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + r._i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button> ' +
+                      (r.closed ? '<button class="btn btn-sm" onclick="setAIIncidentState(' + r._i + ', &#39;reopen&#39;)"><svg class="icon"><use href="#icon-undo"/></svg><span>Reopen</span></button>'
+                                : '<button class="btn btn-sm" onclick="setAIIncidentState(' + r._i + ', &#39;close&#39;)"><svg class="icon"><use href="#icon-check"/></svg><span>Close</span></button>') },
+            ], rows, aiIncidents.length ? 'No incident matches the filters.' : 'No alerts at this level in this period.');
+        }
+
+        async function setAIIncidentState(i, action) {
+            const r = aiIncidents[i];
+            if (!r) return;
+            if (action === 'close' && !(await showConfirm('Close this incident as a false positive? It leaves the open list and automatic analysis skips it for the number of days set in the AI settings.', false))) return;
+            const res = await api('/ai/incidents/state', 'POST', { rule_id: r.rule_id, agent_id: r.agent_id, action: action });
+            if (!res || res.error) { showToast((res && res.error) || 'Request failed', 'error', 6000); return; }
+            r.closed = action === 'close' ? { by: 'you', until: res.until, reason: '' } : null;
+            drawAIIncidents();
         }
 
         async function loadAIAnalyses() {
@@ -8758,13 +8810,58 @@ HTML_TEMPLATE = '''
             showAIAnalysis(res.id);
         }
 
+        const AI_STEP_LABEL = { 'incident': 'The incident itself', 'source': 'The source address on every agent',
+            'source logins': 'Logins from the source address', 'source history': 'The source address in the last days',
+            'active responses': 'Active responses', 'account': 'The account on every agent', 'account logins': 'Logins of the account',
+            'agent': 'Other alerts on the agent', 'history': 'This rule in the last days', 'yara': 'YARA scan results', 'sample': 'Sample alerts',
+            'surrounding before': 'Events before the incident on this agent', 'surrounding after': 'Events after the incident on this agent',
+            'related agents': 'The same rule on other agents', 'related file': 'The same file elsewhere', 'related program': 'The same program elsewhere' };
+
+        // A running analysis: the evidence queries done so far, then the model's thinking and answer as they stream.
+        function aiLiveUpdate(lv) {
+            const st = document.getElementById('aiLiveStatus');
+            if (!st) return;
+            const steps = lv.steps || [];
+            const think = lv.reasoning || '', text = lv.text || '';
+            st.textContent = lv.phase !== 'model' ? 'Reading the evidence from the indexer'
+                : lv.waiting ? 'Waiting for the LLM server (it may be busy with another request)'
+                : text ? 'The model is writing its answer' : think ? 'The model is thinking'
+                : 'Sent to the model, waiting for its first words';
+            if (lv.round > 1 && lv.phase === 'model') st.textContent += ' (asked again for valid JSON)';
+            const tm = document.getElementById('aiLiveTime');
+            if (tm) tm.textContent = lv.started ? Math.max(0, Math.round(Date.now() / 1000 - lv.started)) + ' s' : '';
+            const ol = document.getElementById('aiLiveSteps');
+            if (ol) ol.innerHTML = steps.map((n, k) => {
+                const busy = lv.phase !== 'model' && k === steps.length - 1;
+                return '<li class="' + (busy ? 'busy' : 'done') + '"><svg class="icon"><use href="#icon-' + (busy ? 'refresh' : 'check') + '"/></svg><span>' +
+                    escapeHtml(AI_STEP_LABEL[n] || n) + '</span></li>';
+            }).join('') + (lv.phase === 'model' ? '<li class="busy"><svg class="icon"><use href="#icon-ai"/></svg><span>Asking the model</span></li>' : '');
+            const show = (boxId, preId, value) => {
+                const box = document.getElementById(boxId), pre = document.getElementById(preId);
+                if (!box || !pre) return;
+                box.hidden = !value;
+                if (pre.textContent === value) return;
+                const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+                pre.textContent = value;
+                if (atEnd) pre.scrollTop = pre.scrollHeight;
+            };
+            show('aiLiveThinkBox', 'aiLiveThink', think);
+            show('aiLiveTextBox', 'aiLiveText', text);
+            const tb = document.getElementById('aiLiveThinkBox');
+            if (tb && think && !text && !tb.dataset.touched) tb.open = true;
+            if (tb && text && !tb.dataset.touched) tb.open = false;
+            if (tb && !tb.dataset.bound) { tb.dataset.bound = '1'; tb.addEventListener('click', () => { tb.dataset.touched = '1'; }); }
+        }
+
         function watchAIAnalysis(id) {
             if (aiWatching[id]) return;
             aiWatching[id] = Date.now();
             const tick = async () => {
                 const a = await api('/ai/analyses/' + id);
+                const shown = () => { const b = document.getElementById('modalBody'); return !!b && b.getAttribute('data-ai-analysis') === String(id); };
                 if (a && a.status === 'running' && Date.now() - aiWatching[id] < 900000) {
-                    setTimeout(tick, 5000);
+                    if (shown()) renderAIAnalysis(a);
+                    setTimeout(tick, shown() ? 1000 : 5000);    // once a second while someone watches it
                     return;
                 }
                 delete aiWatching[id];
@@ -8772,7 +8869,7 @@ HTML_TEMPLATE = '''
                 if (body && body.getAttribute('data-ai-analysis') === String(id) && a && !a.error_http) renderAIAnalysis(a);
                 if (document.getElementById('aiAnaBox')) { loadAIAnalyses(); loadAIIncidents(); }
             };
-            setTimeout(tick, 5000);
+            setTimeout(tick, 1000);
         }
 
         async function showAIAnalysis(id) {
@@ -8800,7 +8897,13 @@ HTML_TEMPLATE = '''
                 (a.status !== 'running' ? '<span>Time taken</span><span>' + escapeHtml(String(Math.round((a.elapsed_ms || 0) / 1000))) + ' s, ' + escapeHtml(String(a.tokens || 0)) + ' tokens</span>' : '') +
                 '</div>';
             if (a.status === 'running') {
-                body.innerHTML = '<div class="pack-detail">' + head + '<div class="loading" style="margin-top:12px;"><div class="spinner"></div>Analysing... a local model can take a few minutes.</div></div>';
+                if (!document.getElementById('aiLiveStatus'))
+                    body.innerHTML = '<div class="pack-detail">' + head +
+                        '<div class="ai-live"><div class="ai-live-status"><div class="spinner"></div><span id="aiLiveStatus"></span><span id="aiLiveTime" class="ai-live-time"></span></div>' +
+                        '<ol id="aiLiveSteps" class="ai-live-steps"></ol>' +
+                        '<details id="aiLiveThinkBox" class="ai-live-box" hidden><summary>The model&#39;s thinking</summary><pre id="aiLiveThink" class="ai-stream"></pre></details>' +
+                        '<div id="aiLiveTextBox" class="ai-live-box" hidden><div class="ai-live-h">The model&#39;s answer, as it is written</div><pre id="aiLiveText" class="ai-stream"></pre></div></div></div>';
+                aiLiveUpdate(a.live || {});
                 return;
             }
             if (a.status === 'error') {
@@ -8983,6 +9086,8 @@ HTML_TEMPLATE = '''
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
+                (aiData.mcp_wazuh && aiData.mcp_wazuh.version ? '<div class="ai-hint"><span>Includes mcp_wazuh</span> <strong>' + escapeHtml(aiData.mcp_wazuh.version) + '</strong> (<span>' +
+                    escapeHtml(String(aiData.mcp_wazuh.tools)) + '</span> <span>read-only tools, used as is</span>; <a href="' + escapeHtml(aiData.mcp_wazuh.upstream) + '" target="_blank" rel="noopener">jasontools-mcp</a>)</div>' : '') +
                 '<div class="ai-fields">' + aiField('aiMcpUrl', 'MCP address', '<input type="text" id="aiMcpUrl" readonly value="' + escapeHtml(mcpUrl) + '">',
                     'With a self-signed certificate the client has to trust it.') + '</div>' +
                 '<div class="ai-hint">Client settings (most MCP clients take this form):</div>' +
@@ -9009,11 +9114,14 @@ HTML_TEMPLATE = '''
             html += aiSec('auto', 'Automatic analysis and response', 'clock',
                 '<p class="pack-lead">Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident&#39;s external source address, through the same checks as an approval, with the manager&#39;s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiAutoAnalysis', s.analysis_enabled, 'Analyse new incidents automatically') +
-                aiCheck('aiAutoBlock', s.auto_block, 'Block automatically (malicious with high confidence only)') + '</div>' +
+                aiCheck('aiAutoBlock', s.auto_block, 'Block automatically (malicious with high confidence only)') +
+                aiCheck('aiAutoClose', s.auto_close !== false, 'Close false positives automatically (benign with high confidence)',
+                        'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.') + '</div>' +
                 '<div class="ai-fields">' +
                 aiField('aiAutoLevel', 'Level at least', '<select id="aiAutoLevel">' + lv + '</select>') +
                 aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
                 aiField('aiBlockPerHour', 'Blocks per hour, at most', numIn('aiBlockPerHour', s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour, 0, 60)) +
+                aiField('aiCloseDays', 'Keep closed for (days)', numIn('aiCloseDays', s.auto_close_days || 7, 1, 90)) +
                 '</div>' + aiSaveBtn('saveAIAuto()') +
                 '<div class="ai-sub">Service account for automatic blocks</div>' +
                 '<p class="pack-lead">Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.</p>' +
@@ -9076,7 +9184,7 @@ HTML_TEMPLATE = '''
             let h = '<p class="pack-lead">Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.</p>' +
                 '<div class="ai-fields">' +
                 aiField('aiNotifyLang', 'Message language', '<select id="aiNotifyLang">' + langOpt + '</select>') +
-                aiField('aiNotifyLink', 'Link to jt-wazuh-mgr (optional)', '<input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || '') + '">') +
+                aiField('aiNotifyLink', 'Link to jt-wazuh-mgr (optional)', '<input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || location.origin) + '">') +
                 '</div><div class="ai-checks">' +
                 aiCheck('aiNotifyProposal', n.on_proposal !== false, 'A proposed response is waiting for approval') +
                 ['malicious', 'suspicious'].map(v => '<div class="ai-check"><label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
@@ -9141,7 +9249,8 @@ HTML_TEMPLATE = '''
             const n = id => parseInt((document.getElementById(id) || {}).value || '0', 10) || 0;
             saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
                              analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
-                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour') });
+                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'),
+                             auto_close: !!(document.getElementById('aiAutoClose') || {}).checked, auto_close_days: n('aiCloseDays') });
         }
 
         async function loadAIService() {
@@ -9238,18 +9347,24 @@ HTML_TEMPLATE = '''
 
         function showLLMServerModal(i) {
             const cur = i >= 0 ? aiData.settings.llm_servers[i] : { name: '', url: 'http://', model: '', api_key: '', timeout_seconds: 300,
-                temperature: 0.2, context_tokens: 0, daily_tokens: 0, monthly_tokens: 0, allow_external: false };
+                temperature: 0.2, context_tokens: 0, max_output_tokens: 0, daily_tokens: 0, monthly_tokens: 0, allow_external: false };
             const t = (id, v, type, ph) => '<input type="' + (type || 'text') + '" id="' + id + '" value="' + escapeHtml(String(v == null ? '' : v)) + '"' +
                 (ph ? ' placeholder="' + escapeHtml(ph) + '"' : '') + ' autocomplete="off">';
+            llmFacts = null;
             const body = '<div class="ai-form">' +
                 '<label for="llmName">Name</label>' + t('llmName', cur.name, 'text', 'spark') +
                 '<label for="llmUrl">URL</label>' + t('llmUrl', cur.url, 'text', 'http://192.0.2.10:11434/v1') +
-                '<label for="llmModel">Model</label><div style="display:flex;gap:6px;">' + t('llmModel', cur.model) +
-                '<button class="btn btn-sm" type="button" onclick="loadLLMModels(' + i + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Load models</span></button></div>' +
                 '<label for="llmKey">API key</label>' + t('llmKey', cur.api_key, 'password', 'Leave empty when the server needs none') +
+                '<label for="llmModel">Model</label><div class="ai-inline"><select id="llmModel" onchange="loadLLMModels(' + i + ')">' +
+                (cur.model ? '<option value="' + escapeHtml(cur.model) + '" selected>' + escapeHtml(cur.model) + '</option>'
+                           : '<option value="" selected disabled>Load the model list from the server</option>') + '</select>' +
+                '<button class="btn btn-sm" type="button" onclick="loadLLMModels(' + i + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Load models</span></button></div>' +
                 '<label for="llmTimeout">Timeout (seconds)</label>' + t('llmTimeout', cur.timeout_seconds, 'number') +
                 '<label for="llmTemp">Temperature</label>' + t('llmTemp', cur.temperature, 'number') +
-                '<label for="llmCtx">Context window (tokens, 0 = ask the server)</label>' + t('llmCtx', cur.context_tokens, 'number') +
+                '<label for="llmCtx">Context window (tokens, 0 = ask the server)</label><div class="ai-inline">' + t('llmCtx', cur.context_tokens, 'number') +
+                '<span id="llmCtxInfo" class="ai-hint"></span></div>' +
+                '<label for="llmMaxOut">Max output tokens (0 = automatic)</label><div class="ai-inline">' + t('llmMaxOut', cur.max_output_tokens || 0, 'number') +
+                '<span id="llmMaxOutInfo" class="ai-hint"></span></div>' +
                 '<label for="llmDaily">Tokens per day (0 = no limit)</label>' + t('llmDaily', cur.daily_tokens, 'number') +
                 '<label for="llmMonthly">Tokens per month (0 = no limit)</label>' + t('llmMonthly', cur.monthly_tokens, 'number') +
                 '</div><label class="pack-choice"><input type="checkbox" id="llmExternal"' + (cur.allow_external ? ' checked' : '') +
@@ -9258,6 +9373,26 @@ HTML_TEMPLATE = '''
             showModal(i >= 0 ? 'Edit LLM server' : 'Add LLM server', body,
                 '<button class="btn btn-success" onclick="saveLLMServer(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+            ['llmCtx', 'llmMaxOut'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', llmTokenInfo); });
+            llmTokenInfo();
+            if (/^https?:[/][/][^/]+/.test(cur.url || '')) loadLLMModels(i);
+        }
+
+        let llmFacts = null, llmLoading = false;
+
+        // Beside the two token fields: what 0 means right now (the server's window, our automatic output budget).
+        function llmTokenInfo() {
+            const num = id => parseInt((document.getElementById(id) || {}).value || '0', 10) || 0;
+            const info = document.getElementById('llmCtxInfo');
+            if (info) {
+                const f = llmFacts || {};
+                info.innerHTML = num('llmCtx') > 0 ? '' : llmLoading ? '<span>Reading from the server...</span>'
+                    : f.context ? '<span>From the server:</span> <strong>' + escapeHtml(Number(f.context).toLocaleString()) + '</strong> <span>tokens</span>' +
+                                  (f.source ? ' <span class="ai-src">(' + escapeHtml(f.source) + ')</span>' : '')
+                    : llmFacts ? '<span>The server does not say; 8,192 is assumed</span>' : '';
+            }
+            const out = document.getElementById('llmMaxOutInfo');
+            if (out) out.innerHTML = num('llmMaxOut') > 0 ? '' : '<span>Chat: a quarter of the context window (1,024 to 32,768); analysis: 4,096, 8,192 when cut off</span>';
         }
 
         function llmFormValues(i) {
@@ -9266,23 +9401,36 @@ HTML_TEMPLATE = '''
             const prev = i >= 0 ? aiData.settings.llm_servers[i] : null;
             return { name: g('llmName').trim(), original_name: prev ? prev.name : '', kind: 'openai', url: g('llmUrl').trim(),
                      model: g('llmModel').trim(), api_key: g('llmKey'), timeout_seconds: n('llmTimeout', 300),
-                     temperature: n('llmTemp', 0.2), context_tokens: n('llmCtx', 0), daily_tokens: n('llmDaily', 0),
-                     monthly_tokens: n('llmMonthly', 0), allow_external: !!(document.getElementById('llmExternal') || {}).checked };
+                     temperature: n('llmTemp', 0.2), context_tokens: n('llmCtx', 0), max_output_tokens: n('llmMaxOut', 0),
+                     daily_tokens: n('llmDaily', 0), monthly_tokens: n('llmMonthly', 0),
+                     allow_external: !!(document.getElementById('llmExternal') || {}).checked };
         }
 
+        // Fills the model drop-down from the server (GET /v1/models) and reads the chosen model's window.
         async function loadLLMModels(i) {
             const out = document.getElementById('llmModelList');
-            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            if (out) out.innerHTML = '';
+            llmLoading = true;
+            llmTokenInfo();
             const r = await api('/ai/llm/models', 'POST', { server: llmFormValues(i) });
-            if (!document.getElementById('llmModelList')) return;
-            if (!r || r.error) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed to load') + '</div>'; return; }
-            out.innerHTML = '<p class="pack-lead">Click a model to choose it.</p><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow:auto;">' +
-                (r.models || []).map(m => '<button type="button" class="btn btn-sm" data-model="' + escapeHtml(m) + '" onclick="pickLLMModel(this)"><svg class="icon"><use href="#icon-check"/></svg><span>' + escapeHtml(m) + '</span></button>').join('') + '</div>';
-        }
-
-        function pickLLMModel(btn) {
-            const el = document.getElementById('llmModel');
-            if (el) el.value = btn.getAttribute('data-model') || '';
+            llmLoading = false;
+            const sel = document.getElementById('llmModel');
+            if (!sel) return;
+            if (!r || r.error) {
+                llmFacts = null;
+                llmTokenInfo();
+                if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed to load') + '</div>';
+                return;
+            }
+            const chosen = sel.value, models = r.models || [];
+            let html = chosen ? '' : '<option value="" selected disabled>Choose a model</option>';
+            if (chosen && models.indexOf(chosen) < 0)
+                html += '<option value="' + escapeHtml(chosen) + '" selected>' + escapeHtml(chosen) + ' (not offered by the server)</option>';
+            html += models.map(m => '<option value="' + escapeHtml(m) + '"' + (m === chosen ? ' selected' : '') + '>' + escapeHtml(m) + '</option>').join('');
+            sel.innerHTML = html;
+            llmFacts = r.facts || {};
+            llmTokenInfo();
+            if (out && !models.length) out.innerHTML = '<div class="alert alert-error">The server lists no models</div>';
         }
 
         async function saveLLMServer(i) {
@@ -11126,7 +11274,8 @@ _I18N_SCRIPT = r"""
       'By server, this month': '本月，依伺服器',
       'Channels': '通知管道',
       'Search rule, description or agent': '搜尋規則、描述或代理程式',
-      'No incident matches the search.': '沒有符合搜尋的事件。',
+      'No incident matches the filters.': '沒有符合篩選條件的事件。',
+      'Not analysed': '尚未分析',
       'Started by': '發起者',
       'Automatic': '自動',
       'Tokens a day, last 30 days (UTC)': '每日 Token 用量，最近 30 天（UTC）',
@@ -11153,6 +11302,53 @@ _I18N_SCRIPT = r"""
       'Save failed': '儲存失敗',
       'Saved': '已儲存',
       'Load models': '載入模型清單',
+      'Includes mcp_wazuh': '內含 mcp_wazuh',
+      'read-only tools, used as is': '個唯讀工具，原樣使用',
+      'Open incidents': '未處理的事件',
+      'All incidents': '所有事件',
+      'Closed by hand': '手動關閉',
+      'Closed as false positive': '已關閉（誤報）',
+      'Auto-closed': '自動關閉',
+      'Reopen': '重新開啟',
+      'Closed by the AI': '由 AI 關閉',
+      'Close this incident as a false positive? It leaves the open list and automatic analysis skips it for the number of days set in the AI settings.': '把這個事件以誤報關閉？它會離開未處理清單，自動分析在 AI 設定的天數內也會略過它。',
+      'Close false positives automatically (benign with high confidence)': '自動關閉誤報（無害且信心程度高）',
+      'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.': '分析會讀取同一代理程式在事件前後的事件，以及其他代理程式上的相關事件；判定為正常活動的事件會離開未處理清單，直到下方的天數過去。',
+      'Keep closed for (days)': '關閉保留天數',
+      'Events before the incident on this agent': '該代理程式在事件之前的事件',
+      'Events after the incident on this agent': '該代理程式在事件之後的事件',
+      'The same rule on other agents': '同一條規則在其他代理程式上',
+      'The same file elsewhere': '同一個檔案在其他地方',
+      'The same program elsewhere': '同一個程式在其他地方',
+      'All opinions': '所有看法',
+      'The model\'s thinking': '模型的思考過程',
+      'The model\'s answer, as it is written': '模型的回答（即時顯示）',
+      'Reading the evidence from the indexer': '正在從 indexer 讀取證據',
+      'Waiting for the LLM server (it may be busy with another request)': '等待 LLM 伺服器（可能正在處理其他請求）',
+      'The model is writing its answer': '模型正在寫回答',
+      'The model is thinking': '模型正在思考',
+      'Sent to the model, waiting for its first words': '已送給模型，等待它開始回應',
+      ' (asked again for valid JSON)': '（已要求重新回傳有效的 JSON）',
+      'Asking the model': '詢問模型',
+      'The incident itself': '事件本身',
+      'The source address on every agent': '來源位址在所有代理程式上的活動',
+      'Logins from the source address': '來源位址的登入',
+      'The source address in the last days': '來源位址近幾天的紀錄',
+      'Active responses': '主動回應',
+      'The account on every agent': '帳號在所有代理程式上的活動',
+      'Logins of the account': '帳號的登入',
+      'Other alerts on the agent': '該代理程式的其他告警',
+      'This rule in the last days': '這條規則近幾天的紀錄',
+      'YARA scan results': 'YARA 掃描結果',
+      'Sample alerts': '告警範例',
+      'Load the model list from the server': '從伺服器載入模型清單',
+      'Max output tokens (0 = automatic)': '最大輸出 token（0＝自動）',
+      'Reading from the server...': '正在向伺服器查詢…',
+      'From the server:': '伺服器回報：',
+      'tokens': 'token',
+      'The server does not say; 8,192 is assumed': '伺服器沒有回報，以 8,192 計算',
+      'Chat: a quarter of the context window (1,024 to 32,768); analysis: 4,096, 8,192 when cut off': '問答：上下文長度的四分之一（1,024～32,768）；分析：4,096，被截斷時 8,192',
+      'The server lists no models': '伺服器沒有列出任何模型',
       'API key': 'API 金鑰',
       'Leave empty when the server needs none': '伺服器不需要時留空',
       'Timeout (seconds)': '逾時（秒）',
@@ -12271,7 +12467,8 @@ _I18N_SCRIPT = r"""
       'By server, this month': '今月、サーバー別',
       'Channels': '通知チャネル',
       'Search rule, description or agent': 'ルール、説明、エージェントを検索',
-      'No incident matches the search.': '検索に一致するインシデントはありません。',
+      'No incident matches the filters.': 'フィルターに一致するインシデントはありません。',
+      'Not analysed': '未分析',
       'Started by': '開始者',
       'Automatic': '自動',
       'Tokens a day, last 30 days (UTC)': '1 日あたりのトークン、直近 30 日（UTC）',
@@ -12298,6 +12495,53 @@ _I18N_SCRIPT = r"""
       'Save failed': '保存に失敗しました',
       'Saved': '保存しました',
       'Load models': 'モデル一覧を読み込む',
+      'Includes mcp_wazuh': 'mcp_wazuh を同梱',
+      'read-only tools, used as is': '個の読み取り専用ツール（そのまま使用）',
+      'Open incidents': '未対応のインシデント',
+      'All incidents': 'すべてのインシデント',
+      'Closed by hand': '手動でクローズ',
+      'Closed as false positive': '誤検知としてクローズ',
+      'Auto-closed': '自動クローズ',
+      'Reopen': '再オープン',
+      'Closed by the AI': 'AI がクローズ',
+      'Close this incident as a false positive? It leaves the open list and automatic analysis skips it for the number of days set in the AI settings.': 'このインシデントを誤検知としてクローズしますか？未対応の一覧から外れ、AI 設定の日数の間は自動分析も対象外になります。',
+      'Close false positives automatically (benign with high confidence)': '誤検知を自動でクローズ（無害かつ確信度が高い場合）',
+      'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.': '分析は同じエージェントでインシデントの前後に起きたイベントと、他のエージェントの関連イベントを読みます。通常の活動と判断されたインシデントは、下の日数が過ぎるまで未対応の一覧から外れます。',
+      'Keep closed for (days)': 'クローズを維持する日数',
+      'Events before the incident on this agent': 'このエージェントでのインシデント前のイベント',
+      'Events after the incident on this agent': 'このエージェントでのインシデント後のイベント',
+      'The same rule on other agents': '他のエージェントでの同じルール',
+      'The same file elsewhere': '他の場所での同じファイル',
+      'The same program elsewhere': '他の場所での同じプログラム',
+      'All opinions': 'すべての見解',
+      'The model\'s thinking': 'モデルの思考',
+      'The model\'s answer, as it is written': 'モデルの回答（リアルタイム）',
+      'Reading the evidence from the indexer': 'インデクサーから証拠を読み込み中',
+      'Waiting for the LLM server (it may be busy with another request)': 'LLM サーバーを待っています（別のリクエストを処理中の可能性があります）',
+      'The model is writing its answer': 'モデルが回答を作成中',
+      'The model is thinking': 'モデルが考え中',
+      'Sent to the model, waiting for its first words': 'モデルに送信しました。応答の開始を待っています',
+      ' (asked again for valid JSON)': '（有効な JSON を再要求しました）',
+      'Asking the model': 'モデルに問い合わせ',
+      'The incident itself': 'インシデント自体',
+      'The source address on every agent': '送信元アドレスの全エージェントでの活動',
+      'Logins from the source address': '送信元アドレスからのログイン',
+      'The source address in the last days': '送信元アドレスの直近数日',
+      'Active responses': 'アクティブレスポンス',
+      'The account on every agent': 'アカウントの全エージェントでの活動',
+      'Logins of the account': 'アカウントのログイン',
+      'Other alerts on the agent': 'エージェントの他のアラート',
+      'This rule in the last days': 'このルールの直近数日',
+      'YARA scan results': 'YARA スキャン結果',
+      'Sample alerts': 'アラートのサンプル',
+      'Load the model list from the server': 'サーバーからモデル一覧を読み込む',
+      'Max output tokens (0 = automatic)': '最大出力トークン（0＝自動）',
+      'Reading from the server...': 'サーバーに問い合わせ中…',
+      'From the server:': 'サーバーの報告：',
+      'tokens': 'トークン',
+      'The server does not say; 8,192 is assumed': 'サーバーが報告しないため 8,192 とみなします',
+      'Chat: a quarter of the context window (1,024 to 32,768); analysis: 4,096, 8,192 when cut off': 'チャット：コンテキスト長の 4 分の 1（1,024～32,768）、分析：4,096（途中で切れた場合 8,192）',
+      'The server lists no models': 'サーバーがモデルを返しません',
       'API key': 'API キー',
       'Leave empty when the server needs none': 'サーバーが不要なら空欄',
       'Timeout (seconds)': 'タイムアウト（秒）',
@@ -18532,8 +18776,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             usage = ai_store.usage_summary()
         except Exception as e:  # a usage database problem must not hide the settings
             usage = {'error': str(e)[:200]}
+        from . import ai_mcp_wazuh
+        man = ai_mcp_wazuh.manifest()
         return jsonify({'settings': ai_store.public_settings(), 'indexer': ai_indexer.public_conn(),
-                        'usage': usage})
+                        'usage': usage, 'mcp_wazuh': {'version': man.get('version', ''), 'tools': len(ai_mcp_wazuh.specs()),
+                                                      'upstream': man.get('upstream', '')}})
 
     @app.route('/api/ai/settings', methods=['POST'])
     @login_required
@@ -18587,9 +18834,17 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if not server:
             return jsonify({'error': 'Unknown LLM server'}), 404
         try:
-            return jsonify({'models': ai_llm.list_models(server)})
+            models = ai_llm.list_models(server)
         except ai_llm.LLMError as e:
             return jsonify({'error': str(e)}), 502
+        facts = {}
+        if server.model and server.model in models:
+            try:   # the window the server reports for the chosen model, shown when the form says 0
+                f = ai_llm.probe_facts(server)
+                facts = {k: f.get(k) for k in ('context', 'source', 'loaded', 'model_max', 'server')}
+            except Exception:
+                facts = {}
+        return jsonify({'models': models, 'facts': facts})
 
     @app.route('/api/ai/llm/test', methods=['POST'])
     @login_required
@@ -18653,10 +18908,38 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         latest = {}
         for a in ai_store.list_analyses(500):
             latest.setdefault((a['rule_id'], a['agent_id']), a)
+        closed = ai_store.incident_states()
         for r in rows:
             a = latest.get((r['rule_id'], r['agent_id']))
             r['analysis'] = {k: a[k] for k in ('id', 'status', 'verdict', 'confidence', 'ts')} if a else None
+            st = closed.get((str(r['rule_id']), str(r['agent_id'])))
+            r['closed'] = {k: st[k] for k in ('reason', 'analysis_id', 'by', 'ts', 'until')} if st else None
         return jsonify({'incidents': rows, 'hours': hours, 'min_level': min_level})
+
+    @app.route('/api/ai/incidents/state', methods=['POST'])
+    @login_required
+    def ai_incident_state():
+        """Close an incident as a false positive, or open it again."""
+        from . import ai_analysis, ai_store
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        data = request.get_json(silent=True) or {}
+        rule_id, agent_id = str(data.get('rule_id') or ''), str(data.get('agent_id') or '')
+        err = ai_analysis.validate_target(rule_id, agent_id)
+        if err:
+            return jsonify({'error': err}), 400
+        user = get_current_user()
+        if data.get('action') == 'close':
+            reason = str(data.get('reason') or '')[:500]
+            st = ai_store.close_incident(rule_id, agent_id, user, reason)
+            ai_store.audit(user, 'incident_close', {'rule_id': rule_id, 'agent_id': agent_id, 'by': user, 'until': st['until']})
+            return jsonify({'status': 'closed', 'until': st['until']})
+        if data.get('action') == 'reopen':
+            ai_store.reopen_incident(rule_id, agent_id)
+            ai_store.audit(user, 'incident_reopen', {'rule_id': rule_id, 'agent_id': agent_id, 'by': user})
+            return jsonify({'status': 'open'})
+        return jsonify({'error': 'action must be close or reopen'}), 400
 
     @app.route('/api/ai/analyze', methods=['POST'])
     @login_required
@@ -19116,6 +19399,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         a = ai_store.get_analysis(int(aid))
         if not a:
             return jsonify({'error': 'Not found'}), 404
+        if a.get('status') == 'running':
+            from . import ai_analysis
+            a['live'] = ai_analysis.live(int(aid))
         return jsonify(a)
 
     @app.route('/api/packs', methods=['GET'])

@@ -68,6 +68,13 @@ SAMPLE_FIELDS = ('timestamp', 'rule.id', 'rule.level', 'agent.name', 'location',
                  'syscheck.event', 'syscheck.uname_after', 'syscheck.audit.process.name',
                  'syscheck.audit.login_user.name')
 
+# around the incident on the same agent: this many minutes before and after, at most this many events each way
+CONTEXT_MINUTES = 30
+CONTEXT_N = 12
+CONTEXT_FIELDS = ('data.srcip', 'data.dstuser', 'data.srcuser', 'data.url', 'data.win.eventdata.image',
+                  'data.win.eventdata.commandLine', 'data.win.eventdata.targetFilename', 'data.audit.command',
+                  'syscheck.path', 'syscheck.event', 'syscheck.audit.process.name', 'syscheck.audit.login_user.name')
+
 LANG_NAMES = {'en': 'English', 'zh-TW': 'Traditional Chinese as used in Taiwan (台灣繁體中文)',
               'ja': 'Japanese (日本語、です/ます調)'}
 
@@ -114,6 +121,8 @@ same source or account (a possible compromise), many accounts from one source (p
 or account on many agents, other alerts on the same agent around the same time, whether the rule fired on this \
 agent before (history: a long-standing pattern is more likely benign, a first time deserves attention), and \
 active responses already run against the address.
+4b. Read the events around it: data.surrounding (what happened on this agent in the minutes before the first and after the last alert) and data.related (the same rule on other agents, the same file or program elsewhere, what earlier analyses of this rule concluded). A sequence that explains the alerts as routine (a package update or upgrade, a deployment or install script from an administrator, a backup, a scheduled job, the same change on many hosts at once) supports benign; an attack sequence (a login from outside then changes, a download then an execution, a new program then outbound connections) supports malicious.
+4c. "benign" with "high" confidence closes the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
 concrete steps for an administrator (what to check on which agent, what to block or reset, or how to tune the \
@@ -243,13 +252,15 @@ def incident_window(first: str, last: str) -> tuple:
     return t_from, t_to
 
 
-def collect_evidence(rule_id: str, agent_id: str, hours: int = 24) -> dict:
+def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None) -> dict:
     """Fixed queries only. A failed query is recorded in `errors`, never fatal: an incident
-    with half its evidence still gets an (honestly "unclear") look."""
+    with half its evidence still gets an (honestly "unclear") look. `on_step(name)` hears each query."""
     ev = {'incident': {'rule_id': rule_id, 'agent_id': agent_id}, 'breakdown': {}, 'errors': [], 'queries': 0}
 
     def run(name, body):
         ev['queries'] += 1
+        if on_step:
+            on_step(name)
         try:
             return ai_indexer.search(ALERTS, body)
         except ai_indexer.IndexerError as e:
@@ -391,6 +402,60 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24) -> dict:
                 pairs.append({'rule': str(y['rule'])[:128], 'file': str(y['file'])[:500]})
         if pairs:
             ev['yara'] = pairs[:3]
+    # 5c. around it on the same agent: what happened just before the first alert and just after the last
+    #     (other rules, level 3 and above, in time order) - an update, a deployment, a login, a download
+    first_t, last_t = _parse_ts(first) or t_from, _parse_ts(last) or t_to
+    around = {}
+    for name, rng, order in (('before', {'gte': _iso(first_t - timedelta(minutes=CONTEXT_MINUTES)), 'lt': _iso(first_t)}, 'desc'),
+                             ('after', {'gt': _iso(last_t), 'lte': _iso(last_t + timedelta(minutes=CONTEXT_MINUTES))}, 'asc')):
+        d = run('surrounding ' + name, {'size': CONTEXT_N, 'sort': [{'timestamp': order}], 'track_total_hits': True,
+                                       'query': _bool(_term('agent.id', agent_id), {'range': {'timestamp': rng}},
+                                                      {'range': {'rule.level': {'gte': 3}}},
+                                                      must_not=[_term('rule.id', rule_id)]),
+                                       '_source': ['timestamp', 'rule.id', 'rule.level', 'rule.description'] + list(CONTEXT_FIELDS)})
+        if d:
+            rows = [_context_row(h.get('_source') or {}) for h in (d.get('hits') or {}).get('hits') or []]
+            around[name] = {'minutes': CONTEXT_MINUTES, 'total': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
+                            'events': sorted(rows, key=lambda r: r.get('timestamp') or '')}
+    if around:
+        ev['surrounding'] = around
+
+    # 5d. related: the same rule on other agents in the window, the same file or program elsewhere,
+    #     and what earlier analyses of this rule concluded
+    related = {}
+    d = run('related agents', {'size': 0, 'track_total_hits': True,
+                               'query': _bool(_term('rule.id', rule_id), win, must_not=[_term('agent.id', agent_id)]),
+                               'aggs': {'agents': _top('agent.name', 8)}})
+    if d:
+        related['same_rule_other_agents'] = {'alerts': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
+                                             'agents': _buckets(d.get('aggregations') or {}, 'agents')}
+    for key, field in (('same_file', 'syscheck.path'), ('same_program', 'data.win.eventdata.image'),
+                       ('same_program', 'data.audit.exe'), ('same_program', 'syscheck.audit.process.name')):
+        if key in related or not ev['breakdown'].get(field):
+            continue
+        value = ev['breakdown'][field][0]['value']
+        d = run('related ' + key.replace('same_', ''), {
+            'size': 0, 'track_total_hits': True,
+            'query': _bool(_term(field, value), {'range': {'timestamp': {'gte': _iso(t_from - timedelta(days=HISTORY_DAYS)),
+                                                                       'lte': _iso(t_to)}}}),
+            'aggs': {'agents': _top('agent.name', 8), 'rules': _top('rule.id', 8)}})
+        if d:
+            aa = d.get('aggregations') or {}
+            related[key] = {'field': field, 'value': value, 'days': HISTORY_DAYS,
+                            'alerts': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
+                            'agents': _buckets(aa, 'agents'), 'rules': _buckets(aa, 'rules')}
+    try:
+        prev = [a for a in ai_store.list_analyses(8, rule_id=str(rule_id)) if a.get('status') == 'done'][:5]
+        if prev:
+            related['earlier_analyses'] = [{'agent_id': a.get('agent_id'), 'verdict': a.get('verdict'),
+                                            'confidence': a.get('confidence'),
+                                            'when': datetime.fromtimestamp(a.get('ts') or 0, timezone.utc).strftime('%Y-%m-%d'),
+                                            'summary': str(((a.get('result') or {}).get('summary')) or '')[:300]} for a in prev]
+    except Exception:   # the store is a nicety here, never a reason to fail
+        pass
+    if related:
+        ev['related'] = related
+
     opts = [c['action'] for c in ai_actions.candidates(ev, agent_id, rule_id)]
     ev['response_options'] = ['block_source' if a == 'block_ip' else a for a in opts]
 
@@ -409,6 +474,16 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24) -> dict:
             samples.append(row)
         ev['sample_alerts'] = samples
     return ev
+
+
+def _context_row(src: dict) -> dict:
+    row = {'timestamp': _get(src, 'timestamp'), 'rule_id': _get(src, 'rule.id'), 'level': _get(src, 'rule.level'),
+           'description': str(_get(src, 'rule.description') or '')[:160]}
+    for f in CONTEXT_FIELDS:
+        v = _get(src, f)
+        if v not in (None, '', [], {}):
+            row[f] = v[:200] if isinstance(v, str) else v
+    return row
 
 
 def evidence_for_storage(ev: dict) -> dict:
@@ -496,21 +571,29 @@ def _cut_off(e: Exception) -> bool:
     return 'finish_reason=length' in msg or 'increase the output' in msg
 
 
-def ask(server, messages: list):
+def ask(server, messages: list, on_text=None, on_reasoning=None, on_silent=None):
     """json_schema -> json_object -> plain, each only when the server refuses the previous
     form with HTTP 400; an answer cut off at the token limit is asked again once with a larger
     limit."""
+    first = server.max_output_tokens or MAX_TOKENS          # set on the server entry, else ours
+    again = server.max_output_tokens or MAX_TOKENS_RETRY
+    def call(tokens, rf):
+        if on_text is None:
+            return ai_llm.chat(server, messages, max_tokens=tokens, response_format=rf)
+        return ai_llm.chat_stream(server, messages, max_tokens=tokens, response_format=rf, on_text=on_text,
+                                  on_reasoning=on_reasoning, on_silent=on_silent)
+
     for rf in ({'type': 'json_schema', 'json_schema': {'name': 'incident_analysis', 'strict': True, 'schema': SCHEMA}},
                {'type': 'json_object'}, None):
         try:
             try:
-                rep = ai_llm.chat(server, messages, max_tokens=MAX_TOKENS, response_format=rf)
+                rep = call(first, rf)
             except ai_llm.LLMError as e:
                 if isinstance(e, ai_llm.LLMRefused) or not _cut_off(e):
                     raise
-                rep = ai_llm.chat(server, messages, max_tokens=MAX_TOKENS_RETRY, response_format=rf)
+                rep = call(again, rf)
             if rep.finish == 'length' and not rep.content:
-                rep = ai_llm.chat(server, messages, max_tokens=MAX_TOKENS_RETRY, response_format=rf)
+                rep = call(again, rf)
             return rep
         except ai_llm.LLMRefused:
             if rf is None:
@@ -542,6 +625,21 @@ def make_proposals(result: dict, ev: dict, rule_id: str, agent_id: str) -> list:
 
 _running = set()
 _run_lock = threading.Lock()
+_live: dict = {}     # analysis id -> what it is doing now, for the page while it runs
+
+
+def live(aid: int) -> dict | None:
+    """A copy of a running analysis's progress: phase (evidence/model), steps, the model's text so far."""
+    with _run_lock:
+        cur = _live.get(int(aid))
+        return dict(cur, steps=list(cur['steps'])) if cur else None
+
+
+def _note(aid: int, **kw) -> None:
+    with _run_lock:
+        cur = _live.get(aid)
+        if cur is not None:
+            cur.update(kw)
 
 
 def validate_target(rule_id, agent_id) -> str | None:
@@ -584,8 +682,28 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
     t0 = time.monotonic()
     row = {'status': 'done', 'verdict': None, 'confidence': None, 'result': None, 'evidence': None,
            'unverified': [], 'tokens': 0, 'error': ''}
+    with _run_lock:
+        _live[aid] = {'phase': 'evidence', 'steps': [], 'text': '', 'reasoning': '', 'waiting': False,
+                      'round': 1, 'started': time.time()}
+
+    def step(name):
+        with _run_lock:
+            cur = _live.get(aid)
+            if cur is not None:
+                cur['steps'].append(name)
+
+    def model_text(t):
+        _note(aid, text=t[-20000:], waiting=False)
+
+    def model_reasoning(t):
+        _note(aid, reasoning=t[-20000:], waiting=False)
+
+    def model_silent(on):
+        _note(aid, waiting=bool(on))
+
+    streams = dict(on_text=model_text, on_reasoning=model_reasoning, on_silent=model_silent)
     try:
-        ev = collect_evidence(key[0], key[1], hours)
+        ev = collect_evidence(key[0], key[1], hours, on_step=step)
         row['evidence'] = evidence_for_storage(ev)
         if not ev.get('window'):
             raise ai_llm.LLMError('; '.join(ev['errors']) or 'No evidence')
@@ -595,7 +713,8 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
                                                   + (('\n\nSite notes:\n' + notes) if notes else '')
                                                   + (('\n\n' + rule) if rule else '')},
                     {'role': 'user', 'content': 'Analyse this incident.\n' + data_block(ev)}]
-        rep = ask(server, messages)
+        _note(aid, phase='model')
+        rep = ask(server, messages, **streams)
         row['tokens'] += rep.tokens
         ai_store.record_usage(user, server.name, server.model, 'analysis', rep.tokens)
         result = parse_analysis(rep.content)
@@ -603,7 +722,8 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
             messages += [{'role': 'assistant', 'content': rep.content[:2000]},
                          {'role': 'user', 'content': 'That was not the JSON object asked for. Reply with ONLY '
                                                      'the JSON object with the six keys.'}]
-            rep = ask(server, messages)
+            _note(aid, round=2, text='', reasoning='')
+            rep = ask(server, messages, **streams)
             row['tokens'] += rep.tokens
             ai_store.record_usage(user, server.name, server.model, 'analysis', rep.tokens)
             result = parse_analysis(rep.content)
@@ -624,6 +744,15 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
         for p in row.get('proposals') or []:
             pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
             added.append(dict(p, id=pid, rule_id=key[0], agent_id=key[1]))
+        if row['status'] == 'done':
+            settings = ai_store.load_settings()
+            if row['verdict'] == 'benign' and row['confidence'] == 'high' and settings.get('auto_close', True):
+                st = ai_store.close_incident(key[0], key[1], 'ai', ((row.get('result') or {}).get('summary') or '')[:500], aid)
+                row['closed'] = st
+                ai_store.audit(user, 'incident_close', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid,
+                                                        'until': st['until']})
+            elif row['verdict'] in ('malicious', 'suspicious') and ai_store.reopen_incident(key[0], key[1]):
+                ai_store.audit(user, 'incident_reopen', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid})
         if row['status'] == 'done' and trigger != 'auto':        # automatic runs notify after their response
             from . import ai_notify
             ai_notify.notify_analysis(ai_store.load_settings(), dict(row, id=aid, rule_id=key[0], agent_id=key[1]), added)
@@ -632,3 +761,4 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
     finally:
         with _run_lock:
             _running.discard(key)
+            _live.pop(aid, None)

@@ -957,7 +957,12 @@
     }
    },
    "expect_rule": "none",
-   "note": "unit-test case via the real decoder: parent 61603"
+   "note": "unit-test case via the real decoder: parent 61603",
+   "with_all_packs": {
+    "expect_rule": "134095",
+    "expect_level": 3,
+    "why": "jt-win-attack 134095 (level 3) records each discovery tool run for its burst rule 134096"
+   }
   },
   {
    "win": {
@@ -1554,6 +1559,281 @@
    "expect_rule": "906144",
    "expect_level": 3,
    "note": "approved by OriginalFileName: lowered after the level 12 rule"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rundll32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rundll32.exe C:\\Users\\user\\AppData\\Local\\Temp\\upd.dll,Start",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "rundll32.exe"
+    }
+   },
+   "expect_rule": "906114",
+   "note": "3.7: rundll32 DLL in Temp",
+   "expect_level": 10
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\regsvr32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "regsvr32.exe /s C:\\Users\\user\\AppData\\Roaming\\Vendor\\x.ocx",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "regsvr32.exe"
+    }
+   },
+   "expect_rule": "906114",
+   "note": "3.7: regsvr32 OCX in Roaming",
+   "expect_level": 10
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rundll32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rundll32.exe C:\\ProgramData\\cache.dat,DllMain",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "rundll32.exe"
+    }
+   },
+   "expect_rule": "906114",
+   "note": "3.7: rundll32 file at the root of ProgramData",
+   "expect_level": 10
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rundll32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rundll32.exe \"C:\\ProgramData\\Vendor\\helper.dll\",Entry",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "rundll32.exe"
+    }
+   },
+   "expect_rule": "none",
+   "note": "3.7: negative: DLL in a vendor folder under ProgramData"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rundll32.exe",
+     "ParentImage": "C:\\Windows\\explorer.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rundll32.exe C:\\Windows\\System32\\shell32.dll,Control_RunDLL desk.cpl",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "rundll32.exe"
+    }
+   },
+   "expect_rule": "none",
+   "note": "3.7: negative: rundll32 of a System32 DLL (site example)"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\regsvr32.exe",
+     "ParentImage": "C:\\Windows\\System32\\svchost.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "regsvr32.exe /s C:\\Windows\\System32\\PrintConfig.dll",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "regsvr32.exe"
+    }
+   },
+   "expect_rule": "none",
+   "note": "3.7: negative: regsvr32 PrintConfig.dll (site example)"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rx.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rx.exe C:\\Windows\\Temp\\a.tmp,Run",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "RUNDLL32.EXE"
+    }
+   },
+   "expect_rule": "906115",
+   "note": "3.7: renamed rundll32 with a DLL in Windows\\Temp",
+   "expect_level": 10
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\rundll32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "rundll32.exe C:\\Users\\Public\\x.dll,Start",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "rundll32.exe"
+    }
+   },
+   "expect_rule": "906116",
+   "note": "3.7: rundll32 DLL in Users\\Public",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "Image": "C:\\Windows\\System32\\regsvr32.exe",
+     "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000001}",
+     "ProcessId": "4242",
+     "User": "WIN-SANDBOX\\user",
+     "IntegrityLevel": "Medium",
+     "CommandLine": "regsvr32.exe /s \\\\192.0.2.5\\share\\x.dll",
+     "Hashes": "SHA256=00",
+     "OriginalFileName": "regsvr32.exe"
+    }
+   },
+   "expect_rule": "906116",
+   "note": "3.7: regsvr32 DLL on a share",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "77",
+     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\update.lnk",
+     "CreationUtcTime": "2026-12-10 00:00:00.000",
+     "User": "WIN-SANDBOX\\user"
+    }
+   },
+   "expect_rule": "906118",
+   "note": "3.7: PowerShell writes a shortcut into the personal Startup folder",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "77",
+     "Image": "C:\\Windows\\System32\\wscript.exe",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\run.vbs",
+     "CreationUtcTime": "2026-12-10 00:00:00.000",
+     "User": "WIN-SANDBOX\\user"
+    }
+   },
+   "expect_rule": "906118",
+   "note": "3.7: wscript writes a script into the personal Startup folder",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "77",
+     "Image": "C:\\Program Files\\Zoom\\bin\\Zoom.exe",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Zoom.lnk",
+     "CreationUtcTime": "2026-12-10 00:00:00.000",
+     "User": "WIN-SANDBOX\\user"
+    }
+   },
+   "expect_rule": "906117",
+   "note": "3.7: other program writes into the personal Startup folder",
+   "expect_level": 10
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "77",
+     "Image": "C:\\Windows\\explorer.exe",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Notes.lnk",
+     "CreationUtcTime": "2026-12-10 00:00:00.000",
+     "User": "WIN-SANDBOX\\user"
+    }
+   },
+   "expect_rule": "92200",
+   "note": "3.7: negative: user creates a shortcut with Explorer (stays at the built-in 92200)",
+   "expect_level": 6
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-10 00:00:00.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "77",
+     "Image": "C:\\Windows\\System32\\poqexec.exe",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\desktop.ini",
+     "CreationUtcTime": "2026-12-10 00:00:00.000",
+     "User": "WIN-SANDBOX\\user"
+    }
+   },
+   "expect_rule": "none",
+   "note": "3.7: negative: desktop.ini (site example)"
   }
  ]
 }

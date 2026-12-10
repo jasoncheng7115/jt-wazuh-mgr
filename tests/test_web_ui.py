@@ -3823,8 +3823,9 @@ class TestShippedPacks(unittest.TestCase):
         four programs started through WMI (rule 92069, parent WmiPrvSE) from
         C:\\Windows\\tracing, the Recycle Bin and the root of C: raised nothing."""
         shadowing = {'92025', '92028', '92042', '92069'}
-        for name in ('zz-906100-jt_portable_rules.xml',):
-            path = os.path.join(self.packs_dir, 'jt-portable-detect', 'rules', name)
+        for pack, name in (('jt-portable-detect', 'zz-906100-jt_portable_rules.xml'),
+                           ('jt-win-attack', 'zz-134000-jt_win_attack_rules.xml')):
+            path = os.path.join(self.packs_dir, pack, 'rules', name)
             with io.open(path, encoding='utf-8') as fh:
                 body = fh.read()
             for rid, parents in re.findall(r'<rule id="(\d+)"[^>]*>\s*<if_sid>([^<]+)</if_sid>', body):

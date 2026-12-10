@@ -1,0 +1,125 @@
+<!--
+  jt-wazuh-health 1.0: Wazuh's own health, the part the built-in rules leave silent.
+  Rule IDs 134100-134199.
+
+  Wazuh raises 504 once when an agent disconnects and nothing after that, however long the
+  agent stays away. etc/jt-packs/bin/jt-wazuh-health.py (every 15 minutes, every cluster node)
+  reads the agent table and writes the manager's own events at location jt-wazuh-health, one
+  JSON object under jt_wazuh_health: event, change (new, reminder, connected...), agent_id,
+  agent_name, agent_ip, node, duration, offline_since. Decoded by the built-in json decoder.
+  Settings: etc/jt-packs/jt-wazuh-health.conf (critical hosts, thresholds, ignored hosts).
+
+  134120 counts the built-in 203 (an agent's event queue full: events are dropped on the
+  agent) per agent.
+-->
+<group name="jt_wazuh_health,">
+
+  <rule id="134100" level="0">
+    <decoded_as>json</decoded_as>
+    <location>^jt-wazuh-health$</location>
+    <field name="jt_wazuh_health.event">\.+</field>
+    <description>jt-wazuh-health: agent health event</description>
+  </rule>
+
+  <!-- ===================================== agents offline -->
+
+  <rule id="134101" level="10">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^critical_offline$</field>
+    <field name="jt_wazuh_health.change">^new$</field>
+    <description>$(jt_wazuh_health.agent_name): critical Wazuh agent offline for $(jt_wazuh_health.duration) (since $(jt_wazuh_health.offline_since), $(jt_wazuh_health.status), node $(jt_wazuh_health.node)): nothing from this host is being monitored</description>
+    <options>alert_by_email</options>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>agent_offline,</group>
+  </rule>
+
+  <rule id="134102" level="10">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^critical_offline$</field>
+    <field name="jt_wazuh_health.change">^reminder$</field>
+    <description>$(jt_wazuh_health.agent_name): critical Wazuh agent still offline, for $(jt_wazuh_health.duration) now (since $(jt_wazuh_health.offline_since), node $(jt_wazuh_health.node))</description>
+    <options>alert_by_email</options>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>agent_offline,</group>
+  </rule>
+
+  <rule id="134103" level="7">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^offline$</field>
+    <field name="jt_wazuh_health.change">^new$</field>
+    <description>$(jt_wazuh_health.agent_name): Wazuh agent offline for $(jt_wazuh_health.duration) (since $(jt_wazuh_health.offline_since), $(jt_wazuh_health.status), node $(jt_wazuh_health.node)): fix it, or remove or ignore a retired host</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>agent_offline,</group>
+  </rule>
+
+  <rule id="134104" level="7">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^offline$</field>
+    <field name="jt_wazuh_health.change">^reminder$</field>
+    <description>$(jt_wazuh_health.agent_name): Wazuh agent still offline, for $(jt_wazuh_health.duration) now (since $(jt_wazuh_health.offline_since), node $(jt_wazuh_health.node))</description>
+    <group>agent_offline,</group>
+  </rule>
+
+  <rule id="134105" level="3">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^back$</field>
+    <description>$(jt_wazuh_health.agent_name): Wazuh agent connected again after $(jt_wazuh_health.duration) offline (since $(jt_wazuh_health.offline_since))</description>
+    <group>agent_offline,</group>
+  </rule>
+
+  <!-- ===================================== registrations -->
+
+  <rule id="134106" level="5">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^never_connected$</field>
+    <description>$(jt_wazuh_health.agent_name): agent $(jt_wazuh_health.agent_id) was registered $(jt_wazuh_health.duration) ago ($(jt_wazuh_health.registered)) and has never connected: an install that failed, or a registration left behind</description>
+    <group>agent_registration,</group>
+  </rule>
+
+  <rule id="134107" level="5">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^duplicate$</field>
+    <description>$(jt_wazuh_health.agent_name): $(jt_wazuh_health.count) agent IDs carry this name ($(jt_wazuh_health.statuses)): an old registration left behind, or two hosts with one name</description>
+    <group>agent_registration,</group>
+  </rule>
+
+  <!-- ===================================== the check itself -->
+
+  <rule id="134110" level="7">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^error$</field>
+    <description>jt-wazuh-health: the agent check failed on node $(jt_wazuh_health.reporter): $(jt_wazuh_health.detail)</description>
+    <group>jt_wazuh_health_error,</group>
+  </rule>
+
+  <rule id="134111" level="5">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^gap$</field>
+    <description>jt-wazuh-health: the agent check had not run for $(jt_wazuh_health.duration) on node $(jt_wazuh_health.reporter) (last run $(jt_wazuh_health.last_run)): offline agents went unreported meanwhile</description>
+    <group>jt_wazuh_health_error,</group>
+  </rule>
+
+  <!-- ===================================== agent event queue -->
+
+  <!-- The built-in 203 (level 9) comes once each time an agent's buffer fills; events the
+       agent cannot queue are dropped there and never reach the manager. Five in an hour from
+       one agent (frequency counts per agent unless global_frequency is set) is a host that
+       loses events all the time: raise <client_buffer> queue_size or events_per_second on
+       it, or cut its noisiest log. The level must stay above 203's (a correlation rule below
+       the alert it correlates never fires). -->
+  <rule id="134120" level="10" frequency="5" timeframe="3600">
+    <if_matched_sid>203</if_matched_sid>
+    <description>Wazuh agent event queue full 5 times within an hour: this agent keeps dropping events</description>
+    <mitre>
+      <id>T1562.006</id>
+    </mitre>
+    <group>agent_flooding,</group>
+  </rule>
+
+</group>

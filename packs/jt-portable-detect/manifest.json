@@ -2,7 +2,7 @@
   "id": "jt-portable-detect",
   "name": "Portable Executable Detection",
   "name_zh": "可攜式程式偵測",
-  "version": "3.6.4",
+  "version": "3.7",
   "summary": "Detects portable/no-install executables being dropped and run on Windows, Linux and macOS.",
   "summary_zh": "偵測免安裝執行檔在 Windows、Linux、macOS 上的落地與執行。",
   "rule_id_range": "906100-906299",
@@ -33,7 +33,8 @@
     "3.6.1：只改規則檔中文註解的用語，規則沒有變動。",
     "3.6.2：穿隧、遠端控制與雙用途工具的規則（906176、906179、906152、906175、906154、906155）原本以 not_match_key 排除核准的工具，但欄位不存在時 not_match_key 不成立。沒有版本資訊的程式，Sysmon 的 OriginalFileName 是「-」，Wazuh 視同沒有這個欄位，所以 ngrok、frp、chisel 等沒有版本資訊的 Go 執行檔從來到不了 906176、906179、906152，只停在位置規則（906100／906106，level 6／9）。現在這些規則不看核准清單，核准的工具由 906144／906145 事後降到 level 3。這是在沙箱用 manager 自己的 eventchannel 解碼器重放 Sysmon 事件時發現的；Windows 規則鏈從此有真正的沙箱案例。",
     "Windows：3.6.2 以前，channel watchdog 可能讓 agent 停著不再啟動：agent 結束得比 Restart-Service 等待的時間久時，重啟在 agent 已經停止後失敗，之後每次執行都看不到 agent 程序而什麼也不做（曾有主機因此好幾天沒有 agent）。3.6.3 起會等 agent 結束再啟動、啟動失敗會重試，而且只要發現服務設為自動啟動卻停著，就把它啟動並回報規則 906192（level 10）。要刻意停用 agent，請把服務改成手動或停用。",
-    "3.6.4：只改規則檔註解的用語（改為台灣用語），規則沒有變動。"
+    "3.6.4：只改規則檔註解的用語（改為台灣用語），規則沒有變動。",
+    "3.7：rundll32 或 regsvr32（依檔名 906114，改名的副本依 OriginalFileName 906115）載入 AppData\\Local\\Temp、AppData\\Roaming、Windows\\Temp 或 ProgramData 根目錄的 .dll、.ocx、.cpl、.tmp、.dat 為 level 10；來自 Users\\Public 或網路共享為 level 12（906116）。位置規則看的是執行的程式，而這裡執行的是 System32 裡有簽章的那支，所以以前完全看不到。程式、捷徑或腳本被寫進使用者自己的「啟動」資料夾（AppData\\Roaming\\...\\Startup；內建規則只看全體使用者的那個）為 level 10（906117），由 PowerShell、腳本主機、mshta 或 rundll32 寫入時為 level 12（906118）；檔案總管（使用者自己建捷徑）與 msiexec 交給內建規則。906114-906116 需要記錄 rundll32 與 regsvr32 的處理程序建立，記錄所有程序的設定都有；套件的 Sysmon 片段本來就包含啟動資料夾的檔案建立。"
   ],
   "author": "Jason Tools",
   "license": "AGPL-3.0-or-later",
@@ -45,7 +46,7 @@
       "type": "rule",
       "name": "zz-906100-jt_portable_rules.xml",
       "dest": "etc/rules/zz-906100-jt_portable_rules.xml",
-      "sha256": "8028dce1ea0847c105f41d26d3131ce8d7d83e8ad8398061d9cb1d107ead2f5a"
+      "sha256": "8644963c9ca5241ccb9df6ef92ab92b6e2eb9b098a3c5b5ed297b7577d108904"
     },
     {
       "type": "rule",
@@ -97,7 +98,8 @@
     "3.6.1: wording in the rule file's Chinese comments only; no rule changed.",
     "3.6.2: the tunnelling, remote access and dual-use rules (906176, 906179, 906152, 906175, 906154, 906155) excluded approved tools with not_match_key, which fails when the field is missing. A program without version information has OriginalFileName \"-\" in Sysmon, which Wazuh treats as no field, so ngrok, frp, chisel and other Go binaries without version information never reached 906176, 906179 or 906152 and stopped at the location rule (906100 / 906106, level 6 / 9). The rules no longer read the approved list; 906144 / 906145 lower an approved tool to level 3 afterwards. Found by replaying Sysmon events through the manager's own eventchannel decoder in the sandbox; the Windows rule chains now have real sandbox cases.",
     "Windows: up to 3.6.2 the channel watchdog could leave the agent stopped: when the agent took longer to exit than Restart-Service waits, the restart failed after the agent had stopped, and every later run saw no agent process and did nothing (a host went days without an agent). From 3.6.3 it waits for the agent to exit, retries the start, and also starts the agent whenever it finds the service stopped while set to start automatically (rule 906192, level 10). To stop the agent on purpose, set the service to Manual or Disabled.",
-    "3.6.4: Traditional Chinese wording only (rule-file comments); no rule changed."
+    "3.6.4: Traditional Chinese wording only (rule-file comments); no rule changed.",
+    "3.7: rundll32 or regsvr32 (by file name, 906114, or by OriginalFileName for a renamed copy, 906115) loading a .dll, .ocx, .cpl, .tmp or .dat file from AppData\\Local\\Temp, AppData\\Roaming, Windows\\Temp or the root of ProgramData is level 10; from Users\\Public or a network share level 12 (906116). The location rules look at the program that runs, and here that program is the signed one in System32, so they never saw this. A program, shortcut or script written into the user's own Startup folder (AppData\\Roaming\\...\\Startup; the built-in rules watch only the all-users one) is level 10 (906117), or level 12 when PowerShell, a script host, mshta or rundll32 wrote it (906118); Explorer (a user making a shortcut) and msiexec are left to the built-in rules. 906114-906116 need process creation logged for rundll32 and regsvr32, which any configuration that logs every process does; the pack's Sysmon fragment already covers the Startup folder for file creation."
   ],
   "agent_group": {
     "name": "portable-detect",
@@ -114,7 +116,8 @@
     "4.13.1",
     "4.14.7",
     "4.14.8",
-    "4.14.9"
+    "4.14.9",
+    "4.14.10"
   ],
   "setup": [
     {

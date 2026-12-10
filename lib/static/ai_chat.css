@@ -587,3 +587,15 @@ html[data-theme="light"] .aic .ai-compose-box textarea, html[data-theme="light"]
 .aic .aix-tl-row:hover .aix-tl-bar, .aic .aix-tl-row:hover .aix-tl-dot { fill: var(--accent-hover); }
 .aic .aix-tl-spine { stroke: var(--border-strong); stroke-width: 2; }
 .aic .aix-tl-strong { font-weight: 600; font-size: 12px; }
+
+/* The input bar follows the width of its own column, not the window: with the preview pane open
+   the chat column can be narrow on a wide screen. Narrow: the key hint goes, the rest wraps. */
+.aic .ai-compose { container-type: inline-size; }
+@container (max-width: 560px) {
+    .aic .ai-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+    .aic .ai-compose-actions .ai-enter-hint { display: none; }
+    .aic .ai-compose-btns { margin-left: auto; }
+}
+@container (max-width: 340px) {
+    .aic .ai-switch-label { display: none; }
+}

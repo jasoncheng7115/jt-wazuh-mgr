@@ -1,0 +1,139 @@
+{
+ "pack": "jt-wazuh-health",
+ "note": "manager events in the shape jt-wazuh-health.py writes (1:jt-wazuh-health:{json}, location jt-wazuh-health); agent buffer lines as the agent's ossec module sends them; addresses are documentation ranges",
+ "cases": [
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"2026-12-10 21:20\",\"minutes\":45,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 21:25\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134101",
+   "expect_level": 10,
+   "expect_in_description": [
+    "web1: critical Wazuh agent offline for 45 minutes",
+    "since 2026-12-10 21:25",
+    "node master-1"
+   ],
+   "note": "critical host offline past critical_minutes"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"reminder\",\"critical\":\"yes\",\"duration\":\"26 hours\",\"event\":\"critical_offline\",\"hours\":26,\"last_keepalive\":\"2026-12-10 21:20\",\"minutes\":1560,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 21:25\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134102",
+   "expect_level": 10,
+   "expect_in_description": [
+    "web1: critical Wazuh agent still offline"
+   ],
+   "note": "critical host reminder"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"25 hours\",\"event\":\"offline\",\"hours\":25,\"last_keepalive\":\"2026-12-09 21:10\",\"minutes\":1500,\"node\":\"worker-1\",\"offline_since\":\"2026-12-09 21:10\",\"reporter\":\"worker-1\",\"status\":\"disconnected\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134103",
+   "expect_level": 7,
+   "expect_in_description": [
+    "db1: Wazuh agent offline for 25 hours",
+    "node worker-1"
+   ],
+   "note": "ordinary host offline past offline_hours"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"reminder\",\"critical\":\"no\",\"duration\":\"2 days 1 hour\",\"event\":\"offline\",\"hours\":49,\"last_keepalive\":\"2026-12-09 21:10\",\"minutes\":2940,\"node\":\"worker-1\",\"offline_since\":\"2026-12-09 21:10\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134104",
+   "expect_level": 7,
+   "expect_in_description": [
+    "db1: Wazuh agent still offline, for 2 days 1 hour"
+   ],
+   "note": "daily reminder"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"004\",\"agent_ip\":\"198.51.100.7\",\"agent_name\":\"router1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"3 days\",\"event\":\"offline\",\"hours\":72,\"last_keepalive\":\"2026-12-07 21:00\",\"minutes\":4320,\"node\":\"master-1\",\"offline_since\":\"2026-12-07 21:00\",\"reporter\":\"master-1\",\"status\":\"no keepalive\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134103",
+   "expect_level": 7,
+   "expect_in_description": [
+    "router1:",
+    "no keepalive"
+   ],
+   "note": "an agent of a node that stopped updating the table, taken by the master"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"connected\",\"duration\":\"3 hours\",\"event\":\"back\",\"hours\":3,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 18:00\",\"reporter\":\"master-1\",\"was\":\"critical_offline\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134105",
+   "expect_level": 3,
+   "expect_in_description": [
+    "web1: Wazuh agent connected again after 3 hours offline"
+   ],
+   "note": "back after a reported outage"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"003\",\"agent_ip\":\"\",\"agent_name\":\"lab1\",\"change\":\"new\",\"duration\":\"2 days 7 hours\",\"event\":\"never_connected\",\"hours\":55,\"node\":\"unknown\",\"registered\":\"2026-12-08 14:36\",\"reporter\":\"master-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134106",
+   "expect_level": 5,
+   "expect_in_description": [
+    "lab1: agent 003 was registered 2 days 7 hours ago"
+   ],
+   "note": "registered, never connected"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"004\",\"agent_name\":\"router1\",\"change\":\"new\",\"count\":2,\"event\":\"duplicate\",\"ids\":\"004,005\",\"reporter\":\"master-1\",\"statuses\":\"004=disconnected,005=active\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134107",
+   "expect_level": 5,
+   "expect_in_description": [
+    "router1: 2 agent IDs carry this name (004=disconnected,005=active)"
+   ],
+   "note": "two IDs, one name"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"change\":\"new\",\"detail\":\"cannot read the agent table from wazuh-db: [Errno 2] No such file or directory\",\"event\":\"error\",\"hours\":0,\"reporter\":\"worker-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134110",
+   "expect_level": 7,
+   "expect_in_description": [
+    "failed on node worker-1"
+   ],
+   "note": "wazuh-db unreachable"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"change\":\"new\",\"duration\":\"5 hours\",\"event\":\"gap\",\"hours\":5,\"last_run\":\"2026-12-10 16:30\",\"reporter\":\"master-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134111",
+   "expect_level": 5,
+   "expect_in_description": [
+    "had not run for 5 hours on node master-1"
+   ],
+   "note": "the script did not run for hours"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"-\",\"minutes\":45,\"node\":\"master-1\",\"offline_since\":\"-\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+   "location": "/var/log/app/events.json",
+   "expect_rule": "none",
+   "note": "the same JSON from any log file is not the check (location must be the manager event)"
+  },
+  {
+   "log": "wazuh: Agent buffer: 'full'.",
+   "location": "wazuh-agent",
+   "repeat": 5,
+   "expect_rule": "134120",
+   "expect_level": 10,
+   "note": "agent queue full five times in an hour"
+  },
+  {
+   "log": "wazuh: Agent buffer: 'full'.",
+   "location": "wazuh-agent",
+   "repeat": 4,
+   "expect_rule": "203",
+   "expect_level": 9,
+   "note": "four times: still the built-in 203"
+  },
+  {
+   "log": "wazuh: Agent buffer: 'flooded'.",
+   "location": "wazuh-agent",
+   "expect_rule": "204",
+   "expect_level": 12,
+   "note": "flooded stays the built-in 204"
+  }
+ ]
+}

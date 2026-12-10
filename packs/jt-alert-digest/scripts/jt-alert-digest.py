@@ -84,7 +84,7 @@ from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 from urllib.parse import quote, urlencode, urlsplit
 
-VERSION = "1.15"
+VERSION = "1.16"
 DEFAULT_WAZUH = "/var/ossec"
 MAX_GROUPS = 40        # how many rule/agent groups one message details
 MAX_SAMPLES = 3        # how many instances are kept per group
@@ -254,7 +254,8 @@ def read_global_config(wazuh):
 KNOWN_SETTINGS = ("dashboard", "smtp_server", "smtp_port", "tls", "tls_verify",
                   "tls_ca_file", "smtp_user", "smtp_password_file", "sendmail_args",
                   "level", "to", "exclude_rules", "exclude_agents", "repeat",
-                  "daily", "daily_groups", "max_per_hour", "link", "names_file")
+                  "daily", "daily_groups", "max_per_hour", "link", "names_file",
+                  "pipeline_stall_minutes")
 TLS_MODES = ("none", "may", "required", "verify", "implicit")
 
 # The threat-hunting events view of a 4.9+ dashboard, filtered to one rule,
@@ -1387,7 +1388,7 @@ def _score(value):
 
 
 # Manager scripts that report on agents, by the field their events live under.
-REPORT_FIELDS = ("jt_php", "jt_runtime", "jt_zimbra_baseline")
+REPORT_FIELDS = ("jt_php", "jt_runtime", "jt_zimbra_baseline", "jt_wazuh_health")
 
 
 def reported_agent(alert):
@@ -5343,11 +5344,136 @@ def run(args):
     agents_path = os.path.join(wazuh, "var", "jt-alert-digest.agents")
     try:
         trim_log(os.path.join(wazuh, "logs", "jt-alert-digest.log"))
+        try:
+            pipeline_watch(wazuh, site, options, fatal, context)
+        except Exception as exc:      # the watch never stops the digest
+            log("pipeline watch failed: %s" % redact(str(exc)))
         load_agents(agents_path)
         return digest(wazuh, options, fatal, warnings, context)
     finally:
         save_agents(agents_path)
         os.close(lock)
+
+
+# --------------------------------------------------------------------------
+# Pipeline watch: when this node's analysisd is not running, no rule can say so - the program
+# that would raise the alert is the one that stopped. This script runs from cron and mails
+# directly, so it tells the people instead: after two runs in a row see the problem (a restart
+# takes seconds), then once an hour while it lasts, and once more when it is back.
+# Optional: pipeline_stall_minutes = N also counts N minutes without a new alert as a problem.
+
+PIPELINE_REMIND = 3600
+
+
+def analysisd_running(proc="/proc"):
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return True                      # cannot tell: never cry wolf
+    for pid in pids:
+        try:
+            with open(os.path.join(proc, pid, "comm"), encoding="utf-8") as fh:
+                if fh.read().strip() == "wazuh-analysisd":
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+def pipeline_problem(wazuh, site, proc="/proc"):
+    if not analysisd_running(proc):
+        return "wazuh-analysisd is not running: no rule is evaluated and no alert is written on this node"
+    try:
+        stall = int(site.get("pipeline_stall_minutes") or 0)
+    except ValueError:
+        stall = 0
+    if stall > 0:
+        try:
+            age = now() - os.stat(os.path.join(wazuh, "logs", "alerts", "alerts.json")).st_mtime
+        except OSError:
+            age = None
+        if age is not None and age > stall * 60:
+            return "no new alert for %d minutes (alerts.json has not grown): the analysis may be stuck" % (age // 60)
+    return None
+
+
+def pipeline_notice(options, fatal, context, title, detail, level):
+    """One message through every configured way out: mail, Zulip, the chat and webhook channels."""
+    alert = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000%z", time.localtime(now())),
+             "agent": {"id": "000", "name": context.get("node") or socket.gethostname()},
+             "rule": {"id": "pipeline", "level": level, "description": title},
+             "full_log": detail}
+    groups = OrderedDict()
+    add_alert(groups, alert, alert["rule"], level)
+    sent = []
+    if not fatal and options.get("to"):
+        try:
+            text = render_text(groups, 1, options["level"], None, context)
+            html = render_html(groups, 1, options["level"], None, context)
+            deliver(build_message("[Wazuh] %s on %s" % (clean_header(title), clean_header(context.get("node") or "")),
+                                  text, html, options, context), options)
+            sent.append("mail")
+        except Exception as exc:
+            log("pipeline notice by mail failed: %s" % redact(str(exc)))
+    z = options.get("zulip")
+    if z and not options.get("zulip_fatal"):
+        try:
+            key = list(groups)[0]
+            zulip_post(z, z["topic"], zulip_group(key[0], key[1], groups[key], 1))
+            sent.append("zulip")
+        except Exception as exc:
+            log("pipeline notice to zulip failed: %s" % redact(str(exc)))
+    for ch in options.get("channels") or []:
+        if ch.fatal:
+            continue
+        try:
+            for item in ch.render(groups, 1, ch.options(options), context):
+                ch.post(item)
+            sent.append(ch.name)
+        except Exception as exc:
+            log("pipeline notice to %s failed: %s" % (ch.name, redact(str(exc))))
+    return sent
+
+
+def pipeline_watch(wazuh, site, options, fatal, context, proc="/proc"):
+    if not os.path.exists(os.path.join(wazuh, "bin", "wazuh-analysisd")):
+        return None                      # not a manager (a copy of the tree, a test): nothing to watch
+    path = os.path.join(wazuh, "var", "jt-alert-digest.pipeline")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    if not isinstance(st, dict):
+        st = {}
+    problem = pipeline_problem(wazuh, site, proc)
+    t = now()
+    if problem:
+        st.setdefault("since", t)
+        st["seen"] = int(st.get("seen") or 0) + 1
+        if st["seen"] >= 2 and t - float(st.get("sent") or 0) >= PIPELINE_REMIND:
+            minutes = int((t - st["since"]) // 60)
+            sent = pipeline_notice(options, fatal, context, "Wazuh alert pipeline stopped",
+                                   "%s (noticed %d minutes ago). Start it with: /var/ossec/bin/wazuh-control start "
+                                   "(starts only what is not running), then check the last lines of ossec.log."
+                                   % (problem, minutes), 14)
+            st["sent"] = t
+            log("pipeline: %s; notice sent by %s" % (problem, ", ".join(sent) or "nothing (no way out configured)"))
+    elif st.get("since"):
+        if st.get("sent"):
+            minutes = int((t - st["since"]) // 60)
+            sent = pipeline_notice(options, fatal, context, "Wazuh alert pipeline running again",
+                                   "Alerts are being written again after about %d minutes. Events from that time were "
+                                   "kept in the queue or lost, depending on how long it lasted; check the dashboard." % minutes, 3)
+            log("pipeline: running again after %d minutes; notice sent by %s" % (minutes, ", ".join(sent) or "nothing"))
+        st = {}
+    try:
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+    return problem
 
 
 def new_channel_state(position, options):

@@ -1132,6 +1132,24 @@ TOOLS = [
          'to them.', {'status': {'type': 'string', 'description': 'proposed, done, rejected, failed, expired'}, 'limit': LIM},
          source='own'),
 ]
+
+
+def _mcp_wazuh_tools() -> list:
+    """The owner's mcp_wazuh tools (vendored unmodified; ai_mcp_wazuh runs them as the caller)."""
+    from . import ai_mcp_wazuh
+    out = []
+    for name, desc, props, required in ai_mcp_wazuh.specs():
+        def fn(args, ctx, notes, _name=name):
+            out = ai_mcp_wazuh.call(_name, args, ctx)
+            r = out.get('result')
+            if isinstance(r, dict) and r.get('status') == 'error':
+                raise ToolError(str(r.get('message') or r.get('error') or 'mcp_wazuh reported an error')[:600])
+            return out
+        out.append(Tool(name, fn, desc, props, required, source='mcp_wazuh'))
+    return out
+
+
+TOOLS += [t for t in _mcp_wazuh_tools() if t.name not in {x.name for x in TOOLS}]
 BY_NAME = {t.name: t for t in TOOLS}
 CORE_TOOLS = tuple(t.name for t in TOOLS if t.core)
 # alerts the dashboard can open (Discover on wazuh-alerts-*)

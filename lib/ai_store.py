@@ -54,6 +54,8 @@ DEFAULTS = {
     'chat_retention_days': 180,   # conversations not touched this long go (0 = keep); pinned ones stay
     'dashboard_url': '',          # the Wazuh dashboard, for "open in the dashboard" (empty: this host on 443)
     'mcp_enabled': False,         # the AI chat's tools for external MCP clients (POST /mcp)
+    'auto_close': True,           # an analysis saying benign with high confidence closes the incident
+    'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -116,6 +118,8 @@ def clean_settings(new: dict, old: dict) -> tuple:
     for k in ('auto_analysis_per_hour', 'auto_block_per_hour'):
         if k in new:
             out[k] = _int(new[k], 0, 60)
+    if 'auto_close_days' in new:
+        out['auto_close_days'] = _int(new['auto_close_days'], 1, 90) or 7
     for k, lo, hi in (('chat_max_rounds', 1, 15), ('chat_max_range_days', 1, 3650), ('chat_retention_days', 0, 3650)):
         if k in new:
             out[k] = _int(new[k], lo, hi) or (DEFAULTS[k] if lo else 0)
@@ -124,7 +128,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if url and not re.match(r'^https?://[A-Za-z0-9.\[\]:-]+(/[^\s]*)?$', url):
             return None, 'The dashboard address must start with https:// (or http://)'
         out['dashboard_url'] = url[:300]
-    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled'):
+    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled', 'auto_close'):
         if k in new:
             out[k] = bool(new[k])
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):
@@ -229,11 +233,54 @@ def _db():
     con.execute('CREATE TABLE IF NOT EXISTS proposal (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, analysis_id INTEGER, '
                 'rule_id TEXT, agent_id TEXT, action TEXT, params TEXT, reason TEXT, status TEXT, decided_by TEXT, '
                 'decided_ts REAL, result TEXT)')
+    con.execute('CREATE TABLE IF NOT EXISTS incident_state (rule_id TEXT, agent_id TEXT, status TEXT, reason TEXT, '
+                'analysis_id INTEGER, by TEXT, ts REAL, until REAL, PRIMARY KEY (rule_id, agent_id))')
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
     return con
+
+
+# ---- incidents closed as false positives -------------------------------------------------
+# An incident (rule x agent) can be closed: by the AI when an analysis says benign with high
+# confidence (auto_close), or by a person. A closed incident is hidden from the default list and
+# skipped by automatic analysis until `until`; after that it is open again (a new look).
+
+def close_incident(rule_id: str, agent_id: str, by: str, reason: str = '', analysis_id: int | None = None,
+                   days: int | None = None) -> dict:
+    days = int(days if days is not None else (load_settings().get('auto_close_days') or 7))
+    now = time.time()
+    row = (str(rule_id), str(agent_id), 'closed', str(reason or '')[:500], analysis_id, str(by)[:64], now,
+           now + max(1, days) * 86400)
+    _write('INSERT OR REPLACE INTO incident_state (rule_id, agent_id, status, reason, analysis_id, by, ts, until) '
+           'VALUES (?,?,?,?,?,?,?,?)', row)
+    return {'rule_id': row[0], 'agent_id': row[1], 'status': 'closed', 'reason': row[3], 'analysis_id': analysis_id,
+            'by': row[5], 'ts': now, 'until': row[7]}
+
+
+def reopen_incident(rule_id: str, agent_id: str) -> bool:
+    was = is_closed(rule_id, agent_id)
+    _write('DELETE FROM incident_state WHERE rule_id=? AND agent_id=?', (str(rule_id), str(agent_id)))
+    return was
+
+
+def incident_states() -> dict:
+    """{(rule_id, agent_id): state} of the incidents closed now (expired closures are dropped)."""
+    now = time.time()
+    con = _db()
+    try:
+        con.execute('DELETE FROM incident_state WHERE until < ?', (now,))
+        con.commit()
+        rows = con.execute('SELECT rule_id, agent_id, status, reason, analysis_id, by, ts, until FROM incident_state').fetchall()
+    finally:
+        con.close()
+    keys = ('rule_id', 'agent_id', 'status', 'reason', 'analysis_id', 'by', 'ts', 'until')
+    return {(r[0], r[1]): dict(zip(keys, r)) for r in rows}
+
+
+def is_closed(rule_id: str, agent_id: str) -> bool:
+    return (str(rule_id), str(agent_id)) in incident_states()
 
 
 def _day_month(ts=None):

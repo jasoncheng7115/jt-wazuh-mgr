@@ -28,6 +28,8 @@
     A  906100-906109  Sysmon Process Create（EID 1）── 位置
        906168-906174  A 項的排除與延伸（壓縮檔內執行、家目錄自建資料夾、C:\Windows 內可寫入的資料夾）
     B  906110-906113  AppLocker 稽核（EID 8003／8004／8006／8007）        ※ 可獨立停用
+       906114-906116  rundll32／regsvr32 載入使用者可寫入位置或網路共享的 DLL（3.7）
+       906117-906118  寫入個人啟動資料夾（3.7）
     C  906120-906129  FIM 檔案落地 ＋ Sysmon EID 15
     D  906130-906135  定期主動盤點（NDJSON，需要站台自備的盤點腳本，套件不附）
        906136-906137  內建 92217 的調校（Windows Update、Windows Installer 的暫存）
@@ -805,6 +807,56 @@
     <group>jt_portable_applocker,</group>
   </rule>
 
+<!--
+  ══════════════════════════════════════════════════════════════════════
+   A-DLL（3.7）：rundll32／regsvr32 載入使用者可寫入位置的 DLL
+   ══════════════════════════════════════════════════════════════════════
+   A 項看的是 image（程式從哪裡執行）。這類攻擊的 image 是 System32 的 rundll32／regsvr32，
+   要執行的程式碼在參數裡的 DLL，所以 A 項完全看不到。這裡看參數：Users\Public、
+   AppData\Local\Temp、AppData\Roaming、Windows\Temp、ProgramData 根目錄的
+   .dll／.ocx／.cpl／.tmp／.dat，或網路共享。
+   程式依檔名（906114）與版本資訊的 OriginalFileName（906115，改名的副本）分兩條，
+   不寫成一條否定式（OriginalFileName 可能是「-」＝欄位不存在，陷阱 47）。
+   Users\Public 與網路共享再升為 level 12（906116，兩者的子規則）。
+   參數裡的路徑經 eventchannel 解碼後每個分隔符是兩個反斜線，網路共享開頭是四個。
+-->
+  <rule id="906114" level="10">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(rundll32|regsvr32)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public|users\\+[^\\]+\\+appdata\\+(local\\+temp|roaming)|windows\\+temp)\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b|[a-z]:\\+programdata\\+[^\\",]+\.(dll|ocx|cpl|tmp|dat)\b|\\{4}[^\\",\s]+\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b</field>
+    <description>[WARN] $(win.eventdata.image) loading a DLL from a user-writable folder or a share: $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1218.011</id>
+      <id>T1218.010</id>
+    </mitre>
+    <group>jt_portable_exec,jt_portable_dll,</group>
+  </rule>
+
+  <rule id="906115" level="10">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(rundll32|regsvr32)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public|users\\+[^\\]+\\+appdata\\+(local\\+temp|roaming)|windows\\+temp)\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b|[a-z]:\\+programdata\\+[^\\",]+\.(dll|ocx|cpl|tmp|dat)\b|\\{4}[^\\",\s]+\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b</field>
+    <description>[WARN] Renamed $(win.eventdata.originalFileName) loading a DLL from a user-writable folder or a share: $(win.eventdata.image) $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1218.011</id>
+      <id>T1218.010</id>
+      <id>T1036</id>
+    </mitre>
+    <group>jt_portable_exec,jt_portable_dll,</group>
+  </rule>
+
+  <rule id="906116" level="12">
+    <if_sid>906114,906115</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+users\\+public\\+|\\{4}[^\\]</field>
+    <description>[HIGH] $(win.eventdata.image) loading a DLL from Users\Public or a network share: $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1218.011</id>
+      <id>T1218.010</id>
+    </mitre>
+    <group>jt_portable_exec,jt_portable_dll,</group>
+  </rule>
+
+
 
 <!--
   ══════════════════════════════════════════════════════════════════════
@@ -1133,6 +1185,35 @@
     <group>jt_portable_file,jt_portable_archive,</group>
   </rule>
 
+  <!--
+    C-6（3.7）：寫入「個人」啟動資料夾（%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup）。
+    內建 92225／92226 只看全體使用者的 ProgramData\...\StartUp；906159 只管壓縮工具。
+    寫入者是 PowerShell、腳本主機、mshta、rundll32 為 level 12（906118，先評估）；
+    其他程式為 level 10（906117），檔案總管（使用者自己建捷徑）與 msiexec（安裝程式）除外。
+    排除寫成對 image 的否定預查：Sysmon 事件 11 一定有 Image 欄位，不會有欄位不存在的問題。
+  -->
+  <rule id="906118" level="12">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+appdata\\+roaming\\+microsoft\\+windows\\+start menu\\+programs\\+startup\\+[^\\]+\.(exe|dll|scr|lnk|url|vbs|vbe|js|jse|hta|bat|cmd|ps1)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh|wscript|cscript|mshta|rundll32)\.exe$</field>
+    <description>[HIGH] Script host put a program in the user's Startup folder - $(win.eventdata.targetFilename) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>jt_portable_file,jt_portable_startup,</group>
+  </rule>
+
+  <rule id="906117" level="10">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+appdata\\+roaming\\+microsoft\\+windows\\+start menu\\+programs\\+startup\\+[^\\]+\.(exe|dll|scr|lnk|url|vbs|vbe|js|jse|hta|bat|cmd|ps1)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^(?!.*\\+(explorer|msiexec)\.exe$)</field>
+    <description>[WARN] Program or shortcut written to the user's Startup folder - $(win.eventdata.targetFilename) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>jt_portable_file,jt_portable_startup,</group>
+  </rule>
+
 
 <!--
   ══════════════════════════════════════════════════════════════════════
@@ -1270,9 +1351,12 @@
     2. Windows 路徑含有 C: 的冒號，而 CDB 會在「第一個未加引號的冒號」
        切分 key 與 value。因此 Windows 路徑 key 必須整個用雙引號包起來：
 
-         ✅ "C:\Users\alice\Downloads\putty.exe":approved
+         ✅ "C:\\Users\\alice\\Downloads\\putty.exe":approved
          ❌ C:\Users\alice\Downloads\putty.exe:approved
               （會被解析成 key="C"、value="\Users\...:approved"）
+
+       而且每個反斜線都要寫兩次：Windows 事件解碼後的路徑欄位本身就是雙反斜線
+       （陷阱 4），單反斜線的 key 永遠不會命中（4.14.10 沙箱實測）。
 
     因此本規則適用於「核准特定位置的特定程式」，例如公司統一放置的
     C:\Users\Public\Tools\ 目錄。若要以檔名核准，請改用 E-1 或 E-3。

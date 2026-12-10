@@ -33,6 +33,7 @@ MAX_PROBE_BYTES = 2 * 1024 * 1024
 PROBE_TIMEOUT = 5.0
 CACHE_SEC = 600
 UNKNOWN_CONTEXT = 8192
+MAX_OUTPUT_TOKENS = 131072
 OLLAMA_DEFAULT_CONTEXT = 4096
 MASK = '********'
 _THINK = re.compile(r'<think>.*?</think>', re.S | re.I)
@@ -74,6 +75,7 @@ class LLMServer:
     allow_external: bool = False
     temperature: float = 0.2
     context_tokens: int = 0         # 0 = ask the server
+    max_output_tokens: int = 0      # max_tokens of every request; 0 = chosen per use (chat, analysis)
     daily_tokens: int = 0           # this server's own limits; 0 = none
     monthly_tokens: int = 0
 
@@ -84,6 +86,7 @@ class LLMServer:
         s.timeout_seconds = max(10, min(900, int(s.timeout_seconds or 300)))
         s.temperature = float(s.temperature if s.temperature is not None else 0.2)
         s.context_tokens = max(0, int(s.context_tokens or 0))
+        s.max_output_tokens = max(0, min(MAX_OUTPUT_TOKENS, int(s.max_output_tokens or 0)))
         s.daily_tokens = max(0, int(s.daily_tokens or 0))
         s.monthly_tokens = max(0, int(s.monthly_tokens or 0))
         s.allow_external = bool(s.allow_external)
@@ -364,7 +367,8 @@ def _chunk_carries(obj) -> bool:
 
 
 def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
-                on_text=None, on_reasoning=None, on_silent=None, should_stop=None) -> Reply:
+                on_text=None, on_reasoning=None, on_silent=None, should_stop=None,
+                response_format: dict | None = None) -> Reply:
     """chat() with the reply streamed: on_text(text so far), on_reasoning(thinking so far),
     on_silent(True/False) around a long wait before the first chunk. should_stop() is checked
     between chunks: True closes the stream (frees the server's slot) and raises LLMStopped."""
@@ -372,13 +376,15 @@ def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int =
     if reason:
         raise LLMError(reason)
     if on_text is None or server.url in _NO_STREAM:
-        return chat(server, messages, tools, max_tokens=max_tokens)
+        return chat(server, messages, tools, max_tokens=max_tokens, response_format=response_format)
     body = {'model': server.model, 'messages': [{k: v for k, v in m.items() if not k.startswith('_')}
                                                  for m in messages],
             'temperature': float(server.temperature), 'max_tokens': int(max_tokens), 'stream': True,
             'stream_options': {'include_usage': True}}
     if tools:
         body['tools'] = tools
+    if response_format:
+        body['response_format'] = response_format
     url = server.url.rstrip('/') + '/chat/completions'
     hdrs = dict(_headers(server), Accept='text/event-stream')
     started = time.monotonic()
@@ -405,6 +411,8 @@ def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int =
                 continue
             if r.status_code == 400:
                 text = r.raw.read(4000, decode_content=True).decode('utf-8', 'replace')
+                if response_format:   # the format may be what was refused: the caller tries the next one
+                    raise LLMRefused(_scrub('LLM server answered HTTP 400: %s' % text[:300], server))
                 rep_plain = chat(server, messages, tools, max_tokens=max_tokens)
                 _NO_STREAM.add(server.url)
                 return rep_plain

@@ -1,0 +1,113 @@
+<!--
+  jt-win-attack: optional Sysmon filters for the events its rules read that common
+  configurations leave out or log only for a short list of programs.
+
+  This is not a complete Sysmon configuration. Merge it into the configuration the host
+  already runs (sysmon-modular, SwiftOnSecurity, your own); Sysmon reads one configuration
+  only, so this file is never applied on its own.
+
+  How to merge
+  ============
+  First print what the host runs:      Sysmon64.exe -c
+  For each <RuleGroup> below:
+    * If your configuration logs every event of that kind (an onmatch="exclude" group, or
+      no group at all for an event that is on by default), skip it: adding an include group
+      would make Sysmon log only what is listed here.
+    * If it has an include group for that event, copy the filters inside into that group.
+    * Otherwise copy the whole <RuleGroup> into <EventFiltering>.
+  Apply from an elevated prompt:        Sysmon64.exe -c C:\path\to\your-config.xml
+
+  What each part feeds
+  ====================
+    NetworkConnect (event 3)    LOLBins and programs in user-writable folders going online.
+                                Many configurations log a short list (PowerShell, a few
+                                services); jt-ioc's outbound rules and the built-in 92100
+                                range need these too.
+    ProcessAccess (event 10)    LSASS as the target: the built-in 92900 (lsass read) needs it.
+    PipeEvent (events 17, 18)   134070, 134071. Event 18 (a client connecting) is where
+                                PsExec and post-exploitation pipes show up.
+    DriverLoad (event 6)        134080-134082. Logged by default when no filter exists.
+    ProcessTampering (25)       134075, 134076.
+    FileCreate (event 11)       134019: dump files named after lsass.
+    RegistryEvent (event 13)    134032 (Defender exclusions), 134065 (service ImagePath).
+
+  Always on, no filter needed: event 4 (Sysmon service state, 134026), event 16
+  (configuration changed, 134025) and event 255 (Sysmon errors, 134027-134029).
+  DNS queries (event 22, 134090, 134091) are not added here: most configurations log them
+  all with an exclude list, and an include group would narrow that.
+
+  ProcessAccess is noisy if widened: keep the TargetImage condition as it is.
+-->
+<Sysmon schemaversion="4.90">
+  <EventFiltering>
+
+    <RuleGroup name="jt-win-attack: network connections" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+        <Image condition="end with">\msiexec.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\notepad.exe</Image>
+        <Image condition="end with">\msbuild.exe</Image>
+        <Image condition="end with">\installutil.exe</Image>
+        <Image condition="end with">\regasm.exe</Image>
+        <Image condition="end with">\regsvcs.exe</Image>
+        <Image condition="begin with">C:\Users\</Image>
+        <Image condition="begin with">C:\ProgramData\</Image>
+        <Image condition="begin with">C:\Windows\Temp\</Image>
+        <Image condition="begin with">\\</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: LSASS access" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: named pipes" groupRelation="or">
+      <PipeEvent onmatch="include">
+        <PipeName condition="begin with">\MSSE-</PipeName>
+        <PipeName condition="begin with">\msagent_</PipeName>
+        <PipeName condition="begin with">\postex_</PipeName>
+        <PipeName condition="begin with">\status_</PipeName>
+        <PipeName condition="begin with">\PSEXESVC</PipeName>
+        <PipeName condition="begin with">\RemCom_</PipeName>
+        <PipeName condition="begin with">\PAExec</PipeName>
+        <PipeName condition="begin with">\csexec</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: driver loads" groupRelation="or">
+      <DriverLoad onmatch="exclude">
+      </DriverLoad>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: process tampering" groupRelation="or">
+      <ProcessTampering onmatch="exclude">
+      </ProcessTampering>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: lsass dump files" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="end with">.dmp</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <RuleGroup name="jt-win-attack: registry" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\Windows Defender\Exclusions\</TargetObject>
+        <Rule groupRelation="and">
+          <TargetObject condition="contains">\CurrentControlSet\Services\</TargetObject>
+          <TargetObject condition="end with">\ImagePath</TargetObject>
+        </Rule>
+      </RegistryEvent>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

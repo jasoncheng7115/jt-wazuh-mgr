@@ -247,6 +247,44 @@ class TestRoutes(RouteBase):
         post.assert_not_called()
         get.assert_not_called()
 
+    def test_close_and_reopen_an_incident(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
+        r = self.post('/api/ai/incidents/state', {'rule_id': '5710', 'agent_id': '001', 'action': 'close'})
+        self.assertEqual(r.get_json()['status'], 'closed')
+        self.assertTrue(ai_store.is_closed('5710', '001'))
+        self.assertEqual(self.post('/api/ai/incidents/state', {'rule_id': '5710', 'agent_id': '../x', 'action': 'close'}).status_code, 400)
+        self.assertEqual(self.post('/api/ai/incidents/state', {'rule_id': '5710', 'agent_id': '001', 'action': 'x'}).status_code, 400)
+        rows = [{'rule_id': '5710', 'agent_id': '001', 'level': 10}, {'rule_id': '5710', 'agent_id': '002', 'level': 10}]
+        with mock.patch.object(ai_analysis, 'list_incidents', return_value=rows):
+            got = self.client.get('/api/ai/incidents').get_json()['incidents']
+        self.assertEqual(got[0]['closed']['by'], 'tester')
+        self.assertIsNone(got[1]['closed'])
+        self.post('/api/ai/incidents/state', {'rule_id': '5710', 'agent_id': '001', 'action': 'reopen'})
+        self.assertFalse(ai_store.is_closed('5710', '001'))
+        self.assertIn('incident_close', [a['action'] for a in ai_store.recent_audit(20)])
+
+    def test_model_list_reports_the_window(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK]})
+        with mock.patch.object(ai_llm, 'list_models', return_value=['qwen3', 'other']), \
+                mock.patch.object(ai_llm, 'probe_facts', return_value={'context': 131072, 'source': 'llama.cpp /props',
+                                                                       'loaded': True, 'model_max': None, 'slots': 1}):
+            r = self.post('/api/ai/llm/models', {'server': dict(SPARK, api_key=ai_llm.MASK)}).get_json()
+        self.assertEqual(r['models'], ['qwen3', 'other'])
+        self.assertEqual(r['facts']['context'], 131072)
+        self.assertNotIn('slots', r['facts'])
+        with mock.patch.object(ai_llm, 'list_models', return_value=['other']), \
+                mock.patch.object(ai_llm, 'probe_facts') as probe:
+            r = self.post('/api/ai/llm/models', {'server': dict(SPARK, api_key=ai_llm.MASK)}).get_json()
+        probe.assert_not_called()          # the chosen model is not offered: nothing to read
+        self.assertEqual(r['facts'], {})
+
+    def test_max_output_tokens_is_kept_and_bounded(self):
+        self.post('/api/ai/settings', {'llm_servers': [dict(SPARK, max_output_tokens=4096)]})
+        self.assertEqual(ai_store.load_settings()['llm_servers'][0]['max_output_tokens'], 4096)
+        self.assertEqual(ai_llm.LLMServer.from_dict(dict(SPARK, max_output_tokens=10 ** 9)).max_output_tokens,
+                         ai_llm.MAX_OUTPUT_TOKENS)
+        self.assertEqual(ai_llm.LLMServer.from_dict(dict(SPARK, max_output_tokens=-5)).max_output_tokens, 0)
+
     def test_form_cannot_borrow_a_key_for_another_url(self):
         self.post('/api/ai/settings', {'llm_servers': [SPARK]})
         seen = {}
@@ -290,7 +328,7 @@ class TestAnalysisParsing(unittest.TestCase):
             self.assertTrue(ai_analysis.validate_target(r, a), (r, a))
 
 
-class TestEvidence(unittest.TestCase):
+class TestEvidence(AIDirs):
     """collect_evidence against a fake indexer: fixed queries only, scoped to the incident."""
 
     def fake_search(self, index, body):
@@ -324,6 +362,12 @@ class TestEvidence(unittest.TestCase):
             text = json.dumps(body)
             self.assertIn('"range"', text)
             self.assertTrue(any(k in text for k in ('8.8.4.4', '"root"', '"001"', '"5710"')), text[:200])
+        # around it on the same agent, and the same rule elsewhere
+        self.assertEqual(ev['surrounding']['before']['minutes'], ai_analysis.CONTEXT_MINUTES)
+        self.assertEqual(ev['surrounding']['after']['events'][0]['rule_id'], '5710')
+        self.assertIn('same_rule_other_agents', ev['related'])
+        before = next(b for _i, b in self.calls if 'lt' in json.dumps(b) and '"desc"' in json.dumps(b) and b.get('size') == ai_analysis.CONTEXT_N)
+        self.assertIn('2026-12-09T09:30:00', json.dumps(before))     # 30 minutes before the first alert
         stored = ai_analysis.evidence_for_storage(ev)
         self.assertNotIn('sample_alerts', stored)
         self.assertEqual(stored['sample_alerts_sent'], 1)
@@ -340,8 +384,22 @@ class TestAnalysisRun(AIDirs):
         srv = ai_llm.LLMServer.from_dict(SPARK)
         rep = ai_llm.Reply(content=json.dumps(TestAnalysisParsing.GOOD), tokens=77, model='qwen3')
         ev = {'incident': {}, 'window': {'from': 'a', 'to': 'b'}, 'errors': [], 'sample_alerts': [{'full_log': 'secret line'}]}
+        seen = {}
+
+        def stream(server, messages, **kw):     # the answer streams: text and thinking reach the live view
+            kw['on_reasoning']('thinking about it')
+            kw['on_text']('{"verdict"')
+            seen.update(live=ai_analysis.live(aid_box[0]), kw=kw)
+            return rep
+        aid_box = [None]
+        real_add = ai_store.add_analysis
+
+        def add(row):
+            aid_box[0] = real_add(row)
+            return aid_box[0]
         with mock.patch.object(ai_analysis, 'collect_evidence', return_value=ev), \
-                mock.patch.object(ai_llm, 'chat', return_value=rep) as chat:
+                mock.patch.object(ai_store, 'add_analysis', side_effect=add), \
+                mock.patch.object(ai_llm, 'chat_stream', side_effect=stream) as chat:
             aid, err = ai_analysis.start(ai_store.load_settings(), srv, 'alice', '5710', '001', 'zh-TW')
             self.assertIsNone(err)
             for _ in range(100):
@@ -357,6 +415,46 @@ class TestAnalysisRun(AIDirs):
         self.assertIn('secret line', sent)         # the model saw the example
         self.assertIn('台灣', sent)                 # and the Taiwan wording rule
         self.assertEqual(ai_store.usage_summary()['by_purpose'].get('analysis'), 77)
+        self.assertEqual(seen['live']['phase'], 'model')
+        self.assertEqual(seen['live']['reasoning'], 'thinking about it')
+        self.assertEqual(seen['live']['text'], '{"verdict"')
+        self.assertIn('response_format', seen['kw'])
+        self.assertIsNone(ai_analysis.live(aid))    # gone once it is finished
+
+    def _run_with(self, verdict, confidence, agent='001'):
+        srv = ai_llm.LLMServer.from_dict(SPARK)
+        rep = ai_llm.Reply(content=json.dumps(dict(TestAnalysisParsing.GOOD, verdict=verdict, confidence=confidence,
+                                                   summary='a package upgrade')), tokens=5, model='m')
+        ev = {'incident': {}, 'window': {'from': 'a', 'to': 'b'}, 'errors': []}
+        with mock.patch.object(ai_analysis, 'collect_evidence', return_value=ev), \
+                mock.patch.object(ai_llm, 'chat_stream', return_value=rep):
+            aid, err = ai_analysis.start(ai_store.load_settings(), srv, 'alice', '5710', agent, 'en')
+            self.assertIsNone(err)
+            for _ in range(200):     # done, and the thread has let go of the incident
+                if ai_store.get_analysis(aid)['status'] != 'running' and ('5710', agent) not in ai_analysis._running:
+                    break
+                time.sleep(0.05)
+        return aid
+
+    def test_benign_with_high_confidence_closes_the_incident(self):
+        aid = self._run_with('benign', 'high')
+        st = ai_store.incident_states()[('5710', '001')]
+        self.assertEqual((st['by'], st['analysis_id'], st['reason']), ('ai', aid, 'a package upgrade'))
+        self.assertGreater(st['until'], time.time() + 6 * 86400)
+        self._run_with('malicious', 'medium')            # a later analysis that disagrees opens it again
+        self.assertNotIn(('5710', '001'), ai_store.incident_states())
+        self._run_with('benign', 'medium', '002')        # medium confidence closes nothing
+        self.assertEqual(ai_store.incident_states(), {})
+
+    def test_auto_close_can_be_turned_off_and_closures_expire(self):
+        s = ai_store.load_settings()
+        new, err = ai_store.clean_settings({'auto_close': False}, s)
+        ai_store.save_settings(new)
+        self._run_with('benign', 'high')
+        self.assertEqual(ai_store.incident_states(), {})
+        ai_store.close_incident('1', '001', 'bob', days=1)
+        with mock.patch.object(ai_store.time, 'time', return_value=time.time() + 2 * 86400):
+            self.assertEqual(ai_store.incident_states(), {})
 
     def test_one_at_a_time_per_incident(self):
         srv = ai_llm.LLMServer.from_dict(SPARK)
@@ -869,6 +967,76 @@ class TestChatPrompt(unittest.TestCase):
         self.assertNotIn('#171c2d', ai_chat.system_prompt('en', '', None, 'light'))
 
 
+class TestMcpWazuh(unittest.TestCase):
+    """The owner's mcp_wazuh: kept as published, listed without importing, run as the caller."""
+
+    def test_vendored_file_matches_its_manifest(self):
+        import hashlib
+        from lib import ai_mcp_wazuh
+        man = ai_mcp_wazuh.manifest()
+        with open(ai_mcp_wazuh.FILE, 'rb') as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), man['sha256'],
+                             'lib/vendor/mcp_wazuh.py was edited: it must stay as published')
+        self.assertEqual(man['license'], 'MIT')
+
+    def test_tools_are_listed_with_schemas(self):
+        from lib import ai_mcp_wazuh
+        names = [s[0] for s in ai_mcp_wazuh.specs()]
+        self.assertIn('alertSummary', names)
+        self.assertIn('agentDetail', names)
+        self.assertNotIn('clearCache', names)
+        spec = dict((s[0], s) for s in ai_mcp_wazuh.specs())['agentDetail']
+        self.assertEqual(spec[3], ['agent_identifier'])
+        self.assertEqual(spec[2]['agent_identifier']['type'], 'string')
+        self.assertTrue(spec[2]['agent_identifier'].get('description'))
+        for n in names:
+            self.assertIs(ai_tools.BY_NAME[n].source, 'mcp_wazuh')
+
+    def test_runs_as_the_caller_and_forgets_it(self):
+        import logging
+        from lib import ai_mcp_wazuh
+        argv, handlers = list(sys.argv), list(logging.getLogger().handlers)
+        mod = ai_mcp_wazuh.module()
+        self.assertEqual(sys.argv, argv)
+        self.assertEqual(logging.getLogger().handlers, handlers)
+        self.assertNotIn('WAZUH_API_PASSWORD', os.environ)
+        seen = {}
+
+        def fake(**kw):
+            seen.update(kw, token=mod.manager_jwt_token, host=mod.wazuh_config.manager_host,
+                        idx=mod.indexer_http_session.auth)
+            return json.dumps({'status': 'ok', 'agents': 1})
+
+        class Api:
+            host, port, token, _verify = 'localhost', 55000, 'tok-of-alice', False
+        ctx = ai_tools.Ctx(api=Api(), user='alice', settings={'chat_max_range_days': 7})
+        mod.memory_cache.store('k', 'cached for someone else')
+        with mock.patch.object(mod, 'alertSummary', side_effect=fake), \
+                mock.patch.object(ai_mcp_wazuh, '_indexer', return_value={'host': 'idx', 'port': 9200,
+                                                                           'user': 'ro', 'password': 'pw'}):
+            r = ai_tools.call_tool('alertSummary', {'time_range_hours': 100000, 'max_results': 9999, 'nope': 1}, ctx)
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(seen['token'], 'tok-of-alice')
+        self.assertEqual(seen['idx'], ('ro', 'pw'))
+        self.assertEqual(seen['time_range_hours'], 7 * 24)       # capped to the chat's longest range
+        self.assertEqual(seen['max_results'], 100)              # its own documented cap
+        self.assertIn('nope', json.dumps(r['data']['notes']))
+        self.assertIsNone(mod.manager_jwt_token)                # nothing of alice's stays behind
+        self.assertIsNone(mod.memory_cache.retrieve('k'))
+
+    def test_its_errors_are_tool_errors(self):
+        from lib import ai_mcp_wazuh
+        mod = ai_mcp_wazuh.module()
+
+        class Api:
+            host, port, token, _verify = 'localhost', 55000, 't', False
+        with mock.patch.object(mod, 'healthCheck', return_value=json.dumps({'status': 'error', 'message': 'down'})), \
+                mock.patch.object(ai_mcp_wazuh, '_indexer', return_value={}):
+            r = ai_tools.call_tool('healthCheck', {}, ai_tools.Ctx(api=Api(), user='a'))
+        self.assertFalse(r['ok'])
+        self.assertIn('down', r['error'])
+
+
 AR_CONF = """restart-wazuh0 - restart-wazuh - 0
 jt-yara-quarantine0 - jt-yara-quarantine.sh - 0
 firewall-drop0 - firewall-drop - 0
@@ -1218,6 +1386,13 @@ class TestPackaging(unittest.TestCase):
             text = fh.read()
         listed = set(re.search(r'^STATIC_FILES="([^"]+)"', text, re.M).group(1).split())
         self.assertEqual(set(os.listdir(os.path.join(ROOT, 'lib', 'static'))), listed)
+
+    def test_every_vendored_file_is_installed(self):
+        with open(os.path.join(ROOT, 'install.sh'), encoding='utf-8') as fh:
+            text = fh.read()
+        listed = set(re.search(r'^VENDOR_FILES="([^"]+)"', text, re.M).group(1).split())
+        have = {f for f in os.listdir(os.path.join(ROOT, 'lib', 'vendor')) if not f.startswith('__pycache__')}
+        self.assertEqual(have, listed)
 
     def test_every_preview_asset_is_installed(self):
         with open(os.path.join(ROOT, 'install.sh'), encoding='utf-8') as fh:

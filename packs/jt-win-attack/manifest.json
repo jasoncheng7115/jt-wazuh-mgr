@@ -1,0 +1,146 @@
+{
+  "id": "jt-win-attack",
+  "name": "Windows Attack Techniques",
+  "name_zh": "Windows 攻擊手法偵測",
+  "version": "1.0",
+  "summary": "Windows attack techniques the built-in Wazuh ruleset does not report, from Sysmon and the Windows event channels: shadow copy and backup deletion, cleared event logs, LSASS dumps, security services and Sysmon switched off, Defender exclusions, firewall off and port forwarding, Office starting a shell, signed binaries proxying remote code, PowerShell download-and-run, services running a shell, attack tool pipes, process hollowing, unsigned drivers, RDP session hijack, suspicious DNS lookups and discovery bursts.",
+  "summary_zh": "Wazuh 內建規則集沒有回報的 Windows 攻擊手法，來源為 Sysmon 與 Windows 事件通道：刪除陰影複本與備份、清除事件記錄、傾印 LSASS、停用安全服務與 Sysmon、新增 Defender 排除項、關閉防火牆與連接埠轉送、Office 產生指令程序、以系統內建簽章程式代理執行遠端程式碼、PowerShell 下載後執行、服務執行指令直譯器、攻擊工具的具名管道、程序竄改、未簽章的驅動程式、RDP 工作階段劫持、可疑的 DNS 查詢與偵察指令爆量。",
+  "rule_id_range": "134000-134099",
+  "author": "Jason Tools",
+  "license": "AGPL-3.0-or-later",
+  "requires": {
+    "wazuh": ">=4.8"
+  },
+  "tested_with": [
+    "4.14.10"
+  ],
+  "files": [
+    {
+      "type": "rule",
+      "name": "zz-134000-jt_win_attack_rules.xml",
+      "dest": "etc/rules/zz-134000-jt_win_attack_rules.xml",
+      "sha256": "dac22d7fb18c66f834e461edb211183cc375d876de9f4b3e8b177effb9a75cce"
+    },
+    {
+      "type": "list",
+      "name": "jt-win-attack-encoded-parents",
+      "dest": "etc/lists/jt-win-attack-encoded-parents",
+      "declare": true,
+      "keep": true,
+      "sha256": "6dae7b970bfe274eab4e9be1f4d9afbeb22528cbe8998985f68d95e8d6e7d916"
+    }
+  ],
+  "notes": [
+    "Every rule reads Windows event channel data that the agent already sends when Sysmon is installed: process creation (event 1), file creation (11), registry values (13), driver loads (6), pipes (17, 18), DNS queries (22), process tampering (25), Sysmon's own state (4, 16, 255), Defender 5007 and System 104. No agent group is needed.",
+    "Process creation rules hang off 61603 and off the built-in level 0 rules that share event 1 (92025 reg, 92028 PowerShell running a script, 92042 netsh, 92069 a WMI parent); otherwise a command started through WMI, netsh or a PowerShell script never reaches them. A program is recognised by its file name and, in a twin rule, by the OriginalFileName in its version information, so a renamed copy is caught too.",
+    "Ransomware preparation (level 13): vssadmin deleting shadow copies or shrinking the shadow storage below 1000 MB, WMI or PowerShell deleting Win32_ShadowCopy, wbadmin delete catalog/backup, bcdedit switching off boot recovery (134001-134007).",
+    "Logs (level 12): wevtutil cl / clear-log / sl /e:false, Clear-EventLog, Remove-EventLog and EventLogSession.ClearLog (134010-134012); System event 104, any log cleared by any means, rises from the built-in level 5 to 10 (134013).",
+    "LSASS dumps (level 14): comsvcs.dll MiniDump (also by ordinal), procdump -ma lsass, rdrleakdiag /fullmemdmp, and an lsass*.dmp file being written (134015-134019); sqldumper and .NET createdump full dumps are level 12. These do not depend on Sysmon event 10, which the built-in rule 92900 needs.",
+    "Security services (level 12) and monitoring itself (level 13): sc/net stop, sc config start= disabled, sc delete, Stop-Service, Set-Service -StartupType Disabled, Remove-Service on Defender, the firewall and Security Center services, Sysmon, the Wazuh agent and the EventLog service; fltmc unload SysmonDrv; Sysmon64 -u (134020, 134021).",
+    "Sysmon itself: configuration changed (event 16, level 8), service stopped (event 4, level 12), driver and service errors (event 255, level 10). The frequent IMAGE_LOAD \"Failed to find process image name\" error is a race at process exit, not a fault: it drops to level 2 (134027) and, because it now ends at a child of 61602, no longer raises 61643 \"Multiple Sysmon error events\" (level 10). Sites with thousands of these a day lose that noise; other Sysmon errors are each level 10 and also no longer counted by 61643.",
+    "Defender exclusions (level 12): Add-MpPreference or Set-MpPreference with -ExclusionPath/-ExclusionProcess/-ExclusionExtension/-ExclusionIpAddress (134030), Defender event 5007 whose new value is under Exclusions (134031, whatever made the change), a registry write under Windows Defender\\Exclusions (134032).",
+    "Firewall switched off with netsh or Set-NetFirewallProfile (level 10), netsh interface portproxy add (level 12).",
+    "Word, Excel, PowerPoint, Outlook, OneNote, Access, Publisher, Acrobat, Foxit and WPS starting cmd, PowerShell, a script host, mshta, rundll32, regsvr32, certutil, bitsadmin, msiexec, schtasks, wmic, MSBuild or curl (level 12, 134040, 134041).",
+    "Signed binary proxy execution (level 12): regsvr32 /i: with a URL or share or scrobj.dll, mshta with a URL or inline script, rundll32 with javascript:, url.dll opening a program, advpack RegisterOCX or pcwutl LaunchApplication, bitsadmin /transfer, /addfile or /SetNotifyCmdLine, MSBuild, InstallUtil, RegAsm and RegSvcs given a file in Public, Temp, Roaming, Downloads, Desktop, Windows\\Temp, the root of ProgramData or a share. msiexec installing from a URL is level 10.",
+    "PowerShell: IEX together with a download in one command line (level 12, 134060); -EncodedCommand started by a parent other than PowerShell, such as Explorer, Office, a browser, a script host or a service (level 10, 134061, 134062). PowerShell starting PowerShell with an encoded command is the built-in 92057. Management tools that use encoded commands on purpose (some RMM agents, Ansible over WinRM) go in etc/lists/jt-win-attack-encoded-parents and drop to level 3 (134063). A key is the parent's full path in double quotes with every backslash doubled, as win.eventdata.parentImage shows it in the alert: \"C:\\\\Program Files\\\\Vendor\\\\agent.exe\":approved. A key with single backslashes never matches (tested).",
+    "A service ImagePath set to cmd /c, %COMSPEC%, PowerShell, mshta, rundll32, regsvr32 or a script host, or to a program under Users, Temp, AppData, the root of ProgramData or a share (level 12, 134065). Needs Sysmon registry events for Services\\*\\ImagePath; most configurations log them.",
+    "Named pipes: Cobalt Strike's default names (MSSE-n-server, msagent_, postex_, status_) level 12; PsExec and its clones (PSEXESVC, RemCom, PAExec, CSExec) level 8, since administrators use them too. Only default names: a reconfigured implant is not seen, but the cost is nil.",
+    "Process tampering (event 25): an image replaced in memory (hollowing, herpaderping) level 12; an image locked for access level 3.",
+    "Drivers (event 6, level 12): unsigned, signature not Valid, or loaded from Users, ProgramData, Temp, Windows\\Temp, the Recycle Bin or a share (bring your own vulnerable driver). jt-malware-hash matches known bad driver hashes; these rules catch new or altered ones.",
+    "tscon /dest: running as SYSTEM, taking over another user's RDP session without the password (level 13).",
+    "DNS (event 22): rundll32, regsvr32, mshta, certutil, bitsadmin, msiexec, wscript, cscript, notepad or calc resolving any name (level 10); a program other than a browser or the service's own client resolving a paste, file drop, webhook, Discord CDN, Telegram bot API or out-of-band testing service (level 8). Event 22 is often the only network trace of these programs, because many Sysmon configurations log network connections (event 3) for a short list only.",
+    "Discovery burst (level 10, 134096): five discovery tools (whoami, nltest, net, quser, systeminfo, ipconfig, arp, route, netstat, tasklist, cmdkey, klist, nslookup, dsquery, nbtstat), each different from the one before, started by one parent process within two minutes. The single tool run is 134095 at level 3, the level of the built-in single-event discovery rules 92031-92039 it also hangs under (with the cmd /C, script host and PsExec parent rules), so those runs stay visible as before and are counted; the more specific built-in children still win (92038 cloud share, 92040 user created, 92080 config workstation), and those runs are not counted.",
+    "Optional Sysmon fragment agent/sysmon-jt-win-attack.xml adds what several of these rules need and common configurations leave out: network connections of LOLBins and of programs in user-writable folders (event 3), LSASS as a process access target (event 10, for the built-in 92900), pipe events (17, 18), driver loads, process tampering, lsass dump files, Defender exclusion and service ImagePath registry values. Without it, rules on events 3, 10 and 18 see little; the others work with any configuration that logs those events.",
+    "Planned for a later version: registry persistence and credential-protection keys (IFEO Debugger and SilentProcessExit, accessibility-tool debuggers, Winlogon Shell and Userinit, LSA packages, WDigest UseLogonCredential, AppInit, EnableLUA, RDP enabled, AMSI providers, Run values pointing at a LOLBin). They need those registry paths in the host's Sysmon configuration, which is checked first (Sysmon64.exe -c)."
+  ],
+  "notes_zh": [
+    "所有規則讀的都是裝了 Sysmon 後 agent 本來就會送的 Windows 事件通道資料：處理程序建立（事件 1）、檔案建立（11）、登錄值（13）、載入驅動程式（6）、具名管道（17、18）、DNS 查詢（22）、程序竄改（25）、Sysmon 自身狀態（4、16、255），以及 Defender 5007、System 104。不需要 agent 群組。",
+    "處理程序建立的規則掛在 61603，也掛在共用事件 1 的內建 level 0 規則底下（92025 reg、92028 PowerShell 執行腳本、92042 netsh、92069 父程序為 WMI）；否則經由 WMI、netsh 或 PowerShell 腳本啟動的指令永遠到不了這些規則。程式依檔名辨識，另一條成對規則依版本資訊裡的 OriginalFileName 辨識，改名的副本也抓得到。",
+    "勒索軟體的前置動作（level 13）：以 vssadmin 刪除陰影複本或把陰影複本儲存空間縮到 1000 MB 以下、以 WMI 或 PowerShell 刪除 Win32_ShadowCopy、wbadmin delete catalog／backup、bcdedit 關閉開機修復（134001-134007）。",
+    "事件記錄（level 12）：wevtutil cl／clear-log／sl /e:false、Clear-EventLog、Remove-EventLog、EventLogSession.ClearLog（134010-134012）；System 事件 104（任何記錄以任何方式被清除）由內建的 level 5 提高到 10（134013）。",
+    "傾印 LSASS（level 14）：comsvcs.dll MiniDump（含以序號呼叫）、procdump -ma lsass、rdrleakdiag /fullmemdmp，以及寫出 lsass*.dmp 檔案（134015-134019）；sqldumper 與 .NET createdump 的完整傾印為 level 12。這些不依賴 Sysmon 事件 10（內建 92900 需要它）。",
+    "安全服務（level 12）與監控本身（level 13）：對 Defender、防火牆、資訊安全中心服務、Sysmon、Wazuh agent、EventLog 服務執行 sc／net stop、sc config start= disabled、sc delete、Stop-Service、Set-Service -StartupType Disabled、Remove-Service；fltmc unload SysmonDrv；Sysmon64 -u（134020、134021）。",
+    "Sysmon 自身：設定變更（事件 16，level 8）、服務停止（事件 4，level 12）、驅動程式與服務錯誤（事件 255，level 10）。常見的 IMAGE_LOAD「Failed to find process image name」是程序結束時的競態，不是故障：降為 level 2（134027），而且因為事件改停在 61602 的子規則，不再觸發 61643「多次 Sysmon 錯誤」（level 10）。一天上千筆這種錯誤的站台少掉這些雜訊；其他 Sysmon 錯誤各自為 level 10，也不再被 61643 計數。",
+    "Defender 排除項（level 12）：Add-MpPreference 或 Set-MpPreference 帶 -ExclusionPath／-ExclusionProcess／-ExclusionExtension／-ExclusionIpAddress（134030）、Defender 事件 5007 的新值位於 Exclusions 之下（134031，不論用什麼方式改的）、寫入 Windows Defender\\Exclusions 的登錄值（134032）。",
+    "以 netsh 或 Set-NetFirewallProfile 關閉防火牆（level 10）、netsh interface portproxy add（level 12）。",
+    "Word、Excel、PowerPoint、Outlook、OneNote、Access、Publisher、Acrobat、Foxit、WPS 產生 cmd、PowerShell、腳本主機、mshta、rundll32、regsvr32、certutil、bitsadmin、msiexec、schtasks、wmic、MSBuild 或 curl（level 12，134040、134041）。",
+    "以系統內建簽章程式代理執行（level 12）：regsvr32 /i: 帶網址、網路共享或 scrobj.dll；mshta 帶網址或內嵌腳本；rundll32 帶 javascript:、url.dll 開啟程式、advpack RegisterOCX、pcwutl LaunchApplication；bitsadmin /transfer、/addfile、/SetNotifyCmdLine；MSBuild、InstallUtil、RegAsm、RegSvcs 的參數指向 Public、Temp、Roaming、下載、桌面、Windows\\Temp、ProgramData 根目錄或網路共享的檔案。msiexec 直接從網址安裝為 level 10。",
+    "PowerShell：同一行指令同時有 IEX 與下載（level 12，134060）；由 PowerShell 以外的父程序（檔案總管、Office、瀏覽器、腳本主機、服務）送出 -EncodedCommand（level 10，134061、134062）。PowerShell 啟動 PowerShell 並帶編碼指令是內建 92057。刻意使用編碼指令的管理工具（部分 RMM agent、經 WinRM 的 Ansible）加進 etc/lists/jt-win-attack-encoded-parents，降為 level 3（134063）。鍵是父程序的完整路徑，用雙引號括起來、每個反斜線寫兩次，與告警中 win.eventdata.parentImage 顯示的相同：\"C:\\\\Program Files\\\\Vendor\\\\agent.exe\":approved。只寫一個反斜線的鍵永遠不會命中（已實測）。",
+    "服務的 ImagePath 設為 cmd /c、%COMSPEC%、PowerShell、mshta、rundll32、regsvr32、腳本主機，或 Users、Temp、AppData、ProgramData 根目錄、網路共享裡的程式（level 12，134065）。需要 Sysmon 記錄 Services\\*\\ImagePath 的登錄事件，多數設定檔都有。",
+    "具名管道：Cobalt Strike 的預設名稱（MSSE-數字-server、msagent_、postex_、status_）為 level 12；PsExec 與同類工具（PSEXESVC、RemCom、PAExec、CSExec）為 level 8，因為系統管理員也會用。只抓預設名稱：改過設定的植入程式看不到，但成本幾乎是零。",
+    "程序竄改（事件 25）：記憶體中的映像被替換（hollowing、herpaderping）為 level 12；映像被鎖定存取為 level 3。",
+    "驅動程式（事件 6，level 12）：未簽章、簽章狀態不是 Valid，或從 Users、ProgramData、Temp、Windows\\Temp、資源回收筒、網路共享載入（自帶有漏洞的驅動程式）。jt-malware-hash 比對已知惡意驅動程式的雜湊；這幾條規則抓新的或被改過的。",
+    "tscon /dest: 以 SYSTEM 執行，不需密碼就接管其他使用者的 RDP 工作階段（level 13）。",
+    "DNS（事件 22）：rundll32、regsvr32、mshta、certutil、bitsadmin、msiexec、wscript、cscript、notepad、calc 查詢任何名稱（level 10）；瀏覽器與服務本身用戶端以外的程式查詢貼文、檔案分享、webhook、Discord CDN、Telegram bot API 或帶外測試服務（level 8）。很多 Sysmon 設定只記錄少數程式的網路連線（事件 3），所以事件 22 常常是這些程式唯一的網路痕跡。",
+    "偵察指令爆量（level 10，134096）：同一個父程序在兩分鐘內啟動五個偵察工具（whoami、nltest、net、quser、systeminfo、ipconfig、arp、route、netstat、tasklist、cmdkey、klist、nslookup、dsquery、nbtstat），每一個都和前一個不同。單次執行是 134095（level 3），與它也掛在底下的內建單筆偵察規則 92031-92039（level 3，另含 cmd /C、腳本主機、PsExec 父程序規則）同等級，所以這些執行照樣看得到，並且會被計數；更具體的內建子規則仍然優先（92038 雲端共享、92040 新增使用者、92080 config workstation），這些執行不計入。",
+    "選用的 Sysmon 片段 agent/sysmon-jt-win-attack.xml 補上幾條規則需要、而常見設定檔沒收的事件：LOLBin 與使用者可寫入資料夾裡程式的網路連線（事件 3）、以 LSASS 為目標的程序存取（事件 10，內建 92900 需要）、具名管道事件（17、18）、驅動程式載入、程序竄改、lsass 傾印檔，以及 Defender 排除項與服務 ImagePath 的登錄值。沒有合併的話，事件 3、10、18 的規則幾乎看不到資料；其他規則只要設定檔有記錄這些事件就能運作。",
+    "規劃於之後的版本：登錄持續化與憑證保護相關的鍵（IFEO Debugger 與 SilentProcessExit、協助工具的 Debugger、Winlogon Shell 與 Userinit、LSA 套件、WDigest UseLogonCredential、AppInit、EnableLUA、開啟 RDP、AMSI Providers、Run 值指向 LOLBin）。這些需要主機的 Sysmon 設定收這些登錄路徑，要先確認（Sysmon64.exe -c）。"
+  ],
+  "dashboard": {
+    "fields": [
+      {
+        "field": "data.win.eventdata.image",
+        "title": "Program",
+        "title_zh": "程式",
+        "chart": "bar"
+      },
+      {
+        "field": "data.win.eventdata.parentImage",
+        "title": "Parent program",
+        "title_zh": "父程序",
+        "chart": "bar"
+      },
+      {
+        "field": "data.win.eventdata.user",
+        "title": "Account",
+        "title_zh": "帳號",
+        "chart": "bar"
+      },
+      {
+        "field": "data.win.eventdata.commandLine",
+        "title": "Command line",
+        "title_zh": "命令列"
+      }
+    ],
+    "columns": [
+      "data.win.eventdata.image",
+      "data.win.eventdata.commandLine",
+      "data.win.eventdata.parentImage",
+      "data.win.eventdata.user"
+    ]
+  },
+  "setup": [
+    {
+      "platform": "manager",
+      "required": true,
+      "title": "Install the pack and reload the ruleset",
+      "title_zh": "安裝套件並重新載入規則集",
+      "body": "1. Install the pack from this page.\n2. On the Rules tab, press Reload Ruleset. It reloads every cluster node; the cluster copies rule files to the workers but does not reload them. Windows agents are usually processed on a worker.\n3. In a cluster, declare the list on every worker too (the cluster copies list files, not ossec.conf): add <list>etc/lists/jt-win-attack-encoded-parents</list> to the worker's <ruleset> and reload.",
+      "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」，所有叢集節點都會重新載入；叢集會把規則檔複製到 worker，但不會替它們重新載入。Windows agent 通常由 worker 處理。\n3. 叢集環境要在每個 worker 也宣告這份清單（叢集只複製清單檔、不複製 ossec.conf）：在 worker 的 <ruleset> 加上 <list>etc/lists/jt-win-attack-encoded-parents</list>，再重新載入。",
+      "verify": "/var/ossec/bin/wazuh-analysisd -t on each node prints no error or warning.",
+      "verify_zh": "在每個節點執行 /var/ossec/bin/wazuh-analysisd -t，沒有任何錯誤或警告。"
+    },
+    {
+      "platform": "windows",
+      "required": true,
+      "title": "Sysmon on the Windows hosts",
+      "title_zh": "Windows 主機要有 Sysmon",
+      "body": "The rules read Sysmon events. The Windows hosts need Sysmon installed and the agent reading the Microsoft-Windows-Sysmon/Operational channel (in the agent's ossec.conf or a group's agent.conf). The System and Microsoft-Windows-Windows Defender/Operational channels feed 134013 and 134031.",
+      "body_zh": "規則讀的是 Sysmon 事件。Windows 主機要裝 Sysmon，agent 要讀取 Microsoft-Windows-Sysmon/Operational 通道（在 agent 的 ossec.conf 或群組的 agent.conf）。System 與 Microsoft-Windows-Windows Defender/Operational 通道提供 134013 與 134031 的資料。",
+      "code": "<localfile>\n  <location>Microsoft-Windows-Sysmon/Operational</location>\n  <log_format>eventchannel</log_format>\n</localfile>",
+      "verify": "In the dashboard, data.win.system.channel:\"Microsoft-Windows-Sysmon/Operational\" shows events from the host.",
+      "verify_zh": "在 Dashboard 以 data.win.system.channel:\"Microsoft-Windows-Sysmon/Operational\" 查得到該主機的事件。"
+    },
+    {
+      "platform": "windows",
+      "required": false,
+      "title": "Optional: merge the Sysmon filters",
+      "title_zh": "選用：合併 Sysmon 過濾條件",
+      "body": "1. Print the configuration the host runs: Sysmon64.exe -c\n2. For each <RuleGroup> in the file below: if your configuration already logs every event of that kind (onmatch=\"exclude\"), skip it, because an include group would narrow it; if it has an include group for that event, copy the filters into it; otherwise copy the whole <RuleGroup> into <EventFiltering>.\n3. Apply it with Sysmon64.exe -c <your-config.xml>. Sysmon reads one configuration only; this file is never applied on its own.\nWithout the fragment, the rules on network connections (event 3), LSASS access (event 10, built-in 92900) and pipe connections (event 18) see little; the other rules work with any configuration that logs their events. Events 4 and 16 (Sysmon stopped, configuration changed) are always logged.",
+      "body_zh": "1. 印出主機目前使用的設定：Sysmon64.exe -c\n2. 下方檔案的每個 <RuleGroup>：若你的設定已經記錄該類事件的全部（onmatch=\"exclude\"），就跳過，因為 include 群組會讓它變窄；若已經有該事件的 include 群組，把過濾條件複製進去；都沒有就把整個 <RuleGroup> 複製到 <EventFiltering> 裡。\n3. 用 Sysmon64.exe -c <your-config.xml> 套用。Sysmon 只讀一份設定，這個檔案不能單獨套用。\n沒有合併的話，網路連線（事件 3）、LSASS 存取（事件 10，內建 92900）與管道連線（事件 18）的規則幾乎看不到資料；其他規則只要設定檔有記錄這些事件就能運作。事件 4 與 16（Sysmon 停止、設定變更）一律會記錄。",
+      "file": "agent/sysmon-jt-win-attack.xml",
+      "verify": "Sysmon64.exe -c lists the jt-win-attack rule groups. Then run certutil -urlcache -f https://example.com %TEMP%\\jt-test.txt and delete the file: within a minute rule 134090 (certutil resolving a name) appears, and Sysmon event 3 for certutil.exe is in the archives.",
+      "verify_zh": "Sysmon64.exe -c 列出 jt-win-attack 的規則群組。接著執行 certutil -urlcache -f https://example.com %TEMP%\\jt-test.txt 後刪除該檔：一分鐘內應出現規則 134090（certutil 查詢名稱），封存記錄中也有 certutil.exe 的 Sysmon 事件 3。"
+    }
+  ]
+}

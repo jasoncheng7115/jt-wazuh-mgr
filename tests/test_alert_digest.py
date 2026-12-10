@@ -16,6 +16,7 @@ import http.server
 import io
 import json
 import os
+import shutil
 import socket
 import socketserver
 import sys
@@ -1245,6 +1246,64 @@ class TestDailyGroups(DigestCase):
         options, fatal, warnings = self.mod.build_options({'daily_groups': 'modsecurity, b@d!, web'}, config)
         self.assertEqual(options['daily_groups'], ['modsecurity', 'web'])
         self.assertTrue(any('daily_groups entry' in w for w in warnings), warnings)
+
+class TestPipelineWatch(DigestCase):
+    """1.16: a stopped analysisd is told by mail directly (no rule can raise it)."""
+
+    def proc(self, running):
+        d = tempfile.mkdtemp(prefix='jtad-proc-')
+        self.addCleanup(shutil.rmtree, d, True)
+        for pid, comm in (('1', 'systemd'), ('42', 'wazuh-analysisd' if running else 'wazuh-remoted')):
+            os.makedirs(os.path.join(d, pid))
+            with open(os.path.join(d, pid, 'comm'), 'w') as fh:
+                fh.write(comm + '\n')
+        return d
+
+    def watch(self, tree, running, site=None):
+        mod = self.mod
+        config = mod.read_global_config(tree.root)
+        options, fatal, _w = mod.build_options(site or {}, config, mod.parse_args(['--wazuh-path', tree.root]))
+        return mod.pipeline_watch(tree.root, site or {}, options, fatal, mod.make_context(config, options),
+                                  proc=self.proc(running))
+
+    def test_stop_is_mailed_after_two_runs_then_hourly_then_recovery(self):
+        tree = Tree(self)
+        os.makedirs(tree.path('bin'), exist_ok=True)
+        open(tree.path('bin/wazuh-analysisd'), 'w').close()
+        self.assertIsNotNone(self.watch(tree, False))
+        self.assertEqual(self.sent, [])                       # one run: could be a restart
+        self.watch(tree, False)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn('pipeline stopped', self.sent[0]['Subject'])
+        self.assertIn('wazuh-control start', self.body())
+        self.watch(tree, False)
+        self.assertEqual(len(self.sent), 1)                   # not again within the hour
+        self.mod.NOW = T0 + 3700
+        self.watch(tree, False)
+        self.assertEqual(len(self.sent), 2)
+        self.assertIsNone(self.watch(tree, True))
+        self.assertEqual(len(self.sent), 3)
+        self.assertIn('running again', self.sent[2]['Subject'])
+        self.watch(tree, True)
+        self.assertEqual(len(self.sent), 3)
+
+    def test_quiet_when_not_a_manager_or_running(self):
+        tree = Tree(self)
+        self.assertIsNone(self.watch(tree, False))            # no bin/wazuh-analysisd: a copy, not a manager
+        os.makedirs(tree.path('bin'), exist_ok=True)
+        open(tree.path('bin/wazuh-analysisd'), 'w').close()
+        self.watch(tree, True)
+        self.watch(tree, True)
+        self.assertEqual(self.sent, [])
+
+    def test_stale_alerts_count_only_when_asked(self):
+        tree = Tree(self)
+        os.makedirs(tree.path('bin'), exist_ok=True)
+        open(tree.path('bin/wazuh-analysisd'), 'w').close()
+        tree.write()
+        os.utime(tree.path('logs/alerts/alerts.json'), (T0 - 3600, T0 - 3600))
+        self.assertIsNone(self.watch(tree, True))
+        self.assertIn('no new alert for 60 minutes', self.watch(tree, True, {'pipeline_stall_minutes': '15'}))
 
 
 if __name__ == '__main__':

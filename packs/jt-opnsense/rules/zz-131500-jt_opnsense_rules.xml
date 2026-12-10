@@ -1301,4 +1301,16 @@
     <group>attack,</group>
   </rule>
 
+  <!-- ET 2009205/2009206 (a P2P worm's UDP ping) also match WireGuard keepalives: on a site with a
+       WireGuard tunnel on its default port 51820 they fire tens of thousands of times a week, all
+       allowed, and bury every real 131599. Same signatures on UDP 51820 -> level 3, still recorded. -->
+  <rule id="131574" level="3">
+    <if_sid>131599</if_sid>
+    <field name="alert.signature_id">^2009205$|^2009206$</field>
+    <field name="proto">^UDP$</field>
+    <match type="pcre2">"(?:src|dest)_port"\s*:\s*"?51820\b</match>
+    <description>Suricata: worm P2P signature $(alert.signature_id) on WireGuard traffic (UDP 51820) between $(src_ip) and $(dest_ip), a known false positive</description>
+    <options>no_full_log</options>
+  </rule>
+
 </group>

@@ -197,7 +197,7 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py ai_mcp_wazuh.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"
@@ -210,6 +210,14 @@ mkdir -p "$INSTALL_DIR/lib/static"
 for file in $STATIC_FILES; do
     fetch "lib/static/$file" "$INSTALL_DIR/lib/static/$file"
     echo "  - lib/static/$file"
+done
+
+# Third-party code kept exactly as published: the owner's mcp_wazuh (MIT), whose tools the AI chat and /mcp offer
+VENDOR_FILES="__init__.py mcp_wazuh.py mcp_wazuh.json"
+mkdir -p "$INSTALL_DIR/lib/vendor"
+for file in $VENDOR_FILES; do
+    fetch "lib/vendor/$file" "$INSTALL_DIR/lib/vendor/$file"
+    echo "  - lib/vendor/$file"
 done
 
 # The libraries the AI chat preview pane inlines into its sandboxed frame (served from here, never a CDN)

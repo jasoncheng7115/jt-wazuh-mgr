@@ -51,6 +51,11 @@ class TestNoAntivirusBait(unittest.TestCase):
                 if 'log_b64' in case:
                     found += 1
                     self.assertTrue(BAIT.search(sb.decode_case(case)['log']), path)
+                if 'data_b64' in (case.get('win') or {}):
+                    # Windows events: the encoded fields end up in "data", and nothing is left encoded
+                    win = sb.decode_case(case)['win']
+                    self.assertNotIn('data_b64', win, path)
+                    self.assertTrue(set(case['win']['data_b64']) <= set(win['data']), path)
         self.assertGreaterEqual(found, 4)
 
 

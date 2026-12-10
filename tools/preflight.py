@@ -831,6 +831,25 @@ def check_sbom(version):
             fail('sbom', 'sbom.cdx.json is stale: run tools/make_sbom.py')
 
 
+def check_vendored_mcp():
+    """lib/vendor/mcp_wazuh.py is the owner's published file, unmodified and the newest on GitHub
+    (owner, 2026-12-10: every release takes the latest mcp_wazuh, as the Graylog archive tool does)."""
+    import contextlib
+    import importlib.util
+    path = os.path.join(ROOT, 'tools', 'check_mcp_wazuh.py')
+    spec = importlib.util.spec_from_file_location('check_mcp_wazuh', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = mod.main([])
+    text = out.getvalue().strip()
+    if code:
+        fail('mcp_wazuh', text)
+    elif 'WARN' in text:
+        warn('mcp_wazuh', text)
+
+
 def check_release_tags(version):
     """Every shipped release should be reachable by tag.
 
@@ -898,6 +917,7 @@ def main():
             ('AGPL source offer in the interface', check_agpl_source_offer),
             ('documented counts match reality', check_documented_counts),
             ('SBOM for this version (sbom.cdx.json)', lambda: check_sbom(version)),
+            ('vendored mcp_wazuh is the published version', check_vendored_mcp),
             ('every released version is tagged', lambda: check_release_tags(version)),
             ('translations link to each other', check_translations_link_each_other),
             ('patterns duplicated across packs agree', check_shared_patterns),

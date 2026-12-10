@@ -27,7 +27,8 @@ skips it on older managers. on_older (optional, {"wazuh_below": "4.14",
 "expect_rule", "expect_level"}) is the result an older manager gives instead,
 for instance a compatibility twin of a rule; pack_gate.py judges by it there.
 "log_b64" (optional) replaces "log" with the line in base64, for attack text
-that antivirus scanners would quarantine the case file for (also in "before").
+that antivirus scanners would quarantine the case file for (also in "before");
+for a "win" case, "data_b64" {"CommandLine": "<base64>"} is merged into "data".
 expect_fields (optional, {"field": "value" or null}) checks logtest's decoded fields; null
 means the field must not be decoded.
 expect_rule "none" means no rule above level 0 may match. repeat sends the
@@ -479,6 +480,20 @@ def decode_case(case):
     if c.get('before'):
         c['before'] = [dict(b, log=base64.b64decode(b['log_b64']).decode('utf-8'))
                        if isinstance(b, dict) and 'log_b64' in b else b for b in c['before']]
+    # Windows events: "data_b64" {"CommandLine": "<base64>"} in "win" (or a "before"
+    # entry) is decoded into its "data", for the same reason.
+    def win_data(spec):
+        if not isinstance(spec, dict) or 'data_b64' not in spec:
+            return spec
+        spec = dict(spec)
+        data = dict(spec.get('data') or {})
+        data.update({k: base64.b64decode(v).decode('utf-8') for k, v in spec.pop('data_b64').items()})
+        spec['data'] = data
+        return spec
+    if 'win' in c:
+        c['win'] = win_data(c['win'])
+        if c.get('before'):
+            c['before'] = [win_data(b) for b in c['before']]
     return c
 
 

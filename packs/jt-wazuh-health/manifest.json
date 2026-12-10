@@ -1,0 +1,122 @@
+{
+ "id": "jt-wazuh-health",
+ "name": "Wazuh Agent Health",
+ "name_zh": "Wazuh agent 健康狀態",
+ "version": "1.0",
+ "summary": "Keeps reporting agents that stay offline: Wazuh raises one alert when an agent disconnects (504) and nothing after that, however long it stays away, and nothing is mailed. A manager script, every 15 minutes on every cluster node, reports hosts you list as critical when they are offline for 30 minutes (level 10, mailed, reminded daily), any other host after 24 hours (level 7, reminded daily), the return of a reported host with the length of the outage, registrations that never connected, agent IDs that share one name, and an agent whose event queue overflowed five times in an hour (events lost on the agent).",
+ "summary_zh": "持續回報一直離線的 agent：Wazuh 在 agent 斷線時只告警一次（504），之後不論離線多久都不再出聲，也不寄信。manager 端腳本每 15 分鐘在叢集每個節點執行，回報：列為重要的主機離線 30 分鐘（level 10、寄出、每天提醒）、其他主機離線 24 小時（level 7、每天提醒）、回報過的主機恢復連線與離線多久、登記後從未連線的 agent、同名的多個 agent ID，以及一小時內事件佇列滿了五次的 agent（事件在 agent 端遺失）。",
+ "rule_id_range": "134100-134199",
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.10"
+ ],
+ "notes": [
+  "jt-wazuh-health.py reads the agent table through the wazuh-db socket with SELECT only (never the agents' keys) and writes the manager's own events (location jt-wazuh-health), so the alerts carry agent 000; the host is named first in the description and in data.jt_wazuh_health.agent_name. When the agent was disconnected is read from the table (disconnection_time), so a run that comes late still measures the outage correctly.",
+  "Settings in etc/jt-packs/jt-wazuh-health.conf on each node (the script writes a commented copy on its first run): critical (names, shell wildcards or agent IDs), critical_minutes (30), offline_hours (24), remind_hours (24, for critical hosts), ignore (hosts never reported, for example retired ones not yet removed), ignore_never_connected (no). No restart is needed after a change.",
+  "Each node judges the agents whose node is itself. The master also judges agents that never connected and the agents of a node none of whose agents has a fresh keepalive (a worker that is down, or a node name that no longer exists), because nobody else would. Agent IDs that share a name are reported by the master only.",
+  "Rules: 134101 critical host offline (level 10, mailed), 134102 its reminder every remind_hours (level 10, mailed), 134103 other host offline for offline_hours (level 7), 134104 its daily reminder, 134105 back after a reported outage (level 3), 134106 registered more than offline_hours ago and never connected (level 5, once), 134107 several IDs with one name (level 5, daily), 134110 the check could not read wazuh-db (level 7, every six hours), 134111 the check had not run for two hours or more (level 5, noticed by the next run).",
+  "134120 (level 10): the built-in 203 (an agent's event queue is full, events are dropped on the agent) five times within an hour from one agent. Raise that agent's <client_buffer> queue_size or events_per_second, or cut its noisiest log. The built-in 204 (queue flooded, level 12) is unchanged.",
+  "The check cannot notice that analysisd itself stopped on a node: its events go through analysisd. A dead node's agents are reported by the master once their keepalives stop arriving; a dead master is not reported by anyone."
+ ],
+ "notes_zh": [
+  "jt-wazuh-health.py 經 wazuh-db socket 只以 SELECT 讀取 agent 表（從不讀 agent 的金鑰），並以 manager 自己的事件（位置 jt-wazuh-health）送出，所以告警的 agent 是 000；主機名稱寫在描述開頭與 data.jt_wazuh_health.agent_name。斷線時間取自 agent 表（disconnection_time），所以晚一點執行仍能正確算出離線多久。",
+  "設定在每個節點的 etc/jt-packs/jt-wazuh-health.conf（腳本第一次執行時會寫一份附說明的檔案）：critical（名稱、萬用字元或 agent ID）、critical_minutes（30）、offline_hours（24）、remind_hours（24，重要主機的提醒間隔）、ignore（永不回報的主機，例如已下架但還沒從 Wazuh 移除的）、ignore_never_connected（no）。修改後不必重新啟動。",
+  "每個節點判斷 node 是自己的 agent。master 另外判斷從未連線的 agent，以及某個節點底下沒有任何 agent 的 keepalive 是新的（worker 停了，或節點名稱已不存在）時那個節點的 agent，因為沒有別人會回報它們。同名的多個 agent ID 只由 master 回報。",
+  "規則：134101 重要主機離線（level 10、寄出）、134102 每 remind_hours 提醒一次（level 10、寄出）、134103 其他主機離線達 offline_hours（level 7）、134104 每天提醒、134105 回報過的主機恢復連線（level 3）、134106 登記超過 offline_hours 仍從未連線（level 5，只報一次）、134107 同名的多個 ID（level 5，每天）、134110 檢查讀不到 wazuh-db（level 7，每六小時）、134111 檢查已兩小時以上沒有執行（level 5，由下一次執行發現）。",
+  "134120（level 10）：同一個 agent 一小時內五次內建 203（agent 事件佇列已滿，事件在 agent 端被丟棄）。請調高該 agent 的 <client_buffer> queue_size 或 events_per_second，或減少最吵的記錄。內建 204（佇列氾濫，level 12）不變。",
+  "這個檢查無法發現某個節點的 analysisd 本身停了：它的事件也要經過 analysisd。停掉的節點底下的 agent，在 keepalive 不再送到後由 master 回報；master 停了則沒有人會回報。"
+ ],
+ "files": [
+  {
+   "type": "rule",
+   "name": "zz-134100-jt_wazuh_health_rules.xml",
+   "dest": "etc/rules/zz-134100-jt_wazuh_health_rules.xml",
+   "sha256": "ce986fa3a3f918fa781476f4ff5fef219bd691e86f942e131ff360fe0d986348"
+  }
+ ],
+ "scripts": [
+  {
+   "name": "jt-wazuh-health.py",
+   "dest": "etc/jt-packs/bin/jt-wazuh-health.py",
+   "sha256": "5cbe69874c27e930d44dcd0f62c0c43b2092d5abed3d7aa910b605752b26ac03",
+   "cron": "7,22,37,52 * * * *",
+   "args": "--wazuh-path {wazuh_path}",
+   "description": "Reports agents of this node that stay offline, never connected, or share a name, from the agent table"
+  }
+ ],
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack, reload, and list your critical hosts",
+   "title_zh": "安裝套件、重新載入，並列出重要主機",
+   "body": "1. Install from this page, then press Reload Ruleset on the Rules tab. Installing schedules jt-wazuh-health.py every 15 minutes on this node.\n2. Run it once with --list (below): it writes etc/jt-packs/jt-wazuh-health.conf with comments if the file is missing, and prints every agent this node judges with how long it has been offline.\n3. Edit the file: put the hosts that must never be offline for long on the critical line (agent names, shell wildcards like router-*, or agent IDs), and retired hosts that are still registered on the ignore line (or remove them from Wazuh). Without critical hosts nothing is mailed: every offline host is level 7 after 24 hours.\nThe first real run reports every agent that is already offline past its threshold, once.",
+   "body_zh": "1. 在本頁安裝後，到「規則」分頁按「重新載入規則集」。安裝時會在本節點排程每 15 分鐘執行 jt-wazuh-health.py。\n2. 依下面的指令以 --list 執行一次：檔案不存在時會寫入附說明的 etc/jt-packs/jt-wazuh-health.conf，並列出本節點判斷的每個 agent 與離線多久。\n3. 編輯這個檔案：把絕不能長時間離線的主機寫在 critical 那一行（agent 名稱、router-* 這類萬用字元，或 agent ID），把已下架卻仍登記著的主機寫在 ignore 那一行（或從 Wazuh 移除）。沒有列出重要主機時不會寄信：任何離線主機都是 24 小時後 level 7。\n第一次正式執行時，會對已經離線超過門檻的每個 agent 各回報一次。",
+   "code": "/usr/bin/python3 /var/ossec/etc/jt-packs/bin/jt-wazuh-health.py --wazuh-path /var/ossec --list    # also writes the commented settings file when there is none\nvi /var/ossec/etc/jt-packs/jt-wazuh-health.conf\n#   critical = mail1, web*, router-*, 012\n#   ignore = old-laptop\n/usr/bin/python3 /var/ossec/etc/jt-packs/bin/jt-wazuh-health.py --wazuh-path /var/ossec --dry-run",
+   "verify": "--list marks the critical and ignored hosts; --dry-run prints the events it would send. Within 15 minutes of an outage longer than critical_minutes, a critical host raises 134101.",
+   "verify_zh": "--list 會標出重要與忽略的主機；--dry-run 會印出將送出的事件。重要主機離線超過 critical_minutes 後 15 分鐘內會觸發 134101。"
+  },
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Cluster: the same script, schedule and settings on every worker",
+   "title_zh": "叢集：每個 worker 放同樣的腳本、排程與設定",
+   "body": "Each node judges the agents connected to it, and the cluster does not copy scripts, schedules or etc/jt-packs. Copy the three files below to every worker (the settings file must be the same on all nodes). Without this, agents connected to a worker are reported only when the whole worker stops (by the master).",
+   "body_zh": "每個節點判斷連到自己的 agent，而叢集不會複製腳本、排程或 etc/jt-packs。請把下面三個檔案複製到每個 worker（設定檔在所有節點上要相同）。沒有這一步時，連到 worker 的 agent 只有在整台 worker 停掉時才會由 master 回報。",
+   "code": "scp -p /var/ossec/etc/jt-packs/bin/jt-wazuh-health.py <worker>:/var/ossec/etc/jt-packs/bin/\nscp -p /etc/cron.d/jt-jt-wazuh-health <worker>:/etc/cron.d/\ncd /var/ossec/etc/jt-packs && scp -p jt-wazuh-health.conf <worker>:/var/ossec/etc/jt-packs/   # after you edited it on the master\n# after every change of the settings on the master, copy the .conf again",
+   "verify": "On the worker, /usr/bin/python3 /var/ossec/etc/jt-packs/bin/jt-wazuh-health.py --wazuh-path /var/ossec --list lists the agents connected to it.",
+   "verify_zh": "在 worker 上執行 /usr/bin/python3 /var/ossec/etc/jt-packs/bin/jt-wazuh-health.py --wazuh-path /var/ossec --list，會列出連到它的 agent。"
+  },
+  {
+   "platform": "manager",
+   "required": false,
+   "title": "Mail and chat for the critical hosts",
+   "title_zh": "重要主機的郵件與聊天通知",
+   "body": "134101 and 134102 carry alert_by_email, so wazuh-maild, or jt-alert-digest when it is installed, sends them even below email_alert_level. If neither is set up, nobody is told: set up one of them. 134103 and 134104 (level 7) are not mailed; to have them in jt-alert-digest's daily summary add the group agent_offline to daily_groups in etc/jt-packs/jt-alert-digest.conf.",
+   "body_zh": "134101 與 134102 帶有 alert_by_email，所以即使低於 email_alert_level，wazuh-maild（或已安裝的 jt-alert-digest）也會寄出。兩者都沒有設定時沒有人會收到通知：請設定其中一個。134103 與 134104（level 7）不寄信；若要放進 jt-alert-digest 的每日摘要，在 etc/jt-packs/jt-alert-digest.conf 的 daily_groups 加上群組 agent_offline。",
+   "code": "daily_groups = agent_offline"
+  },
+  {
+   "platform": "manager",
+   "required": false,
+   "title": "Import the dashboard",
+   "title_zh": "匯入看板",
+   "body": "The dashboard shows the offline hosts, the findings by kind and the latest alerts. Use Import all dashboards on the Rule packs tab, or the Dashboard section of this pack.",
+   "body_zh": "看板顯示離線的主機、各類結果與最新告警。在「規則套件」分頁用「匯入所有看板」，或本套件的「看板」區塊。",
+   "verify": "The panels fill once the check has reported something.",
+   "verify_zh": "檢查回報過結果後，面板就會有資料。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.jt_wazuh_health.agent_name",
+    "title": "Hosts reported",
+    "title_zh": "被回報的主機",
+    "chart": "bar"
+   },
+   {
+    "field": "data.jt_wazuh_health.event",
+    "title": "Findings",
+    "title_zh": "結果",
+    "chart": "pie"
+   },
+   {
+    "field": "data.jt_wazuh_health.node",
+    "title": "Node of the agent",
+    "title_zh": "agent 所在節點"
+   }
+  ],
+  "columns": [
+   "data.jt_wazuh_health.agent_name",
+   "data.jt_wazuh_health.event",
+   "data.jt_wazuh_health.duration",
+   "data.jt_wazuh_health.offline_since",
+   "data.jt_wazuh_health.node"
+  ]
+ }
+}
