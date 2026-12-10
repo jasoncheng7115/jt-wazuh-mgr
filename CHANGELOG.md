@@ -4,6 +4,13 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.43.1 (2026-12-10)
+
+- AI tab: the drop-downs and tables use the site's styles (no wrapped headers or buttons); the incident list's time column is "Last alert".
+- Header: the API status, account and session time sit together in one compact block; in Traditional Chinese the agent count reads 代理端.
+- AI answers in Traditional Chinese use 站台 rather than the mainland 站點.
+- An analysis address that is not a number now gets the login check first, like every other route.
+
 ## v1.43.0 (2026-12-10)
 
 - **AI, part 2: analysis of incidents (advisory).** The AI tab lists incidents, the alerts of one rule on one agent at or above a chosen level in the last 6 hours to 7 days, with the AI's latest opinion. "Analyse" collects FIXED evidence from the indexer (the incident's breakdown by address, account, file and process, including who wrote a file when the agent records it; what the main source address and account did on every agent and whether they logged in successfully; the other alerts on the agent; this rule's history on the agent over 7 days; active responses already run against the address; up to 8 example alerts) and asks the default (or chosen) LLM server for a verdict (malicious, suspicious, benign, unclear), a confidence, key findings, recommended actions and when it would be harmless. The model chooses no queries and changes nothing. Log text is passed as data, never as instructions; an address in the answer that the evidence does not contain is flagged. Example alerts are sent to the model but not stored. An analysis runs in the background (a local model can take minutes), at most two at a time, and counts against the token limits.

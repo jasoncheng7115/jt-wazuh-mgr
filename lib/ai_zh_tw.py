@@ -36,7 +36,8 @@ S2T = {_PAIRS[i]: _PAIRS[i + 1] for i in range(0, len(_PAIRS) - 1, 2)}
 # then the mainland words the conversion turns into Traditional characters, in Taiwan usage
 TERMS = (("網絡", "網路"), ("默認", "預設"), ("缺省", "預設"), ("服務器", "伺服器"), ("數據庫", "資料庫"),
          ("軟件", "軟體"), ("硬件", "硬體"), ("日誌", "記錄"), ("端口", "連接埠"), ("內存", "記憶體"),
-         ("信息", "資訊"), ("鏈接", "連結"), ("視頻", "影片"), ("刷新", "重新整理"), ("優先級", "優先順序"))
+         ("信息", "資訊"), ("鏈接", "連結"), ("視頻", "影片"), ("刷新", "重新整理"), ("優先級", "優先順序"),
+         ("站點備註", "站台說明"), ("站點", "站台"))
 _SIMP = re.compile("[" + "".join(sorted(S2T)) + "]")
 # fenced blocks and code spans are quoted material (log values, queries): kept as written, except a
 # dashboard or diagram the model drew for the page (html, svg, mermaid), whose text is what the reader sees

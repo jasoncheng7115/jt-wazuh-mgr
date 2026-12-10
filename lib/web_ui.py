@@ -1028,10 +1028,10 @@ HTML_TEMPLATE = '''
         header { background: var(--panel); padding: 8px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
         header h1 { color: var(--accent); font-size: 22px; }
         .header-right { display: flex; align-items: center; gap: 14px; }
-        .user-info { color: var(--text-dim); font-size: 12px; text-align: center; line-height: 1.3; }
-        .user-info > div { margin-bottom: 2px; }
-        .user-info > div:last-child { margin-bottom: 0; }
-        .user-info strong { color: var(--accent); }
+        .user-info { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px 0 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); font-size: 12px; text-align: left; white-space: nowrap; }
+        .user-info .user-meta { display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
+        .user-info strong { color: var(--accent); font-size: 13px; }
+        .user-info #sessionTimer { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         .header-buttons { display: flex; flex-direction: row; gap: 6px; align-items: center; }
         .btn-settings { box-sizing: border-box; height: 34px; padding: 0 12px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent-line); border-radius: 6px; cursor: pointer; font-size: 13px; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
         .btn-settings:hover { background: var(--hover); }
@@ -1220,7 +1220,14 @@ HTML_TEMPLATE = '''
         .ai-verdict { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
         .ai-v-malicious { color: var(--danger); } .ai-v-suspicious { color: var(--warning); }
         .ai-v-benign { color: var(--success); } .ai-v-unclear, .ai-v-running, .ai-v-error { color: var(--text-muted); }
-        .ai-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+        .ai-filter { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+        .ai-filter label { color: var(--text-muted); }
+        .ai-filter select { height: 34px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; min-width: 96px; }
+        .ai-table th, .ai-table td { font-size: 13px; }
+        .ai-table th, .ai-table td.ai-nowrap, .ai-table td.ai-num, .ai-table .btn { white-space: nowrap; }
+        .ai-table th.ai-num, .ai-table td.ai-num { text-align: right; }
+        .ai-table td.ai-rule { min-width: 320px; }
+        .ai-table td.ai-rule .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 6px; }
         .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
         .pack-h { color: var(--accent); font-size: 15px; margin: 18px 0 8px; }
@@ -1507,8 +1514,8 @@ HTML_TEMPLATE = '''
                     <div class="stat-item pending" onclick="filterByStatus('pending')" title="Show pending agents"><div class="stat-value" id="pendingAgents"><span>-</span></div><div class="stat-label">Pending</div></div>
                 </div>
                 <div class="user-info">
-                    <div><span class="api-status connected">API Connected</span> <strong>{{ username }}</strong></div>
-                    <div id="sessionTimer" style="font-size:11px;color:var(--text-muted);"></div>
+                    <span class="api-status connected">API Connected</span>
+                    <div class="user-meta"><strong>{{ username }}</strong><span id="sessionTimer"></span></div>
                 </div>
                 <div class="header-buttons">
                     <button class="btn-settings" onclick="showSettingsModal()"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>
@@ -8392,14 +8399,14 @@ HTML_TEMPLATE = '''
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             aiIncidents = d.incidents || [];
             if (!aiIncidents.length) { box.innerHTML = '<p class="pack-lead">No alerts at this level in this period.</p>'; return; }
-            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr>' +
-                '<th>Level</th><th>Rule</th><th>Agent</th><th>Alerts</th><th>Last</th><th>AI opinion</th><th>Actions</th></tr></thead><tbody>' +
-                aiIncidents.map((r, i) => '<tr><td>' + escapeHtml(String(r.level)) + '</td>' +
-                    '<td><span style="font-family:monospace;">' + escapeHtml(r.rule_id) + '</span> ' + escapeHtml(r.description) + '</td>' +
-                    '<td>' + escapeHtml(r.agent_name) + ' <span style="color:var(--text-muted);font-family:monospace;">' + escapeHtml(r.agent_id) + '</span></td>' +
-                    '<td>' + escapeHtml(String(r.count)) + '</td>' +
-                    '<td style="white-space:nowrap;">' + escapeHtml(aiTime(r.last)) + '</td>' +
-                    '<td>' + (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') + '</td>' +
+            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr>' +
+                '<th class="ai-num">Level</th><th>Rule</th><th>Agent</th><th class="ai-num">Alerts</th><th>Last alert</th><th>AI opinion</th><th>Actions</th></tr></thead><tbody>' +
+                aiIncidents.map((r, i) => '<tr><td class="ai-num">' + escapeHtml(String(r.level)) + '</td>' +
+                    '<td class="ai-rule"><span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) + '</td>' +
+                    '<td class="ai-nowrap">' + escapeHtml(r.agent_name) + ' <span style="color:var(--text-muted);font-family:monospace;">' + escapeHtml(r.agent_id) + '</span></td>' +
+                    '<td class="ai-num">' + escapeHtml(String(r.count)) + '</td>' +
+                    '<td class="ai-nowrap">' + escapeHtml(aiTime(r.last)) + '</td>' +
+                    '<td class="ai-nowrap">' + (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') + '</td>' +
                     '<td><button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button></td></tr>').join('') +
                 '</tbody></table></div>';
         }
@@ -8411,7 +8418,7 @@ HTML_TEMPLATE = '''
             if (!document.getElementById('aiAnaBox')) return;
             const rows = (d && d.analyses) || [];
             if (!rows.length) { box.innerHTML = '<p class="pack-lead">Nothing yet.</p>'; return; }
-            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr>' +
+            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr>' +
                 '<th>Time</th><th>Rule</th><th>Agent</th><th>AI opinion</th><th>Confidence</th><th>Model</th><th>User</th><th>Actions</th></tr></thead><tbody>' +
                 rows.map(a => '<tr><td style="white-space:nowrap;">' + escapeHtml(aiTime(a.ts)) + '</td>' +
                     '<td style="font-family:monospace;">' + escapeHtml(a.rule_id) + '</td><td style="font-family:monospace;">' + escapeHtml(a.agent_id) + '</td>' +
@@ -9617,7 +9624,7 @@ _I18N_SCRIPT = r"""
       'API Users': 'API 使用者',
       'Logs': '記錄',
       // --- Stat bar ---
-      'Total Agents': '代理程式總數',
+      'Total Agents': '代理端',
       'Active': '已連線',
       'Disconnected': '已離線',
       'Pending': '等待中',
@@ -10544,6 +10551,7 @@ _I18N_SCRIPT = r"""
       'Tokens per month (0 = no limit)': '每月 token（0＝不限制）',
       'Allow an external LLM: the server may be outside the private network, and alert data will be sent there': '允許外部 LLM：伺服器可以在內部網路之外，告警資料會送到那裡',
       'Click a model to choose it.': '點選模型即可選用。',
+      'Last alert': '最後告警',
       'Private or external': '內部或外部',
       'Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?': '告警資料（記錄行、位址、帳號名稱）會送到內部網路之外的伺服器。要繼續嗎？',
       'The server answered.': '伺服器有回應。',
@@ -11445,6 +11453,7 @@ _I18N_SCRIPT = r"""
       'By Network Segment': 'ネットワークセグメント別',
       'Count': '件数',
       'Network': 'ネットワーク',
+      'Last alert': '最新のアラート',
       'Private or external': '内部か外部か',
       'Network Segment': 'ネットワークセグメント',
       '(no group)': '（グループなし）',
@@ -17770,11 +17779,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
 
-    @app.route('/api/ai/analyses/<int:aid>', methods=['GET'])
+    @app.route('/api/ai/analyses/<aid>', methods=['GET'])
     @login_required
     def ai_analysis_get(aid):
         from . import ai_store
-        a = ai_store.get_analysis(aid)
+        if not str(aid).isdigit() or len(str(aid)) > 12:
+            return jsonify({'error': 'Not found'}), 404
+        a = ai_store.get_analysis(int(aid))
         if not a:
             return jsonify({'error': 'Not found'}), 404
         return jsonify(a)
