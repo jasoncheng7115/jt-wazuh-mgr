@@ -176,6 +176,12 @@ def _db():
                 'verdict TEXT, confidence TEXT, result TEXT, evidence TEXT, unverified TEXT, tokens INTEGER, '
                 'elapsed_ms INTEGER, error TEXT, finished REAL)')
     con.execute('CREATE INDEX IF NOT EXISTS analysis_target ON analysis(rule_id, agent_id)')
+    con.execute('CREATE TABLE IF NOT EXISTS chat_conv (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, ts REAL, '
+                'updated REAL, title TEXT)')
+    con.execute('CREATE TABLE IF NOT EXISTS chat_msg (id INTEGER PRIMARY KEY AUTOINCREMENT, conv_id INTEGER, ts REAL, '
+                'role TEXT, content TEXT, status TEXT, followups TEXT, tools TEXT, tokens INTEGER, server TEXT, '
+                'model TEXT, elapsed_ms INTEGER, error TEXT)')
+    con.execute('CREATE INDEX IF NOT EXISTS chat_msg_conv ON chat_msg(conv_id)')
     try:
         os.chmod(path, 0o600)
     except OSError:
@@ -339,3 +345,112 @@ def list_analyses(limit: int = 50, rule_id: str = '', agent_id: str = '') -> lis
     finally:
         con.close()
     return [_a_row(r, False) for r in rows]
+
+
+# ---- chat --------------------------------------------------------------------------------
+
+_M_COLS = ('id', 'conv_id', 'ts', 'role', 'content', 'status', 'followups', 'tools', 'tokens', 'server', 'model',
+           'elapsed_ms', 'error')
+
+
+def _write(sql: str, args: tuple):
+    with _lock:
+        con = _db()
+        try:
+            cur = con.execute(sql, args)
+            con.commit()
+            return cur.lastrowid
+        finally:
+            con.close()
+
+
+def chat_new_conv(user: str, title: str) -> int:
+    now = time.time()
+    return int(_write('INSERT INTO chat_conv (user, ts, updated, title) VALUES (?,?,?,?)', (user, now, now, title)))
+
+
+def chat_get_conv(conv_id: int) -> dict | None:
+    con = _db()
+    try:
+        r = con.execute('SELECT id, user, ts, updated, title FROM chat_conv WHERE id=?', (int(conv_id),)).fetchone()
+    finally:
+        con.close()
+    return dict(zip(('id', 'user', 'ts', 'updated', 'title'), r)) if r else None
+
+
+def chat_list_convs(user: str, limit: int = 50) -> list:
+    con = _db()
+    try:
+        rows = con.execute('SELECT id, ts, updated, title FROM chat_conv WHERE user=? ORDER BY updated DESC LIMIT ?',
+                           (user, int(limit))).fetchall()
+    finally:
+        con.close()
+    return [dict(zip(('id', 'ts', 'updated', 'title'), r)) for r in rows]
+
+
+def chat_delete_conv(conv_id: int, user: str) -> bool:
+    with _lock:
+        con = _db()
+        try:
+            n = con.execute('DELETE FROM chat_conv WHERE id=? AND user=?', (int(conv_id), user)).rowcount
+            if n:
+                con.execute('DELETE FROM chat_msg WHERE conv_id=?', (int(conv_id),))
+            con.commit()
+            return bool(n)
+        finally:
+            con.close()
+
+
+def _m_row(r) -> dict:
+    d = dict(zip(_M_COLS, r))
+    if d['status'] == 'running' and time.time() - (d['ts'] or 0) > STALE_SECONDS:
+        d['status'], d['error'] = 'error', 'Interrupted (the service restarted or the thread died)'
+    for k in ('followups', 'tools'):
+        try:
+            d[k] = json.loads(d[k]) if d.get(k) else []
+        except ValueError:
+            d[k] = []
+    return d
+
+
+def chat_messages(conv_id: int) -> list:
+    con = _db()
+    try:
+        rows = con.execute('SELECT %s FROM chat_msg WHERE conv_id=? ORDER BY id' % ','.join(_M_COLS),
+                           (int(conv_id),)).fetchall()
+    finally:
+        con.close()
+    return [_m_row(r) for r in rows]
+
+
+def chat_get_msg(mid: int) -> dict | None:
+    con = _db()
+    try:
+        r = con.execute('SELECT %s FROM chat_msg WHERE id=?' % ','.join(_M_COLS), (int(mid),)).fetchone()
+    finally:
+        con.close()
+    return _m_row(r) if r else None
+
+
+def chat_add_msg(conv_id: int, role: str, content: str, status: str = 'done', server: str = '', model: str = '') -> int:
+    mid = _write('INSERT INTO chat_msg (conv_id, ts, role, content, status, followups, tools, tokens, server, model, '
+                 'elapsed_ms, error) VALUES (?,?,?,?,?,?,?,0,?,?,0,?)',
+                 (int(conv_id), time.time(), role, content, status, '[]', '[]', server, model, ''))
+    _write('UPDATE chat_conv SET updated=? WHERE id=?', (time.time(), int(conv_id)))
+    return int(mid)
+
+
+def chat_progress(mid: int, tools: list) -> None:
+    _write('UPDATE chat_msg SET tools=? WHERE id=?', (json.dumps(tools, ensure_ascii=False, default=str)[:60000], int(mid)))
+
+
+def chat_finish(mid: int, status: str, content: str = '', followups=None, tools=None, tokens: int = 0,
+                model: str | None = None, elapsed_ms: int = 0, error: str = '') -> None:
+    if tools is None:
+        cur = chat_get_msg(mid)
+        tools = (cur or {}).get('tools') or []
+    _write('UPDATE chat_msg SET status=?, content=?, followups=?, tools=?, tokens=?, model=COALESCE(?, model), '
+           'elapsed_ms=?, error=? WHERE id=?',
+           (status, content, json.dumps(followups or [], ensure_ascii=False),
+            json.dumps(tools, ensure_ascii=False, default=str)[:60000], int(tokens or 0), model, int(elapsed_ms),
+            error, int(mid)))

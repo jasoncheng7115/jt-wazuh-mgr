@@ -1230,6 +1230,36 @@ HTML_TEMPLATE = '''
         .ai-table td.ai-rule .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 6px; }
         .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
+        .ai-chat { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; }
+        .ai-chat-side { border-right: 1px solid var(--border); padding-right: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .ai-conv { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .ai-conv:hover { background: var(--surface); }
+        .ai-conv.active { background: var(--surface); color: var(--accent); }
+        .ai-conv .ai-conv-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ai-conv .ai-conv-del { visibility: hidden; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; }
+        .ai-conv:hover .ai-conv-del { visibility: visible; }
+        .ai-chat-main { display: flex; flex-direction: column; min-width: 0; }
+        .ai-chat-log { flex: none; overflow-y: auto; height: max(300px, calc(100vh - 440px)); display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+        .ai-msg { flex-shrink: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.6; max-width: 100%; overflow-x: auto; }
+        .ai-msg.user { align-self: flex-end; background: var(--surface); border: 1px solid var(--border); white-space: pre-wrap; max-width: 80%; }
+        .ai-msg.assistant { align-self: stretch; border: 1px solid var(--border); background: var(--bg); }
+        .ai-msg h4 { margin: 12px 0 6px; color: var(--accent); font-size: 15px; }
+        .ai-msg table { margin: 8px 0; font-size: 13px; width: auto; }
+        .ai-msg th, .ai-msg td { padding: 5px 9px; position: static; }
+        .ai-msg code { font-family: monospace; font-size: 12.5px; background: var(--surface); padding: 1px 4px; border-radius: 3px; word-break: break-all; }
+        .ai-msg pre { background: var(--surface); padding: 8px 10px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; }
+        .ai-msg ul, .ai-msg ol { margin: 4px 0 8px 20px; padding: 0; }
+        .ai-msg hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+        .ai-msg .ai-msg-meta { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+        .ai-steps { font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0; padding-left: 18px; }
+        .ai-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .ai-followups .btn { white-space: normal; text-align: left; font-size: 12.5px; }
+        .ai-chat-input { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .ai-chat-input textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: inherit; font-size: 14px; resize: vertical; }
+        .ai-chat-input textarea:focus { outline: none; border-color: var(--accent); }
+        .ai-chat-bar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; font-size: 12px; color: var(--text-muted); }
+        .ai-chat-bar select { height: 34px; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; }
+        @media (max-width: 800px) { .ai-chat { grid-template-columns: 1fr; } .ai-chat-side { border-right: none; padding-right: 0; } }
         .pack-h { color: var(--accent); font-size: 15px; margin: 18px 0 8px; }
         .pack-notes { margin: 0 0 0 20px; padding: 0; }
         .pack-notes li { margin-bottom: 6px; }
@@ -2000,6 +2030,7 @@ HTML_TEMPLATE = '''
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
                 <button class="btn ai-view" id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
+                <button class="btn ai-view" id="aiViewChat" onclick="setAIView('chat')"><svg class="icon"><use href="#icon-ai"/></svg><span>AI chat</span></button>
                 <button class="btn ai-view" id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
                 <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
@@ -8326,11 +8357,13 @@ HTML_TEMPLATE = '''
             }
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
-            ['incidents', 'settings'].forEach(v => {
-                const b = document.getElementById(v === 'incidents' ? 'aiViewIncidents' : 'aiViewSettings');
+            const viewIds = { incidents: 'aiViewIncidents', chat: 'aiViewChat', settings: 'aiViewSettings' };
+            Object.keys(viewIds).forEach(v => {
+                const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
             });
             if (aiView === 'incidents') { renderAIIncidents(); return; }
+            if (aiView === 'chat') { renderAIChat(); return; }
             renderAI();
             loadAIIndexer();
             loadAIAudit();
@@ -8386,6 +8419,210 @@ HTML_TEMPLATE = '''
                 aiCard('Analyses', '<div id="aiAnaBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
             loadAIIncidents();
             loadAIAnalyses();
+        }
+
+        // ---- AI chat ----
+        let aiChatConv = null;
+        let aiChatFollowups = [];
+        const aiChatWatching = {};
+
+        function aiInline(t) {
+            return t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/[*][*]([^*]+)[*][*]/g, '<strong>$1</strong>');
+        }
+
+        // Markdown from the model: everything is escaped first, then only these tags are added.
+        function aiMarkdown(text) {
+            const parts = String(text || '').split('```');
+            let html = '';
+            parts.forEach((part, idx) => {
+                if (idx % 2 === 1) {
+                    const nl = part.indexOf(String.fromCharCode(10));
+                    html += '<pre>' + escapeHtml(nl >= 0 ? part.slice(nl + 1) : part) + '</pre>';
+                    return;
+                }
+                const lines = part.split(String.fromCharCode(10));
+                let i = 0;
+                let para = [];
+                const flush = () => { if (para.length) { html += '<p>' + para.map(l => aiInline(escapeHtml(l))).join('<br>') + '</p>'; para = []; } };
+                while (i < lines.length) {
+                    const raw = lines[i];
+                    const line = raw.trim();
+                    if (!line) { flush(); i++; continue; }
+                    if (line.charAt(0) === '|') {
+                        flush();
+                        const rows = [];
+                        while (i < lines.length && lines[i].trim().charAt(0) === '|') { rows.push(lines[i].trim()); i++; }
+                        const cells = r => r.replace(/^[|]/, '').replace(/[|]$/, '').split('|').map(c => aiInline(escapeHtml(c.trim())));
+                        const isSep = r => /^[|: -]+$/.test(r);
+                        let t = '<div style="overflow-x:auto;"><table class="data-table">';
+                        let start = 0;
+                        if (rows.length > 1 && isSep(rows[1])) { t += '<thead><tr>' + cells(rows[0]).map(c => '<th>' + c + '</th>').join('') + '</tr></thead>'; start = 2; }
+                        t += '<tbody>' + rows.slice(start).filter(r => !isSep(r)).map(r => '<tr>' + cells(r).map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+                        html += t;
+                        continue;
+                    }
+                    const h = line.match(/^(#{1,6}) +(.*)$/);
+                    if (h) { flush(); html += '<h4>' + aiInline(escapeHtml(h[2])) + '</h4>'; i++; continue; }
+                    if (/^(-{3,}|[*]{3,})$/.test(line)) { flush(); html += '<hr>'; i++; continue; }
+                    const ul = /^[-*] +/, ol = /^[0-9]{1,3}[.)] +/;
+                    if (ul.test(line) || ol.test(line)) {
+                        flush();
+                        const ordered = ol.test(line);
+                        const re = ordered ? ol : ul;
+                        let items = '';
+                        while (i < lines.length && re.test(lines[i].trim())) { items += '<li>' + aiInline(escapeHtml(lines[i].trim().replace(re, ''))) + '</li>'; i++; }
+                        html += ordered ? '<ol>' + items + '</ol>' : '<ul>' + items + '</ul>';
+                        continue;
+                    }
+                    para.push(line);
+                    i++;
+                }
+                flush();
+            });
+            return html;
+        }
+
+        const AI_TOOL_LABELS = { count_alerts: 'Counting alerts', top_values: 'Listing top values', alerts_over_time: 'Alerts over time',
+                                 sample_alerts: 'Reading example alerts', vulnerabilities: 'Checking vulnerabilities',
+                                 installed_packages: 'Checking installed packages' };
+
+        function aiSteps(tools) {
+            if (!tools || !tools.length) return '';
+            return '<ol class="ai-steps">' + tools.map(t => {
+                const a = t.args || {};
+                const extra = [a.field, a.then_by, a.name, a.agent, a.cve].filter(Boolean).join(' / ');
+                const n = t.summary ? Object.values(t.summary)[0] : null;
+                return '<li><span>' + escapeHtml(AI_TOOL_LABELS[t.name] || t.name) + '</span>' + (extra ? ' <code>' + escapeHtml(extra) + '</code>' : '') +
+                    (n !== null && n !== undefined ? ' → ' + escapeHtml(String(n)) : '') + (t.error ? ' <span class="ai-bad">' + escapeHtml(t.error) + '</span>' : '') + '</li>';
+            }).join('') + '</ol>';
+        }
+
+        function renderAIChat() {
+            const box = document.getElementById('aiContent');
+            const s = aiData.settings;
+            const st = document.getElementById('aiStatus');
+            if (st) st.innerHTML = s.enabled ? '<span class="ai-ok">AI is on</span>' : '<span>AI is off</span>';
+            if (!s.enabled || !s.chat_enabled) {
+                box.innerHTML = aiCard('AI chat', '<p class="pack-lead">AI chat is off. Turn it on under Settings.</p>', 'ai');
+                return;
+            }
+            const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
+            box.innerHTML = aiCard('AI chat',
+                '<div class="ai-chat"><div class="ai-chat-side">' +
+                '<button class="btn btn-success btn-sm" onclick="newAIChat()"><svg class="icon"><use href="#icon-plus"/></svg><span>New conversation</span></button>' +
+                '<div id="aiConvList"></div></div>' +
+                '<div class="ai-chat-main"><div id="aiChatLog" class="ai-chat-log"></div>' +
+                '<div class="ai-chat-input"><textarea id="aiChatQ" rows="3" maxlength="2000" placeholder="Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?"></textarea>' +
+                '<div class="ai-chat-bar"><span>Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.</span>' +
+                '<select id="aiChatServer">' + servers + '</select>' +
+                '<button class="btn btn-primary" id="aiChatSend" onclick="sendAIChat()"><svg class="icon"><use href="#icon-ai"/></svg><span>Send</span></button></div></div></div></div>', 'ai');
+            const q = document.getElementById('aiChatQ');
+            if (q) q.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendAIChat(); } });
+            loadAIConvs();
+            if (aiChatConv) openAIConv(aiChatConv); else aiChatEmpty();
+        }
+
+        function aiChatEmpty() {
+            const log = document.getElementById('aiChatLog');
+            if (log) log.innerHTML = '<p class="pack-lead">Ask a question about this site\\'s alerts, vulnerabilities or installed software. The answer is built from exact counts and searches on the Wazuh indexer.</p>';
+        }
+
+        async function loadAIConvs() {
+            const box = document.getElementById('aiConvList');
+            if (!box) return;
+            const d = await api('/ai/chat');
+            if (!document.getElementById('aiConvList')) return;
+            const rows = (d && d.conversations) || [];
+            if (!rows.length) { box.innerHTML = '<p class="pack-lead" style="font-size:12px;">No conversations yet.</p>'; return; }
+            box.innerHTML = rows.map(c => '<div class="ai-conv' + (c.id === aiChatConv ? ' active' : '') + '" onclick="openAIConv(' + Number(c.id) + ')" title="' + escapeHtml(aiTime(c.updated)) + '">' +
+                '<span class="ai-conv-title">' + escapeHtml(c.title || '') + '</span>' +
+                '<button class="ai-conv-del" title="Delete" onclick="event.stopPropagation();deleteAIConv(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-trash"/></svg></button></div>').join('');
+        }
+
+        function newAIChat() {
+            aiChatConv = null;
+            aiChatFollowups = [];
+            loadAIConvs();
+            aiChatEmpty();
+            const q = document.getElementById('aiChatQ');
+            if (q) q.focus();
+        }
+
+        async function deleteAIConv(id) {
+            if (!(await showConfirm('Delete this conversation?', true))) return;
+            const r = await api('/ai/chat/' + id, 'DELETE');
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 6000); return; }
+            if (aiChatConv === id) newAIChat(); else loadAIConvs();
+        }
+
+        async function openAIConv(id) {
+            aiChatConv = id;
+            const d = await api('/ai/chat/' + id);
+            const log = document.getElementById('aiChatLog');
+            if (!log) return;
+            if (!d || d.error) { log.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            aiChatFollowups = [];
+            log.innerHTML = (d.messages || []).map(m => aiMsgHtml(m)).join('');
+            log.scrollTop = log.scrollHeight;
+            (d.messages || []).filter(m => m.status === 'running').forEach(m => watchAIChatMsg(m.id));
+            loadAIConvs();
+        }
+
+        function aiMsgHtml(m) {
+            if (m.role === 'user') return '<div class="ai-msg user">' + escapeHtml(m.content || '') + '</div>';
+            let inner;
+            if (m.status === 'running') {
+                inner = '<div class="loading" style="display:flex;align-items:center;gap:10px;padding:4px 0;text-align:left;"><div class="spinner" style="width:16px;height:16px;margin:0;border-width:2px;flex:0 0 16px;"></div><span>Thinking... a local model can take a few minutes.</span></div>' + aiSteps(m.tools);
+            } else if (m.status === 'error') {
+                inner = '<div class="alert alert-error" style="margin:0;">' + escapeHtml(m.error || 'Failed') + '</div>';
+            } else {
+                const fu = (m.followups || []).map(q => { aiChatFollowups.push(q); return '<button class="btn btn-sm" onclick="askAIFollowup(' + (aiChatFollowups.length - 1) + ')"><span>' + escapeHtml(q) + '</span></button>'; }).join('');
+                inner = aiMarkdown(m.content) +
+                    (m.tools && m.tools.length ? '<details class="ai-msg-meta"><summary>Searches used (' + m.tools.length + ')</summary>' + aiSteps(m.tools) + '</details>' : '') +
+                    '<div class="ai-msg-meta">' + escapeHtml((m.model || '') + ' · ' + Math.round((m.elapsed_ms || 0) / 1000) + ' s · ' + (m.tokens || 0) + ' tokens') + '</div>' +
+                    (fu ? '<div class="ai-followups">' + fu + '</div>' : '');
+            }
+            return '<div class="ai-msg assistant" id="aiMsg' + Number(m.id) + '">' + inner + '</div>';
+        }
+
+        function askAIFollowup(i) {
+            const q = document.getElementById('aiChatQ');
+            if (!q || aiChatFollowups[i] === undefined) return;
+            q.value = aiChatFollowups[i];
+            sendAIChat();
+        }
+
+        async function sendAIChat() {
+            const q = document.getElementById('aiChatQ');
+            const btn = document.getElementById('aiChatSend');
+            const text = q ? q.value.trim() : '';
+            if (!text) return;
+            if (btn) btn.disabled = true;
+            const r = await api('/ai/chat', 'POST', { conversation_id: aiChatConv, question: text, lang: aiLang(),
+                                                       server: (document.getElementById('aiChatServer') || {}).value || '' });
+            if (btn) btn.disabled = false;
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
+            if (q) q.value = '';
+            await openAIConv(r.conversation_id);
+            watchAIChatMsg(r.message_id);
+        }
+
+        function watchAIChatMsg(id) {
+            if (aiChatWatching[id]) return;
+            aiChatWatching[id] = Date.now();
+            const tick = async () => {
+                const m = await api('/ai/chat/message/' + id);
+                const el = document.getElementById('aiMsg' + id);
+                if (m && !m.error && el) {
+                    el.outerHTML = aiMsgHtml(m);
+                    const log = document.getElementById('aiChatLog');
+                    if (log && m.status !== 'running') log.scrollTop = log.scrollHeight;
+                }
+                if (m && m.status === 'running' && Date.now() - aiChatWatching[id] < 1200000) { setTimeout(tick, 3000); return; }
+                delete aiChatWatching[id];
+                if (document.getElementById('aiConvList')) loadAIConvs();
+            };
+            setTimeout(tick, 3000);
         }
 
         async function loadAIIncidents() {
@@ -8527,7 +8764,9 @@ HTML_TEMPLATE = '''
             let html = aiCard('AI features',
                 '<p class="pack-lead">AI analysis of alerts and incidents, proposed responses and an AI chat. Everything stays off until it is turned on here. Alert data is sent only to the LLM servers listed below.</p>' +
                 '<label class="pack-choice"><input type="checkbox" id="aiEnabled"' + (s.enabled ? ' checked' : '') +
-                ' onchange="saveAISettings({enabled: this.checked})"><span>Turn AI on</span></label>');
+                ' onchange="saveAISettings({enabled: this.checked})"><span>Turn AI on</span></label>' +
+                '<label class="pack-choice"><input type="checkbox" id="aiChatEnabled"' + (s.chat_enabled ? ' checked' : '') +
+                ' onchange="saveAISettings({chat_enabled: this.checked})"><span>Turn AI chat on (questions about the alerts, answered from the indexer)</span></label>');
             const rows = (s.llm_servers || []).map((v, i) =>
                 '<tr><td><strong>' + escapeHtml(v.name) + '</strong>' +
                 (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') + '</td>' +
@@ -10620,7 +10859,29 @@ _I18N_SCRIPT = r"""
       'Interrupted (the service restarted or the thread died)': '已中斷（服務重新啟動或執行緒結束）',
       'Site notes for the AI': '給 AI 的站台說明',
       'Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.': '告訴 AI 這裡什麼是正常的：自己開發的軟體與部署在哪裡、掃描器、維護時段、服務帳號。每次分析都會讀這些說明；它們會送到上面的 LLM 伺服器。',
-      'Save notes': '儲存說明'
+      'Save notes': '儲存說明',
+      'AI chat': 'AI 問答',
+      'Turn AI chat on (questions about the alerts, answered from the indexer)': '開啟 AI 問答（針對告警提問，答案來自 indexer）',
+      'AI chat is off. Turn it on under Settings.': 'AI 問答已關閉，請到「設定」開啟。',
+      'New conversation': '新對話',
+      'Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?': '問問告警的事，例如：過去 24 小時哪些代理程式的 L12 以上告警最多？',
+      'Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.': 'Ctrl+Enter 送出。答案來自 indexer，AI 無法改動任何東西。',
+      'Ask a question about this site\'s alerts, vulnerabilities or installed software. The answer is built from exact counts and searches on the Wazuh indexer.': '可以問這個站台的告警、弱點或已安裝的軟體。答案來自 Wazuh indexer 的精確計數與搜尋。',
+      'No conversations yet.': '還沒有對話。',
+      'Delete this conversation?': '確定刪除這個對話？',
+      'Thinking... a local model can take a few minutes.': '思考中…本機模型可能需要幾分鐘。',
+      'Counting alerts': '計數告警',
+      'Listing top values': '列出最常見的值',
+      'Alerts over time': '告警時間分布',
+      'Reading example alerts': '讀取告警範例',
+      'Checking vulnerabilities': '查詢弱點',
+      'Checking installed packages': '查詢已安裝套件',
+      'AI chat is off: turn it on in the AI settings': 'AI 問答已關閉：請在 AI 設定中開啟',
+      'Ask a question': '請輸入問題',
+      'Your previous question is still being answered': '上一個問題還在回答中',
+      'The AI is busy with other questions; try again in a minute': 'AI 正在回答其他問題，請稍後再試',
+      'Conversation not found': '找不到這個對話',
+      'The model returned an empty answer': '模型沒有回傳任何內容'
     },
     'ja': {
       // --- App / header / nav ---
@@ -11621,13 +11882,38 @@ _I18N_SCRIPT = r"""
       'Interrupted (the service restarted or the thread died)': '中断されました（サービスの再起動またはスレッドの終了）',
       'Site notes for the AI': 'AI へのサイトメモ',
       'Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.': 'ここで何が正常かを AI に伝えます：自社のソフトウェアとその配置先、スキャナー、メンテナンス時間帯、サービスアカウント。毎回の分析でこのメモを読み、上の LLM サーバーに送られます。',
-      'Save notes': 'メモを保存'
+      'Save notes': 'メモを保存',
+      'AI chat': 'AI チャット',
+      'Turn AI chat on (questions about the alerts, answered from the indexer)': 'AI チャットをオンにする（アラートについて質問し、インデクサーから回答）',
+      'AI chat is off. Turn it on under Settings.': 'AI チャットはオフです。「設定」でオンにしてください。',
+      'New conversation': '新しい会話',
+      'Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?': 'アラートについて質問してください。例：過去 24 時間でレベル 12 以上のアラートが最も多いエージェントは？',
+      'Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.': 'Ctrl+Enter で送信。回答はインデクサーから作られ、AI は何も変更できません。',
+      'Ask a question about this site\'s alerts, vulnerabilities or installed software. The answer is built from exact counts and searches on the Wazuh indexer.': 'このサイトのアラート、脆弱性、インストール済みソフトウェアについて質問できます。回答は Wazuh インデクサーの正確な集計と検索から作られます。',
+      'No conversations yet.': 'まだ会話はありません。',
+      'Delete this conversation?': 'この会話を削除しますか？',
+      'Thinking... a local model can take a few minutes.': '考え中…ローカルモデルでは数分かかることがあります。',
+      'Counting alerts': 'アラートを集計',
+      'Listing top values': '上位の値を一覧',
+      'Alerts over time': 'アラートの推移',
+      'Reading example alerts': 'アラート例を読む',
+      'Checking vulnerabilities': '脆弱性を確認',
+      'Checking installed packages': 'インストール済みパッケージを確認',
+      'AI chat is off: turn it on in the AI settings': 'AI チャットはオフです：AI 設定でオンにしてください',
+      'Ask a question': '質問を入力してください',
+      'Your previous question is still being answered': '前の質問にまだ回答中です',
+      'The AI is busy with other questions; try again in a minute': 'AI は他の質問に回答中です。少し待ってから再試行してください',
+      'Conversation not found': '会話が見つかりません',
+      'The model returned an empty answer': 'モデルの回答が空でした'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Searches used [(](\d+)[)]$/, function (m) { return '使用的查詢（' + m[1] + '）'; }],
+      [/^(.+) · (\d+) s · (\d+) tokens$/, function (m) { return m[1] + ' · ' + m[2] + ' 秒 · ' + m[3] + ' token'; }],
+      [/^The question is too long [(]at most (\d+) characters[)]$/, function (m) { return '問題太長（最多 ' + m[1] + ' 個字元）'; }],
       [/^No indexer connection: create (.+)$/, function (m) { return '沒有 indexer 連線：請建立 ' + m[1]; }],
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return '與 indexer 的 TLS 連線錯誤：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return '站台說明最多 ' + m[1] + ' 個字元'; }],
@@ -11838,6 +12124,9 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Searches used [(](\d+)[)]$/, function (m) { return '使用した検索（' + m[1] + '）'; }],
+      [/^(.+) · (\d+) s · (\d+) tokens$/, function (m) { return m[1] + ' · ' + m[2] + ' 秒 · ' + m[3] + ' トークン'; }],
+      [/^The question is too long [(]at most (\d+) characters[)]$/, function (m) { return '質問が長すぎます（最大 ' + m[1] + ' 文字）'; }],
       [/^No indexer connection: create (.+)$/, function (m) { return 'インデクサー接続がありません：作成してください ' + m[1]; }],
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return 'インデクサーとの TLS エラー：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return 'サイトメモは最大 ' + m[1] + ' 文字'; }],
@@ -17778,6 +18067,91 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if (rule_id and not rule_id.isdigit()) or (agent_id and not agent_id.isdigit()):
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
+
+    # ---- AI part 3: chat (read-only tools on the indexer) ----
+
+    def _ai_chat_on():
+        settings, fail = _ai_on()
+        if fail:
+            return None, fail
+        if not settings.get('chat_enabled'):
+            return None, (jsonify({'error': 'AI chat is off: turn it on in the AI settings'}), 409)
+        return settings, None
+
+    def _own_conv(cid):
+        from . import ai_store
+        if not str(cid).isdigit() or len(str(cid)) > 12:
+            return None
+        conv = ai_store.chat_get_conv(int(cid))
+        return conv if conv and conv['user'] == get_current_user() else None
+
+    @app.route('/api/ai/chat', methods=['GET'])
+    @login_required
+    def ai_chat_list():
+        from . import ai_store
+        _settings, fail = _ai_chat_on()
+        if fail:
+            return fail
+        return jsonify({'conversations': ai_store.chat_list_convs(get_current_user())})
+
+    @app.route('/api/ai/chat', methods=['POST'])
+    @login_required
+    def ai_chat_ask():
+        from . import ai_chat, ai_store
+        settings, fail = _ai_chat_on()
+        if fail:
+            return fail
+        data = request.get_json(silent=True) or {}
+        server = ai_store.server_by_name(str(data.get('server') or ''), settings)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        why = ai_store.budget_left(settings, server, get_current_user())
+        if why:
+            return jsonify({'error': why}), 429
+        cid = data.get('conversation_id')
+        if cid not in (None, ''):
+            if not _own_conv(cid):
+                return jsonify({'error': 'Conversation not found'}), 404
+            cid = int(cid)
+        else:
+            cid = None
+        conv_id, mid, err = ai_chat.ask(settings, server, get_current_user(), cid, str(data.get('question') or ''),
+                                        str(data.get('lang') or 'en'))
+        if err:
+            return jsonify({'error': err}), 409 if ('still' in err or 'busy' in err) else 400
+        logger.info(f"AI CHAT: user={get_current_user()} conversation={conv_id} message={mid} server={sanitize_for_log(server.name)}")
+        return jsonify({'conversation_id': conv_id, 'message_id': mid})
+
+    @app.route('/api/ai/chat/<cid>', methods=['GET'])
+    @login_required
+    def ai_chat_get(cid):
+        from . import ai_store
+        conv = _own_conv(cid)
+        if not conv:
+            return jsonify({'error': 'Conversation not found'}), 404
+        return jsonify({'conversation': conv, 'messages': ai_store.chat_messages(conv['id'])})
+
+    @app.route('/api/ai/chat/<cid>', methods=['DELETE'])
+    @login_required
+    def ai_chat_delete(cid):
+        from . import ai_store
+        conv = _own_conv(cid)
+        if not conv:
+            return jsonify({'error': 'Conversation not found'}), 404
+        ai_store.chat_delete_conv(conv['id'], get_current_user())
+        ai_store.audit(get_current_user(), 'chat_delete', {'conversation': conv['id']})
+        return jsonify({'success': True})
+
+    @app.route('/api/ai/chat/message/<mid>', methods=['GET'])
+    @login_required
+    def ai_chat_message(mid):
+        from . import ai_store
+        if not str(mid).isdigit() or len(str(mid)) > 12:
+            return jsonify({'error': 'Not found'}), 404
+        m = ai_store.chat_get_msg(int(mid))
+        if not m or not _own_conv(m['conv_id']):
+            return jsonify({'error': 'Not found'}), 404
+        return jsonify(m)
 
     @app.route('/api/ai/analyses/<aid>', methods=['GET'])
     @login_required

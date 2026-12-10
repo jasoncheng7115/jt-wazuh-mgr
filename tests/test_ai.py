@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_analysis, ai_indexer, ai_llm, ai_store  # noqa: E402
+from lib import ai_analysis, ai_chat, ai_indexer, ai_llm, ai_store  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -367,6 +367,119 @@ class TestAnalysisRun(AIDirs):
         aid = ai_store.add_analysis({'rule_id': '1', 'agent_id': '001'})
         with mock.patch.object(ai_store.time, 'time', return_value=time.time() + ai_store.STALE_SECONDS + 5):
             self.assertEqual(ai_store.get_analysis(aid)['status'], 'error')
+
+
+class TestChatTools(unittest.TestCase):
+    def test_filters_are_checked(self):
+        q = ai_chat.build_filter({'agent': '018', 'level_min': 12, 'srcip': '1.2.3.4', 'text': 'Failed password'})
+        text = json.dumps(q)
+        self.assertIn('"agent.id": "018"', text)
+        self.assertIn('match_phrase', text)
+        for bad in ({'time_from': 'now-1d OR *'}, {'rule_id': ['5710 OR 1']}, {'nope': 1}, {'text': 'x' * 500}, 'x'):
+            with self.assertRaises(ai_chat.ToolError, msg=bad):
+                ai_chat.build_filter(bad)
+
+    def test_fields_come_from_the_list(self):
+        with self.assertRaises(ai_chat.ToolError):
+            ai_chat.run_tool('top_values', {'field': 'full_log'})
+        with self.assertRaises(ai_chat.ToolError):
+            ai_chat.run_tool('top_values', {'field': 'agent.name', 'then_by': 'agent.name'})
+        with self.assertRaises(ai_chat.ToolError):
+            ai_chat.run_tool('installed_packages', {'name': 'php*'})
+        with self.assertRaises(ai_chat.ToolError):
+            ai_chat.run_tool('drop_index', {})
+
+    def test_then_by(self):
+        seen = {}
+
+        def fake(index, body):
+            seen['body'] = body
+            return {'hits': {'total': {'value': 3}}, 'aggregations': {'n': {'value': 1}, 'v': {'buckets': [
+                {'key': 'dev1', 'doc_count': 3, 'sub': {'buckets': [{'key': '906215', 'doc_count': 3}]}}]}}}
+        with mock.patch.object(ai_indexer, 'search', side_effect=fake):
+            r = ai_chat.run_tool('top_values', {'field': 'agent.name', 'then_by': 'rule.id'})
+        self.assertEqual(r['rows'][0]['rule.id'][0], {'value': '906215', 'count': 3})
+        self.assertEqual(seen['body']['aggs']['v']['aggs']['sub']['terms']['field'], 'rule.id')
+
+    def test_followups(self):
+        body, qs = ai_chat.split_followups('Answer.\n\n[[follow-up]]\n- one?\n2. two?\n- three?\n- four?')
+        self.assertEqual(body, 'Answer.')
+        self.assertEqual(qs, ['one?', 'two?', 'three?'])
+
+
+class TestChatLoop(AIDirs):
+    def test_tool_then_answer_with_data_block(self):
+        srv = ai_llm.LLMServer.from_dict(SPARK)
+        replies = [
+            ai_llm.Reply(tool_calls=[{'id': 'c1', 'name': 'count_alerts', 'arguments': '{"filters": {"level_min": 12}}'},
+                                     {'id': 'c2', 'name': 'count_alerts', 'arguments': '{"filters": {"level_min": 12}}'}],
+                         tokens=10),
+            ai_llm.Reply(content='There were 7.\n[[follow-up]]\n- which agents?', tokens=5, finish='stop')]
+        sent = []
+
+        def fake_chat(server, messages, tools=None, max_tokens=0, **kw):
+            sent.append([dict(m) for m in messages])
+            return replies.pop(0)
+        with mock.patch.object(ai_llm, 'chat', side_effect=fake_chat), \
+                mock.patch.object(ai_indexer, 'request', return_value={'count': 7}):
+            out = ai_chat.answer(srv, 'how many?', [], 'en', '')
+        self.assertEqual(out['content'], 'There were 7.')
+        self.assertEqual(out['followups'], ['which agents?'])
+        self.assertEqual(out['tokens'], 15)
+        tool_msgs = [m for m in sent[1] if m['role'] == 'tool']
+        self.assertTrue(tool_msgs[0]['content'].startswith('<data>'))
+        self.assertIn('already called', tool_msgs[1]['content'])     # the same call twice is refused
+
+    def test_budget_forces_an_answer(self):
+        srv = ai_llm.LLMServer.from_dict(SPARK)
+        n = {'i': 0}
+
+        def fake_chat(server, messages, tools=None, max_tokens=0, **kw):
+            n['i'] += 1
+            if tools is None:
+                return ai_llm.Reply(content='done', finish='stop')
+            return ai_llm.Reply(tool_calls=[{'id': 'c%d%d' % (n['i'], k), 'name': 'count_alerts',
+                                             'arguments': {'filters': {'level_min': n['i'] * 10 + k}}} for k in range(6)])
+        with mock.patch.object(ai_llm, 'chat', side_effect=fake_chat), \
+                mock.patch.object(ai_indexer, 'request', return_value={'count': 1}):
+            out = ai_chat.answer(srv, 'q', [], 'en', '')
+        self.assertEqual(out['content'], 'done')
+        self.assertLessEqual(len(out['tools']), ai_chat.MAX_TOOL_CALLS)
+
+
+class TestChatRoutes(TestRoutes):
+    def test_chat_needs_both_switches(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
+        self.assertEqual(self.client.get('/api/ai/chat').status_code, 409)
+        self.post('/api/ai/settings', {'chat_enabled': True})
+        self.assertEqual(self.client.get('/api/ai/chat').status_code, 200)
+
+    def test_conversations_are_private(self):
+        cid = ai_store.chat_new_conv('someone-else', 'theirs')
+        ai_store.chat_add_msg(cid, 'user', 'secret question')
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'chat_enabled': True})
+        self.assertEqual(self.client.get('/api/ai/chat/%d' % cid).status_code, 404)
+        self.assertEqual(self.client.delete('/api/ai/chat/%d' % cid, headers={'X-Requested-With': 'XMLHttpRequest'}).status_code, 404)
+        r = self.post('/api/ai/chat', {'conversation_id': cid, 'question': 'more'})
+        self.assertEqual(r.status_code, 404)
+        self.assertNotIn('theirs', self.client.get('/api/ai/chat').get_data(as_text=True))
+        mid = ai_store.chat_messages(cid)[0]['id']
+        self.assertEqual(self.client.get('/api/ai/chat/message/%d' % mid).status_code, 404)
+
+    def test_ask_runs_in_background_and_stores_answer(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'chat_enabled': True})
+        with mock.patch.object(ai_chat, 'answer', return_value={'content': 'ok', 'followups': [], 'tools': [],
+                                                                'tokens': 3, 'model': 'm'}):
+            r = self.post('/api/ai/chat', {'question': 'hello?'})
+            self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+            mid = r.get_json()['message_id']
+            for _ in range(100):
+                m = self.client.get('/api/ai/chat/message/%d' % mid).get_json()
+                if m['status'] != 'running':
+                    break
+                time.sleep(0.05)
+        self.assertEqual(m['content'], 'ok')
+        self.assertEqual(len(self.client.get('/api/ai/chat').get_json()['conversations']), 1)
 
 
 class TestPackaging(unittest.TestCase):

@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.44.0 (2026-12-10)
+
+- **AI chat.** Ask questions about this site's alerts, vulnerabilities and installed software in plain language; the answer is built from exact counts and searches on the Wazuh indexer. The model has six read-only tools (count alerts, top values with an optional second breakdown, alerts over time, example alerts, vulnerabilities, installed packages) and never writes a query: every argument is checked (fields from a list, times in a fixed form, lengths capped) and turned into a search here, limited to wazuh-alerts-*, wazuh-states-vulnerabilities-* and wazuh-states-inventory-packages-*. Tool results go back to the model as data, never as instructions. At most 12 searches per answer; an answer cut off at the length limit is continued once. Answers render as Markdown (escaped first, then only a fixed set of tags), list the searches used, and offer follow-up questions. A question runs in the background with progress; conversations belong to the user who asked. Turned on separately under AI settings ("Turn AI chat on") and counted against the token limits.
+
 ## v1.43.1 (2026-12-10)
 
 - AI tab: the drop-downs and tables use the site's styles (no wrapped headers or buttons); the incident list's time column is "Last alert".
