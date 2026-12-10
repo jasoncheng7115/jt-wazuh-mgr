@@ -1,154 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>離線安裝與升級 — jt-wazuh-mgr</title>
 <meta name="description" content="在無法連上網際網路的 Wazuh Manager 上安裝與升級 jt-wazuh-mgr 的標準作業程序：在有網路的機器上把版本與 Python 套件打包成一個檔案、搬過去、以 install.sh --offline 安裝、驗證、升級與退回。">
+<meta property="og:title" content="離線安裝與升級 — jt-wazuh-mgr">
+<meta property="og:description" content="在無法連上網際網路的 Wazuh Manager 上安裝與升級 jt-wazuh-mgr 的標準作業程序：在有網路的機器上把版本與 Python 套件打包成一個檔案、搬過去、以 install.sh --offline 安裝、驗證、升級與退回。">
+<meta property="og:image" content="img/icon-180.png">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="alternate icon" href="img/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
-<style>
-  :root{
-    --bg:#12121f; --card:#1a1a2e; --card2:#151527; --line:#243056;
-    --accent:#4fc3f7; --accent2:#81d4fa; --text:#f3f6fb; --muted:#cdd6e8;
-    --ok:#34d399; --warn:#ffc107; --orange:#f7941e; --violet:#a78bfa;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang TC','Noto Sans TC',sans-serif;
-    background:radial-gradient(1200px 600px at 50% -10%,#1d2547 0,var(--bg) 55%) no-repeat,var(--bg);
-    color:var(--text);line-height:1.8;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{color:var(--accent2);text-decoration:underline}
-  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;
-    background:#0e0e1a;border:1px solid var(--line);border-radius:4px;padding:.1em .4em;color:#cfe8ff}
-  pre{background:#0e0e1a;border:1px solid var(--line);border-radius:8px;padding:13px 15px;
-    overflow-x:auto;margin:12px 0;font-size:13.5px;line-height:1.6}
-  pre code{background:none;border:none;padding:0;color:#cfe8ff}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-
-  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
-    background:rgba(18,18,31,.82);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;gap:16px;height:62px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--text)}
-  .brand img{width:28px;height:28px;border-radius:6px}
-  .nav-links{margin-left:auto;display:flex;gap:20px;align-items:center}
-  .nav-links a{color:var(--muted);font-size:15px}
-  .nav-links a:hover{color:var(--text);text-decoration:none}
-  .lang{border:1px solid var(--line);background:var(--card);color:var(--text);
-    border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
-  .lang:hover{border-color:var(--accent);text-decoration:none}
-  @media(max-width:820px){.nav-links a:not(.lang):not(.gh){display:none}}
-
-  header.top{padding:52px 0 26px}
-  h1{font-size:clamp(26px,4vw,38px);line-height:1.28;font-weight:800;letter-spacing:-.2px}
-  h1 .grad{background:linear-gradient(96deg,var(--accent) 0%,var(--violet) 52%,var(--orange) 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .lede{color:var(--muted);margin-top:14px;max-width:46em;font-size:16px}
-
-  .searchbar{margin:26px 0 8px;position:relative;max-width:560px}
-  .searchbar input{width:100%;padding:13px 15px 13px 42px;border-radius:10px;
-    border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;
-    font-family:inherit}
-  .searchbar input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-  .searchbar svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.5}
-  .count{color:var(--muted);font-size:13.5px;min-height:20px;margin-bottom:8px}
-
-  .layout{display:grid;grid-template-columns:250px 1fr;gap:38px;align-items:start;padding-bottom:70px}
-  @media(max-width:900px){.layout{grid-template-columns:1fr;gap:22px}}
-
-  aside{position:sticky;top:86px}
-  @media(max-width:900px){aside{position:static}}
-  aside .toc-title{font-size:12px;letter-spacing:.12em;color:var(--muted);
-    font-weight:700;margin-bottom:12px}
-  aside ol{list-style:none;counter-reset:toc}
-  aside li{counter-increment:toc;margin:2px 0}
-  aside a{display:block;padding:7px 10px 7px 32px;border-radius:7px;color:var(--muted);
-    font-size:14px;position:relative;line-height:1.5}
-  aside a::before{content:counter(toc);position:absolute;left:10px;top:7px;
-    font-size:11.5px;color:var(--line);font-weight:700}
-  aside a:hover{background:var(--card);color:var(--text);text-decoration:none}
-  aside a:hover::before{color:var(--accent)}
-
-  section{margin-bottom:40px;scroll-margin-top:82px}
-  section > h2{font-size:20px;font-weight:700;padding-bottom:10px;border-bottom:1px solid var(--line);
-    margin-bottom:18px;display:flex;align-items:center;gap:10px}
-  section > h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-  section:nth-of-type(3n+2) > h2 .dot{background:var(--orange)}
-  section:nth-of-type(3n) > h2 .dot{background:var(--ok)}
-
-  .qa{background:var(--card2);border:1px solid var(--line);border-radius:10px;
-    padding:18px 20px;margin-bottom:14px}
-  .qa h3{font-size:16px;font-weight:650;line-height:1.55;margin-bottom:8px;color:#fff}
-  .qa p{margin:9px 0;font-size:15px}
-  .qa ul,.qa ol{margin:9px 0 9px 24px;font-size:15px}
-  .qa li{margin:6px 0}
-  .sym{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:13px;color:#ffb4b4;background:rgba(255,90,90,.07);
-    border-left:3px solid #e5534b;border-radius:0 6px 6px 0;padding:8px 12px;margin:4px 0 12px;
-    overflow-x:auto;white-space:pre-wrap;word-break:break-word}
-  .note{border-left:3px solid var(--warn);background:rgba(255,193,7,.07);
-    border-radius:0 6px 6px 0;padding:10px 13px;margin:12px 0;font-size:14.5px;color:#ffe9b0}
-  .note b{color:var(--warn)}
-  .good{border-left:3px solid var(--ok);background:rgba(52,211,153,.07);
-    border-radius:0 6px 6px 0;padding:10px 13px;margin:12px 0;font-size:14.5px;color:#b8f0da}
-  .good b{color:var(--ok)}
-  .qa.hide,section.hide{display:none}
-  .empty{display:none;text-align:center;color:var(--muted);padding:50px 0;font-size:16px}
-  .empty.show{display:block}
-
-  footer{border-top:1px solid var(--line);padding:26px 0 44px;color:var(--muted);font-size:14px}
-  footer a{color:var(--muted);text-decoration:underline}
-  /* grid items default to min-width:auto, so a long <pre> would widen the page on phones */
-  .layout > *{min-width:0}
-  .brand span{white-space:nowrap}
-  .where{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.03em;
-    padding:2px 10px;border-radius:999px;margin-right:6px;vertical-align:2px}
-  .where.net{background:rgba(79,195,247,.14);color:var(--accent)}
-  .where.mgr{background:rgba(247,148,30,.16);color:var(--orange)}
-  .tbl{overflow-x:auto;margin:10px 0}
-  .qa table{border-collapse:collapse;width:100%;font-size:14.5px}
-  .qa th,.qa td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-  .qa th{background:var(--card);font-weight:650;white-space:nowrap}
-  kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;
-    border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 .35em}
-</style>
+<link rel="alternate" hreflang="en" href="offline-install.html">
+<link rel="alternate" hreflang="zh-TW" href="offline-install-zh-TW.html">
+<link rel="alternate" hreflang="ja" href="offline-install-ja.html">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-<nav>
-  <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="28" height="28"><span>jt-wazuh-mgr</span></a>
-    <div class="nav-links">
-      <a href="index.html">首頁</a>
-      <a href="troubleshooting-zh-TW.html">疑難排解</a>
-      <a class="gh" href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener">GitHub</a>
-      <a class="lang" href="offline-install.html" hreflang="en">English</a>
-      <a class="lang" href="offline-install-ja.html" hreflang="ja">日本語</a>
+<body data-page="offline-install" data-doc="offline-install" data-lang-fixed="zh-TW">
+<header class="top"><div class="wrap">
+  <a class="brand" id="home-brand" href="index.html"><img src="img/icon.svg" alt="">jt-wazuh-mgr</a>
+  <a class="home-top" id="home-top" href="index.html">← <span data-t="nav_home">首頁</span></a>
+  <nav class="links"><a href="index.html#install" data-home="install"><span data-t="nav_install_home">安裝</span></a><a href="troubleshooting-zh-TW.html"><span data-t="nav_ts">疑難排解</span></a><a href="ai.html" id="ai-link"><span data-t="nav_ai_page">AI 功能詳解</span></a></nav>
+  <a class="gh-btn" href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+  <div class="lang">
+    <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg><span id="lang-cur">繁中</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="lang-menu" id="lang-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-lang="en" lang="en">English</button>
+      <button type="button" role="menuitemradio" data-lang="zh-TW" lang="zh-TW">繁體中文</button>
+      <button type="button" role="menuitemradio" data-lang="ja" lang="ja">日本語</button>
     </div>
   </div>
-</nav>
-
-<div class="wrap">
-  <header class="top">
-    <h1><span class="grad">離線</span>安裝與升級</h1>
-    <p class="lede">適用於連不到 GitHub 與 PyPI 的 Wazuh Manager。在一台有網路的機器上做好一個壓縮檔 —— 程式本身加上它需要的 Python 套件 —— 搬過去，再從裡面執行安裝腳本。整個過程 manager 不會連任何網路。</p>
-  </header>
-
-  <div class="layout">
-    <aside>
-      <div class="toc-title">步驟</div>
-      <ol id="toc"></ol>
-    </aside>
-
-    <main id="main">
-
-      <section id="overview">
-        <h2><span class="dot"></span>開始之前</h2>
-
-        <div class="qa">
+</div></header>
+<div class="hero small"><div class="wrap one">
+  <div>
+    <h1>離線安裝與升級</h1>
+    <p class="lead">適用於連不到 GitHub 與 PyPI 的 Wazuh Manager。在一台有網路的機器上做好一個壓縮檔 —— 程式本身加上它需要的 Python 套件 —— 搬過去，再從裡面執行安裝腳本。整個過程 manager 不會連任何網路。</p>
+    <div class="btns"><a class="btn primary" href="index.html" id="home-btn">← <span data-t="nav_home">首頁</span></a><a class="btn" href="troubleshooting-zh-TW.html"><span data-t="nav_ts">疑難排解</span></a><a class="btn" href="https://github.com/jasoncheng7115/jt-wazuh-mgr">GitHub</a></div>
+    <div class="chips"><a class="chip" href="#overview">開始之前</a><a class="chip" href="#prepare">1. 製作安裝包</a><a class="chip" href="#install">2. 在 manager 上安裝</a><a class="chip" href="#verify">3. 驗證</a><a class="chip" href="#upgrade">4. 升級</a><a class="chip" href="#rollback">5. 退回</a><a class="chip" href="#manual">手動步驟（不使用 --offline）</a><a class="chip" href="#python">wheel 與 Python 版本不符時</a><a class="chip" href="#packs">規則套件在離線環境</a><a class="chip" href="#notes">離線環境的其他注意事項</a></div>
+    
+    <p class="doc-langs"><a href="offline-install.html" hreflang="en" lang="en">English</a> · <b lang="zh-TW">繁體中文</b> · <a href="offline-install-ja.html" hreflang="ja" lang="ja">日本語</a></p>
+  </div>
+</div></div>
+<main id="main">
+<section id="overview" class="doc-sec"><div class="wrap">
+  <h2>開始之前</h2>
+  <div class="qa-list"><div class="qa">
           <h3>需要準備什麼</h3>
           <ul>
             <li>一台<b>有網路的機器</b>，有 Python&nbsp;3 與 <code>pip</code>（Linux、macOS、Windows 皆可）——
@@ -161,8 +60,8 @@
         <div class="qa">
           <h3>先在 manager 上記下兩件事</h3>
           <p><span class="where mgr">Wazuh Manager</span> Python 套件是依 Python 版本與 CPU 編譯的，所以打包內容必須與它們相符：</p>
-          <pre><code>/usr/bin/python3 -V
-uname -m</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>/usr/bin/python3 -V
+uname -m</code></pre></div>
           <p>服務是以 <code>/usr/bin/python3</code> 執行，所以要看的是它的版本 —— 例如
              <code>Python 3.9.25</code> &rarr; <b>3.9</b>，以及 <code>x86_64</code>。manager 上<b>不需要</b>安裝 <code>pip</code>。</p>
           <div class="note"><b>選定版本。</b>所有版本列在
@@ -171,17 +70,16 @@ uname -m</code></pre>
             <code>install.sh --offline</code> 從 <b>v1.19.0 之後</b>的版本開始提供；v1.19.0 以前請用
             <a href="#manual">手動步驟</a>。</div>
         </div>
-      </section>
-
-      <section id="prepare">
-        <h2><span class="dot"></span>1. 製作安裝包</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="prepare" class="doc-sec alt"><div class="wrap">
+  <h2>1. 製作安裝包</h2>
+  <div class="qa-list"><div class="qa">
           <h3>下載程式</h3>
           <p><span class="where net">有網路的機器</span></p>
-          <pre><code>VER=X.Y.Z
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>VER=X.Y.Z
 curl -fsSLO https://github.com/jasoncheng7115/jt-wazuh-mgr/archive/refs/tags/v$VER.tar.gz
-tar xzf v$VER.tar.gz                  # 產生 jt-wazuh-mgr-$VER/</code></pre>
+tar xzf v$VER.tar.gz                  # 產生 jt-wazuh-mgr-$VER/</code></pre></div>
           <p>GitHub 產生的壓縮檔裡，目錄名稱是 <code>jt-wazuh-mgr-X.Y.Z</code>（沒有 <code>v</code>）。</p>
         </div>
 
@@ -189,8 +87,8 @@ tar xzf v$VER.tar.gz                  # 產生 jt-wazuh-mgr-$VER/</code></pre>
           <h3>下載 Python 套件（wheel）—— 建議做法</h3>
           <p><span class="where net">有網路的機器</span> 用<b>與 manager 相同的 Python 版本</b>執行 <code>pip download</code>。最簡單的方式是開一個用完即丟的容器；
              把 <code>3.9</code> 換成 manager 的版本：</p>
-          <pre><code>docker run --rm -v "$PWD":/w -w /w python:3.9-slim \
-    pip download --only-binary=:all: -r jt-wazuh-mgr-$VER/requirements.txt -d jt-wazuh-mgr-$VER/wheels</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>docker run --rm -v "$PWD":/w -w /w python:3.9-slim \
+    pip download --only-binary=:all: -r jt-wazuh-mgr-$VER/requirements.txt -d jt-wazuh-mgr-$VER/wheels</code></pre></div>
           <p>在一台與 manager 相同作業系統版本的機器上執行同樣的 <code>pip download</code> 也可以。
              <code>--only-binary=:all:</code> 讓缺少 wheel 的情況在這裡（有網路的機器上）就失敗，而不是到了 manager 才發現。
              容器使用的是執行它那台機器的 CPU；若要在 x86 機器上替 ARM 的 manager 準備，請用下一則的做法。</p>
@@ -199,10 +97,10 @@ tar xzf v$VER.tar.gz                  # 產生 jt-wazuh-mgr-$VER/</code></pre>
         <div class="qa">
           <h3>沒有 Docker：替另一個 Python 版本下載</h3>
           <p><span class="where net">有網路的機器</span> <code>pip</code> 可以下載給非自己版本使用的 wheel：</p>
-          <pre><code>python3 -m pip download -r jt-wazuh-mgr-$VER/requirements.txt "importlib-metadata&gt;=3.6" \
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>python3 -m pip download -r jt-wazuh-mgr-$VER/requirements.txt "importlib-metadata&gt;=3.6" \
     --only-binary=:all: --implementation cp --python-version 3.9 \
     --platform manylinux2014_x86_64 --platform manylinux_2_17_x86_64 \
-    -d jt-wazuh-mgr-$VER/wheels</code></pre>
+    -d jt-wazuh-mgr-$VER/wheels</code></pre></div>
           <ul>
             <li><code>--python-version</code> 填第一步記下的 manager 版本。</li>
             <li>ARM 的 manager（<code>aarch64</code>）改寫成 <code>manylinux2014_aarch64</code> 與 <code>manylinux_2_17_aarch64</code>。</li>
@@ -218,21 +116,20 @@ tar xzf v$VER.tar.gz                  # 產生 jt-wazuh-mgr-$VER/</code></pre>
         <div class="qa">
           <h3>打包</h3>
           <p><span class="where net">有網路的機器</span></p>
-          <pre><code>tar czf jt-wazuh-mgr-$VER-offline.tar.gz jt-wazuh-mgr-$VER
-sha256sum jt-wazuh-mgr-$VER-offline.tar.gz &gt; jt-wazuh-mgr-$VER-offline.tar.gz.sha256</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>tar czf jt-wazuh-mgr-$VER-offline.tar.gz jt-wazuh-mgr-$VER
+sha256sum jt-wazuh-mgr-$VER-offline.tar.gz &gt; jt-wazuh-mgr-$VER-offline.tar.gz.sha256</code></pre></div>
         </div>
-      </section>
-
-      <section id="install">
-        <h2><span class="dot"></span>2. 在 manager 上安裝</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="install" class="doc-sec"><div class="wrap">
+  <h2>2. 在 manager 上安裝</h2>
+  <div class="qa-list"><div class="qa">
           <h3>複製、核對、解壓、安裝</h3>
           <p><span class="where mgr">Wazuh Manager</span> 把兩個檔案都複製過去（例如放在 <code>/root</code>），再以 root 執行：</p>
-          <pre><code>cd /root
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>cd /root
 sha256sum -c jt-wazuh-mgr-X.Y.Z-offline.tar.gz.sha256
 tar xzf /root/jt-wazuh-mgr-X.Y.Z-offline.tar.gz -C /root
-bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre>
+bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre></div>
           <p>解壓一律加 <code>-C</code>，安裝腳本一律用完整路徑執行；這樣結果就不會取決於你當下所在的目錄。</p>
         </div>
 
@@ -249,36 +146,34 @@ bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre>
           </ul>
           <p>wheel 放在別處時：<code>install.sh --offline --wheels /path/to/wheels</code>。</p>
         </div>
-      </section>
-
-      <section id="verify">
-        <h2><span class="dot"></span>3. 驗證</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="verify" class="doc-sec alt"><div class="wrap">
+  <h2>3. 驗證</h2>
+  <div class="qa-list"><div class="qa">
           <h3>從系統本身把結果讀回來，不要只看安裝腳本的輸出</h3>
           <p><span class="where mgr">Wazuh Manager</span></p>
-          <pre><code>grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py     # 應為你安裝的版本
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py     # 應為你安裝的版本
 systemctl is-active jt-wazuh-mgr                       # active
 curl -ks -o /dev/null -w '%{http_code}\n' https://127.0.0.1:5000/login   # 200
-journalctl -u jt-wazuh-mgr -n 20 --no-pager            # 上面任何一項不對時看這裡</code></pre>
+journalctl -u jt-wazuh-mgr -n 20 --no-pager            # 上面任何一項不對時看這裡</code></pre></div>
           <p>接著開啟 <b>https://YOUR_WAZUH_MANAGER_IP:5000</b>，以 Wazuh API 使用者登入（不要用 Dashboard 自己的
              <code>wazuh-wui</code> 帳號）。若上面的 <code>curl</code> 回 200、瀏覽器卻連不上，請在 manager 的防火牆開放 TCP&nbsp;5000。</p>
         </div>
-      </section>
-
-      <section id="upgrade">
-        <h2><span class="dot"></span>4. 升級</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="upgrade" class="doc-sec"><div class="wrap">
+  <h2>4. 升級</h2>
+  <div class="qa-list"><div class="qa">
           <h3>同樣的安裝包，換成新版本</h3>
           <ol>
             <li><span class="where net">有網路的機器</span> 依<a href="#prepare">步驟 1</a>，替新的 <code>X.Y.Z</code> 做一份安裝包。</li>
             <li><span class="where mgr">Wazuh Manager</span> 備份目前的安裝與服務設定檔：
-              <pre><code>tar czf /root/jt-wazuh-mgr-backup-$(date +%F).tar.gz -C /opt jt-wazuh-mgr
-cp /etc/systemd/system/jt-wazuh-mgr.service /root/jt-wazuh-mgr.service.bak-$(date +%F)</code></pre></li>
+              <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>tar czf /root/jt-wazuh-mgr-backup-$(date +%F).tar.gz -C /opt jt-wazuh-mgr
+cp /etc/systemd/system/jt-wazuh-mgr.service /root/jt-wazuh-mgr.service.bak-$(date +%F)</code></pre></div></li>
             <li><span class="where mgr">Wazuh Manager</span> 解開新版本並執行它的安裝腳本：
-              <pre><code>tar xzf /root/jt-wazuh-mgr-X.Y.Z-offline.tar.gz -C /root
-bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre></li>
+              <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>tar xzf /root/jt-wazuh-mgr-X.Y.Z-offline.tar.gz -C /root
+bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre></div></li>
             <li><span class="where mgr">Wazuh Manager</span> 依<a href="#verify">步驟 3</a> 驗證 —— 版本一定要從 <code>/opt/jt-wazuh-mgr</code> 讀回來，
                 然後在瀏覽器按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> 重新整理。</li>
           </ol>
@@ -301,62 +196,59 @@ bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre></li>
              可以不帶 wheel：沒有 <code>wheels/</code> 目錄時，只要現有的 <code>vendor/</code> 還能匯入，安裝腳本就會保留它。
              不過每次都帶著 wheel 比較單純。</p>
         </div>
-      </section>
-
-      <section id="rollback">
-        <h2><span class="dot"></span>5. 退回</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="rollback" class="doc-sec alt"><div class="wrap">
+  <h2>5. 退回</h2>
+  <div class="qa-list"><div class="qa">
           <h3>回到步驟 4 的備份</h3>
           <p><span class="where mgr">Wazuh Manager</span> 把失敗的版本移到旁邊而不是直接刪掉，之後還能檢查：</p>
-          <pre><code>systemctl stop jt-wazuh-mgr
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>systemctl stop jt-wazuh-mgr
 mv /opt/jt-wazuh-mgr /opt/jt-wazuh-mgr.failed
 tar xzf /root/jt-wazuh-mgr-backup-YYYY-MM-DD.tar.gz -C /opt
 cp /root/jt-wazuh-mgr.service.bak-YYYY-MM-DD /etc/systemd/system/jt-wazuh-mgr.service
 systemctl daemon-reload
 systemctl start jt-wazuh-mgr
-grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py</code></pre>
+grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py</code></pre></div>
           <p>把 <code>YYYY-MM-DD</code> 換成備份檔名裡的日期。舊版恢復執行後，<code>/opt/jt-wazuh-mgr.failed</code> 就可以刪除。</p>
         </div>
-      </section>
-
-      <section id="manual">
-        <h2><span class="dot"></span>手動步驟（不使用 --offline）</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="manual" class="doc-sec"><div class="wrap">
+  <h2>手動步驟（不使用 --offline）</h2>
+  <div class="qa-list"><div class="qa">
           <h3>適用於 v1.19.0 以前，或想看清楚每一步時</h3>
           <p><span class="where mgr">Wazuh Manager</span> 這就是 <code>install.sh --offline</code> 做的事，逐步寫出來。以 root 執行，先依<a href="#install">步驟 2</a>
              解開安裝包（升級時還要先做<a href="#upgrade">步驟 4</a> 的備份）：</p>
-          <pre><code>VER=X.Y.Z
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>VER=X.Y.Z
 SRC=/root/jt-wazuh-mgr-$VER
 DST=/opt/jt-wazuh-mgr
 mkdir -p "$DST"
 cp -r "$SRC"/wazuh_agent_mgr.py "$SRC"/create_api_user.py "$SRC"/requirements.txt \
       "$SRC"/lib "$SRC"/packs "$SRC"/images "$SRC"/jt-wazuh-mgr.service "$SRC"/uninstall.sh "$DST"/
 [ -f "$DST/config.yaml" ] || cp "$SRC/config.yaml" "$DST/"      # 絕不覆蓋你的設定
-rm -rf "$DST/vendor.new"</code></pre>
+rm -rf "$DST/vendor.new"</code></pre></div>
           <p>接著把 Python 套件裝進 <code>vendor.new</code>，以下<b>擇一</b>：</p>
-          <pre><code># a) manager 上有 pip
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code># a) manager 上有 pip
 python3 -m pip install --no-index --find-links "$SRC/wheels" --target "$DST/vendor.new" -r "$DST/requirements.txt"
 
 # b) 沒有 pip：wheel 就是 zip
 mkdir "$DST/vendor.new"
-for w in "$SRC"/wheels/*.whl; do python3 -m zipfile -e "$w" "$DST/vendor.new"; done</code></pre>
+for w in "$SRC"/wheels/*.whl; do python3 -m zipfile -e "$w" "$DST/vendor.new"; done</code></pre></div>
           <p>確認可以匯入才替換，然後（重新）啟動服務：</p>
-          <pre><code>PYTHONPATH="$DST/vendor.new" /usr/bin/python3 -c 'import flask, yaml, requests, rich, tabulate' \
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>PYTHONPATH="$DST/vendor.new" /usr/bin/python3 -c 'import flask, yaml, requests, rich, tabulate' \
   &amp;&amp; rm -rf "$DST/vendor" &amp;&amp; mv "$DST/vendor.new" "$DST/vendor"
 cp "$DST/jt-wazuh-mgr.service" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable jt-wazuh-mgr
-systemctl restart jt-wazuh-mgr</code></pre>
+systemctl restart jt-wazuh-mgr</code></pre></div>
           <p>再依<a href="#verify">步驟 3</a> 驗證。</p>
         </div>
-      </section>
-
-      <section id="python">
-        <h2><span class="dot"></span>wheel 與 Python 版本不符時</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="python" class="doc-sec alt"><div class="wrap">
+  <h2>wheel 與 Python 版本不符時</h2>
+  <div class="qa-list"><div class="qa">
           <h3>No matching distribution found</h3>
           <span class="sym">ERROR: No matching distribution found for PyYAML&gt;=6.0
 The wheels in /root/jt-wazuh-mgr-X.Y.Z/wheels do not cover requirements.txt for Python 3.12.</span>
@@ -380,23 +272,22 @@ The wheels in /root/jt-wazuh-mgr-X.Y.Z/wheels do not cover requirements.txt for 
           <p>非常新或少見的 Python 版本，PyPI 上可能還沒有對應的編譯好的 wheel，<code>--only-binary=:all:</code>
              會在有網路的機器上就失敗。這時在一台與 manager 相同作業系統版本、相同 Python 版本的機器上自己產生 wheel
              （沒有現成 wheel 的套件會從原始碼建置，可能需要編譯器）：</p>
-          <pre><code>python3 -m pip wheel -r jt-wazuh-mgr-$VER/requirements.txt -w jt-wazuh-mgr-$VER/wheels</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>python3 -m pip wheel -r jt-wazuh-mgr-$VER/requirements.txt -w jt-wazuh-mgr-$VER/wheels</code></pre></div>
         </div>
 
         <div class="qa">
           <h3>改用發行版的套件</h3>
           <p>若 manager 有內部的套件鏡像站，也可以用發行版自己的套件。裝好之後，安裝包裡不放 <code>wheels/</code>，
              安裝腳本會因為這些模組已經能匯入而繼續：</p>
-          <pre><code>apt install python3-flask python3-yaml python3-requests python3-rich python3-tabulate   # Debian / Ubuntu</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code>apt install python3-flask python3-yaml python3-requests python3-rich python3-tabulate   # Debian / Ubuntu</code></pre></div>
           <p><code>requirements.txt</code> 要求 Flask 2.3 以上；選這條路之前，先確認發行版提供的版本
              （<code>apt-cache policy python3-flask</code>）。</p>
         </div>
-      </section>
-
-      <section id="packs">
-        <h2><span class="dot"></span>規則套件在離線環境</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="packs" class="doc-sec"><div class="wrap">
+  <h2>規則套件在離線環境</h2>
+  <div class="qa-list"><div class="qa">
           <p>安裝、更新與移除規則套件都不需要網路：套件就附在工具裡，從<b>「規則套件」</b>分頁安裝。可能需要連線的是部分套件裝好之後要做的事。這些套件的部署說明都有一步<b>「管理端無法連外時」</b>（或針對被監控主機的對應步驟），裡面有確切的指令。</p>
           <div class="tbl"><table>
             <tr><th>套件</th><th>需要連線的部分</th><th>離線做法</th></tr>
@@ -417,20 +308,19 @@ The wheels in /root/jt-wazuh-mgr-X.Y.Z/wheels do not cover requirements.txt for 
         <div class="qa">
           <h3>不會被套件更新洗掉的選項</h3>
           <p>工具每次安裝或更新套件都會重寫 <code>/etc/cron.d/jt-&lt;套件&gt;</code>，所以不要改那個檔。站台的選項改放在 <code>/var/ossec/etc/jt-packs/&lt;套件&gt;.cron.local</code>（root 擁有、其他人不可寫）：<code>&lt;腳本&gt;: &lt;選項&gt;</code> 一行替該腳本加上選項，<code>NAME=value</code> 一行設定環境變數。工具每次寫入排程時都會套用；要立刻生效，在「規則套件」分頁開啟該套件、按<b>「重寫排程」</b>。worker 的排程是手動複製的，請在那裡加上同樣的選項。</p>
-          <pre><code># /var/ossec/etc/jt-packs/jt-ioc.cron.local
+          <div class="code"><button type="button" class="copy"><span data-t="copy">複製</span></button><pre><code># /var/ossec/etc/jt-packs/jt-ioc.cron.local
 update-threat-ip-list.py: --reload-if-stale
 
 # /var/ossec/etc/jt-packs/jt-alert-digest.cron.local
 https_proxy=http://proxy.example.com:3128
-no_proxy=localhost,127.0.0.1</code></pre>
+no_proxy=localhost,127.0.0.1</code></pre></div>
           <p>離線副本不會自己變舊：每次安全性版本發布後請更新它；套件有 <code>stale_hours</code> 設定的，請設定它，匯入逾期時才會告警。</p>
         </div>
-      </section>
-
-      <section id="notes">
-        <h2><span class="dot"></span>離線環境的其他注意事項</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="notes" class="doc-sec alt"><div class="wrap">
+  <h2>離線環境的其他注意事項</h2>
+  <div class="qa-list"><div class="qa">
           <h3>沒有網路時，哪些能用、哪些不能</h3>
           <ul>
             <li><b>所有與 Wazuh 互動的功能</b>都能用：這個工具只使用 manager 自己的 API 與檔案。</li>
@@ -445,36 +335,26 @@ no_proxy=localhost,127.0.0.1</code></pre>
              請先從<b>「規則套件」分頁</b>移除已安裝的套件。</p>
           <p>遇到其他問題？請看<a href="troubleshooting-zh-TW.html">安裝與升級疑難排解</a>。</p>
         </div>
-      </section>
-
-    </main>
   </div>
-</div>
+</div></section>
+</main>
+<dialog id="lb" aria-labelledby="lb-title">
+  <div class="lb-bar"><span id="lb-title"></span><a id="lb-open" target="_blank" rel="noopener"><span data-t="open_full">開啟原尺寸</span></a>
+    <button type="button" class="lb-x" id="lb-x" aria-label="Close">✕</button></div>
+  <div class="lb-body"><img id="lb-img" alt=""></div>
+</dialog>
+<dialog id="zoom" aria-labelledby="zm-title">
+  <div class="zm-bar"><span id="zm-title"></span>
+    <div class="zm-tools"><button type="button" id="zm-out" aria-label="-">−</button><span class="zm-pct" id="zm-pct">100%</span><button type="button" id="zm-in" aria-label="+">+</button><button type="button" id="zm-fit"><span data-t="zm_fit">符合視窗</span></button></div>
+    <button type="button" class="zm-x" id="zm-x" aria-label="Close">✕</button></div>
+  <div class="zm-body" id="zm-body"></div>
+</dialog>
+<footer><div class="wrap">
+  jt-wazuh-mgr · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr">GitHub</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/README-zh-TW.md" class="readme-link">README</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/CHANGELOG-zh-TW.md" class="cl-link"><span data-t="changelog">更新記錄</span></a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/SECURITY-zh-TW.md" class="sec-link"><span data-t="security_doc">安全性</span></a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/TEST-PLAN-zh-TW.md" class="test-link"><span data-t="test_plan">測試計畫</span></a> · Jason Cheng (Jason Tools)
+  <p class="disc"><span data-t="disc">jt-wazuh-mgr 依「現狀」提供，不附任何保證（AGPL-3.0 第 15、16 條）；正式使用前請自行在您的環境測試。本工具用於補強 Wazuh Dashboard，與 Wazuh, Inc. 無隸屬關係；Wazuh 為其所有者的商標。</span></p>
+</div></footer>
 
-<footer>
-  <div class="wrap">
-    jt-wazuh-mgr —— AGPL-3.0 ·
-    <a href="index.html">專案首頁</a> ·
-    <a href="troubleshooting-zh-TW.html">疑難排解</a> ·
-    <a href="offline-install.html">English</a> ·
-    <a href="offline-install-ja.html">日本語</a> ·
-    <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener">原始碼</a>
-  </div>
-</footer>
-
-<script>
-(function () {
-  // 目錄由章節本身產生，才不會與內容脫節。
-  var toc = document.getElementById('toc');
-  [].slice.call(document.querySelectorAll('#main > section')).forEach(function (s) {
-    var li = document.createElement('li');
-    var a = document.createElement('a');
-    a.href = '#' + s.id;
-    a.textContent = s.querySelector('h2').textContent.trim();
-    li.appendChild(a);
-    toc.appendChild(li);
-  });
-})();
-</script>
+<script src="pages-i18n.js"></script>
+<script src="pages.js"></script>
 </body>
 </html>

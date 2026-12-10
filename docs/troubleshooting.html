@@ -1,162 +1,59 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install &amp; upgrade troubleshooting — jt-wazuh-mgr</title>
 <meta name="description" content="What to do when installing or upgrading jt-wazuh-mgr fails: download errors, pip and externally-managed-environment, the service not starting, offline installs, and upgrades that appear to do nothing.">
+<meta property="og:title" content="Install &amp; upgrade troubleshooting — jt-wazuh-mgr">
+<meta property="og:description" content="What to do when installing or upgrading jt-wazuh-mgr fails: download errors, pip and externally-managed-environment, the service not starting, offline installs, and upgrades that appear to do nothing.">
+<meta property="og:image" content="img/icon-180.png">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="alternate icon" href="img/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.png">
-<style>
-  :root{
-    --bg:#12121f; --card:#1a1a2e; --card2:#151527; --line:#243056;
-    --accent:#4fc3f7; --accent2:#81d4fa; --text:#f3f6fb; --muted:#cdd6e8;
-    --ok:#34d399; --warn:#ffc107; --orange:#f7941e; --violet:#a78bfa;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang TC','Noto Sans TC',sans-serif;
-    background:radial-gradient(1200px 600px at 50% -10%,#1d2547 0,var(--bg) 55%) no-repeat,var(--bg);
-    color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{color:var(--accent2);text-decoration:underline}
-  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;
-    background:#0e0e1a;border:1px solid var(--line);border-radius:4px;padding:.1em .4em;color:#cfe8ff}
-  pre{background:#0e0e1a;border:1px solid var(--line);border-radius:8px;padding:13px 15px;
-    overflow-x:auto;margin:12px 0;font-size:13.5px;line-height:1.6}
-  pre code{background:none;border:none;padding:0;color:#cfe8ff}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-
-  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
-    background:rgba(18,18,31,.82);border-bottom:1px solid var(--line)}
-  nav .wrap{display:flex;align-items:center;gap:16px;height:62px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--text)}
-  .brand img{width:28px;height:28px;border-radius:6px}
-  .nav-links{margin-left:auto;display:flex;gap:20px;align-items:center}
-  .nav-links a{color:var(--muted);font-size:15px}
-  .nav-links a:hover{color:var(--text);text-decoration:none}
-  .lang{border:1px solid var(--line);background:var(--card);color:var(--text);
-    border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
-  .lang:hover{border-color:var(--accent);text-decoration:none}
-  @media(max-width:820px){.nav-links a:not(.lang):not(.gh){display:none}}
-
-  header.top{padding:52px 0 26px}
-  h1{font-size:clamp(26px,4vw,38px);line-height:1.2;font-weight:800;letter-spacing:-.4px}
-  h1 .grad{background:linear-gradient(96deg,var(--accent) 0%,var(--violet) 52%,var(--orange) 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .lede{color:var(--muted);margin-top:14px;max-width:70ch;font-size:16px}
-
-  .searchbar{margin:26px 0 8px;position:relative;max-width:560px}
-  .searchbar input{width:100%;padding:13px 15px 13px 42px;border-radius:10px;
-    border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;
-    font-family:inherit}
-  .searchbar input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-  .searchbar svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.5}
-  .count{color:var(--muted);font-size:13.5px;min-height:20px;margin-bottom:8px}
-
-  .layout{display:grid;grid-template-columns:250px 1fr;gap:38px;align-items:start;padding-bottom:70px}
-  @media(max-width:900px){.layout{grid-template-columns:1fr;gap:22px}}
-
-  aside{position:sticky;top:86px}
-  @media(max-width:900px){aside{position:static}}
-  aside .toc-title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
-    font-weight:700;margin-bottom:12px}
-  aside ol{list-style:none;counter-reset:toc}
-  aside li{counter-increment:toc;margin:2px 0}
-  aside a{display:block;padding:7px 10px 7px 32px;border-radius:7px;color:var(--muted);
-    font-size:14px;position:relative;line-height:1.45}
-  aside a::before{content:counter(toc);position:absolute;left:10px;top:7px;
-    font-size:11.5px;color:var(--line);font-weight:700}
-  aside a:hover{background:var(--card);color:var(--text);text-decoration:none}
-  aside a:hover::before{color:var(--accent)}
-
-  section{margin-bottom:40px;scroll-margin-top:82px}
-  section > h2{font-size:20px;font-weight:700;padding-bottom:10px;border-bottom:1px solid var(--line);
-    margin-bottom:18px;display:flex;align-items:center;gap:10px}
-  section > h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-  section:nth-of-type(3n+2) > h2 .dot{background:var(--orange)}
-  section:nth-of-type(3n) > h2 .dot{background:var(--ok)}
-
-  .qa{background:var(--card2);border:1px solid var(--line);border-radius:10px;
-    padding:18px 20px;margin-bottom:14px}
-  .qa h3{font-size:16px;font-weight:650;line-height:1.45;margin-bottom:8px;color:#fff}
-  .qa p{margin:9px 0;font-size:15px}
-  .qa ul,.qa ol{margin:9px 0 9px 22px;font-size:15px}
-  .qa li{margin:5px 0}
-  .sym{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:13px;color:#ffb4b4;background:rgba(255,90,90,.07);
-    border-left:3px solid #e5534b;border-radius:0 6px 6px 0;padding:8px 12px;margin:4px 0 12px;
-    overflow-x:auto;white-space:pre-wrap;word-break:break-word}
-  .note{border-left:3px solid var(--warn);background:rgba(255,193,7,.07);
-    border-radius:0 6px 6px 0;padding:10px 13px;margin:12px 0;font-size:14.5px;color:#ffe9b0}
-  .note b{color:var(--warn)}
-  .good{border-left:3px solid var(--ok);background:rgba(52,211,153,.07);
-    border-radius:0 6px 6px 0;padding:10px 13px;margin:12px 0;font-size:14.5px;color:#b8f0da}
-  .good b{color:var(--ok)}
-  .qa.hide,section.hide{display:none}
-  .empty{display:none;text-align:center;color:var(--muted);padding:50px 0;font-size:16px}
-  .empty.show{display:block}
-
-  footer{border-top:1px solid var(--line);padding:26px 0 44px;color:var(--muted);font-size:14px}
-  footer a{color:var(--muted);text-decoration:underline}
-  /* grid items default to min-width:auto, so a long <pre> would widen the page on phones */
-  .layout > *{min-width:0}
-  .brand span{white-space:nowrap}
-</style>
+<link rel="alternate" hreflang="en" href="troubleshooting.html">
+<link rel="alternate" hreflang="zh-TW" href="troubleshooting-zh-TW.html">
+<link rel="alternate" hreflang="ja" href="troubleshooting-ja.html">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-<nav>
-  <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="28" height="28"><span>jt-wazuh-mgr</span></a>
-    <div class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="offline-install.html">Offline install</a>
-      <a class="gh" href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener">GitHub</a>
-      <a class="lang" href="troubleshooting-zh-TW.html" hreflang="zh-TW">繁體中文</a>
-      <a class="lang" href="troubleshooting-ja.html" hreflang="ja">日本語</a>
+<body data-page="troubleshooting" data-doc="troubleshooting" data-lang-fixed="en">
+<header class="top"><div class="wrap">
+  <a class="brand" id="home-brand" href="index.html"><img src="img/icon.svg" alt="">jt-wazuh-mgr</a>
+  <a class="home-top" id="home-top" href="index.html">← <span data-t="nav_home">Home</span></a>
+  <nav class="links"><a href="index.html#install" data-home="install"><span data-t="nav_install_home">Install</span></a><a href="offline-install.html"><span data-t="nav_offline">Offline install</span></a><a href="ai.html" id="ai-link"><span data-t="nav_ai_page">AI guide</span></a></nav>
+  <a class="gh-btn" href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+  <div class="lang">
+    <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg><span id="lang-cur">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="lang-menu" id="lang-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-lang="en" lang="en">English</button>
+      <button type="button" role="menuitemradio" data-lang="zh-TW" lang="zh-TW">繁體中文</button>
+      <button type="button" role="menuitemradio" data-lang="ja" lang="ja">日本語</button>
     </div>
   </div>
-</nav>
-
-<div class="wrap">
-  <header class="top">
-    <h1><span class="grad">Install &amp; upgrade</span><br>troubleshooting</h1>
-    <p class="lede">
-      The installer stops at the first command that fails, so a failure often looks like nothing
-      at all. Find the message you saw below — the answers say what the installer was doing at
-      that moment and what to run instead.
-    </p>
-
-    <div class="searchbar">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
-      </svg>
-      <input id="q" type="search" placeholder="Search — try &quot;pip&quot;, &quot;offline&quot;, &quot;port 5000&quot;" autocomplete="off" aria-label="Search the questions">
-    </div>
-    <div class="count" id="count"></div>
-  </header>
-
-  <div class="layout">
-    <aside>
-      <div class="toc-title">Contents</div>
-      <ol id="toc"></ol>
-    </aside>
-
-    <main id="main">
-
-      <section id="first">
-        <h2><span class="dot"></span>Start here</h2>
-
-        <div class="qa">
+</div></header>
+<div class="hero small"><div class="wrap one">
+  <div>
+    <h1>Install &amp; upgrade troubleshooting</h1>
+    <p class="lead">The installer stops at the first command that fails, so a failure often looks like nothing at all. Find the message you saw below — the answers say what the installer was doing at that moment and what to run instead.</p>
+    <div class="btns"><a class="btn primary" href="index.html" id="home-btn">← <span data-t="nav_home">Home</span></a><a class="btn" href="offline-install.html"><span data-t="nav_offline">Offline install</span></a><a class="btn" href="https://github.com/jasoncheng7115/jt-wazuh-mgr">GitHub</a></div>
+    <div class="chips"><a class="chip" href="#first">Start here</a><a class="chip" href="#download">Downloads fail</a><a class="chip" href="#python">Python dependencies</a><a class="chip" href="#service">The service will not start</a><a class="chip" href="#upgrade">Upgrades</a><a class="chip" href="#offline">Offline and air-gapped installs</a><a class="chip" href="#after">Installed, but something is wrong</a><a class="chip" href="#report">Still stuck</a></div>
+    <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="q" type="search" placeholder="Search — try &quot;pip&quot;, &quot;offline&quot;, &quot;port 5000&quot;" autocomplete="off" aria-label="Search the questions"></div><div class="count" id="count" aria-live="polite"></div>
+    <p class="doc-langs"><b lang="en">English</b> · <a href="troubleshooting-zh-TW.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a> · <a href="troubleshooting-ja.html" hreflang="ja" lang="ja">日本語</a></p>
+  </div>
+</div></div>
+<main id="main">
+<section id="first" class="doc-sec"><div class="wrap">
+  <h2>Start here</h2>
+  <div class="qa-list"><div class="qa">
           <h3>The installer stopped and printed nothing useful</h3>
           <p>The script runs with <code>set -e</code>: the first command that fails ends the run
              immediately, and the failing command's own error may have scrolled past. Run it again
              with a trace, and keep the last lines:</p>
-          <pre><code>curl -fsSL https://raw.githubusercontent.com/jasoncheng7115/jt-wazuh-mgr/main/install.sh -o /tmp/jt-install.sh
-sudo bash -x /tmp/jt-install.sh 2>&amp;1 | tail -40</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>curl -fsSL https://raw.githubusercontent.com/jasoncheng7115/jt-wazuh-mgr/main/install.sh -o /tmp/jt-install.sh
+sudo bash -x /tmp/jt-install.sh 2>&amp;1 | tail -40</code></pre></div>
           <p>The last <code>+</code> line before the error is the exact command that failed. Match it
              against the sections below.</p>
         </div>
@@ -178,24 +75,23 @@ sudo bash -x /tmp/jt-install.sh 2>&amp;1 | tail -40</code></pre>
              The tool reads the ruleset and the manager's own files from <code>/var/ossec</code>, so it
              cannot manage a manager from somewhere else.</p>
           <p>Check you are on a manager, not an agent:</p>
-          <pre><code>/var/ossec/bin/wazuh-control info
-ls /var/ossec/etc/rules/    # managers have this; agents do not</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>/var/ossec/bin/wazuh-control info
+ls /var/ossec/etc/rules/    # managers have this; agents do not</code></pre></div>
         </div>
-      </section>
-
-      <section id="download">
-        <h2><span class="dot"></span>Downloads fail</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="download" class="doc-sec alt"><div class="wrap">
+  <h2>Downloads fail</h2>
+  <div class="qa-list"><div class="qa">
           <h3>curl: (6) Could not resolve host / (7) Failed to connect</h3>
           <span class="sym">curl: (6) Could not resolve host: raw.githubusercontent.com</span>
           <p>The manager has no route to GitHub. That is normal — plenty of Wazuh managers sit on an
              isolated network on purpose. Two ways forward:</p>
           <ul>
             <li>If a proxy exists, set it before running the installer:
-              <pre><code>export https_proxy=http://proxy.example.com:3128
+              <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>export https_proxy=http://proxy.example.com:3128
 export http_proxy=$https_proxy
-curl -fsSL https://raw.githubusercontent.com/jasoncheng7115/jt-wazuh-mgr/main/install.sh | sudo -E bash</code></pre>
+curl -fsSL https://raw.githubusercontent.com/jasoncheng7115/jt-wazuh-mgr/main/install.sh | sudo -E bash</code></pre></div>
               <code>sudo -E</code> matters — without it sudo drops the proxy variables.</li>
             <li>If there is no route at all, use the <a href="#offline">offline install</a> below.</li>
           </ul>
@@ -206,9 +102,9 @@ curl -fsSL https://raw.githubusercontent.com/jasoncheng7115/jt-wazuh-mgr/main/in
           <span class="sym">curl: (60) SSL certificate problem: unable to get local issuer certificate</span>
           <p>Usually one of two things: the CA bundle is out of date, or a corporate appliance is
              intercepting TLS and presenting its own certificate.</p>
-          <pre><code># refresh the CA bundle
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code># refresh the CA bundle
 sudo apt update &amp;&amp; sudo apt install --reinstall ca-certificates   # Debian / Ubuntu
-sudo dnf reinstall ca-certificates                                  # RHEL / Rocky</code></pre>
+sudo dnf reinstall ca-certificates                                  # RHEL / Rocky</code></pre></div>
           <p>If an appliance is inspecting traffic, add its CA to the system store rather than
              disabling verification. Do not use <code>curl -k</code> for an installer — you would be
              downloading code you cannot authenticate.</p>
@@ -221,12 +117,11 @@ sudo dnf reinstall ca-certificates                                  # RHEL / Roc
           <span class="sym">  - packs (skipped, index unavailable)</span>
           <p>Re-run the installer once connectivity is back. Nothing else needs undoing.</p>
         </div>
-      </section>
-
-      <section id="python">
-        <h2><span class="dot"></span>Python dependencies</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="python" class="doc-sec"><div class="wrap">
+  <h2>Python dependencies</h2>
+  <div class="qa-list"><div class="qa">
           <h3>error: externally-managed-environment</h3>
           <span class="sym">error: externally-managed-environment
 × This environment is externally managed</span>
@@ -237,11 +132,11 @@ sudo dnf reinstall ca-certificates                                  # RHEL / Roc
           <ol>
             <li><b>Install the dependencies as distribution packages.</b> Cleanest, and it survives
               OS upgrades:
-              <pre><code>sudo apt install python3-flask python3-requests python3-yaml</code></pre>
+              <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo apt install python3-flask python3-requests python3-yaml</code></pre></div>
               Then re-run the installer — pip will find everything already present.</li>
             <li><b>Tell pip you accept the risk</b>, if the distribution packages are too old:
-              <pre><code>sudo pip install --break-system-packages -r /opt/jt-wazuh-mgr/requirements.txt
-sudo systemctl restart jt-wazuh-mgr</code></pre>
+              <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo pip install --break-system-packages -r /opt/jt-wazuh-mgr/requirements.txt
+sudo systemctl restart jt-wazuh-mgr</code></pre></div>
               The flag is named honestly: pip may replace files the package manager owns.</li>
             <li><b>Use a virtual environment</b> if you want full isolation — see
               <a href="#venv">running from a virtual environment</a>.</li>
@@ -253,8 +148,8 @@ sudo systemctl restart jt-wazuh-mgr</code></pre>
           <span class="sym">install.sh: line 107: pip: command not found</span>
           <p>Many systems ship <code>pip3</code> without a <code>pip</code> alias, and some ship
              neither. Install it, then re-run the installer:</p>
-          <pre><code>sudo apt install python3-pip     # Debian / Ubuntu
-sudo dnf install python3-pip     # RHEL / Rocky / Alma</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo apt install python3-pip     # Debian / Ubuntu
+sudo dnf install python3-pip     # RHEL / Rocky / Alma</code></pre></div>
           <p>If your policy forbids pip entirely, install the three dependencies as distribution
              packages instead — see the previous answer.</p>
         </div>
@@ -271,26 +166,25 @@ sudo dnf install python3-pip     # RHEL / Rocky / Alma</code></pre>
         <div class="qa" id="venv">
           <h3>Running from a virtual environment</h3>
           <p>If you prefer to keep everything out of the system Python:</p>
-          <pre><code>sudo python3 -m venv /opt/jt-wazuh-mgr/venv
-sudo /opt/jt-wazuh-mgr/venv/bin/pip install -r /opt/jt-wazuh-mgr/requirements.txt</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo python3 -m venv /opt/jt-wazuh-mgr/venv
+sudo /opt/jt-wazuh-mgr/venv/bin/pip install -r /opt/jt-wazuh-mgr/requirements.txt</code></pre></div>
           <p>Then point the service at it with a drop-in, which survives future upgrades:</p>
-          <pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
 sudo tee /etc/systemd/system/jt-wazuh-mgr.service.d/override.conf &lt;&lt;'EOF'
 [Service]
 Environment=PATH=/opt/jt-wazuh-mgr/venv/bin:/usr/bin:/bin
 EOF
-sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre>
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre></div>
         </div>
-      </section>
-
-      <section id="service">
-        <h2><span class="dot"></span>The service will not start</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="service" class="doc-sec alt"><div class="wrap">
+  <h2>The service will not start</h2>
+  <div class="qa-list"><div class="qa">
           <h3>Read the actual reason first</h3>
           <p>Two commands say what went wrong; almost every answer below comes from them:</p>
-          <pre><code>systemctl status jt-wazuh-mgr --no-pager -l
-journalctl -u jt-wazuh-mgr -n 50 --no-pager</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>systemctl status jt-wazuh-mgr --no-pager -l
+journalctl -u jt-wazuh-mgr -n 50 --no-pager</code></pre></div>
         </div>
 
         <div class="qa">
@@ -299,22 +193,22 @@ journalctl -u jt-wazuh-mgr -n 50 --no-pager</code></pre>
           <p>The files installed but the dependencies did not — the pip step failed earlier, and with
              <code>set -e</code> you may not have noticed. Go back to
              <a href="#python">Python dependencies</a>, then:</p>
-          <pre><code>sudo systemctl restart jt-wazuh-mgr</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo systemctl restart jt-wazuh-mgr</code></pre></div>
         </div>
 
         <div class="qa">
           <h3>Address already in use / nothing answers on port 5000</h3>
           <span class="sym">OSError: [Errno 98] Address already in use</span>
           <p>Something else holds the port. Find it:</p>
-          <pre><code>sudo ss -tlnp | grep :5000</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo ss -tlnp | grep :5000</code></pre></div>
           <p>Either stop that service, or move this one with a drop-in so an upgrade will not undo it:</p>
-          <pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
 sudo tee /etc/systemd/system/jt-wazuh-mgr.service.d/override.conf &lt;&lt;'EOF'
 [Service]
 ExecStart=
 ExecStart=/opt/jt-wazuh-mgr/wazuh_agent_mgr.py --web --ssl-auto --port 5443
 EOF
-sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre>
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre></div>
           <p>The empty <code>ExecStart=</code> is required: it clears the original line before the new
              one is added.</p>
         </div>
@@ -323,9 +217,9 @@ sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</cod
           <h3>The service starts but the browser cannot connect</h3>
           <p>Work outwards from the machine itself. If the first command answers and the second does
              not, it is the firewall, not the tool:</p>
-          <pre><code>curl -kIs https://127.0.0.1:5000/ | head -1      # on the manager
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>curl -kIs https://127.0.0.1:5000/ | head -1      # on the manager
 sudo firewall-cmd --add-port=5000/tcp --permanent &amp;&amp; sudo firewall-cmd --reload   # RHEL family
-sudo ufw allow 5000/tcp                                                            # Ubuntu</code></pre>
+sudo ufw allow 5000/tcp                                                            # Ubuntu</code></pre></div>
           <p>Note the URL is <b>https</b>. With <code>--ssl-auto</code> the tool serves the Wazuh
              dashboard's own certificate when the dashboard runs on the same host (1.11.3 and later);
              otherwise the certificate is self-signed and the browser warns once.</p>
@@ -343,28 +237,27 @@ sudo ufw allow 5000/tcp                                                         
           <p>Upgrade to 1.11.3 or later and keep <code>--ssl-auto</code>: the tool then serves the
              dashboard's certificate, so there is no exception to lose. With your own certificate,
              use one your browsers trust:</p>
-          <pre><code>./wazuh_agent_mgr.py --web --ssl-cert /path/to/cert.pem --ssl-key /path/to/key.pem</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>./wazuh_agent_mgr.py --web --ssl-cert /path/to/cert.pem --ssl-key /path/to/key.pem</code></pre></div>
           <p>If instead the page says <i>Session expired</i> and returns to the login page, the Wazuh
              API revoked the token. Look for <code>DELETE /security/user/authenticate</code> or
              <code>PUT /security/user/revoke</code> in <code>/var/ossec/logs/api.log</code> at that
              moment, and log in to the tool with an API user of its own rather than the
              dashboard's <code>wazuh-wui</code>.</p>
         </div>
-      </section>
-
-      <section id="upgrade">
-        <h2><span class="dot"></span>Upgrades</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="upgrade" class="doc-sec"><div class="wrap">
+  <h2>Upgrades</h2>
+  <div class="qa-list"><div class="qa">
           <h3>The upgrade finished but the version did not change</h3>
           <p>Read the version back from the installed path rather than trusting the installer's
              summary line:</p>
-          <pre><code>grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py
-systemctl is-active jt-wazuh-mgr</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py
+systemctl is-active jt-wazuh-mgr</code></pre></div>
           <p>If the file says the new version but the interface still shows the old one, clear stale
              bytecode and restart:</p>
-          <pre><code>sudo rm -rf /opt/jt-wazuh-mgr/lib/__pycache__
-sudo systemctl restart jt-wazuh-mgr</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo rm -rf /opt/jt-wazuh-mgr/lib/__pycache__
+sudo systemctl restart jt-wazuh-mgr</code></pre></div>
           <p>Then reload the browser with cache bypassed (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>).</p>
         </div>
 
@@ -376,12 +269,12 @@ sudo systemctl restart jt-wazuh-mgr</code></pre>
             on the next upgrade.</div>
           <p>Restore it once, then make the change survive by moving it into a drop-in, which the
              installer never touches:</p>
-          <pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo mkdir -p /etc/systemd/system/jt-wazuh-mgr.service.d
 sudo tee /etc/systemd/system/jt-wazuh-mgr.service.d/override.conf &lt;&lt;'EOF'
 [Service]
 Environment=PYTHONPATH=/opt/jt-wazuh-mgr/vendor
 EOF
-sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre>
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</code></pre></div>
           <p>Check what is in effect afterwards with <code>systemctl cat jt-wazuh-mgr</code>.</p>
         </div>
 
@@ -402,26 +295,25 @@ sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart jt-wazuh-mgr</cod
         <div class="qa">
           <h3>Going back to the previous version</h3>
           <p>Take a copy before upgrading and you can always return to it:</p>
-          <pre><code>sudo tar czf /root/jt-wazuh-mgr-backup-$(date +%F).tar.gz -C /opt jt-wazuh-mgr
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo tar czf /root/jt-wazuh-mgr-backup-$(date +%F).tar.gz -C /opt jt-wazuh-mgr
 # to roll back
 sudo systemctl stop jt-wazuh-mgr
 sudo tar xzf /root/jt-wazuh-mgr-backup-YYYY-MM-DD.tar.gz -C /opt
-sudo systemctl start jt-wazuh-mgr</code></pre>
+sudo systemctl start jt-wazuh-mgr</code></pre></div>
           <div class="note"><b>Use <code>-C</code>.</b> Extracting without it unpacks into the current
             directory, and a later version check can read the wrong copy and report success while
             nothing changed.</div>
         </div>
-      </section>
-
-      <section id="offline">
-        <h2><span class="dot"></span>Offline and air-gapped installs</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="offline" class="doc-sec alt"><div class="wrap">
+  <h2>Offline and air-gapped installs</h2>
+  <div class="qa-list"><div class="qa">
           <h3>How do I install or upgrade when the manager has no internet access?</h3>
           <p>Build one archive on a machine that has internet access &mdash; the release plus the Python wheels for the
              manager's Python version &mdash; copy it over, and run the installer from it:</p>
-          <pre><code>tar xzf /root/jt-wazuh-mgr-X.Y.Z-offline.tar.gz -C /root
-sudo bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>tar xzf /root/jt-wazuh-mgr-X.Y.Z-offline.tar.gz -C /root
+sudo bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre></div>
           <p>With <code>--offline</code> the installer copies everything from the extracted directory and installs the wheels
              from its <code>wheels/</code> directory into <code>/opt/jt-wazuh-mgr/vendor</code>; it never runs <code>curl</code>,
              <code>apt</code> or <code>dnf</code>, and pip is optional. Upgrades work the same way and keep <code>config.yaml</code>.</p>
@@ -429,20 +321,19 @@ sudo bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre>
              the manual steps for v1.19.0 and earlier &mdash; is on its own page:
              <a href="offline-install.html"><b>Offline install &amp; upgrade</b></a>.</p>
         </div>
-      </section>
-
-      <section id="after">
-        <h2><span class="dot"></span>Installed, but something is wrong</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="after" class="doc-sec"><div class="wrap">
+  <h2>Installed, but something is wrong</h2>
+  <div class="qa-list"><div class="qa">
           <h3>The login page appears but the credentials are rejected</h3>
           <p>The username and password are a <b>Wazuh API user</b>, not an operating system account
              and not your dashboard login. Confirm the API answers first:</p>
-          <pre><code>curl -k -u &lt;user&gt;:&lt;password&gt; https://127.0.0.1:55000/security/user/authenticate</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>curl -k -u &lt;user&gt;:&lt;password&gt; https://127.0.0.1:55000/security/user/authenticate</code></pre></div>
           <p>The password generated at installation time is inside
              <code>wazuh-install-files.tar</code>, in whichever directory you ran the Wazuh installer
              from. To create a dedicated account for this tool:</p>
-          <pre><code>sudo /opt/jt-wazuh-mgr/create_api_user.py</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo /opt/jt-wazuh-mgr/create_api_user.py</code></pre></div>
         </div>
 
         <div class="qa">
@@ -453,103 +344,49 @@ sudo bash /root/jt-wazuh-mgr-X.Y.Z/install.sh --offline</code></pre>
 
         <div class="qa">
           <h3>Removing it completely</h3>
-          <pre><code>sudo bash /opt/jt-wazuh-mgr/uninstall.sh</code></pre>
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>sudo bash /opt/jt-wazuh-mgr/uninstall.sh</code></pre></div>
           <p>Rule packs you installed into the manager are not removed by this — remove those from
              the Rule Packs tab first if you want them gone, so that the original files are restored
              properly.</p>
         </div>
-      </section>
-
-      <section id="report">
-        <h2><span class="dot"></span>Still stuck</h2>
-
-        <div class="qa">
+  </div>
+</div></section>
+<section id="report" class="doc-sec alt"><div class="wrap">
+  <h2>Still stuck</h2>
+  <div class="qa-list"><div class="qa">
           <h3>What to include when you ask</h3>
           <p>These four make almost any install problem diagnosable at a glance:</p>
-          <pre><code>cat /etc/os-release | head -2
+          <div class="code"><button type="button" class="copy"><span data-t="copy">Copy</span></button><pre><code>cat /etc/os-release | head -2
 python3 -V
 grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py
-journalctl -u jt-wazuh-mgr -n 50 --no-pager</code></pre>
+journalctl -u jt-wazuh-mgr -n 50 --no-pager</code></pre></div>
           <p>Plus the last 40 lines of <code>bash -x</code> output from the first answer on this page.
              Open an issue at
              <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/issues" target="_blank" rel="noopener">github.com/jasoncheng7115/jt-wazuh-mgr/issues</a>.</p>
           <div class="note"><b>Before you paste.</b> Logs from a Wazuh manager carry host names and
             addresses from your estate. Replace anything you would not put on a public page.</div>
         </div>
-      </section>
-
-      <div class="empty" id="empty">No answer matches that. Try a word from the error message itself.</div>
-    </main>
   </div>
-</div>
+</div></section>
+<div class="wrap"><div class="empty" id="empty">No answer matches that. Try a word from the error message itself.</div></div>
+</main>
+<dialog id="lb" aria-labelledby="lb-title">
+  <div class="lb-bar"><span id="lb-title"></span><a id="lb-open" target="_blank" rel="noopener"><span data-t="open_full">Open full size</span></a>
+    <button type="button" class="lb-x" id="lb-x" aria-label="Close">✕</button></div>
+  <div class="lb-body"><img id="lb-img" alt=""></div>
+</dialog>
+<dialog id="zoom" aria-labelledby="zm-title">
+  <div class="zm-bar"><span id="zm-title"></span>
+    <div class="zm-tools"><button type="button" id="zm-out" aria-label="-">−</button><span class="zm-pct" id="zm-pct">100%</span><button type="button" id="zm-in" aria-label="+">+</button><button type="button" id="zm-fit"><span data-t="zm_fit">Fit</span></button></div>
+    <button type="button" class="zm-x" id="zm-x" aria-label="Close">✕</button></div>
+  <div class="zm-body" id="zm-body"></div>
+</dialog>
+<footer><div class="wrap">
+  jt-wazuh-mgr · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr">GitHub</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/README.md" class="readme-link">README</a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/CHANGELOG.md" class="cl-link"><span data-t="changelog">Changelog</span></a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/SECURITY.md" class="sec-link"><span data-t="security_doc">Security</span></a> · <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr/blob/main/TEST-PLAN.md" class="test-link"><span data-t="test_plan">Test plan</span></a> · Jason Cheng (Jason Tools)
+  <p class="disc"><span data-t="disc">jt-wazuh-mgr is provided “as is” without warranty of any kind (AGPL-3.0, sections 15 and 16). You are responsible for testing it in your own environment before relying on it. It supplements the Wazuh Dashboard and is not affiliated with Wazuh, Inc.; Wazuh is a trademark of its owner.</span></p>
+</div></footer>
 
-<footer>
-  <div class="wrap">
-    jt-wazuh-mgr — AGPL-3.0 ·
-    <a href="index.html">Project home</a> ·
-    <a href="troubleshooting-zh-TW.html">繁體中文</a> ·
-    <a href="troubleshooting-ja.html">日本語</a> ·
-    <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener">Source</a>
-  </div>
-</footer>
-
-<script>
-(function () {
-  // Build the table of contents from the sections themselves, so it can never
-  // drift from the page.
-  var toc = document.getElementById('toc');
-  var sections = [].slice.call(document.querySelectorAll('#main > section'));
-  sections.forEach(function (s) {
-    var h = s.querySelector('h2');
-    var li = document.createElement('li');
-    var a = document.createElement('a');
-    a.href = '#' + s.id;
-    a.textContent = h.textContent.trim();
-    li.appendChild(a);
-    toc.appendChild(li);
-  });
-
-  var input = document.getElementById('q');
-  var count = document.getElementById('count');
-  var empty = document.getElementById('empty');
-  var items = [].slice.call(document.querySelectorAll('.qa'));
-
-  // Search the whole answer, not just the heading: people paste the error text
-  // they were given, and that text lives in the body.
-  items.forEach(function (el) { el._hay = el.textContent.toLowerCase(); });
-
-  function apply() {
-    var term = input.value.trim().toLowerCase();
-    if (!term) {
-      items.forEach(function (el) { el.classList.remove('hide'); });
-      sections.forEach(function (s) { s.classList.remove('hide'); });
-      empty.classList.remove('show');
-      count.textContent = '';
-      return;
-    }
-    var hits = 0;
-    items.forEach(function (el) {
-      var match = el._hay.indexOf(term) !== -1;
-      el.classList.toggle('hide', !match);
-      if (match) { hits++; }
-    });
-    sections.forEach(function (s) {
-      var any = s.querySelector('.qa:not(.hide)');
-      s.classList.toggle('hide', !any);
-    });
-    empty.classList.toggle('show', hits === 0);
-    count.textContent = hits === 1 ? '1 answer' : hits + ' answers';
-  }
-
-  input.addEventListener('input', apply);
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { input.value = ''; apply(); }
-  });
-
-  // Allow linking straight to a search, e.g. troubleshooting.html?q=pip
-  var pre = new URLSearchParams(location.search).get('q');
-  if (pre) { input.value = pre; apply(); }
-})();
-</script>
+<script src="pages-i18n.js"></script>
+<script src="pages.js"></script>
 </body>
 </html>
