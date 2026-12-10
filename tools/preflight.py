@@ -549,6 +549,18 @@ def _tracked_files():
     return {l.strip() for l in res.stdout.split('\n') if l.strip()}
 
 
+def _install_fetches():
+    """The repository paths install.sh downloads through its *_FILES lists."""
+    body = read(os.path.join(ROOT, 'install.sh'))
+    out = []
+    for var, prefix in (('LIB_FILES', 'lib/'), ('STATIC_FILES', 'lib/static/'), ('ASSET_FILES', 'lib/ai_assets/'),
+                        ('VENDOR_FILES', 'lib/vendor/')):
+        m = re.search(r'^%s="([^"]+)"' % var, body, re.M)
+        if m:
+            out += [prefix + f for f in m.group(1).split()]
+    return out
+
+
 def check_publish_hygiene():
     # Only flag junk that git would actually publish. A check that fires on
     # ignored build litter every single run teaches people to skim past the
@@ -566,6 +578,11 @@ def check_publish_hygiene():
                     'CHANGELOG.md', 'CHANGELOG-zh-TW.md', 'install.sh'):
             if rel not in tracked:
                 fail('publish', 'github/%s is not tracked by git' % rel)
+        # every file install.sh downloads must be in the repository it downloads from (v1.50.0
+        # shipped lib/vendor/ untracked: ".gitignore: vendor/" matched it, and installs failed)
+        for rel in _install_fetches():
+            if rel not in tracked:
+                fail('publish', 'install.sh fetches %s, but github/ does not track it (.gitignore?)' % rel)
     cfg = os.path.join(GITHUB, 'config.yaml')
     if os.path.isfile(cfg):
         body = read(cfg)

@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.50.1（2026-12-11）
+
+- v1.50.0 沒有發布 lib/vendor/（內含的 mcp_wazuh）：倉庫裡忽略「已安裝相依套件」的規則也比對到它，所以全新安裝會停在下載這些檔案。規則現在只涵蓋最上層的 vendor/ 目錄，發版檢查也會確認 install.sh 要下載的每個檔案都在倉庫裡。
+
 ## v1.50.0（2026-12-10）
 
 - **新套件 jt-win-attack 1.0（134000-134099）**：Sysmon 與 Defender 記錄得到、但 Wazuh 內建規則停在 level 0 或根本看不到的 Windows 攻擊手法：刪除陰影複本與備份、關閉開機修復（L13）、清除事件記錄（L12，System 104 升為 L10）、以 comsvcs、procdump、rdrleakdiag 傾印 LSASS 或寫出 lsass*.dmp（L14）、停止或刪除 Defender、防火牆、Sysmon、Wazuh agent 或 EventLog 服務（L12～L13）、Sysmon 被改設定或停止、新增 Defender 排除項、關閉防火牆或新增 portproxy、Office 或 PDF 閱讀器開出 shell、LOLBin 代理執行（regsvr32、mshta、rundll32、msiexec、bitsadmin、MSBuild 等）、PowerShell 下載後執行與編碼指令、服務指向指令直譯器或使用者目錄、Cobalt Strike 與 PsExec 的具名管道、程序竄改、未簽章驅動程式、tscon 劫持工作階段、LOLBin 查詢網域名稱，以及同一父程序兩分鐘內跑五個不同的偵察工具。常見且無害的 Sysmon「Failed to find process image name」錯誤降為 level 2，不再觸發 61643。附選用的 Sysmon 設定片段。以 121 個案例驗證。

@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.50.1（2026-12-11）
+
+- v1.50.0 では lib/vendor/（同梱の mcp_wazuh）が公開されていませんでした。インストール済みの依存パッケージを除外するリポジトリのルールがこれにも一致し、新規インストールがそのダウンロードで止まっていました。ルールは最上位の vendor/ だけを対象にし、install.sh がダウンロードするすべてのファイルがリポジトリにあることをリリース時のチェックで確認します。
+
 ## v1.50.0（2026-12-10）
 
 - **新パック jt-win-attack 1.0（134000-134099）**：Sysmon と Defender は記録するのに、Wazuh の標準ルールではレベル 0 のまま、または検知できない Windows の攻撃手法：シャドウコピーとバックアップの削除、起動時修復の無効化（L13）、イベントログの消去（L12、System 104 は L10 に引き上げ）、comsvcs・procdump・rdrleakdiag による LSASS ダンプや lsass*.dmp の書き込み（L14）、Defender・ファイアウォール・Sysmon・Wazuh エージェント・EventLog サービスの停止や削除（L12～L13）、Sysmon の設定変更や停止、Defender 除外の追加、ファイアウォールの無効化や portproxy の追加、Office や PDF リーダーからのシェル起動、LOLBin による代理実行（regsvr32、mshta、rundll32、msiexec、bitsadmin、MSBuild など）、PowerShell のダウンロード実行とエンコードされたコマンド、シェルやユーザーフォルダーを指すサービス、Cobalt Strike と PsExec のパイプ名、プロセス改ざん、未署名ドライバー、tscon によるセッション乗っ取り、LOLBin による名前解決、同じ親プロセスから 2 分以内に 5 種類の探索ツール。よくある無害な Sysmon の「Failed to find process image name」エラーはレベル 2 に下がり、61643 を発生させなくなります。必要なイベントのための Sysmon 設定断片（任意）付き。121 件のケースで検証。

@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.50.1 (2026-12-11)
+
+- v1.50.0 did not publish lib/vendor/ (the bundled mcp_wazuh): the repository's ignore rule for installed dependencies also matched it, so a new install stopped at downloading it. The rule now covers only the top-level vendor/ directory, and the release checks make sure every file install.sh downloads is in the repository.
+
 ## v1.50.0 (2026-12-10)
 
 - **New pack jt-win-attack 1.0 (134000-134099)**: Windows attack techniques that Sysmon and Defender record but Wazuh's own rules leave at level 0 or never see: shadow copy and backup deletion, boot recovery turned off (L13), event logs cleared (L12, System 104 raised to L10), LSASS dumps by comsvcs, procdump, rdrleakdiag or a written lsass*.dmp (L14), Defender, firewall, Sysmon, the Wazuh agent or the EventLog service stopped or deleted (L12-L13), Sysmon reconfigured or stopped, Defender exclusions added, the firewall turned off or a portproxy added, Office or a PDF reader starting a shell, LOLBin proxy execution (regsvr32, mshta, rundll32, msiexec, bitsadmin, MSBuild and friends), PowerShell download-and-run and encoded commands, services pointing at a shell or a user folder, Cobalt Strike and PsExec pipe names, process tampering, unsigned drivers, tscon session hijacking, LOLBins resolving names, and a burst of five different discovery tools from one parent in two minutes. The frequent harmless Sysmon "Failed to find process image name" error drops to level 2 and no longer raises 61643. Includes an optional Sysmon fragment for the events these rules need. Tested on 121 cases.
