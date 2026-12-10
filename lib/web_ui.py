@@ -1253,6 +1253,9 @@ HTML_TEMPLATE = '''
         .ai-msg hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
         .ai-msg .ai-msg-meta { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
         .ai-steps { font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0; padding-left: 18px; }
+        .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
+        .ai-channel > summary { cursor: pointer; font-size: 14px; }
+        .ai-channel[open] > summary { margin-bottom: 8px; }
         .ai-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .ai-followups .btn { white-space: normal; text-align: left; font-size: 12.5px; }
         .ai-chat-input { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -8844,6 +8847,7 @@ HTML_TEMPLATE = '''
                 '<textarea id="aiSiteContext" rows="6" maxlength="4000" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:inherit;">' +
                 escapeHtml(s.site_context || '') + '</textarea>' +
                 '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save notes</span></button></div>', 'edit');
+            html += aiCard('Notifications', aiNotifyHtml(s.notify || {}), 'bell');
             html += aiCard('Never block',
                 '<p class="pack-lead">Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents&#39; own addresses and Cloudflare are always refused.</p>' +
                 '<textarea id="aiNeverBlock" rows="4" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:monospace;">' +
@@ -8868,6 +8872,87 @@ HTML_TEMPLATE = '''
                 (byp ? '<h4 class="pack-h">By purpose, this month</h4><div class="ai-kv">' + byp + '</div>' : ''), 'stats');
             html += aiCard('AI audit log', '<div id="aiAuditBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
             box.innerHTML = html;
+        }
+
+        const AI_NOTIFY_CHANNELS = [
+            { id: 'email', label: 'E-mail (SMTP)', fields: [['smtp_host', 'SMTP server'], ['smtp_port', 'Port', 'number'],
+                ['security', 'Security', 'select', ['starttls', 'ssl', 'none']], ['username', 'Username'], ['password', 'Password', 'password'],
+                ['from_addr', 'From'], ['to_addrs', 'To (comma separated)'], ['subject_prefix', 'Subject prefix']] },
+            { id: 'telegram', label: 'Telegram', fields: [['bot_token', 'Bot token', 'password'], ['chat_id', 'Chat ID']] },
+            { id: 'discord', label: 'Discord', fields: [['webhook_url', 'Webhook URL', 'password']] },
+            { id: 'slack', label: 'Slack', fields: [['webhook_url', 'Webhook URL', 'password']] },
+            { id: 'mattermost', label: 'Mattermost', fields: [['webhook_url', 'Webhook URL', 'password']] },
+            { id: 'teams', label: 'Microsoft Teams (Workflows)', fields: [['webhook_url', 'Webhook URL', 'password']] },
+            { id: 'nextcloud_talk', label: 'Nextcloud Talk', fields: [['server_url', 'Nextcloud address'], ['token', 'Conversation token'],
+                ['username', 'Username'], ['password', 'App password', 'password']] },
+            { id: 'zulip', label: 'Zulip', fields: [['server_url', 'Zulip address'], ['bot_email', 'Bot e-mail'], ['api_key', 'API key', 'password'],
+                ['stream', 'Stream'], ['topic', 'Topic']] },
+            { id: 'line', label: 'LINE (Messaging API)', fields: [['access_token', 'Channel access token', 'password'], ['to', 'User or group ID']] },
+            { id: 'webhook', label: 'Webhook (signed JSON)', fields: [['url', 'URL'], ['secret', 'Signing secret (optional)', 'password'],
+                ['verify_tls', 'Verify the TLS certificate', 'check']] },
+        ];
+        let aiOpenChannel = '';
+
+        function aiNotifyHtml(n) {
+            const ch = n.channels || {};
+            const verdicts = n.on_verdicts || [];
+            const langOpt = [['zh-TW', '繁體中文'], ['en', 'English'], ['ja', '日本語']].map(l => '<option value="' + l[0] + '"' + (n.language === l[0] ? ' selected' : '') + '>' + l[1] + '</option>').join('');
+            let h = '<p class="pack-lead">Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.</p>' +
+                '<div class="ai-form">' +
+                '<label for="aiNotifyLang">Message language</label><div class="ai-filter" style="margin:0;"><select id="aiNotifyLang">' + langOpt + '</select></div>' +
+                '<label for="aiNotifyLink">Link to jt-wazuh-mgr (optional)</label><input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || '') + '">' +
+                '</div>' +
+                '<label class="pack-choice"><input type="checkbox" id="aiNotifyProposal"' + (n.on_proposal !== false ? ' checked' : '') + '><span>A proposed response is waiting for approval</span></label>' +
+                ['malicious', 'suspicious'].map(v => '<label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
+                    (v === 'malicious' ? 'An analysis says malicious' : 'An analysis says suspicious') + '</span></label>').join('') +
+                '<div style="margin:8px 0 14px;"><button class="btn btn-primary btn-sm" onclick="saveAINotifyGeneral()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></div>';
+            h += AI_NOTIFY_CHANNELS.map(c => {
+                const cfg = ch[c.id] || {};
+                const fields = c.fields.map(f => {
+                    const fid = 'aiN_' + c.id + '_' + f[0];
+                    let v = cfg[f[0]];
+                    if (Array.isArray(v)) v = v.join(', ');
+                    if (f[2] === 'select') return '<label for="' + fid + '">' + escapeHtml(f[1]) + '</label><div class="ai-filter" style="margin:0;"><select id="' + fid + '">' +
+                        f[3].map(o => '<option value="' + o + '"' + ((v || f[3][0]) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div>';
+                    if (f[2] === 'check') return '<span></span><label class="pack-choice" style="margin:0;"><input type="checkbox" id="' + fid + '"' + (v === false ? '' : ' checked') + '><span>' + escapeHtml(f[1]) + '</span></label>';
+                    return '<label for="' + fid + '">' + escapeHtml(f[1]) + '</label><input type="' + (f[2] === 'password' ? 'password' : (f[2] === 'number' ? 'number' : 'text')) + '" id="' + fid + '" autocomplete="off" value="' + escapeHtml(v == null || v === 0 ? '' : String(v)) + '">';
+                }).join('');
+                return '<details class="ai-channel"' + (aiOpenChannel === c.id ? ' open' : '') + ' ontoggle="if(this.open)aiOpenChannel=' + "'" + c.id + "'" + '"><summary><span>' + escapeHtml(c.label) + '</span>' +
+                    (cfg.enabled ? ' <span class="ai-verdict ai-v-benign"><span>On</span></span>' : '') + '</summary>' +
+                    '<label class="pack-choice"><input type="checkbox" id="aiN_' + c.id + '_enabled"' + (cfg.enabled ? ' checked' : '') + '><span>Send to this channel</span></label>' +
+                    '<div class="ai-form">' + fields + '</div>' +
+                    '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="saveAINotifyChannel(' + "'" + c.id + "'" + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
+                    '<button class="btn btn-sm" onclick="testAINotify(' + "'" + c.id + "'" + ')"><svg class="icon"><use href="#icon-bell"/></svg><span>Send a test message</span></button></div></details>';
+            }).join('');
+            return h;
+        }
+
+        function saveAINotifyGeneral() {
+            const v = Array.prototype.slice.call(document.querySelectorAll('.aiNotifyVerdict')).filter(x => x.checked).map(x => x.value);
+            saveAISettings({ notify: { language: (document.getElementById('aiNotifyLang') || {}).value || 'zh-TW',
+                                       link_base: (document.getElementById('aiNotifyLink') || {}).value || '',
+                                       on_proposal: !!(document.getElementById('aiNotifyProposal') || {}).checked, on_verdicts: v } });
+        }
+
+        function saveAINotifyChannel(id) {
+            const c = AI_NOTIFY_CHANNELS.find(x => x.id === id);
+            const cfg = { enabled: !!(document.getElementById('aiN_' + id + '_enabled') || {}).checked };
+            c.fields.forEach(f => {
+                const el = document.getElementById('aiN_' + id + '_' + f[0]);
+                if (!el) return;
+                cfg[f[0]] = f[2] === 'check' ? el.checked : el.value;
+            });
+            const ch = {};
+            ch[id] = cfg;
+            aiOpenChannel = id;
+            saveAISettings({ notify: { channels: ch } });
+        }
+
+        async function testAINotify(id) {
+            const r = await api('/ai/notify/test', 'POST', { channel: id });
+            if (r && r.ok) showToast('Test message sent', 'success');
+            else showToast((r && r.error) || 'Request failed', 'error', 10000);
+            loadAIAudit();
         }
 
         async function loadAIIndexer(btn) {
@@ -10970,7 +11055,50 @@ _I18N_SCRIPT = r"""
       'The address is on the never-block list': '這個位址在永不封鎖清單上',
       'The address is a manager or an agent of this site': '這個位址是本站的 manager 或代理程式',
       'A block needs an expiry': '封鎖必須有到期時間',
-      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'manager 沒有 jt-yara-quarantine 指令（請安裝 jt-yara 套件）'
+      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'manager 沒有 jt-yara-quarantine 指令（請安裝 jt-yara 套件）',
+      'Notifications': '通知',
+      'Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.': 'AI 需要人處理時發送訊息：有處置等待核准，或分析結果是你選的結論。每個管道可以各自測試。',
+      'Message language': '訊息語言',
+      'Link to jt-wazuh-mgr (optional)': 'jt-wazuh-mgr 的連結（選填）',
+      'A proposed response is waiting for approval': '有建議的處置等待核准',
+      'An analysis says malicious': '分析結論為惡意',
+      'An analysis says suspicious': '分析結論為可疑',
+      'E-mail (SMTP)': '電子郵件（SMTP）',
+      'SMTP server': 'SMTP 伺服器',
+      'Security': '加密方式',
+      'From': '寄件者',
+      'To (comma separated)': '收件者（以逗號分隔）',
+      'Subject prefix': '主旨前置字串',
+      'Bot token': 'Bot token',
+      'Chat ID': 'Chat ID',
+      'Webhook URL': 'Webhook 網址',
+      'Microsoft Teams (Workflows)': 'Microsoft Teams（Workflows）',
+      'Nextcloud address': 'Nextcloud 網址',
+      'Conversation token': '對話 token',
+      'App password': '應用程式密碼',
+      'Zulip address': 'Zulip 網址',
+      'Bot e-mail': 'Bot 電子郵件',
+      'Stream': '串流',
+      'Topic': '主題',
+      'LINE (Messaging API)': 'LINE（Messaging API）',
+      'Channel access token': 'Channel access token',
+      'User or group ID': '使用者或群組 ID',
+      'Webhook (signed JSON)': 'Webhook（簽章 JSON）',
+      'Signing secret (optional)': '簽章密鑰（選填）',
+      'Verify the TLS certificate': '驗證 TLS 憑證',
+      'On': '已開啟',
+      'Send to this channel': '發送到這個管道',
+      'Send a test message': '發送測試訊息',
+      'Test message sent': '測試訊息已送出',
+      'Save the channel first': '請先儲存這個管道',
+      'Bad notification settings': '通知設定格式錯誤',
+      'Notification language: en, zh-TW or ja': '通知語言只能是 en、zh-TW 或 ja',
+      'Link address must be http(s)://host[:port]': '連結必須是 http(s)://主機[:埠]',
+      'Bad channel settings': '管道設定格式錯誤',
+      'SMTP port must be a number': 'SMTP 連接埠必須是數字',
+      'SMTP port must be 1-65535': 'SMTP 連接埠必須介於 1 到 65535',
+      'SMTP security must be starttls, ssl or none': 'SMTP 加密方式只能是 starttls、ssl 或 none',
+      'SMTP server, sender and recipients are required': '必須填寫 SMTP 伺服器、寄件者與收件者'
     },
     'ja': {
       // --- App / header / nav ---
@@ -12022,13 +12150,59 @@ _I18N_SCRIPT = r"""
       'The address is on the never-block list': 'このアドレスはブロックしないリストにあります',
       'The address is a manager or an agent of this site': 'このアドレスはこのサイトのマネージャーまたはエージェントです',
       'A block needs an expiry': 'ブロックには期限が必要です',
-      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'マネージャーに jt-yara-quarantine コマンドがありません（jt-yara パックをインストールしてください）'
+      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'マネージャーに jt-yara-quarantine コマンドがありません（jt-yara パックをインストールしてください）',
+      'Notifications': '通知',
+      'Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.': 'AI が人の判断を必要とするときにメッセージを送ります：承認待ちの対応、または選んだ判定の分析。チャネルごとにテストできます。',
+      'Message language': 'メッセージの言語',
+      'Link to jt-wazuh-mgr (optional)': 'jt-wazuh-mgr へのリンク（任意）',
+      'A proposed response is waiting for approval': '提案された対応が承認待ち',
+      'An analysis says malicious': '分析の判定が悪意あり',
+      'An analysis says suspicious': '分析の判定が不審',
+      'E-mail (SMTP)': 'メール（SMTP）',
+      'SMTP server': 'SMTP サーバー',
+      'Security': '暗号化',
+      'From': '差出人',
+      'To (comma separated)': '宛先（カンマ区切り）',
+      'Subject prefix': '件名の接頭辞',
+      'Bot token': 'Bot トークン',
+      'Chat ID': 'チャット ID',
+      'Webhook URL': 'Webhook URL',
+      'Microsoft Teams (Workflows)': 'Microsoft Teams（Workflows）',
+      'Nextcloud address': 'Nextcloud のアドレス',
+      'Conversation token': '会話トークン',
+      'App password': 'アプリパスワード',
+      'Zulip address': 'Zulip のアドレス',
+      'Bot e-mail': 'Bot のメールアドレス',
+      'Stream': 'ストリーム',
+      'Topic': 'トピック',
+      'LINE (Messaging API)': 'LINE（Messaging API）',
+      'Channel access token': 'チャネルアクセストークン',
+      'User or group ID': 'ユーザーまたはグループ ID',
+      'Webhook (signed JSON)': 'Webhook（署名付き JSON）',
+      'Signing secret (optional)': '署名用シークレット（任意）',
+      'Verify the TLS certificate': 'TLS 証明書を検証する',
+      'On': 'オン',
+      'Send to this channel': 'このチャネルに送信する',
+      'Send a test message': 'テストメッセージを送信',
+      'Test message sent': 'テストメッセージを送信しました',
+      'Save the channel first': '先にチャネルを保存してください',
+      'Bad notification settings': '通知設定が不正です',
+      'Notification language: en, zh-TW or ja': '通知の言語は en、zh-TW、ja のいずれか',
+      'Link address must be http(s)://host[:port]': 'リンクは http(s)://ホスト[:ポート] の形式にしてください',
+      'Bad channel settings': 'チャネル設定が不正です',
+      'SMTP port must be a number': 'SMTP ポートは数字で指定してください',
+      'SMTP port must be 1-65535': 'SMTP ポートは 1～65535 で指定してください',
+      'SMTP security must be starttls, ssl or none': 'SMTP の暗号化は starttls、ssl、none のいずれか',
+      'SMTP server, sender and recipients are required': 'SMTP サーバー、差出人、宛先は必須です'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Unknown channel (.+)$/, function (m) { return '沒有這個管道：' + m[1]; }],
+      [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' 必須是 http(s)://...'; }],
+      [/^(.+) answered HTTP (\d+)(.*)$/, function (m) { return m[1] + ' 回應 HTTP ' + m[2] + m[3]; }],
       [/^Agent (\S+) not found$/, function (m) { return '找不到代理程式 ' + m[1]; }],
       [/^Agent (\S+) is (\S+)$/, function (m) { return '代理程式 ' + m[1] + ' 目前狀態是 ' + m[2]; }],
       [/^This proposal is already (\S+)$/, function (m) { return '這個建議已經是 ' + ({rejected:'已拒絕',done:'完成',failed:'失敗',expired:'已過期',running:'執行中'}[m[1]] || m[1]); }],
@@ -12249,6 +12423,9 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Unknown channel (.+)$/, function (m) { return '不明なチャネル：' + m[1]; }],
+      [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' は http(s)://... の形式にしてください'; }],
+      [/^(.+) answered HTTP (\d+)(.*)$/, function (m) { return m[1] + ' の応答 HTTP ' + m[2] + m[3]; }],
       [/^Agent (\S+) not found$/, function (m) { return 'エージェント ' + m[1] + ' が見つかりません'; }],
       [/^Agent (\S+) is (\S+)$/, function (m) { return 'エージェント ' + m[1] + ' の状態は ' + m[2]; }],
       [/^This proposal is already (\S+)$/, function (m) { return 'この提案はすでに ' + ({rejected:'却下',done:'完了',failed:'失敗',expired:'期限切れ',running:'実行中'}[m[1]] || m[1]); }],
@@ -18199,6 +18376,21 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if (rule_id and not rule_id.isdigit()) or (agent_id and not agent_id.isdigit()):
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
+
+    @app.route('/api/ai/notify/test', methods=['POST'])
+    @login_required
+    def ai_notify_test():
+        from . import ai_notify, ai_store
+        channel = str((request.get_json(silent=True) or {}).get('channel') or '')
+        if channel not in ai_notify.CHANNELS:
+            return jsonify({'error': 'Unknown channel'}), 400
+        settings = ai_store.load_settings()
+        if channel not in ((settings.get('notify') or {}).get('channels') or {}):
+            return jsonify({'error': 'Save the channel first'}), 400
+        res = ai_notify.test(settings, channel)
+        ai_store.audit(get_current_user(), 'notify_test', {'results': res})
+        r = res[0] if res else {'ok': False, 'error': 'Nothing was sent'}
+        return jsonify(r), (200 if r.get('ok') else 502)
 
     # ---- AI part 4: proposed responses, approved by a person ----
 

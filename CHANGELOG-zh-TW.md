@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.46.0（2026-12-10）
+
+- **AI 通知，多種管道。** AI 需要人處理時（有建議的處置等待核准，或分析結論是你選的那幾種，預設為惡意），會發訊息到每個已開啟的管道：電子郵件（SMTP，STARTTLS 或 TLS）、Telegram、Discord、Slack、Mattermost、Microsoft Teams（Workflows）、Nextcloud Talk、Zulip、LINE（Messaging API），以及對時間戳與內容做 HMAC-SHA256 簽章的 webhook。每個管道在 AI 設定裡各自設定、各自測試，訊息可用英文、繁體中文或日文。密鑰與其他 AI 設定存在一起（root、權限 600），頁面上遮蔽，伺服器網址改了就不會沿用舊密鑰，錯誤訊息中也會移除。訊息中的記錄內容在任何管道都無法觸發格式、連結或提及（Telegram 與 LINE 用純文字、Slack 跳脫、Mattermost 與 Talk 的 @ 與 < 失效、Discord 關閉提及、Zulip 用實體字元、郵件 HTML 跳脫）。發送在背景執行，結果記在 AI 稽核記錄。
+
 ## v1.45.0（2026-12-10）
 
 - **AI：建議處置與人工核准。** 分析現在可以提出立即處置，模型只能從證據允許的選項中挑：在代理程式上封鎖該事件的外部來源位址，或隔離 YARA 比中的檔案（jt-yara）。位址與檔案一律取自證據，不採用模型寫的文字，而且只在結論是惡意或可疑時才提出。建議顯示在 AI 分頁的「建議的處置」與分析內容中；沒有人核准就不會執行，核准後以核准者自己的工作階段經 Wazuh API 執行（套用 Wazuh 的權限控管）。封鎖只用有逾時設定的主動回應指令（firewall-drop／netsh），會自動解除；沒有逾時的指令一律不用。隔離執行 jt-yara-quarantine，它會重新掃描，同一條規則仍比中才移走檔案。提出時與核准時都會再檢查並拒絕：私有、迴環、鏈結本地與保留位址、Cloudflare、代理程式自己的位址，以及永不封鎖清單（AI 設定）。未處理的建議 24 小時後過期；每個決定都記在 AI 稽核記錄。

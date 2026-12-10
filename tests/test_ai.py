@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_actions, ai_analysis, ai_chat, ai_indexer, ai_llm, ai_store  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_chat, ai_indexer, ai_llm, ai_notify, ai_store  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -581,12 +581,140 @@ class TestProposalRoutes(RouteBase):
         self.assertFalse([c for c in self.calls if c[0] == 'PUT'])
         self.assertEqual(ai_store.get_proposal(self.pid)['status'], 'failed')
 
+    def test_notify_test_needs_a_saved_channel(self):
+        self.assertEqual(self.post('/api/ai/notify/test', {'channel': 'slack'}).status_code, 400)
+        self.assertEqual(self.post('/api/ai/notify/test', {'channel': 'sms'}).status_code, 400)
+        self.post('/api/ai/settings', {'notify': {'channels': {'slack': {'enabled': True, 'webhook_url': 'https://s.example/h'}}}})
+        r0 = self.client.get('/api/ai/settings').get_json()['settings']['notify']['channels']['slack']['webhook_url']
+        self.assertEqual(r0, ai_llm.MASK)
+        with mock.patch.object(ai_notify, 'deliver', return_value=[{'channel': 'slack', 'ok': True}]):
+            self.assertEqual(self.post('/api/ai/notify/test', {'channel': 'slack'}).status_code, 200)
+
     def test_reject(self):
         r = self.post('/api/ai/proposals/%d/reject' % self.pid, {})
         self.assertEqual(r.status_code, 200)
         self.assertFalse([c for c in self.calls if c[0] == 'PUT'])
         self.assertEqual(ai_store.get_proposal(self.pid)['status'], 'rejected')
         self.assertEqual(self.post('/api/ai/proposals/%d/delete' % self.pid, {}).status_code, 404)
+
+
+class TestNotify(AIDirs):
+    def test_secrets_are_masked_and_kept(self):
+        n, err = ai_notify.clean_notify({'channels': {'telegram': {'enabled': True, 'bot_token': '123:abc', 'chat_id': '42'}}}, {})
+        self.assertIsNone(err)
+        pub = ai_notify.public_notify(n)
+        self.assertEqual(pub['channels']['telegram']['bot_token'], ai_llm.MASK)
+        n2, _ = ai_notify.clean_notify({'channels': {'telegram': {'enabled': True, 'bot_token': ai_llm.MASK, 'chat_id': '43'}}}, n)
+        self.assertEqual(n2['channels']['telegram']['bot_token'], '123:abc')
+        z, _ = ai_notify.clean_notify({'channels': {'zulip': {'server_url': 'https://z.example', 'api_key': 'k1'}}}, {})
+        z2, _ = ai_notify.clean_notify({'channels': {'zulip': {'server_url': 'https://evil.example', 'api_key': ai_llm.MASK}}}, z)
+        self.assertEqual(z2['channels']['zulip']['api_key'], '')       # a key never follows a changed address
+
+    def test_bad_values(self):
+        for bad in ({'channels': {'sms': {}}}, {'channels': {'slack': {'webhook_url': 'file:///etc/passwd'}}},
+                    {'language': 'xx'}, {'channels': {'email': {'smtp_port': 'x'}}}):
+            self.assertTrue(ai_notify.clean_notify(bad, {})[1], bad)
+
+    def test_each_channel_escapes_log_text(self):
+        hostile = '@channel <!here> *bold* [x](http://evil) `code` <b>'
+        chans = {'telegram': {'enabled': True, 'bot_token': 't', 'chat_id': '1'},
+                 'discord': {'enabled': True, 'webhook_url': 'https://d.example/h'},
+                 'slack': {'enabled': True, 'webhook_url': 'https://s.example/h'},
+                 'mattermost': {'enabled': True, 'webhook_url': 'https://m.example/h'},
+                 'teams': {'enabled': True, 'webhook_url': 'https://t.example/h'},
+                 'nextcloud_talk': {'enabled': True, 'server_url': 'https://nc.example', 'token': 'room', 'username': 'u', 'password': 'p'},
+                 'zulip': {'enabled': True, 'server_url': 'https://z.example', 'bot_email': 'b@x', 'api_key': 'k', 'stream': 's'},
+                 'line': {'enabled': True, 'access_token': 'lt', 'to': 'U1'},
+                 'webhook': {'enabled': True, 'url': 'https://w.example/h', 'secret': 'sek', 'verify_tls': True}}
+        sent = {}
+
+        class R:
+            status_code = 200
+            text = ''
+
+            def json(self):
+                return {}
+
+        def fake_post(url, **kw):
+            sent[url] = kw
+            return R()
+        with mock.patch.object(ai_notify.requests, 'post', side_effect=fake_post):
+            res = ai_notify.deliver({'channels': chans}, 'title', [hostile], only=None)
+        self.assertTrue(all(r['ok'] for r in res), res)
+        self.assertEqual(len(res), 9)
+        tg = sent['https://api.telegram.org/bott/sendMessage']['json']
+        self.assertNotIn('parse_mode', tg)
+        self.assertEqual(sent['https://d.example/h']['json']['allowed_mentions'], {'parse': []})
+        slack = json.dumps(sent['https://s.example/h']['json'])
+        self.assertNotIn('<!here>', slack)
+        mm = sent['https://m.example/h']['json']['text']
+        self.assertNotIn('@channel', mm)
+        self.assertNotIn('<', mm)
+        talk = sent['https://nc.example/ocs/v2.php/apps/spreed/api/v1/chat/room']['json']['message']
+        self.assertNotIn('@channel', talk)
+        zul = sent['https://z.example/api/v1/messages']['data']['content']
+        for bad in ('*bold*', '@channel', '`code`', '[x]'):
+            self.assertNotIn(bad, zul)
+        wh = sent['https://w.example/h']
+        import hashlib as _h, hmac as _m
+        sig = 'sha256=' + _m.new(b'sek', wh['headers']['X-JT-Timestamp'].encode() + b'.' + wh['data'], _h.sha256).hexdigest()
+        self.assertEqual(wh['headers']['X-JT-Signature'], sig)
+
+    def test_errors_hide_secrets(self):
+        def boom(url, **kw):
+            raise RuntimeError('connection to ' + url + ' failed')
+        with mock.patch.object(ai_notify.requests, 'post', side_effect=boom):
+            res = ai_notify.deliver({'channels': {'telegram': {'enabled': True, 'bot_token': 'SECRET123', 'chat_id': '1'}}}, 't', ['x'])
+        self.assertNotIn('SECRET123', json.dumps(res))
+
+    def test_email(self):
+        sent = {}
+
+        class FakeSMTP:
+            def __init__(self, host, port, timeout=None, **kw):
+                sent['host'] = (host, port)
+
+            def ehlo(self):
+                pass
+
+            def starttls(self, context=None):
+                sent['tls'] = True
+
+            def login(self, u, p):
+                sent['login'] = u
+
+            def sendmail(self, frm, to, msg):
+                sent['to'] = to
+                sent['msg'] = msg
+
+            def quit(self):
+                pass
+        c = {'enabled': True, 'smtp_host': 'mail.example', 'smtp_port': 587, 'security': 'starttls', 'username': 'u',
+             'password': 'p', 'from_addr': 'a@example', 'to_addrs': ['b@example'], 'subject_prefix': '[x]'}
+        with mock.patch.object(ai_notify.smtplib, 'SMTP', FakeSMTP):
+            res = ai_notify.deliver({'channels': {'email': c}}, 'Title', ['<script>x</script>'])
+        self.assertTrue(res[0]['ok'], res)
+        self.assertTrue(sent.get('tls'))
+        self.assertEqual(sent['to'], ['b@example'])
+        self.assertNotIn('<script>', sent['msg'].split('text/html', 1)[1] if 'text/html' in sent['msg'] else '')
+
+    def test_analysis_notifies_proposals(self):
+        calls = []
+        with mock.patch.object(ai_notify, '_background', side_effect=lambda n, title, lines, what: calls.append((what, title, lines))):
+            settings = {'notify': {'language': 'en', 'on_proposal': True, 'on_verdicts': ['malicious'],
+                                   'channels': {'slack': {'enabled': True, 'webhook_url': 'https://s.example/h'}}}}
+            a = {'id': 1, 'rule_id': '5712', 'agent_id': '018', 'verdict': 'malicious', 'confidence': 'high',
+                 'result': {'summary': 'brute force'}, 'evidence': {}}
+            ai_notify.notify_analysis(settings, a, [{'id': 7, 'action': 'block_ip', 'params': {'ip': '8.8.8.8'},
+                                                     'rule_id': '5712', 'agent_id': '018'}])
+            self.assertEqual([c[0] for c in calls], ['proposal'])
+            self.assertIn('8.8.8.8', calls[0][2][0])
+            calls.clear()
+            ai_notify.notify_analysis(settings, a, [])
+            self.assertEqual([c[0] for c in calls], ['verdict'])
+            calls.clear()
+            ai_notify.notify_analysis(settings, dict(a, verdict='benign'), [])
+            self.assertEqual(calls, [])
 
 
 class TestPackaging(unittest.TestCase):

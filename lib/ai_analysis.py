@@ -620,8 +620,13 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int) -> None
     row['elapsed_ms'] = int((time.monotonic() - t0) * 1000)
     try:
         ai_store.finish_analysis(aid, row)
+        added = []
         for p in row.get('proposals') or []:
-            ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
+            pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
+            added.append(dict(p, id=pid, rule_id=key[0], agent_id=key[1]))
+        if row['status'] == 'done':
+            from . import ai_notify
+            ai_notify.notify_analysis(ai_store.load_settings(), dict(row, id=aid, rule_id=key[0], agent_id=key[1]), added)
         ai_store.audit(user, 'analysis', {'id': aid, 'rule_id': key[0], 'agent_id': key[1], 'status': row['status'],
                                           'verdict': row['verdict'], 'error': row['error'][:200]})
     finally:

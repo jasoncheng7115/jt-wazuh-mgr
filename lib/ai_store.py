@@ -20,6 +20,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from . import ai_notify
 from .ai_llm import LLMServer, MASK, validate_server
 
 def ai_dir() -> str:
@@ -43,6 +44,7 @@ DEFAULTS = {
     'external_ack': False,        # someone confirmed an LLM outside the private network may be used
     'site_context': '',           # administrators' notes for the AI (own software, scanners, maintenance)
     'never_block': [],            # addresses / networks a proposal may never block (besides the built-in ones)
+    'notify': {},                 # notification channels and events (ai_notify)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -84,6 +86,7 @@ def server_by_name(name: str, settings: dict | None = None):
 def public_settings(settings: dict | None = None) -> dict:
     s = dict(settings or load_settings())
     s['llm_servers'] = [LLMServer.from_dict(x).public() for x in s['llm_servers']]
+    s['notify'] = ai_notify.public_notify(s.get('notify'))
     return s
 
 
@@ -112,6 +115,11 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if len(text) > MAX_SITE_CONTEXT:
             return None, 'Site notes: at most %d characters' % MAX_SITE_CONTEXT
         out['site_context'] = text
+    if 'notify' in new:
+        n, err = ai_notify.clean_notify(new['notify'], old.get('notify'))
+        if err:
+            return None, err
+        out['notify'] = n
     if 'never_block' in new:
         import ipaddress
         items = new['never_block']
