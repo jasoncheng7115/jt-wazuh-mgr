@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import threading
@@ -48,6 +49,10 @@ DEFAULTS = {
     'auto_analysis_per_hour': 6,  # automatic analyses of new incidents, at most this many an hour
     'auto_block': False,          # block automatically: malicious + high confidence, source address only
     'auto_block_per_hour': 5,
+    'chat_max_rounds': 8,         # model turns of one answer that may call tools
+    'chat_max_range_days': 90,    # the longest time range one chat search reads
+    'chat_retention_days': 180,   # conversations not touched this long go (0 = keep); pinned ones stay
+    'dashboard_url': '',          # the Wazuh dashboard, for "open in the dashboard" (empty: this host on 443)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -110,6 +115,14 @@ def clean_settings(new: dict, old: dict) -> tuple:
     for k in ('auto_analysis_per_hour', 'auto_block_per_hour'):
         if k in new:
             out[k] = _int(new[k], 0, 60)
+    for k, lo, hi in (('chat_max_rounds', 1, 15), ('chat_max_range_days', 1, 3650), ('chat_retention_days', 0, 3650)):
+        if k in new:
+            out[k] = _int(new[k], lo, hi) or (DEFAULTS[k] if lo else 0)
+    if 'dashboard_url' in new:
+        url = str(new['dashboard_url'] or '').strip().rstrip('/')
+        if url and not re.match(r'^https?://[A-Za-z0-9.\[\]:-]+(/[^\s]*)?$', url):
+            return None, 'The dashboard address must start with https:// (or http://)'
+        out['dashboard_url'] = url[:300]
     for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block'):
         if k in new:
             out[k] = bool(new[k])
@@ -265,6 +278,9 @@ def _sum(con, where: str, args: tuple) -> int:
     return int(con.execute('SELECT COALESCE(SUM(tokens),0) FROM usage WHERE ' + where, args).fetchone()[0])
 
 
+DAILY_DAYS = 30
+
+
 def usage_summary() -> dict:
     day, month = _day_month()
     con = _db()
@@ -275,6 +291,18 @@ def usage_summary() -> dict:
             out['by_server'][srv] = int(t or 0)
         for p, t in con.execute('SELECT purpose, SUM(tokens) FROM usage WHERE month=? GROUP BY purpose', (month,)):
             out['by_purpose'][p] = int(t or 0)
+        out['by_user'] = {}
+        for u, t in con.execute('SELECT user, SUM(tokens) FROM usage WHERE month=? GROUP BY user', (month,)):
+            out['by_user'][u] = int(t or 0)
+        # the last DAILY_DAYS days (UTC), oldest first, every day present: the chart draws one bar a day
+        now = time.time()
+        days = [_day_month(now - i * 86400)[0] for i in range(DAILY_DAYS - 1, -1, -1)]
+        per = {d: {} for d in days}
+        for d, p, t in con.execute('SELECT day, purpose, SUM(tokens) FROM usage WHERE day>=? GROUP BY day, purpose',
+                                   (days[0],)):
+            if d in per:
+                per[d][p or ''] = int(t or 0)
+        out['daily'] = [{'day': d, 'by_purpose': per[d], 'total': sum(per[d].values())} for d in days]
     finally:
         con.close()
     return out
@@ -381,44 +409,103 @@ def list_analyses(limit: int = 50, rule_id: str = '', agent_id: str = '') -> lis
 
 
 # ---- chat --------------------------------------------------------------------------------
+# One row a conversation (its owner, title, pin) and one a message. A question is stored when it
+# is asked, its answer when it is done (an answer that never came leaves the question alone, and
+# the page offers to answer it again). Rows of the first chat version (2026-12, v1.46) are read
+# too: their answers kept tool records in `tools`, and an answer that failed was a row with no text.
 
-_M_COLS = ('id', 'conv_id', 'ts', 'role', 'content', 'status', 'followups', 'tools', 'tokens', 'server', 'model',
-           'elapsed_ms', 'error')
+MAX_PINNED = 5
+_CONV_EXTRA = (('pinned_at', 'REAL'), ('server', 'TEXT'))
+_MSG_EXTRA = (('calls', 'TEXT'), ('chart_ideas', 'TEXT'), ('truncated', 'INTEGER'), ('stopped_at', 'REAL'),
+              ('llm', 'TEXT'))
+_migrated = set()
+
+
+def _migrate(con) -> None:
+    path = os.path.join(data_dir(), 'ai.db')
+    if path in _migrated:
+        return
+    for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA)):
+        have = {r[1] for r in con.execute('PRAGMA table_info(%s)' % table)}
+        for name, typ in cols:
+            if name not in have:
+                con.execute('ALTER TABLE %s ADD COLUMN %s %s' % (table, name, typ))
+    con.commit()
+    _migrated.add(path)
+
+
+def _iso(ts) -> str:
+    if not ts:
+        return ''
+    return datetime.fromtimestamp(float(ts), timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')[:-4] + 'Z'
 
 
 def _write(sql: str, args: tuple):
     with _lock:
         con = _db()
         try:
+            _migrate(con)
             cur = con.execute(sql, args)
             con.commit()
-            return cur.lastrowid
+            return cur.lastrowid if cur.lastrowid else cur.rowcount
         finally:
             con.close()
 
 
-def chat_new_conv(user: str, title: str) -> int:
+def _read(sql: str, args: tuple) -> list:
+    con = _db()
+    try:
+        with _lock:
+            _migrate(con)
+        return con.execute(sql, args).fetchall()
+    finally:
+        con.close()
+
+
+def chat_new_conv(user: str, title: str, server: str = '') -> int:
     now = time.time()
-    return int(_write('INSERT INTO chat_conv (user, ts, updated, title) VALUES (?,?,?,?)', (user, now, now, title)))
+    return int(_write('INSERT INTO chat_conv (user, ts, updated, title, server) VALUES (?,?,?,?,?)',
+                      (user, now, now, title, server)))
 
 
 def chat_get_conv(conv_id: int) -> dict | None:
-    con = _db()
-    try:
-        r = con.execute('SELECT id, user, ts, updated, title FROM chat_conv WHERE id=?', (int(conv_id),)).fetchone()
-    finally:
-        con.close()
-    return dict(zip(('id', 'user', 'ts', 'updated', 'title'), r)) if r else None
+    rows = _read('SELECT id, user, ts, updated, title, pinned_at, server FROM chat_conv WHERE id=?', (int(conv_id),))
+    if not rows:
+        return None
+    return dict(zip(('id', 'user', 'ts', 'updated', 'title', 'pinned_at', 'server'), rows[0]))
 
 
-def chat_list_convs(user: str, limit: int = 50) -> list:
-    con = _db()
-    try:
-        rows = con.execute('SELECT id, ts, updated, title FROM chat_conv WHERE user=? ORDER BY updated DESC LIMIT ?',
-                           (user, int(limit))).fetchall()
-    finally:
-        con.close()
-    return [dict(zip(('id', 'ts', 'updated', 'title'), r)) for r in rows]
+def chat_list(user: str, limit: int = 50, q: str = '') -> list:
+    """The conversations of `user`: pinned ones first, then the newest; `q` matches the title
+    or any question in it."""
+    args = [user]
+    where = 'user=?'
+    if q:
+        like = '%' + q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+        where += (" AND (title LIKE ? ESCAPE '\\' OR id IN (SELECT conv_id FROM chat_msg WHERE role='user' "
+                  "AND content LIKE ? ESCAPE '\\'))")
+        args += [like, like]
+    rows = _read('SELECT id, title, updated, pinned_at FROM chat_conv WHERE %s '
+                 'ORDER BY (pinned_at IS NULL), pinned_at DESC, updated DESC LIMIT ?' % where, tuple(args + [int(limit)]))
+    return [{'id': r[0], 'title': r[1] or '', 'updated_at': _iso(r[2]), 'pinned_at': _iso(r[3]) if r[3] else None}
+            for r in rows]
+
+
+def chat_rename(conv_id: int, user: str, title: str) -> bool:
+    return bool(_write('UPDATE chat_conv SET title=? WHERE id=? AND user=?', (title, int(conv_id), user)))
+
+
+def chat_pin(conv_id: int, user: str, pinned: bool) -> str:
+    """'ok', 'not_found' or 'full' (MAX_PINNED already pinned)."""
+    conv = chat_get_conv(conv_id)
+    if not conv or conv['user'] != user:
+        return 'not_found'
+    if pinned and not conv.get('pinned_at'):
+        n = _read('SELECT COUNT(*) FROM chat_conv WHERE user=? AND pinned_at IS NOT NULL', (user,))[0][0]
+        if n >= MAX_PINNED:
+            return 'full'
+    _write('UPDATE chat_conv SET pinned_at=? WHERE id=?', (time.time() if pinned else None, int(conv_id)))
+    return 'ok'
 
 
 def chat_delete_conv(conv_id: int, user: str) -> bool:
@@ -434,59 +521,96 @@ def chat_delete_conv(conv_id: int, user: str) -> bool:
             con.close()
 
 
+_M_COLS = ('id', 'conv_id', 'ts', 'role', 'content', 'status', 'followups', 'tools', 'tokens', 'server', 'model',
+           'elapsed_ms', 'error', 'calls', 'chart_ideas', 'truncated', 'stopped_at', 'llm')
+
+
+def _json_list(v) -> list:
+    try:
+        x = json.loads(v) if v else []
+    except ValueError:
+        return []
+    return x if isinstance(x, list) else []
+
+
 def _m_row(r) -> dict:
     d = dict(zip(_M_COLS, r))
-    if d['status'] == 'running' and time.time() - (d['ts'] or 0) > STALE_SECONDS:
-        d['status'], d['error'] = 'error', 'Interrupted (the service restarted or the thread died)'
-    for k in ('followups', 'tools'):
-        try:
-            d[k] = json.loads(d[k]) if d.get(k) else []
-        except ValueError:
-            d[k] = []
-    return d
+    tools, calls = _json_list(d['tools']), _json_list(d['calls'])
+    if tools and isinstance(tools[0], dict):          # the first chat version kept its records here
+        calls = calls or [{'name': x.get('name'), 'ok': bool(x.get('ok')), 'ms': x.get('ms'), 'args': x.get('args') or {},
+                           **({'error': x['error']} if x.get('error') else {})} for x in tools if isinstance(x, dict)]
+        tools = [x.get('name') for x in tools if isinstance(x, dict)]
+    return {'id': d['id'], 'conv_id': d['conv_id'], 'role': d['role'], 'content': d['content'] or '',
+            'created_at': _iso(d['ts']), 'model': d['model'] or '', 'tokens': int(d['tokens'] or 0),
+            'elapsed_ms': int(d['elapsed_ms'] or 0), 'tools': tools, 'calls': calls,
+            'followups': _json_list(d['followups']), 'chart_ideas': _json_list(d['chart_ideas']),
+            'truncated': bool(d['truncated']), 'stopped_at': _iso(d['stopped_at']) if d['stopped_at'] else None,
+            'llm': d['llm'] or d['server'] or ''}
 
 
 def chat_messages(conv_id: int) -> list:
-    con = _db()
-    try:
-        rows = con.execute('SELECT %s FROM chat_msg WHERE conv_id=? ORDER BY id' % ','.join(_M_COLS),
-                           (int(conv_id),)).fetchall()
-    finally:
-        con.close()
-    return [_m_row(r) for r in rows]
+    rows = _read('SELECT %s FROM chat_msg WHERE conv_id=? ORDER BY id' % ','.join(_M_COLS), (int(conv_id),))
+    # an answer of the first version that failed or never finished has no text: the question stands alone
+    return [_m_row(r) for r in rows if r[3] == 'user' or (r[4] or '').strip()]
+
+
+def chat_get(conv_id: int, user: str) -> dict | None:
+    conv = chat_get_conv(conv_id)
+    if not conv or conv['user'] != user:
+        return None
+    return {'id': conv['id'], 'title': conv['title'] or '', 'server': conv.get('server') or '',
+            'created_at': _iso(conv['ts']), 'updated_at': _iso(conv['updated']),
+            'pinned_at': _iso(conv['pinned_at']) if conv.get('pinned_at') else None,
+            'messages': chat_messages(conv['id'])}
 
 
 def chat_get_msg(mid: int) -> dict | None:
-    con = _db()
-    try:
-        r = con.execute('SELECT %s FROM chat_msg WHERE id=?' % ','.join(_M_COLS), (int(mid),)).fetchone()
-    finally:
-        con.close()
-    return _m_row(r) if r else None
+    rows = _read('SELECT %s FROM chat_msg WHERE id=?' % ','.join(_M_COLS), (int(mid),))
+    return _m_row(rows[0]) if rows else None
 
 
-def chat_add_msg(conv_id: int, role: str, content: str, status: str = 'done', server: str = '', model: str = '') -> int:
+def chat_add(conv_id: int, role: str, content: str, *, model: str = '', llm: str = '', tokens: int = 0,
+             elapsed_ms: int = 0, tools=None, calls=None, followups=None, chart_ideas=None, truncated: bool = False) -> int:
+    dump = lambda v, n: json.dumps(v or [], ensure_ascii=False, default=str)[:n]
     mid = _write('INSERT INTO chat_msg (conv_id, ts, role, content, status, followups, tools, tokens, server, model, '
-                 'elapsed_ms, error) VALUES (?,?,?,?,?,?,?,0,?,?,0,?)',
-                 (int(conv_id), time.time(), role, content, status, '[]', '[]', server, model, ''))
+                 'elapsed_ms, error, calls, chart_ideas, truncated, llm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                 (int(conv_id), time.time(), role, content, 'done', dump(followups, 4000), dump(tools, 4000),
+                  int(tokens or 0), llm, model, int(elapsed_ms or 0), '', dump(calls, 200000), dump(chart_ideas, 4000),
+                  1 if truncated else 0, llm))
     _write('UPDATE chat_conv SET updated=? WHERE id=?', (time.time(), int(conv_id)))
     return int(mid)
 
 
-def chat_progress(mid: int, tools: list) -> None:
-    _write('UPDATE chat_msg SET tools=? WHERE id=?', (json.dumps(tools, ensure_ascii=False, default=str)[:60000], int(mid)))
+def chat_mark_stopped(mid: int) -> None:
+    _write('UPDATE chat_msg SET stopped_at=? WHERE id=?', (time.time(), int(mid)))
 
 
-def chat_finish(mid: int, status: str, content: str = '', followups=None, tools=None, tokens: int = 0,
-                model: str | None = None, elapsed_ms: int = 0, error: str = '') -> None:
-    if tools is None:
-        cur = chat_get_msg(mid)
-        tools = (cur or {}).get('tools') or []
-    _write('UPDATE chat_msg SET status=?, content=?, followups=?, tools=?, tokens=?, model=COALESCE(?, model), '
-           'elapsed_ms=?, error=? WHERE id=?',
-           (status, content, json.dumps(followups or [], ensure_ascii=False),
-            json.dumps(tools, ensure_ascii=False, default=str)[:60000], int(tokens or 0), model, int(elapsed_ms),
-            error, int(mid)))
+def chat_prune(days: int) -> int:
+    """Conversations not touched for `days` days go (0 = keep them all); pinned ones stay."""
+    if not days or int(days) <= 0:
+        return 0
+    cut = time.time() - int(days) * 86400
+    with _lock:
+        con = _db()
+        try:
+            _migrate(con)
+            ids = [r[0] for r in con.execute('SELECT id FROM chat_conv WHERE updated < ? AND pinned_at IS NULL', (cut,))]
+            for cid in ids:
+                con.execute('DELETE FROM chat_msg WHERE conv_id=?', (cid,))
+                con.execute('DELETE FROM chat_conv WHERE id=?', (cid,))
+            con.commit()
+            return len(ids)
+        finally:
+            con.close()
+
+
+def usage_of(user: str) -> dict:
+    day, month = _day_month()
+    con = _db()
+    try:
+        return {'day': _sum(con, 'day=? AND user=?', (day, user)), 'month': _sum(con, 'month=? AND user=?', (month, user))}
+    finally:
+        con.close()
 
 
 # ---- proposed responses ------------------------------------------------------------------

@@ -417,6 +417,8 @@ _THEME_HEAD = """
     </script>
     <style id="jtwz-theme-tokens">
     :root {
+        --ai-sec-bg: #1c2541;
+        --ai-sec-head: #202b4a;
         --text: #eee;
         --text-code: #e0e0e0;
         --text-ddd: #ddd;
@@ -525,6 +527,8 @@ _THEME_HEAD = """
         --shadow: rgba(0,0,0,0.3);
     }
     html[data-theme="light"] {
+        --ai-sec-bg: var(--surface);
+        --ai-sec-head: var(--surface);
         --text: #24292f;
         --text-code: #24292f;
         --text-ddd: #424a53;
@@ -1208,7 +1212,7 @@ HTML_TEMPLATE = '''
         .pack-summary-text { font-size: 16px; color: var(--text-prose-strong); margin-bottom: 6px; }
         .pack-meta { color: var(--text-meta); font-size: 13px; }
         .pack-lead { color: var(--text-meta); margin: 0 0 12px; }
-        .ai-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+        .ai-card { background: var(--ai-sec-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
         .ai-card h4 { color: var(--accent); margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
         .ai-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
         .ai-kv > span:nth-child(odd) { color: var(--text-muted); }
@@ -1216,54 +1220,108 @@ HTML_TEMPLATE = '''
         .ai-form input:focus { outline: none; border-color: var(--accent); }
         .ai-form input[type=text], .ai-form input[type=password], .ai-form input[type=number] { width: 100%; max-width: 420px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; }
         .ai-ok { color: var(--success); } .ai-bad { color: var(--danger); }
-        .ai-view.active { border-color: var(--accent); color: var(--accent); }
-        .ai-verdict { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
-        .ai-v-malicious { color: var(--danger); } .ai-v-suspicious { color: var(--warning); }
-        .ai-v-benign { color: var(--success); } .ai-v-unclear, .ai-v-running, .ai-v-error { color: var(--text-muted); }
+        /* AI settings: folding sections (as in the same author's Graylog archive tool), fields in an even grid, label above control */
+        .ai-secs { display: flex; flex-direction: column; gap: 12px; }
+        .ai-sec { background: var(--ai-sec-bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .ai-sec > .ai-sec-head { background: var(--ai-sec-head); }
+        .ai-sec-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 12px 16px; background: none; border: 0; cursor: pointer; text-align: left; color: var(--accent); font-size: 15px; font-weight: 600; }
+        .ai-sec-head:hover { background: var(--hover-0f0f25); }
+        .ai-sec-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        .ai-sec-head .icon { width: 16px; height: 16px; flex: none; }
+        .ai-sec-chev { color: var(--text-muted); transition: transform 0.15s; }
+        .ai-sec-folded .ai-sec-chev, .ai-channel:not([open]) > summary .ai-sec-chev { transform: rotate(-90deg); }
+        .ai-sec:not(.ai-sec-folded) > .ai-sec-head { border-bottom: 1px solid var(--border); }
+        .ai-sec-body { padding: 14px 18px 16px; }
+        .ai-sec-folded .ai-sec-body { display: none; }
+        .ai-sec-body > .pack-lead:first-child { margin-top: 0; }
+        .ai-sub { font-size: 14px; font-weight: 600; color: var(--text); margin: 18px 0 6px; padding-top: 14px; border-top: 1px dashed var(--border); }
+        .ai-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 16px; margin: 10px 0 4px; max-width: 1200px; }
+        .ai-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+        .ai-field > label { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+        .ai-field input[type=text], .ai-field input[type=password], .ai-field input[type=number], .ai-field select { width: 100%; box-sizing: border-box; height: 34px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+        .ai-field input:focus, .ai-field select:focus, .ai-textarea:focus { outline: none; border-color: var(--accent); }
+        .ai-field-check { justify-content: flex-end; }
+        .ai-field-check .pack-choice { margin: 0; min-height: 34px; align-items: center; }
+        .ai-hint { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .ai-checks { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; }
+        .ai-check .pack-choice { margin: 0; }
+        .ai-check .ai-hint { margin-left: 26px; }
+        .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .ai-textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-family: inherit; font-size: 13px; resize: vertical; }
+        .ai-textarea.ai-mono { font-family: monospace; }
+        .ai-channels { display: flex; flex-direction: column; gap: 6px; }
+        .ai-channel { background: var(--bg); }
+        /* token usage: tiles, a 30-day chart, bars by purpose / server / user */
+        .ai-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; max-width: 720px; }
+        .ai-tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--bg); }
+        .ai-tile-label { font-size: 12.5px; color: var(--text-muted); }
+        .ai-tile-num { font-size: 24px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+        .ai-tile-limit { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+        .ai-tile-limit .ai-bar-track { flex: 1; }
+        .ai-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .ai-chart-title { font-size: 13px; font-weight: 600; color: var(--text); }
+        .ai-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted); }
+        .ai-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .ai-legend-item i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+        .ai-chart { width: 100%; height: 220px; display: block; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+        .ai-chart-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+        .ai-chart-axis { fill: var(--text-muted); font-size: 11px; }
+        .ai-chart-hit { fill: transparent; }
+        .ai-chart-bar:hover .ai-chart-hit { fill: var(--hover-0f0f25); }
+        .ai-bars-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px 24px; margin-top: 16px; }
+        .ai-bars-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+        .ai-bar-row { display: grid; grid-template-columns: minmax(70px, 140px) minmax(0, 1fr) max-content; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 0; }
+        .ai-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+        .ai-bar-num { font-variant-numeric: tabular-nums; color: var(--text-muted); text-align: right; }
+        .ai-bar-track { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+        .ai-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+        .ai-bar-fill.ai-bar-hot { background: var(--danger); }
+        .ai-views { height: 36px; } .ai-views button { height: 100%; }
+        /* dark theme: a plain button in the AI tabs gets the panel's own neutral colours instead of the browser's light grey */
+        html:not([data-theme="light"]) #ai-panel .btn:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning),
+        html:not([data-theme="light"]) #modal .ai-form .btn:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning) {
+            background: #24345a; color: var(--text); border: 1px solid #34487a; }
+        html:not([data-theme="light"]) #ai-panel .btn:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning):hover { background: #2d4170; opacity: 1; }
+        .ai-verdict { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        .ai-v-malicious { background: #e9456033; color: #ff7b93; } .ai-v-suspicious { background: #ffc10733; color: var(--warning); }
+        .ai-v-benign { background: #00c85333; color: var(--success); } .ai-v-unclear, .ai-v-running, .ai-v-error { background: #66666633; color: var(--text-muted); }
+        html[data-theme="light"] .ai-v-malicious { background: #f9dcd9; color: #a40e26; }
+        html[data-theme="light"] .ai-v-suspicious { background: #f7eabb; color: #6e4500; }
+        html[data-theme="light"] .ai-v-benign { background: #d3efdb; color: #116329; }
+        html[data-theme="light"] .ai-v-unclear, html[data-theme="light"] .ai-v-running, html[data-theme="light"] .ai-v-error { background: #dde3ea; color: #424a53; }
+        /* the AI response tables: the agents table's look (sortable heads, 50 px rows, hover), framed */
+        .ai-grid-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+        .ai-grid a { color: var(--accent); }
+        .ai-grid { width: 100%; }
+        .ai-grid th { white-space: nowrap; }
+        .ai-grid td { font-size: 13px; }
+        .ai-grid tbody tr:last-child td { border-bottom: 0; }
+        .ai-grid td.ai-num, .ai-grid th.ai-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .ai-grid td.ai-nowrap { white-space: nowrap; }
+        .ai-grid td.ai-rule { min-width: 300px; }
+        .ai-grid .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 8px; }
+        .ai-grid .ai-mono { font-family: monospace; }
+        .ai-grid .rule-level { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 600; padding: 3px 7px; }
+        .ai-grid-empty { padding: 18px; text-align: center; color: var(--text-muted); }
+        .ai-grid-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+        .ai-grid-bar input[type=text] { height: 34px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 220px; }
+        .ai-grid-bar .ai-grid-count { color: var(--text-muted); margin-left: auto; }
         .ai-filter { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; font-size: 13px; }
         .ai-filter label { color: var(--text-muted); }
         .ai-filter select { height: 34px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; min-width: 96px; }
         .ai-table th, .ai-table td { font-size: 13px; }
-        .ai-table a, .ai-msg a { color: var(--accent); }
+        .ai-table a { color: var(--accent); }
         .ai-table th, .ai-table td.ai-nowrap, .ai-table td.ai-num, .ai-table .btn { white-space: nowrap; }
         .ai-table th.ai-num, .ai-table td.ai-num { text-align: right; }
         .ai-table td.ai-rule { min-width: 320px; }
         .ai-table td.ai-rule .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 6px; }
         .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
-        .ai-chat { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; }
-        .ai-chat-side { border-right: 1px solid var(--border); padding-right: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .ai-conv { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-        .ai-conv:hover { background: var(--surface); }
-        .ai-conv.active { background: var(--surface); color: var(--accent); }
-        .ai-conv .ai-conv-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .ai-conv .ai-conv-del { visibility: hidden; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; }
-        .ai-conv:hover .ai-conv-del { visibility: visible; }
-        .ai-chat-main { display: flex; flex-direction: column; min-width: 0; }
-        .ai-chat-log { flex: none; overflow-y: auto; height: max(300px, calc(100vh - 440px)); display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
-        .ai-msg { flex-shrink: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.6; max-width: 100%; overflow-x: auto; }
-        .ai-msg.user { align-self: flex-end; background: var(--surface); border: 1px solid var(--border); white-space: pre-wrap; max-width: 80%; }
-        .ai-msg.assistant { align-self: stretch; border: 1px solid var(--border); background: var(--bg); }
-        .ai-msg h4 { margin: 12px 0 6px; color: var(--accent); font-size: 15px; }
-        .ai-msg table { margin: 8px 0; font-size: 13px; width: auto; }
-        .ai-msg th, .ai-msg td { padding: 5px 9px; position: static; }
-        .ai-msg code { font-family: monospace; font-size: 12.5px; background: var(--surface); padding: 1px 4px; border-radius: 3px; word-break: break-all; }
-        .ai-msg pre { background: var(--surface); padding: 8px 10px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; }
-        .ai-msg ul, .ai-msg ol { margin: 4px 0 8px 20px; padding: 0; }
-        .ai-msg hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
-        .ai-msg .ai-msg-meta { margin-top: 8px; font-size: 12px; color: var(--text-muted); }
-        .ai-steps { font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0; padding-left: 18px; }
-        .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
-        .ai-channel > summary { cursor: pointer; font-size: 14px; }
+        .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+        .ai-channel > summary { cursor: pointer; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 6px; }
+        .ai-channel > summary::-webkit-details-marker { display: none; }
+        .ai-channel > summary .icon { width: 14px; height: 14px; }
         .ai-channel[open] > summary { margin-bottom: 8px; }
-        .ai-followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .ai-followups .btn { white-space: normal; text-align: left; font-size: 12.5px; }
-        .ai-chat-input { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .ai-chat-input textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: inherit; font-size: 14px; resize: vertical; }
-        .ai-chat-input textarea:focus { outline: none; border-color: var(--accent); }
-        .ai-chat-bar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; font-size: 12px; color: var(--text-muted); }
-        .ai-chat-bar select { height: 34px; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; }
-        @media (max-width: 800px) { .ai-chat { grid-template-columns: 1fr; } .ai-chat-side { border-right: none; padding-right: 0; } }
         .pack-h { color: var(--accent); font-size: 15px; margin: 18px 0 8px; }
         .pack-notes { margin: 0 0 0 20px; padding: 0; }
         .pack-notes li { margin-bottom: 6px; }
@@ -1486,6 +1544,8 @@ HTML_TEMPLATE = '''
         html[data-theme="light"] .jt-select-panel { background: #f9fafb; border-color: #c9d1d9; box-shadow: 0 8px 24px rgba(36,41,47,0.16); }
         html[data-theme="light"] .jt-select-option.active { background: #e9edf2; }
     </style>
+    <link rel="stylesheet" href="/static/ai_chat.css?v={{ version }}">
+    <script src="/static/ai_chat.js?v={{ version }}" defer></script>
 </head>
 <body>
     <!-- Icons from Iconoir (https://iconoir.com/) - MIT License Copyright 2021 Luca Burgio -->
@@ -1568,7 +1628,8 @@ HTML_TEMPLATE = '''
             <button class="tab" data-tab="stats"><svg class="icon"><use href="#icon-stats"/></svg>Statistics</button>
             <button class="tab" data-tab="users"><svg class="icon"><use href="#icon-users"/></svg>API Users</button>
             <button class="tab" data-tab="logs"><svg class="icon"><use href="#icon-file"/></svg>Logs</button>
-            <button class="tab" data-tab="ai"><svg class="icon"><use href="#icon-ai"/></svg>AI</button>
+            <button class="tab" data-tab="ai"><svg class="icon"><use href="#icon-ai"/></svg>AI response</button>
+            <button class="tab" data-tab="aichat"><svg class="icon"><use href="#icon-ai"/></svg>AI chat</button>
         </div>
 
         <!-- Agents Panel -->
@@ -2033,12 +2094,67 @@ HTML_TEMPLATE = '''
         <div class="panel" id="ai-panel">
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
-                <button class="btn ai-view" id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
-                <button class="btn ai-view" id="aiViewChat" onclick="setAIView('chat')"><svg class="icon"><use href="#icon-ai"/></svg><span>AI chat</span></button>
-                <button class="btn ai-view" id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
+                <div class="rules-mode-toggle ai-views">
+                    <button id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
+                    <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
+                </div>
                 <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
             <div id="aiContent" style="flex:1;overflow:auto;min-height:0;"></div>
+        </div>
+
+        <!-- AI chat Panel: /static/ai_chat.js (a port of the same author's Graylog archive tool's AI chat) -->
+        <div class="panel aic" id="aichat-panel" data-noi18n>
+            <div class="aic-card aic-bar-card" id="ai-status-card">
+                <div class="ai-bar">
+                    <div class="ai-status" id="ai-status"><span class="spinner-text">…</span></div>
+                </div>
+                <div class="pk-message hidden" id="ai-message"></div>
+            </div>
+            <div class="ai-layout" id="ai-layout">
+                <div class="aic-card ai-side" id="ai-side">
+                    <div class="ai-side-top">
+                        <button type="button" class="btn-primary btn-sm ai-new" data-act="aiNewChat" data-aic="ai_new_chat" data-aic-icon="plus"><svg class="icon"><use href="#icon-plus"/></svg>New chat</button>
+                        <button type="button" class="btn-primary btn-sm ai-new-mini" data-act="aiNewChat" data-aic-title="ai_new_chat"></button>
+                        <button type="button" class="ai-act ai-side-fold" id="ai-side-fold" data-act="aiToggleSide" aria-expanded="true"></button>
+                    </div>
+                    <input type="text" id="ai-conv-search" class="pk-input ai-conv-search" role="searchbox" maxlength="200" data-aic-ph="ai_conv_search" data-act-input="aiSearchConvs" autocomplete="off">
+                    <div id="ai-convs" class="ai-convs"></div>
+                    <div id="ai-usage" class="ai-usage"></div>
+                </div>
+                <div class="aic-card ai-main">
+                    <div id="ai-head" class="ai-head hidden"></div>
+                    <div id="ai-thread" class="ai-thread"></div>
+                    <div id="ai-progress" class="ai-progress hidden"></div>
+                    <div id="ai-notice" class="ai-notice hidden"></div>
+                    <div class="ai-compose">
+                        <div class="ai-compose-box">
+                            <textarea id="ai-input" rows="3" maxlength="4000" data-aic-ph="ai_input_ph"></textarea>
+                            <div class="ai-compose-actions">
+                                <span class="text-muted fs-08 ai-enter-hint" id="ai-enter-hint">Ctrl + Enter</span>
+                                <label class="ai-switch" data-aic-title="ai_think_pref_tip">
+                                    <input type="checkbox" id="ai-think-pref" role="switch" data-act-change="aiThinkPref" data-act-self>
+                                    <span class="ai-switch-track" aria-hidden="true"></span>
+                                    <span class="ai-switch-label" data-aic="ai_think_pref">Show thinking</span>
+                                </label>
+                                <span class="ai-compose-btns">
+                                    <button type="button" class="btn-secondary btn-sm ai-tips-btn" id="ai-tips-btn" data-act="aiTipsOpen"></button>
+                                    <button type="button" class="btn-secondary btn-sm hidden" id="ai-stop" data-act="aiStop" data-aic="ai_stop" data-aic-icon="close"><svg class="icon"><use href="#icon-xmark"/></svg>Stop</button>
+                                    <button type="button" class="btn-primary btn-sm" id="ai-send" data-act="aiSend" data-aic="ai_send" data-aic-icon="send"><svg class="icon"><use href="#icon-ai"/></svg>Send</button>
+                                </span>
+                            </div>
+                        </div>
+                        <p class="ai-compose-note" data-aic-html="ai_disclaimer" data-aic-icon="info">Answers come from what the tools return, but a model can still be wrong.</p>
+                    </div>
+                </div>
+            </div>
+            <div id="ai-tips-modal" class="aic-overlay">
+                <div class="aic-modal ai-tips-card">
+                    <button type="button" class="aic-modal-x" data-act="aiTipsClose" aria-label="Close">&times;</button>
+                    <h3 class="aic-modal-h" data-aic="ai_tips" data-aic-icon="light_bulb">Prompt ideas</h3>
+                    <div id="ai-tips-content"></div>
+                </div>
+            </div>
         </div>
 
         <!-- Logs Panel -->
@@ -2372,6 +2488,7 @@ HTML_TEMPLATE = '''
                 else if (tabName === 'logs') refreshLogs();
                 else if (tabName === 'packs') refreshPacks();
                 else if (tabName === 'ai') refreshAI();
+                else if (tabName === 'aichat') refreshAIChat();
             }
         }
 
@@ -8361,13 +8478,13 @@ HTML_TEMPLATE = '''
             }
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
-            const viewIds = { incidents: 'aiViewIncidents', chat: 'aiViewChat', settings: 'aiViewSettings' };
+            if (aiView === 'chat') aiView = 'incidents';
+            const viewIds = { incidents: 'aiViewIncidents', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
             });
             if (aiView === 'incidents') { renderAIIncidents(); return; }
-            if (aiView === 'chat') { renderAIChat(); return; }
             renderAI();
             loadAIIndexer();
             loadAIAudit();
@@ -8398,7 +8515,39 @@ HTML_TEMPLATE = '''
         function aiTime(t) {
             if (!t) return '';
             const d = typeof t === 'number' ? new Date(t * 1000) : new Date(t);
-            return isNaN(d) ? String(t) : d.toLocaleString();
+            if (isNaN(d)) return String(t);
+            const p = n => String(n).padStart(2, '0');
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+
+        // Sortable tables of the AI response tab, drawn like the agents table. cols: {key, label, cls, sort(row), cell(row)}
+        const aiGrids = {};
+        function aiGrid(id, cols, rows, empty) {
+            const g = aiGrids[id] = aiGrids[id] || { key: '', dir: 'asc' };
+            g.cols = cols; g.rows = rows; g.empty = empty;
+            let data = rows.slice();
+            const c = cols.find(x => x.key === g.key && x.sort);
+            if (c) data.sort((a, b) => { const va = c.sort(a), vb = c.sort(b); return (va < vb ? -1 : va > vb ? 1 : 0) * (g.dir === 'desc' ? -1 : 1); });
+            const icons = '<svg class="sort-icon sort-asc"><use href="#icon-nav-arrow-up"/></svg><svg class="sort-icon sort-desc"><use href="#icon-nav-arrow-down"/></svg>';
+            const head = cols.map(x => x.sort
+                ? '<th class="sortable' + (g.key === x.key ? ' ' + g.dir : '') + (x.cls ? ' ' + x.cls : '') + '" onclick="aiGridSort(' + "'" + id + "', '" + x.key + "'" + ')">' + escapeHtml(x.label) + icons + '</th>'
+                : '<th' + (x.cls ? ' class="' + x.cls + '"' : '') + '>' + escapeHtml(x.label) + '</th>').join('');
+            const body = data.length ? data.map(r => '<tr>' + cols.map(x => '<td' + (x.cls ? ' class="' + x.cls + '"' : '') + '>' + x.cell(r) + '</td>').join('') + '</tr>').join('')
+                : '<tr><td colspan="' + cols.length + '" class="ai-grid-empty">' + escapeHtml(empty || 'Nothing yet.') + '</td></tr>';
+            return '<div class="ai-grid-wrap"><table class="ai-grid" id="' + id + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+        }
+
+        function aiGridSort(id, key) {
+            const g = aiGrids[id];
+            if (!g) return;
+            if (g.key === key) g.dir = g.dir === 'asc' ? 'desc' : 'asc'; else { g.key = key; g.dir = 'asc'; }
+            const t = document.getElementById(id);
+            if (t) t.parentNode.outerHTML = aiGrid(id, g.cols, g.rows, g.empty);
+        }
+
+        function aiLevelPill(lv) {
+            const n = Number(lv) || 0;
+            return '<span class="rule-level ' + (n >= 12 ? 'high' : n >= 8 ? 'medium' : 'low') + '">' + escapeHtml(String(lv)) + '</span>';
         }
 
         function renderAIIncidents() {
@@ -8418,7 +8567,9 @@ HTML_TEMPLATE = '''
                 opt([6, 24, 72, 168], 24, v => v + ' h') + '</select>' +
                 '<label for="aiMinLevel">Level at least</label><select id="aiMinLevel" onchange="loadAIIncidents()">' +
                 opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select>' +
-                '<label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select></div>' +
+                '<label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select>' +
+                '<input type="text" id="aiIncSearch" placeholder="Search rule, description or agent" oninput="drawAIIncidents()" style="height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:240px;">' +
+                '<span id="aiIncCount" style="color:var(--text-muted);margin-left:auto;"></span></div>' +
                 '<div id="aiIncBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'bell') +
                 aiCard('Analyses', '<div id="aiAnaBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
             loadAIIncidents();
@@ -8439,18 +8590,17 @@ HTML_TEMPLATE = '''
         }
 
         function aiPropRows(rows) {
-            return '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr><th>Time</th><th>Response</th>' +
-                '<th>Target</th><th>Rule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-                rows.map(p => { const t = aiPropText(p); return '<tr><td class="ai-nowrap">' + escapeHtml(aiTime(p.ts)) + '</td>' +
-                    '<td class="ai-nowrap"><strong>' + escapeHtml(t.title) + '</strong></td>' +
-                    '<td style="font-family:monospace;word-break:break-all;">' + escapeHtml(t.detail) + '</td>' +
-                    '<td class="ai-nowrap"><a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a></td>' +
-                    '<td class="ai-nowrap">' + escapeHtml(aiPropStatus(p.status)) + (p.decided_by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(p.decided_by) + ')</span>' : '') +
-                    (p.result && p.result.error ? '<div class="ai-bad" style="white-space:normal;">' + escapeHtml(p.result.error) + '</div>' : '') + '</td>' +
-                    '<td class="ai-nowrap">' + (p.status === 'proposed' ?
-                        '<button class="btn btn-sm btn-success" onclick="decideAIProposal(' + Number(p.id) + ', true)"><svg class="icon"><use href="#icon-check"/></svg><span>Approve</span></button> ' +
-                        '<button class="btn btn-sm btn-danger" onclick="decideAIProposal(' + Number(p.id) + ', false)"><svg class="icon"><use href="#icon-xmark"/></svg><span>Reject</span></button>' : '') +
-                    '</td></tr>'; }).join('') + '</tbody></table></div>';
+            return aiGrid('aiPropTable', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: p => Number(p.ts), cell: p => escapeHtml(aiTime(p.ts)) },
+                { key: 'what', label: 'Response', cls: 'ai-nowrap', sort: p => p.action, cell: p => '<strong>' + escapeHtml(aiPropText(p).title) + '</strong>' },
+                { key: 'target', label: 'Target', cls: 'ai-mono', sort: p => aiPropText(p).detail, cell: p => '<span style="word-break:break-all;">' + escapeHtml(aiPropText(p).detail) + '</span>' },
+                { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: p => Number(p.rule_id), cell: p => '<a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a>' },
+                { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: p => p.status, cell: p => escapeHtml(aiPropStatus(p.status)) + (p.decided_by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(p.decided_by) + ')</span>' : '') +
+                    (p.result && p.result.error ? '<div class="ai-bad" style="white-space:normal;">' + escapeHtml(p.result.error) + '</div>' : '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: p => p.status === 'proposed' ?
+                    '<button class="btn btn-sm btn-success" onclick="decideAIProposal(' + Number(p.id) + ', true)"><svg class="icon"><use href="#icon-check"/></svg><span>Approve</span></button> ' +
+                    '<button class="btn btn-sm btn-danger" onclick="decideAIProposal(' + Number(p.id) + ', false)"><svg class="icon"><use href="#icon-xmark"/></svg><span>Reject</span></button>' : '' },
+            ], rows, 'Nothing yet.');
         }
 
         async function loadAIProposals() {
@@ -8473,11 +8623,7 @@ HTML_TEMPLATE = '''
             if (body && body.getAttribute('data-ai-analysis')) showAIAnalysis(Number(body.getAttribute('data-ai-analysis')));
         }
 
-        // ---- AI chat ----
-        let aiChatConv = null;
-        let aiChatFollowups = [];
-        const aiChatWatching = {};
-
+        // Markdown in AI analyses (the AI chat has its own renderer, /static/ai_chat.js)
         function aiInline(t) {
             return t.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/[*][*]([^*]+)[*][*]/g, '<strong>$1</strong>');
         }
@@ -8534,147 +8680,10 @@ HTML_TEMPLATE = '''
             return html;
         }
 
-        const AI_TOOL_LABELS = { count_alerts: 'Counting alerts', top_values: 'Listing top values', alerts_over_time: 'Alerts over time',
-                                 sample_alerts: 'Reading example alerts', vulnerabilities: 'Checking vulnerabilities',
-                                 installed_packages: 'Checking installed packages' };
-
-        function aiSteps(tools) {
-            if (!tools || !tools.length) return '';
-            return '<ol class="ai-steps">' + tools.map(t => {
-                const a = t.args || {};
-                const extra = [a.field, a.then_by, a.name, a.agent, a.cve].filter(Boolean).join(' / ');
-                const n = t.summary ? Object.values(t.summary)[0] : null;
-                return '<li><span>' + escapeHtml(AI_TOOL_LABELS[t.name] || t.name) + '</span>' + (extra ? ' <code>' + escapeHtml(extra) + '</code>' : '') +
-                    (n !== null && n !== undefined ? ' → ' + escapeHtml(String(n)) : '') + (t.error ? ' <span class="ai-bad">' + escapeHtml(t.error) + '</span>' : '') + '</li>';
-            }).join('') + '</ol>';
-        }
-
-        function renderAIChat() {
-            const box = document.getElementById('aiContent');
-            const s = aiData.settings;
-            const st = document.getElementById('aiStatus');
-            if (st) st.innerHTML = s.enabled ? '<span class="ai-ok">AI is on</span>' : '<span>AI is off</span>';
-            if (!s.enabled || !s.chat_enabled) {
-                box.innerHTML = aiCard('AI chat', '<p class="pack-lead">AI chat is off. Turn it on under Settings.</p>', 'ai');
-                return;
-            }
-            const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
-            box.innerHTML = aiCard('AI chat',
-                '<div class="ai-chat"><div class="ai-chat-side">' +
-                '<button class="btn btn-success btn-sm" onclick="newAIChat()"><svg class="icon"><use href="#icon-plus"/></svg><span>New conversation</span></button>' +
-                '<div id="aiConvList"></div></div>' +
-                '<div class="ai-chat-main"><div id="aiChatLog" class="ai-chat-log"></div>' +
-                '<div class="ai-chat-input"><textarea id="aiChatQ" rows="3" maxlength="2000" placeholder="Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?"></textarea>' +
-                '<div class="ai-chat-bar"><span>Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.</span>' +
-                '<select id="aiChatServer">' + servers + '</select>' +
-                '<button class="btn btn-primary" id="aiChatSend" onclick="sendAIChat()"><svg class="icon"><use href="#icon-ai"/></svg><span>Send</span></button></div></div></div></div>', 'ai');
-            const q = document.getElementById('aiChatQ');
-            if (q) q.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendAIChat(); } });
-            loadAIConvs();
-            if (aiChatConv) openAIConv(aiChatConv); else aiChatEmpty();
-        }
-
-        function aiChatEmpty() {
-            const log = document.getElementById('aiChatLog');
-            if (log) log.innerHTML = '<p class="pack-lead">Ask a question about this site\\'s alerts, vulnerabilities or installed software. The answer is built from exact counts and searches on the Wazuh indexer.</p>';
-        }
-
-        async function loadAIConvs() {
-            const box = document.getElementById('aiConvList');
-            if (!box) return;
-            const d = await api('/ai/chat');
-            if (!document.getElementById('aiConvList')) return;
-            const rows = (d && d.conversations) || [];
-            if (!rows.length) { box.innerHTML = '<p class="pack-lead" style="font-size:12px;">No conversations yet.</p>'; return; }
-            box.innerHTML = rows.map(c => '<div class="ai-conv' + (c.id === aiChatConv ? ' active' : '') + '" onclick="openAIConv(' + Number(c.id) + ')" title="' + escapeHtml(aiTime(c.updated)) + '">' +
-                '<span class="ai-conv-title">' + escapeHtml(c.title || '') + '</span>' +
-                '<button class="ai-conv-del" title="Delete" onclick="event.stopPropagation();deleteAIConv(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-trash"/></svg></button></div>').join('');
-        }
-
-        function newAIChat() {
-            aiChatConv = null;
-            aiChatFollowups = [];
-            loadAIConvs();
-            aiChatEmpty();
-            const q = document.getElementById('aiChatQ');
-            if (q) q.focus();
-        }
-
-        async function deleteAIConv(id) {
-            if (!(await showConfirm('Delete this conversation?', true))) return;
-            const r = await api('/ai/chat/' + id, 'DELETE');
-            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 6000); return; }
-            if (aiChatConv === id) newAIChat(); else loadAIConvs();
-        }
-
-        async function openAIConv(id) {
-            aiChatConv = id;
-            const d = await api('/ai/chat/' + id);
-            const log = document.getElementById('aiChatLog');
-            if (!log) return;
-            if (!d || d.error) { log.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
-            aiChatFollowups = [];
-            log.innerHTML = (d.messages || []).map(m => aiMsgHtml(m)).join('');
-            log.scrollTop = log.scrollHeight;
-            (d.messages || []).filter(m => m.status === 'running').forEach(m => watchAIChatMsg(m.id));
-            loadAIConvs();
-        }
-
-        function aiMsgHtml(m) {
-            if (m.role === 'user') return '<div class="ai-msg user">' + escapeHtml(m.content || '') + '</div>';
-            let inner;
-            if (m.status === 'running') {
-                inner = '<div class="loading" style="display:flex;align-items:center;gap:10px;padding:4px 0;text-align:left;"><div class="spinner" style="width:16px;height:16px;margin:0;border-width:2px;flex:0 0 16px;"></div><span>Thinking... a local model can take a few minutes.</span></div>' + aiSteps(m.tools);
-            } else if (m.status === 'error') {
-                inner = '<div class="alert alert-error" style="margin:0;">' + escapeHtml(m.error || 'Failed') + '</div>';
-            } else {
-                const fu = (m.followups || []).map(q => { aiChatFollowups.push(q); return '<button class="btn btn-sm" onclick="askAIFollowup(' + (aiChatFollowups.length - 1) + ')"><span>' + escapeHtml(q) + '</span></button>'; }).join('');
-                inner = aiMarkdown(m.content) +
-                    (m.tools && m.tools.length ? '<details class="ai-msg-meta"><summary>Searches used (' + m.tools.length + ')</summary>' + aiSteps(m.tools) + '</details>' : '') +
-                    '<div class="ai-msg-meta">' + escapeHtml((m.model || '') + ' · ' + Math.round((m.elapsed_ms || 0) / 1000) + ' s · ' + (m.tokens || 0) + ' tokens') + '</div>' +
-                    (fu ? '<div class="ai-followups">' + fu + '</div>' : '');
-            }
-            return '<div class="ai-msg assistant" id="aiMsg' + Number(m.id) + '">' + inner + '</div>';
-        }
-
-        function askAIFollowup(i) {
-            const q = document.getElementById('aiChatQ');
-            if (!q || aiChatFollowups[i] === undefined) return;
-            q.value = aiChatFollowups[i];
-            sendAIChat();
-        }
-
-        async function sendAIChat() {
-            const q = document.getElementById('aiChatQ');
-            const btn = document.getElementById('aiChatSend');
-            const text = q ? q.value.trim() : '';
-            if (!text) return;
-            if (btn) btn.disabled = true;
-            const r = await api('/ai/chat', 'POST', { conversation_id: aiChatConv, question: text, lang: aiLang(),
-                                                       server: (document.getElementById('aiChatServer') || {}).value || '' });
-            if (btn) btn.disabled = false;
-            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
-            if (q) q.value = '';
-            await openAIConv(r.conversation_id);
-            watchAIChatMsg(r.message_id);
-        }
-
-        function watchAIChatMsg(id) {
-            if (aiChatWatching[id]) return;
-            aiChatWatching[id] = Date.now();
-            const tick = async () => {
-                const m = await api('/ai/chat/message/' + id);
-                const el = document.getElementById('aiMsg' + id);
-                if (m && !m.error && el) {
-                    el.outerHTML = aiMsgHtml(m);
-                    const log = document.getElementById('aiChatLog');
-                    if (log && m.status !== 'running') log.scrollTop = log.scrollHeight;
-                }
-                if (m && m.status === 'running' && Date.now() - aiChatWatching[id] < 1200000) { setTimeout(tick, 3000); return; }
-                delete aiChatWatching[id];
-                if (document.getElementById('aiConvList')) loadAIConvs();
-            };
-            setTimeout(tick, 3000);
+        // The AI chat tab: the page itself is /static/ai_chat.js (a port of the same author's Graylog
+        // archive tool's chat); it starts the first time the tab opens.
+        function refreshAIChat() {
+            if (typeof aicInit === 'function') aicInit();
         }
 
         async function loadAIIncidents() {
@@ -8687,17 +8696,27 @@ HTML_TEMPLATE = '''
             if (!document.getElementById('aiIncBox')) return;
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             aiIncidents = d.incidents || [];
-            if (!aiIncidents.length) { box.innerHTML = '<p class="pack-lead">No alerts at this level in this period.</p>'; return; }
-            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr>' +
-                '<th class="ai-num">Level</th><th>Rule</th><th>Agent</th><th class="ai-num">Alerts</th><th>Last alert</th><th>AI opinion</th><th>Actions</th></tr></thead><tbody>' +
-                aiIncidents.map((r, i) => '<tr><td class="ai-num">' + escapeHtml(String(r.level)) + '</td>' +
-                    '<td class="ai-rule"><span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) + '</td>' +
-                    '<td class="ai-nowrap">' + escapeHtml(r.agent_name) + ' <span style="color:var(--text-muted);font-family:monospace;">' + escapeHtml(r.agent_id) + '</span></td>' +
-                    '<td class="ai-num">' + escapeHtml(String(r.count)) + '</td>' +
-                    '<td class="ai-nowrap">' + escapeHtml(aiTime(r.last)) + '</td>' +
-                    '<td class="ai-nowrap">' + (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') + '</td>' +
-                    '<td><button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button></td></tr>').join('') +
-                '</tbody></table></div>';
+            aiIncidents.forEach((r, i) => { r._i = i; });
+            drawAIIncidents();
+        }
+
+        function drawAIIncidents() {
+            const box = document.getElementById('aiIncBox');
+            if (!box) return;
+            const q = ((document.getElementById('aiIncSearch') || {}).value || '').trim().toLowerCase();
+            const rows = aiIncidents.filter(r => !q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0);
+            const cnt = document.getElementById('aiIncCount');
+            if (cnt) cnt.textContent = rows.length + ' / ' + aiIncidents.length;
+            box.innerHTML = aiGrid('aiIncTable', [
+                { key: 'level', label: 'Level', cls: 'ai-nowrap', sort: r => Number(r.level), cell: r => aiLevelPill(r.level) },
+                { key: 'rule', label: 'Rule', cls: 'ai-rule', sort: r => Number(r.rule_id), cell: r => '<span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) + ' <span class="ai-mono" style="color:var(--text-muted);">' + escapeHtml(r.agent_id) + '</span>' },
+                { key: 'count', label: 'Alerts', cls: 'ai-num', sort: r => Number(r.count), cell: r => escapeHtml(Number(r.count).toLocaleString()) },
+                { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: r => String(r.last || ''), cell: r => escapeHtml(aiTime(r.last)) },
+                { key: 'ai', label: 'AI opinion', cls: 'ai-nowrap', sort: r => (r.analysis ? ({ malicious: 0, suspicious: 1, unclear: 2, benign: 3 }[r.analysis.verdict] ?? 4) : 5),
+                  cell: r => r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + r._i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button>' },
+            ], rows, aiIncidents.length ? 'No incident matches the search.' : 'No alerts at this level in this period.');
         }
 
         async function loadAIAnalyses() {
@@ -8706,15 +8725,16 @@ HTML_TEMPLATE = '''
             const d = await api('/ai/analyses');
             if (!document.getElementById('aiAnaBox')) return;
             const rows = (d && d.analyses) || [];
-            if (!rows.length) { box.innerHTML = '<p class="pack-lead">Nothing yet.</p>'; return; }
-            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr>' +
-                '<th>Time</th><th>Rule</th><th>Agent</th><th>AI opinion</th><th>Confidence</th><th>Model</th><th>User</th><th>Actions</th></tr></thead><tbody>' +
-                rows.map(a => '<tr><td style="white-space:nowrap;">' + escapeHtml(aiTime(a.ts)) + '</td>' +
-                    '<td style="font-family:monospace;">' + escapeHtml(a.rule_id) + '</td><td style="font-family:monospace;">' + escapeHtml(a.agent_id) + '</td>' +
-                    '<td>' + aiVerdictBadge(a) + '</td><td>' + escapeHtml(aiConfidence(a.confidence)) + '</td>' +
-                    '<td style="font-family:monospace;">' + escapeHtml(a.model || '') + '</td><td>' + escapeHtml(a.user || '') + '</td>' +
-                    '<td><button class="btn btn-sm" onclick="showAIAnalysis(' + Number(a.id) + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>View</span></button></td></tr>').join('') +
-                '</tbody></table></div>';
+            box.innerHTML = aiGrid('aiAnaTable', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: a => Number(a.ts), cell: a => escapeHtml(aiTime(a.ts)) },
+                { key: 'rule', label: 'Rule', cls: 'ai-nowrap ai-mono', sort: a => Number(a.rule_id), cell: a => escapeHtml(a.rule_id) },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap ai-mono', sort: a => String(a.agent_id), cell: a => escapeHtml(a.agent_id) },
+                { key: 'verdict', label: 'AI opinion', cls: 'ai-nowrap', sort: a => ({ malicious: 0, suspicious: 1, unclear: 2, benign: 3 }[a.verdict] ?? 4), cell: a => aiVerdictBadge(a) },
+                { key: 'conf', label: 'Confidence', cls: 'ai-nowrap', sort: a => ({ high: 0, medium: 1, low: 2 }[a.confidence] ?? 3), cell: a => escapeHtml(aiConfidence(a.confidence)) },
+                { key: 'trigger', label: 'Started by', cls: 'ai-nowrap', sort: a => String(a.user || ''), cell: a => escapeHtml(a.trigger === 'auto' ? 'Automatic' : (a.user || '')) },
+                { key: 'model', label: 'Model', cls: 'ai-nowrap ai-mono', sort: a => String(a.model || ''), cell: a => escapeHtml(a.model || '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: a => '<button class="btn btn-sm" onclick="showAIAnalysis(' + Number(a.id) + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>View</span></button>' },
+            ], rows, 'Nothing yet.');
             rows.filter(a => a.status === 'running').forEach(a => watchAIAnalysis(a.id));
         }
 
@@ -8813,18 +8833,139 @@ HTML_TEMPLATE = '''
                 escapeHtml(title) + '</span></h4>' + inner + '</div>';
         }
 
+        // Settings sections fold from their title; which ones are folded is kept per browser (as in the same author's Graylog archive tool).
+        function aiFolded() {
+            try { return JSON.parse(localStorage.getItem('jtwz_ai_fold') || '[]'); } catch (e) { return []; }
+        }
+
+        function aiSec(key, title, icon, inner) {
+            const folded = aiFolded().indexOf(key) >= 0;
+            return '<section class="ai-sec' + (folded ? ' ai-sec-folded' : '') + '" data-fold="' + key + '">' +
+                '<button type="button" class="ai-sec-head" aria-expanded="' + (folded ? 'false' : 'true') + '" onclick="aiFoldSec(' + "'" + key + "'" + ')">' +
+                '<svg class="icon ai-sec-chev"><use href="#icon-chevron-down"/></svg><svg class="icon"><use href="#icon-' + icon + '"/></svg>' +
+                '<span>' + escapeHtml(title) + '</span></button><div class="ai-sec-body">' + inner + '</div></section>';
+        }
+
+        function aiFoldSec(key) {
+            const sec = document.querySelector('.ai-sec[data-fold="' + key + '"]');
+            if (!sec) return;
+            const folded = sec.classList.toggle('ai-sec-folded');
+            sec.querySelector('.ai-sec-head').setAttribute('aria-expanded', folded ? 'false' : 'true');
+            const keep = aiFolded().filter(k => k !== key);
+            if (folded) keep.push(key);
+            try { localStorage.setItem('jtwz_ai_fold', JSON.stringify(keep)); } catch (e) { /* not remembered */ }
+        }
+
+        // One labelled field in an .ai-fields grid: the label above, the control below, every column the same width.
+        function aiField(id, label, control, hint) {
+            return '<div class="ai-field"><label for="' + id + '">' + escapeHtml(label) + '</label>' + control +
+                (hint ? '<div class="ai-hint">' + escapeHtml(hint) + '</div>' : '') + '</div>';
+        }
+
+        function aiCheck(id, checked, label, note, onchange) {
+            return '<div class="ai-check"><label class="pack-choice"><input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') +
+                (onchange ? ' onchange="' + onchange + '"' : '') + '><span>' + escapeHtml(label) + '</span></label>' +
+                (note ? '<div class="ai-hint">' + escapeHtml(note) + '</div>' : '') + '</div>';
+        }
+
+        function aiSaveBtn(onclick, label) {
+            return '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="' + onclick + '"><svg class="icon"><use href="#icon-save"/></svg><span>' +
+                escapeHtml(label || 'Save') + '</span></button></div>';
+        }
+
+        function aiFmtTokens(n) {
+            n = Number(n) || 0;
+            if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + 'M';
+            if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k';
+            return String(n);
+        }
+
+        const AI_PURPOSE_LABEL = { analysis: 'Analysis', chat: 'AI chat', test: 'Connection test' };
+        const AI_PURPOSE_COLOR = { analysis: 'var(--accent)', chat: 'var(--purple-c084fc)', test: 'var(--text-muted)' };
+        const AI_EXTRA_COLORS = ['var(--orange)', 'var(--success)', 'var(--warning)', 'var(--danger)'];
+
+        function aiPurposeColor(p, i) {
+            return AI_PURPOSE_COLOR[p] || AI_EXTRA_COLORS[i % AI_EXTRA_COLORS.length];
+        }
+
+        // Tokens a day for the last 30 days (UTC), stacked by purpose; hover a bar for the numbers.
+        function aiUsageChart(daily) {
+            daily = daily || [];
+            if (!daily.length) return '';
+            const purposes = [];
+            daily.forEach(d => Object.keys(d.by_purpose || {}).forEach(p => { if (purposes.indexOf(p) < 0) purposes.push(p); }));
+            purposes.sort((a, b) => (AI_PURPOSE_LABEL[a] ? 0 : 1) - (AI_PURPOSE_LABEL[b] ? 0 : 1) || a.localeCompare(b));
+            const max = Math.max(1, ...daily.map(d => d.total || 0));
+            // a round top for the axis: 1, 2 or 5 times a power of ten
+            const pow = Math.pow(10, Math.floor(Math.log10(max)));
+            const top = [1, 2, 5, 10].map(m => m * pow).find(v => v >= max) || max;
+            // drawn at the width it is shown at, so the axis text is not stretched
+            const W = Math.max(480, Math.round(((document.getElementById('aiContent') || {}).clientWidth || 940) - 80));
+            const H = 220, L = 52, R = 8, T = 10, B = 26;
+            const cw = (W - L - R) / daily.length, bw = Math.max(4, cw * 0.66);
+            let svg = '';
+            for (let g = 0; g <= 4; g++) {
+                const y = T + (H - T - B) * (1 - g / 4);
+                svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="ai-chart-grid"/>' +
+                    '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end" class="ai-chart-axis">' + aiFmtTokens(top * g / 4) + '</text>';
+            }
+            daily.forEach((d, i) => {
+                const x = L + cw * i + (cw - bw) / 2;
+                let y = H - B;
+                const parts = purposes.filter(p => (d.by_purpose || {})[p]);
+                const tip = d.day + ': ' + (d.total || 0).toLocaleString() + ' tokens' +
+                    (parts.length ? ' (' + parts.map(p => (AI_PURPOSE_LABEL[p] || p) + ' ' + d.by_purpose[p].toLocaleString()).join(', ') + ')' : '');
+                svg += '<g class="ai-chart-bar"><title>' + escapeHtml(tip) + '</title>' +
+                    '<rect x="' + (L + cw * i) + '" y="' + T + '" width="' + cw + '" height="' + (H - T - B) + '" class="ai-chart-hit"/>';
+                purposes.forEach((p, pi) => {
+                    const v = (d.by_purpose || {})[p] || 0;
+                    if (!v) return;
+                    const h = (H - T - B) * v / top;
+                    y -= h;
+                    svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) +
+                        '" rx="2" style="fill:' + aiPurposeColor(p, pi) + '"/>';
+                });
+                svg += '</g>';
+                if (i % 5 === 0 || i === daily.length - 1)
+                    svg += '<text x="' + (L + cw * i + cw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" class="ai-chart-axis">' + escapeHtml(d.day.slice(5)) + '</text>';
+            });
+            const legend = purposes.map((p, pi) => '<span class="ai-legend-item"><i style="background:' + aiPurposeColor(p, pi) + '"></i><span>' +
+                escapeHtml(AI_PURPOSE_LABEL[p] || p || '-') + '</span></span>').join('');
+            return '<div class="ai-chart-head"><span class="ai-chart-title">Tokens a day, last 30 days (UTC)</span><span class="ai-legend">' + legend + '</span></div>' +
+                '<svg class="ai-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Tokens a day">' + svg + '</svg>';
+        }
+
+        // One "this month, by X" list: a bar per entry, widest first.
+        function aiUsageBars(title, obj, labels) {
+            const keys = Object.keys(obj || {}).sort((a, b) => obj[b] - obj[a]);
+            if (!keys.length) return '';
+            const max = Math.max(1, ...keys.map(k => obj[k]));
+            return '<div class="ai-bars"><div class="ai-bars-title">' + escapeHtml(title) + '</div>' + keys.map(k =>
+                '<div class="ai-bar-row"><span class="ai-bar-name" title="' + escapeHtml(k || '-') + '">' + escapeHtml((labels && labels[k]) || k || '-') + '</span>' +
+                '<span class="ai-bar-track"><span class="ai-bar-fill" style="width:' + (100 * obj[k] / max).toFixed(1) + '%"></span></span>' +
+                '<span class="ai-bar-num">' + escapeHtml(obj[k].toLocaleString()) + '</span></div>').join('') + '</div>';
+        }
+
+        function aiUsageTile(label, value, limit) {
+            const pct = limit ? Math.min(100, 100 * value / limit) : 0;
+            return '<div class="ai-tile"><div class="ai-tile-label">' + escapeHtml(label) + '</div><div class="ai-tile-num">' + escapeHtml((value || 0).toLocaleString()) + '</div>' +
+                (limit ? '<div class="ai-tile-limit"><span class="ai-bar-track"><span class="ai-bar-fill' + (pct >= 90 ? ' ai-bar-hot' : '') + '" style="width:' + pct.toFixed(1) + '%"></span></span>' +
+                    '<span>' + escapeHtml(pct.toFixed(0)) + '% of ' + escapeHtml(Number(limit).toLocaleString()) + '</span></div>'
+                       : '<div class="ai-tile-limit"><span>No limit</span></div>') + '</div>';
+        }
+
         function renderAI() {
             const box = document.getElementById('aiContent');
             if (!box || !aiData) return;
             const s = aiData.settings, u = aiData.usage || {};
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = s.enabled ? '<span class="ai-ok">AI is on</span>' : '<span>AI is off</span>';
-            let html = aiCard('AI features',
+            let html = aiSec('general', 'AI features', 'ai',
                 '<p class="pack-lead">AI analysis of alerts and incidents, proposed responses and an AI chat. Everything stays off until it is turned on here. Alert data is sent only to the LLM servers listed below.</p>' +
-                '<label class="pack-choice"><input type="checkbox" id="aiEnabled"' + (s.enabled ? ' checked' : '') +
-                ' onchange="saveAISettings({enabled: this.checked})"><span>Turn AI on</span></label>' +
-                '<label class="pack-choice"><input type="checkbox" id="aiChatEnabled"' + (s.chat_enabled ? ' checked' : '') +
-                ' onchange="saveAISettings({chat_enabled: this.checked})"><span>Turn AI chat on (questions about the alerts, answered from the indexer)</span></label>');
+                '<div class="ai-checks">' +
+                aiCheck('aiEnabled', s.enabled, 'Turn AI on', '', 'saveAISettings({enabled: this.checked})') +
+                aiCheck('aiChatEnabled', s.chat_enabled, 'Turn AI chat on (questions about the alerts, answered from the indexer)', '', 'saveAISettings({chat_enabled: this.checked})') +
+                '</div>');
             const rows = (s.llm_servers || []).map((v, i) =>
                 '<tr><td><strong>' + escapeHtml(v.name) + '</strong>' +
                 (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') + '</td>' +
@@ -8837,55 +8978,54 @@ HTML_TEMPLATE = '''
                 (v.name !== s.default_llm ? '<button class="btn btn-sm" onclick="setDefaultLLM(' + i + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Set as default</span></button> ' : '') +
                 '<button class="btn btn-sm btn-danger" onclick="deleteLLMServer(' + i + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Delete</span></button>' +
                 '</td></tr>').join('');
-            html += aiCard('LLM servers',
+            html += aiSec('llm', 'LLM servers', 'server',
                 '<p class="pack-lead">OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.</p>' +
-                (rows ? '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+                (rows ? '<div style="overflow-x:auto;"><table class="data-table ai-table"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
                       : '<p class="pack-lead">No LLM server yet.</p>') +
-                '<div style="margin-top:10px;"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>', 'server');
-            html += aiCard('Site notes for the AI',
-                '<p class="pack-lead">Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.</p>' +
-                '<textarea id="aiSiteContext" rows="6" maxlength="4000" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:inherit;">' +
-                escapeHtml(s.site_context || '') + '</textarea>' +
-                '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save notes</span></button></div>', 'edit');
+                '<div class="ai-actions"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>');
             const lv = [5, 7, 8, 10, 12, 14].map(v => '<option value="' + v + '"' + (Number(s.analysis_min_level || 10) === v ? ' selected' : '') + '>' + v + '</option>').join('');
-            html += aiCard('Automatic analysis and response',
+            const numIn = (id, v, min, max) => '<input type="number" id="' + id + '" min="' + min + '" max="' + max + '" value="' + escapeHtml(String(v == null ? '' : v)) + '">';
+            html += aiSec('auto', 'Automatic analysis and response', 'clock',
                 '<p class="pack-lead">Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident&#39;s external source address, through the same checks as an approval, with the manager&#39;s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.</p>' +
-                '<label class="pack-choice"><input type="checkbox" id="aiAutoAnalysis"' + (s.analysis_enabled ? ' checked' : '') + '><span>Analyse new incidents automatically</span></label>' +
-                '<div class="ai-form">' +
-                '<label for="aiAutoLevel">Level at least</label><div class="ai-filter" style="margin:0;"><select id="aiAutoLevel">' + lv + '</select></div>' +
-                '<label for="aiAutoPerHour">Analyses per hour, at most</label><input type="number" min="0" max="60" id="aiAutoPerHour" value="' + escapeHtml(String(s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour)) + '">' +
-                '</div>' +
-                '<label class="pack-choice"><input type="checkbox" id="aiAutoBlock"' + (s.auto_block ? ' checked' : '') + '><span>Block automatically (malicious with high confidence only)</span></label>' +
-                '<div class="ai-form"><label for="aiBlockPerHour">Blocks per hour, at most</label><input type="number" min="0" max="60" id="aiBlockPerHour" value="' + escapeHtml(String(s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour)) + '"></div>' +
-                '<div style="margin:10px 0;"><button class="btn btn-primary btn-sm" onclick="saveAIAuto()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></div>' +
-                '<h4 class="pack-h">Service account for automatic blocks</h4>' +
+                '<div class="ai-checks">' + aiCheck('aiAutoAnalysis', s.analysis_enabled, 'Analyse new incidents automatically') +
+                aiCheck('aiAutoBlock', s.auto_block, 'Block automatically (malicious with high confidence only)') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiAutoLevel', 'Level at least', '<select id="aiAutoLevel">' + lv + '</select>') +
+                aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
+                aiField('aiBlockPerHour', 'Blocks per hour, at most', numIn('aiBlockPerHour', s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour, 0, 60)) +
+                '</div>' + aiSaveBtn('saveAIAuto()') +
+                '<div class="ai-sub">Service account for automatic blocks</div>' +
                 '<p class="pack-lead">Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.</p>' +
-                '<div id="aiServiceBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'clock');
-            html += aiCard('Notifications', aiNotifyHtml(s.notify || {}), 'bell');
-            html += aiCard('Never block',
+                '<div id="aiServiceBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>');
+            html += aiSec('notify', 'Notifications', 'bell', aiNotifyHtml(s.notify || {}));
+            html += aiSec('notes', 'Site notes for the AI', 'edit',
+                '<p class="pack-lead">Tell the AI what is normal here: your own software and where it is deployed, scanners, maintenance windows, service accounts. Every analysis reads these notes; they are sent to the LLM servers above.</p>' +
+                '<textarea id="aiSiteContext" class="ai-textarea" rows="6" maxlength="4000">' + escapeHtml(s.site_context || '') + '</textarea>' +
+                aiSaveBtn('saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})', 'Save notes'));
+            html += aiSec('never', 'Never block', 'settings',
                 '<p class="pack-lead">Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents&#39; own addresses and Cloudflare are always refused.</p>' +
-                '<textarea id="aiNeverBlock" rows="4" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:monospace;">' +
-                escapeHtml((s.never_block || []).join(String.fromCharCode(10))) + '</textarea>' +
-                '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({never_block: (document.getElementById(&#39;aiNeverBlock&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save list</span></button></div>', 'settings');
-            html += aiCard('Indexer connection', '<div id="aiIndexerBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'database');
-            const num = (id, v) => '<input type="number" min="0" id="' + id + '" value="' + escapeHtml(String(v || 0)) + '">';
-            html += aiCard('Token limits',
+                '<textarea id="aiNeverBlock" class="ai-textarea ai-mono" rows="4">' + escapeHtml((s.never_block || []).join(String.fromCharCode(10))) + '</textarea>' +
+                aiSaveBtn('saveAISettings({never_block: (document.getElementById(&#39;aiNeverBlock&#39;) || {}).value || &#39;&#39;})', 'Save list'));
+            html += aiSec('usage', 'Token usage', 'stats',
+                '<div class="ai-tiles">' +
+                aiUsageTile('Today (UTC)', u.today || 0, s.daily_tokens) +
+                aiUsageTile('This month', u.this_month || 0, s.monthly_tokens) + '</div>' +
+                aiUsageChart(u.daily) +
+                '<div class="ai-bars-wrap">' +
+                aiUsageBars('This month, by purpose', u.by_purpose, AI_PURPOSE_LABEL) +
+                aiUsageBars('This month, by server', u.by_server) +
+                aiUsageBars('This month, by user', u.by_user) + '</div>');
+            html += aiSec('limits', 'Token limits', 'clock',
                 '<p class="pack-lead">0 means no limit. Days and months are counted in UTC.</p>' +
-                '<div class="ai-form">' +
-                '<label for="aiDaily">Whole site, per day</label>' + num('aiDaily', s.daily_tokens) +
-                '<label for="aiMonthly">Whole site, per month</label>' + num('aiMonthly', s.monthly_tokens) +
-                '<label for="aiUserDaily">Each user, per day</label>' + num('aiUserDaily', s.user_daily_tokens) +
-                '<label for="aiUserMonthly">Each user, per month</label>' + num('aiUserMonthly', s.user_monthly_tokens) +
-                '</div><div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAILimits()"><svg class="icon"><use href="#icon-save"/></svg><span>Save limits</span></button></div>', 'clock');
-            const bys = Object.keys(u.by_server || {}).map(k => '<span>' + escapeHtml(k || '-') + '</span><span>' + escapeHtml(String(u.by_server[k])) + '</span>').join('');
-            const byp = Object.keys(u.by_purpose || {}).map(k => '<span>' + escapeHtml(k || '-') + '</span><span>' + escapeHtml(String(u.by_purpose[k])) + '</span>').join('');
-            html += aiCard('Token usage',
-                '<div class="ai-kv"><span>Today (UTC)</span><span>' + escapeHtml(String(u.today || 0)) + '</span>' +
-                '<span>This month</span><span>' + escapeHtml(String(u.this_month || 0)) + '</span></div>' +
-                (bys ? '<h4 class="pack-h">By server, this month</h4><div class="ai-kv">' + bys + '</div>' : '') +
-                (byp ? '<h4 class="pack-h">By purpose, this month</h4><div class="ai-kv">' + byp + '</div>' : ''), 'stats');
-            html += aiCard('AI audit log', '<div id="aiAuditBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
-            box.innerHTML = html;
+                '<div class="ai-fields">' +
+                aiField('aiDaily', 'Whole site, per day', numIn('aiDaily', s.daily_tokens || 0, 0, 1000000000)) +
+                aiField('aiMonthly', 'Whole site, per month', numIn('aiMonthly', s.monthly_tokens || 0, 0, 1000000000)) +
+                aiField('aiUserDaily', 'Each user, per day', numIn('aiUserDaily', s.user_daily_tokens || 0, 0, 1000000000)) +
+                aiField('aiUserMonthly', 'Each user, per month', numIn('aiUserMonthly', s.user_monthly_tokens || 0, 0, 1000000000)) +
+                '</div>' + aiSaveBtn('saveAILimits()', 'Save limits'));
+            html += aiSec('indexer', 'Indexer connection', 'database', '<div id="aiIndexerBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>');
+            html += aiSec('audit', 'AI audit log', 'file-text', '<div id="aiAuditBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>');
+            box.innerHTML = '<div class="ai-secs">' + html + '</div>';
             loadAIService();
         }
 
@@ -8913,32 +9053,32 @@ HTML_TEMPLATE = '''
             const verdicts = n.on_verdicts || [];
             const langOpt = [['zh-TW', '繁體中文'], ['en', 'English'], ['ja', '日本語']].map(l => '<option value="' + l[0] + '"' + (n.language === l[0] ? ' selected' : '') + '>' + l[1] + '</option>').join('');
             let h = '<p class="pack-lead">Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.</p>' +
-                '<div class="ai-form">' +
-                '<label for="aiNotifyLang">Message language</label><div class="ai-filter" style="margin:0;"><select id="aiNotifyLang">' + langOpt + '</select></div>' +
-                '<label for="aiNotifyLink">Link to jt-wazuh-mgr (optional)</label><input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || '') + '">' +
-                '</div>' +
-                '<label class="pack-choice"><input type="checkbox" id="aiNotifyProposal"' + (n.on_proposal !== false ? ' checked' : '') + '><span>A proposed response is waiting for approval</span></label>' +
-                ['malicious', 'suspicious'].map(v => '<label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
-                    (v === 'malicious' ? 'An analysis says malicious' : 'An analysis says suspicious') + '</span></label>').join('') +
-                '<div style="margin:8px 0 14px;"><button class="btn btn-primary btn-sm" onclick="saveAINotifyGeneral()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></div>';
+                '<div class="ai-fields">' +
+                aiField('aiNotifyLang', 'Message language', '<select id="aiNotifyLang">' + langOpt + '</select>') +
+                aiField('aiNotifyLink', 'Link to jt-wazuh-mgr (optional)', '<input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || '') + '">') +
+                '</div><div class="ai-checks">' +
+                aiCheck('aiNotifyProposal', n.on_proposal !== false, 'A proposed response is waiting for approval') +
+                ['malicious', 'suspicious'].map(v => '<div class="ai-check"><label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
+                    (v === 'malicious' ? 'An analysis says malicious' : 'An analysis says suspicious') + '</span></label></div>').join('') +
+                '</div>' + aiSaveBtn('saveAINotifyGeneral()') + '<div class="ai-sub">Channels</div><div class="ai-channels">';
             h += AI_NOTIFY_CHANNELS.map(c => {
                 const cfg = ch[c.id] || {};
                 const fields = c.fields.map(f => {
                     const fid = 'aiN_' + c.id + '_' + f[0];
                     let v = cfg[f[0]];
                     if (Array.isArray(v)) v = v.join(', ');
-                    if (f[2] === 'select') return '<label for="' + fid + '">' + escapeHtml(f[1]) + '</label><div class="ai-filter" style="margin:0;"><select id="' + fid + '">' +
-                        f[3].map(o => '<option value="' + o + '"' + ((v || f[3][0]) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div>';
-                    if (f[2] === 'check') return '<span></span><label class="pack-choice" style="margin:0;"><input type="checkbox" id="' + fid + '"' + (v === false ? '' : ' checked') + '><span>' + escapeHtml(f[1]) + '</span></label>';
-                    return '<label for="' + fid + '">' + escapeHtml(f[1]) + '</label><input type="' + (f[2] === 'password' ? 'password' : (f[2] === 'number' ? 'number' : 'text')) + '" id="' + fid + '" autocomplete="off" value="' + escapeHtml(v == null || v === 0 ? '' : String(v)) + '">';
+                    if (f[2] === 'select') return aiField(fid, f[1], '<select id="' + fid + '">' +
+                        f[3].map(o => '<option value="' + o + '"' + ((v || f[3][0]) === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>');
+                    if (f[2] === 'check') return '<div class="ai-field ai-field-check"><label class="pack-choice"><input type="checkbox" id="' + fid + '"' + (v === false ? '' : ' checked') + '><span>' + escapeHtml(f[1]) + '</span></label></div>';
+                    return aiField(fid, f[1], '<input type="' + (f[2] === 'password' ? 'password' : (f[2] === 'number' ? 'number' : 'text')) + '" id="' + fid + '" autocomplete="off" value="' + escapeHtml(v == null || v === 0 ? '' : String(v)) + '">');
                 }).join('');
-                return '<details class="ai-channel"' + (aiOpenChannel === c.id ? ' open' : '') + ' ontoggle="if(this.open)aiOpenChannel=' + "'" + c.id + "'" + '"><summary><span>' + escapeHtml(c.label) + '</span>' +
+                return '<details class="ai-channel"' + (aiOpenChannel === c.id ? ' open' : '') + ' ontoggle="if(this.open)aiOpenChannel=' + "'" + c.id + "'" + '"><summary><svg class="icon ai-sec-chev"><use href="#icon-chevron-down"/></svg><span>' + escapeHtml(c.label) + '</span>' +
                     (cfg.enabled ? ' <span class="ai-verdict ai-v-benign"><span>On</span></span>' : '') + '</summary>' +
-                    '<label class="pack-choice"><input type="checkbox" id="aiN_' + c.id + '_enabled"' + (cfg.enabled ? ' checked' : '') + '><span>Send to this channel</span></label>' +
-                    '<div class="ai-form">' + fields + '</div>' +
-                    '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="saveAINotifyChannel(' + "'" + c.id + "'" + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
+                    '<div class="ai-check"><label class="pack-choice"><input type="checkbox" id="aiN_' + c.id + '_enabled"' + (cfg.enabled ? ' checked' : '') + '><span>Send to this channel</span></label></div>' +
+                    '<div class="ai-fields">' + fields + '</div>' +
+                    '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAINotifyChannel(' + "'" + c.id + "'" + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
                     '<button class="btn btn-sm" onclick="testAINotify(' + "'" + c.id + "'" + ')"><svg class="icon"><use href="#icon-bell"/></svg><span>Send a test message</span></button></div></details>';
-            }).join('');
+            }).join('') + '</div>';
             return h;
         }
 
@@ -8989,7 +9129,7 @@ HTML_TEMPLATE = '''
             }
             box.innerHTML = '<div class="ai-kv"><span>Account</span><span style="font-family:monospace;">' + escapeHtml(d.username || '') + '</span>' +
                 '<span>Status</span>' + (d.ok ? '<span class="ai-ok">Can sign in</span>' : '<span class="ai-bad">' + escapeHtml(d.error || 'Cannot sign in') + '</span>') + '</div>' +
-                '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn btn-sm" onclick="changeAIService(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Recreate (new password)</span></button>' +
+                '<div class="ai-actions"><button class="btn btn-sm" onclick="changeAIService(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Recreate (new password)</span></button>' +
                 '<button class="btn btn-danger btn-sm" onclick="changeAIService(false)"><svg class="icon"><use href="#icon-trash"/></svg><span>Remove the account</span></button></div>';
         }
 
@@ -9027,7 +9167,7 @@ HTML_TEMPLATE = '''
                         '<span>Manager nodes</span><span>' + escapeHtml((d.nodes || []).join(', ')) + '</span>' +
                         '<span>Newest alert</span><span>' + escapeHtml(d.newest || '') + '</span>'
                       : '<span>Status</span><span class="ai-bad">' + escapeHtml(d.error || 'Not connected') + '</span>') +
-                '</div><div style="margin-top:10px;"><button class="btn btn-sm" onclick="loadAIIndexer(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check again</span></button></div>';
+                '</div><div class="ai-actions"><button class="btn btn-sm" onclick="loadAIIndexer(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check again</span></button></div>';
         }
 
         async function loadAIAudit() {
@@ -9036,11 +9176,12 @@ HTML_TEMPLATE = '''
             const d = await api('/ai/audit');
             if (!document.getElementById('aiAuditBox')) return;
             const rows = ((d && d.entries) || []).slice(0, 30);
-            if (!rows.length) { box.innerHTML = '<p class="pack-lead">Nothing yet.</p>'; return; }
-            box.innerHTML = '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:12px;"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>' +
-                rows.map(r => '<tr><td style="white-space:nowrap;">' + escapeHtml(new Date(r.ts * 1000).toLocaleString()) + '</td><td>' +
-                    escapeHtml(r.user) + '</td><td style="font-family:monospace;">' + escapeHtml(r.action) + '</td><td style="font-family:monospace;word-break:break-all;">' +
-                    escapeHtml(String(r.detail || '').slice(0, 300)) + '</td></tr>').join('') + '</tbody></table></div>';
+            box.innerHTML = aiGrid('aiAuditTable', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => Number(r.ts), cell: r => escapeHtml(aiTime(r.ts)) },
+                { key: 'user', label: 'User', cls: 'ai-nowrap', sort: r => String(r.user || ''), cell: r => escapeHtml(r.user) },
+                { key: 'action', label: 'Action', cls: 'ai-nowrap ai-mono', sort: r => String(r.action || ''), cell: r => escapeHtml(r.action) },
+                { key: 'detail', label: 'Detail', cls: 'ai-mono', cell: r => '<span style="word-break:break-all;font-size:12px;">' + escapeHtml(String(r.detail || '').slice(0, 300)) + '</span>' },
+            ], rows, 'Nothing yet.');
         }
 
         async function saveAISettings(changes) {
@@ -10956,6 +11097,18 @@ _I18N_SCRIPT = r"""
       'Today (UTC)': '今天（UTC）',
       'This month': '本月',
       'By server, this month': '本月，依伺服器',
+      'Channels': '通知管道',
+      'Search rule, description or agent': '搜尋規則、描述或代理程式',
+      'No incident matches the search.': '沒有符合搜尋的事件。',
+      'Started by': '發起者',
+      'Automatic': '自動',
+      'Tokens a day, last 30 days (UTC)': '每日 Token 用量，最近 30 天（UTC）',
+      'This month, by purpose': '本月，依用途',
+      'This month, by server': '本月，依伺服器',
+      'This month, by user': '本月，依使用者',
+      'Analysis': '分析',
+      'Connection test': '連線測試',
+      'No limit': '不限制',
       'By purpose, this month': '本月，依用途',
       'AI audit log': 'AI 稽核記錄',
       'Check again': '重新檢查',
@@ -11054,7 +11207,8 @@ _I18N_SCRIPT = r"""
       'Save notes': '儲存說明',
       'AI chat': 'AI 問答',
       'Turn AI chat on (questions about the alerts, answered from the indexer)': '開啟 AI 問答（針對告警提問，答案來自 indexer）',
-      'AI chat is off. Turn it on under Settings.': 'AI 問答已關閉，請到「設定」開啟。',
+      'AI chat is off. Turn it on in the AI response tab, under Settings.': 'AI 問答已關閉，請到「AI 應變」分頁的「設定」開啟。',
+      'AI response': 'AI 應變',
       'New conversation': '新對話',
       'Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?': '問問告警的事，例如：過去 24 小時哪些代理程式的 L12 以上告警最多？',
       'Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.': 'Ctrl+Enter 送出。答案來自 indexer，AI 無法改動任何東西。',
@@ -12075,6 +12229,18 @@ _I18N_SCRIPT = r"""
       'Today (UTC)': '今日（UTC）',
       'This month': '今月',
       'By server, this month': '今月、サーバー別',
+      'Channels': '通知チャネル',
+      'Search rule, description or agent': 'ルール、説明、エージェントを検索',
+      'No incident matches the search.': '検索に一致するインシデントはありません。',
+      'Started by': '開始者',
+      'Automatic': '自動',
+      'Tokens a day, last 30 days (UTC)': '1 日あたりのトークン、直近 30 日（UTC）',
+      'This month, by purpose': '今月、用途別',
+      'This month, by server': '今月、サーバー別',
+      'This month, by user': '今月、ユーザー別',
+      'Analysis': '分析',
+      'Connection test': '接続テスト',
+      'No limit': '上限なし',
       'By purpose, this month': '今月、用途別',
       'AI audit log': 'AI 監査ログ',
       'Check again': '再確認',
@@ -12171,7 +12337,8 @@ _I18N_SCRIPT = r"""
       'Save notes': 'メモを保存',
       'AI chat': 'AI チャット',
       'Turn AI chat on (questions about the alerts, answered from the indexer)': 'AI チャットをオンにする（アラートについて質問し、インデクサーから回答）',
-      'AI chat is off. Turn it on under Settings.': 'AI チャットはオフです。「設定」でオンにしてください。',
+      'AI chat is off. Turn it on in the AI response tab, under Settings.': 'AI チャットはオフです。「AI 対応」タブの「設定」でオンにしてください。',
+      'AI response': 'AI 対応',
       'New conversation': '新しい会話',
       'Ask about the alerts, for example: which agents had the most level 12+ alerts in the last 24 hours?': 'アラートについて質問してください。例：過去 24 時間でレベル 12 以上のアラートが最も多いエージェントは？',
       'Ctrl+Enter to send. Answers come from the indexer; the AI cannot change anything.': 'Ctrl+Enter で送信。回答はインデクサーから作られ、AI は何も変更できません。',
@@ -12292,6 +12459,7 @@ _I18N_SCRIPT = r"""
   var I18N_PATTERNS = {
     'zh-TW': [
       [/^The service account cannot sign in: (.+)$/, function (m) { return '服務帳號無法登入：' + m[1]; }],
+      [/^(\d+)% of ([\d,]+)$/, function (m) { return '已用 ' + m[1] + '%（上限 ' + m[2] + '）'; }],
       [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh 拒絕：' + m[1]; }],
       [/^Unknown channel (.+)$/, function (m) { return '沒有這個管道：' + m[1]; }],
       [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' 必須是 http(s)://...'; }],
@@ -12517,6 +12685,7 @@ _I18N_SCRIPT = r"""
     ],
     'ja': [
       [/^The service account cannot sign in: (.+)$/, function (m) { return 'サービスアカウントでサインインできません：' + m[1]; }],
+      [/^(\d+)% of ([\d,]+)$/, function (m) { return m[1] + '% 使用（上限 ' + m[2] + '）'; }],
       [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh が拒否しました：' + m[1]; }],
       [/^Unknown channel (.+)$/, function (m) { return '不明なチャネル：' + m[1]; }],
       [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' は http(s)://... の形式にしてください'; }],
@@ -18586,73 +18755,202 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         conv = ai_store.chat_get_conv(int(cid))
         return conv if conv and conv['user'] == get_current_user() else None
 
-    @app.route('/api/ai/chat', methods=['GET'])
+    def _dashboard_base(settings):
+        """Where the Wazuh dashboard is: the setting, or this host on 443 (it runs beside the manager)."""
+        url = str((settings or {}).get('dashboard_url') or '').strip().rstrip('/')
+        if re.match(r'^https?://[^\s/]+(/[^\s]*)?$', url):
+            return url
+        host = (request.host or '').split(':')[0]
+        return 'https://%s' % host if re.match(r'^[A-Za-z0-9.-]+$', host) else ''
+
+    def _rison(s):
+        return "'" + str(s).replace('!', '!!').replace("'", "!'") + "'"
+
+    def _link_calls(settings, calls):
+        """Each recorded alert search gets a link to the same search in the Wazuh dashboard (Discover on
+        wazuh-alerts-*, the query and the absolute range the tool ran with)."""
+        from . import ai_tools
+        base = _dashboard_base(settings)
+        for c in calls or []:
+            if not base or not isinstance(c, dict) or c.get('name') not in ai_tools.ALERT_SEARCH_TOOLS:
+                continue
+            rng = c.get('range') or {}
+            if not (rng.get('from') and rng.get('to')):
+                continue
+
+            def url(q):
+                q = '' if q in (None, '*') else q
+                return (base + '/app/data-explorer/discover#?_a=(discover:(columns:!(_source),isDirty:!f,sort:!()),'
+                        "metadata:(indexPattern:'wazuh-alerts-*',view:discover))&_g=(filters:!(),refreshInterval:"
+                        '(pause:!t,value:0),time:(from:%s,to:%s))&_q=(filters:!(),query:(language:lucene,query:%s))'
+                        % (_rison(rng['from']), _rison(rng['to']), _rison(q)))
+            c['dashboard_url'] = url(c.get('query'))
+            for x in c.get('located') or []:
+                if isinstance(x, dict) and isinstance(x.get('query'), str):
+                    x['dashboard_url'] = url(x['query'])
+
+    @app.route('/api/ai/chat/status', methods=['GET'])
     @login_required
-    def ai_chat_list():
+    def ai_chat_status():
+        from . import ai_store, ai_llm, ai_indexer
+        s = ai_store.load_settings()
+        llms = [{'name': x.name, 'model': x.model, 'default': x.name == (s.get('default_llm') or ''),
+                 'private': ai_llm.host_is_private(x.url) is not False, 'kind': x.kind}
+                for x in ai_store.servers(s)]
+        if llms and not any(x['default'] for x in llms):
+            llms[0]['default'] = True
+        try:
+            usage = ai_store.usage_summary()
+            usage = {'day': usage.get('today', 0), 'month': usage.get('this_month', 0)}
+            mine = ai_store.usage_of(get_current_user())
+        except Exception:
+            usage, mine = {'day': 0, 'month': 0}, {'day': 0, 'month': 0}
+        return jsonify({'settings': {'enabled': bool(s.get('enabled')), 'chat_enabled': bool(s.get('chat_enabled'))},
+                        'llms': llms, 'usage': usage, 'usage_mine': mine, 'max_pinned': ai_store.MAX_PINNED,
+                        'indexer': bool(ai_indexer.load_conn()), 'user': get_current_user()})
+
+    @app.route('/api/ai/conversations', methods=['GET'])
+    @login_required
+    def ai_conversations():
+        from . import ai_chat, ai_store
+        q = str(request.args.get('q') or '').strip()[:200]
+        try:
+            limit = max(1, min(int(request.args.get('limit') or 50), 1000))
+        except ValueError:
+            limit = 50
+        items = ai_store.chat_list(get_current_user(), limit=limit + 1, q=q)
+        rest = [c for c in items if not c.get('pinned_at')]
+        more = len(rest) > limit
+        if more:
+            drop = rest[-1]['id']
+            items = [c for c in items if c['id'] != drop]
+        for c in items:
+            c['running'] = ai_chat.is_running(c['id'])
+        return jsonify({'items': items, 'more': more, 'limit': limit})
+
+    @app.route('/api/ai/conversations/<cid>', methods=['GET'])
+    @login_required
+    def ai_conversation(cid):
+        from . import ai_chat, ai_store
+        if not _own_conv(cid):
+            return jsonify({'error': 'Conversation not found'}), 404
+        c = ai_store.chat_get(int(cid), get_current_user())
+        c['run'] = ai_chat.run_state(int(cid), get_current_user())
+        settings = ai_store.load_settings()
+        for m in c['messages']:
+            _link_calls(settings, m.get('calls'))
+        return jsonify(c)
+
+    @app.route('/api/ai/conversations/<cid>', methods=['PATCH'])
+    @login_required
+    def ai_conversation_change(cid):
         from . import ai_store
-        _settings, fail = _ai_chat_on()
-        if fail:
-            return fail
-        return jsonify({'conversations': ai_store.chat_list_convs(get_current_user())})
+        if not _own_conv(cid):
+            return jsonify({'error': 'Conversation not found'}), 404
+        body = request.get_json(silent=True) or {}
+        if 'pinned' in body and 'title' not in body:
+            res = ai_store.chat_pin(int(cid), get_current_user(), bool(body.get('pinned')))
+            if res == 'full':
+                return jsonify({'error': 'At most %d conversations can be pinned' % ai_store.MAX_PINNED}), 409
+            if res == 'not_found':
+                return jsonify({'error': 'Conversation not found'}), 404
+            return jsonify({'status': 'pinned' if body.get('pinned') else 'unpinned'})
+        title = ' '.join(str(body.get('title') or '').split())
+        if not title:
+            return jsonify({'error': 'Give the conversation a title'}), 400
+        if len(title) > 200:
+            return jsonify({'error': 'Title too long (over 200 characters)'}), 400
+        ai_store.chat_rename(int(cid), get_current_user(), title)
+        return jsonify({'status': 'renamed', 'title': title})
+
+    @app.route('/api/ai/conversations/<cid>/stop', methods=['POST'])
+    @login_required
+    def ai_conversation_stop(cid):
+        from . import ai_chat, ai_store
+        if not _own_conv(cid) or not ai_chat.stop(int(cid), get_current_user()):
+            return jsonify({'error': 'Nothing is running in this conversation'}), 409
+        ai_store.audit(get_current_user(), 'chat_stop', {'conversation': int(cid)})
+        return jsonify({'status': 'stopping'})
+
+    @app.route('/api/ai/conversations/<cid>', methods=['DELETE'])
+    @login_required
+    def ai_conversation_delete(cid):
+        from . import ai_chat, ai_store
+        if not _own_conv(cid):
+            return jsonify({'error': 'Conversation not found'}), 404
+        ai_chat.stop(int(cid), get_current_user())
+        ai_store.chat_delete_conv(int(cid), get_current_user())
+        ai_store.audit(get_current_user(), 'chat_delete', {'conversation': int(cid)})
+        return jsonify({'status': 'deleted'})
 
     @app.route('/api/ai/chat', methods=['POST'])
     @login_required
     def ai_chat_ask():
-        from . import ai_chat, ai_store
+        from flask import Response, stream_with_context
+        from . import ai_chat, ai_llm, ai_store
         settings, fail = _ai_chat_on()
         if fail:
             return fail
-        data = request.get_json(silent=True) or {}
-        server = ai_store.server_by_name(str(data.get('server') or ''), settings)
+        body = request.get_json(silent=True) or {}
+        want = str(body.get('llm') or '')
+        server = ai_store.server_by_name(want, settings)
         if not server:
-            return jsonify({'error': 'Unknown LLM server'}), 404
-        why = ai_store.budget_left(settings, server, get_current_user())
+            return jsonify({'error': 'Unknown LLM server %s' % want[:60] if want else 'No LLM server is set up'}), 400
+        retry = bool(body.get('retry'))
+        question = str(body.get('message') or '').strip() or ('-' if retry else '')
+        if not question:
+            return jsonify({'error': 'Ask a question'}), 400
+        if len(question) > ai_chat.MAX_QUESTION:
+            return jsonify({'error': 'Question too long (over %d characters)' % ai_chat.MAX_QUESTION}), 400
+        lang = body.get('lang') if body.get('lang') in ('en', 'zh-TW', 'ja') else 'en'
+        user = get_current_user()
+        why = ai_store.budget_left(settings, server, user)
         if why:
             return jsonify({'error': why}), 429
-        cid = data.get('conversation_id')
+        cid = body.get('conversation_id')
+        history = []
         if cid not in (None, ''):
             if not _own_conv(cid):
                 return jsonify({'error': 'Conversation not found'}), 404
             cid = int(cid)
+            if ai_chat.is_running(cid):
+                return jsonify({'error': 'This conversation is still answering the previous question'}), 409
+            history = ai_store.chat_messages(cid)
+        elif retry:
+            return jsonify({'error': 'Nothing to answer again'}), 409
         else:
-            cid = None
-        conv_id, mid, err = ai_chat.ask(settings, server, get_current_user(), cid, str(data.get('question') or ''),
-                                        str(data.get('lang') or 'en'))
-        if err:
-            return jsonify({'error': err}), 409 if ('still' in err or 'busy' in err) else 400
-        logger.info(f"AI CHAT: user={get_current_user()} conversation={conv_id} message={mid} server={sanitize_for_log(server.name)}")
-        return jsonify({'conversation_id': conv_id, 'message_id': mid})
+            cid = ai_store.chat_new_conv(user, ai_chat.conversation_title(question), server.name)
+        if retry:
+            if not history or history[-1]['role'] != 'user':
+                return jsonify({'error': 'Nothing to answer again'}), 409
+            question, qid, history = history[-1]['content'], history[-1]['id'], history[:-1]
+        else:
+            qid = ai_store.chat_add(cid, 'user', question)
+        try:
+            ai_store.chat_prune(int(settings.get('chat_retention_days') or 0))
+        except Exception as e:
+            logger.warning('AI chat retention prune failed: %s', e)
+        try:
+            run = ai_chat.start(settings, server, get_api_session(), user, cid, history, question, qid, lang)
+        except ai_llm.LLMError as e:
+            return jsonify({'error': str(e)}), 429
+        ai_store.audit(user, 'chat', {'conversation': cid, 'llm': server.name, 'retry': retry, 'question': question[:200]})
+        logger.info(f"AI CHAT: user={user} conversation={cid} llm={sanitize_for_log(server.name)}")
+        first = {'conversation_id': cid, 'model': server.model, 'llm': server.name,
+                 'title': ai_chat.conversation_title(question), 'private': ai_llm.host_is_private(server.url) is not False}
 
-    @app.route('/api/ai/chat/<cid>', methods=['GET'])
-    @login_required
-    def ai_chat_get(cid):
-        from . import ai_store
-        conv = _own_conv(cid)
-        if not conv:
-            return jsonify({'error': 'Conversation not found'}), 404
-        return jsonify({'conversation': conv, 'messages': ai_store.chat_messages(conv['id'])})
-
-    @app.route('/api/ai/chat/<cid>', methods=['DELETE'])
-    @login_required
-    def ai_chat_delete(cid):
-        from . import ai_store
-        conv = _own_conv(cid)
-        if not conv:
-            return jsonify({'error': 'Conversation not found'}), 404
-        ai_store.chat_delete_conv(conv['id'], get_current_user())
-        ai_store.audit(get_current_user(), 'chat_delete', {'conversation': conv['id']})
-        return jsonify({'success': True})
-
-    @app.route('/api/ai/chat/message/<mid>', methods=['GET'])
-    @login_required
-    def ai_chat_message(mid):
-        from . import ai_store
-        if not str(mid).isdigit() or len(str(mid)) > 12:
-            return jsonify({'error': 'Not found'}), 404
-        m = ai_store.chat_get_msg(int(mid))
-        if not m or not _own_conv(m['conv_id']):
-            return jsonify({'error': 'Not found'}), 404
-        return jsonify(m)
+        def events():
+            for chunk in run.stream(first):
+                if chunk.startswith(b'event: done'):
+                    try:
+                        payload = json.loads(chunk.split(b'data: ', 1)[1].decode('utf-8'))
+                        _link_calls(settings, payload.get('calls'))
+                        chunk = ai_chat.sse('done', payload)
+                    except (ValueError, IndexError):
+                        pass
+                yield chunk
+        return Response(stream_with_context(events()), mimetype='text/event-stream',
+                        headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
 
     @app.route('/api/ai/analyses/<aid>', methods=['GET'])
     @login_required

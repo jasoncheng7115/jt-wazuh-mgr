@@ -45,6 +45,19 @@ class LLMError(Exception):
     pass
 
 
+class LLMStopped(LLMError):
+    """The person stopped the answer; the stream was closed."""
+
+
+class LLMLoop(LLMError):
+    """The model got stuck repeating itself (ai_loopguard): `kind` is reasoning or answer,
+    `partial` the answer written so far."""
+
+    def __init__(self, kind: str, why: str, partial: str = ''):
+        super().__init__('The model kept repeating itself (%s): %s' % (kind, why))
+        self.kind, self.why, self.partial = kind, why, partial
+
+
 class LLMRefused(LLMError):
     """HTTP 400: the request itself was not accepted (for example a response_format the
     server does not support), so a caller may retry without it."""
@@ -150,6 +163,7 @@ class Reply:
     finish: str = ''
     model: str = ''
     elapsed_ms: int = 0
+    reasoning: str = ''
 
 
 def clean_text(text) -> str:
@@ -297,6 +311,203 @@ def chat(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
             raise LLMError('LLM server did not answer within %d s' % server.timeout_seconds)
         except ValueError:
             raise LLMError('LLM server returned something that is not JSON')
+    raise LLMError('LLM server unreachable (%s)' % last)
+
+
+# ---- streaming (ported from the same author's Graylog archive tool, made synchronous) --------
+# The answer and the model's thinking show as they are written; a reasoning model can think for
+# minutes before the first word. Tool-call deltas come by index, reasoning_content apart, usage in
+# the last chunk with stream_options.include_usage (measured on llama.cpp and strata).
+
+_NO_STREAM: set = set()            # servers that refused a streamed request get plain ones
+MAX_STREAM_WIRE_BYTES = 64 * 1024 * 1024
+REASONING_EVERY_SEC = 0.15
+SILENT_SEC = 60                    # no chunk with content this long: the server is busy elsewhere
+
+
+def live_text(text: str) -> str:
+    """What of a reply being streamed can be shown yet: finished <think> blocks removed,
+    nothing from an unfinished one or a text tool call on."""
+    t = _THINK.sub('', text or '')
+    for mark in ('<think>', '<tool_call>'):
+        i = t.lower().find(mark)
+        if i >= 0:
+            t = t[:i]
+    return t.lstrip()
+
+
+def live_reasoning(text: str) -> str:
+    """The reasoning in the last <think> block of a streamed reply, finished or not."""
+    low = (text or '').lower()
+    i = low.rfind('<think>')
+    if i < 0:
+        return ''
+    j = low.find('</think>', i)
+    return text[i + len('<think>'):j if j >= 0 else None].strip()
+
+
+def _chunk_carries(obj) -> bool:
+    """A chunk that shows the model has started (a queued request gets an empty chunk at once,
+    then keep-alives, so any chunk is not proof)."""
+    if not isinstance(obj, dict):
+        return False
+    if obj.get('usage') or obj.get('error'):
+        return True
+    for ch in obj.get('choices') or []:
+        if not isinstance(ch, dict):
+            continue
+        d = ch.get('delta') or {}
+        if ch.get('finish_reason') or d.get('tool_calls') or d.get('content') \
+                or d.get('reasoning_content') or d.get('reasoning'):
+            return True
+    return False
+
+
+def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
+                on_text=None, on_reasoning=None, on_silent=None, should_stop=None) -> Reply:
+    """chat() with the reply streamed: on_text(text so far), on_reasoning(thinking so far),
+    on_silent(True/False) around a long wait before the first chunk. should_stop() is checked
+    between chunks: True closes the stream (frees the server's slot) and raises LLMStopped."""
+    reason = check_url(server.url, server.allow_external)
+    if reason:
+        raise LLMError(reason)
+    if on_text is None or server.url in _NO_STREAM:
+        return chat(server, messages, tools, max_tokens=max_tokens)
+    body = {'model': server.model, 'messages': [{k: v for k, v in m.items() if not k.startswith('_')}
+                                                 for m in messages],
+            'temperature': float(server.temperature), 'max_tokens': int(max_tokens), 'stream': True,
+            'stream_options': {'include_usage': True}}
+    if tools:
+        body['tools'] = tools
+    url = server.url.rstrip('/') + '/chat/completions'
+    hdrs = dict(_headers(server), Accept='text/event-stream')
+    started = time.monotonic()
+    last = ''
+    for attempt in range(2):
+        content, calls, size, kept = '', {}, 0, 0
+        rep = Reply()
+        quiet = {'got': False, 'fired': False}
+        try:
+            r = requests.post(url, headers=hdrs, json=body, timeout=(10, float(server.timeout_seconds)),
+                              allow_redirects=False, stream=True)
+        except requests.ConnectionError as e:
+            last = type(e).__name__
+            if attempt == 0:
+                time.sleep(5)
+                continue
+            break
+        except requests.Timeout:
+            raise LLMError('LLM server did not answer within %d s' % server.timeout_seconds)
+        try:
+            if r.status_code in (502, 503, 504) and attempt == 0:
+                last = 'HTTP %d' % r.status_code
+                time.sleep(5)
+                continue
+            if r.status_code == 400:
+                text = r.raw.read(4000, decode_content=True).decode('utf-8', 'replace')
+                rep_plain = chat(server, messages, tools, max_tokens=max_tokens)
+                _NO_STREAM.add(server.url)
+                return rep_plain
+            if r.status_code >= 400:
+                text = r.raw.read(4000, decode_content=True).decode('utf-8', 'replace')
+                raise LLMError(_scrub('LLM server answered HTTP %d: %s' % (r.status_code, text[:300]), server))
+            if 'text/event-stream' not in r.headers.get('content-type', ''):
+                raw = r.raw.read(MAX_RESPONSE_BYTES + 1, decode_content=True)
+                if len(raw) > MAX_RESPONSE_BYTES:
+                    raise LLMError('LLM response too large')
+                out = parse_reply(json.loads(raw.decode('utf-8', 'replace')))
+                out.elapsed_ms = int((time.monotonic() - started) * 1000)
+                return out
+            shown, reasoning, r_sent, r_at = '', '', '', 0.0
+
+            def think(force=False):
+                nonlocal r_sent, r_at
+                now_r = reasoning + live_reasoning(content)
+                if on_reasoning is None or now_r == r_sent or not now_r:
+                    return
+                if force or time.monotonic() - r_at >= REASONING_EVERY_SEC:
+                    r_sent, r_at = now_r, time.monotonic()
+                    on_reasoning(now_r)
+
+            for raw_line in r.iter_lines(decode_unicode=False):
+                if should_stop and should_stop():
+                    raise LLMStopped('Stopped')
+                if on_silent and not quiet['got'] and not quiet['fired'] and time.monotonic() - started > SILENT_SEC:
+                    quiet['fired'] = True
+                    on_silent(True)
+                if not raw_line:
+                    continue
+                size += len(raw_line)
+                if size > MAX_STREAM_WIRE_BYTES or kept > MAX_RESPONSE_BYTES:
+                    raise LLMError('LLM response too large')
+                line = raw_line.decode('utf-8', 'replace')
+                if not line.startswith('data:'):
+                    continue
+                data = line[5:].strip()
+                if data == '[DONE]':
+                    break
+                try:
+                    obj = json.loads(data)
+                except ValueError:
+                    continue
+                if not quiet['got'] and _chunk_carries(obj):
+                    quiet['got'] = True
+                    if quiet['fired'] and on_silent:
+                        on_silent(False)
+                if obj.get('error'):
+                    err = obj['error']
+                    msg = err.get('message') if isinstance(err, dict) else err
+                    raise LLMError(_scrub('LLM server error: %s' % str(msg)[:300], server))
+                if obj.get('usage'):
+                    rep.tokens = int(obj['usage'].get('total_tokens') or 0)
+                    rep.prompt_tokens = int(obj['usage'].get('prompt_tokens') or 0)
+                rep.model = obj.get('model') or rep.model
+                for ch in obj.get('choices') or []:
+                    d = ch.get('delta') or {}
+                    if ch.get('finish_reason'):
+                        rep.finish = ch['finish_reason']
+                    for tc in d.get('tool_calls') or []:
+                        k = tc.get('index')
+                        if not isinstance(k, int):
+                            k = len(calls) if (tc.get('id') or not calls) else max(calls)
+                        cur = calls.setdefault(k, {'id': '', 'name': '', 'arguments': ''})
+                        fn = tc.get('function') or {}
+                        cur['id'] = tc.get('id') or cur['id']
+                        name = fn.get('name') or ''
+                        if name and name != cur['name']:
+                            cur['name'] += name
+                        cur['arguments'] += fn.get('arguments') or ''
+                        kept += len(fn.get('arguments') or '')
+                    piece = d.get('reasoning_content') or d.get('reasoning')
+                    if isinstance(piece, str) and piece:
+                        reasoning += piece
+                        kept += len(piece)
+                        think()
+                    if d.get('content'):
+                        content += d['content']
+                        kept += len(d['content'])
+                        think(force=bool(live_text(content)))
+                        now = live_text(content)
+                        if now != shown and not calls:
+                            shown = now
+                            on_text(now)
+            think(force=True)
+        except requests.Timeout:
+            raise LLMError('LLM server did not answer within %d s' % server.timeout_seconds)
+        except requests.RequestException as e:
+            raise LLMError('LLM connection failed (%s)' % type(e).__name__)
+        finally:
+            r.close()
+        msg = {'content': content, 'tool_calls': [
+            {'id': v['id'] or 'call_%d' % k, 'function': {'name': v['name'], 'arguments': v['arguments'] or '{}'}}
+            for k, v in sorted(calls.items())]}
+        out = parse_reply({'choices': [{'message': msg, 'finish_reason': rep.finish}],
+                           'usage': {'total_tokens': rep.tokens or (estimate_tokens(json.dumps(body['messages'], ensure_ascii=False)) + estimate_tokens(content)),
+                                     'prompt_tokens': rep.prompt_tokens},
+                           'model': rep.model})
+        out.reasoning = reasoning or live_reasoning(content)
+        out.elapsed_ms = int((time.monotonic() - started) * 1000)
+        return out
     raise LLMError('LLM server unreachable (%s)' % last)
 
 

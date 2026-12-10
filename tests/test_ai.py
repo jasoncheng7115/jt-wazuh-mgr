@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_actions, ai_analysis, ai_auto, ai_chat, ai_indexer, ai_llm, ai_notify, ai_service, ai_store  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_auto, ai_chat, ai_indexer, ai_llm, ai_notify, ai_service, ai_store, ai_tools  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -372,25 +372,71 @@ class TestAnalysisRun(AIDirs):
             self.assertEqual(ai_store.get_analysis(aid)['status'], 'error')
 
 
-class TestChatTools(unittest.TestCase):
-    def test_filters_are_checked(self):
-        q = ai_chat.build_filter({'agent': '018', 'level_min': 12, 'srcip': '1.2.3.4', 'text': 'Failed password'})
-        text = json.dumps(q)
-        self.assertIn('"agent.id": "018"', text)
-        self.assertIn('match_phrase', text)
-        for bad in ({'time_from': 'now-1d OR *'}, {'rule_id': ['5710 OR 1']}, {'nope': 1}, {'text': 'x' * 500}, 'x'):
-            with self.assertRaises(ai_chat.ToolError, msg=bad):
-                ai_chat.build_filter(bad)
+FIELDS = {'agent.name': {'type': 'keyword', 'agg': True}, 'agent.id': {'type': 'keyword', 'agg': True},
+          'rule.id': {'type': 'keyword', 'agg': True}, 'rule.level': {'type': 'long', 'agg': True},
+          'data.srcip': {'type': 'keyword', 'agg': True}, 'data.dstuser': {'type': 'keyword', 'agg': True},
+          'full_log': {'type': 'text', 'agg': False}, 'timestamp': {'type': 'date', 'agg': True},
+          'rule.description': {'type': 'keyword', 'agg': True}}
 
-    def test_fields_come_from_the_list(self):
-        with self.assertRaises(ai_chat.ToolError):
-            ai_chat.run_tool('top_values', {'field': 'full_log'})
-        with self.assertRaises(ai_chat.ToolError):
-            ai_chat.run_tool('top_values', {'field': 'agent.name', 'then_by': 'agent.name'})
-        with self.assertRaises(ai_chat.ToolError):
-            ai_chat.run_tool('installed_packages', {'name': 'php*'})
-        with self.assertRaises(ai_chat.ToolError):
-            ai_chat.run_tool('drop_index', {})
+
+class TestChatTools(unittest.TestCase):
+    """Arguments a model gets wrong are fixed and said, never an error (the user saw
+    "interval must be one of ..." and "unknown filter(s): interval")."""
+
+    def setUp(self):
+        p = mock.patch.object(ai_tools, 'fields', return_value=FIELDS)
+        p.start()
+        self.addCleanup(p.stop)
+        self.ctx = ai_tools.Ctx(user='tester')
+
+    def test_query_is_written_the_lucene_way(self):
+        notes = []
+        q = ai_tools.clean_query('srcip:1.2.3.4 and level>=12 and agent=web1', ai_tools.ALERTS, notes)
+        self.assertEqual(q, 'data.srcip:1.2.3.4 AND rule.level:>=12 AND agent.name:web1')
+        self.assertTrue(notes)
+        self.assertEqual(ai_tools.clean_query('', ai_tools.ALERTS, []), '*')
+        self.assertEqual(ai_tools.clean_query('full_log:"a and b"', ai_tools.ALERTS, []), 'full_log:"a and b"')
+        with self.assertRaises(ai_tools.ToolError):
+            ai_tools.clean_query('x' * 3000, ai_tools.ALERTS, [])
+
+    def test_times_in_every_form(self):
+        now = ai_tools.datetime(2026, 12, 10, 12, 0, tzinfo=ai_tools.timezone.utc)
+        for v, want in (('now-24h', '2026-12-09 12:00'), ('24h', '2026-12-09 12:00'), ('last 7 days', '2026-12-03 12:00'),
+                        ('yesterday', '2026-12-09 00:00'), ('2026-12-01 08:00', '2026-12-01 08:00'), ('now/d', '2026-12-10 00:00')):
+            self.assertEqual(ai_tools.parse_time(v, now).strftime('%Y-%m-%d %H:%M'), want, v)
+        with self.assertRaises(ai_tools.ToolError):
+            ai_tools.parse_time('next tuesday', now)
+
+    def test_interval_is_normalised_not_refused(self):
+        now = ai_tools.datetime(2026, 12, 10, tzinfo=ai_tools.timezone.utc)
+        notes = []
+        self.assertEqual(ai_tools.interval_for('hourly', now - ai_tools.timedelta(days=30), now, notes), '3h')
+        self.assertIn('widened', notes[0])
+        notes = []
+        self.assertEqual(ai_tools.interval_for('banana', now - ai_tools.timedelta(hours=24), now, notes), '30m')
+        self.assertIn('not understood', notes[0])
+
+    def test_an_argument_the_tool_does_not_take_is_ignored(self):
+        with mock.patch.object(ai_indexer, 'request', return_value={'count': 7}):
+            r = ai_tools.call_tool('count_alerts', {'query': 'rule.level:>=12', 'interval': '1h'}, self.ctx)
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['data']['count'], 7)
+        self.assertIn('ignored: interval', r['data']['notes'][0])
+        r = ai_tools.call_tool('count_messages', {}, self.ctx)        # a name half-remembered from another tool
+        self.assertTrue(r['ok'] or 'no tool' not in r.get('error', ''))
+        r = ai_tools.call_tool('drop_index', {}, self.ctx)
+        self.assertFalse(r['ok'])
+        self.assertIn('count_alerts', r['error'])
+
+    def test_field_names(self):
+        notes = []
+        self.assertEqual(ai_tools.field_name('srcip', ai_tools.ALERTS, notes, need_agg=True), 'data.srcip')
+        self.assertEqual(ai_tools.field_name('Agent.Name', ai_tools.ALERTS, notes, need_agg=True), 'agent.name')
+        with self.assertRaises(ai_tools.ToolError) as e:
+            ai_tools.field_name('agent.nam', ai_tools.ALERTS, notes)
+        self.assertIn('agent.name', str(e.exception))
+        with self.assertRaises(ai_tools.ToolError):
+            ai_tools.field_name('full_log', ai_tools.ALERTS, notes, need_agg=True)
 
     def test_then_by(self):
         seen = {}
@@ -398,91 +444,240 @@ class TestChatTools(unittest.TestCase):
         def fake(index, body):
             seen['body'] = body
             return {'hits': {'total': {'value': 3}}, 'aggregations': {'n': {'value': 1}, 'v': {'buckets': [
-                {'key': 'dev1', 'doc_count': 3, 'sub': {'buckets': [{'key': '906215', 'doc_count': 3}]}}]}}}
+                {'key': 'dev1', 'doc_count': 3, 's': {'buckets': [{'key': '906215', 'doc_count': 3}]}}]}}}
         with mock.patch.object(ai_indexer, 'search', side_effect=fake):
-            r = ai_chat.run_tool('top_values', {'field': 'agent.name', 'then_by': 'rule.id'})
-        self.assertEqual(r['rows'][0]['rule.id'][0], {'value': '906215', 'count': 3})
-        self.assertEqual(seen['body']['aggs']['v']['aggs']['sub']['terms']['field'], 'rule.id')
+            r = ai_tools.call_tool('top_values', {'field': 'agent', 'then_by': 'rule'}, self.ctx)
+        self.assertEqual(r['data']['rows'][0]['rule.id'][0], {'value': '906215', 'count': 3})
+        self.assertEqual(seen['body']['aggs']['v']['aggs']['s']['terms']['field'], 'rule.id')
+        self.assertEqual(r['data']['timerange']['from'][-1], 'Z')
+
+    def test_empty_result_says_why(self):
+        def fake_search(index, body):
+            return {'aggregations': {'v': {'buckets': [{'key': 'Web1', 'doc_count': 4}]}}}
+        counts = iter([0, 4, 0])
+        with mock.patch.object(ai_indexer, 'count', side_effect=lambda *a: next(counts)), \
+                mock.patch.object(ai_indexer, 'search', side_effect=fake_search):
+            r = ai_tools.call_tool('count_alerts', {'query': 'agent.name:web1'}, self.ctx)
+        hints = r['data']['zero_result_hints']
+        self.assertEqual(hints[0]['try'], 'agent.name:"Web1"')
+        self.assertEqual(hints[0]['try_count'], 4)
+
+    def test_big_results_are_kept_for_read_result(self):
+        rows = [{'value': 'agent-%03d' % i, 'count': i} for i in range(400)]
+        self.ctx.result_budget = 2000
+        text = ai_tools.fit({'count': 400, 'rows': rows}, self.ctx)
+        d = json.loads(text)
+        rid = d['_paging']['result_id']
+        self.assertLess(d['_paging']['rows_shown'], 400)
+        more = ai_tools.call_tool('read_result', {'result_id': rid, 'offset': 100, 'limit': 10}, self.ctx)
+        self.assertEqual(more['data']['rows'][0]['value'], 'agent-100')
+        other = ai_tools.call_tool('read_result', {'result_id': rid}, ai_tools.Ctx(user='someone-else'))
+        self.assertFalse(other['ok'])
+
+    def test_wazuh_api_tools_only_get_fixed_paths(self):
+        calls = []
+
+        class Api:
+            def request(self, method, path, params=None, data=None):
+                calls.append((method, path, dict(params or {})))
+                if path == '/agents' and (params or {}).get('name') == 'web1':
+                    return {'error': 0, 'data': {'affected_items': [{'id': '007', 'name': 'web1'}]}}
+                return {'error': 0, 'data': {'affected_items': [{'id': '007', 'name': 'web1', 'status': 'active'}],
+                                             'total_affected_items': 1}}
+        ctx = ai_tools.Ctx(api=Api(), user='tester')
+        r = ai_tools.call_tool('agent_info', {'agent': 'web1'}, ctx)
+        self.assertTrue(r['ok'], r)
+        self.assertTrue(all(m == 'GET' for m, _, _ in calls))
+        self.assertIn('/syscheck/007/last_scan', [p for _, p, _ in calls])
+        r = ai_tools.call_tool('fim_files', {'agent': '../../etc'}, ctx)
+        self.assertFalse(r['ok'])
+        r = ai_tools.call_tool('list_agents', {'status': 'disconnected,bogus', 'name': 'web*'}, ctx)
+        self.assertEqual(calls[-2][2].get('status'), 'disconnected')
 
     def test_followups(self):
         body, qs = ai_chat.split_followups('Answer.\n\n[[follow-up]]\n- one?\n2. two?\n- three?\n- four?')
         self.assertEqual(body, 'Answer.')
         self.assertEqual(qs, ['one?', 'two?', 'three?'])
+        self.assertEqual(ai_chat.visible_answer('Answer.\n[[fol'), 'Answer.')
+
+
+def fake_stream(replies, sent):
+    def chat_stream(server, messages, tools=None, max_tokens=0, on_text=None, on_reasoning=None, on_silent=None,
+                    should_stop=None):
+        sent.append({'messages': [dict(m) for m in messages], 'tools': tools})
+        if should_stop and should_stop():
+            raise ai_llm.LLMStopped('Stopped')
+        rep = replies.pop(0) if replies else ai_llm.Reply(content='fallback', finish='stop')
+        if on_text and rep.content and not rep.tool_calls:
+            on_text(rep.content)
+        return rep
+    return chat_stream
 
 
 class TestChatLoop(AIDirs):
-    def test_tool_then_answer_with_data_block(self):
-        srv = ai_llm.LLMServer.from_dict(SPARK)
-        replies = [
-            ai_llm.Reply(tool_calls=[{'id': 'c1', 'name': 'count_alerts', 'arguments': '{"filters": {"level_min": 12}}'},
-                                     {'id': 'c2', 'name': 'count_alerts', 'arguments': '{"filters": {"level_min": 12}}'}],
-                         tokens=10),
-            ai_llm.Reply(content='There were 7.\n[[follow-up]]\n- which agents?', tokens=5, finish='stop')]
-        sent = []
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(ai_tools, 'fields', return_value=FIELDS)
+        p.start()
+        self.addCleanup(p.stop)
+        p2 = mock.patch.object(ai_llm, 'profile', return_value={'context': 65536, 'source': 'test', 'known': True})
+        p2.start()
+        self.addCleanup(p2.stop)
+        self.srv = ai_llm.LLMServer.from_dict(SPARK)
+        self.events = []
 
-        def fake_chat(server, messages, tools=None, max_tokens=0, **kw):
-            sent.append([dict(m) for m in messages])
-            return replies.pop(0)
-        with mock.patch.object(ai_llm, 'chat', side_effect=fake_chat), \
+    def run_chat(self, replies, sent, **kw):
+        ctx = ai_tools.Ctx(user='tester', settings={'chat_max_rounds': 4})
+        with mock.patch.object(ai_llm, 'chat_stream', side_effect=fake_stream(replies, sent)), \
                 mock.patch.object(ai_indexer, 'request', return_value={'count': 7}):
-            out = ai_chat.answer(srv, 'how many?', [], 'en', '')
-        self.assertEqual(out['content'], 'There were 7.')
+            return ai_chat.run_chat(self.srv, ctx, kw.get('history', []), 'how many?', 'en', self.events.append,
+                                    should_stop=kw.get('should_stop'))
+
+    def test_tool_then_answer_with_data_block(self):
+        sent = []
+        out = self.run_chat([
+            ai_llm.Reply(tool_calls=[{'id': 'c1', 'name': 'count_alerts', 'arguments': '{"query": "rule.level:>=12"}'},
+                                     {'id': 'c2', 'name': 'count_alerts', 'arguments': '{"query": "rule.level:>=12"}'}],
+                         tokens=10),
+            ai_llm.Reply(content='There were 7.\n[[follow-up]]\n- which agents?', tokens=5, finish='stop')], sent)
+        self.assertEqual(out['answer'], 'There were 7.')
         self.assertEqual(out['followups'], ['which agents?'])
         self.assertEqual(out['tokens'], 15)
-        tool_msgs = [m for m in sent[1] if m['role'] == 'tool']
+        tool_msgs = [m for m in sent[1]['messages'] if m['role'] == 'tool']
         self.assertTrue(tool_msgs[0]['content'].startswith('<data>'))
-        self.assertIn('already called', tool_msgs[1]['content'])     # the same call twice is refused
+        self.assertIn('repeated call', tool_msgs[1]['content'])
+        rec = out['calls'][0]
+        self.assertEqual((rec['name'], rec['query'], rec['count']), ('count_alerts', 'rule.level:>=12', 7))
+        self.assertIn('from', rec['range'])
+        phases = [e.get('phase') for e in self.events]
+        for p in ('model', 'thinking', 'tool', 'tool_done', 'answer'):
+            self.assertIn(p, phases)
 
-    def test_budget_forces_an_answer(self):
-        srv = ai_llm.LLMServer.from_dict(SPARK)
-        n = {'i': 0}
+    def test_rounds_run_out_then_one_answer_without_tools(self):
+        sent = []
+        replies = [ai_llm.Reply(tool_calls=[{'id': 'c%d' % i, 'name': 'count_alerts',
+                                             'arguments': {'query': 'rule.level:%d' % i}}]) for i in range(4)]
+        replies.append(ai_llm.Reply(content='done', finish='stop'))
+        out = self.run_chat(replies, sent)
+        self.assertEqual(out['answer'], 'done')
+        self.assertIsNone(sent[-1]['tools'])
+        self.assertIn('composing', [e.get('phase') for e in self.events])
 
-        def fake_chat(server, messages, tools=None, max_tokens=0, **kw):
-            n['i'] += 1
-            if tools is None:
-                return ai_llm.Reply(content='done', finish='stop')
-            return ai_llm.Reply(tool_calls=[{'id': 'c%d%d' % (n['i'], k), 'name': 'count_alerts',
-                                             'arguments': {'filters': {'level_min': n['i'] * 10 + k}}} for k in range(6)])
-        with mock.patch.object(ai_llm, 'chat', side_effect=fake_chat), \
-                mock.patch.object(ai_indexer, 'request', return_value={'count': 1}):
-            out = ai_chat.answer(srv, 'q', [], 'en', '')
-        self.assertEqual(out['content'], 'done')
-        self.assertLessEqual(len(out['tools']), ai_chat.MAX_TOOL_CALLS)
+    def test_empty_reply_is_asked_again(self):
+        out = self.run_chat([ai_llm.Reply(content='{}', finish='stop'), ai_llm.Reply(content='Seven.', finish='stop')], [])
+        self.assertEqual(out['answer'], 'Seven.')
+        self.assertIn('empty_retry', out['notes'])
+
+    def test_cut_answer_is_continued(self):
+        out = self.run_chat([ai_llm.Reply(content='| a | b |\n| 1 ', finish='length'),
+                             ai_llm.Reply(content='| 1 | 2 |', finish='stop')], [])
+        self.assertEqual(out['answer'], '| a | b |\n| 1 | 2 |')
+        self.assertFalse(out['truncated'])
+
+    def test_stop(self):
+        with self.assertRaises(ai_llm.LLMStopped):
+            self.run_chat([], [], should_stop=lambda: True)
+
+    def test_history_keeps_the_queries_behind_an_answer(self):
+        kept, earlier = ai_chat.build_history([
+            {'role': 'user', 'content': 'q1'},
+            {'role': 'assistant', 'content': 'a1', 'calls': [{'name': 'count_alerts', 'query': 'rule.id:5710',
+                                                             'range': {'from': 'x', 'to': 'y'}}]},
+            {'role': 'user', 'content': 'q2', 'stopped_at': '2026-12-10T00:00:00Z'}], 4000)
+        self.assertIn("query='rule.id:5710'", kept[1]['content'])
+        self.assertIn(ai_chat.STOPPED_NOTE, kept[2]['content'])
 
 
 class TestChatRoutes(RouteBase):
+    def on(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'chat_enabled': True})
+
     def test_chat_needs_both_switches(self):
         self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
-        self.assertEqual(self.client.get('/api/ai/chat').status_code, 409)
-        self.post('/api/ai/settings', {'chat_enabled': True})
-        self.assertEqual(self.client.get('/api/ai/chat').status_code, 200)
+        self.assertEqual(self.post('/api/ai/chat', {'message': 'hi'}).status_code, 409)
+        st = self.client.get('/api/ai/chat/status').get_json()
+        self.assertFalse(st['settings']['chat_enabled'])
+        self.assertEqual(st['llms'][0]['name'], 'spark')
+        self.assertNotIn('sk-secret', json.dumps(st))
 
     def test_conversations_are_private(self):
         cid = ai_store.chat_new_conv('someone-else', 'theirs')
-        ai_store.chat_add_msg(cid, 'user', 'secret question')
-        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'chat_enabled': True})
-        self.assertEqual(self.client.get('/api/ai/chat/%d' % cid).status_code, 404)
-        self.assertEqual(self.client.delete('/api/ai/chat/%d' % cid, headers={'X-Requested-With': 'XMLHttpRequest'}).status_code, 404)
-        r = self.post('/api/ai/chat', {'conversation_id': cid, 'question': 'more'})
-        self.assertEqual(r.status_code, 404)
-        self.assertNotIn('theirs', self.client.get('/api/ai/chat').get_data(as_text=True))
-        mid = ai_store.chat_messages(cid)[0]['id']
-        self.assertEqual(self.client.get('/api/ai/chat/message/%d' % mid).status_code, 404)
+        ai_store.chat_add(cid, 'user', 'secret question')
+        self.on()
+        h = {'X-Requested-With': 'XMLHttpRequest'}
+        self.assertEqual(self.client.get('/api/ai/conversations/%d' % cid).status_code, 404)
+        self.assertEqual(self.client.delete('/api/ai/conversations/%d' % cid, headers=h).status_code, 404)
+        self.assertEqual(self.client.patch('/api/ai/conversations/%d' % cid, data=json.dumps({'title': 'x'}),
+                                           content_type='application/json', headers=h).status_code, 404)
+        self.assertEqual(self.post('/api/ai/conversations/%d/stop' % cid, {}).status_code, 409)
+        self.assertEqual(self.post('/api/ai/chat', {'conversation_id': cid, 'message': 'more'}).status_code, 404)
+        self.assertNotIn('theirs', self.client.get('/api/ai/conversations').get_data(as_text=True))
+        self.assertNotIn('theirs', self.client.get('/api/ai/conversations?q=secret').get_data(as_text=True))
 
-    def test_ask_runs_in_background_and_stores_answer(self):
-        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True, 'chat_enabled': True})
-        with mock.patch.object(ai_chat, 'answer', return_value={'content': 'ok', 'followups': [], 'tools': [],
-                                                                'tokens': 3, 'model': 'm'}):
-            r = self.post('/api/ai/chat', {'question': 'hello?'})
+    def test_ask_streams_and_stores_the_answer(self):
+        self.on()
+        res = {'answer': 'ok', 'followups': ['next?'], 'chart_ideas': [], 'tools': ['count_alerts'], 'tokens': 3,
+               'model': 'm', 'elapsed_ms': 5, 'truncated': False, 'notes': [], 'error': '', 'llm': 'spark',
+               'calls': [{'name': 'count_alerts', 'ok': True, 'query': 'rule.level:>=12', 'count': 4,
+                          'range': {'from': '2026-12-09T00:00:00.000Z', 'to': '2026-12-10T00:00:00.000Z'}}]}
+
+        def fake_run(server, ctx, history, question, lang, emit, should_stop=None, notes_text=''):
+            emit({'phase': 'thinking', 'round': 1})
+            return dict(res)
+        with mock.patch.object(ai_chat, 'run_chat', side_effect=fake_run):
+            r = self.post('/api/ai/chat', {'message': 'hello?', 'lang': 'zh-TW'})
             self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
-            mid = r.get_json()['message_id']
-            for _ in range(100):
-                m = self.client.get('/api/ai/chat/message/%d' % mid).get_json()
-                if m['status'] != 'running':
-                    break
-                time.sleep(0.05)
-        self.assertEqual(m['content'], 'ok')
-        self.assertEqual(len(self.client.get('/api/ai/chat').get_json()['conversations']), 1)
+            body = r.get_data(as_text=True)
+        self.assertIn('event: start', body)
+        self.assertIn('event: progress', body)
+        done = json.loads(body.split('event: done\ndata: ', 1)[1].split('\n', 1)[0])
+        self.assertEqual(done['answer'], 'ok')
+        self.assertIn('/app/data-explorer/discover', done['calls'][0]['dashboard_url'])
+        items = self.client.get('/api/ai/conversations').get_json()['items']
+        self.assertEqual(len(items), 1)
+        conv = self.client.get('/api/ai/conversations/%d' % items[0]['id']).get_json()
+        self.assertEqual([m['role'] for m in conv['messages']], ['user', 'assistant'])
+        self.assertEqual(conv['messages'][1]['followups'], ['next?'])
+        self.assertEqual(conv['messages'][1]['calls'][0]['count'], 4)
+        self.assertIn('dashboard_url', conv['messages'][1]['calls'][0])
+        self.assertFalse(conv['run']['running'])
+
+    def test_pin_rename_and_retry(self):
+        self.on()
+        h = {'X-Requested-With': 'XMLHttpRequest'}
+        ids = [ai_store.chat_new_conv('tester', 'c%d' % i) for i in range(ai_store.MAX_PINNED + 1)]
+        for cid in ids[:-1]:
+            r = self.client.patch('/api/ai/conversations/%d' % cid, data=json.dumps({'pinned': True}),
+                                  content_type='application/json', headers=h)
+            self.assertEqual(r.status_code, 200)
+        r = self.client.patch('/api/ai/conversations/%d' % ids[-1], data=json.dumps({'pinned': True}),
+                              content_type='application/json', headers=h)
+        self.assertEqual(r.status_code, 409)
+        r = self.client.patch('/api/ai/conversations/%d' % ids[-1], data=json.dumps({'title': '  new   name '}),
+                              content_type='application/json', headers=h)
+        self.assertEqual(r.get_json()['title'], 'new name')
+        self.assertEqual(self.post('/api/ai/chat', {'conversation_id': ids[0], 'retry': True}).status_code, 409)
+
+    def test_old_rows_are_read(self):
+        """Rows of the first chat version: records in tools, a failed answer with no text."""
+        cid = ai_store.chat_new_conv('tester', 'old')
+        ai_store._write('INSERT INTO chat_msg (conv_id, ts, role, content, status, followups, tools, tokens, server, model, '
+                        'elapsed_ms, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                        (cid, time.time(), 'assistant', 'old answer', 'done', '[]',
+                         json.dumps([{'name': 'count_alerts', 'ok': True, 'args': {}}]), 1, 's', 'm', 1, ''))
+        ai_store._write('INSERT INTO chat_msg (conv_id, ts, role, content, status, followups, tools, tokens, server, model, '
+                        'elapsed_ms, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                        (cid, time.time(), 'assistant', '', 'error', '[]', '[]', 0, 's', 'm', 0, 'boom'))
+        msgs = ai_store.chat_messages(cid)
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]['tools'], ['count_alerts'])
+        self.assertEqual(msgs[0]['calls'][0]['name'], 'count_alerts')
+
+    def test_static_files_are_served(self):
+        r = self.client.get('/static/ai_chat.js')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'aicInit', r.data)
+        r.close()
 
 
 AR_CONF = """restart-wazuh0 - restart-wazuh - 0
@@ -828,6 +1023,12 @@ class TestPackaging(unittest.TestCase):
         listed = set(re.search(r'^LIB_FILES="([^"]+)"', text, re.M).group(1).split())
         have = {f for f in os.listdir(os.path.join(ROOT, 'lib')) if f.endswith('.py')}
         self.assertEqual(have - listed, set())
+
+    def test_every_static_file_is_installed(self):
+        with open(os.path.join(ROOT, 'install.sh'), encoding='utf-8') as fh:
+            text = fh.read()
+        listed = set(re.search(r'^STATIC_FILES="([^"]+)"', text, re.M).group(1).split())
+        self.assertEqual(set(os.listdir(os.path.join(ROOT, 'lib', 'static'))), listed)
 
 
 if __name__ == '__main__':

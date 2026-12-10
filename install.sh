@@ -197,11 +197,19 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_actions.py ai_notify.py ai_service.py ai_auto.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"
     echo "  - lib/$file"
+done
+
+# The pages the web UI loads beside its template (the AI chat tab)
+STATIC_FILES="ai_chat.js ai_chat.css"
+mkdir -p "$INSTALL_DIR/lib/static"
+for file in $STATIC_FILES; do
+    fetch "lib/static/$file" "$INSTALL_DIR/lib/static/$file"
+    echo "  - lib/static/$file"
 done
 
 # Download the Jason Tools rule packs (catalogue for the Rule Packs tab).

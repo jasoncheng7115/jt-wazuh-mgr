@@ -1,0 +1,1216 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Jason Cheng (Jason Tools)
+"""The AI chat's read-only tools (2026-12, ported from the same author's Graylog archive tool).
+
+Three sources, all read-only:
+
+* the Wazuh indexer (alerts, vulnerabilities, inventory) with the AI's own read-only account:
+  Lucene queries like the Wazuh dashboard's search bar, counted and grouped by the indexer;
+* the Wazuh API with the signed-in person's own token, GET only, on fixed paths built here
+  (agents, groups, rules, decoders, cluster and daemons, SCA, file integrity, manager logs), so
+  the answer can never show more than that person may read in Wazuh;
+* this tool's own records (AI analyses and proposed responses).
+
+A model gets arguments wrong in harmless ways (an `interval` where none is taken, "24h" for a
+time, `srcip` for `data.srcip`). Those are fixed here and said in the result (`notes`), never
+returned as an error: an error makes a small model try again and again. Only what cannot be
+understood is refused, and the refusal says how to write it. A search that finds nothing is
+checked (`zero_result_hints`): an unknown field, a value written in another case, or a time
+range with nothing in it, each with a query that does find something and its count.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import secrets
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+
+from . import ai_indexer, ai_store
+
+ALERTS = 'wazuh-alerts-*'
+VULNS = 'wazuh-states-vulnerabilities-*'
+INVENTORY = ('packages', 'processes', 'ports', 'system', 'hardware', 'networks', 'interfaces', 'protocols',
+             'users', 'groups', 'services', 'hotfixes', 'browser-extensions')
+MAX_QUERY = 2000
+FIELD_CACHE_SEC = 600
+RESULT_CACHE_SEC = 3600
+DEFAULT_RANGE = 'now-24h'
+SAMPLE_CHARS = 600
+MAX_BUCKETS = 240
+
+
+class ToolError(Exception):
+    pass
+
+
+# ---- the context a tool runs in ---------------------------------------------------------
+
+class Ctx:
+    """Who asks and with what: the person's Wazuh API session, the settings, how many
+    characters one result may take (set per call by the chat loop)."""
+
+    def __init__(self, api=None, user: str = '', settings: dict | None = None, conv_id: int | None = None):
+        self.api = api
+        self.user = user
+        self.settings = settings or {}
+        self.conv_id = conv_id
+        self.result_budget = 16000
+
+    def max_days(self) -> int:
+        return int(self.settings.get('chat_max_range_days') or 90)
+
+
+# results too big to show at once, read on with read_result (this process, an hour)
+_results: dict = {}
+_results_lock = threading.Lock()
+
+
+def _keep_result(user: str, rows: list, meta: dict) -> str:
+    rid = 'r' + secrets.token_hex(4)
+    now = time.time()
+    with _results_lock:
+        for k in [k for k, v in _results.items() if now - v['ts'] > RESULT_CACHE_SEC]:
+            _results.pop(k, None)
+        _results[rid] = {'ts': now, 'user': user, 'rows': rows, 'meta': meta}
+    return rid
+
+
+# ---- times -------------------------------------------------------------------------------
+
+_UNITS = {'s': 1, 'sec': 1, 'secs': 1, 'second': 1, 'seconds': 1,
+          'm': 60, 'min': 60, 'mins': 60, 'minute': 60, 'minutes': 60,
+          'h': 3600, 'hr': 3600, 'hrs': 3600, 'hour': 3600, 'hours': 3600,
+          'd': 86400, 'day': 86400, 'days': 86400, 'w': 604800, 'week': 604800, 'weeks': 604800,
+          'M': 30 * 86400, 'month': 30 * 86400, 'months': 30 * 86400, 'y': 365 * 86400, 'year': 365 * 86400,
+          'years': 365 * 86400}
+_REL = re.compile(r'^now\s*(?:-\s*(\d+)\s*([a-zA-Z]+))?\s*(?:/([dhwMy]))?$')
+_AGO = re.compile(r'^-?\s*(\d+)\s*([a-zA-Z]+)(?:\s+ago)?$')
+_LAST = re.compile(r'^(?:last|past|previous)\s+(\d+\s*)?([a-zA-Z]+)$', re.I)
+TIME_HELP = ('now, now-15m, now-24h, now-7d, now-1M, 24h, "last 7 days", today, yesterday, '
+             'or ISO-8601 such as 2026-12-01T08:00:00Z (UTC)')
+
+
+def _unit(u: str) -> int | None:
+    if u in _UNITS:
+        return _UNITS[u]
+    return _UNITS.get(u.lower()) if u not in ('M',) else None
+
+
+def _round(dt: datetime, r: str) -> datetime:
+    if r == 'h':
+        return dt.replace(minute=0, second=0, microsecond=0)
+    if r == 'd':
+        return dt.replace(hour=0, minute=0, second=0, microsecond=0)
+    if r == 'w':
+        d = dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        return d - timedelta(days=d.weekday())
+    if r == 'M':
+        return dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if r == 'y':
+        return dt.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    return dt
+
+
+def parse_time(v, now: datetime | None = None) -> datetime:
+    """Any of the forms people and models write for a moment, as a UTC datetime. Raises ToolError."""
+    now = now or datetime.now(timezone.utc)
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        n = float(v)
+        return datetime.fromtimestamp(n / 1000 if n > 1e11 else n, timezone.utc)
+    s = str(v or '').strip().strip('"\'')
+    if not s:
+        raise ToolError('empty time')
+    if re.fullmatch(r'\d{9,13}', s):
+        return parse_time(int(s), now)
+    low = s.lower()
+    if low in ('now', 'today', 'yesterday'):
+        if low == 'now':
+            return now
+        d = _round(now, 'd')
+        return d if low == 'today' else d - timedelta(days=1)
+    m = _REL.match(s)
+    if m:
+        dt = now
+        if m.group(1):
+            sec = _unit(m.group(2))
+            if sec is None:
+                raise ToolError('unknown time unit %r in %r; write %s' % (m.group(2), s[:40], TIME_HELP))
+            dt = now - timedelta(seconds=int(m.group(1)) * sec)
+        return _round(dt, m.group(3)) if m.group(3) else dt
+    m = _AGO.match(s) or _LAST.match(s)
+    if m:
+        n = int((m.group(1) or '1').strip())
+        sec = _unit(m.group(2)) or _unit(m.group(2).rstrip('s'))
+        if sec:
+            return now - timedelta(seconds=n * sec)
+    try:
+        iso = s.replace(' ', 'T', 1) if re.match(r'^\d{4}-\d\d-\d\d \d', s) else s
+        dt = datetime.fromisoformat(iso.replace('Z', '+00:00').replace('z', '+00:00'))
+    except ValueError:
+        raise ToolError('cannot read the time %r; write %s' % (s[:40], TIME_HELP))
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.') + '%03dZ' % (dt.microsecond // 1000)
+
+
+def time_range(args: dict, ctx: Ctx, notes: list, default_from: str = DEFAULT_RANGE) -> tuple:
+    """(from, to) as UTC datetimes, the order fixed and the length held to the site's limit."""
+    now = datetime.now(timezone.utc)
+    frm = parse_time(args.get('range_from') or default_from, now)
+    to = parse_time(args.get('range_to') or 'now', now)
+    if to > now:
+        to = now
+    if frm > to:
+        frm, to = to, frm
+        notes.append('range_from was after range_to: swapped')
+    if frm == to:
+        frm = to - timedelta(hours=1)
+    longest = timedelta(days=ctx.max_days())
+    if to - frm > longest:
+        frm = to - longest
+        notes.append('range shortened to the last %d days (the longest this site allows)' % ctx.max_days())
+    return frm, to
+
+
+# ---- fields ------------------------------------------------------------------------------
+
+_fields: dict = {}
+_fields_lock = threading.Lock()
+
+# what people and models call the fields of a Wazuh alert
+ALIASES = {
+    'agent': 'agent.name', 'agent_name': 'agent.name', 'host': 'agent.name', 'hostname': 'agent.name',
+    'agent_id': 'agent.id', 'agentid': 'agent.id', 'agent_ip': 'agent.ip',
+    'rule': 'rule.id', 'rule_id': 'rule.id', 'ruleid': 'rule.id', 'level': 'rule.level', 'rule_level': 'rule.level',
+    'severity': 'rule.level', 'description': 'rule.description', 'rule_description': 'rule.description',
+    'groups': 'rule.groups', 'group': 'rule.groups', 'rule_group': 'rule.groups', 'rule_groups': 'rule.groups',
+    'mitre': 'rule.mitre.id', 'technique': 'rule.mitre.technique', 'tactic': 'rule.mitre.tactic',
+    'srcip': 'data.srcip', 'src_ip': 'data.srcip', 'source_ip': 'data.srcip', 'sourceip': 'data.srcip',
+    'dstip': 'data.dstip', 'dst_ip': 'data.dstip', 'destination_ip': 'data.dstip',
+    'srcport': 'data.srcport', 'dstport': 'data.dstport', 'protocol': 'data.protocol',
+    'user': 'data.dstuser', 'username': 'data.dstuser', 'user_name': 'data.dstuser', 'dstuser': 'data.dstuser',
+    'srcuser': 'data.srcuser', 'url': 'data.url', 'status': 'data.status',
+    'country': 'GeoLocation.country_name', 'country_name': 'GeoLocation.country_name', 'city': 'GeoLocation.city_name',
+    'decoder': 'decoder.name', 'program': 'predecoder.program_name', 'program_name': 'predecoder.program_name',
+    'log': 'full_log', 'message': 'full_log', 'path': 'syscheck.path', 'file': 'syscheck.path',
+    'eventid': 'data.win.system.eventID', 'event_id': 'data.win.system.eventID',
+    'node': 'manager.name', 'manager': 'manager.name', 'time': 'timestamp', '@timestamp': 'timestamp',
+}
+
+
+def fields(index: str) -> dict:
+    """{field: {type, agg}} of an index pattern (cached)."""
+    with _fields_lock:
+        hit = _fields.get(index)
+        if hit and time.time() - hit[0] < FIELD_CACHE_SEC:
+            return hit[1]
+    d = ai_indexer.request(index, '_field_caps', params={'fields': '*', 'ignore_unavailable': 'true',
+                                                         'allow_no_indices': 'true'})
+    out = {}
+    for name, types in (d.get('fields') or {}).items():
+        if name.startswith('_') or not isinstance(types, dict):
+            continue
+        t, caps = next(iter(types.items()), ('', {}))
+        if t in ('object', 'nested'):
+            continue
+        out[name] = {'type': t, 'agg': bool((caps or {}).get('aggregatable'))}
+    with _fields_lock:
+        _fields[index] = (time.time(), out)
+    return out
+
+
+def field_name(name, index: str, notes: list, need_agg: bool = False) -> str:
+    """The real field for what was written: as is, a known alias, `data.`-prefixed, or the one
+    close match; otherwise ToolError naming the closest fields."""
+    raw = str(name or '').strip().strip('`"\'')
+    if not raw:
+        raise ToolError('a field name is needed')
+    have = fields(index)
+    cand = [raw, ALIASES.get(raw.lower(), ''), 'data.' + raw, raw + '.keyword']
+    lower = {k.lower(): k for k in have}
+    cand.append(lower.get(raw.lower(), ''))
+    for c in cand:
+        if c and c in have and (not need_agg or have[c]['agg']):
+            if c != raw:
+                notes.append('field %s read as %s' % (raw, c))
+            return c
+    if raw in have and need_agg:
+        raise ToolError('%s is a text field and cannot be counted by value; use a keyword field (find_fields lists '
+                        'them)' % raw)
+    close = difflib.get_close_matches(raw, list(have), n=6, cutoff=0.55)
+    raise ToolError('no field %s in %s%s' % (raw, index, ('; did you mean: ' + ', '.join(close)) if close else
+                                              '; find_fields lists the fields that exist'))
+
+
+# ---- queries -----------------------------------------------------------------------------
+
+_CLAUSE = re.compile(r'(?<![\w.@-])([A-Za-z_@][\w.@-]*)\s*:\s*("(?:[^"\\]|\\.)*"|\[[^\]]*\]|\{[^}]*\}|[^\s()]+)')
+_CMP = re.compile(r'(?<![\w.:<>=!])([A-Za-z_][\w.]*)\s*(>=|<=|==|!=|=|>|<)\s*("[^"]*"|[^\s()]+)')
+_BOOL = re.compile(r'(?<=\s)(and|or|not|And|Or|Not)(?=\s)')
+
+
+def _outside_quotes(text: str, fn) -> str:
+    parts = re.split(r'("(?:[^"\\]|\\.)*")', text)
+    return ''.join(p if i % 2 else fn(p) for i, p in enumerate(parts))
+
+
+def clean_query(q, index: str, notes: list) -> str:
+    """The Lucene query as the indexer should get it: `*` for everything, SQL-like comparisons
+    and lower-case and/or/not written the Lucene way, alias field names replaced."""
+    q = str(q or '').strip()
+    if len(q) > MAX_QUERY:
+        raise ToolError('the query is too long (at most %d characters)' % MAX_QUERY)
+    if q in ('', '*', '*:*', 'all', 'ALL'):
+        return '*'
+    orig = q
+
+    def cmp(m):
+        f, op, v = m.group(1), m.group(2), m.group(3)
+        if op in ('=', '=='):
+            return '%s:%s' % (f, v)
+        if op == '!=':
+            return 'NOT %s:%s' % (f, v)
+        return '%s:%s%s' % (f, op, v)
+    q = _outside_quotes(q, lambda p: _BOOL.sub(lambda m: m.group(1).upper(), _CMP.sub(cmp, p)))
+    try:
+        have = fields(index)
+    except ai_indexer.IndexerError:
+        have = {}
+
+    def fix(m):
+        f, v = m.group(1), m.group(2)
+        if f in have or f in ('_exists_', '_id') or not have:
+            return m.group(0)
+        real = ALIASES.get(f.lower())
+        if not real and 'data.' + f in have:
+            real = 'data.' + f
+        if not real:
+            low = {k.lower(): k for k in have}
+            real = low.get(f.lower())
+        return '%s:%s' % (real, v) if real and real in have else m.group(0)
+    q = _outside_quotes(q, lambda p: _CLAUSE.sub(fix, p))
+    if q != orig:
+        notes.append('query rewritten from %r to %r' % (orig[:300], q[:300]))
+    return q
+
+
+def _qs(q: str) -> dict:
+    if q == '*':
+        return {'match_all': {}}
+    return {'query_string': {'query': q, 'default_operator': 'AND', 'analyze_wildcard': True,
+                             'allow_leading_wildcard': True, 'lenient': True}}
+
+
+def build_query(q: str, frm: datetime, to: datetime, time_field: str = 'timestamp') -> dict:
+    flt = [{'range': {time_field: {'gte': iso(frm), 'lte': iso(to), 'format': 'strict_date_optional_time'}}}]
+    return {'bool': {'filter': flt, 'must': [_qs(q)]}}
+
+
+def _indexer_call(fn, *a):
+    try:
+        return fn(*a)
+    except ai_indexer.IndexerError as e:
+        text = str(e)
+        if 'parse' in text.lower() or 'query_shard' in text.lower() or 'HTTP 400' in text:
+            m = re.search(r'"reason"\s*:\s*"([^"]{1,300})"', text)
+            raise ToolError('the indexer could not read the query%s. Lucene syntax: field:value, field:"two words", '
+                            'AND / OR / NOT, field:[10 TO 15], field:>=10, field:*part*, _exists_:field'
+                            % ((': ' + m.group(1)) if m else ''))
+        raise ToolError(text[:300])
+
+
+def _total(d) -> int:
+    return int(((d.get('hits') or {}).get('total') or {}).get('value') or 0)
+
+
+# ---- what a search that found nothing missed --------------------------------------------
+
+def zero_hints(q: str, index: str, frm: datetime, to: datetime, time_field: str = 'timestamp') -> list:
+    """Why `q` found nothing in the range, with queries that do find something (and their counts)."""
+    hints = []
+    try:
+        have = fields(index)
+    except ToolError:
+        return hints
+    except ai_indexer.IndexerError:
+        return hints
+    if q != '*':
+        for m in list(_CLAUSE.finditer(q))[:4]:
+            f, v = m.group(1), m.group(2)
+            if f in ('_exists_',):
+                continue
+            if f not in have:
+                close = difflib.get_close_matches(f, list(have), n=4, cutoff=0.55)
+                h = {'clause': m.group(0), 'reason': 'there is no field %s' % f}
+                if close:
+                    h['fields_like_it'] = close
+                hints.append(h)
+                continue
+            val = v.strip('"')
+            if not val or any(c in val for c in '*?[]{}') or have[f]['type'] not in ('keyword', 'wildcard'):
+                continue
+            body = {'size': 0, 'query': {'bool': {'filter': [
+                {'range': {time_field: {'gte': iso(frm), 'lte': iso(to)}}},
+                {'wildcard': {f: {'value': '*%s*' % val.replace('\\', ''), 'case_insensitive': True}}}]}},
+                'aggs': {'v': {'terms': {'field': f, 'size': 5}}}}
+            try:
+                d = ai_indexer.search(index, body)
+            except ai_indexer.IndexerError:
+                continue
+            vals = [{'value': b.get('key'), 'count': b.get('doc_count')}
+                    for b in ((d.get('aggregations') or {}).get('v') or {}).get('buckets') or []]
+            if vals:
+                best = vals[0]['value']
+                tq = q.replace(m.group(0), '%s:"%s"' % (f, str(best).replace('"', '\\"')), 1)
+                try:
+                    n = ai_indexer.count(index, build_query(tq, frm, to, time_field))
+                except ai_indexer.IndexerError:
+                    n = None
+                hints.append({'clause': m.group(0), 'reason': '%s holds values like this one, written differently '
+                              '(keyword fields match the whole value, case included)' % f,
+                              'values': vals, 'try': tq, 'try_count': n})
+            else:
+                hints.append({'clause': m.group(0), 'reason': 'no value of %s contains %r in this time range' % (f, val)})
+    if (to - frm) < timedelta(days=30):
+        wider = to - timedelta(days=30)
+        try:
+            n = ai_indexer.count(index, build_query(q, wider, to, time_field))
+        except ai_indexer.IndexerError:
+            n = 0
+        if n:
+            hints.append({'reason': 'nothing in this time range, but %d in the last 30 days' % n,
+                          'try_range_from': iso(wider), 'try_count': n})
+    return hints
+
+
+# ---- the tools ---------------------------------------------------------------------------
+
+def _int(v, lo, hi, default, name, notes):
+    if v in (None, ''):
+        return default
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        notes.append('%s %r is not a number: %d used' % (name, v, default))
+        return default
+    if n < lo or n > hi:
+        notes.append('%s held to %d-%d' % (name, lo, hi))
+    return max(lo, min(hi, n))
+
+
+def _list(v) -> list:
+    if v in (None, ''):
+        return []
+    if isinstance(v, str):
+        return [x.strip() for x in re.split(r'[,\s]+', v) if x.strip()]
+    if isinstance(v, (list, tuple)):
+        return [str(x).strip() for x in v if str(x).strip()]
+    return [str(v)]
+
+
+def _buckets(agg) -> list:
+    return (agg or {}).get('buckets') or []
+
+
+def _base(args, ctx, notes, index=ALERTS):
+    frm, to = time_range(args, ctx, notes)
+    q = clean_query(args.get('query'), index, notes)
+    return q, frm, to, {'query': q, 'timerange': {'from': iso(frm), 'to': iso(to)}, 'index': index}
+
+
+def t_count(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    n = _indexer_call(ai_indexer.count, ALERTS, build_query(q, frm, to))
+    out['count'] = n
+    if not n:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+def t_top(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    f = field_name(args.get('field'), ALERTS, notes, need_agg=True)
+    limit = _int(args.get('limit'), 1, 50, 10, 'limit', notes)
+    then = args.get('then_by')
+    then = field_name(then, ALERTS, notes, need_agg=True) if then else ''
+    agg = {'terms': {'field': f, 'size': limit}}
+    if then:
+        agg['aggs'] = {'s': {'terms': {'field': then, 'size': 5}}}
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': 0, 'track_total_hits': True, 'query': build_query(q, frm, to),
+                                                  'aggs': {'v': agg, 'n': {'cardinality': {'field': f}}}})
+    a = d.get('aggregations') or {}
+    rows = []
+    for b in _buckets(a.get('v')):
+        row = {'value': b.get('key_as_string', b.get('key')), 'count': b.get('doc_count')}
+        if then:
+            row[then] = [{'value': x.get('key_as_string', x.get('key')), 'count': x.get('doc_count')} for x in _buckets(b.get('s'))]
+        rows.append(row)
+    out.update(field=f, count=_total(d), distinct_values=int((a.get('n') or {}).get('value') or 0), rows=rows)
+    if then:
+        out['then_by'] = then
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+_METRIC = re.compile(r'^(count|distinct|cardinality|unique|min|max|avg|sum|first_seen|last_seen)(?:[:( ]\s*([\w.@-]+)\)?)?$', re.I)
+
+
+def t_aggregate(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    group = _list(args.get('group_by') or args.get('fields') or args.get('field'))
+    if not group:
+        raise ToolError('group_by needs 1 to 3 field names')
+    if len(group) > 3:
+        notes.append('group_by held to its first 3 fields')
+        group = group[:3]
+    group = [field_name(g, ALERTS, notes, need_agg=True) for g in group]
+    limit = _int(args.get('limit'), 1, 200, 25, 'limit', notes)
+    subs, names = {}, []
+    for m in _list(args.get('metrics')) or ['first_seen', 'last_seen']:
+        mm = _METRIC.match(m)
+        if not mm:
+            notes.append('metric %r ignored (use count, distinct:<field>, min/max/avg/sum:<field>, first_seen, last_seen)' % m)
+            continue
+        kind = mm.group(1).lower()
+        if kind == 'count':
+            continue
+        if kind in ('first_seen', 'last_seen'):
+            subs[kind] = {'min' if kind == 'first_seen' else 'max': {'field': 'timestamp'}}
+            names.append(kind)
+            continue
+        if not mm.group(2):
+            notes.append('metric %s needs a field (e.g. %s:data.srcip): ignored' % (kind, kind))
+            continue
+        fld = field_name(mm.group(2), ALERTS, notes, need_agg=True)
+        key = '%s_%s' % ('distinct' if kind in ('distinct', 'cardinality', 'unique') else kind, fld)
+        subs[key] = {'cardinality' if kind in ('distinct', 'cardinality', 'unique') else kind: {'field': fld}}
+        names.append(key)
+    if len(group) == 1:
+        agg = {'terms': {'field': group[0], 'size': limit}}
+    else:
+        agg = {'multi_terms': {'terms': [{'field': g} for g in group], 'size': limit}}
+    if subs:
+        agg['aggs'] = subs
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': 0, 'track_total_hits': True, 'query': build_query(q, frm, to),
+                                                  'aggs': {'g': agg}})
+    rows = []
+    for b in _buckets((d.get('aggregations') or {}).get('g')):
+        key = b.get('key')
+        vals = key if isinstance(key, list) else [b.get('key_as_string', key)]
+        row = {g: v for g, v in zip(group, vals)}
+        row['count'] = b.get('doc_count')
+        for k in names:
+            v = b.get(k) or {}
+            row[k] = v.get('value_as_string') or v.get('value')
+        rows.append(row)
+    out.update(group_by=group, count=_total(d), rows=rows, rows_total=len(rows))
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+_IV = re.compile(r'^(\d+)\s*([a-zA-Z]+)$')
+_IV_WORDS = {'minute': '1m', 'minutely': '1m', 'hour': '1h', 'hourly': '1h', 'day': '1d', 'daily': '1d',
+             'week': '7d', 'weekly': '7d', 'month': '30d', 'monthly': '30d', 'auto': ''}
+
+
+def interval_for(v, frm, to, notes) -> str:
+    """A fixed_interval the indexer takes, from what was written (1h, "hourly", "30 minutes"),
+    widened when it would make more than MAX_BUCKETS buckets."""
+    span = (to - frm).total_seconds()
+    sec = None
+    s = str(v or '').strip().lower()
+    if s in _IV_WORDS:
+        s = _IV_WORDS[s]
+    m = _IV.match(s) if s else None
+    if m:
+        unit = _unit(m.group(2)) or _unit(m.group(2).rstrip('s'))
+        if unit:
+            sec = int(m.group(1)) * unit
+    elif s:
+        notes.append('interval %r not understood: chosen from the range' % v)
+    if not sec:
+        sec = max(60, span / 60)
+    steps = (60, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 7 * 86400, 30 * 86400)
+    if span / sec > MAX_BUCKETS:
+        notes.append('interval widened: %s would make more than %d buckets' % (v or 'that', MAX_BUCKETS))
+        sec = span / MAX_BUCKETS
+    sec = next((x for x in steps if x >= sec), steps[-1])
+    return '%dd' % (sec // 86400) if sec % 86400 == 0 else ('%dh' % (sec // 3600) if sec % 3600 == 0 else '%dm' % (sec // 60))
+
+
+def t_over_time(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    iv = interval_for(args.get('interval'), frm, to, notes)
+    split = args.get('split_by')
+    split = field_name(split, ALERTS, notes, need_agg=True) if split else ''
+    hist = {'date_histogram': {'field': 'timestamp', 'fixed_interval': iv, 'min_doc_count': 0,
+                               'extended_bounds': {'min': iso(frm), 'max': iso(to)}}}
+    aggs = {'t': hist}
+    if split:
+        aggs = {'s': {'terms': {'field': split, 'size': 5}, 'aggs': {'t': hist}}}
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': 0, 'track_total_hits': True, 'query': build_query(q, frm, to),
+                                                  'aggs': aggs})
+    a = d.get('aggregations') or {}
+
+    def series(agg):
+        return [{'time': b.get('key_as_string'), 'count': b.get('doc_count')} for b in _buckets(agg)]
+    if split:
+        out['series'] = [{split: b.get('key'), 'count': b.get('doc_count'), 'rows': series(b.get('t'))}
+                         for b in _buckets(a.get('s'))]
+    else:
+        out['rows'] = series(a.get('t'))
+    out.update(interval=iv, timezone='UTC', count=_total(d))
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+def _flat(src, prefix='', out=None):
+    out = {} if out is None else out
+    if isinstance(src, dict):
+        for k, v in src.items():
+            _flat(v, prefix + k + '.', out)
+    elif isinstance(src, list) and src and not isinstance(src[0], (dict, list)):
+        out[prefix[:-1]] = src
+    elif not isinstance(src, list):
+        out[prefix[:-1]] = src
+    return out
+
+
+def t_find_fields(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    word = str(args.get('word') or args.get('keyword') or '').strip()[:100]
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': 200, 'track_total_hits': True, 'query': build_query(q, frm, to),
+                                                  'sort': [{'timestamp': 'desc'}]})
+    hits = [h.get('_source') or {} for h in (d.get('hits') or {}).get('hits') or []]
+    have = fields(ALERTS)
+    seen, vals, wordin = {}, {}, {}
+    for src in hits:
+        for k, v in _flat(src).items():
+            if v in (None, '', []):
+                continue
+            seen[k] = seen.get(k, 0) + 1
+            for x in (v if isinstance(v, list) else [v]):
+                sx = str(x)
+                if len(sx) <= 200:
+                    vals.setdefault(k, {})
+                    vals[k][sx] = vals[k].get(sx, 0) + 1
+                if word and word.lower() in sx.lower() and k in have:
+                    wordin.setdefault(k, {})
+                    wordin[k][sx[:200]] = wordin[k].get(sx[:200], 0) + 1
+    rows = []
+    for k in sorted(seen, key=lambda k: (-seen[k], k)):
+        r = {'field': k, 'in_sample': seen[k], 'type': (have.get(k) or {}).get('type', '')}
+        v = vals.get(k) or {}
+        if 1 <= len(v) <= 12 and (have.get(k) or {}).get('agg'):
+            r['values'] = sorted(v, key=lambda x: -v[x])[:8]
+        rows.append(r)
+    out.update(count=_total(d), sampled=len(hits), fields=rows[:120], rows_total=len(rows))
+    if word:
+        found = []
+        for k, vv in wordin.items():
+            for val in sorted(vv, key=lambda x: -vv[x])[:2]:
+                fq = '%s:"%s"' % (k, val.replace('\\', '\\\\').replace('"', '\\"')) if have[k]['type'] in ('keyword', 'wildcard') \
+                    else '%s:%s' % (k, word)
+                full = fq if q == '*' else '(%s) AND %s' % (q, fq)
+                try:
+                    n = ai_indexer.count(ALERTS, build_query(full, frm, to))
+                except ai_indexer.IndexerError:
+                    n = None
+                found.append({'field': k, 'value': val, 'query': full, 'count': n})
+        out['word'] = word
+        out['word_found'] = sorted(found, key=lambda x: -(x['count'] or 0))[:8]
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+SAMPLE_FIELDS = ('timestamp', 'agent.name', 'agent.id', 'rule.id', 'rule.level', 'rule.description', 'rule.groups',
+                 'location', 'full_log', 'data.srcip', 'data.dstip', 'data.srcuser', 'data.dstuser', 'data.url',
+                 'data.win.system.eventID', 'data.win.eventdata.targetUserName', 'data.win.eventdata.commandLine',
+                 'data.win.eventdata.image', 'syscheck.path', 'syscheck.event', 'GeoLocation.country_name')
+
+
+def t_sample(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    limit = _int(args.get('limit'), 1, 20, 5, 'limit', notes)
+    want = _list(args.get('fields'))
+    cols = [field_name(f, ALERTS, notes) for f in want][:20] if want else list(SAMPLE_FIELDS)
+    if 'timestamp' not in cols:
+        cols.insert(0, 'timestamp')
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': limit, 'track_total_hits': True, 'query': build_query(q, frm, to),
+                                                  'sort': [{'timestamp': 'desc'}], '_source': cols})
+    rows = []
+    for h in (d.get('hits') or {}).get('hits') or []:
+        flat = _flat(h.get('_source') or {})
+        rows.append({k: (v[:SAMPLE_CHARS] if isinstance(v, str) else v) for k, v in flat.items() if v not in (None, '', [])})
+    out.update(count=_total(d), rows=rows)
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+def t_summarize(args, ctx, notes):
+    q, frm, to, out = _base(args, ctx, notes)
+    d = _indexer_call(ai_indexer.search, ALERTS, {'size': 0, 'track_total_hits': True, 'query': build_query(q, frm, to), 'aggs': {
+        'rules': {'terms': {'field': 'rule.id', 'size': 30}, 'aggs': {
+            'd': {'terms': {'field': 'rule.description', 'size': 1}}, 'l': {'max': {'field': 'rule.level'}},
+            'a': {'cardinality': {'field': 'agent.id'}}, 'top': {'terms': {'field': 'agent.name', 'size': 3}},
+            'f': {'min': {'field': 'timestamp'}}, 'z': {'max': {'field': 'timestamp'}}}},
+        'levels': {'terms': {'field': 'rule.level', 'size': 16, 'order': {'_key': 'desc'}}},
+        'agents': {'terms': {'field': 'agent.name', 'size': 10}},
+        'groups': {'terms': {'field': 'rule.groups', 'size': 15}}}})
+    a = d.get('aggregations') or {}
+    rows = [{'rule.id': b.get('key'), 'description': (_buckets(b.get('d')) or [{}])[0].get('key'),
+             'level': (b.get('l') or {}).get('value'), 'count': b.get('doc_count'),
+             'agents': int((b.get('a') or {}).get('value') or 0),
+             'top_agents': [x.get('key') for x in _buckets(b.get('top'))],
+             'first_seen': (b.get('f') or {}).get('value_as_string'), 'last_seen': (b.get('z') or {}).get('value_as_string')}
+            for b in _buckets(a.get('rules'))]
+    out.update(count=_total(d), rows=rows,
+               by_level=[{'level': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('levels'))],
+               by_agent=[{'agent': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('agents'))],
+               by_group=[{'group': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('groups'))])
+    if not out['count']:
+        out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
+    return out
+
+
+def t_read_result(args, ctx, notes):
+    rid = str(args.get('result_id') or '').strip()
+    with _results_lock:
+        r = _results.get(rid)
+    if not r or r['user'] != ctx.user:
+        raise ToolError('no result %s (results are kept for an hour); run the query again' % rid[:20])
+    offset = _int(args.get('offset'), 0, 10 ** 6, 0, 'offset', notes)
+    limit = _int(args.get('limit'), 1, 500, 50, 'limit', notes)
+    rows = r['rows'][offset:offset + limit]
+    out = dict(r['meta'], rows=rows, offset=offset, rows_total=len(r['rows']))
+    if offset + limit < len(r['rows']):
+        out['next_offset'] = offset + limit
+    return out
+
+
+_SEV = {'critical': 'Critical', 'high': 'High', 'medium': 'Medium', 'low': 'Low', 'untriaged': 'Untriaged', '-': '-'}
+
+
+def t_vulns(args, ctx, notes):
+    q = clean_query(args.get('query'), VULNS, notes)
+    flt = []
+    for key, fld in (('agent', 'agent.name'), ('cve', 'vulnerability.id'), ('package', 'package.name')):
+        v = str(args.get(key) or '').strip()[:120]
+        if v:
+            flt.append({'term': {fld: v}} if key != 'package' else {'prefix': {fld: v}})
+    sev = [_SEV.get(s.lower(), s) for s in _list(args.get('severity'))]
+    if sev:
+        bad = [s for s in sev if s not in _SEV.values()]
+        if bad:
+            notes.append('severity %s ignored (use Critical, High, Medium, Low, Untriaged)' % ', '.join(bad))
+        sev = [s for s in sev if s in _SEV.values()]
+        if sev:
+            flt.append({'terms': {'vulnerability.severity': sev}})
+    limit = _int(args.get('limit'), 1, 100, 20, 'limit', notes)
+    group = args.get('group_by')
+    aggs = {'sev': {'terms': {'field': 'vulnerability.severity', 'size': 6}},
+            'agents': {'terms': {'field': 'agent.name', 'size': 15}},
+            'cves': {'cardinality': {'field': 'vulnerability.id'}}}
+    if group:
+        aggs['g'] = {'terms': {'field': field_name(group, VULNS, notes, need_agg=True), 'size': limit}}
+    body = {'size': 0 if group else limit, 'track_total_hits': True,
+            'query': {'bool': {'filter': flt, 'must': [_qs(q)]}}, 'aggs': aggs,
+            'sort': [{'vulnerability.score.base': {'order': 'desc', 'unmapped_type': 'float'}}],
+            '_source': ['agent.name', 'agent.id', 'package.name', 'package.version', 'vulnerability.id',
+                        'vulnerability.severity', 'vulnerability.score.base', 'vulnerability.published_at',
+                        'vulnerability.detected_at', 'vulnerability.under_evaluation']}
+    d = _indexer_call(ai_indexer.search, VULNS, body)
+    a = d.get('aggregations') or {}
+    out = {'query': q, 'index': VULNS, 'count': _total(d), 'distinct_cves': int((a.get('cves') or {}).get('value') or 0),
+           'by_severity': [{'severity': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('sev'))],
+           'by_agent': [{'agent': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('agents'))]}
+    if group:
+        out['rows'] = [{'value': b.get('key'), 'count': b.get('doc_count')} for b in _buckets(a.get('g'))]
+    else:
+        out['rows'] = [_flat(h.get('_source') or {}) for h in (d.get('hits') or {}).get('hits') or []]
+    return out
+
+
+def t_inventory(args, ctx, notes):
+    kind = str(args.get('kind') or 'packages').strip().lower().replace('_', '-')
+    kind = {'package': 'packages', 'process': 'processes', 'port': 'ports', 'os': 'system', 'network': 'networks',
+            'user': 'users', 'service': 'services', 'hotfix': 'hotfixes'}.get(kind, kind)
+    if kind not in INVENTORY:
+        raise ToolError('kind must be one of: ' + ', '.join(INVENTORY))
+    index = 'wazuh-states-inventory-%s-*' % kind
+    q = clean_query(args.get('query'), index, notes)
+    flt = []
+    agent = str(args.get('agent') or '').strip()[:120]
+    if agent:
+        flt.append({'term': {'agent.id': agent}} if re.fullmatch(r'\d{3,6}', agent) else {'term': {'agent.name': agent}})
+    limit = _int(args.get('limit'), 1, 200, 30, 'limit', notes)
+    group = args.get('group_by')
+    body = {'size': 0 if group else limit, 'track_total_hits': True, 'query': {'bool': {'filter': flt, 'must': [_qs(q)]}}}
+    if group:
+        body['aggs'] = {'g': {'terms': {'field': field_name(group, index, notes, need_agg=True), 'size': limit}}}
+    d = _indexer_call(ai_indexer.search, index, body)
+    out = {'query': q, 'index': index, 'kind': kind, 'count': _total(d)}
+    if group:
+        out['rows'] = [{'value': b.get('key'), 'count': b.get('doc_count')}
+                       for b in _buckets((d.get('aggregations') or {}).get('g'))]
+    else:
+        out['rows'] = []
+        for h in (d.get('hits') or {}).get('hits') or []:
+            flat = _flat(h.get('_source') or {})
+            out['rows'].append({k: v for k, v in flat.items() if v not in (None, '', []) and not k.startswith('wazuh.')
+                                and not k.startswith('checksum') and not k.startswith('state.')})
+    return out
+
+
+# ---- Wazuh API (GET only, the signed-in person's token) ---------------------------------
+
+def _api(ctx: Ctx, path: str, params: dict | None = None) -> dict:
+    if ctx.api is None:
+        raise ToolError('no Wazuh API session')
+    d = ctx.api.request('GET', path, params=params or {})
+    if not isinstance(d, dict):
+        raise ToolError('the Wazuh API returned something unexpected')
+    if d.get('error') not in (0, None) and not (d.get('data') or {}).get('affected_items'):
+        msg = d.get('detail') or d.get('message') or d.get('title') or d.get('error')
+        raise ToolError('the Wazuh API refused: %s' % str(msg)[:300])
+    return d.get('data') or {}
+
+
+def _agent_id(ctx, v) -> str:
+    v = str(v or '').strip()
+    if re.fullmatch(r'\d{1,6}', v):
+        return v.zfill(3)
+    if not v:
+        raise ToolError('an agent name or ID is needed')
+    if not re.fullmatch(r'[\w.@-]{1,128}', v):
+        raise ToolError('%r is not an agent name' % v[:60])
+    items = _api(ctx, '/agents', {'name': v, 'select': 'id,name', 'limit': 2}).get('affected_items') or []
+    if not items:
+        items = _api(ctx, '/agents', {'search': v, 'select': 'id,name', 'limit': 5}).get('affected_items') or []
+    if not items:
+        raise ToolError('no agent %s' % v)
+    return items[0]['id']
+
+
+_AGENT_SELECT = 'id,name,ip,status,os.name,os.version,os.platform,version,group,node_name,lastKeepAlive,dateAdd'
+
+
+def t_agents(args, ctx, notes):
+    params = {'limit': _int(args.get('limit'), 1, 500, 100, 'limit', notes), 'select': _AGENT_SELECT,
+              'sort': '+name'}
+    st = _list(args.get('status'))
+    ok = ('active', 'disconnected', 'pending', 'never_connected')
+    if st:
+        params['status'] = ','.join(s for s in st if s in ok)
+        if not params['status']:
+            params.pop('status')
+            notes.append('status ignored (use %s)' % ', '.join(ok))
+    for key, param in (('group', 'group'), ('os', 'os.platform'), ('version', 'version'), ('node', 'node_name')):
+        v = str(args.get(key) or '').strip()
+        if v and re.fullmatch(r'[\w.@ -]{1,100}', v):
+            params[param] = v
+    name = str(args.get('name') or args.get('search') or '').strip()
+    if name and re.fullmatch(r'[\w.@*-]{1,100}', name):
+        params['search'] = name.strip('*')
+    d = _api(ctx, '/agents', params)
+    rows = d.get('affected_items') or []
+    out = {'count': int(d.get('total_affected_items') or len(rows)), 'rows': rows, 'source': 'Wazuh API /agents'}
+    try:
+        s = _api(ctx, '/agents/summary/status')
+        out['status_summary'] = (s.get('connection') or s)
+    except ToolError:
+        pass
+    return out
+
+
+def t_agent(args, ctx, notes):
+    aid = _agent_id(ctx, args.get('agent') or args.get('agent_id') or args.get('name'))
+    d = _api(ctx, '/agents', {'agents_list': aid})
+    items = d.get('affected_items') or []
+    if not items:
+        raise ToolError('no agent %s' % aid)
+    a = items[0]
+    out = {'agent': {k: a.get(k) for k in ('id', 'name', 'ip', 'registerIP', 'status', 'version', 'group', 'node_name',
+                                          'lastKeepAlive', 'dateAdd', 'manager', 'configSum', 'mergedSum',
+                                          'group_config_status', 'status_code')},
+           'os': a.get('os'), 'source': 'Wazuh API /agents'}
+    for key, path in (('last_fim_scan', '/syscheck/%s/last_scan' % aid), ('last_rootcheck', '/rootcheck/%s/last_scan' % aid)):
+        try:
+            out[key] = (_api(ctx, path).get('affected_items') or [None])[0]
+        except ToolError:
+            pass
+    try:
+        out['sca'] = [{k: p.get(k) for k in ('policy_id', 'name', 'pass', 'fail', 'invalid', 'score', 'end_scan')}
+                      for p in _api(ctx, '/sca/%s' % aid).get('affected_items') or []]
+    except ToolError:
+        pass
+    return out
+
+
+def t_groups(args, ctx, notes):
+    d = _api(ctx, '/groups', {'limit': 500})
+    rows = [{'name': g.get('name'), 'agents': g.get('count'), 'configSum': g.get('configSum')} for g in d.get('affected_items') or []]
+    return {'count': len(rows), 'rows': rows, 'source': 'Wazuh API /groups'}
+
+
+def t_rules(args, ctx, notes):
+    params = {'limit': _int(args.get('limit'), 1, 100, 20, 'limit', notes)}
+    ids = [x for x in _list(args.get('rule_id') or args.get('rule_ids')) if re.fullmatch(r'\d{1,7}', x)]
+    if ids:
+        params['rule_ids'] = ','.join(ids[:50])
+    for key, param, rx in (('search', 'search', r'[^\x00-\x1f]{1,120}'), ('file', 'filename', r'[\w.-]{1,120}'),
+                           ('group', 'group', r'[\w.-]{1,80}')):
+        v = str(args.get(key) or '').strip()
+        if v and re.fullmatch(rx, v):
+            params[param] = v
+    lv = str(args.get('level') or '').strip()
+    if re.fullmatch(r'\d{1,2}(-\d{1,2})?', lv):
+        params['level'] = lv
+    if len(params) == 1:
+        raise ToolError('give rule_id, search, file, group or level')
+    d = _api(ctx, '/rules', params)
+    rows = []
+    for r in d.get('affected_items') or []:
+        rows.append({k: r.get(k) for k in ('id', 'level', 'description', 'groups', 'filename', 'relative_dirname',
+                                           'status', 'mitre', 'details') if r.get(k) not in (None, '', [], {})})
+    return {'count': int(d.get('total_affected_items') or len(rows)), 'rows': rows, 'source': 'Wazuh API /rules'}
+
+
+def t_decoders(args, ctx, notes):
+    params = {'limit': _int(args.get('limit'), 1, 100, 20, 'limit', notes)}
+    for key, param, rx in (('name', 'decoder_names', r'[\w.-]{1,120}'), ('search', 'search', r'[^\x00-\x1f]{1,120}'),
+                           ('file', 'filename', r'[\w.-]{1,120}')):
+        v = str(args.get(key) or '').strip()
+        if v and re.fullmatch(rx, v):
+            params[param] = v
+    if len(params) == 1:
+        raise ToolError('give name, search or file')
+    d = _api(ctx, '/decoders', params)
+    rows = [{k: r.get(k) for k in ('name', 'filename', 'status', 'position', 'details')} for r in d.get('affected_items') or []]
+    return {'count': int(d.get('total_affected_items') or len(rows)), 'rows': rows, 'source': 'Wazuh API /decoders'}
+
+
+def t_cluster(args, ctx, notes):
+    out = {'source': 'Wazuh API /cluster'}
+    try:
+        nodes = _api(ctx, '/cluster/nodes').get('affected_items') or []
+    except ToolError:
+        nodes = []
+    out['nodes'] = []
+    for n in nodes[:8]:
+        row = {k: n.get(k) for k in ('name', 'type', 'version', 'ip')}
+        try:
+            st = (_api(ctx, '/cluster/%s/status' % n['name']).get('affected_items') or [{}])[0]
+            row['daemons'] = st
+            # some daemons are off by configuration (wazuh-maild without e-mail, wazuh-agentlessd...)
+            row['not_running'] = sorted(k for k, v in st.items() if v != 'running')
+        except ToolError as e:
+            row['error'] = str(e)[:200]
+        out['nodes'].append(row)
+    if not nodes:
+        out['manager'] = (_api(ctx, '/manager/status').get('affected_items') or [{}])[0]
+    try:
+        out['agents'] = _api(ctx, '/agents/summary/status')
+    except ToolError:
+        pass
+    return out
+
+
+def t_sca(args, ctx, notes):
+    aid = _agent_id(ctx, args.get('agent') or args.get('agent_id'))
+    policies = _api(ctx, '/sca/%s' % aid).get('affected_items') or []
+    out = {'agent_id': aid, 'source': 'Wazuh API /sca',
+           'policies': [{k: p.get(k) for k in ('policy_id', 'name', 'pass', 'fail', 'invalid', 'score', 'end_scan')}
+                        for p in policies]}
+    pid = str(args.get('policy') or '').strip()
+    if not pid and len(policies) == 1:
+        pid = policies[0].get('policy_id') or ''
+    if pid:
+        if not re.fullmatch(r'[\w.-]{1,120}', pid):
+            raise ToolError('policy must be a policy_id from the list')
+        params = {'limit': _int(args.get('limit'), 1, 200, 50, 'limit', notes),
+                  'select': 'id,title,result,rationale,remediation'}
+        res = str(args.get('result') or 'failed').strip().lower()
+        if res in ('failed', 'passed', 'not applicable'):
+            params['result'] = res
+        d = _api(ctx, '/sca/%s/checks/%s' % (aid, pid), params)
+        out['policy'] = pid
+        out['checks'] = d.get('affected_items') or []
+        out['count'] = int(d.get('total_affected_items') or len(out['checks']))
+    return out
+
+
+def t_fim(args, ctx, notes):
+    aid = _agent_id(ctx, args.get('agent') or args.get('agent_id'))
+    params = {'limit': _int(args.get('limit'), 1, 200, 30, 'limit', notes), 'sort': '-date'}
+    path = str(args.get('path') or args.get('search') or '').strip()
+    if path:
+        if not re.fullmatch(r'[^\x00-\x1f]{1,300}', path):
+            raise ToolError('bad path')
+        params['search'] = path
+    d = _api(ctx, '/syscheck/%s' % aid, params)
+    rows = [{k: r.get(k) for k in ('file', 'type', 'date', 'mtime', 'size', 'perm', 'uname', 'sha256')} for r in d.get('affected_items') or []]
+    out = {'agent_id': aid, 'count': int(d.get('total_affected_items') or len(rows)), 'rows': rows,
+           'source': 'Wazuh API /syscheck'}
+    try:
+        out['last_scan'] = (_api(ctx, '/syscheck/%s/last_scan' % aid).get('affected_items') or [None])[0]
+    except ToolError:
+        pass
+    return out
+
+
+def t_manager_logs(args, ctx, notes):
+    params = {'limit': _int(args.get('limit'), 1, 200, 50, 'limit', notes), 'sort': '-timestamp'}
+    lv = str(args.get('level') or '').strip().lower()
+    if lv in ('critical', 'debug', 'debug2', 'error', 'info', 'warning'):
+        params['level'] = lv
+    for key, param, rx in (('tag', 'tag', r'[\w:.-]{1,80}'), ('search', 'search', r'[^\x00-\x1f]{1,120}')):
+        v = str(args.get(key) or '').strip()
+        if v and re.fullmatch(rx, v):
+            params[param] = v
+    node = str(args.get('node') or '').strip()
+    path = '/manager/logs'
+    if node:
+        if not re.fullmatch(r'[\w.-]{1,80}', node):
+            raise ToolError('bad node name')
+        path = '/cluster/%s/logs' % node
+    d = _api(ctx, path, params)
+    rows = d.get('affected_items') or []
+    return {'count': int(d.get('total_affected_items') or len(rows)), 'rows': rows, 'node': node or 'master',
+            'source': 'Wazuh API %s' % path}
+
+
+# ---- this tool's own records ------------------------------------------------------------
+
+def t_analyses(args, ctx, notes):
+    limit = _int(args.get('limit'), 1, 100, 20, 'limit', notes)
+    rows = ai_store.list_analyses(500, str(args.get('rule_id') or ''), str(args.get('agent_id') or ''))
+    v = str(args.get('verdict') or '').strip().lower()
+    if v:
+        rows = [r for r in rows if (r.get('verdict') or '') == v]
+    out = []
+    for r in rows[:limit]:
+        res = r.get('result') or {}
+        out.append({'id': r.get('id'), 'time': datetime.fromtimestamp(r.get('ts') or 0, timezone.utc).isoformat(),
+                    'trigger': r.get('trigger'), 'rule_id': r.get('rule_id'), 'agent_id': r.get('agent_id'),
+                    'status': r.get('status'), 'verdict': r.get('verdict'), 'confidence': r.get('confidence'),
+                    'summary': (res.get('summary') if isinstance(res, dict) else '') or ''})
+    return {'count': len(rows), 'rows': out, 'source': 'jt-wazuh-mgr AI analyses'}
+
+
+def t_analysis(args, ctx, notes):
+    try:
+        aid = int(args.get('id') or args.get('analysis_id'))
+    except (TypeError, ValueError):
+        raise ToolError('id must be an analysis number')
+    a = ai_store.get_analysis(aid)
+    if not a:
+        raise ToolError('no analysis %d' % aid)
+    return {'analysis': {k: a.get(k) for k in ('id', 'ts', 'trigger', 'rule_id', 'agent_id', 'status', 'verdict',
+                                               'confidence', 'result', 'error')},
+            'proposals': [{k: p.get(k) for k in ('id', 'action', 'params', 'reason', 'status', 'decided_by')}
+                          for p in ai_store.list_proposals(20, aid)],
+            'source': 'jt-wazuh-mgr AI analyses'}
+
+
+def t_proposals(args, ctx, notes):
+    st = str(args.get('status') or '').strip().lower()
+    rows = ai_store.list_proposals(200)
+    if st:
+        rows = [p for p in rows if p.get('status') == st]
+    limit = _int(args.get('limit'), 1, 100, 20, 'limit', notes)
+    return {'count': len(rows), 'rows': [{k: p.get(k) for k in ('id', 'ts', 'analysis_id', 'rule_id', 'agent_id', 'action',
+                                                                'params', 'reason', 'status', 'decided_by')}
+                                         for p in rows[:limit]], 'source': 'jt-wazuh-mgr AI proposals'}
+
+
+# ---- definitions -------------------------------------------------------------------------
+
+Q = {'type': 'string', 'description': 'Lucene query on the alerts, as in the Wazuh dashboard search bar: '
+     'rule.level:>=10 AND agent.name:web1, data.srcip:"203.0.113.5", rule.groups:authentication_failed, '
+     'NOT rule.id:5715. * or empty = every alert.'}
+RF = {'type': 'string', 'description': 'Start, UTC: now-24h (default), now-7d, 2026-12-01T00:00:00Z.'}
+RT = {'type': 'string', 'description': 'End, UTC: now (default) or ISO-8601.'}
+F = {'type': 'string', 'description': 'A field of the alerts, e.g. agent.name, rule.id, rule.level, data.srcip, '
+     'data.dstuser, rule.groups, GeoLocation.country_name, data.win.eventdata.image.'}
+LIM = {'type': 'integer'}
+
+
+class Tool:
+    def __init__(self, name, fn, description, props, required=(), source='indexer', core=False):
+        self.name, self.fn, self.description, self.source, self.core = name, fn, description, source, core
+        self.schema = {'type': 'object', 'properties': props, 'required': list(required)}
+
+
+TOOLS = [
+    Tool('count_alerts', t_count, 'Exact number of alerts matching a query in a time range. Use it for every '
+         '"how many" question.', {'query': Q, 'range_from': RF, 'range_to': RT}, core=True),
+    Tool('top_values', t_top, 'The most common values of one field among the matching alerts, with counts and the '
+         'number of distinct values. then_by breaks each value down by a second field (top 5 each).',
+         {'field': F, 'query': Q, 'range_from': RF, 'range_to': RT, 'limit': dict(LIM, description='1-50, default 10'),
+          'then_by': dict(F, description='Optional second field.')}, ('field',), core=True),
+    Tool('aggregate', t_aggregate, 'Group the matching alerts by 1 to 3 fields at once (e.g. data.srcip x data.dstuser x '
+         'agent.name), each group with its count, first_seen and last_seen, and optional metrics: distinct:<field>, '
+         'max:<field>, min:<field>, avg:<field>, sum:<field>.',
+         {'group_by': {'type': 'array', 'items': {'type': 'string'}, 'description': '1-3 field names'},
+          'query': Q, 'range_from': RF, 'range_to': RT,
+          'metrics': {'type': 'array', 'items': {'type': 'string'}, 'description': 'e.g. ["distinct:agent.name", "max:rule.level"]'},
+          'limit': dict(LIM, description='1-200, default 25')}, ('group_by',), core=True),
+    Tool('alerts_over_time', t_over_time, 'Alerts per time bucket, for trends and "when". interval is optional '
+         '(5m, 1h, 1d...; chosen from the range when left out). split_by gives one series per top-5 value of a field.',
+         {'query': Q, 'range_from': RF, 'range_to': RT, 'interval': {'type': 'string'}, 'split_by': F}, core=True),
+    Tool('find_fields', t_find_fields, 'Which fields the matching alerts have, with the values of the state-like ones; '
+         'with word, which field holds that word and the exact query (with its count) that finds it. Use it before '
+         'filtering on a field you are not sure of.',
+         {'query': Q, 'range_from': RF, 'range_to': RT, 'word': {'type': 'string'}}, core=True),
+    Tool('sample_alerts', t_sample, 'A few matching alerts, newest first, with the original log line (full_log), to '
+         'read what they look like. Never count with it.',
+         {'query': Q, 'range_from': RF, 'range_to': RT, 'limit': dict(LIM, description='1-20, default 5'),
+          'fields': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Optional: only these fields.'}}, core=True),
+    Tool('summarize_alerts', t_summarize, 'What kinds of alerts a query returns: the top 30 rules with level, count, '
+         'agents and first/last seen, plus counts by level, agent and rule group.',
+         {'query': Q, 'range_from': RF, 'range_to': RT}, core=True),
+    Tool('read_result', t_read_result, 'More rows of an earlier result that came with a result_id.',
+         {'result_id': {'type': 'string'}, 'offset': LIM, 'limit': LIM}, ('result_id',), core=True),
+    Tool('vulnerabilities', t_vulns, 'Known vulnerabilities (CVEs) Wazuh found on the agents: counts by severity and '
+         'agent, and the highest-scored rows; group_by (e.g. vulnerability.id, package.name, agent.name) counts by a field.',
+         {'agent': {'type': 'string'}, 'cve': {'type': 'string'}, 'package': {'type': 'string'},
+          'severity': {'type': 'string', 'description': 'Critical, High, Medium, Low (comma separated for several)'},
+          'query': {'type': 'string', 'description': 'Optional Lucene query on the vulnerability fields'},
+          'group_by': {'type': 'string'}, 'limit': LIM}),
+    Tool('inventory', t_inventory, 'The agents\' inventory (syscollector): installed packages, running processes, open '
+         'ports, OS, hardware, networks, users, services, hotfixes. group_by counts by a field (e.g. package.name).',
+         {'kind': {'type': 'string', 'enum': list(INVENTORY)}, 'agent': {'type': 'string'},
+          'query': {'type': 'string', 'description': 'Optional Lucene query, e.g. package.name:openssl*'},
+          'group_by': {'type': 'string'}, 'limit': LIM}, ('kind',)),
+    Tool('list_agents', t_agents, 'Wazuh agents from the Wazuh API: name, IP, status, OS, version, groups, node, last '
+         'keep-alive, and the count by status.',
+         {'status': {'type': 'string', 'description': 'active, disconnected, pending, never_connected'},
+          'group': {'type': 'string'}, 'os': {'type': 'string', 'description': 'OS platform, e.g. windows, ubuntu'},
+          'name': {'type': 'string'}, 'version': {'type': 'string'}, 'node': {'type': 'string'}, 'limit': LIM},
+         source='api', core=True),
+    Tool('agent_info', t_agent, 'One agent in detail from the Wazuh API: status, OS, version, groups, the last file '
+         'integrity and rootcheck scans, and its configuration assessment (SCA) scores.',
+         {'agent': {'type': 'string', 'description': 'Agent name or ID'}}, ('agent',), source='api', core=True),
+    Tool('list_groups', t_groups, 'Agent groups and how many agents each has.', {}, source='api'),
+    Tool('get_rules', t_rules, 'Wazuh rule definitions: level, description, groups, file, MITRE, conditions.',
+         {'rule_id': {'type': 'string', 'description': 'One or more rule IDs, comma separated'},
+          'search': {'type': 'string'}, 'file': {'type': 'string'}, 'group': {'type': 'string'},
+          'level': {'type': 'string', 'description': 'e.g. 12 or 10-15'}, 'limit': LIM}, source='api'),
+    Tool('get_decoders', t_decoders, 'Wazuh decoder definitions.',
+         {'name': {'type': 'string'}, 'search': {'type': 'string'}, 'file': {'type': 'string'}, 'limit': LIM}, source='api'),
+    Tool('cluster_status', t_cluster, 'Wazuh manager health: cluster nodes, the state of each node\'s daemons, agent '
+         'counts by status.', {}, source='api', core=True),
+    Tool('sca_checks', t_sca, 'Security configuration assessment (SCA) of one agent: the policies and their scores; '
+         'with policy, its checks (failed ones by default) with rationale and remediation.',
+         {'agent': {'type': 'string'}, 'policy': {'type': 'string'},
+          'result': {'type': 'string', 'description': 'failed (default), passed, not applicable'}, 'limit': LIM},
+         ('agent',), source='api'),
+    Tool('fim_files', t_fim, 'File integrity monitoring (syscheck) database of one agent: files, their last change, '
+         'owner, hash; path narrows it.', {'agent': {'type': 'string'}, 'path': {'type': 'string'}, 'limit': LIM},
+         ('agent',), source='api'),
+    Tool('manager_logs', t_manager_logs, 'The Wazuh manager\'s own log (ossec.log): errors and warnings of its daemons.',
+         {'level': {'type': 'string', 'description': 'error, warning, info, critical'}, 'tag': {'type': 'string'},
+          'search': {'type': 'string'}, 'node': {'type': 'string', 'description': 'Cluster node (default: master)'},
+          'limit': LIM}, source='api'),
+    Tool('ai_analyses', t_analyses, 'The incident analyses this tool\'s AI has written (verdicts and summaries).',
+         {'verdict': {'type': 'string', 'description': 'malicious, suspicious, benign, unclear'}, 'rule_id': {'type': 'string'},
+          'agent_id': {'type': 'string'}, 'limit': LIM}, source='own'),
+    Tool('ai_analysis', t_analysis, 'One AI incident analysis in full, with its proposed responses.',
+         {'id': {'type': 'integer'}}, ('id',), source='own'),
+    Tool('ai_proposals', t_proposals, 'Responses the AI proposed (block an address, quarantine a file) and what happened '
+         'to them.', {'status': {'type': 'string', 'description': 'proposed, done, rejected, failed, expired'}, 'limit': LIM},
+         source='own'),
+]
+BY_NAME = {t.name: t for t in TOOLS}
+CORE_TOOLS = tuple(t.name for t in TOOLS if t.core)
+# alerts the dashboard can open (Discover on wazuh-alerts-*)
+ALERT_SEARCH_TOOLS = ('count_alerts', 'top_values', 'aggregate', 'alerts_over_time', 'find_fields', 'sample_alerts',
+                      'summarize_alerts')
+# names a model may use for a tool it half-remembers
+TOOL_ALIASES = {'count': 'count_alerts', 'count_messages': 'count_alerts', 'search': 'sample_alerts',
+                'sample_messages': 'sample_alerts', 'search_alerts': 'sample_alerts', 'top': 'top_values',
+                'summarize_messages': 'summarize_alerts', 'agents': 'list_agents', 'get_agents': 'list_agents',
+                'get_agent': 'agent_info', 'histogram': 'alerts_over_time', 'list_fields': 'find_fields',
+                'get_rule': 'get_rules', 'rules': 'get_rules'}
+
+
+def definitions(names=None) -> list:
+    return [{'type': 'function', 'function': {'name': t.name, 'description': t.description[:600], 'parameters': t.schema}}
+            for t in TOOLS if names is None or t.name in names]
+
+
+def call_tool(name: str, args, ctx: Ctx) -> dict:
+    """{ok, result (JSON text, cut to ctx.result_budget), error}. Never raises."""
+    name = TOOL_ALIASES.get(name, name)
+    tool = BY_NAME.get(name)
+    if not tool:
+        return {'ok': False, 'error': 'no tool %s; the tools are %s' % (str(name)[:60], ', '.join(BY_NAME))}
+    if not isinstance(args, dict):
+        args = {}
+    notes: list = []
+    known = set(tool.schema['properties']) | {'keyword', 'fields', 'field', 'agent_id', 'search', 'rule_ids', 'analysis_id'}
+    extra = sorted(k for k in args if k not in known)
+    if extra:
+        notes.append('ignored: %s (this tool does not take %s)' % (', '.join(extra)[:200], 'it' if len(extra) == 1 else 'them'))
+    try:
+        out = tool.fn({k: v for k, v in args.items() if k not in extra}, ctx, notes)
+    except ToolError as e:
+        return {'ok': False, 'error': str(e)[:600], 'notes': notes}
+    except ai_indexer.IndexerError as e:
+        return {'ok': False, 'error': str(e)[:400], 'notes': notes}
+    except Exception as e:  # a tool never brings the chat down
+        return {'ok': False, 'error': '%s: %s' % (type(e).__name__, str(e)[:300]), 'notes': notes}
+    if notes:
+        out['notes'] = notes
+    return {'ok': True, 'result': fit(out, ctx), 'data': out}
+
+
+def fit(out: dict, ctx: Ctx) -> str:
+    """The result as JSON text within the budget; rows that do not fit are kept for read_result."""
+    text = json.dumps(out, ensure_ascii=False, default=str)
+    if len(text) <= ctx.result_budget:
+        return text
+    rows = out.get('rows') if isinstance(out.get('rows'), list) else None
+    if rows:
+        meta = {k: v for k, v in out.items() if k != 'rows'}
+        rid = _keep_result(ctx.user, rows, meta)
+        lo, hi = 0, len(rows)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            t = json.dumps(dict(meta, rows=rows[:mid], _paging={'result_id': rid, 'rows_total': len(rows), 'rows_shown': mid,
+                                                                  'next_offset': mid}), ensure_ascii=False, default=str)
+            if len(t) <= ctx.result_budget:
+                lo = mid
+            else:
+                hi = mid - 1
+        t = json.dumps(dict(meta, rows=rows[:lo], _paging={'result_id': rid, 'rows_total': len(rows), 'rows_shown': lo,
+                                                             'next_offset': lo, 'read_more': 'read_result'}),
+                       ensure_ascii=False, default=str)
+        if len(t) <= ctx.result_budget + 400:
+            return t
+    return text[:ctx.result_budget] + ' ...(cut: ask for fewer rows or a narrower query)'
+
+
+def call_scope(args) -> dict:
+    """What a failed call meant to search (for its record): the query and the range."""
+    out = {}
+    if isinstance(args, dict):
+        if isinstance(args.get('query'), str):
+            out['query'] = args['query']
+        try:
+            frm, to = time_range(args, Ctx(), [])
+            out['range'] = {'from': iso(frm), 'to': iso(to)}
+        except ToolError:
+            pass
+    return out
