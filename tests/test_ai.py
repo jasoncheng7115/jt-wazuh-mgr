@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_analysis, ai_chat, ai_indexer, ai_llm, ai_store  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_chat, ai_indexer, ai_llm, ai_store  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -185,7 +185,7 @@ class TestIndexerAllowList(AIDirs):
         self.assertNotIn('pw-secret', json.dumps(ai_indexer.public_conn()))
 
 
-class TestRoutes(AIDirs):
+class RouteBase(AIDirs):
     def setUp(self):
         super().setUp()
         self.app = web_ui.create_app()
@@ -199,6 +199,9 @@ class TestRoutes(AIDirs):
     def post(self, path, body):
         return self.client.post(path, data=json.dumps(body), content_type='application/json',
                                 headers={'X-Requested-With': 'XMLHttpRequest'})
+
+
+class TestRoutes(RouteBase):
 
     def test_analysis_needs_ai_on(self):
         r = self.post('/api/ai/analyze', {'rule_id': '5710', 'agent_id': '001'})
@@ -447,7 +450,7 @@ class TestChatLoop(AIDirs):
         self.assertLessEqual(len(out['tools']), ai_chat.MAX_TOOL_CALLS)
 
 
-class TestChatRoutes(TestRoutes):
+class TestChatRoutes(RouteBase):
     def test_chat_needs_both_switches(self):
         self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
         self.assertEqual(self.client.get('/api/ai/chat').status_code, 409)
@@ -480,6 +483,110 @@ class TestChatRoutes(TestRoutes):
                 time.sleep(0.05)
         self.assertEqual(m['content'], 'ok')
         self.assertEqual(len(self.client.get('/api/ai/chat').get_json()['conversations']), 1)
+
+
+AR_CONF = """restart-wazuh0 - restart-wazuh - 0
+jt-yara-quarantine0 - jt-yara-quarantine.sh - 0
+firewall-drop0 - firewall-drop - 0
+firewall-drop2400 - firewall-drop - 2400
+netsh2400 - netsh.exe - 2400
+"""
+
+
+class TestActions(unittest.TestCase):
+    def test_guard(self):
+        self.assertIsNone(ai_actions.check_block('8.8.8.8', 2400))
+        for ip in ('10.0.0.5', '127.0.0.1', '10.0.0.0/8', 'x', '104.16.0.1', '2606:4700::1', '169.254.1.1'):
+            self.assertTrue(ai_actions.check_block(ip, 2400), ip)
+        self.assertIn('never-block', ai_actions.check_block('8.8.8.8', 2400, never_block=['8.8.8.0/24']))
+        self.assertIn('agent', ai_actions.check_block('8.8.8.8', 2400, own=['8.8.8.8']))
+        self.assertTrue(ai_actions.check_block('8.8.8.8', 0))
+        self.assertTrue(ai_actions.check_block('8.8.8.8', 30 * 86400))
+
+    def test_only_commands_with_a_timeout(self):
+        c = ai_actions.parse_ar_conf(AR_CONF)
+        self.assertEqual(ai_actions.block_command('linux', c), ('firewall-drop2400', 2400))
+        self.assertEqual(ai_actions.block_command('windows', c), ('netsh2400', 2400))
+        self.assertIsNone(ai_actions.block_command('linux', ai_actions.parse_ar_conf('firewall-drop0 - firewall-drop - 0'))[0])
+        self.assertEqual(ai_actions.quarantine_command(c), 'jt-yara-quarantine0')
+
+    def test_candidates_come_from_evidence(self):
+        ev = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False},
+              'yara': [{'rule': 'Webshell_X', 'file': '/var/www/x.php'}]}
+        acts = [c['action'] for c in ai_actions.candidates(ev, '018', '133401')]
+        self.assertEqual(acts, ['block_ip', 'quarantine_file'])
+        self.assertEqual([c['action'] for c in ai_actions.candidates(ev, '018', '5710')], ['block_ip'])
+        ev['source']['private'] = True
+        self.assertEqual(ai_actions.candidates(ev, '018', '5710'), [])
+
+
+class TestProposals(AIDirs):
+    EV = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False}}
+
+    def test_make_proposals(self):
+        res = {'verdict': 'malicious', 'summary': 's', 'proposed_responses': ['block_source']}
+        props = ai_analysis.make_proposals(res, self.EV, '5712', '018')
+        self.assertEqual(props[0]['params'], {'ip': '8.8.8.8', 'agent_id': '018'})
+        self.assertEqual(ai_analysis.make_proposals(dict(res, verdict='benign'), self.EV, '5712', '018'), [])
+        self.assertEqual(ai_analysis.make_proposals(dict(res, proposed_responses=[]), self.EV, '5712', '018'), [])
+        cdn = {'source': {'field': 'data.srcip', 'value': '104.16.0.1', 'private': False}}
+        self.assertEqual(ai_analysis.make_proposals(res, cdn, '5712', '018'), [])
+
+    def test_model_cannot_invent_responses(self):
+        r = ai_analysis.parse_analysis(json.dumps(dict(TestAnalysisParsing.GOOD,
+                                                       proposed_responses=['block_source', 'rm_rf', 'quarantine_file', 'x'])))
+        self.assertEqual(r['proposed_responses'], ['block_source', 'quarantine_file'])
+
+
+class TestProposalRoutes(RouteBase):
+    def setUp(self):
+        super().setUp()
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
+        aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018'})
+        self.pid = ai_store.add_proposal(aid, '5712', '018', 'block_ip', {'ip': '8.8.8.8', 'agent_id': '018'}, 'brute force')
+        self.calls = []
+        self.agents = [{'id': '018', 'name': 'web-02', 'status': 'active', 'os': {'platform': 'ubuntu'}, 'ip': '10.0.0.18'}]
+
+        def fake_request(_self, method, endpoint, data=None, params=None):
+            self.calls.append((method, endpoint, data, params))
+            if endpoint == '/agents':
+                return {'error': 0, 'data': {'affected_items': self.agents}}
+            return {'error': 0, 'message': 'AR command was sent to all agents', 'data': {'failed_items': []}}
+        self._real = web_ui.WazuhAPISession.request
+        web_ui.WazuhAPISession.request = fake_request
+        self._ar = mock.patch.object(ai_actions, 'AR_CONF', os.path.join(self.tmp, 'ar.conf'))
+        self._ar.start()
+        with open(os.path.join(self.tmp, 'ar.conf'), 'w') as fh:
+            fh.write(AR_CONF)
+
+    def tearDown(self):
+        web_ui.WazuhAPISession.request = self._real
+        self._ar.stop()
+        super().tearDown()
+
+    def test_approve_runs_the_timed_command(self):
+        r = self.post('/api/ai/proposals/%d/approve' % self.pid, {})
+        self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+        put = [c for c in self.calls if c[0] == 'PUT'][0]
+        self.assertEqual(put[1], '/active-response')
+        self.assertEqual(put[2], {'command': 'firewall-drop2400', 'alert': {'data': {'srcip': '8.8.8.8'}}})
+        self.assertEqual(put[3], {'agents_list': '018'})
+        self.assertEqual(ai_store.get_proposal(self.pid)['status'], 'done')
+        self.assertEqual(self.post('/api/ai/proposals/%d/approve' % self.pid, {}).status_code, 409)
+
+    def test_approve_refuses_an_agent_address(self):
+        self.agents[0]['ip'] = '8.8.8.8'
+        r = self.post('/api/ai/proposals/%d/approve' % self.pid, {})
+        self.assertEqual(r.status_code, 502)
+        self.assertFalse([c for c in self.calls if c[0] == 'PUT'])
+        self.assertEqual(ai_store.get_proposal(self.pid)['status'], 'failed')
+
+    def test_reject(self):
+        r = self.post('/api/ai/proposals/%d/reject' % self.pid, {})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse([c for c in self.calls if c[0] == 'PUT'])
+        self.assertEqual(ai_store.get_proposal(self.pid)['status'], 'rejected')
+        self.assertEqual(self.post('/api/ai/proposals/%d/delete' % self.pid, {}).status_code, 404)
 
 
 class TestPackaging(unittest.TestCase):

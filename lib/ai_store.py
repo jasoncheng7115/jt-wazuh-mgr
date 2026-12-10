@@ -42,7 +42,9 @@ DEFAULTS = {
     'chat_enabled': False,        # phase 3: AI chat
     'external_ack': False,        # someone confirmed an LLM outside the private network may be used
     'site_context': '',           # administrators' notes for the AI (own software, scanners, maintenance)
+    'never_block': [],            # addresses / networks a proposal may never block (besides the built-in ones)
 }
+MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
 _lock = threading.Lock()
 
@@ -110,6 +112,20 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if len(text) > MAX_SITE_CONTEXT:
             return None, 'Site notes: at most %d characters' % MAX_SITE_CONTEXT
         out['site_context'] = text
+    if 'never_block' in new:
+        import ipaddress
+        items = new['never_block']
+        if isinstance(items, str):
+            items = [x for x in items.replace(',', ' ').split() if x]
+        if not isinstance(items, list) or len(items) > MAX_NEVER_BLOCK:
+            return None, 'Never-block list: at most %d addresses or networks' % MAX_NEVER_BLOCK
+        clean = []
+        for x in items:
+            try:
+                clean.append(str(ipaddress.ip_network(str(x).strip(), strict=False)))
+            except ValueError:
+                return None, 'Never-block list: %s is not an address or network' % str(x)[:60]
+        out['never_block'] = clean
     if 'analysis_min_level' in new:
         out['analysis_min_level'] = _int(new['analysis_min_level'], 3, 16) or 10
     if 'llm_servers' in new:
@@ -182,6 +198,9 @@ def _db():
                 'role TEXT, content TEXT, status TEXT, followups TEXT, tools TEXT, tokens INTEGER, server TEXT, '
                 'model TEXT, elapsed_ms INTEGER, error TEXT)')
     con.execute('CREATE INDEX IF NOT EXISTS chat_msg_conv ON chat_msg(conv_id)')
+    con.execute('CREATE TABLE IF NOT EXISTS proposal (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, analysis_id INTEGER, '
+                'rule_id TEXT, agent_id TEXT, action TEXT, params TEXT, reason TEXT, status TEXT, decided_by TEXT, '
+                'decided_ts REAL, result TEXT)')
     try:
         os.chmod(path, 0o600)
     except OSError:
@@ -454,3 +473,66 @@ def chat_finish(mid: int, status: str, content: str = '', followups=None, tools=
            (status, content, json.dumps(followups or [], ensure_ascii=False),
             json.dumps(tools, ensure_ascii=False, default=str)[:60000], int(tokens or 0), model, int(elapsed_ms),
             error, int(mid)))
+
+
+# ---- proposed responses ------------------------------------------------------------------
+
+_P_COLS = ('id', 'ts', 'analysis_id', 'rule_id', 'agent_id', 'action', 'params', 'reason', 'status', 'decided_by',
+           'decided_ts', 'result')
+PROPOSAL_SECONDS = 24 * 3600
+
+
+def add_proposal(analysis_id: int, rule_id: str, agent_id: str, action: str, params: dict, reason: str) -> int:
+    return int(_write('INSERT INTO proposal (ts, analysis_id, rule_id, agent_id, action, params, reason, status, '
+                      'decided_by, decided_ts, result) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                      (time.time(), int(analysis_id), rule_id, agent_id, action, json.dumps(params, ensure_ascii=False),
+                       (reason or '')[:1500], 'proposed', '', None, '')))
+
+
+def _p_row(r) -> dict:
+    d = dict(zip(_P_COLS, r))
+    if d['status'] == 'proposed' and time.time() - (d['ts'] or 0) > PROPOSAL_SECONDS:
+        d['status'] = 'expired'
+    for k in ('params', 'result'):
+        try:
+            d[k] = json.loads(d[k]) if d.get(k) else ({} if k == 'params' else None)
+        except ValueError:
+            d[k] = None
+    return d
+
+
+def get_proposal(pid: int) -> dict | None:
+    con = _db()
+    try:
+        r = con.execute('SELECT %s FROM proposal WHERE id=?' % ','.join(_P_COLS), (int(pid),)).fetchone()
+    finally:
+        con.close()
+    return _p_row(r) if r else None
+
+
+def list_proposals(limit: int = 50, analysis_id: int | None = None) -> list:
+    con = _db()
+    try:
+        if analysis_id is None:
+            rows = con.execute('SELECT %s FROM proposal ORDER BY id DESC LIMIT ?' % ','.join(_P_COLS), (int(limit),)).fetchall()
+        else:
+            rows = con.execute('SELECT %s FROM proposal WHERE analysis_id=? ORDER BY id' % ','.join(_P_COLS),
+                               (int(analysis_id),)).fetchall()
+    finally:
+        con.close()
+    return [_p_row(r) for r in rows]
+
+
+def decide_proposal(pid: int, status: str, user: str, result=None, only_if: str = 'proposed') -> bool:
+    """Set the outcome; with only_if, only when the proposal is still in that state (one decision wins)."""
+    with _lock:
+        con = _db()
+        try:
+            n = con.execute('UPDATE proposal SET status=?, decided_by=?, decided_ts=?, result=? WHERE id=? AND status=?'
+                            ' AND ts>?', (status, user, time.time(), json.dumps(result, ensure_ascii=False, default=str)
+                                          if result is not None else '', int(pid), only_if,
+                                          time.time() - PROPOSAL_SECONDS if only_if == 'proposed' else 0)).rowcount
+            con.commit()
+            return bool(n)
+        finally:
+            con.close()

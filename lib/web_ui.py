@@ -1224,6 +1224,7 @@ HTML_TEMPLATE = '''
         .ai-filter label { color: var(--text-muted); }
         .ai-filter select { height: 34px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; min-width: 96px; }
         .ai-table th, .ai-table td { font-size: 13px; }
+        .ai-table a, .ai-msg a { color: var(--accent); }
         .ai-table th, .ai-table td.ai-nowrap, .ai-table td.ai-num, .ai-table .btn { white-space: nowrap; }
         .ai-table th.ai-num, .ai-table td.ai-num { text-align: right; }
         .ai-table td.ai-rule { min-width: 320px; }
@@ -8408,7 +8409,7 @@ HTML_TEMPLATE = '''
             }
             const opt = (vals, cur, fmt) => vals.map(v => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + fmt(v) + '</option>').join('');
             const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
-            box.innerHTML = aiCard('Incidents',
+            box.innerHTML = '<div id="aiPropBox"></div>' + aiCard('Incidents',
                 '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
                 '<div class="ai-filter"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
                 opt([6, 24, 72, 168], 24, v => v + ' h') + '</select>' +
@@ -8419,6 +8420,54 @@ HTML_TEMPLATE = '''
                 aiCard('Analyses', '<div id="aiAnaBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
             loadAIIncidents();
             loadAIAnalyses();
+            loadAIProposals();
+        }
+
+        function aiPropText(p) {
+            const a = p.params || {};
+            if (p.action === 'block_ip') return { title: 'Block an address', detail: a.ip + ' → ' + (p.agent_id || '') };
+            if (p.action === 'quarantine_file') return { title: 'Quarantine a file', detail: (a.file || '') + ' (' + (a.rule || '') + ')' };
+            return { title: p.action, detail: '' };
+        }
+
+        function aiPropStatus(st) {
+            return { proposed: 'Waiting for approval', running: 'Running...', done: 'Done', failed: 'Failed',
+                     rejected: 'Rejected', expired: 'Expired' }[st] || st;
+        }
+
+        function aiPropRows(rows) {
+            return '<div style="overflow-x:auto;"><table class="data-table ai-table" style="width:100%;"><thead><tr><th>Time</th><th>Response</th>' +
+                '<th>Target</th><th>Rule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+                rows.map(p => { const t = aiPropText(p); return '<tr><td class="ai-nowrap">' + escapeHtml(aiTime(p.ts)) + '</td>' +
+                    '<td class="ai-nowrap"><strong>' + escapeHtml(t.title) + '</strong></td>' +
+                    '<td style="font-family:monospace;word-break:break-all;">' + escapeHtml(t.detail) + '</td>' +
+                    '<td class="ai-nowrap"><a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a></td>' +
+                    '<td class="ai-nowrap">' + escapeHtml(aiPropStatus(p.status)) + (p.decided_by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(p.decided_by) + ')</span>' : '') +
+                    (p.result && p.result.error ? '<div class="ai-bad" style="white-space:normal;">' + escapeHtml(p.result.error) + '</div>' : '') + '</td>' +
+                    '<td class="ai-nowrap">' + (p.status === 'proposed' ?
+                        '<button class="btn btn-sm btn-success" onclick="decideAIProposal(' + Number(p.id) + ', true)"><svg class="icon"><use href="#icon-check"/></svg><span>Approve</span></button> ' +
+                        '<button class="btn btn-sm btn-danger" onclick="decideAIProposal(' + Number(p.id) + ', false)"><svg class="icon"><use href="#icon-xmark"/></svg><span>Reject</span></button>' : '') +
+                    '</td></tr>'; }).join('') + '</tbody></table></div>';
+        }
+
+        async function loadAIProposals() {
+            const box = document.getElementById('aiPropBox');
+            if (!box) return;
+            const d = await api('/ai/proposals');
+            if (!document.getElementById('aiPropBox')) return;
+            const rows = ((d && d.proposals) || []).filter(p => p.status === 'proposed' || (Date.now() / 1000 - (p.decided_ts || p.ts)) < 86400).slice(0, 20);
+            if (!rows.length) { box.innerHTML = ''; return; }
+            box.innerHTML = aiCard('Proposed responses', '<p class="pack-lead">Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).</p>' + aiPropRows(rows), 'bell');
+        }
+
+        async function decideAIProposal(id, approve) {
+            if (approve && !(await showConfirm('Run this response now? It runs on the agent through the Wazuh API with your account.', true))) return;
+            const r = await api('/ai/proposals/' + id + '/' + (approve ? 'approve' : 'reject'), 'POST', {});
+            if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
+            else showToast(approve ? 'Done' : 'Rejected', 'success');
+            loadAIProposals();
+            const body = document.getElementById('modalBody');
+            if (body && body.getAttribute('data-ai-analysis')) showAIAnalysis(Number(body.getAttribute('data-ai-analysis')));
         }
 
         // ---- AI chat ----
@@ -8744,10 +8793,16 @@ HTML_TEMPLATE = '''
                 (r.key_findings && r.key_findings.length ? '<h4 class="pack-h">Key findings</h4>' + list(r.key_findings) : '') +
                 (r.recommended_actions && r.recommended_actions.length ? '<h4 class="pack-h">Recommended actions</h4>' + list(r.recommended_actions) : '') +
                 (r.false_positive_notes ? '<h4 class="pack-h">When this would be harmless</h4><p>' + escapeHtml(r.false_positive_notes) + '</p>' : '') +
+                '<div id="aiAnaProps"></div>' +
                 head +
                 '<details style="margin-top:10px;"><summary>Evidence sent to the model</summary><div class="pack-code ai-evidence"><pre>' +
                 escapeHtml(JSON.stringify(ev, null, 1)) + '</pre></div></details>' +
                 '</div>';
+            api('/ai/proposals?analysis_id=' + Number(a.id)).then(d => {
+                const box = document.getElementById('aiAnaProps');
+                const rows = (d && d.proposals) || [];
+                if (box && rows.length) box.innerHTML = '<h4 class="pack-h">Proposed responses</h4>' + aiPropRows(rows);
+            });
         }
 
         function aiCard(title, inner, icon) {
@@ -8789,6 +8844,11 @@ HTML_TEMPLATE = '''
                 '<textarea id="aiSiteContext" rows="6" maxlength="4000" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:inherit;">' +
                 escapeHtml(s.site_context || '') + '</textarea>' +
                 '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save notes</span></button></div>', 'edit');
+            html += aiCard('Never block',
+                '<p class="pack-lead">Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents&#39; own addresses and Cloudflare are always refused.</p>' +
+                '<textarea id="aiNeverBlock" rows="4" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:monospace;">' +
+                escapeHtml((s.never_block || []).join(String.fromCharCode(10))) + '</textarea>' +
+                '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({never_block: (document.getElementById(&#39;aiNeverBlock&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save list</span></button></div>', 'settings');
             html += aiCard('Indexer connection', '<div id="aiIndexerBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'database');
             const num = (id, v) => '<input type="number" min="0" id="' + id + '" value="' + escapeHtml(String(v || 0)) + '">';
             html += aiCard('Token limits',
@@ -10881,7 +10941,36 @@ _I18N_SCRIPT = r"""
       'Your previous question is still being answered': '上一個問題還在回答中',
       'The AI is busy with other questions; try again in a minute': 'AI 正在回答其他問題，請稍後再試',
       'Conversation not found': '找不到這個對話',
-      'The model returned an empty answer': '模型沒有回傳任何內容'
+      'The model returned an empty answer': '模型沒有回傳任何內容',
+      'Block an address': '封鎖位址',
+      'Quarantine a file': '隔離檔案',
+      'Waiting for approval': '等待核准',
+      'Running...': '執行中…',
+      'Done': '完成',
+      'Rejected': '已拒絕',
+      'Expired': '已過期',
+      'Response': '處置',
+      'Target': '對象',
+      'Approve': '核准',
+      'Reject': '拒絕',
+      'Proposed responses': '建議的處置',
+      'Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI 依分析結果建議的處置。沒有人核准前不會執行任何東西；核准後以你自己的帳號經 Wazuh API 執行。封鎖會在 manager 設定的時間後自動解除（有逾時的 firewall-drop／netsh）。',
+      'Run this response now? It runs on the agent through the Wazuh API with your account.': '現在執行這個處置嗎？會以你的帳號經 Wazuh API 在代理程式上執行。',
+      'Never block': '永不封鎖',
+      'Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents\' own addresses and Cloudflare are always refused.': '建議的封鎖絕不能針對的位址與網段，一行一個（可用 CIDR）。私有位址、代理程式自己的位址與 Cloudflare 一律拒絕。',
+      'Save list': '儲存清單',
+      'Bad agent': '代理程式不正確',
+      'Wazuh did not run it': 'Wazuh 沒有執行',
+      'Bad quarantine request': '隔離要求不正確',
+      'Unknown action': '未知的處置',
+      'This proposal was decided by someone else': '這個建議已由其他人處理',
+      'Not a single IP address': '不是單一 IP 位址',
+      'Only public addresses are blocked': '只能封鎖公開位址',
+      'The address belongs to a CDN (blocking it would block every visitor behind it)': '這個位址屬於 CDN（封鎖會擋掉它背後所有的訪客）',
+      'The address is on the never-block list': '這個位址在永不封鎖清單上',
+      'The address is a manager or an agent of this site': '這個位址是本站的 manager 或代理程式',
+      'A block needs an expiry': '封鎖必須有到期時間',
+      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'manager 沒有 jt-yara-quarantine 指令（請安裝 jt-yara 套件）'
     },
     'ja': {
       // --- App / header / nav ---
@@ -11904,13 +11993,49 @@ _I18N_SCRIPT = r"""
       'Your previous question is still being answered': '前の質問にまだ回答中です',
       'The AI is busy with other questions; try again in a minute': 'AI は他の質問に回答中です。少し待ってから再試行してください',
       'Conversation not found': '会話が見つかりません',
-      'The model returned an empty answer': 'モデルの回答が空でした'
+      'The model returned an empty answer': 'モデルの回答が空でした',
+      'Block an address': 'アドレスをブロック',
+      'Quarantine a file': 'ファイルを隔離',
+      'Waiting for approval': '承認待ち',
+      'Running...': '実行中…',
+      'Done': '完了',
+      'Rejected': '却下',
+      'Expired': '期限切れ',
+      'Response': '対応',
+      'Target': '対象',
+      'Approve': '承認',
+      'Reject': '却下',
+      'Proposed responses': '提案された対応',
+      'Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI が分析結果から提案した対応です。誰かが承認するまで何も実行されません。承認すると、あなたのアカウントで Wazuh API を通じて実行されます。ブロックはマネージャーで設定された時間が過ぎると自動で解除されます（タイムアウト付きの firewall-drop／netsh）。',
+      'Run this response now? It runs on the agent through the Wazuh API with your account.': 'この対応を今すぐ実行しますか？あなたのアカウントで Wazuh API を通じてエージェント上で実行されます。',
+      'Never block': 'ブロックしない',
+      'Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents\' own addresses and Cloudflare are always refused.': '提案されたブロックの対象にしてはならないアドレスとネットワーク。1 行に 1 つ（CIDR 可）。プライベートアドレス、エージェント自身のアドレス、Cloudflare は常に拒否されます。',
+      'Save list': 'リストを保存',
+      'Bad agent': 'エージェントが不正です',
+      'Wazuh did not run it': 'Wazuh は実行しませんでした',
+      'Bad quarantine request': '隔離要求が不正です',
+      'Unknown action': '不明な対応',
+      'This proposal was decided by someone else': 'この提案は他の人が処理しました',
+      'Not a single IP address': '単一の IP アドレスではありません',
+      'Only public addresses are blocked': 'パブリックアドレスのみブロックできます',
+      'The address belongs to a CDN (blocking it would block every visitor behind it)': 'このアドレスは CDN のものです（ブロックすると背後の全訪問者を遮断します）',
+      'The address is on the never-block list': 'このアドレスはブロックしないリストにあります',
+      'The address is a manager or an agent of this site': 'このアドレスはこのサイトのマネージャーまたはエージェントです',
+      'A block needs an expiry': 'ブロックには期限が必要です',
+      'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'マネージャーに jt-yara-quarantine コマンドがありません（jt-yara パックをインストールしてください）'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Agent (\S+) not found$/, function (m) { return '找不到代理程式 ' + m[1]; }],
+      [/^Agent (\S+) is (\S+)$/, function (m) { return '代理程式 ' + m[1] + ' 目前狀態是 ' + m[2]; }],
+      [/^This proposal is already (\S+)$/, function (m) { return '這個建議已經是 ' + ({rejected:'已拒絕',done:'完成',failed:'失敗',expired:'已過期',running:'執行中'}[m[1]] || m[1]); }],
+      [/^Never-block list: at most (\d+) addresses or networks$/, function (m) { return '永不封鎖清單最多 ' + m[1] + ' 個位址或網段'; }],
+      [/^Never-block list: (.+) is not an address or network$/, function (m) { return '永不封鎖清單：' + m[1] + ' 不是位址或網段'; }],
+      [/^Block duration must be between (\d+) seconds and (\d+) hours$/, function (m) { return '封鎖時間必須介於 ' + m[1] + ' 秒到 ' + m[2] + ' 小時'; }],
+      [/^The manager has no (\S+) command with a timeout; add an <active-response> block with a <timeout> for it in ossec.conf first$/, function (m) { return 'manager 沒有有逾時設定的 ' + m[1] + ' 指令；請先在 ossec.conf 為它加上含 <timeout> 的 <active-response> 區塊'; }],
       [/^Searches used [(](\d+)[)]$/, function (m) { return '使用的查詢（' + m[1] + '）'; }],
       [/^(.+) · (\d+) s · (\d+) tokens$/, function (m) { return m[1] + ' · ' + m[2] + ' 秒 · ' + m[3] + ' token'; }],
       [/^The question is too long [(]at most (\d+) characters[)]$/, function (m) { return '問題太長（最多 ' + m[1] + ' 個字元）'; }],
@@ -12124,6 +12249,13 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Agent (\S+) not found$/, function (m) { return 'エージェント ' + m[1] + ' が見つかりません'; }],
+      [/^Agent (\S+) is (\S+)$/, function (m) { return 'エージェント ' + m[1] + ' の状態は ' + m[2]; }],
+      [/^This proposal is already (\S+)$/, function (m) { return 'この提案はすでに ' + ({rejected:'却下',done:'完了',failed:'失敗',expired:'期限切れ',running:'実行中'}[m[1]] || m[1]); }],
+      [/^Never-block list: at most (\d+) addresses or networks$/, function (m) { return 'ブロックしないリストは最大 ' + m[1] + ' 件'; }],
+      [/^Never-block list: (.+) is not an address or network$/, function (m) { return 'ブロックしないリスト：' + m[1] + ' はアドレスでもネットワークでもありません'; }],
+      [/^Block duration must be between (\d+) seconds and (\d+) hours$/, function (m) { return 'ブロック時間は ' + m[1] + ' 秒から ' + m[2] + ' 時間の間にしてください'; }],
+      [/^The manager has no (\S+) command with a timeout; add an <active-response> block with a <timeout> for it in ossec.conf first$/, function (m) { return 'マネージャーにタイムアウト付きの ' + m[1] + ' コマンドがありません。先に ossec.conf に <timeout> 付きの <active-response> ブロックを追加してください'; }],
       [/^Searches used [(](\d+)[)]$/, function (m) { return '使用した検索（' + m[1] + '）'; }],
       [/^(.+) · (\d+) s · (\d+) tokens$/, function (m) { return m[1] + ' · ' + m[2] + ' 秒 · ' + m[3] + ' トークン'; }],
       [/^The question is too long [(]at most (\d+) characters[)]$/, function (m) { return '質問が長すぎます（最大 ' + m[1] + ' 文字）'; }],
@@ -18067,6 +18199,104 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if (rule_id and not rule_id.isdigit()) or (agent_id and not agent_id.isdigit()):
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
+
+    # ---- AI part 4: proposed responses, approved by a person ----
+
+    def _ai_items(result):
+        return (result or {}).get('data', {}).get('affected_items') or []
+
+    def _run_proposal(p, api):
+        """Runs an approved proposal with the approver's own Wazuh session. Returns (ok, result)."""
+        from . import ai_actions, ai_store
+        params = p.get('params') or {}
+        agent_id = str(params.get('agent_id') or '')
+        if not re.match(r'^\d{3,6}$', agent_id) or agent_id == '000':
+            return False, {'error': 'Bad agent'}
+        try:
+            with open(ai_actions.AR_CONF, encoding='utf-8') as fh:
+                commands = ai_actions.parse_ar_conf(fh.read())
+        except OSError as e:
+            return False, {'error': 'Cannot read ar.conf: %s' % e}
+        agents = _ai_items(api.request('GET', '/agents', params={'agents_list': agent_id,
+                                                                  'select': 'name,status,os.platform,ip'}))
+        if not agents:
+            return False, {'error': 'Agent %s not found' % agent_id}
+        agent = agents[0]
+        if agent.get('status') != 'active':
+            return False, {'error': 'Agent %s is %s' % (agent.get('name'), agent.get('status'))}
+        if p['action'] == 'block_ip':
+            cmd, timeout = ai_actions.block_command((agent.get('os') or {}).get('platform', ''), commands)
+            if not cmd:
+                return False, {'error': timeout}
+            own = [a.get('ip') for a in _ai_items(api.request('GET', '/agents', params={'select': 'ip', 'limit': 100000}))
+                   if a.get('ip') and a.get('ip') != 'any']
+            why = ai_actions.check_block(params.get('ip'), timeout,
+                                         never_block=ai_store.load_settings().get('never_block') or [], own=own)
+            if why:
+                return False, {'error': why}
+            body = {'command': cmd, 'alert': {'data': {'srcip': params['ip']}}}
+        elif p['action'] == 'quarantine_file':
+            cmd = ai_actions.quarantine_command(commands)
+            if not cmd:
+                return False, {'error': 'The manager has no jt-yara-quarantine command (install the jt-yara pack)'}
+            if not re.match(r'^[A-Za-z0-9_]{1,128}$', str(params.get('rule') or '')) or not str(params.get('file') or '').startswith('/'):
+                return False, {'error': 'Bad quarantine request'}
+            body = {'command': cmd, 'alert': {'data': {'yara': {'rule': params['rule'], 'file': params['file']}}}}
+        else:
+            return False, {'error': 'Unknown action'}
+        res = api.request('PUT', '/active-response', data=body, params={'agents_list': agent_id})
+        failed = (res or {}).get('data', {}).get('failed_items') or []
+        if (res or {}).get('error') not in (0, None) or failed:
+            return False, {'error': 'Wazuh did not run it', 'response': json.dumps(res, default=str)[:600]}
+        return True, {'command': cmd, 'agent': agent.get('name'), 'message': (res or {}).get('message', '')}
+
+    @app.route('/api/ai/proposals', methods=['GET'])
+    @login_required
+    def ai_proposals():
+        from . import ai_store
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        aid = request.args.get('analysis_id', '')
+        if aid and not aid.isdigit():
+            return jsonify({'error': 'Bad request'}), 400
+        return jsonify({'proposals': ai_store.list_proposals(100, int(aid) if aid else None)})
+
+    @app.route('/api/ai/proposals/<pid>/<decision>', methods=['POST'])
+    @login_required
+    def ai_proposal_decide(pid, decision):
+        from . import ai_store
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not str(pid).isdigit() or decision not in ('approve', 'reject'):
+            return jsonify({'error': 'Not found'}), 404
+        p = ai_store.get_proposal(int(pid))
+        if not p:
+            return jsonify({'error': 'Not found'}), 404
+        user = get_current_user()
+        if p['status'] != 'proposed':
+            return jsonify({'error': 'This proposal is already %s' % p['status']}), 409
+        if decision == 'reject':
+            ai_store.decide_proposal(p['id'], 'rejected', user)
+            ai_store.audit(user, 'proposal_reject', {'proposal': p['id'], 'action': p['action'], 'params': p['params']})
+            logger.info(f"AI PROPOSAL REJECTED: user={user} id={p['id']} action={p['action']}")
+            return jsonify({'success': True, 'proposal': ai_store.get_proposal(p['id'])})
+        if not ai_store.decide_proposal(p['id'], 'running', user):
+            return jsonify({'error': 'This proposal was decided by someone else'}), 409
+        try:
+            ok, result = _run_proposal(p, get_api_session())
+        except Exception as e:
+            ok, result = False, {'error': str(e)[:300]}
+        ai_store.decide_proposal(p['id'], 'done' if ok else 'failed', user, result, only_if='running')
+        ai_store.audit(user, 'proposal_approve', {'proposal': p['id'], 'action': p['action'], 'params': p['params'],
+                                                  'ok': ok, 'result': result})
+        logger.info(f"AI PROPOSAL APPROVED: user={user} id={p['id']} action={p['action']} "
+                    f"params={sanitize_for_log(json.dumps(p['params']))} ok={ok}")
+        out = {'success': ok, 'proposal': ai_store.get_proposal(p['id'])}
+        if not ok:
+            out['error'] = result.get('error', 'Failed')
+        return jsonify(out), (200 if ok else 502)
 
     # ---- AI part 3: chat (read-only tools on the indexer) ----
 
