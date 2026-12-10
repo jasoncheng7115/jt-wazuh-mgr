@@ -1,0 +1,125 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Jason Cheng (Jason Tools)
+"""Automatic analysis of new incidents, and the narrow automatic block.
+
+Runs in the web service (one background thread, started by run_web_server, never in tests).
+Every INTERVAL seconds, when the AI and "analyse new incidents automatically" are on:
+
+* incidents (rule x agent) at or above the chosen level in the last two hours, highest first,
+  that have not been analysed in the last REANALYSE_HOURS, are analysed one at a time, at most
+  `auto_analysis_per_hour` an hour (each one costs a model call);
+* when "block automatically" is also on, a block proposal of an analysis that says MALICIOUS
+  with HIGH confidence runs at once with the restricted service account (ai_service), through
+  the same policy guard as an approval, at most `auto_block_per_hour` an hour. Blocks use the
+  manager's timed command, so they lift themselves. Quarantine is never automatic.
+* everything else stays a proposal for a person, and the notification channels say so.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+
+from . import ai_actions, ai_analysis, ai_notify, ai_service, ai_store
+
+log = logging.getLogger('jtwm.ai.auto')
+INTERVAL = 300
+REANALYSE_HOURS = 12
+WAIT_ANALYSIS = 900
+_started = False
+
+
+def start(session_class) -> None:
+    global _started
+    if _started:
+        return
+    _started = True
+    threading.Thread(target=_loop, args=(session_class,), daemon=True, name='jtwm-ai-auto').start()
+
+
+def _loop(session_class) -> None:
+    time.sleep(60)
+    while True:
+        try:
+            tick(session_class)
+        except Exception:
+            log.exception('AI automatic run failed')
+        time.sleep(INTERVAL)
+
+
+def _recent(trigger: str, hours: float = 1.0) -> list:
+    since = time.time() - hours * 3600
+    return [a for a in ai_store.list_analyses(500) if a.get('trigger') == trigger and (a.get('ts') or 0) >= since]
+
+
+def auto_blocks_last_hour() -> int:
+    since = time.time() - 3600
+    return sum(1 for p in ai_store.list_proposals(500)
+               if p.get('decided_by') == 'auto' and p.get('status') == 'done' and (p.get('decided_ts') or 0) >= since)
+
+
+def tick(session_class, now=None) -> list:
+    """One run; returns what it did (for tests and the log)."""
+    s = ai_store.load_settings()
+    if not (s.get('enabled') and s.get('analysis_enabled')):
+        return []
+    server = ai_store.server_by_name('', s)
+    if not server:
+        return []
+    room = int(s.get('auto_analysis_per_hour') or 0) - len(_recent('auto'))
+    if room <= 0:
+        return []
+    done = []
+    latest = {}
+    for a in ai_store.list_analyses(500):
+        latest.setdefault((a['rule_id'], a['agent_id']), a.get('ts') or 0)
+    rows = ai_analysis.list_incidents(2, int(s.get('analysis_min_level') or 10))
+    lang = ((s.get('notify') or {}).get('language')) or 'zh-TW'
+    for r in rows:
+        if room <= 0:
+            break
+        if time.time() - latest.get((r['rule_id'], r['agent_id']), 0) < REANALYSE_HOURS * 3600:
+            continue
+        aid, err = ai_analysis.start(s, server, 'auto', r['rule_id'], r['agent_id'], lang, trigger='auto', hours=2)
+        if err:
+            break                      # busy: the next run tries again
+        room -= 1
+        t0 = time.time()
+        while ai_store.get_analysis(aid)['status'] == 'running' and time.time() - t0 < WAIT_ANALYSIS:
+            time.sleep(5)
+        done.append(('analysed', aid))
+        done += respond(aid, session_class)
+    return done
+
+
+def respond(aid: int, session_class) -> list:
+    """After an automatic analysis: the narrow automatic block, then the notifications."""
+    s = ai_store.load_settings()
+    a = ai_store.get_analysis(aid) or {}
+    props = [p for p in ai_store.list_proposals(50, aid) if p['status'] == 'proposed']
+    out, blocked = [], []
+    if (s.get('auto_block') and a.get('status') == 'done' and a.get('verdict') == 'malicious'
+            and a.get('confidence') == 'high'):
+        for p in props:
+            if p['action'] != 'block_ip':
+                continue
+            if auto_blocks_last_hour() >= int(s.get('auto_block_per_hour') or 0):
+                out.append(('limit', p['id']))
+                break
+            if not ai_store.decide_proposal(p['id'], 'running', 'auto'):
+                continue
+            try:
+                ok, result = ai_actions.run_proposal(p, ai_service.session(session_class))
+            except Exception as e:
+                ok, result = False, {'error': str(e)[:300]}
+            ai_store.decide_proposal(p['id'], 'done' if ok else 'failed', 'auto', result, only_if='running')
+            ai_store.audit('auto', 'auto_block', {'proposal': p['id'], 'params': p['params'], 'ok': ok, 'result': result})
+            out.append(('blocked' if ok else 'block_failed', p['id']))
+            if ok:
+                blocked.append(ai_store.get_proposal(p['id']))
+    rest = [p for p in props if (ai_store.get_proposal(p['id']) or {}).get('status') == 'proposed']
+    if a.get('status') == 'done':
+        ai_notify.notify_analysis(s, a, rest)
+        for p in blocked:
+            ai_notify.notify_auto_block(s, p, (a.get('result') or {}).get('summary', ''))
+    return out

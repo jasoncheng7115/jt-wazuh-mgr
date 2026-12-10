@@ -17,7 +17,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import lib.web_ui as web_ui  # noqa: E402
-from lib import ai_actions, ai_analysis, ai_chat, ai_indexer, ai_llm, ai_notify, ai_store  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_auto, ai_chat, ai_indexer, ai_llm, ai_notify, ai_service, ai_store  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -715,6 +715,110 @@ class TestNotify(AIDirs):
             calls.clear()
             ai_notify.notify_analysis(settings, dict(a, verdict='benign'), [])
             self.assertEqual(calls, [])
+
+
+class FakeRBAC:
+    """Enough of the Wazuh security API for ai_service."""
+
+    def __init__(self):
+        self.users, self.roles, self.policies, self.calls = [], [], [], []
+
+    def request(self, method, endpoint, data=None, params=None):
+        self.calls.append((method, endpoint, data, params))
+        kind = endpoint.split('/')[2]
+        store = {'users': self.users, 'roles': self.roles, 'policies': self.policies}[kind]
+        if method == 'GET':
+            return {'error': 0, 'data': {'affected_items': store}}
+        if method == 'POST' and endpoint.count('/') == 2:
+            it = dict(data, id=len(store) + 100, roles=[], policies=[])
+            it.pop('password', None)
+            store.append(it)
+            return {'error': 0, 'data': {'affected_items': [it]}}
+        if method == 'POST' and endpoint.endswith('/policies'):
+            self.roles[0]['policies'].append(params['policy_ids'])
+        if method == 'POST' and endpoint.endswith('/roles'):
+            self.users[0]['roles'].append(params['role_ids'])
+        if method == 'DELETE':
+            store.clear()
+        return {'error': 0, 'data': {'affected_items': [{}]}}
+
+
+class TestServiceAccount(AIDirs):
+    def test_create_twice_and_remove(self):
+        api = FakeRBAC()
+        out = ai_service.create(api, 'localhost', 55000)
+        self.assertEqual(out['username'], ai_service.USERNAME)
+        self.assertEqual(api.policies[0]['policy']['actions'], ['active-response:command', 'agent:read'])
+        self.assertEqual(api.users[0]['roles'], [api.roles[0]['id']])
+        self.assertEqual(api.roles[0]['policies'], [api.policies[0]['id']])
+        self.assertEqual(os.stat(ai_service.path()).st_mode & 0o777, 0o600)
+        first = ai_service.load()['password']
+        ai_service.create(api, 'localhost', 55000)                     # repair: same objects, new password
+        self.assertEqual((len(api.users), len(api.roles), len(api.policies)), (1, 1, 1))
+        self.assertNotEqual(ai_service.load()['password'], first)
+        self.assertTrue([c for c in api.calls if c[0] == 'PUT' and c[1].startswith('/security/users/')])
+        ai_service.remove(api)
+        self.assertIsNone(ai_service.load())
+
+    def test_password_policy(self):
+        for _ in range(20):
+            p = ai_service.new_password()
+            self.assertTrue(any(c.isupper() for c in p) and any(c.islower() for c in p) and any(c.isdigit() for c in p))
+
+
+class TestAutoResponse(AIDirs):
+    def setUp(self):
+        super().setUp()
+        s, _ = ai_store.clean_settings({'llm_servers': [SPARK], 'enabled': True, 'analysis_enabled': True,
+                                        'auto_block': True, 'auto_block_per_hour': 1}, ai_store.load_settings())
+        ai_store.save_settings(s)
+
+    def _analysis(self, verdict='malicious', confidence='high', ip='8.8.8.8'):
+        aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018', 'trigger': 'auto'})
+        ai_store.finish_analysis(aid, {'status': 'done', 'verdict': verdict, 'confidence': confidence,
+                                       'result': {'summary': 's'}, 'evidence': {}})
+        pid = ai_store.add_proposal(aid, '5712', '018', 'block_ip', {'ip': ip, 'agent_id': '018'}, 's')
+        return aid, pid
+
+    def test_blocks_only_malicious_high_within_the_limit(self):
+        ran = []
+        with mock.patch.object(ai_service, 'session', return_value=object()), \
+                mock.patch.object(ai_actions, 'run_proposal', side_effect=lambda p, api: (ran.append(p['id']) or (True, {'timeout': 2400}))), \
+                mock.patch.object(ai_notify, 'notify_analysis') as na, mock.patch.object(ai_notify, 'notify_auto_block') as nb:
+            aid, pid = self._analysis()
+            self.assertEqual(ai_auto.respond(aid, object), [('blocked', pid)])
+            self.assertEqual(ai_store.get_proposal(pid)['decided_by'], 'auto')
+            nb.assert_called_once()
+            aid2, pid2 = self._analysis(ip='8.8.4.4')                    # the hourly limit (1) is used up
+            self.assertEqual(ai_auto.respond(aid2, object), [('limit', pid2)])
+            self.assertEqual(ai_store.get_proposal(pid2)['status'], 'proposed')
+            self.assertEqual(na.call_args[0][2][0]['id'], pid2)        # left for a person, and notified
+            aid3, pid3 = self._analysis(confidence='medium', ip='1.1.1.1')
+            self.assertEqual(ai_auto.respond(aid3, object), [])
+        self.assertEqual(ran, [pid])
+
+    def test_off_means_nothing_runs(self):
+        s, _ = ai_store.clean_settings({'analysis_enabled': False}, ai_store.load_settings())
+        ai_store.save_settings(s)
+        with mock.patch.object(ai_analysis, 'list_incidents') as li:
+            self.assertEqual(ai_auto.tick(object), [])
+        li.assert_not_called()
+
+    def test_tick_skips_recent_and_counts(self):
+        rows = [{'rule_id': '5712', 'agent_id': '018'}, {'rule_id': '5710', 'agent_id': '019'}]
+        ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018', 'trigger': 'manual'})     # analysed just now
+        started = []
+
+        def fake_start(settings, server, user, rule_id, agent_id, lang='en', trigger='manual', hours=24):
+            aid = ai_store.add_analysis({'rule_id': rule_id, 'agent_id': agent_id, 'trigger': trigger})
+            ai_store.finish_analysis(aid, {'status': 'done', 'verdict': 'benign', 'confidence': 'low', 'result': {}, 'evidence': {}})
+            started.append((rule_id, agent_id, trigger))
+            return aid, None
+        with mock.patch.object(ai_analysis, 'list_incidents', return_value=rows), \
+                mock.patch.object(ai_analysis, 'start', side_effect=fake_start), \
+                mock.patch.object(ai_notify, 'notify_analysis'):
+            ai_auto.tick(object)
+        self.assertEqual(started, [('5710', '019', 'auto')])
 
 
 class TestPackaging(unittest.TestCase):

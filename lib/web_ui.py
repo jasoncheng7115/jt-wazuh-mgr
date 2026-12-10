@@ -8847,6 +8847,20 @@ HTML_TEMPLATE = '''
                 '<textarea id="aiSiteContext" rows="6" maxlength="4000" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;font-family:inherit;">' +
                 escapeHtml(s.site_context || '') + '</textarea>' +
                 '<div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="saveAISettings({site_context: (document.getElementById(&#39;aiSiteContext&#39;) || {}).value || &#39;&#39;})"><svg class="icon"><use href="#icon-save"/></svg><span>Save notes</span></button></div>', 'edit');
+            const lv = [5, 7, 8, 10, 12, 14].map(v => '<option value="' + v + '"' + (Number(s.analysis_min_level || 10) === v ? ' selected' : '') + '>' + v + '</option>').join('');
+            html += aiCard('Automatic analysis and response',
+                '<p class="pack-lead">Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident&#39;s external source address, through the same checks as an approval, with the manager&#39;s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.</p>' +
+                '<label class="pack-choice"><input type="checkbox" id="aiAutoAnalysis"' + (s.analysis_enabled ? ' checked' : '') + '><span>Analyse new incidents automatically</span></label>' +
+                '<div class="ai-form">' +
+                '<label for="aiAutoLevel">Level at least</label><div class="ai-filter" style="margin:0;"><select id="aiAutoLevel">' + lv + '</select></div>' +
+                '<label for="aiAutoPerHour">Analyses per hour, at most</label><input type="number" min="0" max="60" id="aiAutoPerHour" value="' + escapeHtml(String(s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour)) + '">' +
+                '</div>' +
+                '<label class="pack-choice"><input type="checkbox" id="aiAutoBlock"' + (s.auto_block ? ' checked' : '') + '><span>Block automatically (malicious with high confidence only)</span></label>' +
+                '<div class="ai-form"><label for="aiBlockPerHour">Blocks per hour, at most</label><input type="number" min="0" max="60" id="aiBlockPerHour" value="' + escapeHtml(String(s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour)) + '"></div>' +
+                '<div style="margin:10px 0;"><button class="btn btn-primary btn-sm" onclick="saveAIAuto()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></div>' +
+                '<h4 class="pack-h">Service account for automatic blocks</h4>' +
+                '<p class="pack-lead">Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.</p>' +
+                '<div id="aiServiceBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'clock');
             html += aiCard('Notifications', aiNotifyHtml(s.notify || {}), 'bell');
             html += aiCard('Never block',
                 '<p class="pack-lead">Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents&#39; own addresses and Cloudflare are always refused.</p>' +
@@ -8872,6 +8886,7 @@ HTML_TEMPLATE = '''
                 (byp ? '<h4 class="pack-h">By purpose, this month</h4><div class="ai-kv">' + byp + '</div>' : ''), 'stats');
             html += aiCard('AI audit log', '<div id="aiAuditBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
             box.innerHTML = html;
+            loadAIService();
         }
 
         const AI_NOTIFY_CHANNELS = [
@@ -8952,6 +8967,38 @@ HTML_TEMPLATE = '''
             const r = await api('/ai/notify/test', 'POST', { channel: id });
             if (r && r.ok) showToast('Test message sent', 'success');
             else showToast((r && r.error) || 'Request failed', 'error', 10000);
+            loadAIAudit();
+        }
+
+        function saveAIAuto() {
+            const n = id => parseInt((document.getElementById(id) || {}).value || '0', 10) || 0;
+            saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
+                             analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
+                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour') });
+        }
+
+        async function loadAIService() {
+            const box = document.getElementById('aiServiceBox');
+            if (!box) return;
+            const d = await api('/ai/service');
+            if (!document.getElementById('aiServiceBox')) return;
+            if (!d || !d.configured) {
+                box.innerHTML = '<p class="pack-lead">No service account yet' + (aiData.settings.auto_block ? ': automatic blocks cannot run.' : '.') + '</p>' +
+                    '<button class="btn btn-success btn-sm" onclick="changeAIService(true)"><svg class="icon"><use href="#icon-plus"/></svg><span>Create the service account</span></button>';
+                return;
+            }
+            box.innerHTML = '<div class="ai-kv"><span>Account</span><span style="font-family:monospace;">' + escapeHtml(d.username || '') + '</span>' +
+                '<span>Status</span>' + (d.ok ? '<span class="ai-ok">Can sign in</span>' : '<span class="ai-bad">' + escapeHtml(d.error || 'Cannot sign in') + '</span>') + '</div>' +
+                '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn btn-sm" onclick="changeAIService(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Recreate (new password)</span></button>' +
+                '<button class="btn btn-danger btn-sm" onclick="changeAIService(false)"><svg class="icon"><use href="#icon-trash"/></svg><span>Remove the account</span></button></div>';
+        }
+
+        async function changeAIService(create) {
+            if (!(await showConfirm(create ? 'Create (or recreate) the Wazuh API account jtwm-ai-response, allowed only to run active responses and read agents?' : 'Remove the service account? Automatic blocks stop.', true))) return;
+            const r = await api('/ai/service', create ? 'POST' : 'DELETE', {});
+            if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 10000);
+            else showToast(create ? 'Service account ready' : 'Service account removed', 'success');
+            loadAIService();
             loadAIAudit();
         }
 
@@ -11098,7 +11145,29 @@ _I18N_SCRIPT = r"""
       'SMTP port must be a number': 'SMTP 連接埠必須是數字',
       'SMTP port must be 1-65535': 'SMTP 連接埠必須介於 1 到 65535',
       'SMTP security must be starttls, ssl or none': 'SMTP 加密方式只能是 starttls、ssl 或 none',
-      'SMTP server, sender and recipients are required': '必須填寫 SMTP 伺服器、寄件者與收件者'
+      'SMTP server, sender and recipients are required': '必須填寫 SMTP 伺服器、寄件者與收件者',
+      'Automatic analysis and response': '自動分析與處置',
+      'Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident\'s external source address, through the same checks as an approval, with the manager\'s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.': '預設關閉。開啟後，達到等級的新事件會在背景逐一分析（每次都要呼叫模型）。自動封鎖的範圍更窄：只限分析結論為惡意且信心程度高、只封鎖該事件的外部來源位址、經過與核准相同的檢查、使用 manager 有逾時的指令（會自動解除），而且每小時不超過下面的次數。隔離永遠不會自動執行，其他一律留給人核准。',
+      'Analyse new incidents automatically': '自動分析新事件',
+      'Analyses per hour, at most': '每小時最多分析次數',
+      'Block automatically (malicious with high confidence only)': '自動封鎖（只限結論為惡意且信心程度高）',
+      'Blocks per hour, at most': '每小時最多封鎖次數',
+      'Service account for automatic blocks': '自動封鎖用的服務帳號',
+      'Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.': '自動封鎖執行時沒有人登入，所以要用一個只能執行主動回應、讀取代理程式清單的 Wazuh API 帳號。請用你自己的（管理者）身分在這裡建立；密碼是亂數，只存在 manager 上。',
+      'No service account yet.': '還沒有服務帳號。',
+      'No service account yet: automatic blocks cannot run.': '還沒有服務帳號：自動封鎖無法執行。',
+      'Create the service account': '建立服務帳號',
+      'Can sign in': '可以登入',
+      'Cannot sign in': '無法登入',
+      'Recreate (new password)': '重新建立（換新密碼）',
+      'Remove the account': '移除帳號',
+      'Create (or recreate) the Wazuh API account jtwm-ai-response, allowed only to run active responses and read agents?': '建立（或重新建立）Wazuh API 帳號 jtwm-ai-response，只允許執行主動回應與讀取代理程式？',
+      'Remove the service account? Automatic blocks stop.': '移除服務帳號？自動封鎖會停止。',
+      'Service account ready': '服務帳號已就緒',
+      'Service account removed': '服務帳號已移除',
+      'No service account: create it in the AI settings': '沒有服務帳號：請在 AI 設定中建立',
+      'Wazuh did not create the user': 'Wazuh 沒有建立這個使用者',
+      'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
       // --- App / header / nav ---
@@ -12193,13 +12262,37 @@ _I18N_SCRIPT = r"""
       'SMTP port must be a number': 'SMTP ポートは数字で指定してください',
       'SMTP port must be 1-65535': 'SMTP ポートは 1～65535 で指定してください',
       'SMTP security must be starttls, ssl or none': 'SMTP の暗号化は starttls、ssl、none のいずれか',
-      'SMTP server, sender and recipients are required': 'SMTP サーバー、差出人、宛先は必須です'
+      'SMTP server, sender and recipients are required': 'SMTP サーバー、差出人、宛先は必須です',
+      'Automatic analysis and response': '自動分析と対応',
+      'Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident\'s external source address, through the same checks as an approval, with the manager\'s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.': '既定はオフです。オンにすると、レベル以上の新しいインシデントをバックグラウンドで 1 件ずつ分析します（毎回モデルを呼び出します）。自動ブロックはさらに限定されます：判定が悪意ありで確信度が高い分析だけ、インシデントの外部送信元アドレスだけ、承認と同じ検査を通し、マネージャーのタイムアウト付きコマンドで（自動で解除）、1 時間あたり下の回数まで。隔離は自動では行いません。それ以外はすべて人の承認を待つ提案になります。',
+      'Analyse new incidents automatically': '新しいインシデントを自動で分析する',
+      'Analyses per hour, at most': '1 時間あたりの最大分析数',
+      'Block automatically (malicious with high confidence only)': '自動でブロックする（悪意ありで確信度が高い場合のみ）',
+      'Blocks per hour, at most': '1 時間あたりの最大ブロック数',
+      'Service account for automatic blocks': '自動ブロック用のサービスアカウント',
+      'Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.': '自動ブロックの実行時には誰もサインインしていないため、アクティブレスポンスの実行とエージェント一覧の読み取りだけができる Wazuh API アカウントを使います。ここで自分の（管理者）セッションで作成してください。パスワードはランダムで、マネージャー上にだけ保存されます。',
+      'No service account yet.': 'サービスアカウントはまだありません。',
+      'No service account yet: automatic blocks cannot run.': 'サービスアカウントがありません：自動ブロックは実行できません。',
+      'Create the service account': 'サービスアカウントを作成',
+      'Can sign in': 'サインインできます',
+      'Cannot sign in': 'サインインできません',
+      'Recreate (new password)': '作り直す（新しいパスワード）',
+      'Remove the account': 'アカウントを削除',
+      'Create (or recreate) the Wazuh API account jtwm-ai-response, allowed only to run active responses and read agents?': 'Wazuh API アカウント jtwm-ai-response を作成（または作り直し）しますか？アクティブレスポンスの実行とエージェントの読み取りだけが許可されます。',
+      'Remove the service account? Automatic blocks stop.': 'サービスアカウントを削除しますか？自動ブロックは停止します。',
+      'Service account ready': 'サービスアカウントの準備ができました',
+      'Service account removed': 'サービスアカウントを削除しました',
+      'No service account: create it in the AI settings': 'サービスアカウントがありません：AI 設定で作成してください',
+      'Wazuh did not create the user': 'Wazuh はユーザーを作成しませんでした',
+      'Wazuh did not create the role or policy': 'Wazuh はロールまたはポリシーを作成しませんでした'
     }
   };
 
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^The service account cannot sign in: (.+)$/, function (m) { return '服務帳號無法登入：' + m[1]; }],
+      [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh 拒絕：' + m[1]; }],
       [/^Unknown channel (.+)$/, function (m) { return '沒有這個管道：' + m[1]; }],
       [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' 必須是 http(s)://...'; }],
       [/^(.+) answered HTTP (\d+)(.*)$/, function (m) { return m[1] + ' 回應 HTTP ' + m[2] + m[3]; }],
@@ -12423,6 +12516,8 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^The service account cannot sign in: (.+)$/, function (m) { return 'サービスアカウントでサインインできません：' + m[1]; }],
+      [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh が拒否しました：' + m[1]; }],
       [/^Unknown channel (.+)$/, function (m) { return '不明なチャネル：' + m[1]; }],
       [/^(\S+): (\S+) must be http[(]s[)]:[/][/][.][.][.]$/, function (m) { return m[1] + '：' + m[2] + ' は http(s)://... の形式にしてください'; }],
       [/^(.+) answered HTTP (\d+)(.*)$/, function (m) { return m[1] + ' の応答 HTTP ' + m[2] + m[3]; }],
@@ -18377,6 +18472,31 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'analyses': ai_store.list_analyses(50, rule_id, agent_id)})
 
+    @app.route('/api/ai/service', methods=['GET'])
+    @login_required
+    def ai_service_status():
+        from . import ai_service
+        return jsonify(ai_service.status(WazuhAPISession))
+
+    @app.route('/api/ai/service', methods=['POST', 'DELETE'])
+    @login_required
+    def ai_service_change():
+        from . import ai_service, ai_store
+        api = get_api_session()
+        sess = session.get('api_session') or {}
+        try:
+            if request.method == 'POST':
+                out = ai_service.create(api, sess.get('host') or 'localhost', int(sess.get('port') or 55000))
+                ai_store.audit(get_current_user(), 'service_account_create', out)
+                logger.info(f"AI SERVICE ACCOUNT: created by user={get_current_user()}")
+            else:
+                out = {'removed': ai_service.remove(api)}
+                ai_store.audit(get_current_user(), 'service_account_remove', out)
+                logger.info(f"AI SERVICE ACCOUNT: removed by user={get_current_user()}")
+        except Exception as e:
+            return jsonify({'error': 'Wazuh refused: %s' % str(e)[:300]}), 502
+        return jsonify(dict(out, status=ai_service.status(WazuhAPISession)))
+
     @app.route('/api/ai/notify/test', methods=['POST'])
     @login_required
     def ai_notify_test():
@@ -18398,49 +18518,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         return (result or {}).get('data', {}).get('affected_items') or []
 
     def _run_proposal(p, api):
-        """Runs an approved proposal with the approver's own Wazuh session. Returns (ok, result)."""
-        from . import ai_actions, ai_store
-        params = p.get('params') or {}
-        agent_id = str(params.get('agent_id') or '')
-        if not re.match(r'^\d{3,6}$', agent_id) or agent_id == '000':
-            return False, {'error': 'Bad agent'}
-        try:
-            with open(ai_actions.AR_CONF, encoding='utf-8') as fh:
-                commands = ai_actions.parse_ar_conf(fh.read())
-        except OSError as e:
-            return False, {'error': 'Cannot read ar.conf: %s' % e}
-        agents = _ai_items(api.request('GET', '/agents', params={'agents_list': agent_id,
-                                                                  'select': 'name,status,os.platform,ip'}))
-        if not agents:
-            return False, {'error': 'Agent %s not found' % agent_id}
-        agent = agents[0]
-        if agent.get('status') != 'active':
-            return False, {'error': 'Agent %s is %s' % (agent.get('name'), agent.get('status'))}
-        if p['action'] == 'block_ip':
-            cmd, timeout = ai_actions.block_command((agent.get('os') or {}).get('platform', ''), commands)
-            if not cmd:
-                return False, {'error': timeout}
-            own = [a.get('ip') for a in _ai_items(api.request('GET', '/agents', params={'select': 'ip', 'limit': 100000}))
-                   if a.get('ip') and a.get('ip') != 'any']
-            why = ai_actions.check_block(params.get('ip'), timeout,
-                                         never_block=ai_store.load_settings().get('never_block') or [], own=own)
-            if why:
-                return False, {'error': why}
-            body = {'command': cmd, 'alert': {'data': {'srcip': params['ip']}}}
-        elif p['action'] == 'quarantine_file':
-            cmd = ai_actions.quarantine_command(commands)
-            if not cmd:
-                return False, {'error': 'The manager has no jt-yara-quarantine command (install the jt-yara pack)'}
-            if not re.match(r'^[A-Za-z0-9_]{1,128}$', str(params.get('rule') or '')) or not str(params.get('file') or '').startswith('/'):
-                return False, {'error': 'Bad quarantine request'}
-            body = {'command': cmd, 'alert': {'data': {'yara': {'rule': params['rule'], 'file': params['file']}}}}
-        else:
-            return False, {'error': 'Unknown action'}
-        res = api.request('PUT', '/active-response', data=body, params={'agents_list': agent_id})
-        failed = (res or {}).get('data', {}).get('failed_items') or []
-        if (res or {}).get('error') not in (0, None) or failed:
-            return False, {'error': 'Wazuh did not run it', 'response': json.dumps(res, default=str)[:600]}
-        return True, {'command': cmd, 'agent': agent.get('name'), 'message': (res or {}).get('message', '')}
+        from . import ai_actions
+        return ai_actions.run_proposal(p, api)
 
     @app.route('/api/ai/proposals', methods=['GET'])
     @login_required
@@ -22413,5 +22492,9 @@ def run_web_server(host: str = '0.0.0.0', port: int = 5000, debug: bool = False,
 
     werkzeug_logger = _logging.getLogger('werkzeug')
     werkzeug_logger.addFilter(DevServerWarningFilter())
+
+    # automatic AI analysis and response (off until turned on in the AI settings); never in tests
+    from . import ai_auto
+    ai_auto.start(WazuhAPISession)
 
     app.run(host=host, port=port, debug=debug, ssl_context=ssl_context)

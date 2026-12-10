@@ -45,6 +45,9 @@ DEFAULTS = {
     'site_context': '',           # administrators' notes for the AI (own software, scanners, maintenance)
     'never_block': [],            # addresses / networks a proposal may never block (besides the built-in ones)
     'notify': {},                 # notification channels and events (ai_notify)
+    'auto_analysis_per_hour': 6,  # automatic analyses of new incidents, at most this many an hour
+    'auto_block': False,          # block automatically: malicious + high confidence, source address only
+    'auto_block_per_hour': 5,
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -104,7 +107,10 @@ def clean_settings(new: dict, old: dict) -> tuple:
     if not isinstance(new, dict):
         return None, 'Bad request'
     out = dict(old)
-    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack'):
+    for k in ('auto_analysis_per_hour', 'auto_block_per_hour'):
+        if k in new:
+            out[k] = _int(new[k], 0, 60)
+    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block'):
         if k in new:
             out[k] = bool(new[k])
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):

@@ -574,13 +574,13 @@ def start(settings: dict, server, user: str, rule_id: str, agent_id: str, lang: 
         with _run_lock:
             _running.discard(key)
         raise
-    t = threading.Thread(target=_run, args=(aid, key, server, user, lang, hours), daemon=True,
+    t = threading.Thread(target=_run, args=(aid, key, server, user, lang, hours, trigger), daemon=True,
                          name='jtwm-ai-analysis-%d' % aid)
     t.start()
     return aid, None
 
 
-def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int) -> None:
+def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger: str = 'manual') -> None:
     t0 = time.monotonic()
     row = {'status': 'done', 'verdict': None, 'confidence': None, 'result': None, 'evidence': None,
            'unverified': [], 'tokens': 0, 'error': ''}
@@ -624,7 +624,7 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int) -> None
         for p in row.get('proposals') or []:
             pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
             added.append(dict(p, id=pid, rule_id=key[0], agent_id=key[1]))
-        if row['status'] == 'done':
+        if row['status'] == 'done' and trigger != 'auto':        # automatic runs notify after their response
             from . import ai_notify
             ai_notify.notify_analysis(ai_store.load_settings(), dict(row, id=aid, rule_id=key[0], agent_id=key[1]), added)
         ai_store.audit(user, 'analysis', {'id': aid, 'rule_id': key[0], 'agent_id': key[1], 'status': row['status'],

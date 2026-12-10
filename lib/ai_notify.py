@@ -59,17 +59,17 @@ DEFAULT_NOTIFY = {'language': 'zh-TW', 'link_base': '', 'on_proposal': True, 'on
                   'channels': {}}
 
 TEXT = {
-    'en': {'proposal': 'Response waiting for approval', 'verdict': 'AI analysis: {verdict}',
+    'en': {'auto_block': 'Blocked automatically', 'auto_block_line': '{ip} on agent {agent}, lifted after {minutes} minutes', 'proposal': 'Response waiting for approval', 'verdict': 'AI analysis: {verdict}',
            'block_ip': 'Block {ip} on agent {agent}', 'quarantine_file': 'Quarantine {file} ({rule}) on agent {agent}',
            'rule': 'Rule', 'agent': 'Agent', 'summary': 'Summary', 'open': 'Open', 'test': 'Test message',
            'test_body': 'If you can read this, the channel works.', 'malicious': 'malicious', 'suspicious': 'suspicious',
            'benign': 'benign', 'unclear': 'unclear', 'confidence': 'Confidence'},
-    'zh-TW': {'proposal': '有處置等待核准', 'verdict': 'AI 分析：{verdict}',
+    'zh-TW': {'auto_block': '已自動封鎖', 'auto_block_line': '在代理程式 {agent} 封鎖 {ip}，{minutes} 分鐘後自動解除', 'proposal': '有處置等待核准', 'verdict': 'AI 分析：{verdict}',
               'block_ip': '在代理程式 {agent} 封鎖 {ip}', 'quarantine_file': '在代理程式 {agent} 隔離 {file}（{rule}）',
               'rule': '規則', 'agent': '代理程式', 'summary': '摘要', 'open': '開啟', 'test': '測試訊息',
               'test_body': '看得到這則訊息，就表示這個管道可以用。', 'malicious': '惡意', 'suspicious': '可疑',
               'benign': '無害', 'unclear': '無法判斷', 'confidence': '信心程度'},
-    'ja': {'proposal': '承認待ちの対応があります', 'verdict': 'AI 分析：{verdict}',
+    'ja': {'auto_block': '自動でブロックしました', 'auto_block_line': 'エージェント {agent} で {ip} をブロック（{minutes} 分後に自動解除）', 'proposal': '承認待ちの対応があります', 'verdict': 'AI 分析：{verdict}',
            'block_ip': 'エージェント {agent} で {ip} をブロック', 'quarantine_file': 'エージェント {agent} で {file}（{rule}）を隔離',
            'rule': 'ルール', 'agent': 'エージェント', 'summary': '概要', 'open': '開く', 'test': 'テストメッセージ',
            'test_body': 'これが読めれば、このチャネルは使えます。', 'malicious': '悪意あり', 'suspicious': '不審',
@@ -390,3 +390,21 @@ def test(settings: dict, channel: str) -> list:
     n = (settings or {}).get('notify') or {}
     lang = n.get('language') or 'en'
     return deliver(n, t(lang, 'test'), [t(lang, 'test_body')], only=channel)
+
+
+def notify_auto_block(settings: dict, p: dict, summary: str) -> None:
+    n = (settings or {}).get('notify') or {}
+    if not _has_channel(n):
+        return
+    lang = n.get('language') or 'en'
+    a = p.get('params') or {}
+    r = p.get('result') or {}
+    lines = [t(lang, 'auto_block_line', ip=a.get('ip', ''), agent=r.get('agent') or p.get('agent_id', ''),
+               minutes=int(r.get('timeout') or 2400) // 60),
+             '%s: %s · %s: %s' % (t(lang, 'rule'), p.get('rule_id', ''), t(lang, 'agent'), p.get('agent_id', ''))]
+    if summary:
+        lines.append('%s: %s' % (t(lang, 'summary'), _cap(summary, 600)))
+    link = _link(n)
+    if link:
+        lines.append('%s: %s' % (t(lang, 'open'), link))
+    _background(n, t(lang, 'auto_block'), lines, 'auto_block')

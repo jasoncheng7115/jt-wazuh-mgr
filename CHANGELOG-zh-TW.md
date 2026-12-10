@@ -4,6 +4,11 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.47.0（2026-12-10）
+
+- **AI：自動分析與窄範圍自動封鎖**（兩者預設關閉，在 AI 設定開啟）。開啟後，達到等級的新事件會在背景逐一分析，每小時不超過設定的次數，12 小時內不重複分析同一事件。自動封鎖範圍更窄：只限分析結論為惡意且信心程度高、只封鎖該事件的外部來源位址、經過與核准相同的政策檢查、使用 manager 有逾時的主動回應指令（會自動解除），每小時不超過設定的次數。隔離永遠不會自動執行；其他一律留給人核准，通知管道會說明發生了哪一種。
+- **自動封鎖用的服務帳號。** 自動封鎖執行時沒有人登入，所以使用一個 Wazuh API 帳號（jtwm-ai-response），它唯一的角色只允許對代理程式執行 active-response:command 與 agent:read。由管理者在 AI 設定以自己的身分建立、重新建立或移除；密碼是亂數，存在 /etc/jt-wazuh-mgr/ai-service.json（root、權限 600）。已在 Wazuh 4.14.10 API 驗證：能讀代理程式、能執行主動回應，改群組與讀取安全設定都會被拒絕。
+
 ## v1.46.0（2026-12-10）
 
 - **AI 通知，多種管道。** AI 需要人處理時（有建議的處置等待核准，或分析結論是你選的那幾種，預設為惡意），會發訊息到每個已開啟的管道：電子郵件（SMTP，STARTTLS 或 TLS）、Telegram、Discord、Slack、Mattermost、Microsoft Teams（Workflows）、Nextcloud Talk、Zulip、LINE（Messaging API），以及對時間戳與內容做 HMAC-SHA256 簽章的 webhook。每個管道在 AI 設定裡各自設定、各自測試，訊息可用英文、繁體中文或日文。密鑰與其他 AI 設定存在一起（root、權限 600），頁面上遮蔽，伺服器網址改了就不會沿用舊密鑰，錯誤訊息中也會移除。訊息中的記錄內容在任何管道都無法觸發格式、連結或提及（Telegram 與 LINE 用純文字、Slack 跳脫、Mattermost 與 Talk 的 @ 與 < 失效、Discord 關閉提及、Zulip 用實體字元、郵件 HTML 跳脫）。發送在背景執行，結果記在 AI 稽核記錄。

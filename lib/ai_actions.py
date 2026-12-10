@@ -24,6 +24,8 @@ Refused, whatever the model or the person says:
 from __future__ import annotations
 
 import ipaddress
+import json
+import re
 
 ACTIONS = ('block_ip', 'quarantine_file')
 AR_CONF = '/var/ossec/etc/shared/ar.conf'
@@ -127,3 +129,56 @@ def candidates(evidence: dict, agent_id: str, rule_id: str) -> list:
                 out.append({'action': 'quarantine_file', 'agent_id': agent_id, 'rule': s['rule'], 'file': s['file']})
                 break
     return out
+
+
+def _items(result):
+    return (result or {}).get('data', {}).get('affected_items') or []
+
+
+def run_proposal(p: dict, api) -> tuple:
+    """Runs an approved proposal through the Wazuh API: the approver's own session, or the
+    restricted service account for an automatic block. Returns (ok, result)."""
+    from . import ai_store
+    params = p.get('params') or {}
+    agent_id = str(params.get('agent_id') or '')
+    if not re.match(r'^\d{3,6}$', agent_id) or agent_id == '000':
+        return False, {'error': 'Bad agent'}
+    try:
+        with open(AR_CONF, encoding='utf-8') as fh:
+            commands = parse_ar_conf(fh.read())
+    except OSError as e:
+        return False, {'error': 'Cannot read ar.conf: %s' % e}
+    agents = _items(api.request('GET', '/agents', params={'agents_list': agent_id,
+                                                              'select': 'name,status,os.platform,ip'}))
+    if not agents:
+        return False, {'error': 'Agent %s not found' % agent_id}
+    agent = agents[0]
+    if agent.get('status') != 'active':
+        return False, {'error': 'Agent %s is %s' % (agent.get('name'), agent.get('status'))}
+    if p['action'] == 'block_ip':
+        cmd, timeout = block_command((agent.get('os') or {}).get('platform', ''), commands)
+        if not cmd:
+            return False, {'error': timeout}
+        own = [a.get('ip') for a in _items(api.request('GET', '/agents', params={'select': 'ip', 'limit': 100000}))
+               if a.get('ip') and a.get('ip') != 'any']
+        why = check_block(params.get('ip'), timeout,
+                     never_block=ai_store.load_settings().get("never_block") or [], own=own)
+        if why:
+            return False, {'error': why}
+        body = {'command': cmd, 'alert': {'data': {'srcip': params['ip']}}}
+        extra = {'timeout': timeout}
+    elif p['action'] == 'quarantine_file':
+        cmd = quarantine_command(commands)
+        if not cmd:
+            return False, {'error': 'The manager has no jt-yara-quarantine command (install the jt-yara pack)'}
+        if not re.match(r'^[A-Za-z0-9_]{1,128}$', str(params.get('rule') or '')) or not str(params.get('file') or '').startswith('/'):
+            return False, {'error': 'Bad quarantine request'}
+        body = {'command': cmd, 'alert': {'data': {'yara': {'rule': params['rule'], 'file': params['file']}}}}
+        extra = {}
+    else:
+        return False, {'error': 'Unknown action'}
+    res = api.request('PUT', '/active-response', data=body, params={'agents_list': agent_id})
+    failed = (res or {}).get('data', {}).get('failed_items') or []
+    if (res or {}).get('error') not in (0, None) or failed:
+        return False, {'error': 'Wazuh did not run it', 'response': json.dumps(res, default=str)[:600]}
+    return True, dict(extra, command=cmd, agent=agent.get('name'), message=(res or {}).get('message', ''))
