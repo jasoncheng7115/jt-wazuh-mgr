@@ -1266,6 +1266,7 @@ HTML_TEMPLATE = '''
         .ai-live-box summary, .ai-live-h { cursor: pointer; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
         .ai-live-h { cursor: default; }
         .ai-stream { margin: 0; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 12.5px; line-height: 1.5; }
+        .ai-fields-wide { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
         .ai-pre { margin: 8px 0 0; padding: 10px 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 12px; overflow-x: auto; white-space: pre; }
         .ai-textarea { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-family: inherit; font-size: 13px; resize: vertical; }
         .ai-textarea.ai-mono { font-family: monospace; }
@@ -1328,6 +1329,7 @@ HTML_TEMPLATE = '''
         .ai-grid-bar .ai-grid-count { color: var(--text-muted); margin-left: auto; }
         .ai-filter { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; font-size: 13px; }
         .ai-filter label { color: var(--text-muted); }
+        .ai-filter .ai-fpair { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
         .ai-filter select { height: 34px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; font-size: 13px; min-width: 96px; }
         .ai-table th, .ai-table td { font-size: 13px; }
         .ai-table a { color: var(--accent); }
@@ -1619,7 +1621,9 @@ HTML_TEMPLATE = '''
     </svg>
     <div class="container">
         <header>
-            <h1>jt-wazuh-mgr <span style="font-size: 14px; color: var(--text-muted); font-weight: normal;">v{{ version }}</span></h1>
+            <!-- The version link is the source offer AGPL-3.0 section 13 requires (anyone using this over a
+                 network must be offered the source); it replaced the page footer to save space. Keep it. -->
+            <h1>jt-wazuh-mgr <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener" title="AGPL-3.0 — source code" style="font-size: 14px; color: var(--text-muted); font-weight: normal; text-decoration: none;">v{{ version }} &middot; AGPL-3.0</a></h1>
             <div class="header-right">
                 <div class="stats-bar" id="statsBar">
                     <div class="stat-item" onclick="filterByStatus('')" title="Show all agents"><div class="stat-value" id="totalAgents"><span>-</span></div><div class="stat-label">Total Agents</div></div>
@@ -2212,18 +2216,6 @@ HTML_TEMPLATE = '''
             <div class="modal-footer" id="modalFooter"></div>
         </div>
     </div>
-
-    <!-- Footer -->
-    <!--
-      The source link is not decoration. Under AGPL-3.0 section 13, anyone who
-      uses this over a network must be offered the corresponding source, and for
-      a hosted admin console that is the only way most users ever meet it.
-    -->
-    <footer style="text-align:center;padding:5px;color:var(--text-555);font-size:12px;flex-shrink:0;">
-        by <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" style="color:var(--text-faint);text-decoration:none;">Jason Cheng (Jason Tools)</a>
-    &nbsp;&middot;&nbsp;
-        <a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener" style="color:var(--text-faint);text-decoration:none;">AGPL-3.0 &mdash; source code</a>
-    </footer>
 
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
@@ -5925,6 +5917,7 @@ HTML_TEMPLATE = '''
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;width:120px;">Version</td><td style="color:var(--text);padding:5px 8px;">v{{ version }}</td></tr>
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;">Author</td><td style="color:var(--text);padding:5px 8px;">Jason Cheng</td></tr>
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;">Repository</td><td style="padding:5px 8px;"><a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" style="color:var(--accent);">GitHub</a></td></tr>
+                                <tr><td style="color:var(--text-muted);padding:5px 8px;">License</td><td style="padding:5px 8px;"><a href="https://github.com/jasoncheng7115/jt-wazuh-mgr" target="_blank" rel="noopener" style="color:var(--accent);">AGPL-3.0 &mdash; source code</a></td></tr>
                             </table>
                         </div>
                     </div>
@@ -8584,17 +8577,17 @@ HTML_TEMPLATE = '''
             const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
             box.innerHTML = '<div id="aiPropBox"></div>' + aiCard('Incidents',
                 '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
-                '<div class="ai-filter"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
-                opt([6, 24, 72, 168], 24, v => v + ' h') + '</select>' +
-                '<label for="aiMinLevel">Level at least</label><select id="aiMinLevel" onchange="loadAIIncidents()">' +
-                opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select>' +
-                '<label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select>' +
-                '<label for="aiIncStatus">Status</label><select id="aiIncStatus" onchange="drawAIIncidents()">' +
-                '<option value="open" selected>Open incidents</option><option value="closed">Closed as false positive</option><option value="">All incidents</option></select>' +
-                '<label for="aiIncAgent">Agent</label><select id="aiIncAgent" onchange="drawAIIncidents()"><option value="">All agents</option></select>' +
-                '<label for="aiIncVerdict">AI opinion</label><select id="aiIncVerdict" onchange="drawAIIncidents()">' +
+                '<div class="ai-filter"><span class="ai-fpair"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
+                opt([6, 24, 72, 168], 24, v => v + ' h') + '</select></span>' +
+                '<span class="ai-fpair"><label for="aiMinLevel">Level at least</label><select id="aiMinLevel" onchange="loadAIIncidents()">' +
+                opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select></span>' +
+                '<span class="ai-fpair"><label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select></span>' +
+                '<span class="ai-fpair"><label for="aiIncStatus">Status</label><select id="aiIncStatus" onchange="drawAIIncidents()">' +
+                '<option value="open" selected>Open incidents</option><option value="closed">Closed as false positive</option><option value="">All incidents</option></select></span>' +
+                '<span class="ai-fpair"><label for="aiIncAgent">Agent</label><select id="aiIncAgent" onchange="drawAIIncidents()"><option value="">All agents</option></select></span>' +
+                '<span class="ai-fpair"><label for="aiIncVerdict">AI opinion</label><select id="aiIncVerdict" onchange="drawAIIncidents()">' +
                 '<option value="">All opinions</option><option value="malicious">Malicious</option><option value="suspicious">Suspicious</option>' +
-                '<option value="unclear">Unclear</option><option value="benign">Benign</option><option value="none">Not analysed</option></select>' +
+                '<option value="unclear">Unclear</option><option value="benign">Benign</option><option value="none">Not analysed</option></select></span>' +
                 '<input type="text" id="aiIncSearch" placeholder="Search rule, description or agent" oninput="drawAIIncidents()" style="height:34px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:240px;">' +
                 '<span id="aiIncCount" style="color:var(--text-muted);margin-left:auto;"></span></div>' +
                 '<div id="aiIncBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'bell') +
@@ -9083,6 +9076,7 @@ HTML_TEMPLATE = '''
                 aiField('aiDashUrl', 'Wazuh dashboard address (optional)', '<input type="text" id="aiDashUrl" placeholder="https://dashboard.example" value="' + escapeHtml(s.dashboard_url || '') + '">',
                         'Empty: this host on port 443.') +
                 '</div>' + aiSaveBtn('saveAIChat()') +
+                aiWebSearchHtml(s.websearch || {}) +
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
@@ -9237,6 +9231,53 @@ HTML_TEMPLATE = '''
             if (r && r.ok) showToast('Test message sent', 'success');
             else showToast((r && r.error) || 'Request failed', 'error', 10000);
             loadAIAudit();
+        }
+
+        function aiWebSearchHtml(w) {
+            const lang = ['en-US', 'zh-TW', 'ja-JP'].map(l => '<option value="' + l + '"' + ((w.language || 'en-US') === l ? ' selected' : '') + '>' + l + '</option>').join('');
+            const num = (id, v, min, max) => '<input type="number" id="' + id + '" min="' + min + '" max="' + max + '" value="' + escapeHtml(String(v)) + '">';
+            return '<div class="ai-sub">Web search</div>' +
+                '<p class="pack-lead">Lets the AI chat search the public web through your own mcp_searxng server, for CVEs, advisories, versions and error messages it cannot know. Off by default. Never over MCP and never in the automatic incident analysis. A search that holds an internal or reserved address, an agent&#39;s name or address, a host or mailbox of the internal domains below, or a blocked word is refused before anything is sent. Only page titles and addresses are kept with the answer.</p>' +
+                '<div class="ai-checks">' + aiCheck('aiWsOn', w.enabled, 'Turn web search on') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiWsUrl', 'mcp_searxng address', '<input type="text" id="aiWsUrl" placeholder="http://192.0.2.31:8021/mcp" value="' + escapeHtml(w.url || '') + '">') +
+                aiField('aiWsLang', 'Search language', '<select id="aiWsLang">' + lang + '</select>') +
+                aiField('aiWsMax', 'Pages per search, at most', num('aiWsMax', w.max_results || 8, 1, 10)) +
+                aiField('aiWsPer', 'Searches per question, at most', num('aiWsPer', w.max_per_question || 4, 1, 10)) +
+                aiField('aiWsTimeout', 'Timeout (seconds)', num('aiWsTimeout', w.timeout_seconds || 45, 5, 120)) +
+                '</div>' +
+                '<div class="ai-checks">' + aiCheck('aiWsVerify', w.verify_ssl !== false, 'Verify the TLS certificate (https)') + '</div>' +
+                '<div class="ai-fields ai-fields-wide">' +
+                aiField('aiWsDomains', 'Internal domains (one per line)', '<textarea id="aiWsDomains" class="ai-textarea ai-mono" rows="3" placeholder="example.com">' + escapeHtml((w.internal_domains || []).join(String.fromCharCode(10))) + '</textarea>',
+                        'A search naming a host or mailbox under these domains is refused.') +
+                aiField('aiWsWords', 'Blocked words (one per line)', '<textarea id="aiWsWords" class="ai-textarea ai-mono" rows="3" placeholder="company, customer and project names">' + escapeHtml((w.blocked_words || []).join(String.fromCharCode(10))) + '</textarea>',
+                        'Company, customer and project names; case does not matter.') +
+                '</div>' +
+                '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAIWebSearch()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
+                '<button class="btn btn-sm" onclick="testAIWebSearch()"><svg class="icon"><use href="#icon-check"/></svg><span>Test</span></button>' +
+                '<span id="aiWsResult" class="ai-hint" style="margin-left:8px;"></span></div>';
+        }
+
+        function aiWebSearchValues() {
+            const v = id => (document.getElementById(id) || {}).value || '';
+            const lines = id => v(id).split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean);
+            return { enabled: !!(document.getElementById('aiWsOn') || {}).checked, url: v('aiWsUrl').trim(), language: v('aiWsLang'),
+                     max_results: parseInt(v('aiWsMax'), 10) || 8, max_per_question: parseInt(v('aiWsPer'), 10) || 4,
+                     timeout_seconds: parseInt(v('aiWsTimeout'), 10) || 45, verify_ssl: !!(document.getElementById('aiWsVerify') || {}).checked,
+                     internal_domains: lines('aiWsDomains'), blocked_words: lines('aiWsWords') };
+        }
+
+        function saveAIWebSearch() {
+            saveAISettings({ websearch: aiWebSearchValues() });
+        }
+
+        async function testAIWebSearch() {
+            const out = document.getElementById('aiWsResult');
+            if (out) out.textContent = 'Testing...';
+            const r = await api('/ai/websearch/test', 'POST', aiWebSearchValues());
+            if (!document.getElementById('aiWsResult')) return;
+            out.textContent = r && r.ok ? 'OK · web_search · ' + r.elapsed_ms + ' ms' : ((r && r.error) || 'Failed');
+            out.style.color = r && r.ok ? 'var(--success)' : 'var(--danger)';
         }
 
         function saveAIChat() {
@@ -11302,6 +11343,20 @@ _I18N_SCRIPT = r"""
       'Save failed': '儲存失敗',
       'Saved': '已儲存',
       'Load models': '載入模型清單',
+      'Web search': '網路搜尋',
+      'Lets the AI chat search the public web through your own mcp_searxng server, for CVEs, advisories, versions and error messages it cannot know. Off by default. Never over MCP and never in the automatic incident analysis. A search that holds an internal or reserved address, an agent\'s name or address, a host or mailbox of the internal domains below, or a blocked word is refused before anything is sent. Only page titles and addresses are kept with the answer.': '讓 AI 問答透過你自己的 mcp_searxng 伺服器搜尋公開網路，查它不可能知道的 CVE、安全公告、版本與錯誤訊息。預設關閉。不會經由 MCP 提供，也不會用在自動事件分析。搜尋內容含有內部或保留位址、代理程式的名稱或位址、下方內部網域的主機或信箱，或封鎖字詞時，送出前就會拒絕。回答只保留網頁標題與網址。',
+      'Turn web search on': '開啟網路搜尋',
+      'mcp_searxng address': 'mcp_searxng 網址',
+      'Search language': '搜尋語言',
+      'Pages per search, at most': '每次搜尋最多幾頁',
+      'Searches per question, at most': '每個問題最多搜尋幾次',
+      'Verify the TLS certificate (https)': '驗證 TLS 憑證（https）',
+      'Internal domains (one per line)': '內部網域（每行一個）',
+      'A search naming a host or mailbox under these domains is refused.': '搜尋內容提到這些網域下的主機或信箱時會被拒絕。',
+      'Blocked words (one per line)': '封鎖字詞（每行一個）',
+      'Company, customer and project names; case does not matter.': '公司、客戶與專案名稱；不分大小寫。',
+      'company, customer and project names': '公司、客戶與專案名稱',
+      'License': '授權',
       'Includes mcp_wazuh': '內含 mcp_wazuh',
       'read-only tools, used as is': '個唯讀工具，原樣使用',
       'Open incidents': '未處理的事件',
@@ -12495,6 +12550,20 @@ _I18N_SCRIPT = r"""
       'Save failed': '保存に失敗しました',
       'Saved': '保存しました',
       'Load models': 'モデル一覧を読み込む',
+      'Web search': 'ウェブ検索',
+      'Lets the AI chat search the public web through your own mcp_searxng server, for CVEs, advisories, versions and error messages it cannot know. Off by default. Never over MCP and never in the automatic incident analysis. A search that holds an internal or reserved address, an agent\'s name or address, a host or mailbox of the internal domains below, or a blocked word is refused before anything is sent. Only page titles and addresses are kept with the answer.': 'AI チャットが自社の mcp_searxng サーバー経由で公開ウェブを検索し、知りようのない CVE、アドバイザリ、バージョン、エラーメッセージを調べられるようにします。既定はオフ。MCP では提供せず、自動インシデント分析でも使いません。内部または予約アドレス、エージェントの名前やアドレス、下の内部ドメインのホストやメールアドレス、ブロック語を含む検索は、送信前に拒否します。回答にはページのタイトルとアドレスだけを保存します。',
+      'Turn web search on': 'ウェブ検索をオンにする',
+      'mcp_searxng address': 'mcp_searxng のアドレス',
+      'Search language': '検索言語',
+      'Pages per search, at most': '1 回の検索の最大ページ数',
+      'Searches per question, at most': '1 つの質問の最大検索回数',
+      'Verify the TLS certificate (https)': 'TLS 証明書を検証する（https）',
+      'Internal domains (one per line)': '内部ドメイン（1 行に 1 つ）',
+      'A search naming a host or mailbox under these domains is refused.': 'これらのドメインのホストやメールアドレスを含む検索は拒否されます。',
+      'Blocked words (one per line)': 'ブロック語（1 行に 1 つ）',
+      'Company, customer and project names; case does not matter.': '会社名、顧客名、プロジェクト名。大文字と小文字は区別しません。',
+      'company, customer and project names': '会社名、顧客名、プロジェクト名',
+      'License': 'ライセンス',
       'Includes mcp_wazuh': 'mcp_wazuh を同梱',
       'read-only tools, used as is': '個の読み取り専用ツール（そのまま使用）',
       'Open incidents': '未対応のインシデント',
@@ -18791,6 +18860,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         new, err = ai_store.clean_settings(data, old)
         if err:
             return jsonify({'error': err}), 400
+        ws = new.get('websearch') or {}
+        if isinstance(data, dict) and 'websearch' in data and ws.get('enabled') and ws != old.get('websearch'):
+            from . import ai_websearch     # turning it on (or changing it while on) checks the server first
+            try:
+                pr = ai_websearch.probe(ws)
+            except ai_websearch.SearchError as e:
+                return jsonify({'error': 'Web search not saved: %s' % e}), 400
+            if not pr['ok']:
+                return jsonify({'error': 'Web search not saved: %s' % pr['error']}), 400
         try:
             ai_store.save_settings(new)
         except OSError as e:
@@ -19143,7 +19221,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             usage, mine = {'day': 0, 'month': 0}, {'day': 0, 'month': 0}
         return jsonify({'settings': {'enabled': bool(s.get('enabled')), 'chat_enabled': bool(s.get('chat_enabled'))},
                         'llms': llms, 'usage': usage, 'usage_mine': mine, 'max_pinned': ai_store.MAX_PINNED,
-                        'indexer': bool(ai_indexer.load_conn()), 'user': get_current_user()})
+                        'indexer': bool(ai_indexer.load_conn()), 'user': get_current_user(),
+                        'websearch': bool((s.get('websearch') or {}).get('enabled') and (s.get('websearch') or {}).get('url'))})
 
     @app.route('/api/ai/conversations', methods=['GET'])
     @login_required
@@ -19266,6 +19345,28 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Nothing to preview'}), 404
         kind, src = bl[int(n)]
         return _preview_response(kind, src)
+
+    @app.route('/api/ai/websearch/test', methods=['POST'])
+    @login_required
+    def ai_websearch_test():
+        """The search server of the form: initialize and tools/list only, never a search."""
+        from . import ai_store, ai_websearch
+        data = request.get_json(silent=True) or {}
+        merged = dict(ai_store.load_settings().get('websearch') or ai_websearch.DEFAULTS)
+        merged.update({k: v for k, v in data.items() if k in ai_websearch.DEFAULTS})
+        merged['enabled'] = False      # a test never turns it on
+        try:
+            cfg = ai_websearch.clean(merged)
+        except ValueError as e:
+            return jsonify({'error': str(e)}), 400
+        if not cfg['url']:
+            return jsonify({'error': 'Give the search server address'}), 400
+        try:
+            out = ai_websearch.probe(cfg)
+        except ai_websearch.SearchError as e:
+            out = {'ok': False, 'error': str(e), 'tools': []}
+        ai_store.audit(get_current_user(), 'websearch_test', {'url': cfg['url'], 'ok': out['ok'], 'error': out.get('error', '')[:200]})
+        return jsonify(out)
 
     @app.route('/mcp', methods=['POST'])
     def mcp_post():

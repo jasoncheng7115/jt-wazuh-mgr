@@ -1,0 +1,34 @@
+<!--
+  jt-web: Microsoft IIS access logs (W3C, the default field set) for the
+  request methods Wazuh's own IIS decoder leaves out.
+  jt-wazuh-mgr rule pack. License: AGPL-3.0-or-later.
+
+  The built-in web-accesslog-iis-default decoder (0380-windows_decoders.xml)
+  only accepts GET and POST lines (prematch "^\S+ GET |^\S+ POST"). Every
+  other method (HEAD, PUT, DELETE, OPTIONS, PROPFIND, MOVE, COPY, MKCOL,
+  PATCH, TRACE...) stops at windows-date-format with no fields, so no web
+  rule ever sees a WebDAV upload or a PUT of a script. This sibling decodes
+  those lines into the same fields, in the same order, as the built-in one:
+  action (cs-method), url (cs-uri-stem and cs-uri-query, separated by a
+  space), srcport (s-port, the server's port, named as the built-in names
+  it), srcip (c-ip), user_agent and id (sc-status). type web-log feeds the
+  built-in web rules (31100 and its children) as for GET and POST.
+
+  Default W3C fields (IIS 8.5 and later; IIS 7.5 has no cs(Referer)):
+    date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username
+    c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status
+    time-taken
+
+  The fields after the URL are read from the end of the line: IIS writes them
+  after the request, so a request cannot fake them, and a URL that holds a
+  space cannot shift them. GET and POST stay with the built-in decoder, which
+  is tried first (ruleset decoders load before etc/decoders).
+-->
+<decoder name="jt-web-iis-methods">
+  <parent>windows-date-format</parent>
+  <type>web-log</type>
+  <use_own_name>true</use_own_name>
+  <prematch type="pcre2" offset="after_parent">^[0-9A-Fa-f:.]+ (?!GET |POST )[A-Z][A-Z_-]{1,23} \S</prematch>
+  <regex type="pcre2" offset="after_parent">^\S+ ([A-Z][A-Z_-]{1,23}) (.+) (\d{1,5}) \S+ (\S+) (\S+)(?: \S+)? (\d{3}) \d+ \d+ \d+\s*$</regex>
+  <order>action, url, srcport, srcip, user_agent, id</order>
+</decoder>

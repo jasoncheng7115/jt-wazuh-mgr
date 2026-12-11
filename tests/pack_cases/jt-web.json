@@ -393,6 +393,438 @@
    "expect_rule": "133030",
    "expect_level": 6,
    "note": "1.2.1: extra size fields before the referer"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 HEAD / - 443 - 203.0.113.40 curl/8.5.0 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31101",
+   "expect_level": 5,
+   "note": "1.3: IIS HEAD line (no referer field, IIS 7.5 layout) decoded by jt-web-iis-methods",
+   "expect_fields": {
+    "name": "jt-web-iis-methods",
+    "action": "HEAD",
+    "srcip": "203.0.113.40",
+    "id": "404",
+    "url": "/ -"
+   }
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 OPTIONS /api/orders - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: CORS preflight (OPTIONS) stays quiet",
+   "expect_fields": {
+    "name": "jt-web-iis-methods",
+    "action": "OPTIONS"
+   }
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 PUT /api/orders/7 - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 204 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: REST PUT answered 204 is not WebDAV"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx id=5 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: built-in decoder still takes GET lines",
+   "expect_fields": {
+    "name": "web-accesslog-iis-default",
+    "url": "/default.aspx id=5"
+   }
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1)+#If+P=0+End+Sub+Shared+Sub+New+Dim+r=HttpContext.Current.Response+r.Write(\"NEMESIIS-R\")+r.Write(\"CE:\")+r.Write(System.Environment.MachineName)+r.Flush+r.End+End+Sub+Sub+R(__ctrl)+#Const+P=1+#EndIf+'d8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 403 4 5 156",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133070",
+   "expect_level": 10,
+   "note": "1.3: customer line (anonymised) as IIS writes it (spaces as +): VB code injection plus traversal into WinSxS, refused 403; srcip from c-ip",
+   "expect_fields": {
+    "srcip": "203.0.113.87",
+    "id": "403"
+   }
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1) #If+P=0 End+Sub Shared+Sub+New Dim+r=HttpContext.Current.Response r.Write(\"NEMESIIS-R\") r.Write(\"CE:\") r.Write(System.Environment.MachineName) r.Flush r.End End+Sub Sub+R(__ctrl) #Const+P=1 #EndIf 'd8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 403 4 5 156",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133070",
+   "expect_level": 10,
+   "note": "1.3: customer line verbatim with literal spaces: the built-in decoder mis-reads srcip, the URL rule still fires"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1)+#If+P=0+End+Sub+Shared+Sub+New+Dim+r=HttpContext.Current.Response+r.Write(\"NEMESIIS-R\")+r.Write(\"CE:\")+r.Write(System.Environment.MachineName)+r.Flush+r.End+End+Sub+Sub+R(__ctrl)+#Const+P=1+#EndIf+'d8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 156",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133071",
+   "expect_level": 12,
+   "note": "1.3: customer line answered 200"
+  },
+  {
+   "log": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /default.aspx?x=Response.Write(System.Environment.MachineName) HTTP/1.1\" 400 150 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+   "location": "/var/log/nginx/www.example.com.combined.log",
+   "expect_rule": "133070",
+   "expect_level": 10,
+   "note": "1.3: injection in a combined-format line (IIS behind nginx)"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /test.aspx c=cmd.exe+/c+whoami 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133070",
+   "expect_level": 10,
+   "note": "1.3: shell command in the query, 500"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /test.aspx c=powershell+-nop+-c+Get-Date 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133071",
+   "expect_level": 12,
+   "note": "1.3: PowerShell command line in the query answered 200"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /en-us/dotnet/api/system.environment.machinename - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: documentation path names .NET members in lower case"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /search.aspx q=response+write+tutorial 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: search words, no code"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /download.aspx file=..\\..\\..\\Windows\\win.ini 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 403 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133072",
+   "expect_level": 10,
+   "note": "1.3: traversal to win.ini refused"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /download.aspx file=..\\..\\..\\Windows\\win.ini 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133073",
+   "expect_level": 12,
+   "note": "1.3: traversal to win.ini answered 200"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /..%2f..%2finetpub%2fwwwroot%2fweb.config - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133072",
+   "expect_level": 10,
+   "note": "1.3: encoded traversal to web.config"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /static/../../etc/passwd - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31104",
+   "expect_level": 6,
+   "note": "1.3: NEGATIVE: traversal to a Unix path stays with built-in 31104"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /*~1*/a.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133074",
+   "expect_level": 6,
+   "note": "1.3: IIS short-name probe"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx::$DATA - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133075",
+   "expect_level": 12,
+   "note": "1.3: ::$DATA answered: page source served"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /~alice/index.html - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: user directory, not a short name"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 PUT /uploads/shell.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133078",
+   "expect_level": 12,
+   "note": "1.3: PUT of an .aspx answered 201"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 PUT /test.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 403 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133077",
+   "expect_level": 7,
+   "note": "1.3: PUT of an .aspx refused"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 PUT /files/x.asp;.jpg - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 405 0 1 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133077",
+   "expect_level": 7,
+   "note": "1.3: IIS 6 semicolon form refused"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 MOVE /uploads/a.txt - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133079",
+   "expect_level": 5,
+   "note": "1.3: WebDAV MOVE accepted (destination is not logged)"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 PUT /docs/a.txt - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133079",
+   "expect_level": 5,
+   "note": "1.3: WebDAV PUT created a file"
+  },
+  {
+   "log": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"PUT /dav/x.php HTTP/1.1\" 201 0 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"\"",
+   "location": "/var/log/nginx/www.example.com.combined.log",
+   "expect_rule": "133078",
+   "expect_level": 12,
+   "note": "1.3: combined-format PUT of a script answered 201"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /uploads/2026/x.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133081",
+   "expect_level": 10,
+   "note": "1.3: script in an upload directory answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /aspnet_client/system_web/4_0_30319/a.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133082",
+   "expect_level": 12,
+   "note": "1.3: aspx in aspnet_client answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /images/logo.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133080",
+   "expect_level": 6,
+   "note": "1.3: script in an image directory, 404"
+  },
+  {
+   "log": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /wp-content/uploads/2026/12/x.php HTTP/1.1\" 200 31 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+   "location": "/var/log/nginx/www.example.com.combined.log",
+   "expect_rule": "133081",
+   "expect_level": 10,
+   "note": "1.3: PHP in WordPress uploads answered (combined format)"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /uploads/photo.jpg - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: an image in uploads"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 POST /_layouts/15/ToolPane.aspx DisplayMode=Edit&a=/ToolPane.aspx 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133083",
+   "expect_level": 8,
+   "note": "1.3: SharePoint ToolPane DisplayMode=Edit refused"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 POST /_layouts/15/ToolPane.aspx DisplayMode=Edit&a=/ToolPane.aspx 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133084",
+   "expect_level": 12,
+   "note": "1.3: SharePoint ToolPane DisplayMode=Edit answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /_layouts/15/spinstall0.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133084",
+   "expect_level": 12,
+   "note": "1.3: SharePoint spinstall web shell answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /_layouts/15/start.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: normal SharePoint page"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json @example.com/owa/&Email=autodiscover/autodiscover.json%3f@example.com&Protocol=XYZ&FooProtocol=Powershell 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 400 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133085",
+   "expect_level": 8,
+   "note": "1.3: ProxyNotShell shape refused"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json @example.com/mapi/nspi/?&Email=autodiscover/autodiscover.json%3F@example.com 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133086",
+   "expect_level": 12,
+   "note": "1.3: ProxyShell shape answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /owa/auth/abc123.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133086",
+   "expect_level": 12,
+   "note": "1.3: unknown .aspx in /owa/auth answered"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /owa/auth/logon.aspx replaceCurrent=1&url=https%3a%2f%2fmail.example.com%2fowa%2f 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: OWA logon page"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json Email=alice@example.com&Protocol=ActiveSync&RedirectCount=1 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: normal autodiscover.json"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 POST /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133087",
+   "expect_level": 6,
+   "note": "1.3: Telerik rau POST failed"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133088",
+   "expect_level": 8,
+   "note": "1.3: Telerik rau handler exposed to a direct GET"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 POST /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: an upload through RadAsyncUpload"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx __VIEWSTATE=/wEyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&__EVENTVALIDATION=x 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133089",
+   "expect_level": 6,
+   "note": "1.3: long ViewState in the query string"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /robots.txt - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133091",
+   "expect_level": 10,
+   "note": "1.3: user agent names a CVE"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /api/v1/status - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133092",
+   "expect_level": 12,
+   "note": "1.3: CVE scanner answered 200 on a path"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133091",
+   "expect_level": 10,
+   "note": "1.3: CVE scanner on the home page: no raise"
+  },
+  {
+   "log": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"exploit-cve-2025-53770-check/1.0\" \"text/html\"",
+   "location": "/var/log/nginx/www.example.com.combined.log",
+   "expect_rule": "133091",
+   "expect_level": 10,
+   "note": "1.3: combined format: user agent names a CVE"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /blog/cve-2026-12345-explained - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: the URL names a CVE, not the user agent"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /login.aspx - 443 - 203.0.113.40 sqlmap/1.8.4#stable+(https://sqlmap.org) - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133030",
+   "expect_level": 6,
+   "note": "1.3: IIS line with a scanner user agent"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(compatible;+Nuclei+-+Open-source+project+(github.com/projectdiscovery/nuclei)) - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133030",
+   "expect_level": 6,
+   "note": "1.3: IIS line, nuclei"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 2 5 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133093",
+   "expect_level": 2,
+   "note": "1.3: 401.2 authentication challenge is quiet"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 alice 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133094",
+   "expect_level": 5,
+   "note": "1.3: 401.1 logon failure"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 2148074254 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "31101",
+   "expect_level": 5,
+   "note": "1.3: NEGATIVE: other 401.1 is not counted as a logon failure"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /web.config - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133010",
+   "expect_level": 6,
+   "note": "1.3: web.config probe on IIS"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /appsettings.Production.json - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133011",
+   "expect_level": 10,
+   "note": "1.3: ASP.NET Core settings served"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /.env - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133010",
+   "expect_level": 6,
+   "note": "1.3: .env probe on IIS (url ends with the query field)"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /trace.axd - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133011",
+   "expect_level": 10,
+   "note": "1.3: trace.axd enabled"
+  },
+  {
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /actuator/env - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133020",
+   "expect_level": 6,
+   "note": "1.3: exploit endpoint on IIS"
+  },
+  {
+   "log": "198.51.100.9 - alice [10/Dec/2026:13:14:57 +0800] \"PUT /remote.php/dav/files/alice/site/index.php HTTP/1.1\" 201 0 \"-\" \"Mozilla/5.0 (Windows) mirall/35.0.3 (Nextcloud)\" \"\"",
+   "location": "/var/log/nginx/www.example.com.combined.log",
+   "expect_rule": "31108",
+   "expect_level": 0,
+   "note": "1.3: NEGATIVE: a PHP file synced into Nextcloud through WebDAV is stored, not run"
   }
  ],
  "sandbox_packs": [
@@ -412,6 +844,49 @@
    "expect_rule": "133061",
    "expect_level": 12,
    "note": "1.2: three crashes within ten minutes"
+  },
+  {
+   "before": [
+    "2026-12-10 13:14:57 192.0.2.18 GET /a~1.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /a~2.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /a~3.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /a~4.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /a~5.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15"
+   ],
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /b~1.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133076",
+   "expect_level": 10,
+   "note": "1.3: short-name scanner, six probes"
+  },
+  {
+   "before": [
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u0 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u1 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u2 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u3 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u4 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u5 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+    "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u6 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15"
+   ],
+   "log": "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u7 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133095",
+   "expect_level": 10,
+   "note": "1.3: eight IIS logon failures"
+  },
+  {
+   "before": [
+    "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+    "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+    "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+    "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15"
+   ],
+   "log": "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+   "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+   "expect_rule": "133096",
+   "expect_level": 10,
+   "note": "1.3: five 500s on an ASP.NET page"
   }
  ]
 }

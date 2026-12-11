@@ -4,6 +4,14 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.51.0 (2026-12-11)
+
+- **jt-web 1.3: Microsoft IIS.** Wazuh's built-in IIS decoder only reads GET and POST; a new decoder reads every other method (PUT, DELETE, OPTIONS, HEAD and the WebDAV methods) into the same web rules. New IIS and ASP.NET detections (133070-133096): code injected into the URL (ASP.NET/VB, process starts; L10, L12 when answered), traversal into Windows system paths (WinSxS, System32, web.config), short-name and alternate-stream probes, script uploads by PUT/MOVE/COPY or into upload and App_Data folders, SharePoint ToolPane and Exchange ProxyShell/ProxyNotShell request shapes, Telerik upload handlers, oversized ViewState in the URL, scanners whose user agent names a CVE, failed Windows logons over HTTP (401.1) and bursts of 500 errors on ASP.NET handlers. The sensitive-file rules also know IIS files (web.config, appsettings.json, App_Data, trace.axd, elmah.axd) and IIS log lines. The agent group reads `C:\inetpub\logs\LogFiles\W3SVC*\*ex*.log` on Windows. Exploits of recent CVEs are visible only where the URL shows them: a WAF or IDS in front of IIS remains the real control.
+- **AI chat web search** (off by default): through the site's own mcp_searxng server, for CVEs, advisories, versions and errors newer than the model. A search that holds an internal or reserved address, an agent's name or address, a host or mailbox of the internal domains, or a blocked word is refused before anything is sent; at most a set number of searches per question and two pages per site. Offered only in the interactive chat (never over MCP or in incident analysis); the model is told to cite each fact's address and never describe a CVE from memory. Only page titles and addresses are kept with the answer.
+- The page footer is gone; the source offer the AGPL requires is now the version link in the header (and the licence line in Settings > About).
+- The AI response filter row keeps each label with its control when the row wraps.
+- mcp_wazuh: numeric arguments it leaves open are capped at 1000; a test checks the bundled file's own version against its manifest.
+
 ## v1.50.1 (2026-12-11)
 
 - v1.50.0 did not publish lib/vendor/ (the bundled mcp_wazuh): the repository's ignore rule for installed dependencies also matched it, so a new install stopped at downloading it. The rule now covers only the top-level vendor/ directory, and the release checks make sure every file install.sh downloads is in the repository.

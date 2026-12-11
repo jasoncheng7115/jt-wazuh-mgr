@@ -978,6 +978,9 @@ class TestMcpWazuh(unittest.TestCase):
             self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), man['sha256'],
                              'lib/vendor/mcp_wazuh.py was edited: it must stay as published')
         self.assertEqual(man['license'], 'MIT')
+        with open(ai_mcp_wazuh.FILE, encoding='utf-8') as fh:
+            head = fh.read(400)
+        self.assertIn('- v%s' % man['version'], head)            # the manifest names the file's own version
 
     def test_tools_are_listed_with_schemas(self):
         from lib import ai_mcp_wazuh
@@ -1014,12 +1017,14 @@ class TestMcpWazuh(unittest.TestCase):
         with mock.patch.object(mod, 'alertSummary', side_effect=fake), \
                 mock.patch.object(ai_mcp_wazuh, '_indexer', return_value={'host': 'idx', 'port': 9200,
                                                                            'user': 'ro', 'password': 'pw'}):
-            r = ai_tools.call_tool('alertSummary', {'time_range_hours': 100000, 'max_results': 9999, 'nope': 1}, ctx)
+            r = ai_tools.call_tool('alertSummary', {'time_range_hours': 100000, 'max_results': 9999, 'offset': 10 ** 9,
+                                                    'nope': 1}, ctx)
         self.assertTrue(r['ok'], r)
         self.assertEqual(seen['token'], 'tok-of-alice')
         self.assertEqual(seen['idx'], ('ro', 'pw'))
         self.assertEqual(seen['time_range_hours'], 7 * 24)       # capped to the chat's longest range
         self.assertEqual(seen['max_results'], 100)              # its own documented cap
+        self.assertEqual(seen['offset'], 1000)                  # open numbers are capped
         self.assertIn('nope', json.dumps(r['data']['notes']))
         self.assertIsNone(mod.manager_jwt_token)                # nothing of alice's stays behind
         self.assertIsNone(mod.memory_cache.retrieve('k'))

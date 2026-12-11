@@ -4,6 +4,14 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.51.0（2026-12-11）
+
+- **jt-web 1.3：Microsoft IIS。** Wazuh 內建的 IIS 解碼器只認 GET 和 POST；新的解碼器讓其他方法（PUT、DELETE、OPTIONS、HEAD 與 WebDAV 方法）也進入同一套網頁規則。新增 IIS 與 ASP.NET 偵測（133070-133096）：網址裡夾帶程式碼（ASP.NET／VB、啟動程序；L10，伺服器回應成功時 L12）、目錄穿越到 Windows 系統路徑（WinSxS、System32、web.config）、短檔名與替代資料流探測、以 PUT／MOVE／COPY 或在上傳與 App_Data 目錄放置指令碼、SharePoint ToolPane 與 Exchange ProxyShell／ProxyNotShell 的請求形狀、Telerik 上傳處理程式、網址裡過長的 ViewState、User-Agent 直接寫出 CVE 的掃描工具、HTTP 的 Windows 登入失敗（401.1），以及 ASP.NET 處理程式連續出現 500 錯誤。敏感檔案規則也認得 IIS 的檔案（web.config、appsettings.json、App_Data、trace.axd、elmah.axd）與 IIS 記錄格式。agent 群組在 Windows 上讀 `C:\inetpub\logs\LogFiles\W3SVC*\*ex*.log`。近期 CVE 的攻擊只有在網址看得出來時才偵測得到：IIS 前面的 WAF 或 IDS 才是真正的防線。
+- **AI 問答的網路搜尋**（預設關閉）：透過站台自己的 mcp_searxng 伺服器，查模型不知道的 CVE、安全公告、版本與錯誤訊息。搜尋內容含有內部或保留位址、代理程式的名稱或位址、內部網域的主機或信箱，或封鎖字詞時，送出前就會拒絕；每個問題有搜尋次數上限，同一網站最多取兩頁。只在互動的 AI 問答提供（不經由 MCP、不用在事件分析）；模型被要求每項事實都附網址、不可憑記憶描述 CVE。回答只保留網頁標題與網址。
+- 移除頁面底部的頁尾；AGPL 要求的原始碼連結改為標題的版本連結（以及「設定 > 關於」的授權列）。
+- AI 應變的篩選列換行時，每個標籤都會跟它的選單在同一行。
+- mcp_wazuh：原作者沒有限定上限的數字參數一律上限 1000；新增測試確認收錄的檔案本身的版本與記錄檔相同。
+
 ## v1.50.1（2026-12-11）
 
 - v1.50.0 沒有發布 lib/vendor/（內含的 mcp_wazuh）：倉庫裡忽略「已安裝相依套件」的規則也比對到它，所以全新安裝會停在下載這些檔案。規則現在只涵蓋最上層的 vendor/ 目錄，發版檢查也會確認 install.sh 要下載的每個檔案都在倉庫裡。

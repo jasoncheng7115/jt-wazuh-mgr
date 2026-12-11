@@ -331,7 +331,7 @@ ONLY_SUBSET = False
 
 
 def _judge_one(case, got):
-    rule, level, desc = got
+    rule, level, desc = tuple(got)[:3]     # logtest also returns the raw phase-3 text
     want, wlevel = str(case['expect_rule']), case.get('expect_level')
     ok = level == 0 if want == 'none' else (rule == want and (wlevel is None or level == wlevel))
     missing = [t for t in case.get('expect_in_description', []) if t not in (desc or '')]

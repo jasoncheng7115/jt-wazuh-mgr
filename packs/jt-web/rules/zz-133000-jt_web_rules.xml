@@ -31,6 +31,10 @@
   Paths inside WebDAV (Nextcloud /remote.php/, /public.php/webdav) are left
   alone: sync clients legitimately upload .git folders, .env files and keys
   that live in users' synced directories.
+
+  1.3: Microsoft IIS W3C logs too. Their url is "stem query" (a space, no
+  '?'), so the path patterns below stop at a space as well as at '?' and '#';
+  the IIS and ASP.NET rules are in their own group further down (133070-).
 -->
 <group name="web,accesslog,jt_web,">
 
@@ -70,7 +74,7 @@
   <rule id="133010" level="6">
     <if_sid>31101,31516</if_sid>
     <id>^4</id>
-    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/webdav)[^?#]*/(?:(?:\.git|\.svn|\.hg|\.aws|\.ssh)(?:/|$|[?#])|(?:\.env(?:\.[\w.-]+)?|\.docker/config\.json|\.npmrc|\.pypirc|\.netrc|\.htpasswd|\.ds_store|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|wp-config\.php[\w.~-]+|(?:server|localhost|private|privkey|ssl|cert)\.(?:key|pem)|[\w.-]+\.(?:sql|sql\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\.(?:zip|tar|tar\.gz|tgz|rar|7z)|credentials(?:\.json)?|proc/self/environ)(?:$|[/?#]))</url>
+    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/webdav)[^?# ]*/(?:(?:\.git|\.svn|\.hg|\.aws|\.ssh|\.vs|app_data)(?:/|$|[?# ])|(?:\.env(?:\.[\w.-]+)?|(?:web|app|machine|applicationhost|connectionstrings)\.config(?:\.[\w~-]+)?|appsettings(?:\.[\w-]+)?\.json|global\.asax|(?:trace|elmah)\.axd|[\w.-]+\.(?:mdf|ldf|pfx|p12)|\.docker/config\.json|\.npmrc|\.pypirc|\.netrc|\.htpasswd|\.ds_store|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|wp-config\.php[\w.~-]+|(?:server|localhost|private|privkey|ssl|cert)\.(?:key|pem)|[\w.-]+\.(?:sql|sql\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\.(?:zip|tar|tar\.gz|tgz|rar|7z)|credentials(?:\.json)?|proc/self/environ)(?:$|[/?# ]))</url>
     <description>jt-web: request for a sensitive file (failed, $(id)): $(url)</description>
     <mitre>
       <id>T1595.003</id>
@@ -82,7 +86,7 @@
   <rule id="133011" level="10">
     <if_sid>31100,31108,31516</if_sid>
     <id>^2</id>
-    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/webdav)[^?#]*/(?:\.env(?:\.[\w.-]+)?|\.git/(?:config|HEAD|index|logs/HEAD)|\.svn/(?:entries|wc\.db)|\.hg/[^?#]+|\.aws/(?:credentials|config)|\.ssh/[^?#]+|\.docker/config\.json|\.npmrc|\.pypirc|\.netrc|\.htpasswd|id_(?:rsa|dsa|ecdsa|ed25519)|wp-config\.php[\w.~-]+|(?:server|localhost|private|privkey|ssl)\.(?:key|pem)|[\w.-]+\.(?:sql|sql\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\.(?:zip|tar|tar\.gz|tgz|rar|7z)|proc/self/environ)(?:$|[?#])</url>
+    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/webdav)[^?# ]*/(?:\.env(?:\.[\w.-]+)?|(?:web|app|machine|applicationhost|connectionstrings)\.config(?:\.[\w~-]+)?|appsettings(?:\.[\w-]+)?\.json|(?:trace|elmah)\.axd|app_data/[^?# ]+|[\w.-]+\.(?:mdf|ldf|pfx|p12)|\.git/(?:config|HEAD|index|logs/HEAD)|\.svn/(?:entries|wc\.db)|\.hg/[^?#]+|\.aws/(?:credentials|config)|\.ssh/[^?#]+|\.docker/config\.json|\.npmrc|\.pypirc|\.netrc|\.htpasswd|id_(?:rsa|dsa|ecdsa|ed25519)|wp-config\.php[\w.~-]+|(?:server|localhost|private|privkey|ssl)\.(?:key|pem)|[\w.-]+\.(?:sql|sql\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\.(?:zip|tar|tar\.gz|tgz|rar|7z)|proc/self/environ)(?:$|[?# ])</url>
     <description>[WARN] jt-web: sensitive file request answered $(id), the file may have been served: $(url)</description>
     <mitre>
       <id>T1552.001</id>
@@ -114,7 +118,7 @@
 
   <rule id="133020" level="6">
     <if_sid>31101,31516,31120</if_sid>
-    <url type="pcre2">(?i)^[^?#]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\.php|/actuator(?:/(?:env|heapdump|threaddump|gateway/routes|jolokia|loggers|mappings|configprops|beans|httptrace))?(?:$|[/?])|/solr/admin/(?:cores|info)|/_profiler/(?:phpinfo|open)|/(?:phpinfo|info|i|test|php_info)\.php(?:$|[?/])|/cgi-bin/(?:luci|\.%2e|%2e%2e)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/HNAP1|/boaform/|/GponForm/|/setup\.cgi|/console/login/LoginForm\.jsp|/owa/auth/x\.js|/autodiscover/autodiscover\.json|/remote/fgt_lang|/vpn/\.\./|/mgmt/tm/util/bash|/wp-admin/(?:install|setup-config)\.php|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\w*\.php)</url>
+    <url type="pcre2">(?i)^[^?# ]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\.php|/actuator(?:/(?:env|heapdump|threaddump|gateway/routes|jolokia|loggers|mappings|configprops|beans|httptrace))?(?:$|[/? ])|/solr/admin/(?:cores|info)|/_profiler/(?:phpinfo|open)|/(?:phpinfo|info|i|test|php_info)\.php(?:$|[?/ ])|/cgi-bin/(?:luci|\.%2e|%2e%2e)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/HNAP1|/boaform/|/GponForm/|/setup\.cgi|/console/login/LoginForm\.jsp|/owa/auth/x\.js|/autodiscover/autodiscover\.json|/remote/fgt_lang|/vpn/\.\./|/mgmt/tm/util/bash|/wp-admin/(?:install|setup-config)\.php|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\w*\.php)</url>
     <description>jt-web: request for a known exploit endpoint or web shell (failed, $(id)): $(url)</description>
     <mitre>
       <id>T1595.002</id>
@@ -127,7 +131,7 @@
   <rule id="133021" level="10">
     <if_sid>31100,31108</if_sid>
     <id>^2</id>
-    <url type="pcre2">(?i)^[^?#]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\.php|/actuator/(?:env|heapdump|threaddump|gateway/routes|jolokia|configprops)|/_profiler/(?:phpinfo|open)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\w*\.php)</url>
+    <url type="pcre2">(?i)^[^?# ]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\.php|/actuator/(?:env|heapdump|threaddump|gateway/routes|jolokia|configprops)|/_profiler/(?:phpinfo|open)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\w*\.php)</url>
     <description>[WARN] jt-web: exploit endpoint or web shell answered $(id): $(url)</description>
     <mitre>
       <id>T1190</id>
@@ -157,10 +161,12 @@
   <!-- ================= scanners ================= -->
 
   <!-- 1.2.1: the tool's name in the user agent (the field after the status, sizes and referer), not
-       anywhere on the line: a WebDAV upload of a file named "...-openvas-9.html" read as a scanner. -->
+       anywhere on the line: a WebDAV upload of a file named "...-openvas-9.html" read as a scanner.
+       1.3: or, in an IIS W3C line, in the user agent token (spaces written as +), found from the end
+       of the line: user agent, referer, status, substatus, win32 status, time taken. -->
   <rule id="133030" level="6">
     <if_sid>31100,31101,31108,31120,31516</if_sid>
-    <match type="pcre2">\x22 [0-9]{3} [^\x22]*\x22[^\x22]*\x22 \x22[^\x22]*(?i:sqlmap|nikto|nuclei|zgrab|masscan|wpscan|gobuster|feroxbuster|ffuf|dirbuster|dirsearch|acunetix|nessus|openvas|netsparker|wapiti|whatweb|joomscan|jaeles|xray/|commix|fuzz faster)[^\x22]*\x22</match>
+    <match type="pcre2">\x22 [0-9]{3} [^\x22]*\x22[^\x22]*\x22 \x22[^\x22]*(?i:sqlmap|nikto|nuclei|zgrab|masscan|wpscan|gobuster|feroxbuster|ffuf|dirbuster|dirsearch|acunetix|nessus|openvas|netsparker|wapiti|whatweb|joomscan|jaeles|xray/|commix|fuzz faster)[^\x22]*\x22|^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d .* \S*(?i:sqlmap|nikto|nuclei|zgrab|masscan|wpscan|gobuster|feroxbuster|ffuf|dirbuster|dirsearch|acunetix|nessus|openvas|netsparker|wapiti|whatweb|joomscan|jaeles|xray/|commix|fuzz\+faster)\S*(?: \S+)? [0-9]{3} [0-9]+ [0-9]+ [0-9]+\s*$</match>
     <description>jt-web: request from a vulnerability scanner ($(id)): $(url)</description>
     <mitre>
       <id>T1595.002</id>
@@ -198,6 +204,370 @@
       <id>T1595.002</id>
     </mitre>
     <group>jt_web_scanner,</group>
+  </rule>
+</group>
+
+<!-- ================= Microsoft IIS and ASP.NET (1.3) =================
+
+  IIS writes W3C lines that the built-in web-accesslog-iis-default decoder
+  reads for GET and POST, and this pack's jt-web-iis-methods decoder for every
+  other method. Their url is the URI stem and the query separated by a space
+  ("/default.aspx id=5", "/ -" without a query), and they carry no '?', so
+  2xx and 3xx IIS requests always end at 31108 (simple request, level 0) and
+  the built-in attack rules under 31100 (31104 traversal, 31105 XSS...) never
+  see an answered IIS request. The rules below hang off both 31100 and 31108,
+  at levels above 31101/31104/31516, so they are tried first. Most read the
+  url only and so apply to the combined format too (an IIS site behind nginx
+  or Apache); the ones that need the method or the IIS status fields read
+  them from the line, from the end where IIS writes them.
+
+  Levels follow the evidence: an attempt the server refused (3xx, 4xx, 5xx)
+  is lower than one it answered 2xx. A web server log shows the request line
+  and the status, never the body: a POST payload, a cookie or a header
+  exploit is invisible here, and a WAF or IDS in front is the real control.
+-->
+<group name="web,accesslog,jt_web,jt_web_iis,">
+
+  <!-- ASP.NET / VB / C# code in the URL: a request that tries to make the
+       server compile or run code (VB preprocessor directives and Sub blocks,
+       Response.Write, HttpContext, System.* calls, Process.Start, ASP
+       classic objects, eval, a shell command line). The .NET names are
+       matched in their own case: documentation sites use the same words in
+       lower case in their paths. -->
+  <rule id="133070" level="10">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?:(?i:#(?:If|Const|ElseIf|End(?:\+|%20|\s)?If))\b|\b(?i:End)(?:\+|%20|\s)(?i:Sub|Function)\b|\b(?i:Shared|Public|Private)(?:\+|%20|\s)(?i:Sub|Function)\b|\bResponse(?:\.|%2[eE])(?:Write|BinaryWrite|AddHeader|Flush)\b|\bHttpContext(?:\.|%2[eE])Current\b|\bSystem(?:\.|%2[eE])(?:Environment|Diagnostics|Reflection|IO(?:\.|%2[eE])File|Net(?:\.|%2[eE])WebClient|Web(?:\.|%2[eE])HttpContext)\b|\bServer(?:\.|%2[eE])(?:CreateObject|Execute|Transfer)\b|\bProcess(?:\.|%2[eE])Start\b|\bAssembly(?:\.|%2[eE])Load|\bActivator(?:\.|%2[eE])CreateInstance|\b(?i:WScript)(?:\.|%2[eE])(?i:Shell)\b|\bScripting(?:\.|%2[eE])FileSystemObject\b|\b(?i:eval|ExecuteGlobal)(?:\(|%28)|(?i:\bcmd(?:\.exe)?(?:\+|%20|\s)+/[ck](?:\+|%20|\s))|(?i:\bpowershell(?:\.exe)?(?:\+|%20|\s)+-\w))</url>
+    <description>jt-web: ASP.NET / VB code injection in the URL (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <rule id="133071" level="12">
+    <if_sid>133070</if_sid>
+    <id>^2</id>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: ASP.NET / VB code injection in the URL answered $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_success,</group>
+  </rule>
+
+  <!-- Path traversal towards Windows system locations: ..\, ../, the IIS
+       "..." form and their encodings, together with \Windows\WinSxS,
+       System32, inetpub, web.config, machine.config, applicationHost.config,
+       global.asa(x) or a drive letter. An .aspx inside WinSxS is a
+       Microsoft-signed page the attacker wants the server to run. -->
+  <rule id="133072" level="10">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)^(?=.*?(?:\.\.\.?|%2e%2e|%252e%252e|\.%2e|%2e\.)(?:[/\\]|%2f|%5c|%252f|%255c|$))(?=.*?(?:[/\\=]|%2f|%5c|%252f|%255c)(?:windows(?:[/\\]|%2f|%5c|%252f|%255c)+(?:winsxs|system32|syswow64|system\.ini|win\.ini|microsoft\.net|servicing|assembly|temp)\b|winnt(?:[/\\]|%2f|%5c)|boot\.ini\b|inetpub\b|(?:web|machine|applicationhost)\.config\b|global\.asax?\b|[a-z](?::|%3a)(?:[/\\]|%2f|%5c)))</url>
+    <description>jt-web: path traversal towards a Windows system path (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1083</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <rule id="133073" level="12">
+    <if_sid>133072</if_sid>
+    <id>^2</id>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: path traversal towards a Windows system path answered $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1083</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_success,</group>
+  </rule>
+
+  <!-- IIS 8.3 short-name enumeration (a~1, *~1*) and NTFS alternate data
+       streams (default.aspx::$DATA serves the source of a page,
+       ::$INDEX_ALLOCATION walks past folder permissions). -->
+  <rule id="133074" level="6">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)^[^?\s]*(?:/[^/\s?]*~[0-9][^/\s?]*(?:/|$|[\s?])|::\$(?:data|index_allocation)\b|%3a%3a%24(?:data|index_allocation))</url>
+    <description>jt-web: IIS short-name (~1) or alternate data stream (::$DATA) request ($(id)): $(url)</description>
+    <mitre>
+      <id>T1595.003</id>
+      <id>T1564.004</id>
+    </mitre>
+    <group>jt_web_probe,</group>
+  </rule>
+
+  <rule id="133075" level="12">
+    <if_sid>133074</if_sid>
+    <id>^2</id>
+    <url type="pcre2">(?i)::\$data\b|%3a%3a%24data</url>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: alternate data stream (::$DATA) request answered $(id), the source of the page may have been served: $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1552.001</id>
+    </mitre>
+    <group>jt_web_probe,jt_web_success,</group>
+  </rule>
+
+  <rule id="133076" level="10" frequency="6" timeframe="300">
+    <if_matched_sid>133074</if_matched_sid>
+    <same_source_ip />
+    <description>[WARN] jt-web: one source sent 6 or more IIS short-name or data stream requests in 5 minutes (short-name scanner)</description>
+    <mitre>
+      <id>T1595.003</id>
+    </mitre>
+    <group>jt_web_probe,</group>
+  </rule>
+
+  <!-- WebDAV writes of a script: PUT, MOVE or COPY of an .aspx, .asp,
+       .ashx, .asmx, .cer, .asa, .config, .cshtml... (the IIS 6 form
+       shell.asp;.jpg too). Refused is an attempt; 2xx/201 means a script was
+       written into the site. The method is read from the line: an IIS W3C
+       line (date time s-ip method) or a combined one ("METHOD /path). -->
+  <rule id="133077" level="7">
+    <if_sid>31100,31108</if_sid>
+    <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ (?:PUT|MOVE|COPY) |\] "(?:PUT|MOVE|COPY) </regex>
+    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/)[^?\s]*/[^/?\s]*\.(?:aspx?|ashx|asmx|asax|asa|cer|cdx|cshtml|vbhtml|config|shtml?|stm|svc|soap|rem|xamlx|php\d?|phtml|jspx?)(?:[;:][^/?\s]*)?(?:[\s?]|$)</url>
+    <description>jt-web: WebDAV write of a server-side script (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_webdav,</group>
+  </rule>
+
+  <rule id="133078" level="12">
+    <if_sid>133077</if_sid>
+    <id>^2</id>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: WebDAV write of a server-side script answered $(id), a script may have been written into the site: $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_webdav,jt_web_success,</group>
+  </rule>
+
+  <!-- The server accepted a WebDAV write (MKCOL, MOVE, COPY, PROPPATCH,
+       LOCK answered 2xx, or PUT answered 201 Created). Normal on SharePoint
+       and WebDAV file servers; elsewhere it means WebDAV publishing is on.
+       A MOVE's destination (where a .txt became an .aspx) is a header IIS does
+       not log. -->
+  <rule id="133079" level="5">
+    <if_sid>31100,31108</if_sid>
+    <id>^2</id>
+    <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ (?:MKCOL|MOVE|COPY|PROPPATCH|LOCK) (?!/remote\.php/|/public\.php/)|\] "(?:MKCOL|MOVE|COPY|PROPPATCH|LOCK) (?!/remote\.php/|/public\.php/)|^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ PUT (?!/remote\.php/|/public\.php/).* 201 \d+ \d+ \d+\s*$|\] "PUT (?!/remote\.php/|/public\.php/)[^"]*" 201 </regex>
+    <description>jt-web: the web server accepted a WebDAV write ($(id)): $(url)</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_webdav,</group>
+  </rule>
+
+  <!-- A server-side script requested inside a directory that holds uploads
+       or static files (uploads, attachments, userfiles, images, media, temp,
+       aspnet_client, App_Data): the usual place of a web shell. -->
+  <rule id="133080" level="6">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)^(?!/remote\.php/|/public\.php/)[^?\s]*/(?:aspnet_client|app_data|uploads?|upfiles?|userfiles|user_?uploads?|attachments?|temp|tmp|images?|img|media)/(?:[^/\s?]+/)*[^/\s?]+\.(?:aspx?|ashx|asmx|asa|cer|cdx|cshtml|vbhtml|soap|php\d?|phtml|jspx?)(?:[;:][^/?\s]*)?(?:[\s?]|$)</url>
+    <description>jt-web: server-side script requested in an upload or static directory (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_probe,</group>
+  </rule>
+
+  <rule id="133081" level="10">
+    <if_sid>133080</if_sid>
+    <id>^2</id>
+    <description>[WARN] jt-web: server-side script in an upload or static directory answered $(id), possibly a web shell: $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_probe,jt_web_success,</group>
+  </rule>
+
+  <!-- aspnet_client holds only Microsoft's client scripts and IIS never
+       serves App_Data: a page answered there is not part of any site. -->
+  <rule id="133082" level="12">
+    <if_sid>133081</if_sid>
+    <url type="pcre2">(?i)^[^?\s]*/(?:aspnet_client|app_data)/</url>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: script in aspnet_client or App_Data answered $(id), a web shell location: $(url)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_probe,jt_web_success,</group>
+  </rule>
+
+  <!-- SharePoint: ToolPane.aspx with DisplayMode=Edit (the 2025 "ToolShell"
+       authentication bypass) and spinstall*.aspx, the web shell it dropped in
+       _layouts. -->
+  <rule id="133083" level="8">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)/_layouts/1[56]/(?:ToolPane\.aspx\b.*\bDisplayMode=Edit|spinstall\w*\.aspx)</url>
+    <description>jt-web: SharePoint ToolPane / spinstall exploit request (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <rule id="133084" level="12">
+    <if_sid>133083</if_sid>
+    <id>^2</id>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: SharePoint ToolPane / spinstall exploit request answered $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_success,</group>
+  </rule>
+
+  <!-- Exchange: autodiscover.json with an @ that reaches PowerShell, MAPI,
+       OWA, ECP or EWS (ProxyShell and ProxyNotShell), and an .aspx in
+       /owa/auth/ that is not one of Exchange's own pages (the web shell
+       location of ProxyLogon and ProxyShell). -->
+  <rule id="133085" level="8">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)/autodiscover/autodiscover\.json.*@.*(?:powershell|/mapi/|/owa/|/ecp/|/ews/|email=autodiscover)|/owa/auth/(?:[^/\s?]+/)*(?!(?:logon|logoff|errorfe|expiredpassword|frowny|signout|timeoutlogout|redirsuiteserverproxy|outlookcn)\.aspx)[^/\s?]+\.aspx(?:[/\s?]|$)</url>
+    <description>jt-web: Exchange ProxyShell / ProxyNotShell or OWA web shell request (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <rule id="133086" level="12">
+    <if_sid>133085</if_sid>
+    <id>^2</id>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: Exchange ProxyShell / ProxyNotShell or OWA web shell request answered $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_success,</group>
+  </rule>
+
+  <!-- Telerik UI for ASP.NET AJAX: the RadAsyncUpload handler (?type=rau,
+       the deserialization and upload exploits) and DialogHandler.aspx. Sites
+       that use them POST to rau and GET DialogHandler all day, so only a
+       refused request and a plain GET of rau answered 2xx (the handler is
+       exposed, check the Telerik version) are reported. -->
+  <rule id="133087" level="6">
+    <if_sid>31100</if_sid>
+    <id type="pcre2">^[345]</id>
+    <url type="pcre2">(?i)Telerik\.Web\.UI\.(?:WebResource\.axd\b.*\btype=rau\b|DialogHandler\.aspx\b)</url>
+    <description>jt-web: Telerik UI exploit endpoint request (refused, $(id)): $(url)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>jt_web_probe,</group>
+  </rule>
+
+  <rule id="133088" level="8">
+    <if_sid>31100,31108</if_sid>
+    <id>^2</id>
+    <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ (?:GET|HEAD) |\] "(?:GET|HEAD) </regex>
+    <url type="pcre2">(?i)Telerik\.Web\.UI\.WebResource\.axd\b.*\btype=rau\b</url>
+    <description>jt-web: Telerik RadAsyncUpload handler answered $(id) to a direct request; check the Telerik UI version: $(url)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>jt_web_probe,</group>
+  </rule>
+
+  <!-- A long __VIEWSTATE in the URL: ASP.NET accepts a GET form's ViewState
+       from the query string, which is how ViewState deserialization payloads
+       are tried without a POST body. -->
+  <rule id="133089" level="6">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)__VIEWSTATE=[^\x26\s]{200,}</url>
+    <description>jt-web: long __VIEWSTATE in the URL, possible ViewState deserialization attempt ($(id))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <!-- A user agent that names a CVE (exploit scanners announce what they
+       try) or an IIS short-name scanner. The user agent is found from the end
+       of an IIS line, or as the quoted field after status, size and referer
+       in a combined line, so a URL that names a CVE is not counted. -->
+  <rule id="133091" level="10">
+    <if_sid>31100,31108</if_sid>
+    <match type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d .* \S*(?i:cve-20\d\d-\d{3,}|shortscan|iis[_-]?short[_-]?name)\S*(?: \S+)? [0-9]{3} [0-9]+ [0-9]+ [0-9]+\s*$|\x22 [0-9]{3} [^\x22]*\x22[^\x22]*\x22 \x22[^\x22]*(?i:cve-20\d\d-\d{3,}|shortscan|iis[_-]?short[_-]?name)[^\x22]*\x22</match>
+    <description>[WARN] jt-web: request from a scanner whose user agent names a CVE or IIS short-name scanning ($(id)): $(url)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>jt_web_scanner,</group>
+  </rule>
+
+  <rule id="133092" level="12">
+    <if_sid>133091</if_sid>
+    <id>^2</id>
+    <url type="pcre2">^/[^\s?]</url>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a CVE scanner's request answered $(id), the probed path exists: $(url)</description>
+    <mitre>
+      <id>T1595.002</id>
+      <id>T1190</id>
+    </mitre>
+    <group>jt_web_scanner,jt_web_success,</group>
+  </rule>
+
+  <!-- IIS authentication. 401.2 is the first leg of Windows (NTLM,
+       Negotiate) and Basic authentication: the browser has not sent
+       credentials yet, and every intranet request starts with one, so it is
+       quiet. 401.1 with Win32 status 1326-1331 or 1909 is a logon that
+       failed (bad password, account restriction, expired, disabled, locked
+       out). The built-in 31151 counts any 4xx, fourteen within 90 seconds;
+       133095 counts logon failures over five minutes. -->
+  <rule id="133093" level="2">
+    <if_sid>31101</if_sid>
+    <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d .* 401 2 \d+ \d+\s*$</regex>
+    <description>jt-web: IIS authentication challenge (401.2, credentials not sent yet)</description>
+    <group>jt_web_monitoring,</group>
+  </rule>
+
+  <rule id="133094" level="5">
+    <if_sid>31101</if_sid>
+    <regex type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d .* 401 1 (?:132[6-9]|133[01]|1909) \d+\s*$</regex>
+    <description>jt-web: IIS logon failure (401.1): $(url)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_web_auth,</group>
+  </rule>
+
+  <rule id="133095" level="10" frequency="8" timeframe="300">
+    <if_matched_sid>133094</if_matched_sid>
+    <same_source_ip />
+    <description>[WARN] jt-web: 8 or more IIS logon failures from one source in 5 minutes</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>jt_web_auth,</group>
+  </rule>
+
+  <!-- Internal server errors (500) from one source on ASP.NET pages and
+       handlers: what injection and deserialization attempts leave behind
+       when the server fails on the payload. -->
+  <rule id="133096" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>31122</if_matched_sid>
+    <same_source_ip />
+    <url type="pcre2">(?i)^[^?\s]*\.(?:aspx|ashx|asmx|axd|svc)(?:[/\s?]|$)</url>
+    <description>[WARN] jt-web: 5 or more internal server errors (500) from one source in 5 minutes, the last on an ASP.NET page: $(url)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>jt_web_attack,</group>
   </rule>
 </group>
 

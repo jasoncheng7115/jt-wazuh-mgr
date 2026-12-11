@@ -2,9 +2,9 @@
   "id": "jt-web",
   "name": "Web Access Logs: Probes and Exposure",
   "name_zh": "網頁存取記錄：探測與外洩",
-  "version": "1.2.1",
-  "summary": "Adds what Wazuh's built-in web rules leave out: requests for sensitive files and exploit endpoints, whether one was answered with real content, vulnerability scanners, and quiet internal monitoring; plus an agent group that reads every web log, not only access.log. Optional active responses block an attacking address in nginx or at Cloudflare.",
-  "summary_zh": "補上 Wazuh 內建網頁規則沒有的部分：敏感檔案與漏洞端點的探測、是否真的回應了內容、弱點掃描工具，並讓內部監控不再吵；另附一個讀取所有網頁記錄（而不只是 access.log）的 agent 群組。選用的主動回應可以在 nginx 或 Cloudflare 封鎖攻擊來源位址。",
+  "version": "1.3",
+  "summary": "Adds what Wazuh's built-in web rules leave out: requests for sensitive files and exploit endpoints, whether one was answered with real content, vulnerability scanners, and quiet internal monitoring; plus an agent group that reads every web log, not only access.log. Since 1.3 also Microsoft IIS: the request methods the built-in IIS decoder skips, ASP.NET code injection, traversal into Windows paths, WebDAV script uploads, web shell locations, SharePoint, Exchange and Telerik exploit shapes, CVE-naming scanners and IIS logon failures. Optional active responses block an attacking address in nginx or at Cloudflare.",
+  "summary_zh": "補上 Wazuh 內建網頁規則沒有的部分：敏感檔案與漏洞端點的探測、是否真的回應了內容、弱點掃描工具，並讓內部監控不再吵；另附一個讀取所有網頁記錄（而不只是 access.log）的 agent 群組。1.3 起也支援 Microsoft IIS：內建 IIS 解碼器略過的請求方法、ASP.NET 程式碼注入、往 Windows 系統路徑的路徑穿越、WebDAV 上傳指令碼、web shell 常見位置、SharePoint／Exchange／Telerik 的攻擊樣式、在 user agent 寫明 CVE 的掃描工具，以及 IIS 登入失敗。選用的主動回應可以在 nginx 或 Cloudflare 封鎖攻擊來源位址。",
   "rule_id_range": "133000-133099",
   "author": "Jason Tools",
   "license": "AGPL-3.0-or-later",
@@ -13,7 +13,8 @@
   },
   "tested_with": [
     "4.14.7",
-    "4.14.9"
+    "4.14.9",
+    "4.14.10"
   ],
   "notes": [
     "The attack signatures stay Wazuh's own: SQL injection, XSS, traversal, long URLs, Shellshock and floods of 4xx/5xx are rules 31100-31170 and 31500-31540, maintained with the ruleset. This pack adds what they leave out and needs the combined log format, which those rules read.",
@@ -28,7 +29,14 @@
     "jt-nginx-deny details: the script is copied into active-response/bin, not linked, because /var/ossec/etc/shared changes whenever the group's files change and a program that runs as root must not. A location that answers with return (a redirect) answers before access checks and is not blocked; proxied and static content is. Settings (paths, ipv6_prefix 64 to block a /64, reloading through systemctl) go in /var/ossec/etc/jt-nginx-deny.conf. The hourly --expire in the setup commands removes entries older than a week, for when an agent restart made execd forget a timer.",
     "jt-cloudflare-block runs with /usr/bin/python3: the Python bundled with Wazuh has no CA certificates. It refuses a token file that anyone but root can read, and never writes the token to a log or message. Its proxy setting takes an http(s)://host:port URL without credentials.",
     "1.2: nginx worker crashes. The built-in rules leave \"worker process N exited on signal 11\" in nginx's error log at 31300 (level 0) and the kernel's segfault line at 1010 (level 5), yet a crashing worker is the most common sign of a memory-corruption bug being exploited (nginx 1.30.7 / 1.31.9 fixed ten vulnerabilities on 2026-11-18). Rules 133060 (a worker exited on signal 4, 6, 7, 8 or 11, level 10), 133061 (three within ten minutes on one host, level 12) and 133062 (the kernel reports a segfault in nginx, level 10). Signal 9 (a kill, for example by the OOM killer) is not counted.",
-    "1.2.1: rule 133030 (a vulnerability scanner) looks for the tool's name in the user agent only. It matched any quoted field, so a WebDAV upload of a blog page named \"...-openvas-9.html\" read as a scanner."
+    "1.2.1: rule 133030 (a vulnerability scanner) looks for the tool's name in the user agent only. It matched any quoted field, so a WebDAV upload of a blog page named \"...-openvas-9.html\" read as a scanner.",
+    "1.3: Microsoft IIS (W3C log, default fields). Wazuh's own IIS decoder reads only GET and POST lines; HEAD, PUT, DELETE, OPTIONS and the WebDAV methods (PROPFIND, MKCOL, MOVE, COPY, LOCK...) never reached a web rule. The pack's decoder jt-web-iis-methods reads them into the same fields (action, url, srcip, user_agent, id), taking the fields after the URL from the end of the line, where IIS writes them. More 31101 alerts (a 4xx to HEAD or OPTIONS) are therefore expected on IIS servers.",
+    "1.3: An IIS url is the path and the query separated by a space, without '?', so every answered IIS request ends at the built-in 31108 (simple request, level 0) and the built-in attack rules (31104 traversal, 31105 XSS) never see an answered one. The sensitive-file and exploit-endpoint rules now also stop at a space, so they work on IIS lines, and they include web.config, appsettings*.json, App_Data, .mdf/.ldf/.pfx, trace.axd and elmah.axd.",
+    "1.3: IIS and ASP.NET rules, each refused (3xx, 4xx, 5xx) lower than answered (2xx): ASP.NET / VB code in the URL (#If, End Sub, Response.Write, HttpContext, System.*, Process.Start, a shell command line) 133070 L10 / 133071 L12; traversal towards Windows paths (WinSxS, System32, win.ini, inetpub, web.config, a drive letter) 133072 L10 / 133073 L12; IIS short names (~1) and ::$DATA 133074 L6, ::$DATA answered 133075 L12 (page source), six from one source 133076 L10; WebDAV PUT, MOVE or COPY of a script 133077 L7 / 133078 L12, any accepted WebDAV write 133079 L5; a script in an upload, image, temp, aspnet_client or App_Data directory 133080 L6 / 133081 L10, answered in aspnet_client or App_Data 133082 L12.",
+    "1.3: Exploit shapes the URL shows: SharePoint ToolPane.aspx with DisplayMode=Edit and spinstall*.aspx 133083 L8 / 133084 L12; Exchange autodiscover.json with @ reaching PowerShell, MAPI, OWA, ECP or EWS (ProxyShell, ProxyNotShell), and an .aspx in /owa/auth/ that is not one of Exchange's pages, 133085 L8 / 133086 L12; Telerik RadAsyncUpload (type=rau) and DialogHandler refused 133087 L6, rau answering a plain GET 133088 L8; a long __VIEWSTATE in the URL 133089 L6. A user agent that names a CVE (or an IIS short-name scanner) 133091 L10, answered 2xx on a path other than / 133092 L12; the generic scanner rule 133030 now reads IIS user agents too.",
+    "1.3: IIS authentication: 401.2 (the first leg of Windows and Basic authentication, no credentials yet) is quiet at level 2 (133093), so intranet sites no longer fill 31101 and 31151; 401.1 with Win32 status 1326-1331 or 1909 is a logon failure, 133094 L5, eight from one source in five minutes 133095 L10. Five 500 errors from one source in five minutes, the last on an ASP.NET page, 133096 L10.",
+    "1.3: What this cannot see. A web log holds the request line and the status, never a POST body, a cookie or a header: deserialization payloads, most recent ASP.NET, SharePoint and Exchange exploits, and the request that actually runs a dropped shell are visible only where the URL shows them. A scanner that names a CVE says what it tries; whether the CVE applies is not checked. A WAF or IDS in front of the server and the vendor's patches are the real control; these rules tell you that someone tried and whether the server answered.",
+    "1.3: The URL rules (code injection, traversal, upload directories, SharePoint, Exchange, Telerik, CVE scanners) apply to the combined format too, for an IIS site behind nginx or Apache. Paths under /remote.php/ and /public.php/ (Nextcloud WebDAV) are excluded from the WebDAV and upload-directory rules: synced files are stored, not run. The active responses are not offered for the IIS rules; the Cloudflare one can be pointed at them by hand."
   ],
   "notes_zh": [
     "攻擊特徵仍然用 Wazuh 自己的規則：SQL injection、XSS、目錄穿越、過長網址、Shellshock 與大量 4xx/5xx 是 31100-31170 與 31500-31540，隨規則集維護。本套件補上它們沒有的部分，需要那些規則讀得懂的 combined 記錄格式。",
@@ -43,14 +51,27 @@
     "jt-nginx-deny 的細節：腳本是複製到 active-response/bin，而不是用連結，因為群組檔案每次變動 /var/ossec/etc/shared 都會跟著變，而以 root 執行的程式不應如此。以 return 回應的 location（轉址）會在存取檢查前就回應，不會被擋；代理與靜態內容都會被擋。設定（路徑、ipv6_prefix 設 64 以封鎖整個 /64、改用 systemctl 重新載入）寫在 /var/ossec/etc/jt-nginx-deny.conf。部署指令中每小時一次的 --expire 會移除超過一週的項目，用於 agent 重啟讓 execd 忘了計時的情況。",
     "jt-cloudflare-block 以 /usr/bin/python3 執行：Wazuh 內附的 Python 沒有 CA 憑證。root 以外的人讀得到的 token 檔它會拒絕使用，token 也絕不會寫進記錄或訊息。proxy 設定接受 http(s)://主機:連接埠 形式的網址，不含帳密。",
     "1.2：nginx worker 當掉。內建規則讓錯誤記錄裡的「worker process N exited on signal 11」停在 31300（L0），核心的 segfault 記錄只有 1010（L5），但 worker 當掉正是記憶體損毀漏洞被攻擊時最常見的跡象（nginx 1.30.7／1.31.9 於 2026-11-18 修了十個漏洞）。新增 133060（worker 因 signal 4、6、7、8、11 結束，L10）、133061（同一台 10 分鐘內 3 次，L12）、133062（核心記錄 nginx segfault，L10）。signal 9（被砍掉，例如 OOM）不算。",
-    "1.2.1：規則 133030（漏洞掃描工具）只在 user agent 欄位找工具名稱。原本比對任何一個引號欄位，所以用 WebDAV 上傳檔名含「openvas」的部落格頁面也被當成掃描器。"
+    "1.2.1：規則 133030（漏洞掃描工具）只在 user agent 欄位找工具名稱。原本比對任何一個引號欄位，所以用 WebDAV 上傳檔名含「openvas」的部落格頁面也被當成掃描器。",
+    "1.3：Microsoft IIS（W3C 記錄、預設欄位）。Wazuh 內建的 IIS 解碼器只讀 GET 與 POST；HEAD、PUT、DELETE、OPTIONS 與 WebDAV 方法（PROPFIND、MKCOL、MOVE、COPY、LOCK…）從來沒有進到任何網頁規則。套件的解碼器 jt-web-iis-methods 把它們解成相同欄位（action、url、srcip、user_agent、id），URL 之後的欄位從行尾往回讀，那是 IIS 自己寫的。因此 IIS 主機上會多出一些 31101 告警（HEAD 或 OPTIONS 得到 4xx），屬預期。",
+    "1.3：IIS 的 url 是路徑與查詢字串以空白分開、沒有「?」，所以每一筆有回應的 IIS 請求都停在內建 31108（簡單請求，level 0），內建攻擊規則（31104 路徑穿越、31105 XSS）從來看不到有回應的 IIS 請求。敏感檔案與漏洞端點規則現在遇到空白也會停，所以 IIS 的記錄行也適用，並新增 web.config、appsettings*.json、App_Data、.mdf／.ldf／.pfx、trace.axd 與 elmah.axd。",
+    "1.3：IIS 與 ASP.NET 規則，伺服器拒絕（3xx、4xx、5xx）的等級低於有回應（2xx）的：網址中的 ASP.NET／VB 程式碼（#If、End Sub、Response.Write、HttpContext、System.*、Process.Start、命令列）133070 L10／133071 L12；往 Windows 路徑的路徑穿越（WinSxS、System32、win.ini、inetpub、web.config、磁碟機代號）133072 L10／133073 L12；IIS 短檔名（~1）與 ::$DATA 133074 L6，::$DATA 有回應 133075 L12（網頁原始碼），同一來源六次 133076 L10；WebDAV 以 PUT、MOVE 或 COPY 寫入指令碼 133077 L7／133078 L12，任何被接受的 WebDAV 寫入 133079 L5；上傳、圖片、暫存、aspnet_client 或 App_Data 目錄中的指令碼 133080 L6／133081 L10，在 aspnet_client 或 App_Data 有回應 133082 L12。",
+    "1.3：網址看得出來的攻擊樣式：SharePoint ToolPane.aspx 加 DisplayMode=Edit 與 spinstall*.aspx 133083 L8／133084 L12；Exchange autodiscover.json 帶 @ 並連到 PowerShell、MAPI、OWA、ECP 或 EWS（ProxyShell、ProxyNotShell），以及 /owa/auth/ 底下不是 Exchange 自己的 .aspx，133085 L8／133086 L12；Telerik RadAsyncUpload（type=rau）與 DialogHandler 被拒絕 133087 L6，rau 對一般 GET 有回應 133088 L8；網址中很長的 __VIEWSTATE 133089 L6。user agent 寫明 CVE（或 IIS 短檔名掃描工具）133091 L10，對 / 以外的路徑有 2xx 回應 133092 L12；一般掃描工具規則 133030 現在也讀 IIS 的 user agent。",
+    "1.3：IIS 驗證：401.2（Windows 與 Basic 驗證的第一步，還沒送出帳密）以 level 2 不告警（133093），內網網站不再塞滿 31101 與 31151；401.1 且 Win32 狀態為 1326-1331 或 1909 是登入失敗，133094 L5，同一來源五分鐘八次 133095 L10。同一來源五分鐘五次 500 錯誤、最後一筆在 ASP.NET 頁面，133096 L10。",
+    "1.3：看不到的部分。網頁記錄只有請求行與狀態碼，沒有 POST 內容、cookie 或標頭：反序列化攻擊、近年多數 ASP.NET、SharePoint 與 Exchange 漏洞的利用，以及實際執行已植入 shell 的那一筆請求，只有在網址看得出來時才偵測得到。user agent 寫明 CVE 只代表掃描工具說它在試什麼，不代表該 CVE 適用。真正的防護是伺服器前面的 WAF 或 IDS 與原廠修補；這些規則告訴你有人試過、伺服器有沒有回應。",
+    "1.3：網址類規則（程式碼注入、路徑穿越、上傳目錄、SharePoint、Exchange、Telerik、CVE 掃描工具）也適用 combined 格式，給放在 nginx 或 Apache 後面的 IIS 網站。/remote.php/ 與 /public.php/（Nextcloud WebDAV）底下的路徑不套用 WebDAV 與上傳目錄規則：同步的檔案只被儲存、不會被執行。IIS 規則沒有提供主動回應；Cloudflare 那一個可以手動指向這些規則。"
   ],
   "files": [
+    {
+      "type": "decoder",
+      "name": "jt-web_decoders.xml",
+      "dest": "etc/decoders/jt-web_decoders.xml",
+      "sha256": "a8ce39c435eaeb3e2d52b4774a8877d9af510937f58b132ae04d88b6b1bf5aba"
+    },
     {
       "type": "rule",
       "name": "zz-133000-jt_web_rules.xml",
       "dest": "etc/rules/zz-133000-jt_web_rules.xml",
-      "sha256": "71313577a7fd68f08653e76f6b0025a282d942e1f2470909704e9bdd2cd80939"
+      "sha256": "1caf360cf3e0e5bf0f7a20aeb46b2032aae9722c5f7e0ec0e7324acafa631a61"
     }
   ],
   "agent_group": {
@@ -60,7 +81,7 @@
       "jt-nginx-deny",
       "jt-ar-deny-nginx.conf"
     ],
-    "description": "Every access and error log under /var/log/apache2, /var/log/httpd and /var/log/nginx; also carries the optional nginx active response (jt-nginx-deny) and its nginx snippet, inert until installed by hand"
+    "description": "Every access and error log under /var/log/apache2, /var/log/httpd and /var/log/nginx, and on Windows every IIS site log (C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log); also carries the optional nginx active response (jt-nginx-deny) and its nginx snippet, inert until installed by hand"
   },
   "setup": [
     {
@@ -103,6 +124,18 @@
       "body": "Define the format below and use jt_combined instead of combined in each site's CustomLog, then reload Apache. It is the standard combined format with the client address first and the response content type last. Do not use a format with the virtual host second (vhost_combined, or %a %v ...): Wazuh would read the host name as the source address.",
       "body_zh": "定義下列格式，並在每個網站的 CustomLog 以 jt_combined 取代 combined，然後重新載入 Apache。它就是標準的 combined 格式：用戶端位址在最前面，回應內容類型在最後。不要使用把虛擬主機名稱放在第二欄的格式（vhost_combined，或 %a %v ...）：Wazuh 會把主機名稱當成來源位址。",
       "code": "LogFormat \"%h %l %u %t \\\"%r\\\" %>s %b \\\"%{Referer}i\\\" \\\"%{User-Agent}i\\\" \\\"%{Content-Type}o\\\"\" jt_combined"
+    },
+    {
+      "platform": "windows",
+      "required": true,
+      "since": "1.3",
+      "title": "IIS: add each IIS server to the web group",
+      "title_zh": "IIS：把每台 IIS 伺服器加入 web 群組",
+      "body": "Assign each Windows agent that runs IIS to the web group and restart it (commands below, on the manager). The group's Windows part reads every site's log, C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log, with log_format iis; the agent expands the * in the directory too.\n- Keep the W3C format with the default fields: date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken (IIS 7.5 has no cs(Referer), which is fine). The decoders read that layout; added or removed fields leave the lines undecoded.\n- IIS names the files by the UTC date unless \"Use local time for file naming and rollover\" is set, so never point a location at a date (%y%m%d): for part of every day it would read the wrong file. The wildcard follows the rollover.\n- A site that logs to another directory (IIS Manager, Logging) needs its own localfile in the agent's ossec.conf with that directory and the same file pattern.\n- Every matching file counts toward the agent's limit of 1000 monitored files (logcollector.max_files). A server that keeps years of daily logs for many sites should move old logs out of LogFiles, or raise logcollector.max_files (and logcollector.rlimit_nofile) in local_internal_options.conf.\n- IIS writes its log buffer about once a minute, so an alert can come a minute after the request. Behind a load balancer or proxy, c-ip is the proxy's address.",
+      "body_zh": "把每台執行 IIS 的 Windows agent 加入 web 群組並重新啟動（指令如下，在 manager 上執行）。群組的 Windows 部分以 log_format iis 讀取每個網站的記錄 C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log；agent 也會展開目錄中的 *。\n- 維持 W3C 格式與預設欄位：date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken（IIS 7.5 沒有 cs(Referer)，也可以）。解碼器讀的就是這個排列；增減欄位後記錄行會解不出來。\n- 除非勾選「Use local time for file naming and rollover」（以當地時間命名與換檔），IIS 以 UTC 日期命名記錄檔，所以位置絕對不要寫成日期（%y%m%d）：每天會有一段時間讀錯檔案。萬用字元會跟著換檔。\n- 記錄寫在其他目錄的網站（IIS 管理員的「記錄」），要在 agent 的 ossec.conf 另加一段 localfile，寫該目錄與相同的檔名樣式。\n- 每個符合的檔案都算進 agent 最多監看 1000 個檔案的上限（logcollector.max_files）。保留多個網站多年每日記錄的伺服器，請把舊記錄移出 LogFiles，或在 local_internal_options.conf 調高 logcollector.max_files（與 logcollector.rlimit_nofile）。\n- IIS 大約每分鐘把記錄緩衝寫入一次，所以告警可能比請求晚一分鐘。在負載平衡器或代理後面時，c-ip 是代理的位址。",
+      "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g web -q\n/var/ossec/bin/agent_control -R -u <agent_id>",
+      "verify": "On the IIS server, C:\\Program Files (x86)\\ossec-agent\\ossec.log shows \"New file that matches the 'C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log' pattern\" and \"Analyzing file\" for each site's current log, and no \"File limit has been reached\". Then from another host request https://<site>/web.config (answered 404): rule 133010 (level 6) appears for that agent.",
+      "verify_zh": "在 IIS 伺服器上，C:\\Program Files (x86)\\ossec-agent\\ossec.log 對每個網站目前的記錄檔都有「New file that matches the 'C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log' pattern」與「Analyzing file」，而且沒有「File limit has been reached」。接著從另一台主機請求 https://<site>/web.config（回應 404）：該 agent 應出現規則 133010（level 6）。"
     },
     {
       "platform": "manager",

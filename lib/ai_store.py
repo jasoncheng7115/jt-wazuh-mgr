@@ -56,6 +56,7 @@ DEFAULTS = {
     'mcp_enabled': False,         # the AI chat's tools for external MCP clients (POST /mcp)
     'auto_close': True,           # an analysis saying benign with high confidence closes the incident
     'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
+    'websearch': None,            # the AI chat's web search through mcp_searxng (ai_websearch.DEFAULTS; off)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -77,6 +78,11 @@ def load_settings() -> dict:
         pass
     out['llm_servers'] = [LLMServer.from_dict(s).__dict__ for s in out.get('llm_servers') or []
                           if isinstance(s, dict)]
+    from . import ai_websearch
+    try:
+        out['websearch'] = ai_websearch.clean(out.get('websearch') or {})
+    except ValueError:
+        out['websearch'] = dict(ai_websearch.DEFAULTS)
     return out
 
 
@@ -118,6 +124,14 @@ def clean_settings(new: dict, old: dict) -> tuple:
     for k in ('auto_analysis_per_hour', 'auto_block_per_hour'):
         if k in new:
             out[k] = _int(new[k], 0, 60)
+    if 'websearch' in new:
+        from . import ai_websearch
+        merged = dict(old.get('websearch') or ai_websearch.DEFAULTS)
+        merged.update(new['websearch'] if isinstance(new['websearch'], dict) else {})
+        try:
+            out['websearch'] = ai_websearch.clean(merged)
+        except ValueError as e:
+            return None, str(e)
     if 'auto_close_days' in new:
         out['auto_close_days'] = _int(new['auto_close_days'], 1, 90) or 7
     for k, lo, hi in (('chat_max_rounds', 1, 15), ('chat_max_range_days', 1, 3650), ('chat_retention_days', 0, 3650)):

@@ -243,6 +243,9 @@ def call(name: str, args: dict, ctx) -> dict:
                 (v if isinstance(v, bool) else str(v).lower() in ('1', 'true', 'yes')) if t == 'boolean' else str(v)
         except (TypeError, ValueError):
             continue
+    for k, v in list(kw.items()):       # numbers its own docs leave open: never more than 1000 (pages, offsets)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and k not in ('time_range_hours', 'max_results'):
+            kw[k] = max(0, min(v, 1000))
     max_hours = 24 * int((ctx.settings or {}).get('chat_max_range_days') or 90)
     if 'time_range_hours' in kw:
         kw['time_range_hours'] = max(1, min(kw['time_range_hours'], max_hours))
