@@ -1,0 +1,14 @@
+# CodeQL configuration (advanced setup). Only generated files, the project website and unmodified
+# third-party code are left out, so CodeQL still reads the tests and tools; the scope for other
+# scanners is in SECURITY.md, "Source code scanning scope".
+name: jt-wazuh-mgr CodeQL config
+
+queries:
+  - uses: security-extended
+
+paths-ignore:
+  - docs
+  - lib/vendor
+  - lib/ai_assets/mermaid.min.js
+  - lib/ai_assets/chart.umd.min.js
+  - packs/*/dashboards

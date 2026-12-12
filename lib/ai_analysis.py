@@ -23,12 +23,15 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 
 from . import ai_actions, ai_indexer, ai_llm, ai_store, ai_zh_tw
+
+log = logging.getLogger('jtwm.ai.analysis')
 
 VERDICTS = ('malicious', 'suspicious', 'benign', 'unclear')
 CONFIDENCE = ('low', 'medium', 'high')
@@ -122,7 +125,8 @@ or account on many agents, other alerts on the same agent around the same time, 
 agent before (history: a long-standing pattern is more likely benign, a first time deserves attention), and \
 active responses already run against the address.
 4b. Read the events around it: data.surrounding (what happened on this agent in the minutes before the first and after the last alert) and data.related (the same rule on other agents, the same file or program elsewhere, what earlier analyses of this rule concluded). A sequence that explains the alerts as routine (a package update or upgrade, a deployment or install script from an administrator, a backup, a scheduled job, the same change on many hosts at once) supports benign; an attack sequence (a login from outside then changes, a download then an execution, a new program then outbound connections) supports malicious.
-4c. "benign" with "high" confidence closes the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
+4c. "benign" with "high" confidence can close the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
+4d. When data.evidence_incomplete is present, some queries failed and the evidence is partial: say so in the summary, never give "high" confidence, and treat counts as lower bounds.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
 concrete steps for an administrator (what to check on which agent, what to block or reset, or how to tune the \
@@ -242,6 +246,46 @@ def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60) -> lis
     return rows[:limit]
 
 
+# ---- what a closed incident looked like ---------------------------------------------------
+FINGERPRINT_SIZE = 200
+
+
+def fingerprint(rule_id: str, agent_id: str, since: str | None = None, hours: int = 24) -> dict:
+    """The source addresses, accounts and highest level of an incident's alerts, since an ISO time
+    or in the last `hours`. Kept when an incident is closed; alerts after the closing that bring a
+    new source or account, or a higher level, open it again. Raises IndexerError."""
+    rng = {'gte': since} if since else {'gte': 'now-%dh' % max(1, min(int(hours), 168))}
+    aggs = {f: _top(f, FINGERPRINT_SIZE) for f in PEER_FIELDS + ACCOUNT_FIELDS}
+    aggs['level'] = {'max': {'field': 'rule.level'}}
+    d = ai_indexer.search(ALERTS, {'size': 0, 'track_total_hits': True,
+                                   'query': _bool(_term('rule.id', rule_id), _term('agent.id', agent_id),
+                                                  {'range': {'timestamp': rng}}), 'aggs': aggs})
+    a = d.get('aggregations') or {}
+    out = {'alerts': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
+           'level': (a.get('level') or {}).get('value'), 'sources': [], 'accounts': [], 'truncated': False}
+    for fields, key in ((PEER_FIELDS, 'sources'), (ACCOUNT_FIELDS, 'accounts')):
+        for f in fields:
+            b = (a.get(f) or {})
+            out[key] += [str(x['value']) for x in _buckets(a, f)]
+            if b.get('sum_other_doc_count'):
+                out['truncated'] = True
+        out[key] = sorted(set(out[key]))
+    return out
+
+
+def new_evidence(basis: dict | None, now: dict) -> str | None:
+    """Why alerts since an incident was closed mean it should be opened again, or None."""
+    if not basis or not now or not now.get('alerts'):
+        return None
+    if (now.get('level') or 0) > (basis.get('level') or 0):
+        return 'a higher rule level (%s) than when it was closed (%s)' % (int(now['level']), int(basis.get('level') or 0))
+    for key, word in (('sources', 'source address'), ('accounts', 'account')):
+        new = sorted(set(now.get(key) or []) - set(basis.get(key) or []))
+        if new and not basis.get('truncated'):
+            return 'a new %s since it was closed: %s' % (word, ', '.join(new[:5]))
+    return None
+
+
 # ---- evidence ----------------------------------------------------------------------------
 
 def incident_window(first: str, last: str) -> tuple:
@@ -272,6 +316,8 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
     aggs = {f: _top(f) for f in BREAKDOWN}
     aggs.update({'first': {'min': {'field': 'timestamp'}}, 'last': {'max': {'field': 'timestamp'}},
                  'nodes': _top('manager.name')})
+    for f in PEER_FIELDS:     # how many different source addresses: a block is offered only for a single one
+        aggs['distinct ' + f] = {'cardinality': {'field': f}}
     d = run('incident', {'size': 1, 'sort': [{'timestamp': 'desc'}], 'track_total_hits': True,
                          'query': _bool(*inc_q, {'range': {'timestamp': {'gte': 'now-%dh' % max(1, min(int(hours), 168))}}}),
                          '_source': ['rule', 'agent', 'decoder.name'], 'aggs': aggs})
@@ -304,7 +350,9 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
     peer_f = next((f for f in PEER_FIELDS if ev['breakdown'].get(f)), None)
     if peer_f:
         peer = ev['breakdown'][peer_f][0]['value']
-        info = {'field': peer_f, 'value': peer, 'private': is_private(peer)}
+        info = {'field': peer_f, 'value': peer, 'private': is_private(peer),
+                'distinct_sources': int((a.get('distinct ' + peer_f) or {}).get('value') or 0),
+                'alerts_from_it': ev['breakdown'][peer_f][0].get('count')}
         d = run('source', {'size': 0, 'track_total_hits': True, 'query': _bool(_term(peer_f, peer), win),
                            'aggs': {'rules': _top('rule.id', 8), 'agents': _top('agent.name', 8),
                                     'accounts': _top('data.dstuser', 8), 'maxlvl': {'max': {'field': 'rule.level'}}}})
@@ -651,8 +699,9 @@ def validate_target(rule_id, agent_id) -> str | None:
 
 
 def start(settings: dict, server, user: str, rule_id: str, agent_id: str, lang: str = 'en',
-          trigger: str = 'manual', hours: int = 24) -> tuple:
-    """(analysis id, error). Starts the analysis in a background thread."""
+          trigger: str = 'manual', hours: int = 24, on_done=None) -> tuple:
+    """(analysis id, error). Starts the analysis in a background thread; `on_done(aid)` is called
+    when it has finished and its proposals are stored (automatic responses hang on it)."""
     err = validate_target(rule_id, agent_id)
     if err:
         return None, err
@@ -672,13 +721,14 @@ def start(settings: dict, server, user: str, rule_id: str, agent_id: str, lang: 
         with _run_lock:
             _running.discard(key)
         raise
-    t = threading.Thread(target=_run, args=(aid, key, server, user, lang, hours, trigger), daemon=True,
+    t = threading.Thread(target=_run, args=(aid, key, server, user, lang, hours, trigger, on_done), daemon=True,
                          name='jtwm-ai-analysis-%d' % aid)
     t.start()
     return aid, None
 
 
-def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger: str = 'manual') -> None:
+def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger: str = 'manual',
+         on_done=None) -> None:
     t0 = time.monotonic()
     row = {'status': 'done', 'verdict': None, 'confidence': None, 'result': None, 'evidence': None,
            'unverified': [], 'tokens': 0, 'error': ''}
@@ -707,6 +757,10 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
         row['evidence'] = evidence_for_storage(ev)
         if not ev.get('window'):
             raise ai_llm.LLMError('; '.join(ev['errors']) or 'No evidence')
+        if ev['errors']:      # some fixed queries failed: the model is told, and nothing automatic follows
+            row['incomplete'] = list(ev['errors'])
+            ev['evidence_incomplete'] = {'failed_queries': list(ev['errors']),
+                                         'meaning': 'part of the evidence is missing; counts are lower bounds'}
         rule = language_rule(lang)
         notes = (ai_store.load_settings().get('site_context') or '').strip()
         messages = [{'role': 'system', 'content': SYSTEM.format(language=LANG_NAMES[lang])
@@ -731,34 +785,63 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
             raise ai_llm.LLMError('The model did not return a usable analysis')
         if lang == 'zh-TW':
             result = ai_zh_tw.deep(result)
+        if row.get('incomplete') and result['confidence'] == 'high':
+            result['confidence'] = 'medium'         # partial evidence never supports high confidence
+            result['evidence_incomplete'] = True
         row.update(verdict=result['verdict'], confidence=result['confidence'], result=result,
                    unverified=unverified_addresses(result, ev), model=rep.model or server.model)
-        row['proposals'] = make_proposals(result, ev, key[0], key[1])
+        # no response is proposed on partial evidence: run the analysis again when the indexer answers
+        row['proposals'] = [] if row.get('incomplete') else make_proposals(result, ev, key[0], key[1])
     except Exception as e:   # any failure leaves a row saying why
         row['status'] = 'error'
         row['error'] = str(e)[:500] or type(e).__name__
     row['elapsed_ms'] = int((time.monotonic() - t0) * 1000)
     try:
-        ai_store.finish_analysis(aid, row)
+        # the proposals first: whatever reads a finished analysis finds its proposals already there
         added = []
         for p in row.get('proposals') or []:
             pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
             added.append(dict(p, id=pid, rule_id=key[0], agent_id=key[1]))
+        if row.get('incomplete') and row.get('result') is not None:
+            row['result']['evidence_errors'] = row['incomplete'][:10]
+        ai_store.finish_analysis(aid, row)
         if row['status'] == 'done':
             settings = ai_store.load_settings()
-            if row['verdict'] == 'benign' and row['confidence'] == 'high' and settings.get('auto_close', True):
-                st = ai_store.close_incident(key[0], key[1], 'ai', ((row.get('result') or {}).get('summary') or '')[:500], aid)
-                row['closed'] = st
-                ai_store.audit(user, 'incident_close', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid,
-                                                        'until': st['until']})
+            if (row['verdict'] == 'benign' and row['confidence'] == 'high' and settings.get('auto_close')
+                    and not row.get('incomplete')):
+                close_as_false_positive(key, aid, user, row, hours)
             elif row['verdict'] in ('malicious', 'suspicious') and ai_store.reopen_incident(key[0], key[1]):
                 ai_store.audit(user, 'incident_reopen', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid})
         if row['status'] == 'done' and trigger != 'auto':        # automatic runs notify after their response
             from . import ai_notify
             ai_notify.notify_analysis(ai_store.load_settings(), dict(row, id=aid, rule_id=key[0], agent_id=key[1]), added)
         ai_store.audit(user, 'analysis', {'id': aid, 'rule_id': key[0], 'agent_id': key[1], 'status': row['status'],
-                                          'verdict': row['verdict'], 'error': row['error'][:200]})
+                                          'verdict': row['verdict'], 'error': row['error'][:200],
+                                          'incomplete': bool(row.get('incomplete'))})
+    except Exception:
+        log.exception('AI analysis %s could not be stored', aid)
     finally:
         with _run_lock:
             _running.discard(key)
             _live.pop(aid, None)
+    if on_done:
+        try:
+            on_done(aid)
+        except Exception:
+            log.exception('AI analysis %s: the follow-up failed', aid)
+
+
+def close_as_false_positive(key: tuple, aid: int, user: str, row: dict, hours: int) -> None:
+    """Closes the incident, keeping what it looked like (sources, accounts, level): new ones open it again.
+    When that cannot be read, the incident is not closed (an unchecked closing could hide a new attack)."""
+    try:
+        basis = fingerprint(key[0], key[1], hours=hours)
+    except ai_indexer.IndexerError as e:
+        ai_store.audit(user, 'incident_close_skipped', {'rule_id': key[0], 'agent_id': key[1], 'analysis': aid,
+                                                         'why': str(e)[:200]})
+        return
+    st = ai_store.close_incident(key[0], key[1], 'ai', ((row.get('result') or {}).get('summary') or '')[:500], aid,
+                                 basis=basis)
+    row['closed'] = st
+    ai_store.audit(user, 'incident_close', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid,
+                                            'until': st['until']})

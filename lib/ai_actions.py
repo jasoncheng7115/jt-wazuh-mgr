@@ -95,18 +95,20 @@ def parse_ar_conf(text: str) -> dict:
     return out
 
 
-def block_command(platform: str, commands: dict) -> tuple:
+def block_command(platform: str, commands: dict, auto: bool = False) -> tuple:
     """(command, timeout) to block an address on an agent of this platform, or (None, why).
-    Only a firewall-drop / netsh command with a timeout is acceptable."""
+    Only a firewall-drop / netsh command with a timeout is acceptable; an automatic block only one
+    that lifts itself within AUTO_MAX_TIMEOUT."""
     script = 'netsh.exe' if (platform or '').lower() == 'windows' else 'firewall-drop'
+    longest = AUTO_MAX_TIMEOUT if auto else MAX_TIMEOUT
     best = None
     for name, (scr, timeout) in commands.items():
-        if scr == script and MIN_TIMEOUT <= timeout <= MAX_TIMEOUT:
+        if scr == script and MIN_TIMEOUT <= timeout <= longest:
             if best is None or timeout < best[1]:
                 best = (name, timeout)
     if not best:
-        return None, ('The manager has no %s command with a timeout; add an <active-response> block with a '
-                      '<timeout> for it in ossec.conf first' % script)
+        return None, ('The manager has no %s command with a timeout of at most %d hours; add an <active-response> '
+                      'block with a <timeout> for it in ossec.conf first' % (script, longest // 3600))
     return best
 
 
@@ -121,7 +123,10 @@ def candidates(evidence: dict, agent_id: str, rule_id: str) -> list:
     """The actions this incident could lead to, from the evidence alone."""
     out = []
     src = (evidence or {}).get('source') or {}
-    if src.get('field') in ('data.srcip', 'data.win.eventdata.ipAddress') and src.get('value') and src.get('private') is False:
+    # only an incident with ONE source address: the analysis judged the incident as a whole, and with
+    # several sources that judgement says nothing about which of them, if any, attacked
+    if (src.get('field') in ('data.srcip', 'data.win.eventdata.ipAddress') and src.get('value')
+            and src.get('private') is False and src.get('distinct_sources') == 1):
         out.append({'action': 'block_ip', 'agent_id': agent_id, 'ip': str(src['value'])})
     if str(rule_id) in YARA_RULES:
         for s in (evidence or {}).get('yara') or []:
@@ -135,9 +140,37 @@ def _items(result):
     return (result or {}).get('data', {}).get('affected_items') or []
 
 
-def run_proposal(p: dict, api) -> tuple:
+def all_agent_addresses(api) -> tuple:
+    """(addresses of every agent, None) or (None, why). Fails closed: a block is checked against
+    the agents' addresses, so an answer that is an error, or that holds fewer agents than Wazuh
+    says there are, stops the block instead of checking against a partial list."""
+    res = api.request('GET', '/agents', params={'select': 'ip', 'limit': 100000})
+    data = (res or {}).get('data') if isinstance(res, dict) else None
+    if not isinstance(res, dict) or res.get('error') not in (0, None) or not isinstance(data, dict):
+        return None, 'The agent list could not be read, so the block was not sent'
+    items = data.get('affected_items')
+    total = data.get('total_affected_items')
+    if not isinstance(items, list) or not isinstance(total, int) or total != len(items) or total < 1:
+        return None, 'The agent list came back incomplete, so the block was not sent'
+    return [a.get('ip') for a in items if a.get('ip') and a.get('ip') != 'any'], None
+
+
+def sent_to(res, agent_id: str) -> bool:
+    """Whether Wazuh's answer to PUT /active-response confirms the command went to this agent.
+    Wazuh confirms delivery to the agent, not what the script did there."""
+    if not isinstance(res, dict) or res.get('error') != 0:
+        return False
+    data = res.get('data')
+    if not isinstance(data, dict) or data.get('failed_items') or data.get('total_failed_items'):
+        return False
+    items = [str(x.get('id') if isinstance(x, dict) else x) for x in data.get('affected_items') or []]
+    return str(agent_id) in items
+
+
+def run_proposal(p: dict, api, auto: bool = False) -> tuple:
     """Runs an approved proposal through the Wazuh API: the approver's own session, or the
-    restricted service account for an automatic block. Returns (ok, result)."""
+    restricted service account for an automatic block (auto=True: the shorter limits apply).
+    Returns (ok, result); ok only when Wazuh confirms the command was sent to the agent."""
     from . import ai_store
     params = p.get('params') or {}
     agent_id = str(params.get('agent_id') or '')
@@ -156,13 +189,14 @@ def run_proposal(p: dict, api) -> tuple:
     if agent.get('status') != 'active':
         return False, {'error': 'Agent %s is %s' % (agent.get('name'), agent.get('status'))}
     if p['action'] == 'block_ip':
-        cmd, timeout = block_command((agent.get('os') or {}).get('platform', ''), commands)
+        cmd, timeout = block_command((agent.get('os') or {}).get('platform', ''), commands, auto=auto)
         if not cmd:
             return False, {'error': timeout}
-        own = [a.get('ip') for a in _items(api.request('GET', '/agents', params={'select': 'ip', 'limit': 100000}))
-               if a.get('ip') and a.get('ip') != 'any']
+        own, why = all_agent_addresses(api)
+        if why:
+            return False, {'error': why}
         why = check_block(params.get('ip'), timeout,
-                     never_block=ai_store.load_settings().get("never_block") or [], own=own)
+                          never_block=ai_store.load_settings().get("never_block") or [], own=own, auto=auto)
         if why:
             return False, {'error': why}
         body = {'command': cmd, 'alert': {'data': {'srcip': params['ip']}}}
@@ -178,7 +212,8 @@ def run_proposal(p: dict, api) -> tuple:
     else:
         return False, {'error': 'Unknown action'}
     res = api.request('PUT', '/active-response', data=body, params={'agents_list': agent_id})
-    failed = (res or {}).get('data', {}).get('failed_items') or []
-    if (res or {}).get('error') not in (0, None) or failed:
-        return False, {'error': 'Wazuh did not run it', 'response': json.dumps(res, default=str)[:600]}
-    return True, dict(extra, command=cmd, agent=agent.get('name'), message=(res or {}).get('message', ''))
+    if not sent_to(res, agent_id):
+        return False, {'error': 'Wazuh did not confirm that the command was sent to agent %s' % agent_id,
+                       'response': json.dumps(res, default=str)[:600]}
+    return True, dict(extra, command=cmd, agent=agent.get('name'), message=(res or {}).get('message', ''),
+                      sent=True, auto=bool(auto))

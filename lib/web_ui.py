@@ -8605,7 +8605,7 @@ HTML_TEMPLATE = '''
         }
 
         function aiPropStatus(st) {
-            return { proposed: 'Waiting for approval', running: 'Running...', done: 'Done', failed: 'Failed',
+            return { proposed: 'Waiting for approval', running: 'Running...', done: 'Sent to the agent', failed: 'Failed',
                      rejected: 'Rejected', expired: 'Expired' }[st] || st;
         }
 
@@ -8910,6 +8910,7 @@ HTML_TEMPLATE = '''
                 '<span>Confidence: ' + escapeHtml(aiConfidence(a.confidence)) + '</span></div>' +
                 '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
                 (a.unverified && a.unverified.length ? '<div class="alert alert-warning" style="margin-bottom:10px;">Addresses in this answer that the evidence does not contain (the model may have made them up): ' + escapeHtml(a.unverified.join(', ')) + '</div>' : '') +
+                (r.evidence_errors && r.evidence_errors.length ? '<div class="alert alert-warning" style="margin-bottom:10px;">Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response. Run it again later. Failed queries: ' + escapeHtml(r.evidence_errors.join('; ')) + '</div>' : '') +
                 '<p>' + escapeHtml(r.summary || '') + '</p>' +
                 (r.key_findings && r.key_findings.length ? '<h4 class="pack-h">Key findings</h4>' + list(r.key_findings) : '') +
                 (r.recommended_actions && r.recommended_actions.length ? '<h4 class="pack-h">Recommended actions</h4>' + list(r.recommended_actions) : '') +
@@ -9109,8 +9110,8 @@ HTML_TEMPLATE = '''
                 '<p class="pack-lead">Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident&#39;s external source address, through the same checks as an approval, with the manager&#39;s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiAutoAnalysis', s.analysis_enabled, 'Analyse new incidents automatically') +
                 aiCheck('aiAutoBlock', s.auto_block, 'Block automatically (malicious with high confidence only)') +
-                aiCheck('aiAutoClose', s.auto_close !== false, 'Close false positives automatically (benign with high confidence)',
-                        'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.') + '</div>' +
+                aiCheck('aiAutoClose', !!s.auto_close, 'Close false positives automatically (benign with high confidence)',
+                        'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.') + '</div>' +
                 '<div class="ai-fields">' +
                 aiField('aiAutoLevel', 'Level at least', '<select id="aiAutoLevel">' + lv + '</select>') +
                 aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
@@ -11368,7 +11369,7 @@ _I18N_SCRIPT = r"""
       'Closed by the AI': '由 AI 關閉',
       'Close this incident as a false positive? It leaves the open list and automatic analysis skips it for the number of days set in the AI settings.': '把這個事件以誤報關閉？它會離開未處理清單，自動分析在 AI 設定的天數內也會略過它。',
       'Close false positives automatically (benign with high confidence)': '自動關閉誤報（無害且信心程度高）',
-      'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.': '分析會讀取同一代理程式在事件前後的事件，以及其他代理程式上的相關事件；判定為正常活動的事件會離開未處理清單，直到下方的天數過去。',
+      'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '預設關閉。分析會讀取同一代理程式在事件前後的事件，以及其他代理程式上的相關事件；證據完整且判定為正常活動的事件，會離開未處理清單，直到下方的天數過去。之後同一規則、同一代理程式的告警若出現新的來源位址或帳號，或等級更高，會自動重新開啟。',
       'Keep closed for (days)': '關閉保留天數',
       'Events before the incident on this agent': '該代理程式在事件之前的事件',
       'Events after the incident on this agent': '該代理程式在事件之後的事件',
@@ -11524,6 +11525,7 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '等待核准',
       'Running...': '執行中…',
       'Done': '完成',
+      'Sent to the agent': '已送到代理程式',
       'Rejected': '已拒絕',
       'Expired': '已過期',
       'Response': '處置',
@@ -12575,7 +12577,7 @@ _I18N_SCRIPT = r"""
       'Closed by the AI': 'AI がクローズ',
       'Close this incident as a false positive? It leaves the open list and automatic analysis skips it for the number of days set in the AI settings.': 'このインシデントを誤検知としてクローズしますか？未対応の一覧から外れ、AI 設定の日数の間は自動分析も対象外になります。',
       'Close false positives automatically (benign with high confidence)': '誤検知を自動でクローズ（無害かつ確信度が高い場合）',
-      'The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity leaves the open list until the days below have passed.': '分析は同じエージェントでインシデントの前後に起きたイベントと、他のエージェントの関連イベントを読みます。通常の活動と判断されたインシデントは、下の日数が過ぎるまで未対応の一覧から外れます。',
+      'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '既定ではオフです。分析は同じエージェントでインシデントの前後に起きたイベントと、他のエージェントの関連イベントを読みます。証拠が揃っていて通常の活動と判断されたインシデントは、下の日数が過ぎるまで未対応の一覧から外れます。同じルール・同じエージェントのアラートに新しい送信元アドレスやアカウント、またはより高いレベルが現れると、自動的に再オープンされます。',
       'Keep closed for (days)': 'クローズを維持する日数',
       'Events before the incident on this agent': 'このエージェントでのインシデント前のイベント',
       'Events after the incident on this agent': 'このエージェントでのインシデント後のイベント',
@@ -12729,6 +12731,7 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '承認待ち',
       'Running...': '実行中…',
       'Done': '完了',
+      'Sent to the agent': 'エージェントに送信済み',
       'Rejected': '却下',
       'Expired': '期限切れ',
       'Response': '対応',
@@ -12844,6 +12847,7 @@ _I18N_SCRIPT = r"""
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return '與 indexer 的 TLS 連線錯誤：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return '站台說明最多 ' + m[1] + ' 個字元'; }],
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '回答中出現、但證據裡沒有的位址（可能是模型自己編的）：' + m[1]; }],
+      [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '部分證據讀取失敗，這次分析不完整：不會結案，也不會提出處置。請稍後重新分析。失敗的查詢：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '信心程度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
       [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒，' + m[2] + ' token'; }],
       [/^(\d+) h$/, function (m) { return m[1] + ' 小時'; }],
@@ -13070,6 +13074,7 @@ _I18N_SCRIPT = r"""
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return 'インデクサーとの TLS エラー：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return 'サイトメモは最大 ' + m[1] + ' 文字'; }],
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '証拠にないのに回答に出てきたアドレス（モデルの作り話の可能性があります）：' + m[1]; }],
+      [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '証拠の一部を読み取れなかったため、この分析は不完全です。インシデントのクローズも対応の提案も行いません。後でもう一度分析してください。失敗したクエリ：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '確信度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
       [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒、' + m[2] + ' トークン'; }],
       [/^(\d+) h$/, function (m) { return m[1] + ' 時間'; }],
@@ -19010,7 +19015,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         user = get_current_user()
         if data.get('action') == 'close':
             reason = str(data.get('reason') or '')[:500]
-            st = ai_store.close_incident(rule_id, agent_id, user, reason)
+            try:       # what it looks like now: a new source, account or higher level opens it again
+                basis = ai_analysis.fingerprint(rule_id, agent_id, hours=24)
+            except Exception:
+                basis = None
+            st = ai_store.close_incident(rule_id, agent_id, user, reason, basis=basis)
             ai_store.audit(user, 'incident_close', {'rule_id': rule_id, 'agent_id': agent_id, 'by': user, 'until': st['until']})
             return jsonify({'status': 'closed', 'until': st['until']})
         if data.get('action') == 'reopen':
@@ -19132,12 +19141,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if p['status'] != 'proposed':
             return jsonify({'error': 'This proposal is already %s' % p['status']}), 409
         if decision == 'reject':
-            ai_store.decide_proposal(p['id'], 'rejected', user)
+            if not ai_store.decide_proposal(p['id'], 'rejected', user):
+                return jsonify({'error': 'This proposal was decided by someone else',
+                                'proposal': ai_store.get_proposal(p['id'])}), 409
             ai_store.audit(user, 'proposal_reject', {'proposal': p['id'], 'action': p['action'], 'params': p['params']})
             logger.info(f"AI PROPOSAL REJECTED: user={user} id={p['id']} action={p['action']}")
             return jsonify({'success': True, 'proposal': ai_store.get_proposal(p['id'])})
         if not ai_store.decide_proposal(p['id'], 'running', user):
-            return jsonify({'error': 'This proposal was decided by someone else'}), 409
+            return jsonify({'error': 'This proposal was decided by someone else',
+                            'proposal': ai_store.get_proposal(p['id'])}), 409
         try:
             ok, result = _run_proposal(p, get_api_session())
         except Exception as e:

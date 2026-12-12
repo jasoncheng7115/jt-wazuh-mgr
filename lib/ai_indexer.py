@@ -90,9 +90,38 @@ def request(index: str, op: str, body: dict | None = None, params: dict | None =
     if r.status_code >= 300:
         raise IndexerError('Indexer answered HTTP %d: %s' % (r.status_code, content[:300].decode('utf-8', 'replace')))
     try:
-        return json.loads(content.decode('utf-8', 'replace'))
+        d = json.loads(content.decode('utf-8', 'replace'))
     except ValueError:
         raise IndexerError('Indexer returned something that is not JSON')
+    if op in ('_search', '_count'):
+        why = partial(d)
+        if why:
+            raise IndexerError(why)
+    return d
+
+
+def partial(d) -> str | None:
+    """Why a search or count answer is incomplete, or None. OpenSearch answers HTTP 200 with what it
+    has when the query timed out or some shards failed; counts and buckets from such an answer are
+    too low, so it is refused rather than read as the whole picture."""
+    if not isinstance(d, dict):
+        return 'The indexer answered with something that is not a search result'
+    shards = d.get('_shards') if isinstance(d.get('_shards'), dict) else {}
+    failed = int(shards.get('failed') or 0)
+    if d.get('timed_out') or failed:
+        reasons = []
+        for f in shards.get('failures') or []:
+            r = ((f or {}).get('reason') or {}) if isinstance(f, dict) else {}
+            text = str(r.get('reason') or r.get('type') or '')[:160]
+            if text and text not in reasons:
+                reasons.append(text)
+        return ('The indexer answered with an incomplete result (%s%s); its counts would be too low, so it '
+                'was not used. Try a shorter time range, or check the indexer%s' % (
+                    'the query timed out' if d.get('timed_out') else '',
+                    ('%s%d of %d shards failed' % ('; ' if d.get('timed_out') else '', failed, int(shards.get('total') or 0)))
+                    if failed else '',
+                    (': ' + '; '.join(reasons[:2])) if reasons else ''))
+    return None
 
 
 def search(index: str, body: dict) -> dict:

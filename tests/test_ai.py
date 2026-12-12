@@ -437,8 +437,13 @@ class TestAnalysisRun(AIDirs):
         return aid
 
     def test_benign_with_high_confidence_closes_the_incident(self):
-        aid = self._run_with('benign', 'high')
+        s, _ = ai_store.clean_settings({'auto_close': True}, ai_store.load_settings())     # off by default
+        ai_store.save_settings(s)
+        basis = {'alerts': 3, 'level': 10, 'sources': ['203.0.113.5'], 'accounts': ['root'], 'truncated': False}
+        with mock.patch.object(ai_analysis, 'fingerprint', return_value=basis):
+            aid = self._run_with('benign', 'high')
         st = ai_store.incident_states()[('5710', '001')]
+        self.assertEqual(st['basis'], basis)            # what it looked like, so new sources open it again
         self.assertEqual((st['by'], st['analysis_id'], st['reason']), ('ai', aid, 'a package upgrade'))
         self.assertGreater(st['until'], time.time() + 6 * 86400)
         self._run_with('malicious', 'medium')            # a later analysis that disagrees opens it again
@@ -1068,7 +1073,7 @@ class TestActions(unittest.TestCase):
         self.assertEqual(ai_actions.quarantine_command(c), 'jt-yara-quarantine0')
 
     def test_candidates_come_from_evidence(self):
-        ev = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False},
+        ev = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False, 'distinct_sources': 1},
               'yara': [{'rule': 'Webshell_X', 'file': '/var/www/x.php'}]}
         acts = [c['action'] for c in ai_actions.candidates(ev, '018', '133401')]
         self.assertEqual(acts, ['block_ip', 'quarantine_file'])
@@ -1078,7 +1083,7 @@ class TestActions(unittest.TestCase):
 
 
 class TestProposals(AIDirs):
-    EV = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False}}
+    EV = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False, 'distinct_sources': 1}}
 
     def test_make_proposals(self):
         res = {'verdict': 'malicious', 'summary': 's', 'proposed_responses': ['block_source']}
@@ -1086,7 +1091,7 @@ class TestProposals(AIDirs):
         self.assertEqual(props[0]['params'], {'ip': '8.8.8.8', 'agent_id': '018'})
         self.assertEqual(ai_analysis.make_proposals(dict(res, verdict='benign'), self.EV, '5712', '018'), [])
         self.assertEqual(ai_analysis.make_proposals(dict(res, proposed_responses=[]), self.EV, '5712', '018'), [])
-        cdn = {'source': {'field': 'data.srcip', 'value': '104.16.0.1', 'private': False}}
+        cdn = {'source': {'field': 'data.srcip', 'value': '104.16.0.1', 'private': False, 'distinct_sources': 1}}
         self.assertEqual(ai_analysis.make_proposals(res, cdn, '5712', '018'), [])
 
     def test_model_cannot_invent_responses(self):
@@ -1107,8 +1112,9 @@ class TestProposalRoutes(RouteBase):
         def fake_request(_self, method, endpoint, data=None, params=None):
             self.calls.append((method, endpoint, data, params))
             if endpoint == '/agents':
-                return {'error': 0, 'data': {'affected_items': self.agents}}
-            return {'error': 0, 'message': 'AR command was sent to all agents', 'data': {'failed_items': []}}
+                return {'error': 0, 'data': {'affected_items': self.agents, 'total_affected_items': len(self.agents)}}
+            return {'error': 0, 'message': 'AR command was sent to all agents',
+                    'data': {'affected_items': [params['agents_list']], 'total_affected_items': 1, 'failed_items': []}}
         self._real = web_ui.WazuhAPISession.request
         web_ui.WazuhAPISession.request = fake_request
         self._ar = mock.patch.object(ai_actions, 'AR_CONF', os.path.join(self.tmp, 'ar.conf'))
@@ -1340,7 +1346,7 @@ class TestAutoResponse(AIDirs):
     def test_blocks_only_malicious_high_within_the_limit(self):
         ran = []
         with mock.patch.object(ai_service, 'session', return_value=object()), \
-                mock.patch.object(ai_actions, 'run_proposal', side_effect=lambda p, api: (ran.append(p['id']) or (True, {'timeout': 2400}))), \
+                mock.patch.object(ai_actions, 'run_proposal', side_effect=lambda p, api, auto=False: (ran.append((p['id'], auto)) or (True, {'timeout': 2400}))), \
                 mock.patch.object(ai_notify, 'notify_analysis') as na, mock.patch.object(ai_notify, 'notify_auto_block') as nb:
             aid, pid = self._analysis()
             self.assertEqual(ai_auto.respond(aid, object), [('blocked', pid)])
@@ -1352,7 +1358,7 @@ class TestAutoResponse(AIDirs):
             self.assertEqual(na.call_args[0][2][0]['id'], pid2)        # left for a person, and notified
             aid3, pid3 = self._analysis(confidence='medium', ip='1.1.1.1')
             self.assertEqual(ai_auto.respond(aid3, object), [])
-        self.assertEqual(ran, [pid])
+        self.assertEqual(ran, [(pid, True)])           # an automatic block runs with the automatic limits
 
     def test_off_means_nothing_runs(self):
         s, _ = ai_store.clean_settings({'analysis_enabled': False}, ai_store.load_settings())
@@ -1366,7 +1372,7 @@ class TestAutoResponse(AIDirs):
         ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018', 'trigger': 'manual'})     # analysed just now
         started = []
 
-        def fake_start(settings, server, user, rule_id, agent_id, lang='en', trigger='manual', hours=24):
+        def fake_start(settings, server, user, rule_id, agent_id, lang='en', trigger='manual', hours=24, on_done=None):
             aid = ai_store.add_analysis({'rule_id': rule_id, 'agent_id': agent_id, 'trigger': trigger})
             ai_store.finish_analysis(aid, {'status': 'done', 'verdict': 'benign', 'confidence': 'low', 'result': {}, 'evidence': {}})
             started.append((rule_id, agent_id, trigger))
@@ -1404,6 +1410,297 @@ class TestPackaging(unittest.TestCase):
             text = fh.read()
         listed = set(re.search(r'^ASSET_FILES="([^"]+)"', text, re.M).group(1).split())
         self.assertEqual(set(os.listdir(os.path.join(ROOT, 'lib', 'ai_assets'))), listed)
+
+
+# ---- the external review of v1.51.0 (2026-12-12): each finding as a regression test ----------
+
+class FakeAPI:
+    """A Wazuh API session whose answers the test sets: /agents (one agent, then the full list) and
+    PUT /active-response."""
+    def __init__(self, agent_list=None, ar=None, agent=None):
+        self.calls = []
+        self.agent = agent or {'id': '018', 'name': 'web-02', 'status': 'active', 'os': {'platform': 'ubuntu'}, 'ip': '10.0.0.18'}
+        self.agent_list = agent_list
+        self.ar = ar
+
+    def request(self, method, endpoint, data=None, params=None):
+        self.calls.append((method, endpoint, data, params))
+        if endpoint == '/agents' and (params or {}).get('agents_list'):
+            return {'error': 0, 'data': {'affected_items': [self.agent], 'total_affected_items': 1}}
+        if endpoint == '/agents':
+            return self.agent_list if self.agent_list is not None else {
+                'error': 0, 'data': {'affected_items': [{'ip': '10.0.0.18'}], 'total_affected_items': 1}}
+        return self.ar if self.ar is not None else {
+            'error': 0, 'data': {'affected_items': ['018'], 'total_affected_items': 1, 'failed_items': []}}
+
+    def puts(self):
+        return [c for c in self.calls if c[0] == 'PUT']
+
+
+class TestReviewResponses(AIDirs):
+    """P0-2 automatic time limit, P0-3 fail closed on the agent list, P0-4 confirmed delivery."""
+    def setUp(self):
+        super().setUp()
+        self.ar = os.path.join(self.tmp, 'ar.conf')
+        self._ar = mock.patch.object(ai_actions, 'AR_CONF', self.ar)
+        self._ar.start()
+        self.p = {'action': 'block_ip', 'params': {'ip': '8.8.8.8', 'agent_id': '018'}}
+
+    def tearDown(self):
+        self._ar.stop()
+        super().tearDown()
+
+    def _conf(self, *lines):
+        with open(self.ar, 'w') as fh:
+            fh.write('\n'.join(lines) + '\n')
+
+    def test_automatic_block_refuses_a_command_longer_than_a_day(self):
+        self._conf('firewall-drop172800 - firewall-drop - 172800')          # only a 48-hour command
+        api = FakeAPI()
+        ok, res = ai_actions.run_proposal(self.p, api, auto=True)
+        self.assertFalse(ok)
+        self.assertIn('24 hours', res['error'])
+        self.assertEqual(api.puts(), [])
+        ok, _res = ai_actions.run_proposal(self.p, FakeAPI())               # a person may approve up to 7 days
+        self.assertTrue(ok)
+
+    def test_each_layer_applies_the_automatic_limit(self):
+        cmds = {'firewall-drop172800': ('firewall-drop', 172800)}
+        self.assertEqual(ai_actions.block_command('ubuntu', cmds), ('firewall-drop172800', 172800))
+        self.assertIsNone(ai_actions.block_command('ubuntu', cmds, auto=True)[0])
+        self.assertIsNone(ai_actions.check_block('8.8.8.8', 172800))
+        self.assertIn('24 hours', ai_actions.check_block('8.8.8.8', 172800, auto=True))
+
+    def test_automatic_block_takes_the_day_command_when_there_is_one(self):
+        self._conf('firewall-drop172800 - firewall-drop - 172800', 'firewall-drop2400 - firewall-drop - 2400')
+        api = FakeAPI()
+        ok, res = ai_actions.run_proposal(self.p, api, auto=True)
+        self.assertTrue(ok, res)
+        self.assertEqual(api.puts()[0][2]['command'], 'firewall-drop2400')
+        self.assertTrue(res['auto'])
+
+    def test_agent_list_failure_stops_the_block(self):
+        self._conf('firewall-drop2400 - firewall-drop - 2400')
+        for bad in ({'error': 'connection refused'},                                     # the request failed
+                    {'error': 0, 'data': {'affected_items': [{'ip': '10.0.0.18'}], 'total_affected_items': 64}},  # partial
+                    {'error': 0, 'data': {'affected_items': []}},                         # no total at all
+                    {'error': 1, 'data': {}}):
+            api = FakeAPI(agent_list=bad)
+            ok, res = ai_actions.run_proposal(self.p, api)
+            self.assertFalse(ok, bad)
+            self.assertIn('agent list', res['error'])
+            self.assertEqual(api.puts(), [], bad)
+
+    def test_an_unconfirmed_answer_is_not_success(self):
+        self._conf('firewall-drop2400 - firewall-drop - 2400')
+        for bad in ({}, {'error': 0}, {'error': 0, 'data': {}},
+                    {'error': 0, 'data': {'affected_items': [], 'total_affected_items': 0, 'failed_items': []}},
+                    {'error': 0, 'data': {'affected_items': ['019'], 'total_affected_items': 1}},
+                    {'error': 1, 'data': {'affected_items': ['018']}},
+                    {'error': 0, 'data': {'affected_items': ['018'], 'failed_items': [{'id': ['018']}]}}, 'text', []):
+            ok, res = ai_actions.run_proposal(self.p, FakeAPI(ar=bad))
+            self.assertFalse(ok, bad)
+            self.assertIn('did not confirm', res['error'])
+        ok, _ = ai_actions.run_proposal(self.p, FakeAPI(ar={'error': 0, 'data': {'affected_items': ['018'],
+                                                                                  'total_affected_items': 1}}))
+        self.assertTrue(ok)
+
+
+class TestReviewEvidence(AIDirs):
+    """P0-5 partial indexer answers; incomplete evidence closes nothing and proposes nothing; several sources."""
+
+    class _Resp:
+        def __init__(self, body, code=200):
+            self.status_code = code
+            self._b = json.dumps(body).encode()
+            self.raw = self
+
+        def read(self, n, decode_content=True):
+            return self._b[:n]
+
+        def close(self):
+            pass
+
+    def _search(self, body):
+        conn = {'url': 'https://idx.example:9200', 'username': 'u', 'password': 'p'}
+        with mock.patch.object(ai_indexer.requests, 'post', return_value=self._Resp(body)):
+            return ai_indexer.request('wazuh-alerts-*', '_search', {}, conn=conn)
+
+    def test_partial_search_answers_are_refused(self):
+        ok = {'timed_out': False, '_shards': {'total': 3, 'successful': 3, 'failed': 0}, 'hits': {'total': {'value': 7}}}
+        self.assertEqual(self._search(ok)['hits']['total']['value'], 7)
+        for bad in (dict(ok, timed_out=True),
+                    dict(ok, _shards={'total': 3, 'successful': 2, 'failed': 1,
+                                      'failures': [{'reason': {'type': 'x', 'reason': 'shard down'}}]})):
+            with self.assertRaises(ai_indexer.IndexerError) as cm:
+                self._search(bad)
+            self.assertIn('incomplete', str(cm.exception))
+
+    def _run(self, verdict, confidence, errors, proposed=('block_source',)):
+        s, _ = ai_store.clean_settings({'auto_close': True}, ai_store.load_settings())
+        ai_store.save_settings(s)
+        srv = ai_llm.LLMServer.from_dict(SPARK)
+        rep = ai_llm.Reply(content=json.dumps(dict(TestAnalysisParsing.GOOD, verdict=verdict, confidence=confidence,
+                                                   proposed_responses=list(proposed))), tokens=5, model='m')
+        ev = {'incident': {}, 'window': {'from': 'a', 'to': 'b'}, 'errors': list(errors),
+              'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False, 'distinct_sources': 1}}
+        seen = {}
+        done = []
+
+        def stream(server, messages, **kw):
+            seen['messages'] = messages
+            return rep
+        with mock.patch.object(ai_analysis, 'collect_evidence', return_value=ev), \
+                mock.patch.object(ai_llm, 'chat_stream', side_effect=stream), \
+                mock.patch.object(ai_analysis, 'fingerprint', return_value={'sources': [], 'accounts': [], 'level': 10}):
+            aid, err = ai_analysis.start(ai_store.load_settings(), srv, 'alice', '5712', '018',
+                                         on_done=lambda a: done.append((a, len(ai_store.list_proposals(50, a)))))
+            self.assertIsNone(err)
+            for _ in range(200):
+                if done:
+                    break
+                time.sleep(0.05)
+        return aid, seen, done
+
+    def test_incomplete_evidence_closes_nothing(self):
+        aid, seen, _ = self._run('benign', 'high', ['source: Indexer unreachable: Timeout'])
+        a = ai_store.get_analysis(aid)
+        self.assertEqual(a['confidence'], 'medium')                 # never high on partial evidence
+        self.assertEqual(ai_store.incident_states(), {})
+        self.assertIn('evidence_incomplete', json.dumps(seen['messages']))
+        self.assertEqual(a['result']['evidence_errors'], ['source: Indexer unreachable: Timeout'])
+
+    def test_incomplete_evidence_proposes_nothing(self):
+        aid, _seen, done = self._run('malicious', 'high', ['source logins: shard failed'])
+        self.assertEqual(ai_store.list_proposals(50, aid), [])
+        self.assertEqual(done[0][1], 0)
+
+    def test_proposals_are_stored_before_the_analysis_reads_as_done(self):
+        aid, _seen, done = self._run('malicious', 'high', [])
+        self.assertEqual(done, [(aid, 1)])                          # the follow-up found the proposal
+
+    def test_closing_without_a_readable_basis_does_not_close(self):
+        s, _ = ai_store.clean_settings({'auto_close': True}, ai_store.load_settings())
+        ai_store.save_settings(s)
+        with mock.patch.object(ai_analysis, 'fingerprint', side_effect=ai_indexer.IndexerError('down')):
+            ai_analysis.close_as_false_positive(('5712', '018'), 1, 'ai', {'result': {'summary': 's'}}, 24)
+        self.assertEqual(ai_store.incident_states(), {})
+
+    def test_several_sources_offer_no_block(self):
+        ev = {'source': {'field': 'data.srcip', 'value': '8.8.8.8', 'private': False, 'distinct_sources': 3}}
+        self.assertEqual(ai_actions.candidates(ev, '018', '5712'), [])
+        ev['source']['distinct_sources'] = 1
+        self.assertEqual([c['action'] for c in ai_actions.candidates(ev, '018', '5712')], ['block_ip'])
+
+    def test_auto_close_is_off_by_default(self):
+        self.assertFalse(ai_store.load_settings()['auto_close'])
+
+
+class TestReviewClosedIncidents(AIDirs):
+    """P0-1: a closed incident opens again when new alerts bring a new source, account or level."""
+    BASIS = {'alerts': 40, 'level': 10, 'sources': ['203.0.113.5'], 'accounts': ['backup'], 'truncated': False}
+
+    def setUp(self):
+        super().setUp()
+        s, _ = ai_store.clean_settings({'llm_servers': [SPARK], 'enabled': True, 'analysis_enabled': True},
+                                       ai_store.load_settings())
+        ai_store.save_settings(s)
+
+    def test_new_evidence(self):
+        same = dict(self.BASIS)
+        self.assertIsNone(ai_analysis.new_evidence(self.BASIS, same))
+        self.assertIsNone(ai_analysis.new_evidence(self.BASIS, dict(same, alerts=0, sources=['198.51.100.9'])))
+        self.assertIn('198.51.100.9', ai_analysis.new_evidence(self.BASIS, dict(same, sources=['203.0.113.5', '198.51.100.9'])))
+        self.assertIn('account', ai_analysis.new_evidence(self.BASIS, dict(same, accounts=['root'])))
+        self.assertIn('level', ai_analysis.new_evidence(self.BASIS, dict(same, level=12)))
+        self.assertIsNone(ai_analysis.new_evidence(None, dict(same, level=15)))
+
+    def _tick(self, now_fp):
+        started = []
+
+        def fake_start(settings, server, user, rule_id, agent_id, lang='en', trigger='manual', hours=24, on_done=None):
+            aid = ai_store.add_analysis({'rule_id': rule_id, 'agent_id': agent_id, 'trigger': trigger})
+            ai_store.finish_analysis(aid, {'status': 'done', 'verdict': 'unclear', 'confidence': 'low', 'result': {}, 'evidence': {}})
+            started.append((rule_id, agent_id))
+            return aid, None
+        with mock.patch.object(ai_analysis, 'list_incidents', return_value=[{'rule_id': '5712', 'agent_id': '018'}]), \
+                mock.patch.object(ai_analysis, 'start', side_effect=fake_start), \
+                mock.patch.object(ai_analysis, 'fingerprint', return_value=now_fp) as fp:
+            out = ai_auto.tick(object)
+        return started, out, fp
+
+    def test_same_sources_stay_closed(self):
+        ai_store.close_incident('5712', '018', 'ai', 'routine', basis=self.BASIS)
+        started, _out, fp = self._tick(dict(self.BASIS, alerts=5))
+        self.assertEqual(started, [])
+        self.assertIn('since', fp.call_args.kwargs)                 # only alerts after the closing are compared
+        self.assertIn(('5712', '018'), ai_store.incident_states())
+
+    def test_a_new_source_reopens_and_is_analysed(self):
+        aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018', 'trigger': 'auto'})   # analysed recently
+        ai_store.close_incident('5712', '018', 'ai', 'routine', aid, basis=self.BASIS)
+        started, out, _fp = self._tick(dict(self.BASIS, alerts=3, sources=['198.51.100.9']))
+        self.assertEqual(started, [('5712', '018')])
+        self.assertNotIn(('5712', '018'), ai_store.incident_states())
+        self.assertEqual(out[0][0], 'reopened')
+
+    def test_a_check_that_fails_keeps_it_closed_this_run(self):
+        ai_store.close_incident('5712', '018', 'ai', 'routine', basis=self.BASIS)
+        with mock.patch.object(ai_analysis, 'list_incidents', return_value=[{'rule_id': '5712', 'agent_id': '018'}]), \
+                mock.patch.object(ai_analysis, 'start') as st, \
+                mock.patch.object(ai_analysis, 'fingerprint', side_effect=ai_indexer.IndexerError('down')):
+            ai_auto.tick(object)
+        st.assert_not_called()
+
+
+class TestReviewChatChecks(AIDirs):
+    """P1-1: numbers in an answer are checked against what was queried."""
+
+    def test_numbers_without_any_query(self):
+        self.assertEqual(ai_chat.answer_checks('How many level 12+ alerts in the last 24 hours?', 'There were 42.', [], []),
+                         ['no_data'])
+
+    def test_numbers_that_contradict_the_result(self):
+        calls = [{'name': 'count_alerts', 'ok': True, 'args': {'query': 'rule.level:>=12', 'hours': 24}}]
+        self.assertEqual(ai_chat.answer_checks('How many level 12+ alerts in the last 24 hours?',
+                                               'There were 42 alerts at level 12 in 24 hours.', calls, ['{"count": 7}']),
+                         ['unchecked_numbers:42'])
+        self.assertEqual(ai_chat.answer_checks('How many level 12+ alerts?', 'There were 7 alerts at level 12.',
+                                               calls, ['{"count": 7}']), [])
+
+    def test_dates_times_addresses_and_lists_are_not_numbers(self):
+        calls = [{'name': 'top_values', 'ok': True, 'args': {}}]
+        answer = '1. 192.0.2.5 on 2026-12-12 08:30, rule 92910: 1,234 alerts (12%)\n2. host v4.14.10'
+        self.assertEqual(ai_chat.answer_checks('q', answer, calls, ['[{"k":"192.0.2.5","n":1234,"rule":"92910"}]']), [])
+
+    def test_a_failed_query_is_not_nothing_found(self):
+        calls = [{'name': 'count_alerts', 'ok': False, 'error': 'The indexer answered with an incomplete result'},
+                 {'name': 'count_alerts', 'ok': False, 'error': 'repeated call: the same tool'}]
+        self.assertEqual(ai_chat.answer_checks('q', 'No alerts were found.', calls, []), ['tool_failed:1'])
+
+    def test_checks_are_kept_with_the_answer(self):
+        cid = ai_store.chat_new_conv('alice', 'q')
+        mid = ai_store.chat_add(cid, 'assistant', 'There were 42.', notes=['no_data'])
+        self.assertEqual(ai_store.chat_get_msg(mid)['notes'], ['no_data'])
+
+
+class TestReviewProposalRace(RouteBase):
+    """Two administrators deciding at once: the reply says what really happened."""
+
+    def test_reject_after_someone_else_decided(self):
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
+        aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018'})
+        pid = ai_store.add_proposal(aid, '5712', '018', 'block_ip', {'ip': '8.8.8.8', 'agent_id': '018'}, 'x')
+        real_get = ai_store.get_proposal
+
+        def stale_get(i):       # the route reads "proposed", someone else approves before it writes
+            p = real_get(i)
+            ai_store.decide_proposal(i, 'running', 'bob')
+            return dict(p, status='proposed')
+        with mock.patch.object(ai_store, 'get_proposal', side_effect=stale_get):
+            r = self.post('/api/ai/proposals/%d/reject' % pid, {})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(real_get(pid)['status'], 'running')
 
 
 if __name__ == '__main__':

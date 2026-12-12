@@ -66,6 +66,32 @@
 SHA-256）、介面從 cdnjs 載入的瀏覽器函式庫與其 SRI 雜湊，以及 jt-container-vuln 套件執行的 Trivy 映像（以摘要值鎖定）。線上安裝會在
 安裝當下依 `requirements.txt` 解析版本，可能裝到較新的版本。`tools/make_sbom.py` 會重新產生這個檔案，檔案過期時測試會失敗。
 
+## 原碼掃描範圍
+
+請第三方做原碼檢測（SAST）時，**要掃這些**：
+
+- `lib/`：服務本體與網頁介面（`lib/web_ui.py`、`lib/static/`、`lib/ai_assets/mermaid_run.js`）
+- `wazuh_agent_mgr.py`、`create_api_user.py`
+- `packs/`、`packs5-base/`：規則套件，包含套件安裝到 manager 與 agent 上的腳本
+- 安裝與服務檔：`install.sh`、`uninstall.sh`、`jt-wazuh-mgr.service`
+
+**排除這些**：
+
+| 路徑 | 內容 | 排除原因 |
+|---|---|---|
+| `tests/` | 單元測試、端對端測試與套件測試案例 | 不出貨；刻意放了假帳密、假權杖、攻擊字串與像惡意程式的指令來驗證防護，會造成大量誤報 |
+| `tools/` | 發版檢查、SBOM、翻譯與看板產生器、套件沙箱與發版關卡 | 只在開發機執行，服務不會載入 |
+| `docs/` | 介紹網站（GitHub Pages） | 產生出來的靜態網站，不在產品內 |
+| `lib/vendor/` | 原樣收錄的 mcp_wazuh | 作者另外發布的專案（MIT），在它自己的倉庫掃描；已列在 SBOM |
+| `lib/ai_assets/mermaid.min.js`、`lib/ai_assets/chart.umd.min.js` | Mermaid、Chart.js（壓縮版） | 第三方函式庫，以 SBOM 依版本檢查 |
+| `packs/*/dashboards/*.ndjson`、`packs/INDEX` | Wazuh 看板與套件檔案清單 | 由套件 manifest 產生 |
+| `sbom.cdx.json`、`requirements.txt` | 相依清單 | 屬於元件弱點檢查（SCA），不是原碼掃描 |
+
+各工具的設定檔已照這份清單放在倉庫最上層：`sonar-project.properties`（SonarQube／SonarCloud）、`.semgrepignore`（Semgrep）、
+`.snyk`（Snyk Code）、`pyproject.toml` 的 `[tool.bandit]`（Bandit，執行時加 `-c pyproject.toml`）、`.gitattributes`（GitHub 語言統計）、
+`.github/codeql/codeql-config.yml`（CodeQL，只排除產生的檔案與第三方程式）。Checkmarx、Fortify 等在掃描工具端設定，照上表即可。
+有一項測試會確認這些設定檔列的是同一份清單。
+
 ## 免責聲明
 
 本軟體以「現狀」提供，不附帶任何形式的保證。

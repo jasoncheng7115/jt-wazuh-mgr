@@ -75,6 +75,33 @@ the jt-container-vuln pack runs, pinned by digest. An online install resolves `r
 runs and may install newer versions. `tools/make_sbom.py` regenerates the file; the tests fail when it is
 stale.
 
+## Source code scanning scope
+
+When a third party runs a source code scan (SAST) on jt-wazuh-mgr, **scan these**:
+
+- `lib/`: the service and its web interface (`lib/web_ui.py`, `lib/static/`, `lib/ai_assets/mermaid_run.js`)
+- `wazuh_agent_mgr.py`, `create_api_user.py`
+- `packs/`, `packs5-base/`: the rule packs, including the scripts they install on the manager and on agents
+- install and service files: `install.sh`, `uninstall.sh`, `jt-wazuh-mgr.service`
+
+**Leave these out**:
+
+| Path | What it is | Why |
+|---|---|---|
+| `tests/` | Unit, end-to-end and pack test cases | Not shipped; holds deliberate dummy credentials, tokens, attack strings and malware-like command lines to test the defences, which scanners report in bulk |
+| `tools/` | Release checks, the SBOM, i18n and dashboard generators, the pack sandbox and gate | Run on a developer machine only; the service never loads them |
+| `docs/` | The project website (GitHub Pages) | Generated static site, not part of the product |
+| `lib/vendor/` | mcp_wazuh, kept unmodified | The author's separately published project (MIT), scanned in its own repository; listed in the SBOM |
+| `lib/ai_assets/mermaid.min.js`, `lib/ai_assets/chart.umd.min.js` | Mermaid, Chart.js (minified) | Third-party libraries, checked by version through the SBOM |
+| `packs/*/dashboards/*.ndjson`, `packs/INDEX` | Wazuh dashboards and the pack file list | Generated from the pack manifests |
+| `sbom.cdx.json`, `requirements.txt` | Dependency lists | For component (SCA) checks, not source scanning |
+
+Settings for this scope are in the repository root: `sonar-project.properties` (SonarQube / SonarCloud),
+`.semgrepignore` (Semgrep), `.snyk` (Snyk Code), `[tool.bandit]` in `pyproject.toml` (Bandit, run with
+`-c pyproject.toml`), `.gitattributes` (GitHub language statistics) and `.github/codeql/codeql-config.yml`
+(CodeQL, which leaves out only the generated and third-party files). Checkmarx, Fortify and similar tools
+are set up on the scanner side: use the table above. A test keeps these files on the same list.
+
 ## Disclaimer
 
 This software is provided "as is", without warranty of any kind. Before

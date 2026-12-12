@@ -54,7 +54,7 @@ DEFAULTS = {
     'chat_retention_days': 180,   # conversations not touched this long go (0 = keep); pinned ones stay
     'dashboard_url': '',          # the Wazuh dashboard, for "open in the dashboard" (empty: this host on 443)
     'mcp_enabled': False,         # the AI chat's tools for external MCP clients (POST /mcp)
-    'auto_close': True,           # an analysis saying benign with high confidence closes the incident
+    'auto_close': False,          # an analysis saying benign with high confidence on complete evidence closes the incident
     'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
     'websearch': None,            # the AI chat's web search through mcp_searxng (ai_websearch.DEFAULTS; off)
 }
@@ -253,6 +253,7 @@ def _db():
         os.chmod(path, 0o600)
     except OSError:
         pass
+    _migrate(con)
     return con
 
 
@@ -262,15 +263,18 @@ def _db():
 # skipped by automatic analysis until `until`; after that it is open again (a new look).
 
 def close_incident(rule_id: str, agent_id: str, by: str, reason: str = '', analysis_id: int | None = None,
-                   days: int | None = None) -> dict:
+                   days: int | None = None, basis: dict | None = None) -> dict:
+    """`basis`: what the incident looked like when it was closed (its source addresses, accounts and
+    highest level, ai_analysis.fingerprint); a later alert with a new source or account, or a higher
+    level, opens it again. Without a basis only the expiry opens it."""
     days = int(days if days is not None else (load_settings().get('auto_close_days') or 7))
     now = time.time()
     row = (str(rule_id), str(agent_id), 'closed', str(reason or '')[:500], analysis_id, str(by)[:64], now,
-           now + max(1, days) * 86400)
-    _write('INSERT OR REPLACE INTO incident_state (rule_id, agent_id, status, reason, analysis_id, by, ts, until) '
-           'VALUES (?,?,?,?,?,?,?,?)', row)
+           now + max(1, days) * 86400, json.dumps(basis, ensure_ascii=False)[:20000] if basis else '')
+    _write('INSERT OR REPLACE INTO incident_state (rule_id, agent_id, status, reason, analysis_id, by, ts, until, basis) '
+           'VALUES (?,?,?,?,?,?,?,?,?)', row)
     return {'rule_id': row[0], 'agent_id': row[1], 'status': 'closed', 'reason': row[3], 'analysis_id': analysis_id,
-            'by': row[5], 'ts': now, 'until': row[7]}
+            'by': row[5], 'ts': now, 'until': row[7], 'basis': basis or None}
 
 
 def reopen_incident(rule_id: str, agent_id: str) -> bool:
@@ -286,11 +290,20 @@ def incident_states() -> dict:
     try:
         con.execute('DELETE FROM incident_state WHERE until < ?', (now,))
         con.commit()
-        rows = con.execute('SELECT rule_id, agent_id, status, reason, analysis_id, by, ts, until FROM incident_state').fetchall()
+        rows = con.execute('SELECT rule_id, agent_id, status, reason, analysis_id, by, ts, until, basis '
+                           'FROM incident_state').fetchall()
     finally:
         con.close()
     keys = ('rule_id', 'agent_id', 'status', 'reason', 'analysis_id', 'by', 'ts', 'until')
-    return {(r[0], r[1]): dict(zip(keys, r)) for r in rows}
+    out = {}
+    for r in rows:
+        st = dict(zip(keys, r[:8]))
+        try:
+            st['basis'] = json.loads(r[8]) if r[8] else None
+        except ValueError:
+            st['basis'] = None
+        out[(r[0], r[1])] = st
+    return out
 
 
 def is_closed(rule_id: str, agent_id: str) -> bool:
@@ -479,7 +492,8 @@ def list_analyses(limit: int = 50, rule_id: str = '', agent_id: str = '') -> lis
 MAX_PINNED = 5
 _CONV_EXTRA = (('pinned_at', 'REAL'), ('server', 'TEXT'))
 _MSG_EXTRA = (('calls', 'TEXT'), ('chart_ideas', 'TEXT'), ('truncated', 'INTEGER'), ('stopped_at', 'REAL'),
-              ('llm', 'TEXT'))
+              ('llm', 'TEXT'), ('notes', 'TEXT'))
+_STATE_EXTRA = (('basis', 'TEXT'),)
 _migrated = set()
 
 
@@ -487,7 +501,7 @@ def _migrate(con) -> None:
     path = os.path.join(data_dir(), 'ai.db')
     if path in _migrated:
         return
-    for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA)):
+    for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA), ('incident_state', _STATE_EXTRA)):
         have = {r[1] for r in con.execute('PRAGMA table_info(%s)' % table)}
         for name, typ in cols:
             if name not in have:
@@ -584,7 +598,7 @@ def chat_delete_conv(conv_id: int, user: str) -> bool:
 
 
 _M_COLS = ('id', 'conv_id', 'ts', 'role', 'content', 'status', 'followups', 'tools', 'tokens', 'server', 'model',
-           'elapsed_ms', 'error', 'calls', 'chart_ideas', 'truncated', 'stopped_at', 'llm')
+           'elapsed_ms', 'error', 'calls', 'chart_ideas', 'truncated', 'stopped_at', 'llm', 'notes')
 
 
 def _json_list(v) -> list:
@@ -607,7 +621,7 @@ def _m_row(r) -> dict:
             'elapsed_ms': int(d['elapsed_ms'] or 0), 'tools': tools, 'calls': calls,
             'followups': _json_list(d['followups']), 'chart_ideas': _json_list(d['chart_ideas']),
             'truncated': bool(d['truncated']), 'stopped_at': _iso(d['stopped_at']) if d['stopped_at'] else None,
-            'llm': d['llm'] or d['server'] or ''}
+            'llm': d['llm'] or d['server'] or '', 'notes': _json_list(d['notes'])}
 
 
 def chat_messages(conv_id: int) -> list:
@@ -632,13 +646,14 @@ def chat_get_msg(mid: int) -> dict | None:
 
 
 def chat_add(conv_id: int, role: str, content: str, *, model: str = '', llm: str = '', tokens: int = 0,
-             elapsed_ms: int = 0, tools=None, calls=None, followups=None, chart_ideas=None, truncated: bool = False) -> int:
+             elapsed_ms: int = 0, tools=None, calls=None, followups=None, chart_ideas=None, truncated: bool = False,
+             notes=None) -> int:
     dump = lambda v, n: json.dumps(v or [], ensure_ascii=False, default=str)[:n]
     mid = _write('INSERT INTO chat_msg (conv_id, ts, role, content, status, followups, tools, tokens, server, model, '
-                 'elapsed_ms, error, calls, chart_ideas, truncated, llm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                 'elapsed_ms, error, calls, chart_ideas, truncated, llm, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                  (int(conv_id), time.time(), role, content, 'done', dump(followups, 4000), dump(tools, 4000),
                   int(tokens or 0), llm, model, int(elapsed_ms or 0), '', dump(calls, 200000), dump(chart_ideas, 4000),
-                  1 if truncated else 0, llm))
+                  1 if truncated else 0, llm, dump(notes, 8000)))
     _write('UPDATE chat_conv SET updated=? WHERE id=?', (time.time(), int(conv_id)))
     return int(mid)
 

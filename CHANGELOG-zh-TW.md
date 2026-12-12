@@ -4,6 +4,21 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.52.0（2026-12-12）
+
+依外部審查 AI 事件應變的意見修正（每一項都已寫成回歸測試）：
+
+- **自動結案預設關閉**，開啟時也更保守：只有證據完整的分析可以結案，並記下當時的來源位址、帳號與最高等級。自動分析每一輪都會檢查已結案事件的新告警，出現新的來源位址、新帳號或更高等級時自動重新開啟並分析。由人手動結案時也會記下同樣的內容。
+- **自動封鎖維持 24 小時上限**：自動流程在挑選指令與檢查時都套用較短的上限；之前若 manager 只有較長的定時指令，自動流程也會使用。
+- **代理程式清單讀不到就不封鎖（Fail Closed）**：封鎖前會比對所有代理程式的位址；清單讀取失敗，或筆數少於 Wazuh 回報的總數時，不送出封鎖。
+- **Wazuh 確認指令已送到該代理程式才算完成**：空的或不符預期的回應一律算失敗並保留回應內容；狀態改為「已送到代理程式」，這才是 Wazuh 實際確認的事。
+- **不接受不完整的 indexer 回應**：查詢逾時或部分分片失敗時，OpenSearch 仍回 HTTP 200 但數字偏低；現在視為查詢失敗。證據有任何一項查詢失敗的分析會註明，信心不會是高，也不會結案或提出處置。
+- 事件只有單一來源位址時才會提出封鎖；有多個來源時，整個事件的一個判斷無法說明該封鎖哪個位址。
+- 自動處置在分析完成時才執行，不論模型跑多久；處置提案會在分析標為完成之前寫入。
+- 兩位管理者同時處理同一個提案：後到的人會看到已被處理（不會在別人核准後仍回報「拒絕成功」）。
+- **AI 問答的回答會對照查詢結果**：有數字卻沒有查詢任何資料、數字不在任何查詢結果裡、查詢失敗（不等於查無資料），都會在回答下方註明並一起保存。
+- 第三方原碼檢測（SAST）的掃描範圍：SonarQube、Semgrep、Snyk Code、Bandit、CodeQL 與 GitHub linguist 的設定，以及 SECURITY.md 的說明；有測試確認它們列的是同一份清單。
+
 ## v1.51.0（2026-12-11）
 
 - **jt-web 1.3：Microsoft IIS。** Wazuh 內建的 IIS 解碼器只認 GET 和 POST；新的解碼器讓其他方法（PUT、DELETE、OPTIONS、HEAD 與 WebDAV 方法）也進入同一套網頁規則。新增 IIS 與 ASP.NET 偵測（133070-133096）：網址裡夾帶程式碼（ASP.NET／VB、啟動程序；L10，伺服器回應成功時 L12）、目錄穿越到 Windows 系統路徑（WinSxS、System32、web.config）、短檔名與替代資料流探測、以 PUT／MOVE／COPY 或在上傳與 App_Data 目錄放置指令碼、SharePoint ToolPane 與 Exchange ProxyShell／ProxyNotShell 的請求形狀、Telerik 上傳處理程式、網址裡過長的 ViewState、User-Agent 直接寫出 CVE 的掃描工具、HTTP 的 Windows 登入失敗（401.1），以及 ASP.NET 處理程式連續出現 500 錯誤。敏感檔案規則也認得 IIS 的檔案（web.config、appsettings.json、App_Data、trace.axd、elmah.axd）與 IIS 記錄格式。agent 群組在 Windows 上讀 `C:\inetpub\logs\LogFiles\W3SVC*\*ex*.log`。近期 CVE 的攻擊只有在網址看得出來時才偵測得到：IIS 前面的 WAF 或 IDS 才是真正的防線。

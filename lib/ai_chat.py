@@ -303,6 +303,46 @@ def build_history(history: list, budget_tokens: int) -> tuple:
     return kept, earlier
 
 
+# ---- checking an answer against what was queried ---------------------------------------
+# The model writes the answer; nothing makes it copy the numbers from the query results. These
+# checks do not change the answer, they say under it what a reader should know before trusting it:
+# it was written without any data, some queries failed, or it holds numbers that are not in any
+# result (they may be computed from the results, or wrong).
+
+_FENCE = re.compile(r'```.*?(```|$)', re.S)
+_LIST_MARK = re.compile(r'(?m)^\s*\d{1,3}[.)]\s')
+# a number standing alone: not part of a date, time, address, version or identifier; thousands separators allowed
+_NUM = re.compile(r'(?<![\w.:/\-#])(\d{1,3}(?:,\d{3})+|\d+)(?![\w:/\-%]|[.,]\d)')
+_ANY_NUM = re.compile(r'\d[\d,]*')
+MAX_LISTED = 8
+
+
+def _numbers(text: str) -> set:
+    return {m.group(1).replace(',', '') for m in _NUM.finditer(text or '')}
+
+
+def answer_checks(question: str, answer: str, calls: list, results: list) -> list:
+    """Notes about an answer: 'no_data' (numbers, but no data was read), 'tool_failed:N' (N queries
+    failed), 'unchecked_numbers:a, b' (numbers in no query result, the question or the queries)."""
+    out = []
+    data_ok = [c for c in calls or [] if c.get('ok') and c.get('name') != 'web_search']
+    failed = [c for c in calls or [] if not c.get('ok') and not str(c.get('error') or '').startswith('repeated call')]
+    text = _LIST_MARK.sub(' ', _FENCE.sub(' ', answer or ''))
+    nums = {n for n in _numbers(text) if len(n.lstrip('0') or '0') >= 2 and not (len(n) == 4 and n[:2] in ('19', '20'))}
+    if failed:
+        out.append('tool_failed:%d' % len(failed))
+    if nums and not data_ok:
+        out.append('no_data')
+        return out
+    seen = set()
+    for blob in [question or ''] + [json.dumps(c.get('args') or {}, ensure_ascii=False) for c in calls or []] + list(results or []):
+        seen |= {x.replace(',', '').lstrip('0') or '0' for x in _ANY_NUM.findall(blob or '')}
+    missing = sorted((n for n in nums if (n.lstrip('0') or '0') not in seen), key=lambda x: (len(x), x))
+    if missing:
+        out.append('unchecked_numbers:' + ', '.join(missing[:MAX_LISTED]) + (' ...' if len(missing) > MAX_LISTED else ''))
+    return out
+
+
 # ---- one call's record -------------------------------------------------------------------
 
 _ARG_CHARS = 300
@@ -626,13 +666,15 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     answer, followups, chart_ideas = split_suggestions(answer)
     if is_blank(answer):
         answer = ''
+    checks = answer_checks(question, answer, calls_made,
+                           [str(m.get('content') or '') for m in messages if m.get('role') == 'tool']) if answer else []
     if lang == 'zh-TW':
         answer = ai_zh_tw.traditional(answer)
     followups, chart_ideas = taiwan_terms(followups, lang), taiwan_terms(chart_ideas, lang)
     return {'answer': answer, 'followups': [] if truncated else followups,
             'chart_ideas': [] if truncated else chart_ideas, 'tools': used, 'calls': calls_made,
             'tokens': state['tokens'], 'model': state['model'], 'truncated': truncated, 'notes': sorted(set(notes)),
-            'llm': server.name, 'elapsed_ms': int((time.monotonic() - t0) * 1000),
+            'llm': server.name, 'elapsed_ms': int((time.monotonic() - t0) * 1000), 'checks': checks,
             'error': '' if answer else 'The model returned no answer'}
 
 
@@ -773,7 +815,7 @@ def start(settings: dict, server, api, user: str, cid: int, history: list, quest
                     cid, 'assistant', res['answer'], model=res.get('model') or '', llm=server.name,
                     tokens=res.get('tokens') or 0, elapsed_ms=res.get('elapsed_ms') or 0, tools=res.get('tools'),
                     calls=res.get('calls'), followups=res.get('followups'), chart_ideas=res.get('chart_ideas'),
-                    truncated=bool(res.get('truncated')))
+                    truncated=bool(res.get('truncated')), notes=res.get('checks'))
         except Exception as e:
             res = dict(res, answer='', error='The answer could not be stored: %s' % str(e)[:200])
         finally:

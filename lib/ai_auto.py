@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from datetime import datetime, timezone
 
 from . import ai_actions, ai_analysis, ai_notify, ai_service, ai_store
 
@@ -79,20 +80,44 @@ def tick(session_class, now=None) -> list:
     for r in rows:
         if room <= 0:
             break
-        if time.time() - latest.get((r['rule_id'], r['agent_id']), 0) < REANALYSE_HOURS * 3600:
+        key = (str(r['rule_id']), str(r['agent_id']))
+        reopened = False
+        if key in closed:              # closed as a false positive: only new evidence opens it before it expires
+            why = reopen_reason(closed[key])
+            if not why:
+                continue
+            ai_store.reopen_incident(*key)
+            ai_store.audit('auto', 'incident_reopen', {'rule_id': key[0], 'agent_id': key[1], 'by': 'auto', 'why': why})
+            done.append(('reopened', key, why))
+            reopened = True
+        if not reopened and time.time() - latest.get((r['rule_id'], r['agent_id']), 0) < REANALYSE_HOURS * 3600:
             continue
-        if (str(r['rule_id']), str(r['agent_id'])) in closed:     # closed as a false positive, until it expires
-            continue
-        aid, err = ai_analysis.start(s, server, 'auto', r['rule_id'], r['agent_id'], lang, trigger='auto', hours=2)
+        aid, err = ai_analysis.start(s, server, 'auto', r['rule_id'], r['agent_id'], lang, trigger='auto', hours=2,
+                                     on_done=lambda a: respond(a, session_class))
         if err:
             break                      # busy: the next run tries again
         room -= 1
-        t0 = time.time()
+        t0 = time.time()               # one at a time; the response runs when the analysis is done, however long
         while ai_store.get_analysis(aid)['status'] == 'running' and time.time() - t0 < WAIT_ANALYSIS:
             time.sleep(5)
         done.append(('analysed', aid))
-        done += respond(aid, session_class)
     return done
+
+
+def reopen_reason(state: dict) -> str | None:
+    """Why a closed incident should be looked at again now (alerts since it was closed with a new
+    source or account, or a higher level), or None. An indexer error keeps it closed this run and
+    is tried again next run."""
+    basis = state.get('basis')
+    if not basis:
+        return None
+    try:
+        since = datetime.fromtimestamp(float(state.get('ts') or 0), timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        now = ai_analysis.fingerprint(state['rule_id'], state['agent_id'], since=since)
+    except Exception:
+        log.warning('AI: could not check closed incident %s/%s for new evidence', state.get('rule_id'), state.get('agent_id'))
+        return None
+    return ai_analysis.new_evidence(basis, now)
 
 
 def respond(aid: int, session_class) -> list:
@@ -101,8 +126,9 @@ def respond(aid: int, session_class) -> list:
     a = ai_store.get_analysis(aid) or {}
     props = [p for p in ai_store.list_proposals(50, aid) if p['status'] == 'proposed']
     out, blocked = [], []
+    complete = not (a.get('result') or {}).get('evidence_errors')
     if (s.get('auto_block') and a.get('status') == 'done' and a.get('verdict') == 'malicious'
-            and a.get('confidence') == 'high'):
+            and a.get('confidence') == 'high' and complete):
         for p in props:
             if p['action'] != 'block_ip':
                 continue
@@ -112,7 +138,7 @@ def respond(aid: int, session_class) -> list:
             if not ai_store.decide_proposal(p['id'], 'running', 'auto'):
                 continue
             try:
-                ok, result = ai_actions.run_proposal(p, ai_service.session(session_class))
+                ok, result = ai_actions.run_proposal(p, ai_service.session(session_class), auto=True)
             except Exception as e:
                 ok, result = False, {'error': str(e)[:300]}
             ai_store.decide_proposal(p['id'], 'done' if ok else 'failed', 'auto', result, only_if='running')

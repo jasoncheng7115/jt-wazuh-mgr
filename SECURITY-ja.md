@@ -69,6 +69,32 @@ GitHub の[非公開の脆弱性報告](https://github.com/jasoncheng7115/jt-waz
 jt-container-vuln パックが実行する Trivy イメージ（ダイジェストで固定）を記載しています。オンラインインストールは実行時に
 `requirements.txt` を解決するため、より新しいバージョンが入ることがあります。`tools/make_sbom.py` で再生成でき、古くなるとテストが失敗します。
 
+## ソースコードスキャンの範囲
+
+第三者がソースコード検査（SAST）を行う場合、**次をスキャンしてください**：
+
+- `lib/`：サービス本体と Web インターフェース（`lib/web_ui.py`、`lib/static/`、`lib/ai_assets/mermaid_run.js`）
+- `wazuh_agent_mgr.py`、`create_api_user.py`
+- `packs/`、`packs5-base/`：ルールパック（パックが manager とエージェントにインストールするスクリプトを含む）
+- インストールとサービスのファイル：`install.sh`、`uninstall.sh`、`jt-wazuh-mgr.service`
+
+**次は除外してください**：
+
+| パス | 内容 | 除外の理由 |
+|---|---|---|
+| `tests/` | 単体テスト、E2E テスト、パックのテストケース | 出荷しません。防御を検証するためにダミーの認証情報、トークン、攻撃文字列、マルウェアに似たコマンドラインを意図的に含んでおり、大量の誤検知になります |
+| `tools/` | リリースチェック、SBOM・翻訳・ダッシュボードの生成、パックのサンドボックスとリリースゲート | 開発マシンでのみ実行し、サービスは読み込みません |
+| `docs/` | プロジェクトのウェブサイト（GitHub Pages） | 生成された静的サイトで、製品には含まれません |
+| `lib/vendor/` | 変更せずに同梱した mcp_wazuh | 作者が別途公開しているプロジェクト（MIT）で、そのリポジトリでスキャンしています。SBOM に記載 |
+| `lib/ai_assets/mermaid.min.js`、`lib/ai_assets/chart.umd.min.js` | Mermaid、Chart.js（圧縮版） | サードパーティのライブラリで、SBOM でバージョンを確認します |
+| `packs/*/dashboards/*.ndjson`、`packs/INDEX` | Wazuh ダッシュボードとパックのファイル一覧 | パックの manifest から生成 |
+| `sbom.cdx.json`、`requirements.txt` | 依存関係の一覧 | コンポーネント（SCA）の検査対象で、ソースコードスキャンの対象ではありません |
+
+各ツールの設定はリポジトリ最上位にあります：`sonar-project.properties`（SonarQube／SonarCloud）、`.semgrepignore`（Semgrep）、
+`.snyk`（Snyk Code）、`pyproject.toml` の `[tool.bandit]`（Bandit、`-c pyproject.toml` を付けて実行）、`.gitattributes`（GitHub の言語統計）、
+`.github/codeql/codeql-config.yml`（CodeQL。生成ファイルとサードパーティのコードのみ除外）。Checkmarx、Fortify などはスキャナー側で上の表のとおり設定してください。
+これらの設定ファイルが同じ一覧を持つことはテストで確認しています。
+
 ## 免責事項
 
 本ソフトウェアは、いかなる保証もなく「現状のまま」提供されます。

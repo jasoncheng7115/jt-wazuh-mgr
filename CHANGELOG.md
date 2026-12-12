@@ -4,6 +4,21 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.52.0 (2026-12-12)
+
+Fixes from an external review of the AI incident response (every finding is now a regression test):
+
+- **Automatic closing is off by default**, and safer when turned on: only an analysis on complete evidence can close an incident, and the incident's source addresses, accounts and highest level at that moment are kept. Automatic analysis checks a closed incident's new alerts on every run and opens it again (and analyses it) when they bring a new source address, a new account or a higher level. A person closing an incident keeps the same record.
+- **Automatic blocks keep their 24-hour limit.** The automatic path now applies the shorter limit when it picks the command and when it checks it; before, a manager with only longer timed commands could have had them used automatically.
+- **Fail closed on the agent list**: a block is checked against every agent's address; when that list cannot be read, or comes back with fewer agents than Wazuh reports, the block is not sent.
+- **A response counts as done only when Wazuh confirms it was sent to that agent** (an empty or unexpected answer is a failure, with the answer kept); the status now reads "Sent to the agent", which is what Wazuh confirms.
+- **Partial indexer answers are refused**: a search or count that timed out or had failed shards answers HTTP 200 with lower numbers; the tool now treats it as a failed query. An analysis with any failed evidence query says so, never has high confidence, closes nothing and proposes no response.
+- A block is proposed only when the incident has a single source address; with several, one verdict for the whole incident does not say which address to block.
+- The automatic response runs when the analysis finishes, however long the model takes, and the proposals are stored before the analysis reads as done.
+- Two administrators deciding the same proposal: the second one is told it was already decided (a rejection no longer reports success after someone else approved).
+- **AI chat answers are checked against the queries**: an answer with numbers but no data query, numbers that are in no query result, and failed queries (not the same as "nothing found") are noted under the answer and kept with it.
+- Source code scanning scope for third-party SAST: settings for SonarQube, Semgrep, Snyk Code, Bandit, CodeQL and GitHub linguist, and a section in SECURITY.md; a test keeps them on one list.
+
 ## v1.51.0 (2026-12-11)
 
 - **jt-web 1.3: Microsoft IIS.** Wazuh's built-in IIS decoder only reads GET and POST; a new decoder reads every other method (PUT, DELETE, OPTIONS, HEAD and the WebDAV methods) into the same web rules. New IIS and ASP.NET detections (133070-133096): code injected into the URL (ASP.NET/VB, process starts; L10, L12 when answered), traversal into Windows system paths (WinSxS, System32, web.config), short-name and alternate-stream probes, script uploads by PUT/MOVE/COPY or into upload and App_Data folders, SharePoint ToolPane and Exchange ProxyShell/ProxyNotShell request shapes, Telerik upload handlers, oversized ViewState in the URL, scanners whose user agent names a CVE, failed Windows logons over HTTP (401.1) and bursts of 500 errors on ASP.NET handlers. The sensitive-file rules also know IIS files (web.config, appsettings.json, App_Data, trace.axd, elmah.axd) and IIS log lines. The agent group reads `C:\inetpub\logs\LogFiles\W3SVC*\*ex*.log` on Windows. Exploits of recent CVEs are visible only where the URL shows them: a WAF or IDS in front of IIS remains the real control.
