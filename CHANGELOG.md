@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.54.1 (2026-12-13)
+
+- Notification settings saved before 1.54.0 had no daily summary time and no case level, so no summary was sent and every case would have been notified: the defaults (08:30, level 10) now apply to settings that do not have these keys yet.
+
 ## v1.54.0 (2026-12-13)
 
 jt-wazuh-mgr takes over the notifications SOCtalk sent:

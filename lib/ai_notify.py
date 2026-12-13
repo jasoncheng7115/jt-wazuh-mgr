@@ -451,9 +451,14 @@ def notify_auto_block(settings: dict, p: dict, summary: str) -> None:
 
 # ---- cases, response problems and the daily summary (what SOCtalk sent before) --------------
 
+def _settings_of(settings: dict) -> dict:
+    """The notification settings with the defaults of keys added after they were saved."""
+    return dict(DEFAULT_NOTIFY, **((settings or {}).get('notify') or {}))
+
+
 def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
     """A new case, or a closed one that new alerts opened again, at or above case_min_level."""
-    n = (settings or {}).get('notify') or {}
+    n = _settings_of(settings)
     if not _has_channel(n) or not n.get('on_cases', True):
         return
     if int(case.get('level') or 0) < int(n.get('case_min_level') or 0):
@@ -474,7 +479,7 @@ def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
 
 def notify_response_problem(settings: dict, p: dict, state: str) -> None:
     """A response that the agent did not report, refused, or did not lift at its timeout."""
-    n = (settings or {}).get('notify') or {}
+    n = _settings_of(settings)
     if not _has_channel(n) or not n.get('on_response_problem', True):
         return
     lang = n.get('language') or 'en'
@@ -517,7 +522,7 @@ def maybe_digest(settings: dict, now=None) -> bool:
     """Sends the daily summary once a day, at or after digest_time (local time). True when sent."""
     import time as _time
     from . import ai_store
-    n = (settings or {}).get('notify') or {}
+    n = _settings_of(settings)
     dt = n.get('digest_time') or ''
     if not dt or not _has_channel(n):
         return False

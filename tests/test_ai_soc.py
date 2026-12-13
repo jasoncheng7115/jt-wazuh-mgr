@@ -382,6 +382,16 @@ class TestSocNotifications(AIDirs):
         self.assertIn('opened again', bg.call_args_list[1][0][1])
         self.assertIn('203.0.113.5', ' '.join(bg.call_args_list[0][0][2]))
 
+    def test_settings_saved_before_these_keys_get_their_defaults(self):
+        old = {'language': 'en', 'channels': {'zulip': {'enabled': True}}, 'on_proposal': True}   # saved by 1.53
+        later = time.mktime(time.strptime('2026-12-14 09:00', '%Y-%m-%d %H:%M'))
+        case = {'id': 1, 'title': 't', 'level': 7, 'members': [], 'entities': []}
+        with mock.patch.object(ai_notify, '_background') as bg:
+            ai_notify.notify_case({'notify': old}, case)                   # under the default level 10
+            self.assertTrue(ai_notify.maybe_digest({'notify': old}, later))  # the default 08:30
+        self.assertEqual(bg.call_count, 1)
+        self.assertEqual(ai_notify.public_notify(old)['digest_time'], '08:30')
+
     def test_response_problem(self):
         p = {'id': 9, 'action': 'block_ip', 'params': {'ip': '8.8.8.8'}, 'agent_id': '018', 'rule_id': '5712'}
         with mock.patch.object(ai_notify, '_background') as bg:
