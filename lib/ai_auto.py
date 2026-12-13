@@ -44,9 +44,17 @@ def _loop(session_class) -> None:
         try:
             st = ai_store.load_settings()
             if st.get('enabled'):
-                ai_verify.run()          # what the agents did with the responses sent
+                for pid, _old, state in ai_verify.run():     # what the agents did with the responses sent
+                    if state in ('not_seen', 'not_lifted', 'refused'):
+                        ai_notify.notify_response_problem(st, ai_store.get_proposal(pid) or {}, state)
             if st.get('enabled') and st.get('analysis_enabled'):
-                ai_cases.refresh(24, min(int(st.get('analysis_min_level') or 10), 7))   # incidents into cases
+                r = ai_cases.refresh(24, min(int(st.get('analysis_min_level') or 10), 7))   # incidents into cases
+                for cid in (r.get('new_ids') or [])[:5]:      # a first run may find many: at most five a run
+                    ai_notify.notify_case(st, ai_cases.get_case(cid) or {})
+                for cid in r.get('reopened_ids') or []:
+                    ai_notify.notify_case(st, ai_cases.get_case(cid) or {}, reopened=True)
+            if st.get('enabled'):
+                ai_notify.maybe_digest(st)   # the daily summary, once a day
         except Exception:
             log.exception('AI response verification failed')
         try:

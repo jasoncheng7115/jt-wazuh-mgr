@@ -9,7 +9,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
-from lib import ai_cases, ai_indexer, ai_intel, ai_investigate, ai_llm, ai_playbooks, ai_store, ai_verify  # noqa: E402
+from lib import ai_cases, ai_indexer, ai_intel, ai_notify, ai_investigate, ai_llm, ai_playbooks, ai_store, ai_verify  # noqa: E402
 from test_ai import SPARK, AIDirs, RouteBase  # noqa: E402
 
 
@@ -225,6 +225,25 @@ class TestIntel(AIDirs):
         self.assertEqual(r['verdict'], 'suspicious')
         self.assertEqual([p for m, p in calls if p.endswith('/run')], ['/analyzer/a1/run'])
 
+    def test_no_json_content_type_without_a_body(self):
+        seen = []
+
+        class R:
+            status_code, text = 200, '{}'
+
+            def json(self):
+                return {}
+
+        def fake(self_, method, url, headers=None, data=None, **kw):
+            seen.append((method, dict(headers)))
+            return R()
+        with mock.patch('requests.Session.request', fake):
+            ai_intel._call({'url': 'http://c/api', 'api_key': 'k'}, 'GET', '/analyzer', bearer=True)
+            ai_intel._call({'url': 'http://c/api', 'api_key': 'k'}, 'POST', '/analyzer/a/run', {'data': 'x'}, bearer=True)
+        self.assertNotIn('Content-Type', seen[0][1])          # Cortex answers 400 to it on a GET
+        self.assertEqual(seen[1][1]['Content-Type'], 'application/json')
+        self.assertEqual(seen[0][1]['Authorization'], 'Bearer k')
+
     def test_pinned_fingerprint_is_passed_to_the_connection(self):
         s, verify = ai_intel._session({'url': 'https://m', 'fingerprint': 'AB' * 32})
         self.assertFalse(verify)
@@ -335,6 +354,66 @@ class TestSocRoutes(RouteBase):
             r = self.post('/api/ai/proposals/%d/verify' % p['id'], {})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.get_json()['proposal']['verify']['state'], 'executed')
+
+
+class TestSocNotifications(AIDirs):
+    N = {'language': 'en', 'channels': {'zulip': {'enabled': True}}, 'on_cases': True, 'case_min_level': 10,
+         'on_response_problem': True, 'digest_time': '08:30'}
+
+    def test_settings(self):
+        n, err = ai_notify.clean_notify({'digest_time': '25:00'}, {})
+        self.assertIn('HH:MM', err)
+        n, err = ai_notify.clean_notify({'digest_time': '', 'case_min_level': 12, 'on_cases': False}, {})
+        self.assertIsNone(err)
+        self.assertEqual((n['digest_time'], n['case_min_level'], n['on_cases']), ('', 12, False))
+        self.assertEqual(ai_notify.DEFAULT_NOTIFY['digest_time'], '08:30')
+
+    def test_case_notification_respects_level_and_switch(self):
+        case = {'id': 3, 'title': '2 rules on 2 agents: bob', 'level': 12, 'first': '2026-01-01T10:00:00Z',
+                'last': '2026-01-01T10:30:00Z', 'entities': ['account:bob', 'source:203.0.113.5'],
+                'members': [{'rule_id': '5712', 'agent_id': '001', 'agent_name': 'h', 'level': 12}]}
+        with mock.patch.object(ai_notify, '_background') as bg:
+            ai_notify.notify_case({'notify': self.N}, case)
+            ai_notify.notify_case({'notify': self.N}, dict(case, level=7))              # under the level
+            ai_notify.notify_case({'notify': dict(self.N, on_cases=False)}, case)       # switched off
+            ai_notify.notify_case({'notify': self.N}, case, reopened=True)
+        self.assertEqual(bg.call_count, 2)
+        self.assertIn('New case #3', bg.call_args_list[0][0][1])
+        self.assertIn('opened again', bg.call_args_list[1][0][1])
+        self.assertIn('203.0.113.5', ' '.join(bg.call_args_list[0][0][2]))
+
+    def test_response_problem(self):
+        p = {'id': 9, 'action': 'block_ip', 'params': {'ip': '8.8.8.8'}, 'agent_id': '018', 'rule_id': '5712'}
+        with mock.patch.object(ai_notify, '_background') as bg:
+            ai_notify.notify_response_problem({'notify': self.N}, p, 'not_lifted')
+        self.assertIn('not lifted', bg.call_args[0][1])
+        self.assertIn('8.8.8.8', bg.call_args[0][2][0])
+
+    def test_digest_once_a_day_after_its_time(self):
+        st = {'notify': self.N}
+        morning = time.mktime(time.strptime('2026-12-14 07:00', '%Y-%m-%d %H:%M'))
+        later = time.mktime(time.strptime('2026-12-14 09:00', '%Y-%m-%d %H:%M'))
+        with mock.patch.object(ai_notify, '_background') as bg:
+            self.assertFalse(ai_notify.maybe_digest(st, morning))
+            self.assertTrue(ai_notify.maybe_digest(st, later))
+            self.assertFalse(ai_notify.maybe_digest(st, later + 600))            # once a day
+            self.assertFalse(ai_notify.maybe_digest({'notify': dict(self.N, digest_time='')}, later + 86400))
+        self.assertEqual(bg.call_count, 1)
+        self.assertEqual(bg.call_args[0][1], 'AI daily summary')
+
+    def test_digest_counts_come_from_the_store(self):
+        aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018'})
+        ai_store.finish_analysis(aid, {'status': 'done', 'verdict': 'malicious', 'confidence': 'high', 'result': {}, 'evidence': {}})
+        _proposal(sent=time.time(), verify={'state': 'not_seen'})
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[
+                _inc('5712', '001', {'source:203.0.113.5', 'account:bob'}), _inc('100837', '002', {'source:203.0.113.5', 'account:bob'})]):
+            ai_cases.refresh()
+        lines = ai_notify.digest_lines('en', time.time() - 86400)
+        text = '\n'.join(lines)
+        self.assertIn('Analyses in 24 h: 2', text)            # the helper's analysis and this one
+        self.assertIn('malicious 1', text)
+        self.assertIn('Open cases: 1 (new in 24 h: 1)', text)
+        self.assertIn('problems: 1', text)
 
 
 if __name__ == '__main__':

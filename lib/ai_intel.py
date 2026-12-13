@@ -171,8 +171,9 @@ def _session(cfg: dict):
 
 def _call(cfg: dict, method: str, path: str, body=None, auth_header='Authorization', bearer=False, timeout=TIMEOUT):
     s, verify = _session(cfg)
-    h = {'Accept': 'application/json', 'Content-Type': 'application/json',
-         auth_header: ('Bearer ' + cfg['api_key']) if bearer else cfg['api_key']}
+    h = {'Accept': 'application/json', auth_header: ('Bearer ' + cfg['api_key']) if bearer else cfg['api_key']}
+    if body is not None:          # Cortex refuses a JSON content type with no body (GET)
+        h['Content-Type'] = 'application/json'
     try:
         r = s.request(method, cfg['url'] + path, headers=h, data=json.dumps(body) if body is not None else None,
                       verify=verify, timeout=timeout, allow_redirects=False)

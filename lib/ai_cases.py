@@ -177,6 +177,7 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
         open_cases = list_cases('open', 500)
         closed_cases = list_cases('closed', 500)
         new = updated = reopened = 0
+        new_ids, reopened_ids = [], []
         now = time.time()
         for g in groups:
             keys = {(m['rule_id'], m['agent_id']) for m in g['members']}
@@ -199,6 +200,7 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
                     ai_store.audit('auto', 'case_reopen', {'case': shut['id'], 'last_alert': last})
                     match = dict(shut, status='open')
                     reopened += 1
+                    reopened_ids.append(shut['id'])
             if match:
                 old = {(m['rule_id'], m['agent_id']): m for m in match['members']}
                 for m in members:
@@ -211,12 +213,14 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
                                  max(last, match['last'] or last), max(level, match['level'] or 0), match['id']))
                 updated += 1
             else:
-                ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason) '
-                                'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                                (now, now, 'open', _title(g), json.dumps(members, ensure_ascii=False),
-                                 json.dumps(g['entities'], ensure_ascii=False), first, last, level, '', ''))
+                cid = ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason) '
+                                      'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                                      (now, now, 'open', _title(g), json.dumps(members, ensure_ascii=False),
+                                       json.dumps(g['entities'], ensure_ascii=False), first, last, level, '', ''))
                 new += 1
-        return {'new': new, 'updated': updated, 'reopened': reopened, 'cases': list_cases('open', 100)}
+                new_ids.append(int(cid))
+        return {'new': new, 'updated': updated, 'reopened': reopened, 'new_ids': new_ids, 'reopened_ids': reopened_ids,
+                'cases': list_cases('open', 100)}
 
 
 def set_state(cid: int, status: str, user: str, reason: str = '') -> bool:

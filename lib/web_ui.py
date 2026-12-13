@@ -9342,7 +9342,7 @@ HTML_TEMPLATE = '''
             const ch = n.channels || {};
             const verdicts = n.on_verdicts || [];
             const langOpt = [['zh-TW', '繁體中文'], ['en', 'English'], ['ja', '日本語']].map(l => '<option value="' + l[0] + '"' + (n.language === l[0] ? ' selected' : '') + '>' + l[1] + '</option>').join('');
-            let h = '<p class="pack-lead">Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.</p>' +
+            let h = '<p class="pack-lead">Send a message when the AI needs a person: a response waiting for approval, an analysis with the verdicts you choose, a new case, a response the agent did not carry out, and a daily summary. Each channel is tested on its own.</p>' +
                 '<div class="ai-fields">' +
                 aiField('aiNotifyLang', 'Message language', '<select id="aiNotifyLang">' + langOpt + '</select>') +
                 aiField('aiNotifyLink', 'Link to jt-wazuh-mgr (optional)', '<input type="text" id="aiNotifyLink" placeholder="https://manager.example:5000" value="' + escapeHtml(n.link_base || location.origin) + '">') +
@@ -9350,6 +9350,12 @@ HTML_TEMPLATE = '''
                 aiCheck('aiNotifyProposal', n.on_proposal !== false, 'A proposed response is waiting for approval') +
                 ['malicious', 'suspicious'].map(v => '<div class="ai-check"><label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
                     (v === 'malicious' ? 'An analysis says malicious' : 'An analysis says suspicious') + '</span></label></div>').join('') +
+                aiCheck('aiNotifyCases', n.on_cases !== false, 'A new case, or a closed case that new alerts opened again') +
+                aiCheck('aiNotifyResp', n.on_response_problem !== false, 'A response the agent did not report, refused, or did not lift') +
+                '</div><div class="ai-fields">' +
+                aiField('aiNotifyCaseLevel', 'Cases at level at least', '<input type="number" id="aiNotifyCaseLevel" min="0" max="16" value="' + escapeHtml(String(n.case_min_level == null ? 10 : n.case_min_level)) + '">') +
+                aiField('aiNotifyDigest', 'Daily summary at (HH:MM, empty for none)', '<input type="text" id="aiNotifyDigest" placeholder="08:30" value="' + escapeHtml(n.digest_time == null ? '08:30' : n.digest_time) + '">',
+                        'Analyses, open and new cases, responses waiting or with problems, and investigations of the last 24 hours; the numbers are counted by the program.') +
                 '</div>' + aiSaveBtn('saveAINotifyGeneral()') + '<div class="ai-sub">Channels</div><div class="ai-channels">';
             h += AI_NOTIFY_CHANNELS.map(c => {
                 const cfg = ch[c.id] || {};
@@ -9376,7 +9382,11 @@ HTML_TEMPLATE = '''
             const v = Array.prototype.slice.call(document.querySelectorAll('.aiNotifyVerdict')).filter(x => x.checked).map(x => x.value);
             saveAISettings({ notify: { language: (document.getElementById('aiNotifyLang') || {}).value || 'zh-TW',
                                        link_base: (document.getElementById('aiNotifyLink') || {}).value || '',
-                                       on_proposal: !!(document.getElementById('aiNotifyProposal') || {}).checked, on_verdicts: v } });
+                                       on_proposal: !!(document.getElementById('aiNotifyProposal') || {}).checked, on_verdicts: v,
+                                       on_cases: !!(document.getElementById('aiNotifyCases') || {}).checked,
+                                       on_response_problem: !!(document.getElementById('aiNotifyResp') || {}).checked,
+                                       case_min_level: parseInt((document.getElementById('aiNotifyCaseLevel') || {}).value || '10', 10),
+                                       digest_time: ((document.getElementById('aiNotifyDigest') || {}).value || '').trim() } });
         }
 
         function saveAINotifyChannel(id) {
@@ -11747,6 +11757,11 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '等待核准',
       'Running...': '執行中…',
       'Done': '完成',
+      "A new case, or a closed case that new alerts opened again": "新案件，或因新告警重新開啟的已結案件",
+      "A response the agent did not report, refused, or did not lift": "代理程式沒有回報、拒絕執行或到期未解除的處置",
+      "Cases at level at least": "案件等級至少",
+      "Daily summary at (HH:MM, empty for none)": "每日摘要時間（HH:MM，空白表示不發送）",
+      "Analyses, open and new cases, responses waiting or with problems, and investigations of the last 24 hours; the numbers are counted by the program.": "過去 24 小時的分析、未結與新增案件、等待中或有問題的處置，以及調查；數字由程式計算。",
       'The report gives numbers, but every query for them failed.': '報告有數字，但查詢全部失敗。',
       'MISP': 'MISP',
       'Cortex': 'Cortex',
@@ -11834,7 +11849,7 @@ _I18N_SCRIPT = r"""
       'A block needs an expiry': '封鎖必須有到期時間',
       'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'manager 沒有 jt-yara-quarantine 指令（請安裝 jt-yara 套件）',
       'Notifications': '通知',
-      'Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.': 'AI 需要人處理時發送訊息：有處置等待核准，或分析結果是你選的結論。每個管道可以各自測試。',
+      'Send a message when the AI needs a person: a response waiting for approval, an analysis with the verdicts you choose, a new case, a response the agent did not carry out, and a daily summary. Each channel is tested on its own.': 'AI 需要人處理時發送訊息：處置等待核准、你選擇的分析結論、新案件、代理程式沒有執行的處置，以及每日摘要。每個管道可以分別測試。',
       'Message language': '訊息語言',
       'Link to jt-wazuh-mgr (optional)': 'jt-wazuh-mgr 的連結（選填）',
       'A proposed response is waiting for approval': '有建議的處置等待核准',
@@ -13014,6 +13029,11 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '承認待ち',
       'Running...': '実行中…',
       'Done': '完了',
+      "A new case, or a closed case that new alerts opened again": "新しいケース、または新しいアラートで再オープンしたクローズ済みケース",
+      "A response the agent did not report, refused, or did not lift": "エージェントが報告しない、拒否した、または解除しなかった対応",
+      "Cases at level at least": "ケースのレベル（以上）",
+      "Daily summary at (HH:MM, empty for none)": "毎日のサマリーの時刻（HH:MM、空欄で送信しない）",
+      "Analyses, open and new cases, responses waiting or with problems, and investigations of the last 24 hours; the numbers are counted by the program.": "過去 24 時間の分析、未完了と新規のケース、承認待ちや問題のある対応、調査。数値はプログラムが数えます。",
       'The report gives numbers, but every query for them failed.': 'レポートに数値がありますが、そのためのクエリはすべて失敗しました。',
       'MISP': 'MISP',
       'Cortex': 'Cortex',
@@ -13101,7 +13121,7 @@ _I18N_SCRIPT = r"""
       'A block needs an expiry': 'ブロックには期限が必要です',
       'The manager has no jt-yara-quarantine command (install the jt-yara pack)': 'マネージャーに jt-yara-quarantine コマンドがありません（jt-yara パックをインストールしてください）',
       'Notifications': '通知',
-      'Send a message when the AI needs a person: a response waiting for approval, or an analysis with the verdicts you choose. Each channel is tested on its own.': 'AI が人の判断を必要とするときにメッセージを送ります：承認待ちの対応、または選んだ判定の分析。チャネルごとにテストできます。',
+      'Send a message when the AI needs a person: a response waiting for approval, an analysis with the verdicts you choose, a new case, a response the agent did not carry out, and a daily summary. Each channel is tested on its own.': 'AI が人の判断を必要とするときにメッセージを送ります：承認待ちの対応、選んだ判定の分析、新しいケース、エージェントが実行しなかった対応、毎日のサマリー。チャネルごとにテストできます。',
       'Message language': 'メッセージの言語',
       'Link to jt-wazuh-mgr (optional)': 'jt-wazuh-mgr へのリンク（任意）',
       'A proposed response is waiting for approval': '提案された対応が承認待ち',

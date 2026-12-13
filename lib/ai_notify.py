@@ -19,6 +19,7 @@ import hashlib
 import hmac
 import html
 import json
+import re
 import smtplib
 import socket
 import ssl
@@ -56,6 +57,7 @@ CHANNELS = {
 URL_FIELDS = ('webhook_url', 'server_url', 'url')
 SECURITY = ('starttls', 'ssl', 'none')
 DEFAULT_NOTIFY = {'language': 'zh-TW', 'link_base': '', 'on_proposal': True, 'on_verdicts': ['malicious'],
+                  'on_cases': True, 'case_min_level': 10, 'on_response_problem': True, 'digest_time': '08:30',
                   'channels': {}}
 
 TEXT = {
@@ -63,17 +65,41 @@ TEXT = {
            'block_ip': 'Block {ip} on agent {agent}', 'quarantine_file': 'Quarantine {file} ({rule}) on agent {agent}',
            'rule': 'Rule', 'agent': 'Agent', 'summary': 'Summary', 'open': 'Open', 'test': 'Test message',
            'test_body': 'If you can read this, the channel works.', 'malicious': 'malicious', 'suspicious': 'suspicious',
-           'benign': 'benign', 'unclear': 'unclear', 'confidence': 'Confidence'},
+           'benign': 'benign', 'unclear': 'unclear', 'confidence': 'Confidence',
+           'case_new': 'New case #{id}: {title}', 'case_reopened': 'Case #{id} opened again: {title}',
+           'case_line': 'Level {level} · {n} incidents · {first} - {last}', 'entities': 'Shared',
+           'resp_problem': 'Response #{id}: {state}', 'not_seen': 'no report from the agent',
+           'not_lifted': 'not lifted after its timeout', 'refused': 'refused on the agent',
+           'digest': 'AI daily summary', 'd_analyses': 'Analyses in 24 h: {n} ({detail})',
+           'd_cases': 'Open cases: {open} (new in 24 h: {new})', 'd_props': 'Responses waiting for approval: {n}',
+           'd_resp': 'Responses sent in 24 h: {n} (problems: {bad})', 'd_inv': 'Investigations in 24 h: {n}',
+           'd_top': 'Open cases with the highest level:'},
     'zh-TW': {'auto_block': '已自動封鎖', 'auto_block_line': '在代理程式 {agent} 封鎖 {ip}，{minutes} 分鐘後自動解除', 'proposal': '有處置等待核准', 'verdict': 'AI 分析：{verdict}',
               'block_ip': '在代理程式 {agent} 封鎖 {ip}', 'quarantine_file': '在代理程式 {agent} 隔離 {file}（{rule}）',
               'rule': '規則', 'agent': '代理程式', 'summary': '摘要', 'open': '開啟', 'test': '測試訊息',
               'test_body': '看得到這則訊息，就表示這個管道可以用。', 'malicious': '惡意', 'suspicious': '可疑',
-              'benign': '無害', 'unclear': '無法判斷', 'confidence': '信心程度'},
+              'benign': '無害', 'unclear': '無法判斷', 'confidence': '信心程度',
+              'case_new': '新案件 #{id}：{title}', 'case_reopened': '案件 #{id} 重新開啟：{title}',
+              'case_line': '等級 {level} · {n} 個事件 · {first} - {last}', 'entities': '共有實體',
+              'resp_problem': '處置 #{id}：{state}', 'not_seen': '代理程式沒有回報',
+              'not_lifted': '到期後仍未解除', 'refused': '代理程式拒絕執行',
+              'digest': 'AI 每日摘要', 'd_analyses': '24 小時內的分析：{n} 件（{detail}）',
+              'd_cases': '未結案件：{open} 件（24 小時內新增 {new} 件）', 'd_props': '等待核准的處置：{n} 件',
+              'd_resp': '24 小時內送出的處置：{n} 件（有問題：{bad} 件）', 'd_inv': '24 小時內的調查：{n} 件',
+              'd_top': '等級最高的未結案件：'},
     'ja': {'auto_block': '自動でブロックしました', 'auto_block_line': 'エージェント {agent} で {ip} をブロック（{minutes} 分後に自動解除）', 'proposal': '承認待ちの対応があります', 'verdict': 'AI 分析：{verdict}',
            'block_ip': 'エージェント {agent} で {ip} をブロック', 'quarantine_file': 'エージェント {agent} で {file}（{rule}）を隔離',
            'rule': 'ルール', 'agent': 'エージェント', 'summary': '概要', 'open': '開く', 'test': 'テストメッセージ',
            'test_body': 'これが読めれば、このチャネルは使えます。', 'malicious': '悪意あり', 'suspicious': '不審',
-           'benign': '無害', 'unclear': '判断できない', 'confidence': '確信度'},
+           'benign': '無害', 'unclear': '判断できない', 'confidence': '確信度',
+           'case_new': '新しいケース #{id}：{title}', 'case_reopened': 'ケース #{id} を再オープン：{title}',
+           'case_line': 'レベル {level} · インシデント {n} 件 · {first} - {last}', 'entities': '共有している実体',
+           'resp_problem': '対応 #{id}：{state}', 'not_seen': 'エージェントからの報告なし',
+           'not_lifted': '期限後も解除されていません', 'refused': 'エージェントが拒否',
+           'digest': 'AI デイリーサマリー', 'd_analyses': '24 時間の分析：{n} 件（{detail}）',
+           'd_cases': '未完了のケース：{open} 件（24 時間の新規 {new} 件）', 'd_props': '承認待ちの対応：{n} 件',
+           'd_resp': '24 時間に送信した対応：{n} 件（問題あり：{bad} 件）', 'd_inv': '24 時間の調査：{n} 件',
+           'd_top': 'レベルが最も高い未完了のケース：'},
 }
 
 
@@ -107,6 +133,19 @@ def clean_notify(new, old) -> tuple:
         out['link_base'] = lb
     if 'on_proposal' in new:
         out['on_proposal'] = bool(new['on_proposal'])
+    for k in ('on_cases', 'on_response_problem'):
+        if k in new:
+            out[k] = bool(new[k])
+    if 'case_min_level' in new:
+        try:
+            out['case_min_level'] = max(0, min(16, int(new['case_min_level'])))
+        except (TypeError, ValueError):
+            return None, 'Case level must be a number'
+    if 'digest_time' in new:
+        dt = str(new['digest_time'] or '').strip()
+        if dt and not re.match(r'^(?:[01]\d|2[0-3]):[0-5]\d$', dt):
+            return None, 'Daily summary time must be HH:MM (24-hour), or empty for none'
+        out['digest_time'] = dt
     if 'on_verdicts' in new:
         v = new['on_verdicts'] if isinstance(new['on_verdicts'], list) else []
         out['on_verdicts'] = [x for x in v if x in ('malicious', 'suspicious', 'benign', 'unclear')]
@@ -408,3 +447,92 @@ def notify_auto_block(settings: dict, p: dict, summary: str) -> None:
     if link:
         lines.append('%s: %s' % (t(lang, 'open'), link))
     _background(n, t(lang, 'auto_block'), lines, 'auto_block')
+
+
+# ---- cases, response problems and the daily summary (what SOCtalk sent before) --------------
+
+def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
+    """A new case, or a closed one that new alerts opened again, at or above case_min_level."""
+    n = (settings or {}).get('notify') or {}
+    if not _has_channel(n) or not n.get('on_cases', True):
+        return
+    if int(case.get('level') or 0) < int(n.get('case_min_level') or 0):
+        return
+    lang = n.get('language') or 'en'
+    title = t(lang, 'case_reopened' if reopened else 'case_new', id=case.get('id'), title=_cap(case.get('title') or '', 200))
+    lines = [t(lang, 'case_line', level=case.get('level'), n=len(case.get('members') or []),
+               first=str(case.get('first') or '')[:16].replace('T', ' '), last=str(case.get('last') or '')[:16].replace('T', ' '))]
+    lines.append('%s: %s' % (t(lang, 'entities'), _cap(', '.join(e.split(':', 1)[-1] for e in case.get('entities') or []), 300)))
+    for m in (case.get('members') or [])[:6]:
+        lines.append('- %s %s L%s · %s' % (t(lang, 'rule'), m.get('rule_id'), m.get('level'),
+                                           _cap('%s (%s)' % (m.get('agent_name') or '', m.get('agent_id')), 80)))
+    link = _link(n, 'case-%s' % case.get('id'))
+    if link:
+        lines.append('%s: %s' % (t(lang, 'open'), link))
+    _background(n, title, lines, 'case')
+
+
+def notify_response_problem(settings: dict, p: dict, state: str) -> None:
+    """A response that the agent did not report, refused, or did not lift at its timeout."""
+    n = (settings or {}).get('notify') or {}
+    if not _has_channel(n) or not n.get('on_response_problem', True):
+        return
+    lang = n.get('language') or 'en'
+    a = p.get('params') or {}
+    what = t(lang, p.get('action') or 'block_ip', ip=a.get('ip', ''), agent=p.get('agent_id', ''),
+             file=a.get('file', ''), rule=a.get('rule', ''))
+    lines = [what, '%s: %s · %s: %s' % (t(lang, 'rule'), p.get('rule_id', ''), t(lang, 'agent'), p.get('agent_id', ''))]
+    _background(n, t(lang, 'resp_problem', id=p.get('id'), state=t(lang, state)), lines, 'response')
+
+
+def digest_lines(lang: str, since: float) -> list:
+    """The daily summary: what the AI did in the last 24 hours, from the store (program-counted)."""
+    from . import ai_cases, ai_investigate, ai_store
+    an = [a for a in ai_store.list_analyses(1000) if (a.get('ts') or 0) >= since]
+    by = {}
+    for a in an:
+        k = a.get('verdict') or a.get('status') or 'unclear'
+        by[k] = by.get(k, 0) + 1
+    detail = ', '.join('%s %d' % (t(lang, k), v) for k, v in sorted(by.items(), key=lambda x: -x[1])) or '-'
+    open_cases = ai_cases.list_cases('open', 500)
+    new_cases = [c for c in open_cases + ai_cases.list_cases('closed', 500) if (c.get('ts') or 0) >= since]
+    props = ai_store.list_proposals(500)
+    waiting = [p for p in props if p.get('status') == 'proposed']
+    sent = [p for p in props if p.get('status') == 'done' and (p.get('decided_ts') or 0) >= since]
+    bad = [p for p in sent if ((p.get('verify') or {}).get('state') or '') in ('not_seen', 'not_seen_final', 'not_lifted', 'refused')]
+    inv = ai_store._read('SELECT COUNT(*) FROM investigation WHERE ts>=?', (since,))[0][0]
+    lines = [t(lang, 'd_analyses', n=len(an), detail=detail),
+             t(lang, 'd_cases', open=len(open_cases), new=len(new_cases)),
+             t(lang, 'd_props', n=len(waiting)),
+             t(lang, 'd_resp', n=len(sent), bad=len(bad)),
+             t(lang, 'd_inv', n=inv)]
+    top = sorted(open_cases, key=lambda c: (-(c.get('level') or 0), -(c.get('updated') or 0)))[:5]
+    if top:
+        lines.append(t(lang, 'd_top'))
+        lines += ['- #%s L%s %s' % (c['id'], c.get('level'), _cap(c.get('title') or '', 160)) for c in top]
+    return lines
+
+
+def maybe_digest(settings: dict, now=None) -> bool:
+    """Sends the daily summary once a day, at or after digest_time (local time). True when sent."""
+    import time as _time
+    from . import ai_store
+    n = (settings or {}).get('notify') or {}
+    dt = n.get('digest_time') or ''
+    if not dt or not _has_channel(n):
+        return False
+    now = now or _time.time()
+    lt = _time.localtime(now)
+    if _time.strftime('%H:%M', lt) < dt:
+        return False
+    day = _time.strftime('%Y-%m-%d', lt)
+    if ai_store._read("SELECT 1 FROM audit WHERE action='notify_digest' AND detail=?", (json.dumps({'day': day}),)):
+        return False                     # sent today already
+    lang = n.get('language') or 'en'
+    ai_store.audit('auto', 'notify_digest', {'day': day})
+    lines = digest_lines(lang, now - 86400)
+    link = _link(n, '')
+    if link:
+        lines.append('%s: %s' % (t(lang, 'open'), link))
+    _background(n, t(lang, 'digest'), lines, 'digest')
+    return True

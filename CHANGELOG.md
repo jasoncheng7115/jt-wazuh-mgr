@@ -4,6 +4,15 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.54.0 (2026-12-13)
+
+jt-wazuh-mgr takes over the notifications SOCtalk sent:
+
+- **A new case**, or a closed case that new alerts opened again, at or above a level (default 10) is sent to the notification channels, with its shared entities and incidents.
+- **A response the agent did not carry out** (no report, refused, or a block not lifted after its timeout) is sent as soon as the verification sees it.
+- **A daily AI summary** (default 08:30, empty for none): analyses of the last 24 hours by verdict, open and new cases, responses waiting for approval, responses sent and those with problems, investigations, and the open cases with the highest level. The numbers are counted by the program.
+- Cortex: requests without a body no longer carry a JSON content type (Cortex answered them with HTTP 400, so lookups and the Test button failed).
+
 ## v1.53.1 (2026-12-13)
 
 - AI chat number check, from jt-glogarch 1.40.0: IPv4 addresses in an answer are checked like numbers; numbers and addresses taken from the earlier turns of the conversation are no longer flagged; an answer with numbers whose queries all failed now says so ("every query for it failed") instead of "no data was queried". Investigations treat it the same way.
