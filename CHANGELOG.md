@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.53.1 (2026-12-13)
+
+- AI chat number check, from jt-glogarch 1.40.0: IPv4 addresses in an answer are checked like numbers; numbers and addresses taken from the earlier turns of the conversation are no longer flagged; an answer with numbers whose queries all failed now says so ("every query for it failed") instead of "no data was queried". Investigations treat it the same way.
+
 ## v1.53.0 (2026-12-13)
 
 AI SOC, phase 1 (jt-wazuh-mgr takes over from a separate SOCtalk deployment):

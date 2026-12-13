@@ -149,7 +149,7 @@ def _run(iid, settings, server, api, user, case, lang) -> None:
             result['proposed_responses'] = []
             if lang == 'zh-TW':
                 result = ai_zh_tw.deep(result)
-            if any(str(c).startswith(('tool_failed', 'unchecked_numbers', 'no_data')) for c in row['checks']) \
+            if any(str(c).startswith(('tool_failed', 'unchecked_numbers', 'no_data', 'all_failed')) for c in row['checks']) \
                     and result.get('confidence') == 'high':
                 result['confidence'] = 'medium'     # a report with unchecked numbers or failed queries is not high
             row.update(verdict=result['verdict'], confidence=result['confidence'], result=result)

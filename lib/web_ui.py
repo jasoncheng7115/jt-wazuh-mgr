@@ -8672,8 +8672,8 @@ HTML_TEMPLATE = '''
                 const r = inv.result || {};
                 const checks = (inv.checks || []).map(x => {
                     const [k, ...v] = String(x).split(':');
-                    return { no_data: 'The report gives numbers but no data was queried for them.', tool_failed: v.join(':') + ' queries failed: the report may be missing data.',
-                             unchecked_numbers: 'Numbers that are in no query result: ' + v.join(':') }[k] || '';
+                    return { no_data: 'The report gives numbers but no data was queried for them.', all_failed: 'The report gives numbers, but every query for them failed.', tool_failed: v.join(':') + ' queries failed: the report may be missing data.',
+                             unchecked_numbers: 'Numbers or addresses that are in no query result: ' + v.join(':') }[k] || '';
                 }).filter(Boolean);
                 invHtml = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' + aiVerdictBadge(inv) + '<span>Confidence: ' + escapeHtml(aiConfidence(inv.confidence)) + '</span>' +
                     '<span style="color:var(--text-muted);">' + escapeHtml(aiTime(inv.ts)) + ' · ' + escapeHtml(inv.model || '') + ' · ' + escapeHtml(String((inv.calls || []).length)) + ' tool calls · ' + escapeHtml(String(inv.tokens || 0)) + ' tokens</span></div>' +
@@ -11747,6 +11747,7 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '等待核准',
       'Running...': '執行中…',
       'Done': '完成',
+      'The report gives numbers, but every query for them failed.': '報告有數字，但查詢全部失敗。',
       'MISP': 'MISP',
       'Cortex': 'Cortex',
       "Cases": "案件",
@@ -13013,6 +13014,7 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '承認待ち',
       'Running...': '実行中…',
       'Done': '完了',
+      'The report gives numbers, but every query for them failed.': 'レポートに数値がありますが、そのためのクエリはすべて失敗しました。',
       'MISP': 'MISP',
       'Cortex': 'Cortex',
       "Cases": "ケース",
@@ -13192,7 +13194,7 @@ _I18N_SCRIPT = r"""
       [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調查中... 目前呼叫了 ' + m[1] + ' 次工具。'; }],
       [/^Case #(\d+)$/, function (m) { return '案件 #' + m[1]; }],
       [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return '有 ' + m[1] + ' 個查詢失敗：報告可能少了資料。'; }],
-      [/^Numbers that are in no query result: (.+)$/, function (m) { return '不在任何查詢結果裡的數字：' + m[1]; }],
+      [/^Numbers or addresses that are in no query result: (.+)$/, function (m) { return '不在任何查詢結果裡的數字或位址：' + m[1]; }],
       [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return '只顯示前 ' + m[1] + ' 筆，共 ' + m[2] + ' 筆告警'; }],
       [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '部分證據讀取失敗，這次分析不完整：不會結案，也不會提出處置。請稍後重新分析。失敗的查詢：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '信心程度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
@@ -13424,7 +13426,7 @@ _I18N_SCRIPT = r"""
       [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調査中... これまでにツールを ' + m[1] + ' 回呼び出しました。'; }],
       [/^Case #(\d+)$/, function (m) { return 'ケース #' + m[1]; }],
       [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return m[1] + ' 件のクエリが失敗しました：レポートにデータが欠けている可能性があります。'; }],
-      [/^Numbers that are in no query result: (.+)$/, function (m) { return 'どのクエリ結果にもない数値：' + m[1]; }],
+      [/^Numbers or addresses that are in no query result: (.+)$/, function (m) { return 'どのクエリ結果にもない数値やアドレス：' + m[1]; }],
       [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return m[2] + ' 件中、最初の ' + m[1] + ' 件のアラートだけを表示しています'; }],
       [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '証拠の一部を読み取れなかったため、この分析は不完全です。インシデントのクローズも対応の提案も行いません。後でもう一度分析してください。失敗したクエリ：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '確信度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],

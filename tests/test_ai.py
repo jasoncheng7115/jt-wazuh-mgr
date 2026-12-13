@@ -1673,6 +1673,15 @@ class TestReviewChatChecks(AIDirs):
         answer = '1. 192.0.2.5 on 2026-12-12 08:30, rule 92910: 1,234 alerts (12%)\n2. host v4.14.10'
         self.assertEqual(ai_chat.answer_checks('q', answer, calls, ['[{"k":"192.0.2.5","n":1234,"rule":"92910"}]']), [])
 
+    def test_addresses_earlier_turns_and_all_failed(self):
+        calls = [{'name': 'top_values', 'ok': True, 'args': {}}]
+        self.assertEqual(ai_chat.answer_checks('q', 'The source was 203.0.113.9.', calls, ['{"k":"203.0.113.5"}']),
+                         ['unchecked_numbers:203.0.113.9'])
+        self.assertEqual(ai_chat.answer_checks('and now?', 'Still 42 alerts.', calls, ['{"n":3}'],
+                                               earlier=['There were 42 alerts yesterday.']), [])
+        failed = [{'name': 'count_alerts', 'ok': False, 'error': 'down'}]
+        self.assertEqual(ai_chat.answer_checks('q', 'There were 42.', failed, []), ['tool_failed:1', 'all_failed'])
+
     def test_a_failed_query_is_not_nothing_found(self):
         calls = [{'name': 'count_alerts', 'ok': False, 'error': 'The indexer answered with an incomplete result'},
                  {'name': 'count_alerts', 'ok': False, 'error': 'repeated call: the same tool'}]

@@ -321,23 +321,34 @@ def _numbers(text: str) -> set:
     return {m.group(1).replace(',', '') for m in _NUM.finditer(text or '')}
 
 
-def answer_checks(question: str, answer: str, calls: list, results: list) -> list:
-    """Notes about an answer: 'no_data' (numbers, but no data was read), 'tool_failed:N' (N queries
-    failed), 'unchecked_numbers:a, b' (numbers in no query result, the question or the queries)."""
+_ADDR = re.compile(r'(?<![\w.:])((?:\d{1,3}\.){3}\d{1,3})(?!\w|\.\d)')
+
+
+def answer_checks(question: str, answer: str, calls: list, results: list, earlier: list = ()) -> list:
+    """Notes about an answer: 'no_data' (numbers, but nothing was queried), 'all_failed' (numbers, but
+    every query failed), 'tool_failed:N' (N queries failed), 'unchecked_numbers:a, b' (numbers or IPv4
+    addresses that are in no query result, the question, the queries or the earlier turns)."""
     out = []
-    data_ok = [c for c in calls or [] if c.get('ok') and c.get('name') != 'web_search']
-    failed = [c for c in calls or [] if not c.get('ok') and not str(c.get('error') or '').startswith('repeated call')]
+    data_calls = [c for c in calls or [] if c.get('name') != 'web_search'
+                  and not str(c.get('error') or '').startswith('repeated call')]
+    data_ok = [c for c in data_calls if c.get('ok')]
+    failed = [c for c in data_calls if not c.get('ok')]
     text = _LIST_MARK.sub(' ', _FENCE.sub(' ', answer or ''))
     nums = {n for n in _numbers(text) if len(n.lstrip('0') or '0') >= 2 and not (len(n) == 4 and n[:2] in ('19', '20'))}
+    addrs = set(_ADDR.findall(text))
     if failed:
         out.append('tool_failed:%d' % len(failed))
-    if nums and not data_ok:
-        out.append('no_data')
+    if (nums or addrs) and not data_ok:
+        out.append('all_failed' if data_calls else 'no_data')
         return out
-    seen = set()
-    for blob in [question or ''] + [json.dumps(c.get('args') or {}, ensure_ascii=False) for c in calls or []] + list(results or []):
+    blobs = [question or ''] + [json.dumps(c.get('args') or {}, ensure_ascii=False) for c in calls or []] \
+        + list(results or []) + [str(x or '') for x in earlier or ()]
+    seen, seen_addr = set(), set()
+    for blob in blobs:
         seen |= {x.replace(',', '').lstrip('0') or '0' for x in _ANY_NUM.findall(blob or '')}
+        seen_addr |= set(_ADDR.findall(blob or ''))
     missing = sorted((n for n in nums if (n.lstrip('0') or '0') not in seen), key=lambda x: (len(x), x))
+    missing += sorted(a for a in addrs if a not in seen_addr)
     if missing:
         out.append('unchecked_numbers:' + ', '.join(missing[:MAX_LISTED]) + (' ...' if len(missing) > MAX_LISTED else ''))
     return out
@@ -676,7 +687,8 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     if is_blank(answer):
         answer = ''
     checks = answer_checks(question, answer, calls_made,
-                           [str(m.get('content') or '') for m in messages if m.get('role') == 'tool']) if answer else []
+                           [str(m.get('content') or '') for m in messages if m.get('role') == 'tool'],
+                           [str(m.get('content') or '') for m in kept]) if answer else []
     if lang == 'zh-TW':
         answer = ai_zh_tw.traditional(answer)
     followups, chart_ideas = taiwan_terms(followups, lang), taiwan_terms(chart_ideas, lang)
