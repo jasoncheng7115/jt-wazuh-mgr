@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.55.0 (2026-12-13)
+
+- **CVE records** (off by default, from jt-glogarch 1.40.1): the AI chat and investigations get a `cve_lookup` tool, and the analysis of a vulnerability incident looks up its CVE ids. Three official sources: NVD (description, CVSS, CWE, affected products), the CISA KEV catalog (exploited in the wild, date added, required action; cached six hours, the last catalog kept when a download fails) and Microsoft's update guide (KB and fixed build). Only the CVE id is sent; NVD is asked one request at a time and once more after a timeout; a source that fails is reported as not answered, never as "no such CVE". Call records keep the id, sources, score, KEV and links, not the text. Settings: AI settings > CVE records, with an optional NVD API key and a Test button.
+- Case titles drop the random number of a build tool's temporary file copy (jt-zbr-ai.jar10404145223386861949.jar reads jt-zbr-ai.jar).
+
 ## v1.54.2 (2026-12-13)
 
 - Case titles are readable: the most serious rule's description, the agents, and what links the incidents (file names when they share file content, never the file hashes). Titles of open cases are rewritten on the next grouping.

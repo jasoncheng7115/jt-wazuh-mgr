@@ -127,6 +127,7 @@ active responses already run against the address.
 4b. Read the events around it: data.surrounding (what happened on this agent in the minutes before the first and after the last alert) and data.related (the same rule on other agents, the same file or program elsewhere, what earlier analyses of this rule concluded). A sequence that explains the alerts as routine (a package update or upgrade, a deployment or install script from an administrator, a backup, a scheduled job, the same change on many hosts at once) supports benign; an attack sequence (a login from outside then changes, a download then an execution, a new program then outbound connections) supports malicious.
 4c. "benign" with "high" confidence can close the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
 4e. data.playbook, when present, is what the rule pack's authors say to check for its rules: say which of those points the evidence answers and which it leaves open. data.source.intel is what the site's MISP and Cortex say about the source address: use it as stated, a warninglist hit points to a common benign service, and never judge an address from memory.
+4f. data.cve_records, when present, are the official records (NVD, CISA KEV, Microsoft) of the incident's CVE ids: use them for what the vulnerability is, its score and whether it is exploited in the wild; never describe a CVE from memory.
 4d. When data.evidence_incomplete is present, some queries failed and the evidence is partial: say so in the summary, never give "high" confidence, and treat counts as lower bounds.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
@@ -398,6 +399,22 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
                     on_step('threat intelligence')
                 info['intel'] = ai_intel.lookup(settings, peer, user='ai')
         ev['source'] = info
+
+    # 2b. a vulnerability incident: the official records of its CVE ids (NVD, CISA KEV, Microsoft; off by default)
+    groups = (ev['incident'].get('rule') or {}).get('groups') or []
+    if any('vulnerability' in str(g) for g in groups):
+        from . import ai_cve
+        cfg = (ai_store.load_settings().get('cve_lookup')) or {}
+        if ai_cve.ready(cfg):
+            d = run('cve ids', {'size': 0, 'query': _bool(*inc_q, win), 'aggs': {'c': _top('data.vulnerability.cve', 5)}})
+            ids = [b['value'] for b in _buckets((d or {}).get('aggregations') or {}, 'c')]
+            if ids:
+                if on_step:
+                    on_step('CVE records')
+                try:
+                    ev['cve_records'] = ai_cve.lookup(cfg, ids)
+                except ai_cve.CveError as e:
+                    ev['cve_records'] = {'error': str(e)[:200]}
 
     # 3. the main account: where else it appears, and successful logins
     acct_f = next((f for f in ACCOUNT_FIELDS if ev['breakdown'].get(f)), None)

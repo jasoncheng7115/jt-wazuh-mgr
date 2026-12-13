@@ -1230,6 +1230,34 @@ def t_intel(args, ctx, notes):
     return out
 
 
+def t_cve(args, ctx, notes):
+    from . import ai_cve
+    cfg = (ctx.settings or {}).get('cve_lookup') or {}
+    if not ai_cve.ready(cfg):
+        raise ToolError('the CVE lookup is turned off')
+    used = int(getattr(ctx, 'cve_used', 0) or 0)
+    if used >= CVE_PER_ANSWER:
+        raise ToolError('the CVE lookup budget of this answer is used up (%d calls): use what you found' % used)
+    ids = args.get('ids') if args.get('ids') is not None else args.get('cve') or args.get('id')
+    ok, bad = ai_cve.normalize_ids(ids)
+    if bad and not ok:
+        raise ToolError('give CVE ids such as CVE-2021-44228; refused: %s' % ', '.join(bad[:5]))
+    ctx.cve_used = used + 1
+    try:
+        out = ai_cve.lookup(cfg, ok)
+    except ai_cve.CveError as e:
+        raise ToolError(str(e))
+    out['source'] = 'CVE records (NVD, CISA KEV, Microsoft)'
+    return out
+
+
+CVE_PER_ANSWER = 4
+CVE_TOOL = Tool('cve_lookup', t_cve,
+                'The official records of up to 5 CVE ids: NVD (description, CVSS, CWE, affected products), CISA KEV '
+                '(exploited in the wild, date added, required action) and Microsoft (KB and fixed build). Only the CVE '
+                'id is sent. Use it before describing any CVE.',
+                {'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'CVE ids, e.g. ["CVE-2021-44228"]'}},
+                ('ids',), source='cve')
 INTEL_PER_ANSWER = 6
 INTEL_TOOL = Tool('intel_lookup', t_intel,
                   'What the site\'s threat intelligence (MISP events and warninglists, Cortex analyzers such as '
@@ -1255,6 +1283,11 @@ def web_definition() -> dict:
     return {'type': 'function', 'function': {'name': t.name, 'description': t.description, 'parameters': t.schema}}
 
 
+def cve_definition() -> dict:
+    t = CVE_TOOL
+    return {'type': 'function', 'function': {'name': t.name, 'description': t.description, 'parameters': t.schema}}
+
+
 def intel_definition() -> dict:
     t = INTEL_TOOL
     return {'type': 'function', 'function': {'name': t.name, 'description': t.description, 'parameters': t.schema}}
@@ -1269,7 +1302,8 @@ def call_tool(name: str, args, ctx: Ctx) -> dict:
     """{ok, result (JSON text, cut to ctx.result_budget), error}. Never raises."""
     name = TOOL_ALIASES.get(name, name)
     tool = BY_NAME.get(name) or (WEB_TOOL if name == WEB_TOOL.name and getattr(ctx, 'allow_web', False) else None) \
-        or (INTEL_TOOL if name == INTEL_TOOL.name and getattr(ctx, 'allow_intel', False) else None)
+        or (INTEL_TOOL if name == INTEL_TOOL.name and getattr(ctx, 'allow_intel', False) else None) \
+        or (CVE_TOOL if name == CVE_TOOL.name and getattr(ctx, 'allow_cve', False) else None)
     if not tool:
         return {'ok': False, 'error': 'no tool %s; the tools are %s' % (str(name)[:60], ', '.join(BY_NAME))}
     if not isinstance(args, dict):

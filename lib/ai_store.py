@@ -58,6 +58,7 @@ DEFAULTS = {
     'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
     'websearch': None,            # the AI chat's web search through mcp_searxng (ai_websearch.DEFAULTS; off)
     'intel': None,                # MISP and Cortex lookups (ai_intel.DEFAULTS; off)
+    'cve_lookup': None,           # NVD, CISA KEV and Microsoft records of CVE ids (ai_cve.DEFAULTS; off)
     'investigation_max_rounds': 8,  # model turns of one investigation that may call tools
 }
 MAX_NEVER_BLOCK = 200
@@ -106,8 +107,9 @@ def public_settings(settings: dict | None = None) -> dict:
     s = dict(settings or load_settings())
     s['llm_servers'] = [LLMServer.from_dict(x).public() for x in s['llm_servers']]
     s['notify'] = ai_notify.public_notify(s.get('notify'))
-    from . import ai_intel
+    from . import ai_cve, ai_intel
     s['intel'] = ai_intel.public(s.get('intel'))
+    s['cve_lookup'] = ai_cve.public(s.get('cve_lookup'))
     return s
 
 
@@ -161,6 +163,13 @@ def clean_settings(new: dict, old: dict) -> tuple:
         from . import ai_intel
         try:
             out['intel'] = ai_intel.clean(new['intel'] if isinstance(new['intel'], dict) else {}, old.get('intel'))
+        except ValueError as e:
+            return None, str(e)
+    if 'cve_lookup' in new:
+        from . import ai_cve
+        try:
+            out['cve_lookup'] = ai_cve.clean(new['cve_lookup'] if isinstance(new['cve_lookup'], dict) else {},
+                                             old.get('cve_lookup'))
         except ValueError as e:
             return None, str(e)
     if 'investigation_max_rounds' in new:

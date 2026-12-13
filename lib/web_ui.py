@@ -9243,7 +9243,7 @@ HTML_TEMPLATE = '''
                 aiField('aiDashUrl', 'Wazuh dashboard address (optional)', '<input type="text" id="aiDashUrl" placeholder="https://dashboard.example" value="' + escapeHtml(s.dashboard_url || '') + '">',
                         'Empty: this host on port 443.') +
                 '</div>' + aiSaveBtn('saveAIChat()') +
-                aiWebSearchHtml(s.websearch || {}) + aiIntelHtml(s.intel || {}, s) +
+                aiWebSearchHtml(s.websearch || {}) + aiCveHtml(s.cve_lookup || {}) + aiIntelHtml(s.intel || {}, s) +
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
@@ -9433,6 +9433,40 @@ HTML_TEMPLATE = '''
                 '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAIWebSearch()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
                 '<button class="btn btn-sm" onclick="testAIWebSearch()"><svg class="icon"><use href="#icon-check"/></svg><span>Test</span></button>' +
                 '<span id="aiWsResult" class="ai-hint" style="margin-left:8px;"></span></div>';
+        }
+
+        // CVE records (lib/ai_cve.py)
+        function aiCveHtml(c) {
+            const num = (id, v, min, max) => '<input type="number" id="' + id + '" min="' + min + '" max="' + max + '" value="' + escapeHtml(String(v)) + '">';
+            return '<div class="ai-sub">CVE records</div>' +
+                '<p class="pack-lead">Off by default. Lets the AI chat, investigations and the analysis of vulnerability incidents read the official record of a CVE: NVD (description, score, affected products), CISA KEV (exploited in the wild) and Microsoft (KB and fixed build). Only the CVE id is sent. An NVD API key is optional (it raises NVD&#39;s rate limit).</p>' +
+                '<div class="ai-checks">' + aiCheck('aiCveOn', c.enabled, 'Turn the CVE lookup on') +
+                aiCheck('aiCveNvd', c.nvd !== false, 'NVD') + aiCheck('aiCveKev', c.kev !== false, 'CISA KEV') + aiCheck('aiCveMsrc', c.msrc !== false, 'Microsoft') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiCveKey', 'NVD API key (optional)', '<input type="password" id="aiCveKey" autocomplete="off" value="' + escapeHtml(c.nvd_api_key || '') + '">') +
+                aiField('aiCveTimeout', 'Timeout (seconds)', num('aiCveTimeout', c.timeout_seconds || 20, 5, 120)) +
+                '</div>' +
+                '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAICve()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
+                '<button class="btn btn-sm" onclick="testAICve()"><svg class="icon"><use href="#icon-check"/></svg><span>Test</span></button>' +
+                '<span id="aiCveResult" class="ai-hint" style="margin-left:8px;"></span></div>';
+        }
+
+        function saveAICve() {
+            const on = id => !!(document.getElementById(id) || {}).checked;
+            saveAISettings({ cve_lookup: { enabled: on('aiCveOn'), nvd: on('aiCveNvd'), kev: on('aiCveKev'), msrc: on('aiCveMsrc'),
+                nvd_api_key: ((document.getElementById('aiCveKey') || {}).value || '').trim(),
+                timeout_seconds: parseInt((document.getElementById('aiCveTimeout') || {}).value || '20', 10) || 20 } });
+        }
+
+        async function testAICve() {
+            const out = document.getElementById('aiCveResult');
+            if (out) { out.textContent = 'Testing...'; out.style.color = ''; }
+            const r = await api('/ai/cve/test', 'POST', {});
+            if (!document.getElementById('aiCveResult')) return;
+            if (!r || r.error) { out.textContent = (r && r.error) || 'Failed'; out.style.color = 'var(--danger)'; return; }
+            const parts = Object.keys(r).map(k => k.toUpperCase() + ' ' + (r[k].ok ? 'OK ' + r[k].ms + ' ms' : (r[k].error || 'failed')));
+            out.textContent = parts.join(' · ');
+            out.style.color = Object.values(r).every(x => x.ok) ? 'var(--success)' : 'var(--danger)';
         }
 
         // MISP and Cortex (lib/ai_intel.py)
@@ -11757,6 +11791,15 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '等待核准',
       'Running...': '執行中…',
       'Done': '完成',
+      "CVE records": "CVE 記錄",
+      "Off by default. Lets the AI chat, investigations and the analysis of vulnerability incidents read the official record of a CVE: NVD (description, score, affected products), CISA KEV (exploited in the wild) and Microsoft (KB and fixed build). Only the CVE id is sent. An NVD API key is optional (it raises NVD's rate limit).": "預設關閉。讓 AI 問答、調查與弱點事件的分析讀取 CVE 的官方記錄：NVD（說明、分數、受影響產品）、CISA KEV（是否遭實際利用）與 Microsoft（KB 與修正版號）。只會送出 CVE 編號。NVD API 金鑰可不填（填了可提高 NVD 的查詢上限）。",
+      "Turn the CVE lookup on": "開啟 CVE 查詢",
+      "NVD API key (optional)": "NVD API 金鑰（選填）",
+      "NVD": "NVD",
+      "CISA KEV": "CISA KEV",
+      "Microsoft": "Microsoft",
+      "Turn on at least one source first": "請先開啟至少一個來源",
+      "Turn on at least one source (NVD, CISA KEV or Microsoft) before turning the CVE lookup on": "開啟 CVE 查詢前，請先開啟至少一個來源（NVD、CISA KEV 或 Microsoft）",
       "A new case, or a closed case that new alerts opened again": "新案件，或因新告警重新開啟的已結案件",
       "A response the agent did not report, refused, or did not lift": "代理程式沒有回報、拒絕執行或到期未解除的處置",
       "Cases at level at least": "案件等級至少",
@@ -13029,6 +13072,15 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '承認待ち',
       'Running...': '実行中…',
       'Done': '完了',
+      "CVE records": "CVE 記録",
+      "Off by default. Lets the AI chat, investigations and the analysis of vulnerability incidents read the official record of a CVE: NVD (description, score, affected products), CISA KEV (exploited in the wild) and Microsoft (KB and fixed build). Only the CVE id is sent. An NVD API key is optional (it raises NVD's rate limit).": "既定ではオフです。AI チャット、調査、脆弱性インシデントの分析で CVE の公式記録を読めるようにします：NVD（説明、スコア、影響を受ける製品）、CISA KEV（実際に悪用されているか）、Microsoft（KB と修正ビルド）。送信するのは CVE ID だけです。NVD API キーは任意です（NVD の照会上限が上がります）。",
+      "Turn the CVE lookup on": "CVE 照会をオン",
+      "NVD API key (optional)": "NVD API キー（任意）",
+      "NVD": "NVD",
+      "CISA KEV": "CISA KEV",
+      "Microsoft": "Microsoft",
+      "Turn on at least one source first": "先に少なくとも 1 つの情報源をオンにしてください",
+      "Turn on at least one source (NVD, CISA KEV or Microsoft) before turning the CVE lookup on": "CVE 照会をオンにする前に、少なくとも 1 つの情報源（NVD、CISA KEV、Microsoft）をオンにしてください",
       "A new case, or a closed case that new alerts opened again": "新しいケース、または新しいアラートで再オープンしたクローズ済みケース",
       "A response the agent did not report, refused, or did not lift": "エージェントが報告しない、拒否した、または解除しなかった対応",
       "Cases at level at least": "ケースのレベル（以上）",
@@ -19508,6 +19560,22 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if inv['status'] == 'running':
             inv['live'] = ai_investigate.live(inv['id'])
         return jsonify({'investigation': inv})
+
+    @app.route('/api/ai/cve/test', methods=['POST'])
+    @login_required
+    def ai_cve_test():
+        """The CVE lookup's Test button: CVE-2021-44228 from each source turned on (stored settings)."""
+        from . import ai_cve, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        cfg = dict(ai_cve.DEFAULTS)
+        cfg.update(settings.get('cve_lookup') or {})
+        if not any(cfg.get(x) for x in ai_cve.SOURCES):
+            return jsonify({'error': 'Turn on at least one source first'}), 400
+        out = ai_cve.probe(cfg)
+        ai_store.audit(get_current_user(), 'cve_test', {k: v.get('ok') for k, v in out.items()})
+        return jsonify(out)
 
     @app.route('/api/ai/intel/test', methods=['POST'])
     @login_required

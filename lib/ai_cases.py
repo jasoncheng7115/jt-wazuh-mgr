@@ -55,6 +55,14 @@ def _norm_account(v: str) -> str:
     return '' if v in GENERIC_ACCOUNTS or v.endswith('$') else v
 
 
+def _file_name(path) -> str:
+    """The base name, without the random number a build tool's temporary copy carries
+    (jt-zbr-ai.jar10404145223386861949.jar -> jt-zbr-ai.jar)."""
+    name = str(path).replace('\\', '/').rsplit('/', 1)[-1]
+    name = re.sub(r'(\.[A-Za-z0-9]+)\d{6,}\1$', r'\1', name)
+    return re.sub(r'\d{8,}', '...', name)
+
+
 def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
     """Incidents of the last `hours` at or above `min_level` with their entities, in one query."""
     sub = {f: {'terms': {'field': f, 'size': 20}} for f in SOURCE_FIELDS + ACCOUNT_FIELDS + HASH_FIELDS}
@@ -81,8 +89,7 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
             if int((ab.get('lvl') or {}).get('value') or 0) >= HASH_MIN_LEVEL:
                 for f in HASH_FIELDS:
                     ents |= {'hash:' + str(b['key']).lower() for b in (ab.get(f) or {}).get('buckets') or [] if b.get('key')}
-            files = sorted({str(b['key']).replace('\\', '/').rsplit('/', 1)[-1]
-                            for b in (ab.get('paths') or {}).get('buckets') or [] if b.get('key')})
+            files = sorted({_file_name(b['key']) for b in (ab.get('paths') or {}).get('buckets') or [] if b.get('key')})
             out.append({'rule_id': str(rb.get('key')), 'agent_id': str(ab.get('key')), 'count': ab.get('doc_count'), 'files': files[:5],
                         'level': int((ab.get('lvl') or {}).get('value') or 0),
                         'description': ((hit.get('rule') or {}).get('description') or '')[:200],
