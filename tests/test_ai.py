@@ -1216,7 +1216,7 @@ class TestNotify(AIDirs):
         talk = sent['https://nc.example/ocs/v2.php/apps/spreed/api/v1/chat/room']['json']['message']
         self.assertNotIn('@channel', talk)
         zul = sent['https://z.example/api/v1/messages']['data']['content']
-        for bad in ('*bold*', '@channel', '`code`', '[x]'):
+        for bad in ('*bold*', '@channel', '`code`', '](', '&#'):    # a link is broken, and no entity shows raw
             self.assertNotIn(bad, zul)
         wh = sent['https://w.example/h']
         import hashlib as _h, hmac as _m

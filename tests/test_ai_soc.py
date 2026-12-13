@@ -113,6 +113,19 @@ class TestCaseGrouping(unittest.TestCase):
         incs = [_inc(str(5000 + i), '%03d' % i, {'source:198.51.100.1', 'account:monitor'}) for i in range(8)]
         self.assertEqual(ai_cases.group(incs), [])
 
+    def test_titles_are_readable(self):
+        g = {'members': [{'rule_id': '906215', 'agent_id': '047', 'agent_name': 'dev1', 'level': 12, 'count': 5,
+                          'description': '[HIGH] Web application artefact', 'files': ['jt-zbr-doc.jar']},
+                         {'rule_id': '100806', 'agent_id': '002', 'agent_name': 'mail1', 'level': 15, 'count': 2,
+                          'description': '[CRITICAL] Non-stock module in the Zimbra Java extension directory', 'files': []}],
+             'entities': ['hash:' + 'a' * 64, 'hash:' + 'b' * 64]}
+        t = ai_cases._title(g)
+        self.assertTrue(t.startswith('Non-stock module in the Zimbra Java extension directory (+1 rules) on dev1, mail1'), t)
+        self.assertIn('same files: jt-zbr-doc.jar', t)
+        self.assertNotIn('a' * 64, t)
+        g['members'][0]['files'] = []
+        self.assertIn('2 identical files', ai_cases._title(g))
+
     def test_generic_accounts_are_not_entities(self):
         for a in ('SYSTEM', 'NT AUTHORITY\\SYSTEM', 'PC-004$', '-', 'Network Service'):
             self.assertEqual(ai_cases._norm_account(a), '', a)
@@ -391,6 +404,15 @@ class TestSocNotifications(AIDirs):
             self.assertTrue(ai_notify.maybe_digest({'notify': old}, later))  # the default 08:30
         self.assertEqual(bg.call_count, 1)
         self.assertEqual(ai_notify.public_notify(old)['digest_time'], '08:30')
+
+    def test_zulip_text_has_no_entities_and_breaks_formatting(self):
+        z = ai_notify._zulip('- #2 L15 file: x :smile: @all *x* `y` [t](u) 2026-12-13 20:20:40 192.168.0.5')
+        self.assertNotIn('&#', z)
+        self.assertIn('20:20:40', z)                      # times and addresses stay as they are
+        self.assertIn('192.168.0.5', z)
+        for bad in ('@all', '*x*', '`y`', '](', ':smile:'):
+            self.assertNotIn(bad, z)
+        self.assertTrue(z.startswith(ai_notify.ZW + '-'))
 
     def test_response_problem(self):
         p = {'id': 9, 'action': 'block_ip', 'params': {'ip': '8.8.8.8'}, 'agent_id': '018', 'rule_id': '5712'}

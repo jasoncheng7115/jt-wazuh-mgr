@@ -17,6 +17,7 @@ responses with what the agents reported, closings and investigations in one time
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -57,6 +58,7 @@ def _norm_account(v: str) -> str:
 def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
     """Incidents of the last `hours` at or above `min_level` with their entities, in one query."""
     sub = {f: {'terms': {'field': f, 'size': 20}} for f in SOURCE_FIELDS + ACCOUNT_FIELDS + HASH_FIELDS}
+    sub['paths'] = {'terms': {'field': 'syscheck.path', 'size': 5}}     # names a case linked by file content
     sub.update({'first': {'min': {'field': 'timestamp'}}, 'last': {'max': {'field': 'timestamp'}},
                 'lvl': {'max': {'field': 'rule.level'}},
                 'one': {'top_hits': {'size': 1, 'sort': [{'timestamp': 'desc'}],
@@ -79,7 +81,9 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
             if int((ab.get('lvl') or {}).get('value') or 0) >= HASH_MIN_LEVEL:
                 for f in HASH_FIELDS:
                     ents |= {'hash:' + str(b['key']).lower() for b in (ab.get(f) or {}).get('buckets') or [] if b.get('key')}
-            out.append({'rule_id': str(rb.get('key')), 'agent_id': str(ab.get('key')), 'count': ab.get('doc_count'),
+            files = sorted({str(b['key']).replace('\\', '/').rsplit('/', 1)[-1]
+                            for b in (ab.get('paths') or {}).get('buckets') or [] if b.get('key')})
+            out.append({'rule_id': str(rb.get('key')), 'agent_id': str(ab.get('key')), 'count': ab.get('doc_count'), 'files': files[:5],
                         'level': int((ab.get('lvl') or {}).get('value') or 0),
                         'description': ((hit.get('rule') or {}).get('description') or '')[:200],
                         'agent_name': (hit.get('agent') or {}).get('name') or '',
@@ -138,10 +142,27 @@ def group(incidents: list) -> list:
 
 
 def _title(g: dict) -> str:
-    rules = {m['rule_id'] for m in g['members']}
-    agents = {m['agent_name'] or m['agent_id'] for m in g['members']}
-    ents = [e.split(':', 1)[1] for e in g['entities'][:3]]
-    return '%d rules on %d agents: %s' % (len(rules), len(agents), ', '.join(ents))
+    """What a person reads first: the most serious rule, the agents, and what links them (names of
+    files when they share file content, never the hashes themselves)."""
+    members = g['members']
+    top = max(members, key=lambda m: (m.get('level') or 0, m.get('count') or 0))
+    desc = re.sub(r'^\[[A-Z]+\]\s*', '', str(top.get('description') or 'rule %s' % top.get('rule_id')))
+    desc = desc if len(desc) <= 80 else desc[:77].rstrip() + '...'
+    agents = []
+    for m in members:
+        name = m.get('agent_name') or m.get('agent_id')
+        if name not in agents:
+            agents.append(name)
+    where = ', '.join(agents[:3]) + (' +%d' % (len(agents) - 3) if len(agents) > 3 else '')
+    ents = g.get('entities') or []
+    hashes = [e for e in ents if e.startswith('hash:')]
+    shown = [e.split(':', 1)[1] for e in ents if not e.startswith('hash:')][:3]
+    if hashes:
+        files = sorted({f for m in members for f in (m.get('files') or [])})
+        shown.append('same files: ' + ', '.join(files[:3]) if files else '%d identical files' % len(hashes))
+    rules = len({m['rule_id'] for m in members})
+    more = ' (+%d rules)' % (rules - 1) if rules > 1 else ''
+    return '%s%s on %s; shared: %s' % (desc, more, where, '; '.join(shown))
 
 
 def _row(r) -> dict:
@@ -184,8 +205,8 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
             first = min(m['first'] for m in g['members'] if m['first'])
             last = max(m['last'] for m in g['members'] if m['last'])
             level = max(m['level'] for m in g['members'])
-            members = [{k: m[k] for k in ('rule_id', 'agent_id', 'agent_name', 'description', 'level', 'count', 'first', 'last')}
-                       for m in g['members']]
+            members = [{k: m.get(k) for k in ('rule_id', 'agent_id', 'agent_name', 'description', 'level', 'count', 'first',
+                                               'last', 'files')} for m in g['members']]
             match = next((c for c in open_cases if keys & {(m['rule_id'], m['agent_id']) for m in c['members']}), None)
             if not match:
                 # a closed case stays closed for the alerts it was closed on; alerts after its closing open it again

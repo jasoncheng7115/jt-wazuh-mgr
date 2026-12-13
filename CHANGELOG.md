@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.54.2 (2026-12-13)
+
+- Case titles are readable: the most serious rule's description, the agents, and what links the incidents (file names when they share file content, never the file hashes). Titles of open cases are rewritten on the next grouping.
+- Zulip notifications no longer show raw `&#35;` and `&#58;`: Zulip does not render HTML entities, so formatting is broken with look-alike characters and zero-width spaces instead (the method of the jt-alert-digest pack); times and addresses stay as they are.
+
 ## v1.54.1 (2026-12-13)
 
 - Notification settings saved before 1.54.0 had no daily summary time and no case level, so no summary was sent and every case would have been notified: the defaults (08:30, level 10) now apply to settings that do not have these keys yet.

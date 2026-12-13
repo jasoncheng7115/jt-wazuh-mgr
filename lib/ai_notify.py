@@ -222,11 +222,19 @@ def _no_mentions(s: str) -> str:
     return s.replace('@', '@' + ZW).replace('<', '‹').replace('>', '›')
 
 
-_ZULIP_ENT = {c: '&#%d;' % ord(c) for c in '*_`#[]~$:|\\@<>'}
-
-
 def _zulip(s: str) -> str:
-    return ''.join(_ZULIP_ENT.get(c, c) for c in s.replace('&', '&amp;'))
+    """One line made inert in Zulip markdown without backslashes or HTML entities (Zulip shows
+    neither: the jt-alert-digest pack found the same). Asterisks and backticks become look-alikes,
+    and a zero-width space breaks a mention, a link's "](", "__", "$$", "~~", an :emoji:, and a
+    heading, quote or list marker at the start of the line."""
+    s = ' '.join(str(s).split())
+    s = s.replace('*', '\u2217').replace('`', '\u02cb')
+    s = s.replace('@', '@' + ZW)
+    for pair in ('$$', '~~', '__'):
+        s = s.replace(pair, pair[0] + ZW + pair[1])
+    s = s.replace('](', ']' + ZW + '(')
+    s = re.sub(r':(?=[A-Za-z][A-Za-z0-9_+-]*:)', ':' + ZW, s)
+    return re.sub(r'^(>|[#+-](?=\s)|\d+[.)](?=\s))', ZW + r'\1', s)
 
 
 def _slack(s: str) -> str:
