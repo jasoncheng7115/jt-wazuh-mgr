@@ -13,6 +13,10 @@ Every INTERVAL seconds, when the AI and "analyse new incidents automatically" ar
   the same policy guard as an approval, at most `auto_block_per_hour` an hour. Blocks use the
   manager's timed command, so they lift themselves. Quarantine is never automatic.
 * everything else stays a proposal for a person, and the notification channels say so.
+* model tiers (`escalation_llm`): incidents at or above `escalate_min_level` go straight to the
+  escalation server; any other incident whose first analysis has low confidence, a doubtful
+  verdict, or says malicious is analysed again there, and only the second analysis is responded
+  to and notified (what the first proposed and the second did not is withdrawn).
 """
 from __future__ import annotations
 
@@ -83,7 +87,8 @@ def tick(session_class, now=None) -> list:
     server = ai_store.server_by_name('', s)
     if not server:
         return []
-    room = int(s.get('auto_analysis_per_hour') or 0) - len(_recent('auto'))
+    strong = escalation_server(s, server)
+    room = int(s.get('auto_analysis_per_hour') or 0) - len(_recent('auto')) - len(_recent('escalated'))
     if room <= 0:
         return []
     done = []
@@ -108,8 +113,12 @@ def tick(session_class, now=None) -> list:
             reopened = True
         if not reopened and time.time() - latest.get((r['rule_id'], r['agent_id']), 0) < REANALYSE_HOURS * 3600:
             continue
-        aid, err = ai_analysis.start(s, server, 'auto', r['rule_id'], r['agent_id'], lang, trigger='auto', hours=2,
-                                     on_done=lambda a: respond(a, session_class))
+        direct = strong is not None and int(s.get('escalate_min_level') or 0) and \
+            int(r.get('level') or 0) >= int(s.get('escalate_min_level') or 0)
+        follow = {}
+        aid, err = ai_analysis.start(s, strong if direct else server, 'auto', r['rule_id'], r['agent_id'], lang,
+                                     trigger='escalated' if direct else 'auto', hours=2,
+                                     on_done=lambda a, f=follow: after_analysis(a, session_class, f))
         if err:
             break                      # busy: the next run tries again
         room -= 1
@@ -117,7 +126,57 @@ def tick(session_class, now=None) -> list:
         while ai_store.get_analysis(aid)['status'] == 'running' and time.time() - t0 < WAIT_ANALYSIS:
             time.sleep(5)
         done.append(('analysed', aid))
+        if follow.get('aid'):          # the second opinion: waited for too, so two never run on one model slot
+            room -= 1
+            while ai_store.get_analysis(follow['aid'])['status'] == 'running' and time.time() - t0 < 2 * WAIT_ANALYSIS:
+                time.sleep(5)
+            done.append(('escalated', follow['aid']))
     return done
+
+
+def escalation_server(s: dict, default=None):
+    """The server of the second tier, or None when tiers are off (or it is the default server)."""
+    name = s.get('escalation_llm') or ''
+    if not name:
+        return None
+    srv = ai_store.server_by_name(name, s)
+    if srv is None or (default is not None and srv.name == default.name):
+        return None
+    return srv
+
+
+def needs_escalation(a: dict) -> str | None:
+    """Why a first-tier analysis should be looked at by the stronger model, or None. Not on an
+    error or on partial evidence (a bigger model sees the same missing data), and not on a
+    confident verdict."""
+    if a.get('status') != 'done' or (a.get('result') or {}).get('evidence_errors'):
+        return None
+    if a.get('confidence') == 'low':
+        return 'low confidence'
+    if a.get('verdict') in ('malicious', 'suspicious', 'unclear') and a.get('confidence') != 'high':
+        return 'verdict %s with %s confidence' % (a.get('verdict'), a.get('confidence'))
+    if a.get('verdict') == 'malicious':
+        return 'malicious'             # anything that may lead to a block gets the second opinion
+    return None
+
+
+def after_analysis(aid: int, session_class, follow: dict | None = None) -> list:
+    """After an automatic analysis: the second tier when it is needed, otherwise the response."""
+    s = ai_store.load_settings()
+    a = ai_store.get_analysis(aid) or {}
+    strong = escalation_server(s, ai_store.server_by_name('', s))
+    why = needs_escalation(a) if a.get('trigger') == 'auto' and strong is not None else None
+    if why:
+        lang = a.get('lang') or ((s.get('notify') or {}).get('language')) or 'zh-TW'
+        aid2, err = ai_analysis.start(s, strong, 'auto', a['rule_id'], a['agent_id'], lang, trigger='escalated',
+                                      hours=2, on_done=lambda b: respond(b, session_class, first=aid))
+        if not err:
+            ai_store.audit('auto', 'analysis_escalated', {'from': aid, 'to': aid2, 'server': strong.name, 'why': why})
+            if follow is not None:
+                follow['aid'] = aid2
+            return [('escalated', aid2)]
+        log.warning('AI: could not escalate analysis %s (%s); responding to the first one', aid, err)
+    return respond(aid, session_class)
 
 
 def reopen_reason(state: dict) -> str | None:
@@ -136,10 +195,19 @@ def reopen_reason(state: dict) -> str | None:
     return ai_analysis.new_evidence(basis, now)
 
 
-def respond(aid: int, session_class) -> list:
-    """After an automatic analysis: the narrow automatic block, then the notifications."""
+def respond(aid: int, session_class, first: int | None = None) -> list:
+    """After an automatic analysis: the narrow automatic block, then the notifications. With
+    `first` (this one is the second tier's), what the first analysis proposed and this one did
+    not is withdrawn: the stronger model's view replaces it."""
     s = ai_store.load_settings()
     a = ai_store.get_analysis(aid) or {}
+    if first is not None and a.get('status') != 'done':
+        log.warning('AI: second-tier analysis %s failed; responding to the first one (%s)', aid, first)
+        return respond(first, session_class)
+    if first is not None:
+        for p in ai_store.list_proposals(50, first):
+            if p['status'] == 'proposed':
+                ai_store.decide_proposal(p['id'], 'rejected', 'auto', {'superseded_by': aid})
     props = [p for p in ai_store.list_proposals(50, aid) if p['status'] == 'proposed']
     out, blocked = [], []
     complete = not (a.get('result') or {}).get('evidence_errors')

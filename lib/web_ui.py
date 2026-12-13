@@ -8944,7 +8944,7 @@ HTML_TEMPLATE = '''
                 { key: 'agent', label: 'Agent', cls: 'ai-nowrap ai-mono', sort: a => String(a.agent_id), cell: a => escapeHtml(a.agent_id) },
                 { key: 'verdict', label: 'AI opinion', cls: 'ai-nowrap', sort: a => ({ malicious: 0, suspicious: 1, unclear: 2, benign: 3 }[a.verdict] ?? 4), cell: a => aiVerdictBadge(a) },
                 { key: 'conf', label: 'Confidence', cls: 'ai-nowrap', sort: a => ({ high: 0, medium: 1, low: 2 }[a.confidence] ?? 3), cell: a => escapeHtml(aiConfidence(a.confidence)) },
-                { key: 'trigger', label: 'Started by', cls: 'ai-nowrap', sort: a => String(a.user || ''), cell: a => escapeHtml(a.trigger === 'auto' ? 'Automatic' : (a.user || '')) },
+                { key: 'trigger', label: 'Started by', cls: 'ai-nowrap', sort: a => String(a.user || ''), cell: a => escapeHtml(a.trigger === 'auto' ? 'Automatic' : a.trigger === 'escalated' ? 'Automatic, second tier' : (a.user || '')) },
                 { key: 'model', label: 'Model', cls: 'ai-nowrap ai-mono', sort: a => String(a.model || ''), cell: a => escapeHtml(a.model || '') },
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: a => '<button class="btn btn-sm" onclick="showAIAnalysis(' + Number(a.id) + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>View</span></button>' },
             ], rows, 'Nothing yet.');
@@ -9255,7 +9255,8 @@ HTML_TEMPLATE = '''
                 '<pre class="ai-pre ai-mono" data-noi18n>' + escapeHtml(mcpConf) + '</pre>');
             const rows = (s.llm_servers || []).map((v, i) =>
                 '<tr><td><strong>' + escapeHtml(v.name) + '</strong>' +
-                (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') + '</td>' +
+                (v.name === s.default_llm ? ' <span class="rule-type-badge pack-update"><span>Default</span></span>' : '') +
+                (v.name === s.escalation_llm ? ' <span class="rule-type-badge pack-update"><span>Second tier</span></span>' : '') + '</td>' +
                 '<td style="font-family:monospace;word-break:break-all;">' + escapeHtml(v.url) + '</td>' +
                 '<td style="font-family:monospace;">' + escapeHtml(v.model) + '</td>' +
                 '<td>' + (v.allow_external ? '<span class="ai-bad">External</span>' : '<span>Private network</span>') + '</td>' +
@@ -9283,6 +9284,11 @@ HTML_TEMPLATE = '''
                 aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
                 aiField('aiBlockPerHour', 'Blocks per hour, at most', numIn('aiBlockPerHour', s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour, 0, 60)) +
                 aiField('aiCloseDays', 'Keep closed for (days)', numIn('aiCloseDays', s.auto_close_days || 7, 1, 90)) +
+                aiField('aiEscLLM', 'Second-tier model', '<select id="aiEscLLM"><option value="">Off (one model)</option>' +
+                        (s.llm_servers || []).filter(v => v.name !== s.default_llm).map(v => '<option value="' + escapeHtml(v.name) + '"' + (v.name === s.escalation_llm ? ' selected' : '') + '>' + escapeHtml(v.name + ' (' + v.model + ')') + '</option>').join('') + '</select>',
+                        'A stronger (slower) model. Automatic analyses with low confidence, a doubtful verdict or a malicious verdict are analysed again with it, and only its result is acted on and notified.') +
+                aiField('aiEscLevel', 'Straight to the second tier from level', '<select id="aiEscLevel">' +
+                        [0, 10, 12, 14].map(v => '<option value="' + v + '"' + (Number(s.escalate_min_level == null ? 12 : s.escalate_min_level) === v ? ' selected' : '') + '>' + (v ? v : 'Only doubtful results') + '</option>').join('') + '</select>') +
                 '</div>' + aiSaveBtn('saveAIAuto()') +
                 '<div class="ai-sub">Service account for automatic blocks</div>' +
                 '<p class="pack-lead">Nobody is signed in when an automatic block runs, so it uses a Wazuh API account that can only run active responses and read the agent list. Create it here with your own (administrator) session; its password is random and kept on the manager only.</p>' +
@@ -9558,7 +9564,8 @@ HTML_TEMPLATE = '''
             saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
                              analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
                              auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'),
-                             auto_close: !!(document.getElementById('aiAutoClose') || {}).checked, auto_close_days: n('aiCloseDays') });
+                             auto_close: !!(document.getElementById('aiAutoClose') || {}).checked, auto_close_days: n('aiCloseDays'),
+                             escalation_llm: (document.getElementById('aiEscLLM') || {}).value || '', escalate_min_level: n('aiEscLevel') });
         }
 
         async function loadAIService() {
@@ -11637,6 +11644,13 @@ _I18N_SCRIPT = r"""
       'Close false positives automatically (benign with high confidence)': '自動關閉誤報（無害且信心程度高）',
       'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '預設關閉。分析會讀取同一代理程式在事件前後的事件，以及其他代理程式上的相關事件；證據完整且判定為正常活動的事件，會離開未處理清單，直到下方的天數過去。之後同一規則、同一代理程式的告警若出現新的來源位址或帳號，或等級更高，會自動重新開啟。',
       'Keep closed for (days)': '關閉保留天數',
+      'Second-tier model': '第二層模型',
+      'A stronger (slower) model. Automatic analyses with low confidence, a doubtful verdict or a malicious verdict are analysed again with it, and only its result is acted on and notified.': '較強（較慢）的模型。自動分析的信心低、判斷不明確或判為惡意時，會再用它分析一次，只依它的結果處置與通知。',
+      'Straight to the second tier from level': '此等級以上直接用第二層',
+      'Only doubtful results': '只有不確定的結果',
+      'Second tier': '第二層',
+      'Off (one model)': '不使用（只用一個模型）',
+      'Automatic, second tier': '自動（第二層）',
       'Events before the incident on this agent': '該代理程式在事件之前的事件',
       'Events after the incident on this agent': '該代理程式在事件之後的事件',
       'The same rule on other agents': '同一條規則在其他代理程式上',
@@ -12920,6 +12934,13 @@ _I18N_SCRIPT = r"""
       'Close false positives automatically (benign with high confidence)': '誤検知を自動でクローズ（無害かつ確信度が高い場合）',
       'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '既定ではオフです。分析は同じエージェントでインシデントの前後に起きたイベントと、他のエージェントの関連イベントを読みます。証拠が揃っていて通常の活動と判断されたインシデントは、下の日数が過ぎるまで未対応の一覧から外れます。同じルール・同じエージェントのアラートに新しい送信元アドレスやアカウント、またはより高いレベルが現れると、自動的に再オープンされます。',
       'Keep closed for (days)': 'クローズを維持する日数',
+      'Second-tier model': '第 2 層モデル',
+      'A stronger (slower) model. Automatic analyses with low confidence, a doubtful verdict or a malicious verdict are analysed again with it, and only its result is acted on and notified.': 'より強力な（遅い）モデル。自動分析の信頼度が低い、判定が不確か、または悪意ありと判定された場合にこのモデルで再分析し、その結果だけで対応と通知を行います。',
+      'Straight to the second tier from level': 'このレベル以上は最初から第 2 層',
+      'Only doubtful results': '不確かな結果のみ',
+      'Second tier': '第 2 層',
+      'Off (one model)': '使用しない（モデル 1 つ）',
+      'Automatic, second tier': '自動（第 2 層）',
       'Events before the incident on this agent': 'このエージェントでのインシデント前のイベント',
       'Events after the incident on this agent': 'このエージェントでのインシデント後のイベント',
       'The same rule on other agents': '他のエージェントでの同じルール',

@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.56.0 (2026-12-13)
+
+- **Model tiers for automatic analyses** (off by default): AI settings > Automatic analysis gets a second-tier model, a stronger and slower LLM server. An automatic analysis with low confidence, a doubtful verdict or a malicious verdict is analysed again with it; incidents at or above a level (default 12) go to it straight away. Only the second tier's result is acted on (automatic block) and notified, and what the first analysis proposed but the second did not is withdrawn. Partial evidence and failed analyses are not sent up: a bigger model sees the same missing data. Second-tier analyses count toward the hourly limit and show as "Automatic, second tier".
+- **One waiting proposal per action**: when an analysis proposes the same block or quarantine that is already waiting for a decision, the waiting proposal moves to the newer analysis (with its reason) instead of a second copy being added; its expiry does not change.
+
 ## v1.55.0 (2026-12-13)
 
 - **CVE records** (off by default, from jt-glogarch 1.40.1): the AI chat and investigations get a `cve_lookup` tool, and the analysis of a vulnerability incident looks up its CVE ids. Three official sources: NVD (description, CVSS, CWE, affected products), the CISA KEV catalog (exploited in the wild, date added, required action; cached six hours, the last catalog kept when a download fails) and Microsoft's update guide (KB and fixed build). Only the CVE id is sent; NVD is asked one request at a time and once more after a timeout; a source that fails is reported as not answered, never as "no such CVE". Call records keep the id, sources, score, KEV and links, not the text. Settings: AI settings > CVE records, with an optional NVD API key and a Test button.

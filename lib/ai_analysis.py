@@ -829,7 +829,11 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
         # the proposals first: whatever reads a finished analysis finds its proposals already there
         added = []
         for p in row.get('proposals') or []:
-            pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
+            same = ai_store.open_proposal_like(p['action'], p['params'])   # one waiting proposal per action
+            if same and ai_store.adopt_proposal(same['id'], aid, p['reason']):
+                pid = same['id']
+            else:
+                pid = ai_store.add_proposal(aid, key[0], key[1], p['action'], p['params'], p['reason'])
             added.append(dict(p, id=pid, rule_id=key[0], agent_id=key[1]))
         if row.get('incomplete') and row.get('result') is not None:
             row['result']['evidence_errors'] = row['incomplete'][:10]
@@ -841,7 +845,7 @@ def _run(aid: int, key: tuple, server, user: str, lang: str, hours: int, trigger
                 close_as_false_positive(key, aid, user, row, hours)
             elif row['verdict'] in ('malicious', 'suspicious') and ai_store.reopen_incident(key[0], key[1]):
                 ai_store.audit(user, 'incident_reopen', {'rule_id': key[0], 'agent_id': key[1], 'by': 'ai', 'analysis': aid})
-        if row['status'] == 'done' and trigger != 'auto':        # automatic runs notify after their response
+        if row['status'] == 'done' and trigger not in ('auto', 'escalated'):  # automatic runs notify after their response
             from . import ai_notify
             ai_notify.notify_analysis(ai_store.load_settings(), dict(row, id=aid, rule_id=key[0], agent_id=key[1]), added)
         ai_store.audit(user, 'analysis', {'id': aid, 'rule_id': key[0], 'agent_id': key[1], 'status': row['status'],

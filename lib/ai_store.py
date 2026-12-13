@@ -60,6 +60,8 @@ DEFAULTS = {
     'intel': None,                # MISP and Cortex lookups (ai_intel.DEFAULTS; off)
     'cve_lookup': None,           # NVD, CISA KEV and Microsoft records of CVE ids (ai_cve.DEFAULTS; off)
     'investigation_max_rounds': 8,  # model turns of one investigation that may call tools
+    'escalation_llm': '',         # second model tier for automatic analyses ('' = off; ai_auto)
+    'escalate_min_level': 12,     # incidents at or above go straight to the second tier (0 = only doubtful ones)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -222,6 +224,15 @@ def clean_settings(new: dict, old: dict) -> tuple:
     names = [s['name'] for s in out['llm_servers']]
     if out.get('default_llm') not in names:
         out['default_llm'] = names[0] if names else ''
+    if 'escalate_min_level' in new:
+        out['escalate_min_level'] = _int(new['escalate_min_level'], 0, 16)
+    if 'escalation_llm' in new:
+        want = str(new['escalation_llm'] or '')
+        if want and want not in names:
+            return None, 'Second tier: there is no LLM server named %s' % want[:60]
+        out['escalation_llm'] = want
+    if out.get('escalation_llm') and out['escalation_llm'] not in names:
+        out['escalation_llm'] = ''      # its server was removed: tiers off
     if out.get('enabled') and not names:
         return None, 'Add an LLM server before turning AI on'
     return out, None
@@ -733,6 +744,35 @@ def add_proposal(analysis_id: int, rule_id: str, agent_id: str, action: str, par
                       'decided_by, decided_ts, result) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                       (time.time(), int(analysis_id), rule_id, agent_id, action, json.dumps(params, ensure_ascii=False),
                        (reason or '')[:1500], 'proposed', '', None, '')))
+
+
+def open_proposal_like(action: str, params: dict) -> dict | None:
+    """A proposal still waiting for a decision with the same action and parameters (any incident)."""
+    con = _db()
+    try:
+        rows = con.execute('SELECT %s FROM proposal WHERE status=? AND action=? AND ts>? ORDER BY id DESC LIMIT 50'
+                           % ','.join(_P_COLS), ('proposed', action, time.time() - PROPOSAL_SECONDS)).fetchall()
+    finally:
+        con.close()
+    for r in rows:
+        d = _p_row(r)
+        if d['status'] == 'proposed' and d.get('params') == params:
+            return d
+    return None
+
+
+def adopt_proposal(pid: int, analysis_id: int, reason: str) -> bool:
+    """A newer analysis proposing the same thing takes the waiting proposal over (one proposal per
+    action, shown with the latest analysis and its reason); its age, and so its expiry, stay."""
+    with _lock:
+        con = _db()
+        try:
+            n = con.execute('UPDATE proposal SET analysis_id=?, reason=? WHERE id=? AND status=?',
+                            (int(analysis_id), (reason or '')[:1500], int(pid), 'proposed')).rowcount
+            con.commit()
+            return bool(n)
+        finally:
+            con.close()
 
 
 def _p_row(r) -> dict:
