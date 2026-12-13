@@ -1338,6 +1338,9 @@ HTML_TEMPLATE = '''
         .ai-table td.ai-rule { min-width: 320px; }
         .ai-table td.ai-rule .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 6px; }
         .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
+        .ai-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; margin: 2px 4px 2px 0; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; background: var(--bg); }
+        .ai-chip .icon { width: 13px; height: 13px; }
+        .ai-report { line-height: 1.55; } .ai-report h1, .ai-report h2, .ai-report h3 { font-size: 15px; margin: 12px 0 6px; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
         .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
         .ai-channel > summary { cursor: pointer; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 6px; }
@@ -8575,7 +8578,12 @@ HTML_TEMPLATE = '''
             }
             const opt = (vals, cur, fmt) => vals.map(v => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + fmt(v) + '</option>').join('');
             const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
-            box.innerHTML = '<div id="aiPropBox"></div>' + aiCard('Incidents',
+            box.innerHTML = '<div id="aiPropBox"></div>' + aiCard('Cases',
+                '<p class="pack-lead">Incidents that belong together, grouped by a program: within two hours they share two or more entities (source address, account) or a file hash. One shared address alone is not enough. Open a case for its time line and to run an investigation, in which the AI chooses what to look up next with read-only tools.</p>' +
+                '<div class="ai-filter"><span class="ai-fpair"><label for="aiCaseStatus">Status</label><select id="aiCaseStatus" onchange="loadAICases()">' +
+                '<option value="open" selected>Open cases</option><option value="closed">Closed cases</option><option value="all">All cases</option></select></span>' +
+                '<button class="btn btn-secondary btn-sm" onclick="loadAICases(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Group again now</span></button></div>' +
+                '<div id="aiCaseBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'folder') + aiCard('Incidents',
                 '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
                 '<div class="ai-filter"><span class="ai-fpair"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
                 opt([6, 24, 72, 168], 24, v => v + ' h') + '</select></span>' +
@@ -8592,9 +8600,144 @@ HTML_TEMPLATE = '''
                 '<span id="aiIncCount" style="color:var(--text-muted);margin-left:auto;"></span></div>' +
                 '<div id="aiIncBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'bell') +
                 aiCard('Analyses', '<div id="aiAnaBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'file-text');
+            loadAICases();
             loadAIIncidents();
             loadAIAnalyses();
             loadAIProposals();
+        }
+
+        // ---- cases (lib/ai_cases.py) and their investigations (lib/ai_investigate.py)
+        let aiCaseTimer = null;
+
+        function aiEntity(e) {
+            const [kind, ...rest] = String(e).split(':');
+            const v = rest.join(':');
+            const label = { source: 'Source', account: 'Account', hash: 'Hash' }[kind] || kind;
+            const look = (kind === 'source' || kind === 'hash') && aiData.settings && aiData.settings.intel &&
+                ((aiData.settings.intel.misp || {}).enabled || (aiData.settings.intel.cortex || {}).enabled);
+            return '<span class="ai-chip">' + escapeHtml(label) + ': <span style="font-family:monospace;">' + escapeHtml(v) + '</span>' +
+                (look ? ' <a href="#" onclick="aiIntelLookup(' + escapeHtml(JSON.stringify(v)) + ');return false;" title="Look up in MISP and Cortex">' +
+                        '<svg class="icon"><use href="#icon-search"/></svg></a>' : '') + '</span>';
+        }
+
+        async function loadAICases(refresh) {
+            const box = document.getElementById('aiCaseBox');
+            if (!box) return;
+            const st = (document.getElementById('aiCaseStatus') || {}).value || 'open';
+            const d = await api('/ai/cases?status=' + encodeURIComponent(st) + (refresh ? '&refresh=1' : ''));
+            if (!document.getElementById('aiCaseBox')) return;
+            if (!d || (d.error && !d.cases)) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const cases = d.cases || [];
+            box.innerHTML = (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') + aiGrid('aiCaseTable', [
+                { key: 'id', label: 'Case', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '<a href="#" onclick="showAICase(' + Number(c.id) + ');return false;">#' + Number(c.id) + '</a>' },
+                { key: 'level', label: 'Level', cls: 'ai-nowrap', sort: c => Number(c.level), cell: c => escapeHtml(String(c.level || '')) },
+                { key: 'title', label: 'Case', sort: c => c.title, cell: c => escapeHtml(c.title || '') },
+                { key: 'members', label: 'Incidents', cls: 'ai-nowrap', sort: c => (c.members || []).length, cell: c => escapeHtml(String((c.members || []).length)) },
+                { key: 'first', label: 'From', cls: 'ai-nowrap', sort: c => c.first, cell: c => escapeHtml(aiTime(c.first)) },
+                { key: 'last', label: 'To', cls: 'ai-nowrap', sort: c => c.last, cell: c => escapeHtml(aiTime(c.last)) },
+                { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: c => c.status, cell: c => escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(c.by) + ')</span>' : '') },
+            ], cases, 'No case: no incidents shared two or more entities.');
+        }
+
+        async function showAICase(id) {
+            showModal('Case #' + Number(id), '<div class="loading"><div class="spinner"></div>Loading...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const body = document.getElementById('modalBody');
+            if (body) body.setAttribute('data-ai-case', String(id));
+            await drawAICase(id);
+        }
+
+        async function drawAICase(id) {
+            const d = await api('/ai/cases/' + id);
+            const body = document.getElementById('modalBody');
+            if (!body || body.getAttribute('data-ai-case') !== String(id)) return;
+            if (!d || !d.case) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const c = d.case;
+            const inv = (d.investigations || [])[0];
+            const running = inv && inv.status === 'running';
+            const kindLabel = { alert: 'Alert', analysis: 'AI analysis', response: 'Response', note: '' };
+            const tl = (d.timeline || []).map(e => '<tr><td class="ai-nowrap">' + escapeHtml(e.ts ? aiTime(e.ts) : '') + '</td><td class="ai-nowrap">' + escapeHtml(kindLabel[e.kind] || e.kind) + '</td>' +
+                '<td class="ai-nowrap">' + escapeHtml(e.agent || '') + '</td><td>' + (e.rule_id ? '<span style="font-family:monospace;">' + escapeHtml(e.rule_id) + (e.level != null ? ' L' + escapeHtml(String(e.level)) : '') + '</span> ' : '') +
+                escapeHtml(e.text || '') + (e.source ? ' <span class="ai-chip">' + escapeHtml(e.source) + '</span>' : '') + (e.account ? ' <span class="ai-chip">' + escapeHtml(e.account) + '</span>' : '') +
+                (e.path ? ' <span style="font-family:monospace;word-break:break-all;">' + escapeHtml(e.path) + '</span>' : '') + '</td></tr>').join('');
+            let invHtml = '';
+            if (inv && running) {
+                const lv = inv.live || {};
+                invHtml = '<div class="alert alert-info">Investigating... ' + escapeHtml(String((lv.steps || []).length)) + ' tool calls so far.</div>' +
+                    (lv.steps && lv.steps.length ? '<ol class="ai-list" style="font-family:monospace;font-size:12px;">' + lv.steps.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ol>' : '') +
+                    (lv.text ? '<div class="ai-report">' + aiMarkdown(lv.text) + '</div>' : '');
+            } else if (inv && inv.status === 'error') {
+                invHtml = '<div class="alert alert-error">' + escapeHtml(inv.error || 'Failed') + '</div>';
+            } else if (inv) {
+                const r = inv.result || {};
+                const checks = (inv.checks || []).map(x => {
+                    const [k, ...v] = String(x).split(':');
+                    return { no_data: 'The report gives numbers but no data was queried for them.', tool_failed: v.join(':') + ' queries failed: the report may be missing data.',
+                             unchecked_numbers: 'Numbers that are in no query result: ' + v.join(':') }[k] || '';
+                }).filter(Boolean);
+                invHtml = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' + aiVerdictBadge(inv) + '<span>Confidence: ' + escapeHtml(aiConfidence(inv.confidence)) + '</span>' +
+                    '<span style="color:var(--text-muted);">' + escapeHtml(aiTime(inv.ts)) + ' · ' + escapeHtml(inv.model || '') + ' · ' + escapeHtml(String((inv.calls || []).length)) + ' tool calls · ' + escapeHtml(String(inv.tokens || 0)) + ' tokens</span></div>' +
+                    '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
+                    checks.map(x => '<div class="alert alert-warning" style="margin-bottom:8px;">' + escapeHtml(x) + '</div>').join('') +
+                    '<div class="ai-report">' + aiMarkdown(inv.report || '') + '</div>';
+            }
+            body.innerHTML = '<div class="pack-detail">' +
+                '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
+                '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
+                '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
+                '<h4 class="pack-h">Shared entities</h4><div>' + (c.entities || []).map(aiEntity).join(' ') + '</div><div id="aiIntelOut"></div>' +
+                '<h4 class="pack-h">Incidents</h4>' + aiGrid('aiCaseMembers', [
+                    { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: m => Number(m.rule_id), cell: m => escapeHtml(m.rule_id) + ' L' + escapeHtml(String(m.level || '')) },
+                    { key: 'desc', label: 'Description', sort: m => m.description, cell: m => escapeHtml(m.description || '') },
+                    { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: m => m.agent_name, cell: m => escapeHtml((m.agent_name || '') + ' (' + m.agent_id + ')') },
+                    { key: 'count', label: 'Alerts', cls: 'ai-nowrap', sort: m => Number(m.count), cell: m => escapeHtml(String(m.count || '')) },
+                ], c.members || [], '') +
+                '<h4 class="pack-h">Time line</h4>' + (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') +
+                '<div class="table-container"><table class="data-table"><tbody>' + tl + '</tbody></table></div>' +
+                '<h4 class="pack-h">Investigation</h4>' + (invHtml || '<p class="pack-lead">Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.</p>') +
+                '</div>';
+            const foot = document.getElementById('modalFooter');
+            if (foot) foot.innerHTML =
+                (running ? '' : '<button class="btn btn-primary" onclick="investigateAICase(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-search"/></svg><span>' + (inv ? 'Investigate again' : 'Investigate') + '</span></button> ') +
+                '<button class="btn btn-secondary" onclick="setAICaseState(' + Number(c.id) + ', ' + (c.status === 'closed' ? "'reopen'" : "'close'") + ')"><svg class="icon"><use href="#icon-' + (c.status === 'closed' ? 'refresh' : 'check') + '"/></svg><span>' + (c.status === 'closed' ? 'Reopen' : 'Close the case') + '</span></button> ' +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            if (aiCaseTimer) { clearTimeout(aiCaseTimer); aiCaseTimer = null; }
+            if (running) aiCaseTimer = setTimeout(() => drawAICase(id), 2000);
+        }
+
+        async function investigateAICase(id) {
+            const server = (document.getElementById('aiServer') || {}).value || '';
+            const r = await api('/ai/cases/' + id + '/investigate', 'POST', { server: server, lang: aiLang() });
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
+            drawAICase(id);
+        }
+
+        async function setAICaseState(id, action) {
+            let reason = '';
+            if (action === 'close') {
+                const ok = await showConfirm('Close this case? It stays in the closed list with your name.', true);
+                if (!ok) return;
+            }
+            const r = await api('/ai/cases/' + id + '/state', 'POST', { action: action, reason: reason });
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
+            drawAICase(id);
+            loadAICases();
+        }
+
+        async function aiIntelLookup(value) {
+            const out = document.getElementById('aiIntelOut');
+            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Looking up...</div>';
+            const r = await api('/ai/intel/lookup', 'POST', { value: value });
+            if (!document.getElementById('aiIntelOut')) return;
+            if (!r || r.error) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Request failed') + '</div>'; return; }
+            const parts = [];
+            if (r.misp) parts.push('<strong>MISP</strong>: ' + escapeHtml(r.misp.meaning) + ' · ' + escapeHtml(String(r.misp.matches)) + ' attributes in ' + escapeHtml(String(r.misp.events)) + ' events' +
+                (r.misp.warninglists && r.misp.warninglists.length ? ' · warninglists: ' + escapeHtml(r.misp.warninglists.join(', ')) : '') +
+                (r.misp.hits || []).slice(0, 5).map(h => '<div style="color:var(--text-muted);">#' + escapeHtml(String(h.event_id)) + ' ' + escapeHtml(h.event || '') + ' (' + escapeHtml(h.threat_level || '') + ')</div>').join(''));
+            if (r.cortex) parts.push('<strong>Cortex</strong>: ' + escapeHtml(r.cortex.verdict) + (r.cortex.analyzers || []).map(a => '<div style="color:var(--text-muted);">' + escapeHtml(a.analyzer) + ': ' + escapeHtml(a.level || a.status || '') +
+                (a.taxonomies || []).map(t => ' · ' + escapeHtml((t.predicate || '') + '=' + (t.value || ''))).join('') + '</div>').join(''));
+            (r.errors || []).forEach(e => parts.push('<span class="ai-bad">' + escapeHtml(e) + '</span>'));
+            out.innerHTML = '<div class="ai-card" style="margin-top:8px;"><div style="font-family:monospace;margin-bottom:6px;">' + escapeHtml(value) + '</div>' + parts.map(x => '<div>' + x + '</div>').join('') + '</div>';
         }
 
         function aiPropText(p) {
@@ -8617,7 +8760,9 @@ HTML_TEMPLATE = '''
                 { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: p => Number(p.rule_id), cell: p => '<a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a>' },
                 { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: p => p.status, cell: p => escapeHtml(aiPropStatus(p.status)) + (p.decided_by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(p.decided_by) + ')</span>' : '') +
                     (p.result && p.result.error ? '<div class="ai-bad" style="white-space:normal;">' + escapeHtml(p.result.error) + '</div>' : '') },
-                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: p => p.status === 'proposed' ?
+                { key: 'agentside', label: 'On the agent', cls: 'ai-nowrap', sort: p => (p.verify || {}).state || '', cell: p => aiVerifyCell(p) },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: p => p.status === 'done' ?
+                    '<button class="btn btn-sm btn-secondary" onclick="verifyAIProposal(' + Number(p.id) + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check now</span></button>' : p.status === 'proposed' ?
                     '<button class="btn btn-sm btn-success" onclick="decideAIProposal(' + Number(p.id) + ', true)"><svg class="icon"><use href="#icon-check"/></svg><span>Approve</span></button> ' +
                     '<button class="btn btn-sm btn-danger" onclick="decideAIProposal(' + Number(p.id) + ', false)"><svg class="icon"><use href="#icon-xmark"/></svg><span>Reject</span></button>' : '' },
             ], rows, 'Nothing yet.');
@@ -8633,11 +8778,32 @@ HTML_TEMPLATE = '''
             box.innerHTML = aiCard('Proposed responses', '<p class="pack-lead">Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).</p>' + aiPropRows(rows), 'bell');
         }
 
+        // what the agent reported after a response was sent (lib/ai_verify.py)
+        function aiVerifyCell(p) {
+            if (p.status !== 'done') return '';
+            const v = p.verify || {};
+            const st = v.state || 'sent';
+            const label = { sent: 'Waiting for the agent', executed: 'Ran on the agent', lifted: 'Lifted at its timeout', done: 'Ran on the agent',
+                            refused: 'Refused on the agent', not_seen: 'No report from the agent', not_seen_final: 'No report from the agent',
+                            not_lifted: 'Not lifted after its timeout', unknown: 'Cannot be checked' }[st] || st;
+            const bad = ['refused', 'not_seen', 'not_seen_final', 'not_lifted'].includes(st);
+            const when = v.lifted_at || v.executed_at || '';
+            return '<span class="' + (bad ? 'ai-bad' : '') + '">' + escapeHtml(label) + '</span>' +
+                (when ? ' <span style="color:var(--text-muted);">' + escapeHtml(aiTime(when)) + '</span>' : '') +
+                (v.detail ? '<div style="white-space:normal;color:var(--text-muted);">' + escapeHtml(v.detail) + '</div>' : '');
+        }
+
+        async function verifyAIProposal(id) {
+            const r = await api('/ai/proposals/' + id + '/verify', 'POST', {});
+            if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
+            loadAIProposals();
+        }
+
         async function decideAIProposal(id, approve) {
             if (approve && !(await showConfirm('Run this response now? It runs on the agent through the Wazuh API with your account.', true))) return;
             const r = await api('/ai/proposals/' + id + '/' + (approve ? 'approve' : 'reject'), 'POST', {});
             if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
-            else showToast(approve ? 'Done' : 'Rejected', 'success');
+            else showToast(approve ? 'Sent to the agent' : 'Rejected', 'success');
             loadAIProposals();
             const body = document.getElementById('modalBody');
             if (body && body.getAttribute('data-ai-analysis')) showAIAnalysis(Number(body.getAttribute('data-ai-analysis')));
@@ -9077,7 +9243,7 @@ HTML_TEMPLATE = '''
                 aiField('aiDashUrl', 'Wazuh dashboard address (optional)', '<input type="text" id="aiDashUrl" placeholder="https://dashboard.example" value="' + escapeHtml(s.dashboard_url || '') + '">',
                         'Empty: this host on port 443.') +
                 '</div>' + aiSaveBtn('saveAIChat()') +
-                aiWebSearchHtml(s.websearch || {}) +
+                aiWebSearchHtml(s.websearch || {}) + aiIntelHtml(s.intel || {}, s) +
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
@@ -9257,6 +9423,62 @@ HTML_TEMPLATE = '''
                 '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAIWebSearch()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
                 '<button class="btn btn-sm" onclick="testAIWebSearch()"><svg class="icon"><use href="#icon-check"/></svg><span>Test</span></button>' +
                 '<span id="aiWsResult" class="ai-hint" style="margin-left:8px;"></span></div>';
+        }
+
+        // MISP and Cortex (lib/ai_intel.py)
+        function aiIntelHtml(intel, s) {
+            const m = intel.misp || {}, c = intel.cortex || {};
+            const num = (id, v, min, max) => '<input type="number" id="' + id + '" min="' + min + '" max="' + max + '" value="' + escapeHtml(String(v)) + '">';
+            const txt = (id, v, ph, type) => '<input type="' + (type || 'text') + '" id="' + id + '" placeholder="' + escapeHtml(ph || '') + '" value="' + escapeHtml(v || '') + '" autocomplete="off">';
+            return '<div class="ai-sub">Threat intelligence: MISP and Cortex</div>' +
+                '<p class="pack-lead">Off by default. When on, the AI never judges an address or a file hash from memory: the incident analysis looks up the source address, and the AI chat and investigations can look up any public address, hash or domain. Only public addresses (never private ones or this site&#39;s hosts), hashes and domains outside the internal domains are sent. Results are kept six hours. Use a read-only MISP key and a Cortex key with the read and analyze roles only. Scan analyzers, which send the value or the file to a third party, are refused.</p>' +
+                '<div class="ai-checks">' + aiCheck('aiMispOn', m.enabled, 'Turn MISP on') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiMispUrl', 'MISP address', txt('aiMispUrl', m.url, 'https://misp.example')) +
+                aiField('aiMispKey', 'MISP API key', txt('aiMispKey', m.api_key, '', 'password')) +
+                aiField('aiMispFp', 'Certificate fingerprint (SHA-256, optional)', txt('aiMispFp', m.fingerprint, 'AB:CD:...'), 'For a self-signed certificate: the connection is accepted only with this certificate.') +
+                '</div>' +
+                '<div class="ai-checks">' + aiCheck('aiMispVerify', m.verify_ssl !== false, 'Verify the TLS certificate (https)') + '</div>' +
+                '<div class="ai-checks">' + aiCheck('aiCortexOn', c.enabled, 'Turn Cortex on') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiCortexUrl', 'Cortex address', txt('aiCortexUrl', c.url, 'http://cortex.example:9001/api')) +
+                aiField('aiCortexKey', 'Cortex API key', txt('aiCortexKey', c.api_key, '', 'password')) +
+                aiField('aiCortexFp', 'Certificate fingerprint (SHA-256, optional)', txt('aiCortexFp', c.fingerprint, 'AB:CD:...')) +
+                aiField('aiCortexMax', 'Cortex lookups per day, at most', num('aiCortexMax', c.max_per_day == null ? 200 : c.max_per_day, 0, 5000)) +
+                aiField('aiCortexWait', 'Wait for a report (seconds)', num('aiCortexWait', c.wait_seconds || 60, 10, 300)) +
+                '</div>' +
+                '<div class="ai-fields ai-fields-wide">' +
+                aiField('aiCortexAn', 'Analyzers to run (one per line)', '<textarea id="aiCortexAn" class="ai-textarea ai-mono" rows="3">' + escapeHtml((c.analyzers || []).join(String.fromCharCode(10))) + '</textarea>',
+                        'Analyzer names as Cortex shows them; Test lists the ones the key can use.') +
+                '</div>' +
+                '<div class="ai-checks">' + aiCheck('aiCortexVerify', c.verify_ssl !== false, 'Verify the TLS certificate (https)') + '</div>' +
+                '<div class="ai-fields">' +
+                aiField('aiInvRounds', 'Investigation: tool rounds, at most', num('aiInvRounds', s.investigation_max_rounds || 8, 1, 20)) +
+                '</div>' +
+                '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAIIntel()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
+                '<button class="btn btn-sm" onclick="testAIIntel(&#39;misp&#39;)"><svg class="icon"><use href="#icon-check"/></svg><span>Test MISP</span></button> ' +
+                '<button class="btn btn-sm" onclick="testAIIntel(&#39;cortex&#39;)"><svg class="icon"><use href="#icon-check"/></svg><span>Test Cortex</span></button>' +
+                '<span id="aiIntelResult" class="ai-hint" style="margin-left:8px;"></span></div>';
+        }
+
+        function saveAIIntel() {
+            const v = id => ((document.getElementById(id) || {}).value || '').trim();
+            const on = id => !!(document.getElementById(id) || {}).checked;
+            saveAISettings({ intel: {
+                misp: { enabled: on('aiMispOn'), url: v('aiMispUrl'), api_key: v('aiMispKey'), fingerprint: v('aiMispFp'), verify_ssl: on('aiMispVerify') },
+                cortex: { enabled: on('aiCortexOn'), url: v('aiCortexUrl'), api_key: v('aiCortexKey'), fingerprint: v('aiCortexFp'), verify_ssl: on('aiCortexVerify'),
+                          max_per_day: parseInt(v('aiCortexMax'), 10) || 0, wait_seconds: parseInt(v('aiCortexWait'), 10) || 60,
+                          analyzers: v('aiCortexAn').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean) } },
+                investigation_max_rounds: parseInt(v('aiInvRounds'), 10) || 8 });
+        }
+
+        async function testAIIntel(service) {
+            const out = document.getElementById('aiIntelResult');
+            if (out) { out.textContent = 'Testing...'; out.style.color = ''; }
+            const r = await api('/ai/intel/test', 'POST', { service: service });
+            if (!document.getElementById('aiIntelResult')) return;
+            out.textContent = r && r.ok ? 'OK · ' + service + (r.version ? ' ' + r.version : '') + (r.analyzers ? ' · ' + r.analyzers.join(', ') : '') + ' · ' + r.elapsed_ms + ' ms' : ((r && r.error) || 'Failed');
+            out.style.color = r && r.ok ? 'var(--success)' : 'var(--danger)';
         }
 
         function aiWebSearchValues() {
@@ -11525,6 +11747,66 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '等待核准',
       'Running...': '執行中…',
       'Done': '完成',
+      'MISP': 'MISP',
+      'Cortex': 'Cortex',
+      "Cases": "案件",
+      "Case": "案件",
+      "Open": "未結",
+      "Closed": "已結案",
+      "To": "至",
+      "Alert": "告警",
+      "Investigate": "調查",
+      "Investigate again": "重新調查",
+      "Investigation": "調查",
+      "Open cases": "未結案件",
+      "Closed cases": "已結案件",
+      "All cases": "全部案件",
+      "Group again now": "立即重新歸併",
+      "Incidents that belong together, grouped by a program: within two hours they share two or more entities (source address, account) or a file hash. One shared address alone is not enough. Open a case for its time line and to run an investigation, in which the AI chooses what to look up next with read-only tools.": "由程式把屬於同一件事的事件歸併成案件：兩小時內共有兩項以上的實體（來源位址、帳號）或相同的檔案雜湊。只共有一個位址不算。打開案件可以看時間軸，也可以執行調查：AI 會用唯讀工具自行決定下一步要查什麼。",
+      "No case: no incidents shared two or more entities.": "沒有案件：沒有事件共有兩項以上的實體。",
+      "Shared entities": "共有的實體",
+      "Time line": "時間軸",
+      "Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.": "尚未調查。AI 會在回合數與 token 上限內，依相關規則套件的調查重點，用唯讀工具追查（告警搜尋、資產清單、弱點、以你的帳號呼叫 Wazuh API，以及開啟時的 MISP 與 Cortex）。它不會變更任何東西。",
+      "Close the case": "結案",
+      "Close this case? It stays in the closed list with your name.": "要結案嗎？案件會留在已結案清單，並記下你的名字。",
+      "Source:": "來源：",
+      "Account:": "帳號：",
+      "Hash:": "雜湊：",
+      "Look up in MISP and Cortex": "在 MISP 與 Cortex 查詢",
+      "Looking up...": "查詢中...",
+      "On the agent": "代理程式端",
+      "Check now": "立即檢查",
+      "Waiting for the agent": "等待代理程式回報",
+      "Ran on the agent": "已在代理程式執行",
+      "Lifted at its timeout": "已到期解除",
+      "Refused on the agent": "代理程式拒絕執行",
+      "No report from the agent": "代理程式沒有回報",
+      "Not lifted after its timeout": "到期後仍未解除",
+      "Cannot be checked": "無法檢查",
+      "Threat intelligence: MISP and Cortex": "威脅情資：MISP 與 Cortex",
+      "Off by default. When on, the AI never judges an address or a file hash from memory: the incident analysis looks up the source address, and the AI chat and investigations can look up any public address, hash or domain. Only public addresses (never private ones or this site's hosts), hashes and domains outside the internal domains are sent. Results are kept six hours. Use a read-only MISP key and a Cortex key with the read and analyze roles only. Scan analyzers, which send the value or the file to a third party, are refused.": "預設關閉。開啟後，AI 不會憑記憶判斷位址或檔案雜湊：事件分析會查詢來源位址，AI 問答與調查可以查詢任何公開位址、雜湊或網域。只會送出公開位址（不會送私有位址或本站主機）、雜湊，以及內部網域以外的網域。結果保留六小時。請使用唯讀的 MISP 金鑰，以及只有 read 與 analyze 角色的 Cortex 金鑰。會把資料或檔案送給第三方的 Scan 類分析器一律拒絕。",
+      "Turn MISP on": "開啟 MISP",
+      "MISP address": "MISP 位址",
+      "MISP API key": "MISP API 金鑰",
+      "Certificate fingerprint (SHA-256, optional)": "憑證指紋（SHA-256，選填）",
+      "For a self-signed certificate: the connection is accepted only with this certificate.": "自簽憑證時使用：只接受這張憑證的連線。",
+      "Turn Cortex on": "開啟 Cortex",
+      "Cortex address": "Cortex 位址",
+      "Cortex API key": "Cortex API 金鑰",
+      "Cortex lookups per day, at most": "Cortex 每日查詢上限",
+      "Wait for a report (seconds)": "等待報告（秒）",
+      "Analyzers to run (one per line)": "要執行的分析器（一行一個）",
+      "Analyzer names as Cortex shows them; Test lists the ones the key can use.": "填入 Cortex 顯示的分析器名稱；按測試會列出這把金鑰可用的分析器。",
+      "Investigation: tool rounds, at most": "調查：工具回合上限",
+      "Test MISP": "測試 MISP",
+      "Test Cortex": "測試 Cortex",
+      "Investigations use the AI chat tools: turn the AI chat on in the AI settings": "調查會用到 AI 問答的工具：請先在 AI 設定開啟 AI 問答",
+      "An investigation is running already; try again when it has finished": "已有調查在執行中，請等它完成後再試",
+      "MISP and Cortex are off: turn one on in the AI settings": "MISP 與 Cortex 都沒開啟：請在 AI 設定開啟其中一個",
+      "Save the address and API key first": "請先儲存位址與 API 金鑰",
+      "Only a response that was sent can be checked": "只有已送出的處置可以檢查",
+      "This case is being investigated already": "這個案件正在調查中",
+      "The report gives numbers but no data was queried for them.": "報告有數字，但沒有查詢任何資料作為依據。",
       'Sent to the agent': '已送到代理程式',
       'Rejected': '已拒絕',
       'Expired': '已過期',
@@ -12731,6 +13013,66 @@ _I18N_SCRIPT = r"""
       'Waiting for approval': '承認待ち',
       'Running...': '実行中…',
       'Done': '完了',
+      'MISP': 'MISP',
+      'Cortex': 'Cortex',
+      "Cases": "ケース",
+      "Case": "ケース",
+      "Open": "未完了",
+      "Closed": "クローズ済み",
+      "To": "終了",
+      "Alert": "アラート",
+      "Investigate": "調査",
+      "Investigate again": "もう一度調査",
+      "Investigation": "調査",
+      "Open cases": "未完了のケース",
+      "Closed cases": "クローズ済みのケース",
+      "All cases": "すべてのケース",
+      "Group again now": "今すぐ再グループ化",
+      "Incidents that belong together, grouped by a program: within two hours they share two or more entities (source address, account) or a file hash. One shared address alone is not enough. Open a case for its time line and to run an investigation, in which the AI chooses what to look up next with read-only tools.": "同じ出来事に属するインシデントをプログラムがケースにまとめます：2 時間以内に 2 つ以上の実体（送信元アドレス、アカウント）または同じファイルハッシュを共有するものです。アドレスが 1 つ共通なだけではまとめません。ケースを開くとタイムラインを確認でき、調査も実行できます。調査では AI が読み取り専用のツールで次に何を調べるかを決めます。",
+      "No case: no incidents shared two or more entities.": "ケースはありません：2 つ以上の実体を共有するインシデントはありません。",
+      "Shared entities": "共有されている実体",
+      "Time line": "タイムライン",
+      "Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.": "まだ調査していません。AI はラウンド数とトークンの上限内で、関係するルールパックの調査ポイントに沿い、読み取り専用のツール（アラート検索、インベントリ、脆弱性、あなたのアカウントでの Wazuh API、有効時は MISP と Cortex）で追跡します。何も変更しません。",
+      "Close the case": "ケースをクローズ",
+      "Close this case? It stays in the closed list with your name.": "このケースをクローズしますか？あなたの名前とともにクローズ済みの一覧に残ります。",
+      "Source:": "送信元：",
+      "Account:": "アカウント：",
+      "Hash:": "ハッシュ：",
+      "Look up in MISP and Cortex": "MISP と Cortex で照会",
+      "Looking up...": "照会中...",
+      "On the agent": "エージェント側",
+      "Check now": "今すぐ確認",
+      "Waiting for the agent": "エージェントの報告待ち",
+      "Ran on the agent": "エージェントで実行済み",
+      "Lifted at its timeout": "期限で解除済み",
+      "Refused on the agent": "エージェントが拒否",
+      "No report from the agent": "エージェントからの報告なし",
+      "Not lifted after its timeout": "期限後も解除されていません",
+      "Cannot be checked": "確認できません",
+      "Threat intelligence: MISP and Cortex": "脅威インテリジェンス：MISP と Cortex",
+      "Off by default. When on, the AI never judges an address or a file hash from memory: the incident analysis looks up the source address, and the AI chat and investigations can look up any public address, hash or domain. Only public addresses (never private ones or this site's hosts), hashes and domains outside the internal domains are sent. Results are kept six hours. Use a read-only MISP key and a Cortex key with the read and analyze roles only. Scan analyzers, which send the value or the file to a third party, are refused.": "既定ではオフです。オンにすると、AI はアドレスやファイルハッシュを記憶で判断しません：インシデント分析は送信元アドレスを照会し、AI チャットと調査は公開アドレス、ハッシュ、ドメインを照会できます。送信するのは公開アドレス（プライベートアドレスや自サイトのホストは送りません）、ハッシュ、内部ドメイン以外のドメインだけです。結果は 6 時間保持します。読み取り専用の MISP キーと、read と analyze のロールだけを持つ Cortex キーを使ってください。値やファイルを第三者に送る Scan 系アナライザーは拒否します。",
+      "Turn MISP on": "MISP をオン",
+      "MISP address": "MISP のアドレス",
+      "MISP API key": "MISP の API キー",
+      "Certificate fingerprint (SHA-256, optional)": "証明書のフィンガープリント（SHA-256、任意）",
+      "For a self-signed certificate: the connection is accepted only with this certificate.": "自己署名証明書の場合：この証明書の接続だけを受け入れます。",
+      "Turn Cortex on": "Cortex をオン",
+      "Cortex address": "Cortex のアドレス",
+      "Cortex API key": "Cortex の API キー",
+      "Cortex lookups per day, at most": "Cortex の 1 日あたりの照会上限",
+      "Wait for a report (seconds)": "レポートの待ち時間（秒）",
+      "Analyzers to run (one per line)": "実行するアナライザー（1 行に 1 つ）",
+      "Analyzer names as Cortex shows them; Test lists the ones the key can use.": "Cortex に表示されるアナライザー名を入力します。テストでこのキーが使えるものを一覧表示します。",
+      "Investigation: tool rounds, at most": "調査：ツールのラウンド上限",
+      "Test MISP": "MISP をテスト",
+      "Test Cortex": "Cortex をテスト",
+      "Investigations use the AI chat tools: turn the AI chat on in the AI settings": "調査は AI チャットのツールを使います：AI 設定で AI チャットをオンにしてください",
+      "An investigation is running already; try again when it has finished": "すでに調査を実行中です。完了してから再試行してください",
+      "MISP and Cortex are off: turn one on in the AI settings": "MISP と Cortex はオフです：AI 設定でどちらかをオンにしてください",
+      "Save the address and API key first": "先にアドレスと API キーを保存してください",
+      "Only a response that was sent can be checked": "送信済みの対応だけ確認できます",
+      "This case is being investigated already": "このケースはすでに調査中です",
+      "The report gives numbers but no data was queried for them.": "レポートに数値がありますが、そのためのデータは照会されていません。",
       'Sent to the agent': 'エージェントに送信済み',
       'Rejected': '却下',
       'Expired': '期限切れ',
@@ -12847,6 +13189,11 @@ _I18N_SCRIPT = r"""
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return '與 indexer 的 TLS 連線錯誤：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return '站台說明最多 ' + m[1] + ' 個字元'; }],
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '回答中出現、但證據裡沒有的位址（可能是模型自己編的）：' + m[1]; }],
+      [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調查中... 目前呼叫了 ' + m[1] + ' 次工具。'; }],
+      [/^Case #(\d+)$/, function (m) { return '案件 #' + m[1]; }],
+      [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return '有 ' + m[1] + ' 個查詢失敗：報告可能少了資料。'; }],
+      [/^Numbers that are in no query result: (.+)$/, function (m) { return '不在任何查詢結果裡的數字：' + m[1]; }],
+      [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return '只顯示前 ' + m[1] + ' 筆，共 ' + m[2] + ' 筆告警'; }],
       [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '部分證據讀取失敗，這次分析不完整：不會結案，也不會提出處置。請稍後重新分析。失敗的查詢：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '信心程度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
       [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒，' + m[2] + ' token'; }],
@@ -13074,6 +13421,11 @@ _I18N_SCRIPT = r"""
       [/^TLS error talking to the indexer: (.+)$/, function (m) { return 'インデクサーとの TLS エラー：' + m[1]; }],
       [/^Site notes: at most (\d+) characters$/, function (m) { return 'サイトメモは最大 ' + m[1] + ' 文字'; }],
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '証拠にないのに回答に出てきたアドレス（モデルの作り話の可能性があります）：' + m[1]; }],
+      [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調査中... これまでにツールを ' + m[1] + ' 回呼び出しました。'; }],
+      [/^Case #(\d+)$/, function (m) { return 'ケース #' + m[1]; }],
+      [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return m[1] + ' 件のクエリが失敗しました：レポートにデータが欠けている可能性があります。'; }],
+      [/^Numbers that are in no query result: (.+)$/, function (m) { return 'どのクエリ結果にもない数値：' + m[1]; }],
+      [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return m[2] + ' 件中、最初の ' + m[1] + ' 件のアラートだけを表示しています'; }],
       [/^Part of the evidence could not be read, so this analysis is incomplete: it does not close the incident and proposes no response\. Run it again later\. Failed queries: (.+)$/, function (m) { return '証拠の一部を読み取れなかったため、この分析は不完全です。インシデントのクローズも対応の提案も行いません。後でもう一度分析してください。失敗したクエリ：' + m[1]; }],
       [/^Confidence: (.+)$/, function (m) { return '確信度：' + ({Low:'低',Medium:'中',High:'高'}[m[1]] || m[1]); }],
       [/^(\d+) s, (\d+) tokens$/, function (m) { return m[1] + ' 秒、' + m[2] + ' トークン'; }],
@@ -19028,6 +19380,151 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'status': 'open'})
         return jsonify({'error': 'action must be close or reopen'}), 400
 
+    # ---- AI part 5: cases (incidents linked by program), their time line and investigations ----
+
+    _cases_refreshed = {'ts': 0.0}
+
+    @app.route('/api/ai/cases', methods=['GET'])
+    @login_required
+    def ai_cases_list():
+        from . import ai_cases, ai_indexer
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        status = request.args.get('status', 'open')
+        if status not in ('open', 'closed', 'all'):
+            return jsonify({'error': 'Bad request'}), 400
+        err = ''
+        if request.args.get('refresh') or time.time() - _cases_refreshed['ts'] > 300:
+            try:
+                ai_cases.refresh(24, min(int(settings.get('analysis_min_level') or 10), 7))
+                _cases_refreshed['ts'] = time.time()
+            except ai_indexer.IndexerError as e:
+                err = str(e)[:300]
+        return jsonify({'cases': ai_cases.list_cases(status, 200), 'error': err})
+
+    @app.route('/api/ai/cases/<cid>', methods=['GET'])
+    @login_required
+    def ai_case_get(cid):
+        from . import ai_cases, ai_indexer, ai_investigate
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not str(cid).isdigit():
+            return jsonify({'error': 'Not found'}), 404
+        case = ai_cases.get_case(int(cid))
+        if not case:
+            return jsonify({'error': 'Not found'}), 404
+        err = ''
+        try:
+            tl = ai_cases.timeline(case)
+        except ai_indexer.IndexerError as e:
+            tl, err = [], str(e)[:300]
+        inv = ai_investigate.for_case(case['id'])
+        for i in inv:
+            if i['status'] == 'running':
+                i['live'] = ai_investigate.live(i['id'])
+        return jsonify({'case': case, 'timeline': tl, 'investigations': inv, 'error': err})
+
+    @app.route('/api/ai/cases/<cid>/state', methods=['POST'])
+    @login_required
+    def ai_case_state(cid):
+        from . import ai_cases, ai_store
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        data = request.get_json(silent=True) or {}
+        action = data.get('action')
+        if not str(cid).isdigit() or action not in ('close', 'reopen'):
+            return jsonify({'error': 'Bad request'}), 400
+        user = get_current_user()
+        if not ai_cases.set_state(int(cid), 'closed' if action == 'close' else 'open', user, str(data.get('reason') or '')):
+            return jsonify({'error': 'Not found'}), 404
+        ai_store.audit(user, 'case_' + action, {'case': int(cid), 'reason': str(data.get('reason') or '')[:200]})
+        return jsonify({'success': True})
+
+    @app.route('/api/ai/cases/<cid>/investigate', methods=['POST'])
+    @login_required
+    def ai_case_investigate(cid):
+        from . import ai_cases, ai_investigate, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not settings.get('chat_enabled'):
+            return jsonify({'error': 'Investigations use the AI chat tools: turn the AI chat on in the AI settings'}), 409
+        if not str(cid).isdigit():
+            return jsonify({'error': 'Not found'}), 404
+        case = ai_cases.get_case(int(cid))
+        if not case:
+            return jsonify({'error': 'Not found'}), 404
+        data = request.get_json(silent=True) or {}
+        server = ai_store.server_by_name(str(data.get('server') or ''), settings)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        why = ai_store.budget_left(settings, server, get_current_user())
+        if why:
+            return jsonify({'error': why}), 429
+        iid, err = ai_investigate.start(settings, server, get_api_session(), get_current_user(), case,
+                                        str(data.get('lang') or 'en'))
+        if err:
+            return jsonify({'error': err}), 409
+        logger.info(f"AI INVESTIGATION: user={get_current_user()} id={iid} case={int(cid)} server={sanitize_for_log(server.name)}")
+        return jsonify({'id': iid})
+
+    @app.route('/api/ai/investigations/<iid>', methods=['GET'])
+    @login_required
+    def ai_investigation_get(iid):
+        from . import ai_investigate
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not str(iid).isdigit():
+            return jsonify({'error': 'Not found'}), 404
+        inv = ai_investigate.get(int(iid))
+        if not inv:
+            return jsonify({'error': 'Not found'}), 404
+        if inv['status'] == 'running':
+            inv['live'] = ai_investigate.live(inv['id'])
+        return jsonify({'investigation': inv})
+
+    @app.route('/api/ai/intel/test', methods=['POST'])
+    @login_required
+    def ai_intel_test():
+        """The Test button of MISP or Cortex: one harmless request with the stored settings."""
+        from . import ai_intel, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        name = str((request.get_json(silent=True) or {}).get('service') or '')
+        if name not in ('misp', 'cortex'):
+            return jsonify({'error': 'Bad request'}), 400
+        cfg = dict(ai_intel.DEFAULTS[name])
+        cfg.update(((settings.get('intel') or {}).get(name)) or {})
+        if not (cfg.get('url') and cfg.get('api_key')):
+            return jsonify({'error': 'Save the address and API key first'}), 400
+        try:
+            out = ai_intel.probe(name, cfg)
+        except ai_intel.IntelError as e:
+            return jsonify({'ok': False, 'error': str(e)[:300]})
+        ai_store.audit(get_current_user(), 'intel_test', {'service': name, 'ok': True})
+        return jsonify(out)
+
+    @app.route('/api/ai/intel/lookup', methods=['POST'])
+    @login_required
+    def ai_intel_lookup():
+        """Look one value up in MISP and Cortex by hand (a case's entity)."""
+        from . import ai_intel
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not ai_intel.enabled(settings):
+            return jsonify({'error': 'MISP and Cortex are off: turn one on in the AI settings'}), 409
+        value = str((request.get_json(silent=True) or {}).get('value') or '').strip()[:300]
+        out = ai_intel.lookup(settings, value, user=get_current_user())
+        if out.get('refused'):
+            return jsonify({'error': out['refused']}), 400
+        return jsonify(out)
+
     @app.route('/api/ai/analyze', methods=['POST'])
     @login_required
     def ai_analyze():
@@ -19124,6 +19621,26 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if aid and not aid.isdigit():
             return jsonify({'error': 'Bad request'}), 400
         return jsonify({'proposals': ai_store.list_proposals(100, int(aid) if aid else None)})
+
+    @app.route('/api/ai/proposals/<pid>/verify', methods=['POST'])
+    @login_required
+    def ai_proposal_verify(pid):
+        """Look now at what the agent reported for a response that was sent."""
+        from . import ai_indexer, ai_store, ai_verify
+        _settings, fail = _ai_on()
+        if fail:
+            return fail
+        if not str(pid).isdigit():
+            return jsonify({'error': 'Not found'}), 404
+        p = ai_store.get_proposal(int(pid))
+        if not p or p['status'] != 'done':
+            return jsonify({'error': 'Only a response that was sent can be checked'}), 409
+        try:
+            v = ai_verify.verify(p)
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': str(e)[:300]}), 502
+        ai_store.set_verification(p['id'], v)
+        return jsonify({'success': True, 'proposal': ai_store.get_proposal(p['id'])})
 
     @app.route('/api/ai/proposals/<pid>/<decision>', methods=['POST'])
     @login_required

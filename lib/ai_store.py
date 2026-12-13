@@ -57,6 +57,8 @@ DEFAULTS = {
     'auto_close': False,          # an analysis saying benign with high confidence on complete evidence closes the incident
     'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
     'websearch': None,            # the AI chat's web search through mcp_searxng (ai_websearch.DEFAULTS; off)
+    'intel': None,                # MISP and Cortex lookups (ai_intel.DEFAULTS; off)
+    'investigation_max_rounds': 8,  # model turns of one investigation that may call tools
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -104,6 +106,8 @@ def public_settings(settings: dict | None = None) -> dict:
     s = dict(settings or load_settings())
     s['llm_servers'] = [LLMServer.from_dict(x).public() for x in s['llm_servers']]
     s['notify'] = ai_notify.public_notify(s.get('notify'))
+    from . import ai_intel
+    s['intel'] = ai_intel.public(s.get('intel'))
     return s
 
 
@@ -153,6 +157,14 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if len(text) > MAX_SITE_CONTEXT:
             return None, 'Site notes: at most %d characters' % MAX_SITE_CONTEXT
         out['site_context'] = text
+    if 'intel' in new:
+        from . import ai_intel
+        try:
+            out['intel'] = ai_intel.clean(new['intel'] if isinstance(new['intel'], dict) else {}, old.get('intel'))
+        except ValueError as e:
+            return None, str(e)
+    if 'investigation_max_rounds' in new:
+        out['investigation_max_rounds'] = _int(new['investigation_max_rounds'], 1, 20) or 8
     if 'notify' in new:
         n, err = ai_notify.clean_notify(new['notify'], old.get('notify'))
         if err:
@@ -247,6 +259,14 @@ def _db():
     con.execute('CREATE TABLE IF NOT EXISTS proposal (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, analysis_id INTEGER, '
                 'rule_id TEXT, agent_id TEXT, action TEXT, params TEXT, reason TEXT, status TEXT, decided_by TEXT, '
                 'decided_ts REAL, result TEXT)')
+    con.execute('CREATE TABLE IF NOT EXISTS ai_case (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, updated REAL, '
+                'status TEXT, title TEXT, members TEXT, entities TEXT, first TEXT, last TEXT, level INTEGER, by TEXT, '
+                'reason TEXT)')
+    con.execute('CREATE TABLE IF NOT EXISTS investigation (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user TEXT, '
+                'case_id INTEGER, rule_id TEXT, agent_id TEXT, status TEXT, report TEXT, verdict TEXT, confidence TEXT, '
+                'result TEXT, calls TEXT, tokens INTEGER, model TEXT, elapsed_ms INTEGER, error TEXT, checks TEXT)')
+    con.execute('CREATE TABLE IF NOT EXISTS intel_cache (kind TEXT, value TEXT, ts REAL, result TEXT, '
+                'PRIMARY KEY (kind, value))')
     con.execute('CREATE TABLE IF NOT EXISTS incident_state (rule_id TEXT, agent_id TEXT, status TEXT, reason TEXT, '
                 'analysis_id INTEGER, by TEXT, ts REAL, until REAL, PRIMARY KEY (rule_id, agent_id))')
     try:
@@ -494,6 +514,7 @@ _CONV_EXTRA = (('pinned_at', 'REAL'), ('server', 'TEXT'))
 _MSG_EXTRA = (('calls', 'TEXT'), ('chart_ideas', 'TEXT'), ('truncated', 'INTEGER'), ('stopped_at', 'REAL'),
               ('llm', 'TEXT'), ('notes', 'TEXT'))
 _STATE_EXTRA = (('basis', 'TEXT'),)
+_PROP_EXTRA = (('verify', 'TEXT'),)
 _migrated = set()
 
 
@@ -501,7 +522,8 @@ def _migrate(con) -> None:
     path = os.path.join(data_dir(), 'ai.db')
     if path in _migrated:
         return
-    for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA), ('incident_state', _STATE_EXTRA)):
+    for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA), ('incident_state', _STATE_EXTRA),
+                        ('proposal', _PROP_EXTRA)):
         have = {r[1] for r in con.execute('PRAGMA table_info(%s)' % table)}
         for name, typ in cols:
             if name not in have:
@@ -693,7 +715,7 @@ def usage_of(user: str) -> dict:
 # ---- proposed responses ------------------------------------------------------------------
 
 _P_COLS = ('id', 'ts', 'analysis_id', 'rule_id', 'agent_id', 'action', 'params', 'reason', 'status', 'decided_by',
-           'decided_ts', 'result')
+           'decided_ts', 'result', 'verify')
 PROPOSAL_SECONDS = 24 * 3600
 
 
@@ -708,7 +730,7 @@ def _p_row(r) -> dict:
     d = dict(zip(_P_COLS, r))
     if d['status'] == 'proposed' and time.time() - (d['ts'] or 0) > PROPOSAL_SECONDS:
         d['status'] = 'expired'
-    for k in ('params', 'result'):
+    for k in ('params', 'result', 'verify'):
         try:
             d[k] = json.loads(d[k]) if d.get(k) else ({} if k == 'params' else None)
         except ValueError:
@@ -751,3 +773,8 @@ def decide_proposal(pid: int, status: str, user: str, result=None, only_if: str 
             return bool(n)
         finally:
             con.close()
+
+
+def set_verification(pid: int, verify: dict) -> None:
+    """What was seen on the agent after a response was sent (ai_verify)."""
+    _write('UPDATE proposal SET verify=? WHERE id=?', (json.dumps(verify, ensure_ascii=False, default=str)[:4000], int(pid)))

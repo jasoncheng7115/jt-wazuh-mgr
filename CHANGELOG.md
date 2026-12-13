@@ -4,6 +4,16 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.53.0 (2026-12-13)
+
+AI SOC, phase 1 (jt-wazuh-mgr takes over from a separate SOCtalk deployment):
+
+- **Responses are verified on the agent.** After a block or quarantine is sent, the agent's own active-response report says what happened: "Ran on the agent", "Lifted at its timeout", "Refused on the agent", "No report from the agent", or "Not lifted after its timeout". Checked every five minutes for eight days, with a "Check now" button; problems go to the AI audit log.
+- **Cases.** Incidents that, within two hours, share a source address and an account, or a file hash seen at level 10 or above, are grouped by a program (not the model) into one case. Shared addresses alone, routine file changes and entities seen in a large part of all incidents do not link. A case has one time line of its alerts, AI analyses and responses; a closed case stays closed unless new alerts arrive after its closing.
+- **Investigations.** On a case, the AI uses the read-only tools of the AI chat to decide what to look up next, within a round limit (default 8) and the site's token limits, and writes a report with a time line, affected hosts and accounts, evidence for and against, what is still unknown and recommended actions; a second call gives the verdict. Every tool call is kept, numbers are checked against the queries, and an investigation never closes or blocks anything.
+- **Investigation playbooks in the rule packs.** A pack's manifest can list what its authors would check (`investigation.steps`): jt-account-guard, jt-zimbra and jt-win-attack have them. Both the incident analysis and the investigation give them to the model.
+- **MISP and Cortex** (off by default): the incident analysis looks up an external source address, and the AI chat and investigations can look up any public address, hash or domain (`intel_lookup`), instead of the model judging from memory. MISP gives events, threat levels, tags and warninglists; Cortex runs the chosen lookup analyzers (Scan analyzers are refused). Self-signed certificates can be pinned by fingerprint; only public values leave the site; results are cached six hours, Cortex has a daily cap, and every lookup is audited.
+
 ## v1.52.0 (2026-12-12)
 
 Fixes from an external review of the AI incident response (every finding is now a regression test):

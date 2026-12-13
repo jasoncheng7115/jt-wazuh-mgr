@@ -126,6 +126,7 @@ agent before (history: a long-standing pattern is more likely benign, a first ti
 active responses already run against the address.
 4b. Read the events around it: data.surrounding (what happened on this agent in the minutes before the first and after the last alert) and data.related (the same rule on other agents, the same file or program elsewhere, what earlier analyses of this rule concluded). A sequence that explains the alerts as routine (a package update or upgrade, a deployment or install script from an administrator, a backup, a scheduled job, the same change on many hosts at once) supports benign; an attack sequence (a login from outside then changes, a download then an execution, a new program then outbound connections) supports malicious.
 4c. "benign" with "high" confidence can close the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
+4e. data.playbook, when present, is what the rule pack's authors say to check for its rules: say which of those points the evidence answers and which it leaves open. data.source.intel is what the site's MISP and Cortex say about the source address: use it as stated, a warninglist hit points to a common benign service, and never judge an address from memory.
 4d. When data.evidence_incomplete is present, some queries failed and the evidence is partial: say so in the summary, never give "high" confidence, and treat counts as lower bounds.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
@@ -300,6 +301,10 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
     """Fixed queries only. A failed query is recorded in `errors`, never fatal: an incident
     with half its evidence still gets an (honestly "unclear") look. `on_step(name)` hears each query."""
     ev = {'incident': {'rule_id': rule_id, 'agent_id': agent_id}, 'breakdown': {}, 'errors': [], 'queries': 0}
+    from . import ai_playbooks
+    books = ai_playbooks.for_rules([rule_id])
+    if books:        # what the pack's authors say to look at for its rules
+        ev['playbook'] = books
 
     def run(name, body):
         ev['queries'] += 1
@@ -385,6 +390,13 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
         if d:
             info['active_responses'] = {'count': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
                                         'agents': _buckets(d.get('aggregations') or {}, 'agents')}
+        if info.get('private') is False:     # what the site's threat intelligence says about it (off by default)
+            from . import ai_intel
+            settings = ai_store.load_settings()
+            if ai_intel.enabled(settings):
+                if on_step:
+                    on_step('threat intelligence')
+                info['intel'] = ai_intel.lookup(settings, peer, user='ai')
         ev['source'] = info
 
     # 3. the main account: where else it appears, and successful logins

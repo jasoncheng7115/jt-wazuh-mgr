@@ -142,5 +142,14 @@
       "verify": "Sysmon64.exe -c lists the jt-win-attack rule groups. Then run certutil -urlcache -f https://example.com %TEMP%\\jt-test.txt and delete the file: within a minute rule 134090 (certutil resolving a name) appears, and Sysmon event 3 for certutil.exe is in the archives.",
       "verify_zh": "Sysmon64.exe -c 列出 jt-win-attack 的規則群組。接著執行 certutil -urlcache -f https://example.com %TEMP%\\jt-test.txt 後刪除該檔：一分鐘內應出現規則 134090（certutil 查詢名稱），封存記錄中也有 certutil.exe 的 Sysmon 事件 3。"
     }
-  ]
+  ],
+  "investigation": {
+    "steps": [
+      "The process chain: the alerting process, its parent and grandparent (Sysmon event 1: image, command line, user, integrity level).",
+      "What that process did next on the host: network connections (Sysmon 3), files written (11), registry changes (12, 13), drivers or DLLs loaded (6, 7).",
+      "Logons to the host around that time (4624 with logon type 3 or 10 and its source address), new services or scheduled tasks (7045, 4698) and accounts added to groups (4728, 4732).",
+      "Defender detections and changes (1116, 1117, 5001, 5007), event logs cleared (1102, 104), Sysmon or the Wazuh agent stopped.",
+      "The same command line, file hash or image on other agents."
+    ]
+  }
 }

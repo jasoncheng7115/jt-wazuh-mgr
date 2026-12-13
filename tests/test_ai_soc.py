@@ -1,0 +1,341 @@
+"""AI SOC phase 1: response verification, cases, investigations, MISP and Cortex, pack playbooks."""
+import json
+import os
+import sys
+import time
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+from lib import ai_cases, ai_indexer, ai_intel, ai_investigate, ai_llm, ai_playbooks, ai_store, ai_verify  # noqa: E402
+from test_ai import SPARK, AIDirs, RouteBase  # noqa: E402
+
+
+def _proposal(action='block_ip', params=None, result=None, sent=None, verify=None):
+    aid = ai_store.add_analysis({'rule_id': '5712', 'agent_id': '018'})
+    pid = ai_store.add_proposal(aid, '5712', '018', action, params or {'ip': '8.8.8.8', 'agent_id': '018'}, 'x')
+    ai_store.decide_proposal(pid, 'running', 'tester')
+    ai_store.decide_proposal(pid, 'done', 'tester', result or {'timeout': 2400}, only_if='running')
+    if sent is not None:
+        ai_store._write('UPDATE proposal SET decided_ts=? WHERE id=?', (sent, pid))
+    if verify:
+        ai_store.set_verification(pid, verify)
+    return ai_store.get_proposal(pid)
+
+
+class TestVerification(AIDirs):
+    def _hits(self, *cmds):
+        return [{'timestamp': '2026-12-13T10:00:0%dZ' % i, 'data': {'command': c}} for i, c in enumerate(cmds)]
+
+    def test_block_states(self):
+        now = time.time()
+        p = _proposal(sent=now - 60)
+        with mock.patch.object(ai_verify, '_search', return_value=[]):
+            self.assertEqual(ai_verify.verify(p, now)['state'], 'sent')                  # just sent
+            self.assertEqual(ai_verify.verify(p, now + ai_verify.REPORT_WAIT)['state'], 'not_seen')
+        with mock.patch.object(ai_verify, '_search', return_value=self._hits('add')):
+            v = ai_verify.verify(p, now)
+            self.assertEqual(v['state'], 'executed')
+            self.assertIn('lift_due', v)
+            self.assertEqual(ai_verify.verify(p, now + 2400 + ai_verify.LIFT_GRACE + 60)['state'], 'not_lifted')
+        with mock.patch.object(ai_verify, '_search', return_value=self._hits('add', 'delete')):
+            self.assertEqual(ai_verify.verify(p, now + 2500)['state'], 'lifted')
+
+    def test_block_query_names_the_agent_the_rules_and_the_address(self):
+        p = _proposal(sent=time.time())
+        with mock.patch.object(ai_indexer, 'search', return_value={'hits': {'hits': []}}) as s:
+            ai_verify.verify(p)
+        body = json.dumps(s.call_args[0][1])
+        for x in ('"018"', '"651"', '"652"', '"657"', '8.8.8.8'):
+            self.assertIn(x, body)
+
+    def test_quarantine(self):
+        p = _proposal('quarantine_file', {'rule': 'Webshell_X', 'file': '/var/www/x.php', 'agent_id': '018'}, {}, time.time())
+        moved = [{'timestamp': 't', 'data': {'yara': {'message': 'moved /var/www/x.php to /var/ossec/quarantine/1 (Webshell_X, sha256 aa)'}}}]
+        refused = [{'timestamp': 't', 'data': {'yara': {'message': 'refused /var/www/x.php: Webshell_X does not match it on a rescan'}}}]
+        with mock.patch.object(ai_verify, '_search', return_value=moved):
+            self.assertEqual(ai_verify.verify(p)['state'], 'done')
+        with mock.patch.object(ai_verify, '_search', return_value=refused):
+            v = ai_verify.verify(p)
+            self.assertEqual(v['state'], 'refused')
+            self.assertIn('does not match', v['detail'])
+
+    def test_run_stores_changes_audits_problems_and_skips_final(self):
+        p = _proposal(sent=time.time() - 3600)
+        done = _proposal(sent=time.time() - 3600, verify={'state': 'lifted'})
+        with mock.patch.object(ai_verify, '_search', return_value=[]):
+            changed = ai_verify.run()
+        self.assertEqual(changed, [(p['id'], 'sent', 'not_seen')])
+        self.assertEqual(ai_store.get_proposal(p['id'])['verify']['state'], 'not_seen')
+        self.assertEqual(ai_store.get_proposal(done['id'])['verify']['state'], 'lifted')
+        self.assertTrue(any(a['action'] == 'response_not_seen' for a in ai_store.recent_audit(20)))
+
+    def test_indexer_error_keeps_the_state(self):
+        p = _proposal(sent=time.time() - 3600, verify={'state': 'executed'})
+        with mock.patch.object(ai_verify, '_search', side_effect=ai_indexer.IndexerError('down')):
+            self.assertEqual(ai_verify.run(), [])
+        self.assertEqual(ai_store.get_proposal(p['id'])['verify']['state'], 'executed')
+
+
+def _inc(rule, agent, ents, first='2026-01-01T10:00:00Z', last='2026-01-01T10:30:00Z', level=10):
+    return {'rule_id': rule, 'agent_id': agent, 'agent_name': 'h' + agent, 'description': 'd', 'level': level, 'count': 3,
+            'first': first, 'last': last, 'entities': sorted(ents)}
+
+
+class TestCaseGrouping(unittest.TestCase):
+    def test_two_shared_entities_link(self):
+        g = ai_cases.group([_inc('5712', '001', {'source:203.0.113.5', 'account:bob'}),
+                            _inc('100837', '002', {'source:203.0.113.5', 'account:bob'}),
+                            _inc('31101', '003', {'source:203.0.113.5'})])        # one shared address: not linked
+        self.assertEqual(len(g), 1)
+        self.assertEqual({m['agent_id'] for m in g[0]['members']}, {'001', '002'})
+        self.assertEqual(g[0]['entities'], ['account:bob', 'source:203.0.113.5'])
+        self.assertEqual(ai_cases.HASH_MIN_LEVEL, 10)
+
+    def test_several_shared_addresses_alone_do_not_link(self):
+        g = ai_cases.group([_inc('31151', '001', {'source:203.0.113.5', 'source:203.0.113.6', 'source:203.0.113.7'}),
+                            _inc('31333', '001', {'source:203.0.113.5', 'source:203.0.113.6', 'source:203.0.113.7'})])
+        self.assertEqual(g, [])
+
+    def test_a_shared_hash_alone_links(self):
+        g = ai_cases.group([_inc('554', '001', {'hash:' + 'a' * 64}), _inc('92213', '002', {'hash:' + 'a' * 64})])
+        self.assertEqual(len(g), 1)
+
+    def test_far_apart_in_time_do_not_link(self):
+        g = ai_cases.group([_inc('5712', '001', {'source:203.0.113.5', 'account:bob'}),
+                            _inc('100837', '002', {'source:203.0.113.5', 'account:bob'},
+                                 first='2026-01-01T14:00:00Z', last='2026-01-01T14:10:00Z')])
+        self.assertEqual(g, [])
+
+    def test_an_entity_in_most_incidents_links_nothing(self):
+        incs = [_inc(str(5000 + i), '%03d' % i, {'source:198.51.100.1', 'account:monitor'}) for i in range(8)]
+        self.assertEqual(ai_cases.group(incs), [])
+
+    def test_generic_accounts_are_not_entities(self):
+        for a in ('SYSTEM', 'NT AUTHORITY\\SYSTEM', 'PC-004$', '-', 'Network Service'):
+            self.assertEqual(ai_cases._norm_account(a), '', a)
+        self.assertEqual(ai_cases._norm_account('JASON\\Bob'), 'bob')
+
+
+class TestCaseStore(AIDirs):
+    def test_refresh_creates_then_extends_a_case(self):
+        a = _inc('5712', '001', {'source:203.0.113.5', 'account:bob'})
+        b = _inc('100837', '002', {'source:203.0.113.5', 'account:bob'})
+        c = _inc('60122', '003', {'source:203.0.113.5', 'account:bob'})
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[a, b]):
+            r = ai_cases.refresh()
+        self.assertEqual((r['new'], r['updated']), (1, 0))
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[a, b, c]):
+            r = ai_cases.refresh()
+        self.assertEqual((r['new'], r['updated']), (0, 1))
+        case = ai_cases.list_cases()[0]
+        self.assertEqual(len(case['members']), 3)
+        self.assertTrue(ai_cases.set_state(case['id'], 'closed', 'alice', 'scanner'))
+        self.assertEqual(ai_cases.list_cases('open'), [])
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[a, b]):
+            r = ai_cases.refresh()                                       # the same alerts: it stays closed
+        self.assertEqual((r['new'], r['reopened']), (0, 0))
+        self.assertEqual(ai_cases.get_case(case['id'])['status'], 'closed')
+        later = dict(b, last='2099-01-01T00:00:00Z')
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[a, later]):
+            r = ai_cases.refresh()                                       # alerts after the closing open it again
+        self.assertEqual((r['new'], r['reopened']), (0, 1))
+        self.assertEqual(ai_cases.get_case(case['id'])['status'], 'open')
+        self.assertEqual(ai_cases.get_case(case['id'])['by'], 'auto')
+
+    def test_timeline_merges_alerts_analyses_and_responses(self):
+        case = {'id': 1, 'members': [{'rule_id': '5712', 'agent_id': '018'}], 'first': '2026-12-13T10:00:00Z',
+                'last': '2026-12-13T10:30:00Z'}
+        _proposal(sent=time.time())
+        hits = {'hits': {'total': {'value': 1}, 'hits': [{'_source': {'timestamp': '2026-12-13T10:01:00Z',
+                                                                       'rule': {'id': '5712', 'level': 10, 'description': 'brute force'},
+                                                                       'agent': {'id': '018', 'name': 'web'},
+                                                                       'data': {'srcip': '203.0.113.5', 'dstuser': 'bob'}}}]}}
+        with mock.patch.object(ai_indexer, 'search', return_value=hits):
+            tl = ai_cases.timeline(case)
+        kinds = [e['kind'] for e in tl]
+        self.assertIn('alert', kinds)
+        self.assertIn('analysis', kinds)
+        self.assertIn('response', kinds)
+        self.assertEqual([e for e in tl if e['kind'] == 'alert'][0]['source'], '203.0.113.5')
+        self.assertEqual(tl, sorted(tl, key=lambda e: e['ts']))
+
+
+class TestIntel(AIDirs):
+    def test_settings(self):
+        with self.assertRaises(ValueError):
+            ai_intel.clean({'cortex': {'url': 'http://c.example:9001', 'api_key': 'k', 'analyzers': ['VirusTotal_Scan_3_1']}}, {})
+        with self.assertRaises(ValueError):
+            ai_intel.clean({'misp': {'enabled': True, 'url': 'https://m.example'}}, {})        # no key
+        with self.assertRaises(ValueError):
+            ai_intel.clean({'misp': {'url': 'https://m.example', 'fingerprint': 'zz'}}, {})
+        out = ai_intel.clean({'cortex': {'url': 'http://c.example:9001', 'api_key': 'k'}}, {})
+        self.assertEqual(out['cortex']['url'], 'http://c.example:9001/api')
+        self.assertEqual(ai_intel.public(out)['cortex']['api_key'], ai_intel.MASK)
+        kept = ai_intel.clean({'cortex': {'url': 'http://c.example:9001/api', 'api_key': ai_intel.MASK}}, out)
+        self.assertEqual(kept['cortex']['api_key'], 'k')
+        moved = ai_intel.clean({'cortex': {'url': 'http://other.example:9001/api', 'api_key': ai_intel.MASK}}, out)
+        self.assertEqual(moved['cortex']['api_key'], '')                 # a key never follows another address
+
+    def test_what_may_be_sent(self):
+        s = {'websearch': {'internal_domains': ['example.org']}}
+        for v in ('10.0.0.1', '192.168.0.5', '127.0.0.1', '100.64.0.1', 'hello world', 'host.example.org'):
+            self.assertIsNotNone(ai_intel.refusal(v, s), v)
+        self.assertIsNotNone(ai_intel.refusal('8.8.4.4', s, own_addresses=['8.8.4.4']))
+        for v in ('8.8.8.8', 'a' * 64, 'evil.example.com'):
+            self.assertIsNone(ai_intel.refusal(v, s), v)
+
+    def test_lookup_caches_counts_and_caps_cortex(self):
+        st = {'intel': {'misp': {'enabled': True, 'url': 'https://m', 'api_key': 'k'},
+                        'cortex': {'enabled': True, 'url': 'http://c/api', 'api_key': 'k', 'max_per_day': 1}}}
+        with mock.patch.object(ai_intel, 'misp_lookup', return_value={'matches': 1}) as m, \
+                mock.patch.object(ai_intel, 'cortex_analyze', return_value={'verdict': 'malicious'}) as c:
+            r1 = ai_intel.lookup(st, '8.8.8.8')
+            r2 = ai_intel.lookup(st, '8.8.8.8')                          # cached
+            r3 = ai_intel.lookup(st, '1.1.1.1')                          # Cortex daily cap used up
+        self.assertEqual((m.call_count, c.call_count), (2, 1))
+        self.assertEqual(r1['cortex']['verdict'], 'malicious')
+        self.assertEqual(r2['misp'], {'matches': 1})
+        self.assertIn('daily limit', ' '.join(r3['errors']))
+        self.assertEqual(ai_intel.lookup(st, '10.0.0.1')['refused'], 'private and reserved addresses are never sent out')
+
+    def test_a_service_error_is_reported_not_raised(self):
+        st = {'intel': {'misp': {'enabled': True, 'url': 'https://m', 'api_key': 'k'}}}
+        with mock.patch.object(ai_intel, 'misp_lookup', side_effect=ai_intel.IntelError('refused')):
+            r = ai_intel.lookup(st, '8.8.8.8')
+        self.assertEqual(r['errors'], ['MISP: refused'])
+
+    def test_cortex_runs_only_configured_lookup_analyzers(self):
+        cfg = {'url': 'http://c/api', 'api_key': 'k', 'analyzers': ['AbuseIPDB_1_0'], 'wait_seconds': 10}
+        calls = []
+
+        def fake(cfg_, method, path, body=None, **kw):
+            calls.append((method, path))
+            if path.startswith('/analyzer/type/'):
+                return [{'id': 'a1', 'name': 'AbuseIPDB_1_0'}, {'id': 'a2', 'name': 'VirusTotal_Scan_3_1'},
+                        {'id': 'a3', 'name': 'Shodan_Host_1_0'}]
+            if path.endswith('/run'):
+                return {'id': 'j1'}
+            return {'status': 'Success', 'report': {'summary': {'taxonomies': [
+                {'level': 'suspicious', 'namespace': 'AbuseIPDB', 'predicate': 'Score', 'value': '60'}]}}}
+        with mock.patch.object(ai_intel, '_call', side_effect=fake):
+            r = ai_intel.cortex_analyze(cfg, '8.8.8.8', 'ip')
+        self.assertEqual(r['verdict'], 'suspicious')
+        self.assertEqual([p for m, p in calls if p.endswith('/run')], ['/analyzer/a1/run'])
+
+    def test_pinned_fingerprint_is_passed_to_the_connection(self):
+        s, verify = ai_intel._session({'url': 'https://m', 'fingerprint': 'AB' * 32})
+        self.assertFalse(verify)
+        adapter = s.get_adapter('https://m')
+        self.assertIsInstance(adapter, ai_intel._Pinned)
+        self.assertEqual(adapter._fp, 'ab' * 32)
+
+
+class TestPlaybooks(unittest.TestCase):
+    def test_rules_find_their_pack(self):
+        self.assertEqual([b['pack'] for b in ai_playbooks.for_rules(['100800'])], ['jt-zimbra'])
+        self.assertEqual([b['pack'] for b in ai_playbooks.for_rules(['133350'])], ['jt-zimbra'])     # second range
+        self.assertEqual([b['pack'] for b in ai_playbooks.for_rules(['134010', '132710'])], ['jt-account-guard', 'jt-win-attack'])
+        self.assertEqual(ai_playbooks.for_rules(['5712', 'x']), [])
+        for b in ai_playbooks.books():
+            self.assertTrue(all(len(s) > 20 for s in b[3]), b[0])
+
+
+class TestInvestigation(AIDirs):
+    CASE = {'id': 7, 'title': '2 rules on 2 agents: bob', 'first': 'a', 'last': 'b', 'level': 10,
+            'entities': ['account:bob', 'source:203.0.113.5'],
+            'members': [{'rule_id': '100837', 'agent_id': '001', 'agent_name': 'mail', 'level': 10, 'count': 2,
+                         'description': 'login', 'first': 'a', 'last': 'b'}]}
+
+    def _run(self, checks=()):
+        srv = ai_llm.LLMServer.from_dict(SPARK)
+        verdict = ai_llm.Reply(content=json.dumps({'verdict': 'suspicious', 'confidence': 'high', 'summary': 's',
+                                                   'key_findings': ['k'], 'recommended_actions': ['r'],
+                                                   'false_positive_notes': '', 'proposed_responses': ['block_source']}),
+                               tokens=5, model='m')
+        seen = {}
+
+        def fake_chat(server, ctx, history, question, lang, emit, **kw):
+            seen.update(question=question, kw=kw)
+            emit({'phase': 'tool', 'name': 'count_alerts', 'args': {'query': 'x'}})
+            return {'answer': '## Summary\nbob logged in from 203.0.113.5', 'calls': [{'name': 'count_alerts', 'ok': True}],
+                    'tokens': 100, 'model': 'm', 'checks': list(checks)}
+        with mock.patch.object(ai_investigate.ai_chat, 'run_chat', side_effect=fake_chat), \
+                mock.patch.object(ai_investigate.ai_analysis, 'ask', return_value=verdict):
+            iid, err = ai_investigate.start({'investigation_max_rounds': 5}, srv, None, 'alice', self.CASE)
+            self.assertIsNone(err)
+            for _ in range(200):
+                if ai_investigate.get(iid)['status'] != 'running' and 7 not in ai_investigate._running:
+                    break
+                time.sleep(0.05)
+        return ai_investigate.get(iid), seen
+
+    def test_report_verdict_and_limits(self):
+        inv, seen = self._run()
+        self.assertEqual(inv['status'], 'done', inv['error'])
+        self.assertIn('203.0.113.5', inv['report'])
+        self.assertEqual((inv['verdict'], inv['confidence']), ('suspicious', 'high'))
+        self.assertEqual(inv['result']['proposed_responses'], [])          # an investigation proposes no response
+        self.assertEqual(seen['kw']['max_rounds'], 5)
+        self.assertEqual(seen['kw']['purpose'], 'investigation')
+        self.assertIn('INVESTIGATION', seen['kw']['extra_rules'])
+        self.assertIn('jt-zimbra', json.dumps(ai_playbooks.for_rules(['100837'])))
+        self.assertIn('Playbook', seen['question'])                         # the zimbra pack's steps were given
+
+    def test_unchecked_numbers_lower_the_confidence(self):
+        inv, _ = self._run(checks=['unchecked_numbers:42'])
+        self.assertEqual(inv['confidence'], 'medium')
+        self.assertEqual(inv['checks'], ['unchecked_numbers:42'])
+
+    def test_one_at_a_time(self):
+        ai_investigate._running.add(99)
+        try:
+            _iid, err = ai_investigate.start({}, ai_llm.LLMServer.from_dict(SPARK), None, 'a', dict(self.CASE, id=8))
+            self.assertIn('running already', err)
+        finally:
+            ai_investigate._running.discard(99)
+
+
+class TestSocRoutes(RouteBase):
+    def setUp(self):
+        super().setUp()
+        self.post('/api/ai/settings', {'llm_servers': [SPARK], 'enabled': True})
+
+    def test_case_routes(self):
+        a = _inc('5712', '001', {'source:203.0.113.5', 'account:bob'})
+        b = _inc('100837', '002', {'source:203.0.113.5', 'account:bob'})
+        with mock.patch.object(ai_cases, 'incidents_with_entities', return_value=[a, b]):
+            r = self.client.get('/api/ai/cases?refresh=1')
+        self.assertEqual(r.status_code, 200)
+        cid = r.get_json()['cases'][0]['id']
+        with mock.patch.object(ai_indexer, 'search', return_value={'hits': {'total': {'value': 0}, 'hits': []}}):
+            d = self.client.get('/api/ai/cases/%d' % cid).get_json()
+        self.assertEqual(d['case']['id'], cid)
+        self.assertEqual(self.post('/api/ai/cases/%d/investigate' % cid, {}).status_code, 409)   # the chat is off
+        self.assertEqual(self.post('/api/ai/cases/%d/state' % cid, {'action': 'close', 'reason': 'scan'}).status_code, 200)
+        self.assertEqual(ai_cases.get_case(cid)['status'], 'closed')
+        self.assertEqual(self.post('/api/ai/cases/%d/state' % cid, {'action': 'delete'}).status_code, 400)
+        self.assertEqual(self.client.get('/api/ai/cases/x').status_code, 404)
+
+    def test_intel_routes_need_it_on(self):
+        self.assertEqual(self.post('/api/ai/intel/lookup', {'value': '8.8.8.8'}).status_code, 409)
+        self.assertEqual(self.post('/api/ai/intel/test', {'service': 'misp'}).status_code, 400)
+        self.assertEqual(self.post('/api/ai/intel/test', {'service': 'x'}).status_code, 400)
+        self.post('/api/ai/settings', {'intel': {'misp': {'enabled': True, 'url': 'https://m.example', 'api_key': 'k'}}})
+        with mock.patch.object(ai_intel, 'misp_lookup', return_value={'matches': 0}):
+            self.assertEqual(self.post('/api/ai/intel/lookup', {'value': '10.0.0.1'}).status_code, 400)
+            self.assertEqual(self.post('/api/ai/intel/lookup', {'value': '8.8.8.8'}).status_code, 200)
+        self.assertEqual(self.client.get('/api/ai/settings').get_json()['settings']['intel']['misp']['api_key'], ai_intel.MASK)
+
+    def test_verify_route(self):
+        p = _proposal(sent=time.time())
+        with mock.patch.object(ai_verify, '_search', return_value=[{'timestamp': 't', 'data': {'command': 'add'}}]):
+            r = self.post('/api/ai/proposals/%d/verify' % p['id'], {})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()['proposal']['verify']['state'], 'executed')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -430,9 +430,11 @@ def _args(raw) -> tuple:
 # ---- the loop ----------------------------------------------------------------------------
 
 def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str, emit, should_stop=None,
-             notes_text: str = '', theme: str = 'light') -> dict:
+             notes_text: str = '', theme: str = 'light', extra_rules: str = '', max_rounds: int | None = None,
+             purpose: str = 'chat') -> dict:
     """Returns {answer, followups, tools, calls, tokens, model, elapsed_ms, truncated, notes, error}.
-    `emit(event)` gets the progress; `should_stop()` True ends it with LLMStopped."""
+    `emit(event)` gets the progress; `should_stop()` True ends it with LLMStopped. An investigation
+    (ai_investigate) adds its rules, its own round limit and its usage purpose."""
     t0 = time.monotonic()
     settings = ctx.settings
     prof = ai_llm.profile(server)
@@ -454,10 +456,17 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     if web_on:
         tool_defs = tool_defs + [ai_tools.web_definition()]
         tools_tokens = est(json.dumps(tool_defs, ensure_ascii=False))
+    from . import ai_intel
+    ctx.allow_intel = ai_intel.enabled(settings)
+    if ctx.allow_intel:
+        tool_defs = tool_defs + [ai_tools.intel_definition()]
+        tools_tokens = est(json.dumps(tool_defs, ensure_ascii=False))
     kept, earlier = build_history(history, int(ctx_tokens * HISTORY_SHARE))
     sysmsg = system_prompt(lang, notes_text, theme=theme)
     if web_on:
         sysmsg += '\n\n' + WEB_RULES
+    if extra_rules:
+        sysmsg += '\n\n' + extra_rules
     if earlier:
         sysmsg += ('\n\nEarlier questions in this conversation (their answers are not repeated here):\n'
                    + '\n'.join('- %s' % q for q in earlier))
@@ -466,7 +475,7 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     seen_calls = {}
     state = {'tokens': 0, 'model': server.model, 'shown': '', 'thought': '', 'phase': None}
     answer, finish, loops = '', '', 0
-    max_rounds = int(settings.get('chat_max_rounds') or 8)
+    max_rounds = int(max_rounds or settings.get('chat_max_rounds') or 8)
     emit({'phase': 'model', 'context': ctx_tokens, 'context_source': prof.get('source', ''), 'llm': server.name})
 
     def show(text: str):
@@ -525,7 +534,7 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
                                  on_text=on_text, on_reasoning=on_reason, on_silent=silent, should_stop=should_stop)
         state['tokens'] += rep.tokens
         state['model'] = rep.model or state['model']
-        ai_store.record_usage(ctx.user, server.name, server.model, 'chat', rep.tokens)
+        ai_store.record_usage(ctx.user, server.name, server.model, purpose, rep.tokens)
         if not rep.tool_calls and rep.content:
             flat = ai_llm.flat_call(rep.content, tool_defs)
             if flat and with_tools:

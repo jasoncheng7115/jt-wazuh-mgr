@@ -21,7 +21,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import ai_actions, ai_analysis, ai_notify, ai_service, ai_store
+from . import ai_actions, ai_analysis, ai_cases, ai_notify, ai_service, ai_store, ai_verify
 
 log = logging.getLogger('jtwm.ai.auto')
 INTERVAL = 300
@@ -41,6 +41,14 @@ def start(session_class) -> None:
 def _loop(session_class) -> None:
     time.sleep(60)
     while True:
+        try:
+            st = ai_store.load_settings()
+            if st.get('enabled'):
+                ai_verify.run()          # what the agents did with the responses sent
+            if st.get('enabled') and st.get('analysis_enabled'):
+                ai_cases.refresh(24, min(int(st.get('analysis_min_level') or 10), 7))   # incidents into cases
+        except Exception:
+            log.exception('AI response verification failed')
         try:
             tick(session_class)
         except Exception:
