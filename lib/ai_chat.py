@@ -334,7 +334,8 @@ _ADDR = re.compile(r'(?<![\w.:])((?:\d{1,3}\.){3}\d{1,3})(?!\w|\.\d)')
 
 def answer_checks(question: str, answer: str, calls: list, results: list, earlier: list = ()) -> list:
     """Notes about an answer: 'no_data' (numbers, but nothing was queried), 'all_failed' (numbers, but
-    every query failed), 'tool_failed:N' (N queries failed), 'unchecked_numbers:a, b' (numbers or IPv4
+    every query failed), 'tool_failed:N' (N queries failed), 'partial:N' (N grouped results reached their
+    limit, groups may be missing), 'unchecked_numbers:a, b' (numbers or IPv4
     addresses that are in no query result, the question, the queries or the earlier turns)."""
     out = []
     data_calls = [c for c in calls or [] if c.get('name') != 'web_search'
@@ -346,6 +347,9 @@ def answer_checks(question: str, answer: str, calls: list, results: list, earlie
     addrs = set(_ADDR.findall(text))
     if failed:
         out.append('tool_failed:%d' % len(failed))
+    cut = [c for c in data_ok if c.get('partial')]
+    if cut:          # a grouped result reached its limit: the answer may miss groups
+        out.append('partial:%d' % len(cut))
     if (nums or addrs) and not data_ok:
         out.append('all_failed' if data_calls else 'no_data')
         return out
@@ -381,6 +385,8 @@ def call_record(name: str, args, res: dict, ms: int) -> dict:
         rec['args'][str(k)[:60]] = v[:cap] if isinstance(v, str) else v
     if res.get('notes'):
         rec['notes'] = [str(n)[:300] for n in res['notes'][:6]]
+    if isinstance(res.get('data'), dict) and res['data'].get('partial'):
+        rec['partial'] = str(res['data']['partial'])[:200]
     if not rec['ok']:
         rec['error'] = str(res.get('error') or '')[:300]
         if name == 'web_search':          # its query is plain words, not the alert query language
@@ -491,6 +497,10 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
         tools_tokens = est(json.dumps(tool_defs, ensure_ascii=False))
     kept, earlier = build_history(history, int(ctx_tokens * HISTORY_SHARE))
     sysmsg = system_prompt(lang, notes_text, theme=theme)
+    from . import ai_known
+    known_text = ai_known.prompt_section(settings)    # accepted activity and the site's own addresses
+    if known_text:
+        sysmsg += '\n\n' + known_text
     if web_on:
         sysmsg += '\n\n' + WEB_RULES
     if ctx.allow_cve:
@@ -707,7 +717,7 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
         answer = ''
     checks = answer_checks(question, answer, calls_made,
                            [str(m.get('content') or '') for m in messages if m.get('role') == 'tool'],
-                           [str(m.get('content') or '') for m in kept]) if answer else []
+                           [str(m.get('content') or '') for m in kept] + [known_text]) if answer else []
     if lang == 'zh-TW':
         answer = ai_zh_tw.traditional(answer)
     followups, chart_ideas = taiwan_terms(followups, lang), taiwan_terms(chart_ideas, lang)

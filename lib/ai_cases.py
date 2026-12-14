@@ -67,14 +67,15 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
     """Incidents of the last `hours` at or above `min_level` with their entities, in one query."""
     sub = {f: {'terms': {'field': f, 'size': 20}} for f in SOURCE_FIELDS + ACCOUNT_FIELDS + HASH_FIELDS}
     sub['paths'] = {'terms': {'field': 'syscheck.path', 'size': 5}}     # names a case linked by file content
+    base = [{'range': {'timestamp': {'gte': 'now-%dh' % max(1, min(int(hours), 168))}}},
+            {'range': {'rule.level': {'gte': max(0, min(int(min_level), 16))}}}]
     sub.update({'first': {'min': {'field': 'timestamp'}}, 'last': {'max': {'field': 'timestamp'}},
                 'lvl': {'max': {'field': 'rule.level'}},
                 'one': {'top_hits': {'size': 1, 'sort': [{'timestamp': 'desc'}],
                                      '_source': ['rule.description', 'agent.name']}}})
     d = ai_indexer.search(ALERTS, {
         'size': 0,
-        'query': {'bool': {'filter': [{'range': {'timestamp': {'gte': 'now-%dh' % max(1, min(int(hours), 168))}}},
-                                      {'range': {'rule.level': {'gte': max(0, min(int(min_level), 16))}}}]}},
+        'query': {'bool': {'filter': base}},
         'aggs': {'rules': {'terms': {'field': 'rule.id', 'size': 300},
                            'aggs': {'agents': {'terms': {'field': 'agent.id', 'size': 50}, 'aggs': sub}}}}})
     out = []
@@ -96,6 +97,14 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
                         'agent_name': (hit.get('agent') or {}).get('name') or '',
                         'first': (ab.get('first') or {}).get('value_as_string') or '',
                         'last': (ab.get('last') or {}).get('value_as_string') or '', 'entities': sorted(ents)})
+    # known benign activity (ai_known) makes no case: an incident with nothing left is left out, and the
+    # site's own public addresses link nothing
+    from . import ai_known, ai_store
+    settings = ai_store.load_settings()
+    ai_known.apply(settings, out, base, lambda q: ai_indexer.count(ALERTS, q))
+    out = [r for r in out if not r.get('suppressed')]
+    for r in out:
+        r['entities'] = [e for e in r['entities'] if not (e.startswith('source:') and ai_known.is_own(e[7:], settings))]
     return out
 
 

@@ -140,6 +140,9 @@ def refusal(value: str, settings: dict, own_addresses=()) -> str | None:
             return 'private and reserved addresses are never sent out'
         if v in {str(x) for x in own_addresses or ()}:
             return "this is one of the site's own addresses"
+        from . import ai_known
+        if ai_known.is_own(v, settings):
+            return "this is one of the site's own public addresses"
     if k == 'domain':
         low = v.lower()
         for d in ((settings or {}).get('websearch') or {}).get('internal_domains') or []:

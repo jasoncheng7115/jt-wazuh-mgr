@@ -55,7 +55,7 @@ def parse_networks(items) -> list:
     return out
 
 
-def check_block(addr: str, timeout: int, never_block=(), own=(), auto: bool = False) -> str | None:
+def check_block(addr: str, timeout: int, never_block=(), own=(), auto: bool = False, site_public=()) -> str | None:
     """Why blocking `addr` for `timeout` seconds is refused, or None."""
     try:
         ip = ipaddress.ip_address(str(addr).strip())
@@ -72,6 +72,9 @@ def check_block(addr: str, timeout: int, never_block=(), own=(), auto: bool = Fa
     for net in parse_networks(own):
         if ip in net:
             return 'The address is a manager or an agent of this site'
+    for net in parse_networks(site_public):
+        if ip in net:
+            return "The address is one of the site's own public addresses"
     try:
         t = int(timeout)
     except (TypeError, ValueError):
@@ -195,8 +198,9 @@ def run_proposal(p: dict, api, auto: bool = False) -> tuple:
         own, why = all_agent_addresses(api)
         if why:
             return False, {'error': why}
-        why = check_block(params.get('ip'), timeout,
-                          never_block=ai_store.load_settings().get("never_block") or [], own=own, auto=auto)
+        st = ai_store.load_settings()
+        why = check_block(params.get('ip'), timeout, never_block=st.get("never_block") or [], own=own, auto=auto,
+                          site_public=st.get('own_addresses') or [])
         if why:
             return False, {'error': why}
         body = {'command': cmd, 'alert': {'data': {'srcip': params['ip']}}}

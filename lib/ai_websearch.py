@@ -82,11 +82,14 @@ _IPV6 = re.compile(r'(?<![\w:])((?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4})(?:/\
 _HOSTISH = re.compile(r'\b[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)+\b', re.I)
 
 
-def _addr_problem(a: str, known: set) -> str | None:
+def _addr_problem(a: str, known: set, own_nets=()) -> str | None:
     try:
         ip = ipaddress.ip_address(a)
     except ValueError:
         return None
+    for n in own_nets:
+        if ip.version == n.version and ip in n:
+            return "one of the site's own public addresses"
     if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast \
             or ip.is_unspecified or getattr(ip, 'is_site_local', False):
         return 'an internal address'
@@ -95,19 +98,25 @@ def _addr_problem(a: str, known: set) -> str | None:
     return None
 
 
-def refusal(text: str, settings: dict, agent_names=(), agent_ips=()) -> str | None:
+def refusal(text: str, settings: dict, agent_names=(), agent_ips=(), own_addresses=()) -> str | None:
     """Why this search text may not leave the site, or None."""
     low = text.lower()
     known = {str(x) for x in agent_ips if x}
+    own_nets = []
+    for x in own_addresses or ():
+        try:
+            own_nets.append(ipaddress.ip_network(str(x), strict=False))
+        except ValueError:
+            pass
     for m in _IPV4.finditer(text):
-        why = _addr_problem(m.group(1), known)
+        why = _addr_problem(m.group(1), known, own_nets)
         if why:
             return 'the search holds %s' % why
     for m in _IPV6.finditer(text):
         cand = m.group(1)
         if cand.count(':') < 2 or re.fullmatch(r'\d{1,2}:\d{2}(:\d{2})?', cand):
             continue
-        why = _addr_problem(cand, known)
+        why = _addr_problem(cand, known, own_nets)
         if why:
             return 'the search holds %s' % why
     for d in settings.get('internal_domains') or []:

@@ -101,6 +101,8 @@ def tick(session_class, now=None) -> list:
     for r in rows:
         if room <= 0:
             break
+        if r.get('suppressed'):        # nothing left once the known benign activity is set aside
+            continue
         key = (str(r['rule_id']), str(r['agent_id']))
         reopened = False
         if key in closed:              # closed as a false positive: only new evidence opens it before it expires

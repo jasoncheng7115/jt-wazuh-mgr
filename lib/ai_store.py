@@ -62,6 +62,8 @@ DEFAULTS = {
     'investigation_max_rounds': 8,  # model turns of one investigation that may call tools
     'escalation_llm': '',         # second model tier for automatic analyses ('' = off; ai_auto)
     'escalate_min_level': 12,     # incidents at or above go straight to the second tier (0 = only doubtful ones)
+    'known_benign': [],           # accepted activity: rule x agent, optional condition, reason (ai_known)
+    'own_addresses': [],          # the site's own public networks, treated as internal (ai_known)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -174,6 +176,18 @@ def clean_settings(new: dict, old: dict) -> tuple:
                                              old.get('cve_lookup'))
         except ValueError as e:
             return None, str(e)
+    if 'known_benign' in new or 'own_addresses' in new:
+        from . import ai_known
+        if 'known_benign' in new:
+            rules, err = ai_known.clean_rules(new['known_benign'], old.get('known_benign'))
+            if err:
+                return None, err
+            out['known_benign'] = rules
+        if 'own_addresses' in new:
+            nets, err = ai_known.clean_addresses(new['own_addresses'])
+            if err:
+                return None, err
+            out['own_addresses'] = nets
     if 'investigation_max_rounds' in new:
         out['investigation_max_rounds'] = _int(new['investigation_max_rounds'], 1, 20) or 8
     if 'notify' in new:

@@ -130,7 +130,10 @@ def search(index: str, body: dict) -> dict:
 
 def count(index: str, query: dict | None = None) -> int:
     d = request(index, '_count', {'query': query} if query else {})
-    return int(d.get('count') or 0)
+    try:            # an answer without the number is not a count of 0
+        return int(d['count'])
+    except (KeyError, TypeError, ValueError):
+        raise IndexerError('The indexer answered the count without a number')
 
 
 def status() -> dict:
@@ -154,3 +157,55 @@ def status() -> dict:
     except IndexerError as e:
         out.update(ok=False, error=str(e))
     return out
+
+
+# ---- how far back the alerts go ----------------------------------------------------------
+# Old indices are deleted by the indexer's retention policy; a link to a range before the oldest
+# alert opens an empty page in the dashboard. Asked at most every 10 minutes (2 after a failure).
+_OLDEST = {'value': None, 'ts': 0.0, 'ok': False}
+OLDEST_TTL = 600
+OLDEST_FAIL_TTL = 120
+
+
+def oldest_alert(now: float | None = None) -> str | None:
+    """The time (ISO) of the oldest alert the indexer still holds, or None when unknown."""
+    import time as _time
+    now = _time.time() if now is None else now
+    if now - _OLDEST['ts'] < (OLDEST_TTL if _OLDEST['ok'] else OLDEST_FAIL_TTL):
+        return _OLDEST['value']
+    try:       # a 1970 timestamp from a broken clock is not the start of the data
+        d = search('wazuh-alerts-*', {'size': 0, 'query': {'range': {'timestamp': {'gte': '2000-01-01T00:00:00Z'}}},
+                                      'aggs': {'o': {'min': {'field': 'timestamp'}}}})
+        v = ((d.get('aggregations') or {}).get('o') or {}).get('value_as_string')
+        _OLDEST.update(value=v or None, ts=now, ok=True)
+    except Exception:
+        _OLDEST.update(value=None, ts=now, ok=False)
+    return _OLDEST['value']
+
+
+def _when(v):
+    from datetime import datetime, timezone
+    s = str(v or '').strip()
+    if not s:
+        return None
+    s = s.replace('Z', '+00:00')
+    if len(s) >= 5 and s[-5] in '+-' and s[-3] != ':' and 'T' in s:    # +0800 -> +08:00
+        s = s[:-2] + ':' + s[-2:]
+    try:
+        d = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def retention_of(frm, to, oldest) -> str | None:
+    """'expired' when the whole range is older than the oldest alert kept, 'partial' when it starts
+    before it, None when it is all there or unknown."""
+    o, f, t = _when(oldest), _when(frm), _when(to)
+    if not o or not f or not t:
+        return None
+    if t < o:
+        return 'expired'
+    if f < o:
+        return 'partial'
+    return None

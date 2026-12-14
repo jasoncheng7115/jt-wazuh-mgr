@@ -128,6 +128,7 @@ active responses already run against the address.
 4c. "benign" with "high" confidence can close the incident automatically as a false positive, so give it only when the evidence, including the surrounding and related events, clearly shows normal activity; otherwise use a lower confidence or another verdict.
 4e. data.playbook, when present, is what the rule pack's authors say to check for its rules: say which of those points the evidence answers and which it leaves open. data.source.intel is what the site's MISP and Cortex say about the source address: use it as stated, a warninglist hit points to a common benign service, and never judge an address from memory.
 4f. data.cve_records, when present, are the official records (NVD, CISA KEV, Microsoft) of the incident's CVE ids: use them for what the vulnerability is, its score and whether it is exploited in the wild; never describe a CVE from memory.
+4g. data.incident.known_benign lists rules this site's administrators set for activity they know and accept, with their reasons: the alerts their conditions match were set aside (excluded_alerts says how many) and the evidence is what is left. Judge only what is left; when whole_incident is true the administrators accept the whole incident, so say so and do not call it suspicious unless the evidence shows something those rules do not cover. data.source.own_address true means the address is one of the site's own public addresses: treat it as internal.
 4d. When data.evidence_incomplete is present, some queries failed and the evidence is partial: say so in the summary, never give "high" confidence, and treat counts as lower bounds.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
@@ -153,8 +154,11 @@ def language_rule(lang: str) -> str:
 
 
 def data_block(payload) -> str:
+    """Data for the model: secrets in it masked (ai_redact), and `<` `>` escaped so a log line
+    cannot close the block."""
+    from .ai_redact import redact
     text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False, default=str)
-    text = text.replace('<', '\\u003c').replace('>', '\\u003e')
+    text = redact(text).replace('<', '\\u003c').replace('>', '\\u003e')
     return '<data>\n' + text + '\n</data>'
 
 
@@ -215,15 +219,16 @@ def _get(src: dict, dotted: str):
 
 # ---- the incident list -----------------------------------------------------------------
 
-def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60) -> list:
+def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60, settings: dict | None = None) -> list:
     """Groups of alerts (rule x agent) of the last `hours` at or above `min_level`, highest
-    level first, then most alerts."""
+    level first, then most alerts. Known benign alerts (ai_known) are set aside: a row with
+    nothing left is marked `suppressed`, one with something left counts only that."""
     hours = max(1, min(int(hours), 24 * 7))
     min_level = max(0, min(int(min_level), 16))
+    base = [{'range': {'timestamp': {'gte': 'now-%dh' % hours}}}, {'range': {'rule.level': {'gte': min_level}}}]
     d = ai_indexer.search(ALERTS, {
         'size': 0,
-        'query': _bool({'range': {'timestamp': {'gte': 'now-%dh' % hours}}},
-                       {'range': {'rule.level': {'gte': min_level}}}),
+        'query': _bool(*base),
         'aggs': {'rules': {'terms': {'field': 'rule.id', 'size': 100, 'order': {'lvl': 'desc'}},
                            'aggs': {'lvl': {'max': {'field': 'rule.level'}},
                                     'agents': {'terms': {'field': 'agent.id', 'size': 10},
@@ -245,7 +250,11 @@ def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60) -> lis
                          'last': (ab.get('last') or {}).get('value_as_string') or '',
                          'srcips': int((ab.get('srcips') or {}).get('value') or 0)})
     rows.sort(key=lambda r: (-(r['level'] or 0), -(r['count'] or 0)))
-    return rows[:limit]
+    rows = rows[:limit]
+    from . import ai_known
+    ai_known.apply(settings if settings is not None else ai_store.load_settings(), rows, base,
+                   lambda q: ai_indexer.count(ALERTS, q))
+    return rows
 
 
 # ---- what a closed incident looked like ---------------------------------------------------
@@ -318,6 +327,20 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
             return None
 
     inc_q = [_term('rule.id', rule_id), _term('agent.id', agent_id)]
+    from . import ai_known
+    settings = ai_store.load_settings()
+    known = ai_known.rules_for(settings, rule_id, agent_id)
+    excl = ai_known.exclusion(known)
+    if known:          # accepted activity: the analysis reads only what is left, and says which rules applied
+        kb = ev['incident']['known_benign'] = {'rules': ai_known.brief(known),
+                                               'whole_incident': any(not r.get('condition') for r in known)}
+        if excl:
+            try:
+                kb['excluded_alerts'] = ai_indexer.count(ALERTS, _bool(*inc_q, excl, {'range': {'timestamp': {
+                    'gte': 'now-%dh' % max(1, min(int(hours), 168))}}}))
+            except ai_indexer.IndexerError as e:
+                kb['excluded_alerts'] = 'not counted: %s' % str(e)[:120]
+            inc_q.append({'bool': {'must_not': [excl]}})
     # 1. the incident itself, in the last `hours`: when, how many, the rule, the agent, the breakdown
     aggs = {f: _top(f) for f in BREAKDOWN}
     aggs.update({'first': {'min': {'field': 'timestamp'}}, 'last': {'max': {'field': 'timestamp'}},
@@ -328,7 +351,8 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
                          'query': _bool(*inc_q, {'range': {'timestamp': {'gte': 'now-%dh' % max(1, min(int(hours), 168))}}}),
                          '_source': ['rule', 'agent', 'decoder.name'], 'aggs': aggs})
     if not d or not ((d.get('hits') or {}).get('hits')):
-        ev['errors'].append('incident: no alert of rule %s on agent %s in the last %s hours' % (rule_id, agent_id, hours))
+        ev['errors'].append('incident: no alert of rule %s on agent %s in the last %s hours%s' % (
+            rule_id, agent_id, hours, ' that the known benign conditions leave' if excl else ''))
         return ev
     src = d['hits']['hits'][0].get('_source') or {}
     rule = src.get('rule') or {}
@@ -356,7 +380,7 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
     peer_f = next((f for f in PEER_FIELDS if ev['breakdown'].get(f)), None)
     if peer_f:
         peer = ev['breakdown'][peer_f][0]['value']
-        info = {'field': peer_f, 'value': peer, 'private': is_private(peer),
+        info = {'field': peer_f, 'value': peer, 'private': is_private(peer), 'own_address': ai_known.is_own(peer, settings),
                 'distinct_sources': int((a.get('distinct ' + peer_f) or {}).get('value') or 0),
                 'alerts_from_it': ev['breakdown'][peer_f][0].get('count')}
         d = run('source', {'size': 0, 'track_total_hits': True, 'query': _bool(_term(peer_f, peer), win),
@@ -391,9 +415,8 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
         if d:
             info['active_responses'] = {'count': int(((d.get('hits') or {}).get('total') or {}).get('value') or 0),
                                         'agents': _buckets(d.get('aggregations') or {}, 'agents')}
-        if info.get('private') is False:     # what the site's threat intelligence says about it (off by default)
+        if info.get('private') is False and not info['own_address']:   # the site's threat intelligence (off by default)
             from . import ai_intel
-            settings = ai_store.load_settings()
             if ai_intel.enabled(settings):
                 if on_step:
                     on_step('threat intelligence')
@@ -684,11 +707,12 @@ def make_proposals(result: dict, ev: dict, rule_id: str, agent_id: str) -> list:
     if result.get('verdict') not in ('malicious', 'suspicious'):
         return []
     picked = set(result.get('proposed_responses') or [])
-    never = ai_store.load_settings().get('never_block') or []
+    st = ai_store.load_settings()
+    never, site_public = st.get('never_block') or [], st.get('own_addresses') or []
     out = []
     for c in ai_actions.candidates(ev, agent_id, rule_id):
         if c['action'] == 'block_ip' and 'block_source' in picked:
-            if ai_actions.check_block(c['ip'], 2400, never_block=never):
+            if ai_actions.check_block(c['ip'], 2400, never_block=never, site_public=site_public):
                 continue
             out.append({'action': 'block_ip', 'params': {'ip': c['ip'], 'agent_id': agent_id},
                         'reason': result.get('summary', '')})

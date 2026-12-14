@@ -197,7 +197,7 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py ai_mcp_wazuh.py ai_websearch.py ai_verify.py ai_cases.py ai_investigate.py ai_intel.py ai_playbooks.py ai_cve.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py ai_mcp_wazuh.py ai_websearch.py ai_verify.py ai_cases.py ai_investigate.py ai_intel.py ai_playbooks.py ai_cve.py ai_known.py ai_redact.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"

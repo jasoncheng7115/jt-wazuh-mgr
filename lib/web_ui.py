@@ -1340,6 +1340,10 @@ HTML_TEMPLATE = '''
         .ai-list { margin: 4px 0 10px 18px; padding: 0; } .ai-list li { margin: 3px 0; }
         .ai-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; margin: 2px 4px 2px 0; border: 1px solid var(--border); border-radius: 10px; font-size: 12px; background: var(--bg); }
         .ai-chip .icon { width: 13px; height: 13px; }
+        button.ai-chip { cursor: pointer; color: var(--text); font-family: inherit; }
+        button.ai-chip:hover { border-color: var(--accent); }
+        .ai-chips { display: flex; flex-wrap: wrap; margin: 4px 0 8px; }
+        .ai-known-n { font-size: 11px; color: var(--text-muted); margin-left: 4px; white-space: nowrap; }
         .ai-report { line-height: 1.55; } .ai-report h1, .ai-report h2, .ai-report h3 { font-size: 15px; margin: 12px 0 6px; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
         .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
@@ -8591,7 +8595,7 @@ HTML_TEMPLATE = '''
                 opt([5, 7, 8, 10, 12, 14], s.analysis_min_level || 10, v => String(v)) + '</select></span>' +
                 '<span class="ai-fpair"><label for="aiServer">LLM server</label><select id="aiServer">' + servers + '</select></span>' +
                 '<span class="ai-fpair"><label for="aiIncStatus">Status</label><select id="aiIncStatus" onchange="drawAIIncidents()">' +
-                '<option value="open" selected>Open incidents</option><option value="closed">Closed as false positive</option><option value="">All incidents</option></select></span>' +
+                '<option value="open" selected>Open incidents</option><option value="closed">Closed as false positive</option><option value="known">Known benign</option><option value="">All incidents</option></select></span>' +
                 '<span class="ai-fpair"><label for="aiIncAgent">Agent</label><select id="aiIncAgent" onchange="drawAIIncidents()"><option value="">All agents</option></select></span>' +
                 '<span class="ai-fpair"><label for="aiIncVerdict">AI opinion</label><select id="aiIncVerdict" onchange="drawAIIncidents()">' +
                 '<option value="">All opinions</option><option value="malicious">Malicious</option><option value="suspicious">Suspicious</option>' +
@@ -8903,7 +8907,8 @@ HTML_TEMPLATE = '''
             const verdictOf = r => !r.analysis ? 'none' : (r.analysis.status === 'done' ? (r.analysis.verdict || 'unclear') : r.analysis.status);
             const stf = (document.getElementById('aiIncStatus') || {}).value || '';
             const rows = aiIncidents.filter(r => (!q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0) &&
-                (!ag || r.agent_id === ag) && (!vd || verdictOf(r) === vd) && (!stf || (stf === 'closed') === !!r.closed));
+                (!ag || r.agent_id === ag) && (!vd || verdictOf(r) === vd) &&
+                (!stf || (stf === 'closed' ? !!r.closed : stf === 'known' ? !!r.known_benign : !r.closed && !r.suppressed)));
             const cnt = document.getElementById('aiIncCount');
             if (cnt) cnt.textContent = rows.length + ' / ' + aiIncidents.length;
             box.innerHTML = aiGrid('aiIncTable', [
@@ -8911,15 +8916,31 @@ HTML_TEMPLATE = '''
                 { key: 'rule', label: 'Rule', cls: 'ai-rule', sort: r => Number(r.rule_id), cell: r => '<span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) },
                 { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) },
                 { key: 'agent_id', label: 'ID', cls: 'ai-nowrap ai-mono', sort: r => String(r.agent_id || ''), cell: r => escapeHtml(r.agent_id) },
-                { key: 'count', label: 'Alerts', cls: 'ai-num', sort: r => Number(r.count), cell: r => escapeHtml(Number(r.count).toLocaleString()) },
+                { key: 'count', label: 'Alerts', cls: 'ai-num', sort: r => Number(r.count), cell: r => escapeHtml(Number(r.count).toLocaleString()) +
+                      (r.known_benign && r.known_benign.excluded ? ' <span class="ai-known-n" title="' + escapeHtml(aiKnownTip(r.known_benign)) + '">' +
+                       escapeHtml('+' + Number(r.known_benign.excluded).toLocaleString() + ' known') + '</span>' : '') },
                 { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: r => String(r.last || ''), cell: r => escapeHtml(aiTime(r.last)) },
                 { key: 'ai', label: 'AI opinion', cls: 'ai-nowrap', sort: r => (r.analysis ? ({ malicious: 0, suspicious: 1, unclear: 2, benign: 3 }[r.analysis.verdict] ?? 4) : 5),
                   cell: r => (r.analysis ? '<a href="#" onclick="showAIAnalysis(' + Number(r.analysis.id) + ');return false;">' + aiVerdictBadge(r.analysis) + '</a>' : '') +
+                      (r.suppressed ? ' <span class="ai-closed" title="' + escapeHtml(aiKnownTip(r.known_benign)) + '"><span>Known benign</span></span>' : '') +
                       (r.closed ? ' <span class="ai-closed" title="' + escapeHtml((r.closed.by === 'ai' ? 'Closed by the AI' : 'Closed by ' + r.closed.by) + ' until ' + aiTime(r.closed.until) + (r.closed.reason ? ': ' + r.closed.reason : '')) + '"><span>' + escapeHtml(r.closed.by === 'ai' ? 'Auto-closed' : 'Closed by hand') + '</span></span>' : '') },
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm btn-primary" onclick="startAIAnalysis(' + r._i + ', this)"><svg class="icon"><use href="#icon-ai"/></svg><span>Analyse</span></button> ' +
                       (r.closed ? '<button class="btn btn-sm" onclick="setAIIncidentState(' + r._i + ', &#39;reopen&#39;)"><svg class="icon"><use href="#icon-undo"/></svg><span>Reopen</span></button>'
-                                : '<button class="btn btn-sm" onclick="setAIIncidentState(' + r._i + ', &#39;close&#39;)"><svg class="icon"><use href="#icon-check"/></svg><span>Close</span></button>') },
+                                : '<button class="btn btn-sm" onclick="setAIIncidentState(' + r._i + ', &#39;close&#39;)"><svg class="icon"><use href="#icon-check"/></svg><span>Close</span></button>') +
+                      ' <button class="btn btn-sm" onclick="knownFromIncident(' + r._i + ')" title="Mark this activity as known and accepted"><svg class="icon"><use href="#icon-plus"/></svg><span>Known benign</span></button>' },
             ], rows, aiIncidents.length ? 'No incident matches the filters.' : 'No alerts at this level in this period.');
+        }
+
+        function aiKnownTip(kb) {
+            if (!kb) return '';
+            const parts = (kb.rules || []).map(x => (x.condition ? x.condition + ': ' : '') + (x.reason || ''));
+            if (kb.error) parts.push('Not counted: ' + kb.error);
+            return parts.join(' | ');
+        }
+
+        function knownFromIncident(i) {
+            const r = aiIncidents[i];
+            if (r) showKnownModal({ rule: r.rule_id, agent: r.agent_id });
         }
 
         async function setAIIncidentState(i, action) {
@@ -9302,6 +9323,7 @@ HTML_TEMPLATE = '''
                 '<p class="pack-lead">Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents&#39; own addresses and Cloudflare are always refused.</p>' +
                 '<textarea id="aiNeverBlock" class="ai-textarea ai-mono" rows="4">' + escapeHtml((s.never_block || []).join(String.fromCharCode(10))) + '</textarea>' +
                 aiSaveBtn('saveAISettings({never_block: (document.getElementById(&#39;aiNeverBlock&#39;) || {}).value || &#39;&#39;})', 'Save list'));
+            html += aiSec('known', 'Known benign activity', 'check', aiKnownHtml(s));
             html += aiSec('usage', 'Token usage', 'stats',
                 '<div class="ai-tiles">' +
                 aiUsageTile('Today (UTC)', u.today || 0, s.daily_tokens) +
@@ -9658,6 +9680,119 @@ HTML_TEMPLATE = '''
 
         function aiServers() {
             return (aiData.settings.llm_servers || []).map(x => Object.assign({}, x));
+        }
+
+        // ---- known benign activity (ai_known) ----
+        let aiKnownRules = [];
+        let kbSuggest = [];
+
+        function aiKnownHtml(s) {
+            aiKnownRules = s.known_benign || [];
+            const rows = aiKnownRules.map((r, i) => Object.assign({ _i: i }, r));
+            return '<p class="pack-lead">Activity your administrators know and accept, so the AI stops calling it suspicious. A rule names a Wazuh rule and an agent (or * for any) and, optionally, a condition in the alert query language: without a condition the whole incident is known benign, with one only the alerts it matches. Those alerts are set aside before the incident list, automatic analysis and cases look at them; what is left is analysed as usual. The AI chat and investigations are told the rules and their reasons.</p>' +
+                '<div class="ai-sub">Own public addresses</div>' +
+                '<p class="pack-lead">The site&#39;s own public addresses or networks, one per line (IPv4 no wider than /16, IPv6 no wider than /32). They count as internal: never looked up in MISP or Cortex, never sent to a web search, never proposed for a block, and they link no cases.</p>' +
+                '<textarea id="aiOwnAddr" class="ai-textarea ai-mono" rows="3">' + escapeHtml((s.own_addresses || []).join(String.fromCharCode(10))) + '</textarea>' +
+                aiSaveBtn('saveAISettings({own_addresses: (document.getElementById(&#39;aiOwnAddr&#39;) || {}).value || &#39;&#39;})', 'Save addresses') +
+                '<div class="ai-sub">Rules</div>' +
+                aiGrid('aiKnownTable', [
+                    { key: 'rule', label: 'Rule', cls: 'ai-nowrap ai-mono', sort: r => String(r.rule), cell: r => escapeHtml(r.rule === '*' ? 'Any rule' : r.rule) },
+                    { key: 'agent', label: 'Agent', cls: 'ai-nowrap ai-mono', sort: r => String(r.agent), cell: r => escapeHtml(r.agent === '*' ? 'Any agent' : r.agent) },
+                    { key: 'cond', label: 'Condition', cls: 'ai-mono', cell: r => r.condition ? '<code>' + escapeHtml(r.condition) + '</code>' : escapeHtml('Whole incident') },
+                    { key: 'reason', label: 'Reason', sort: r => String(r.reason || ''), cell: r => escapeHtml(r.reason || '') },
+                    { key: 'by', label: 'Added by', cls: 'ai-nowrap', sort: r => String(r.by || ''), cell: r => escapeHtml(r.by || '') + (r.ts ? ' ' + escapeHtml(aiTime(r.ts)) : '') },
+                    { key: 'on', label: 'On', cls: 'ai-nowrap', cell: r => '<input type="checkbox"' + (r.enabled !== false ? ' checked' : '') + ' onchange="toggleKnownRule(' + r._i + ', this.checked)" aria-label="On">' },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm" onclick="showKnownModal(aiKnownRules[' + r._i + '])"><svg class="icon"><use href="#icon-edit"/></svg><span>Edit</span></button> ' +
+                        '<button class="btn btn-sm btn-danger" onclick="deleteKnownRule(' + r._i + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Delete</span></button>' },
+                ], rows, 'No known benign rule yet.') +
+                '<div class="ai-actions"><button class="btn btn-success btn-sm" onclick="showKnownModal({})"><svg class="icon"><use href="#icon-plus"/></svg><span>Add known benign rule</span></button></div>';
+        }
+
+        function showKnownModal(pre) {
+            pre = pre || {};
+            const inp = (id, v, ph, extra) => '<input type="text" id="' + id + '" value="' + escapeHtml(String(v == null ? '' : v)) + '" placeholder="' + escapeHtml(ph) + '" autocomplete="off"' + (extra || '') + '>';
+            const body = '<div class="ai-form">' +
+                '<label for="kbRule">Rule</label>' + inp('kbRule', pre.rule || '', 'Wazuh rule id, or * for any rule') +
+                '<label for="kbAgent">Agent</label>' + inp('kbAgent', pre.agent || '', 'Agent id, or * for any agent') +
+                '<label for="kbCond">Condition</label><textarea id="kbCond" class="ai-textarea ai-mono" rows="3" maxlength="1000" placeholder="data.srcip:&quot;203.0.113.7&quot; AND data.dstport:51820">' + escapeHtml(pre.condition || '') + '</textarea>' +
+                '<label for="kbReason">Reason</label>' + inp('kbReason', pre.reason || '', 'Why this is known and accepted, e.g. our WireGuard server', ' maxlength="300"') +
+                '</div><p class="ai-hint">Without a condition every alert of this rule on this agent is known benign. The condition uses the alert query language of the Wazuh dashboard; a term may not start with a wildcard. Click a value below to add it.</p>' +
+                '<div id="kbChips"></div><div id="kbTest" class="ai-hint"></div>';
+            showModal(pre.id ? 'Edit known benign rule' : 'Add known benign rule', body,
+                '<button class="btn" onclick="testKnownRule()"><svg class="icon"><use href="#icon-search"/></svg><span>Test on the last 24 hours</span></button>' +
+                '<button class="btn btn-success" onclick="saveKnownRule(&#39;' + escapeHtml(pre.id || '') + '&#39;, ' + (pre.enabled === false ? 'false' : 'true') + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+            loadKnownChips();
+        }
+
+        async function loadKnownChips() {
+            const box = document.getElementById('kbChips');
+            const rule = ((document.getElementById('kbRule') || {}).value || '').trim();
+            const agent = ((document.getElementById('kbAgent') || {}).value || '').trim();
+            kbSuggest = [];
+            if (!box || !/^[0-9]+$/.test(rule) || !/^[0-9]+$/.test(agent)) return;
+            const d = await api('/ai/known/suggest?rule=' + encodeURIComponent(rule) + '&agent=' + encodeURIComponent(agent));
+            if (!document.getElementById('kbChips') || !d || d.error) return;
+            kbSuggest = d.suggestions || [];
+            box.innerHTML = kbSuggest.length ? '<div class="ai-sub">Common values in the last 7 days</div><div class="ai-chips">' + kbSuggest.map((x, i) =>
+                '<button type="button" class="ai-chip" onclick="addKnownChip(' + i + ')" title="' + escapeHtml(x.count + ' alerts') + '">' +
+                escapeHtml(x.field + ': ' + x.value) + '</button>').join('') + '</div>' : '';
+        }
+
+        function addKnownChip(i) {
+            const x = kbSuggest[i], el = document.getElementById('kbCond');
+            if (!x || !el) return;
+            const bs = String.fromCharCode(92);
+            const v = String(x.value).split(bs).join(bs + bs).split('"').join(bs + '"');
+            const term = x.field + ':"' + v + '"';
+            el.value = el.value.trim() ? el.value.trim() + ' AND ' + term : term;
+        }
+
+        function knownForm() {
+            const v = id => ((document.getElementById(id) || {}).value || '').trim();
+            return { rule: v('kbRule') || '*', agent: v('kbAgent') || '*', condition: v('kbCond'), reason: v('kbReason') };
+        }
+
+        async function testKnownRule() {
+            const out = document.getElementById('kbTest');
+            if (out) out.textContent = 'Counting...';
+            const r = await api('/ai/known/test', 'POST', knownForm());
+            if (!document.getElementById('kbTest')) return;
+            if (!r || r.error) { out.textContent = (r && r.error) || 'Request failed'; return; }
+            out.textContent = 'Last ' + r.hours + ' h: ' + Number(r.total).toLocaleString() + ' alerts of this rule and agent; ' +
+                Number(r.matched).toLocaleString() + ' would be set aside, ' + Number(r.left).toLocaleString() + ' left.';
+        }
+
+        async function saveKnownRule(id, enabled) {
+            const rule = Object.assign(knownForm(), { id: id || '', enabled: enabled });
+            const r = await api('/ai/known', 'POST', { action: 'save', rule: rule });
+            if (!r || r.error) { showToast((r && r.error) || 'Save failed', 'error', 8000); return; }
+            closeModal();
+            aiKnownChanged(r.rules);
+        }
+
+        async function toggleKnownRule(i, on) {
+            const x = aiKnownRules[i];
+            if (!x) return;
+            const r = await api('/ai/known', 'POST', { action: 'toggle', id: x.id, enabled: !!on });
+            if (!r || r.error) { showToast((r && r.error) || 'Save failed', 'error', 8000); return; }
+            aiKnownChanged(r.rules);
+        }
+
+        async function deleteKnownRule(i) {
+            const x = aiKnownRules[i];
+            if (!x || !(await showConfirm('Delete this known benign rule? Its alerts are analysed again from the next run.', true))) return;
+            const r = await api('/ai/known', 'POST', { action: 'delete', id: x.id });
+            if (!r || r.error) { showToast((r && r.error) || 'Delete failed', 'error', 8000); return; }
+            aiKnownChanged(r.rules);
+        }
+
+        function aiKnownChanged(rules) {
+            aiKnownRules = rules || [];
+            if (aiData && aiData.settings) aiData.settings.known_benign = aiKnownRules;
+            showToast('Saved', 'success');
+            if (document.getElementById('aiKnownTable')) renderAI();
+            if (document.getElementById('aiIncBox')) loadAIIncidents();
         }
 
         function showLLMServerModal(i) {
@@ -11644,6 +11779,35 @@ _I18N_SCRIPT = r"""
       'Close false positives automatically (benign with high confidence)': '自動關閉誤報（無害且信心程度高）',
       'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '預設關閉。分析會讀取同一代理程式在事件前後的事件，以及其他代理程式上的相關事件；證據完整且判定為正常活動的事件，會離開未處理清單，直到下方的天數過去。之後同一規則、同一代理程式的告警若出現新的來源位址或帳號，或等級更高，會自動重新開啟。',
       'Keep closed for (days)': '關閉保留天數',
+      'Known benign activity': '已知正常活動',
+      'Activity your administrators know and accept, so the AI stops calling it suspicious. A rule names a Wazuh rule and an agent (or * for any) and, optionally, a condition in the alert query language: without a condition the whole incident is known benign, with one only the alerts it matches. Those alerts are set aside before the incident list, automatic analysis and cases look at them; what is left is analysed as usual. The AI chat and investigations are told the rules and their reasons.': '管理者已知道並接受的活動，讓 AI 不再把它當成可疑。每條規則指定一個 Wazuh 規則與一個代理程式（* 表示任何），並可加上一段告警查詢語法的條件：沒有條件時整個事件都視為已知正常，有條件時只有符合條件的告警才是。這些告警在事件清單、自動分析與案件歸併之前就先扣除，剩下的照常分析。AI 問答與調查也會知道這些規則與原因。',
+      'Own public addresses': '自家公網位址',
+      'The site\'s own public addresses or networks, one per line (IPv4 no wider than /16, IPv6 no wider than /32). They count as internal: never looked up in MISP or Cortex, never sent to a web search, never proposed for a block, and they link no cases.': '本站自己的公網位址或網段，一行一個（IPv4 最寬 /16，IPv6 最寬 /32）。它們視為內部位址：不會送到 MISP 或 Cortex 查詢、不會送進網路搜尋、不會被提議封鎖，也不會用來歸併案件。',
+      'Save addresses': '儲存位址',
+      'Condition': '條件',
+      'Reason': '原因',
+      'Added by': '新增者',
+      'Any rule': '任何規則',
+      'Any agent': '任何代理程式',
+      'Whole incident': '整個事件',
+      'No known benign rule yet.': '還沒有已知正常規則。',
+      'Add known benign rule': '新增已知正常規則',
+      'Edit known benign rule': '編輯已知正常規則',
+      'Wazuh rule id, or * for any rule': 'Wazuh 規則編號，或 * 表示任何規則',
+      'Agent id, or * for any agent': '代理程式編號，或 * 表示任何代理程式',
+      'Why this is known and accepted, e.g. our WireGuard server': '為什麼這是已知且接受的，例如：自家的 WireGuard 伺服器',
+      'Without a condition every alert of this rule on this agent is known benign. The condition uses the alert query language of the Wazuh dashboard; a term may not start with a wildcard. Click a value below to add it.': '沒有條件時，這個規則在這個代理程式上的每一筆告警都視為已知正常。條件使用 Wazuh 看板的告警查詢語法；詞語開頭不能是萬用字元。點選下方的值可以加入條件。',
+      'Test on the last 24 hours': '以最近 24 小時測試',
+      'Common values in the last 7 days': '最近 7 天常見的值',
+      'Counting...': '計算中...',
+      'Delete this known benign rule? Its alerts are analysed again from the next run.': '要刪除這條已知正常規則嗎？下一輪起它的告警會重新分析。',
+      'Known benign': '已知正常',
+      'Say why this activity is known and accepted': '請說明為什麼這個活動是已知且接受的',
+      'The condition matches every alert': '這個條件會比中所有告警',
+      'A rule for every rule on every agent needs a condition': '套用到所有規則與所有代理程式的規則必須有條件',
+      'A rule for every rule on an agent needs a condition': '套用到某個代理程式所有規則的規則必須有條件',
+      'The condition has an unclosed quote': '條件裡有未關閉的引號',
+      'Mark this activity as known and accepted': '將這個活動標為已知且接受',
       'Second-tier model': '第二層模型',
       'A stronger (slower) model. Automatic analyses with low confidence, a doubtful verdict or a malicious verdict are analysed again with it, and only its result is acted on and notified.': '較強（較慢）的模型。自動分析的信心低、判斷不明確或判為惡意時，會再用它分析一次，只依它的結果處置與通知。',
       'Straight to the second tier from level': '此等級以上直接用第二層',
@@ -12934,6 +13098,35 @@ _I18N_SCRIPT = r"""
       'Close false positives automatically (benign with high confidence)': '誤検知を自動でクローズ（無害かつ確信度が高い場合）',
       'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.': '既定ではオフです。分析は同じエージェントでインシデントの前後に起きたイベントと、他のエージェントの関連イベントを読みます。証拠が揃っていて通常の活動と判断されたインシデントは、下の日数が過ぎるまで未対応の一覧から外れます。同じルール・同じエージェントのアラートに新しい送信元アドレスやアカウント、またはより高いレベルが現れると、自動的に再オープンされます。',
       'Keep closed for (days)': 'クローズを維持する日数',
+      'Known benign activity': '既知の正常な活動',
+      'Activity your administrators know and accept, so the AI stops calling it suspicious. A rule names a Wazuh rule and an agent (or * for any) and, optionally, a condition in the alert query language: without a condition the whole incident is known benign, with one only the alerts it matches. Those alerts are set aside before the incident list, automatic analysis and cases look at them; what is left is analysed as usual. The AI chat and investigations are told the rules and their reasons.': '管理者が把握し受け入れている活動です。AI がこれを不審と判断しないようにします。各ルールは Wazuh ルールとエージェント（* は任意）を指定し、アラートのクエリ言語で条件を付けられます。条件がなければインシデント全体が既知の正常、条件があれば一致するアラートだけが対象です。これらのアラートはインシデント一覧、自動分析、ケースの集約より前に除外され、残りは通常どおり分析されます。AI チャットと調査にもルールと理由が伝わります。',
+      'Own public addresses': '自社のパブリックアドレス',
+      'The site\'s own public addresses or networks, one per line (IPv4 no wider than /16, IPv6 no wider than /32). They count as internal: never looked up in MISP or Cortex, never sent to a web search, never proposed for a block, and they link no cases.': '自社のパブリックアドレスまたはネットワークを 1 行に 1 つ（IPv4 は /16、IPv6 は /32 まで）。内部として扱い、MISP や Cortex への照会、ウェブ検索への送信、遮断の提案は行わず、ケースの集約にも使いません。',
+      'Save addresses': 'アドレスを保存',
+      'Condition': '条件',
+      'Reason': '理由',
+      'Added by': '追加者',
+      'Any rule': '任意のルール',
+      'Any agent': '任意のエージェント',
+      'Whole incident': 'インシデント全体',
+      'No known benign rule yet.': '既知の正常ルールはまだありません。',
+      'Add known benign rule': '既知の正常ルールを追加',
+      'Edit known benign rule': '既知の正常ルールを編集',
+      'Wazuh rule id, or * for any rule': 'Wazuh ルール ID、または任意のルールは *',
+      'Agent id, or * for any agent': 'エージェント ID、または任意のエージェントは *',
+      'Why this is known and accepted, e.g. our WireGuard server': '既知で受け入れている理由（例：自社の WireGuard サーバー）',
+      'Without a condition every alert of this rule on this agent is known benign. The condition uses the alert query language of the Wazuh dashboard; a term may not start with a wildcard. Click a value below to add it.': '条件がなければ、このエージェントでのこのルールのアラートはすべて既知の正常として扱います。条件は Wazuh ダッシュボードのアラートクエリ言語で書き、語の先頭にワイルドカードは使えません。下の値をクリックすると条件に追加されます。',
+      'Test on the last 24 hours': '直近 24 時間でテスト',
+      'Common values in the last 7 days': '直近 7 日間によく出る値',
+      'Counting...': '集計中...',
+      'Delete this known benign rule? Its alerts are analysed again from the next run.': 'この既知の正常ルールを削除しますか？次回の実行からそのアラートは再び分析されます。',
+      'Known benign': '既知の正常',
+      'Say why this activity is known and accepted': 'この活動を既知で受け入れている理由を書いてください',
+      'The condition matches every alert': 'この条件はすべてのアラートに一致します',
+      'A rule for every rule on every agent needs a condition': 'すべてのルール・すべてのエージェントに適用するルールには条件が必要です',
+      'A rule for every rule on an agent needs a condition': 'エージェントのすべてのルールに適用するルールには条件が必要です',
+      'The condition has an unclosed quote': '条件に閉じていない引用符があります',
+      'Mark this activity as known and accepted': 'この活動を既知で受け入れ済みとしてマーク',
       'Second-tier model': '第 2 層モデル',
       'A stronger (slower) model. Automatic analyses with low confidence, a doubtful verdict or a malicious verdict are analysed again with it, and only its result is acted on and notified.': 'より強力な（遅い）モデル。自動分析の信頼度が低い、判定が不確か、または悪意ありと判定された場合にこのモデルで再分析し、その結果だけで対応と通知を行います。',
       'Straight to the second tier from level': 'このレベル以上は最初から第 2 層',
@@ -13264,6 +13457,8 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Last (\d+) h: ([\d,]+) alerts of this rule and agent; ([\d,]+) would be set aside, ([\d,]+) left\.$/, function (m) { return '最近 ' + m[1] + ' 小時：這個規則與代理程式有 ' + m[2] + ' 筆告警；會扣除 ' + m[3] + ' 筆，剩下 ' + m[4] + ' 筆。'; }],
+      [/^\+([\d,]+) known$/, function (m) { return '+' + m[1] + ' 筆已知'; }],
       [/^The service account cannot sign in: (.+)$/, function (m) { return '服務帳號無法登入：' + m[1]; }],
       [/^(\d+)% of ([\d,]+)$/, function (m) { return '已用 ' + m[1] + '%（上限 ' + m[2] + '）'; }],
       [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh 拒絕：' + m[1]; }],
@@ -13496,6 +13691,8 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Last (\d+) h: ([\d,]+) alerts of this rule and agent; ([\d,]+) would be set aside, ([\d,]+) left\.$/, function (m) { return '直近 ' + m[1] + ' 時間：このルールとエージェントのアラート ' + m[2] + ' 件のうち、' + m[3] + ' 件を除外し ' + m[4] + ' 件が残ります。'; }],
+      [/^\+([\d,]+) known$/, function (m) { return '+' + m[1] + ' 件既知'; }],
       [/^The service account cannot sign in: (.+)$/, function (m) { return 'サービスアカウントでサインインできません：' + m[1]; }],
       [/^(\d+)% of ([\d,]+)$/, function (m) { return m[1] + '% 使用（上限 ' + m[2] + '）'; }],
       [/^Wazuh refused: (.+)$/, function (m) { return 'Wazuh が拒否しました：' + m[1]; }],
@@ -19475,6 +19672,115 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'status': 'open'})
         return jsonify({'error': 'action must be close or reopen'}), 400
 
+    # ---- known benign activity (ai_known): accepted by administrators, set aside before the AI looks ----
+
+    @app.route('/api/ai/known', methods=['GET'])
+    @login_required
+    def ai_known_get():
+        from . import ai_store
+        s = ai_store.load_settings()
+        return jsonify({'rules': s.get('known_benign') or [], 'own_addresses': s.get('own_addresses') or []})
+
+    @app.route('/api/ai/known', methods=['POST'])
+    @login_required
+    def ai_known_post():
+        """Add or change one rule (action save), switch it on or off (toggle), or remove it (delete)."""
+        from . import ai_known, ai_store
+        data = request.get_json(silent=True) or {}
+        action = data.get('action')
+        s = ai_store.load_settings()
+        rules = [dict(r) for r in s.get('known_benign') or [] if isinstance(r, dict)]
+        user = get_current_user()
+        rid = str(data.get('id') or (data.get('rule') or {}).get('id') or '')
+        if action == 'save':
+            old = next((r for r in rules if r.get('id') == rid), None)
+            r, err = ai_known.clean_rule(data.get('rule') or {}, user=user, old=old)
+            if err:
+                return jsonify({'error': err}), 400
+            if old:
+                rules = [r if x.get('id') == r['id'] else x for x in rules]
+            else:
+                if len(rules) >= ai_known.MAX_RULES:
+                    return jsonify({'error': 'At most %d known benign rules' % ai_known.MAX_RULES}), 400
+                rules.append(r)
+            detail = r
+        elif action in ('toggle', 'delete'):
+            if not any(x.get('id') == rid for x in rules):
+                return jsonify({'error': 'No such rule'}), 404
+            if action == 'delete':
+                detail = next(x for x in rules if x.get('id') == rid)
+                rules = [x for x in rules if x.get('id') != rid]
+            else:
+                for x in rules:
+                    if x.get('id') == rid:
+                        x['enabled'] = bool(data.get('enabled'))
+                        detail = x
+        else:
+            return jsonify({'error': 'action must be save, toggle or delete'}), 400
+        new = dict(s, known_benign=rules)       # each rule was checked above (and keeps who added it)
+        try:
+            ai_store.save_settings(new)
+        except OSError as e:
+            return jsonify({'error': 'Could not write the AI settings: %s' % e}), 500
+        ai_store.audit(user, 'known_benign_' + action, detail)
+        logger.info(f"AI KNOWN BENIGN: user={user} action={action} id={sanitize_for_log(rid or detail.get('id', ''))}")
+        return jsonify({'rules': new.get('known_benign') or []})
+
+    @app.route('/api/ai/known/test', methods=['POST'])
+    @login_required
+    def ai_known_test():
+        """How many alerts of the last `hours` a rule would set aside, and how many it leaves."""
+        from . import ai_indexer, ai_known
+        data = request.get_json(silent=True) or {}
+        r, err = ai_known.clean_rule(dict(data, reason=data.get('reason') or 'test'))
+        if err:
+            return jsonify({'error': err}), 400
+        try:
+            hours = max(1, min(int(data.get('hours') or 24), 168))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Bad request'}), 400
+        base = [{'range': {'timestamp': {'gte': 'now-%dh' % hours}}}]
+        if r['rule'] != '*':
+            base.append({'term': {'rule.id': r['rule']}})
+        if r['agent'] != '*':
+            base.append({'term': {'agent.id': r['agent']}})
+        try:
+            total = ai_indexer.count('wazuh-alerts-*', {'bool': {'filter': base}})
+            if r['condition']:
+                left = ai_indexer.count('wazuh-alerts-*', {'bool': {'filter': base, 'must_not': [ai_known.exclusion([r])]}})
+            else:
+                left = 0
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': 'The indexer could not run the condition: %s' % str(e)[:300]}), 400
+        return jsonify({'hours': hours, 'total': total, 'matched': total - left, 'left': left})
+
+    @app.route('/api/ai/known/suggest', methods=['GET'])
+    @login_required
+    def ai_known_suggest():
+        """The most common values of an incident's key fields, to build a condition by clicking."""
+        from . import ai_analysis, ai_indexer
+        rule_id, agent_id = str(request.args.get('rule') or ''), str(request.args.get('agent') or '')
+        err = ai_analysis.validate_target(rule_id, agent_id)
+        if err:
+            return jsonify({'error': err}), 400
+        fields = ('data.srcip', 'data.srcport', 'data.dstip', 'data.dstport', 'data.protocol', 'data.dstuser',
+                  'data.srcuser', 'data.url', 'data.win.eventdata.image', 'data.win.eventdata.targetUserName',
+                  'data.audit.exe', 'syscheck.path', 'location')
+        try:
+            d = ai_indexer.search('wazuh-alerts-*', {
+                'size': 0, 'query': {'bool': {'filter': [{'term': {'rule.id': rule_id}}, {'term': {'agent.id': agent_id}},
+                                                         {'range': {'timestamp': {'gte': 'now-7d'}}}]}},
+                'aggs': {f: {'terms': {'field': f, 'size': 5}} for f in fields}})
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': str(e)[:300]}), 502
+        out = []
+        for f in fields:
+            for b in ((d.get('aggregations') or {}).get(f) or {}).get('buckets') or []:
+                v = b.get('key_as_string', b.get('key'))
+                if v not in (None, '') and len(str(v)) <= 300:
+                    out.append({'field': f, 'value': str(v), 'count': b.get('doc_count')})
+        return jsonify({'suggestions': out})
+
     # ---- AI part 5: cases (incidents linked by program), their time line and investigations ----
 
     _cases_refreshed = {'ts': 0.0}
@@ -19823,14 +20129,21 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def _link_calls(settings, calls):
         """Each recorded alert search gets a link to the same search in the Wazuh dashboard (Discover on
         wazuh-alerts-*, the query and the absolute range the tool ran with)."""
-        from . import ai_tools
+        from . import ai_tools, ai_indexer
         base = _dashboard_base(settings)
+        oldest = None
         for c in calls or []:
             if not base or not isinstance(c, dict) or c.get('name') not in ai_tools.ALERT_SEARCH_TOOLS:
                 continue
             rng = c.get('range') or {}
             if not (rng.get('from') and rng.get('to')):
                 continue
+            oldest = oldest or ai_indexer.oldest_alert()
+            # alerts older than the indexer keeps are gone: the dashboard would show nothing (or less)
+            kept = ai_indexer.retention_of(rng['from'], rng['to'], oldest)
+            if kept:
+                c['retention'] = kept
+                c['retention_from'] = oldest
 
             def url(q):
                 q = '' if q in (None, '*') else q

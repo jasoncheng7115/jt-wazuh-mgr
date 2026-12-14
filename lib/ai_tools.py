@@ -325,7 +325,21 @@ def _indexer_call(fn, *a):
 
 
 def _total(d) -> int:
-    return int(((d.get('hits') or {}).get('total') or {}).get('value') or 0)
+    """The number of matching alerts. An answer without it is an error, never a count of 0."""
+    tot = (d.get('hits') or {}).get('total') if isinstance(d, dict) else None
+    try:
+        return int(tot['value'])
+    except (KeyError, TypeError, ValueError):
+        raise ToolError('the indexer answered without the number of matching alerts: the count is unknown, not 0')
+
+
+def _cut(agg: dict, shown: int, limit: int, out: dict, notes: list, what: str = 'values') -> None:
+    """Marks a grouped result that does not hold every group (the limit was reached)."""
+    other = int((agg or {}).get('sum_other_doc_count') or 0)
+    if other > 0 or (shown >= limit and int(out.get('distinct_values') or 0) > shown):
+        out['partial'] = 'only the top %d %s; %d alerts are in groups not listed' % (shown, what, other) if other \
+            else 'only the top %d %s' % (shown, what)
+        notes.append(out['partial'] + ': raise limit or narrow the query for the rest')
 
 
 # ---- what a search that found nothing missed --------------------------------------------
@@ -451,6 +465,7 @@ def t_top(args, ctx, notes):
             row[then] = [{'value': x.get('key_as_string', x.get('key')), 'count': x.get('doc_count')} for x in _buckets(b.get('s'))]
         rows.append(row)
     out.update(field=f, count=_total(d), distinct_values=int((a.get('n') or {}).get('value') or 0), rows=rows)
+    _cut(a.get('v'), len(rows), limit, out, notes)
     if then:
         out['then_by'] = then
     if not out['count']:
@@ -510,6 +525,7 @@ def t_aggregate(args, ctx, notes):
             row[k] = v.get('value_as_string') or v.get('value')
         rows.append(row)
     out.update(group_by=group, count=_total(d), rows=rows, rows_total=len(rows))
+    _cut((d.get('aggregations') or {}).get('g'), len(rows), limit, out, notes, 'groups')
     if not out['count']:
         out['zero_result_hints'] = zero_hints(q, ALERTS, frm, to)
     return out
@@ -1189,7 +1205,7 @@ def t_web(args, ctx, notes):
         query = query[:ai_websearch.MAX_QUERY]
         notes.append('query cut to %d characters' % ai_websearch.MAX_QUERY)
     names, ips = _site_agents(ctx)
-    why = ai_websearch.refusal(query, cfg, names, ips)
+    why = ai_websearch.refusal(query, cfg, names, ips, (ctx.settings or {}).get('own_addresses') or [])
     if why:
         raise ToolError('refused, nothing was sent: %s. %s' % (why, ai_websearch.REFUSED))
     ctx.web_used = used + 1
