@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.57.0
+# jt-wazuh-mgr v1.57.1
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.57.0-blue)
+![Version](https://img.shields.io/badge/version-1.57.1-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -81,7 +81,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Group operations**: add to / remove from group, merge into another group, keep in a specific group only, rename group, **import from CSV** (with preview), **export to CSV**
 - Batch operations: restart, reconnect, delete, upgrade
 - **Move to Node** (planned): migrate agents to a specific node via HAProxy integration (under development)
-- Health check and duplicate detection
+- Health check and duplicate agent detection (CLI: `agent health`, `agent duplicate --by=ip|name`)
 - **Queue DB size check**: monitor agent queue database usage with batch clean support
 - Agent upgrade with real-time progress tracking
 

@@ -4,6 +4,11 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.57.1 (2026-12-15)
+
+- Agents tab export (CSV / TSV / JSON) now applies the Sync filter and searches the sync state, like the table; before, an export after filtering by sync state held every agent.
+- README: duplicate agent detection is a command-line feature (`agent health`, `agent duplicate --by=ip|name`); the web interface does not have it.
+
 ## v1.57.0 (2026-12-14)
 
 - **Known benign activity** (AI settings > Known benign activity): rules for activity your administrators know and accept, so the AI stops calling it suspicious. A rule names a Wazuh rule and an agent (or * for any), an optional condition in the alert query language (for example `data.srcip:"x" AND data.dstport:51820`) and a reason. Without a condition the whole incident is known benign; with one, each incident is counted again as "its alerts AND NOT the condition": nothing left means it is known benign, something left means the incident is what is left (the list shows how many were set aside). A count that fails leaves the incident as it was; at most 50 counts a run. Conditions that match everything, have unbalanced brackets or quotes, start a term with a wildcard or hold control characters are refused. Known benign incidents are not analysed automatically and make no cases; an analysis reads only the alerts that are left and says which rules applied. The incident list has a Known benign status, a "+N known" count and a button that opens the rule dialog with the incident's common values to click into a condition, and a Test button shows how many alerts of the last 24 hours a rule sets aside.

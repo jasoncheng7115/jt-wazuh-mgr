@@ -10441,11 +10441,12 @@ HTML_TEMPLATE = '''
             const osValues = getFilterValues('osFilter');
             const versionValues = getFilterValues('versionFilter');
             const nodeValues = getFilterValues('nodeFilter');
+            const syncValues = getFilterValues('syncFilter');
 
             return agents.filter(a => {
                 if (search) {
                     const searchFields = [
-                        a.id, a.name, a.ip, a.status, a.os, a.version, a.group, a.node_name
+                        a.id, a.name, a.ip, a.status, a.os, a.version, a.group, a.node_name, a.synced
                     ].map(f => (f || '').toLowerCase());
                     if (!searchFields.some(f => f.includes(search))) return false;
                 }
@@ -10461,6 +10462,7 @@ HTML_TEMPLATE = '''
                 if (osValues.length > 0 && !osValues.includes(a.os || '')) return false;
                 if (versionValues.length > 0 && !versionValues.includes(a.version || '')) return false;
                 if (nodeValues.length > 0 && !nodeValues.includes(a.node_name || '')) return false;
+                if (syncValues.length > 0 && !syncValues.includes(a.synced || 'unknown')) return false;
                 return true;
             });
         }
