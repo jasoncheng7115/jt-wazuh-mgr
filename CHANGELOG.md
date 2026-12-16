@@ -4,6 +4,15 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.57.4 (2026-12-16)
+
+- Group files (merged.mg, ar.conf) and decoder files open in the same viewer as agent.conf, with line numbers and XML colours; agent.conf in the group's file list opens its own viewer and editor.
+- AI case: "What these incidents have in common" (was "Shared entities") with a line on why incidents were grouped; a file hash shows the file name with the hash shortened (whole on hover).
+- AI response tab: a short explanation of alert → incident → case at the top; the case table column is "Incident count".
+- Investigation reports: the suggested follow-up questions are taken out of the report and shown as buttons that carry the question to the AI chat tab; "Export report" saves the case dialog as an HTML file (prints to PDF) or the report as Markdown.
+- Report reading: section headings follow the interface language (also in older reports), the summary is bullet points, inline code is text in another colour instead of boxes, and numbers no longer break in the middle.
+- Header on tablets (761-1400 px) stays on one line: the figures keep their colours (labels in the tooltip), buttons show their icons, the API state is a dot.
+
 ## v1.57.3 (2026-12-16)
 
 - iPad / iPhone: tapping a drop-down opened the native picker and the page's own list at once. Touch screens now use the native picker only; mouse and keyboard keep the page's list.

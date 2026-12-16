@@ -1032,10 +1032,22 @@ HTML_TEMPLATE = '''
         header { background: var(--panel); padding: 8px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
         header h1 { color: var(--accent); font-size: 22px; white-space: nowrap; flex-shrink: 0; }
         .header-right { display: flex; align-items: center; gap: 14px; }
-        /* tablets (iPad ~1000-1200 px): wrap the bar instead of squeezing the figures and the title */
-        @media (max-width: 1400px) {
-            header { flex-wrap: wrap; gap: 8px 14px; }
-            .header-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; margin-left: auto; }
+        /* tablets (iPad ~1000-1400 px): keep the bar on one line by dropping words, not content --
+           the figures keep their colours (labels stay in the tooltip), the buttons keep their icons,
+           the API state becomes a dot. It may still wrap as a last resort rather than squeeze. */
+        @media (max-width: 1400px) and (min-width: 761px) {
+            header { gap: 10px; }
+            header h1 { font-size: 20px; }
+            header h1 a { font-size: 12px !important; }
+            .header-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+            header .stats-bar { gap: 6px; }
+            header .stat-item { padding: 4px 10px; }
+            header .stat-item .stat-label { display: none; }
+            header .user-info .api-status { font-size: 0; width: 10px; height: 10px; padding: 0; border-radius: 50%; display: inline-block; }
+            header .user-info .api-status.connected { background: var(--success); }
+            header .user-info { padding: 0 8px; }
+            header .header-buttons .btn-settings, header .header-buttons .btn-logout { font-size: 0; gap: 0; padding: 0 10px; }
+            header #themeToggle .jtwz-lang-label { font-size: 0; }
         }
         .stat-item, .user-info, .header-buttons { flex-shrink: 0; }
         .user-info { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px 0 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); font-size: 12px; text-align: left; white-space: nowrap; }
@@ -1194,6 +1206,9 @@ HTML_TEMPLATE = '''
         .rule-content .xml-value { color: var(--success-4ade80); }
         .rule-content .xml-comment { color: var(--text-comment); font-style: italic; }
         .rule-content .xml-text { color: var(--text-code); }
+        .xml-view .xml-tag { color: var(--accent); } .xml-view .xml-attr { color: var(--orange); }
+        .xml-view .xml-value { color: var(--success-4ade80); } .xml-view .xml-comment { color: var(--text-comment); font-style: italic; }
+        .xml-view code { white-space: pre-wrap; word-break: break-word; }
         .rule-tree li > ul { max-height: 5000px; overflow: hidden; transition: max-height 0.3s ease-out, opacity 0.3s ease-out; opacity: 1; }
         .collapsed > ul { max-height: 0 !important; opacity: 0; transition: max-height 0.2s ease-in, opacity 0.2s ease-in; }
         .rule-expand svg { transition: transform 0.2s ease; }
@@ -1354,6 +1369,16 @@ HTML_TEMPLATE = '''
         .ai-grid tbody tr:last-child td { border-bottom: 0; }
         .ai-grid td.ai-num, .ai-grid th.ai-num { text-align: right; font-variant-numeric: tabular-nums; }
         .ai-grid td.ai-nowrap, .ai-grid th.ai-nowrap { white-space: nowrap; }
+        .ai-howto { display: flex; align-items: stretch; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+        .ai-howto-step { flex: 1 1 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
+        .ai-howto-step b { display: block; color: var(--accent); font-size: 14px; margin-bottom: 2px; }
+        .ai-howto-step span { color: var(--text-dim); }
+        .ai-howto-arrow { display: flex; align-items: center; color: var(--text-muted); font-size: 18px; }
+        .ai-followups { margin: 14px 0 4px; padding-top: 10px; border-top: 1px dashed var(--border); }
+        .ai-followups-h { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+        .ai-followup { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; margin: 4px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-size: 13px; font-family: inherit; }
+        .ai-followup:hover { border-color: var(--accent); }
+        .ai-followup .icon { width: 14px; height: 14px; color: var(--accent); flex: 0 0 14px; }
         .ai-steps { margin: 8px 0 10px 20px; padding: 0; font-size: 13px; line-height: 1.7; }
         .ai-steps li { margin: 2px 0; }
         .ai-steps .ai-step-q { font-family: monospace; font-size: 12px; background: var(--sunken); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
@@ -1389,13 +1414,16 @@ HTML_TEMPLATE = '''
         .ai-known-n { font-size: 11px; color: var(--text-muted); margin-left: 4px; white-space: nowrap; }
         /* AI reports (analyses, investigations): one prose column with its own spacing, so a long
            report reads like the rest of the dialog rather than a wall of mixed fonts */
-        .ai-report { line-height: 1.65; font-size: 14px; overflow-wrap: anywhere; }
+        .ai-report { line-height: 1.8; font-size: 14px; overflow-wrap: break-word; }
         .ai-report h1, .ai-report h2, .ai-report h3, .ai-report h4 { font-size: 15px; font-weight: 600; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); color: var(--text); }
         .ai-report > h4:first-child { margin-top: 4px; }
-        .ai-report p { margin: 6px 0; }
+        .ai-report p { margin: 8px 0 12px; }
         .ai-report ul, .ai-report ol { margin: 4px 0 10px; padding-left: 22px; }
         .ai-report li { margin: 3px 0; }
-        .ai-report code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; letter-spacing: 0; background: var(--sunken); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+        /* inline code reads as text in another colour, not a row of boxes; long paths may wrap
+           but numbers and rule IDs never break in the middle */
+        .ai-report code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; letter-spacing: 0; color: var(--json-string, var(--accent)); background: none; padding: 0 1px; word-break: normal; overflow-wrap: anywhere; }
+        .ai-report strong { color: var(--text); }
         .ai-report table { width: 100%; margin: 6px 0 10px; }
         .ai-report th, .ai-report td { font-size: 13px; vertical-align: top; padding: 6px 10px; }
         .ai-report pre { font-size: 12px; background: var(--sunken); padding: 10px; border-radius: 6px; overflow-x: auto; }
@@ -1693,12 +1721,12 @@ HTML_TEMPLATE = '''
                     <div class="stat-item pending" onclick="filterByStatus('pending')" title="Show pending agents"><div class="stat-value" id="pendingAgents"><span>-</span></div><div class="stat-label">Pending</div></div>
                 </div>
                 <div class="user-info">
-                    <span class="api-status connected">API Connected</span>
+                    <span class="api-status connected" title="API Connected">API Connected</span>
                     <div class="user-meta"><strong>{{ username }}</strong><span id="sessionTimer"></span></div>
                 </div>
                 <div class="header-buttons">
-                    <button class="btn-settings" onclick="showSettingsModal()"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>
-                    <a href="/logout" class="btn-logout"><svg class="icon"><use href="#icon-logout"/></svg>Logout</a>
+                    <button class="btn-settings" onclick="showSettingsModal()" title="Settings"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>
+                    <a href="/logout" class="btn-logout" title="Logout"><svg class="icon"><use href="#icon-logout"/></svg>Logout</a>
                 </div>
             </div>
         </header>
@@ -7417,17 +7445,16 @@ HTML_TEMPLATE = '''
 
         async function showDecoderFile(filename) {
             if (!filename) return;
-            showModal('Decoder - ' + filename, '<div class="loading"><div class="spinner"></div>Loading...</div>',
-                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const close = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            showModal('Decoder - ' + filename, '<div class="loading"><div class="spinner"></div>Loading...</div>', close, true);
             const data = await api('/decoders/file?filename=' + encodeURIComponent(filename));
             const body = document.getElementById('modalBody');
-            if (!body) return;
+            if (!body || !document.getElementById('modal').classList.contains('show')) return;
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load') + '</div>';
                 return;
             }
-            body.innerHTML = '<pre style="background:var(--sunken);padding:15px;border-radius:4px;font-size:12px;max-height:60vh;overflow:auto;"><code>' +
-                highlightXml(data.content || '') + '</code></pre>';
+            showCodeViewer('Decoder - ' + filename, data.path || '', data.content || '', close);
         }
 
         // ---------- CDB lists ----------
@@ -8822,7 +8849,12 @@ HTML_TEMPLATE = '''
             }
             const opt = (vals, cur, fmt) => vals.map(v => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + fmt(v) + '</option>').join('');
             const servers = (s.llm_servers || []).map(x => '<option value="' + escapeHtml(x.name) + '"' + (x.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(x.name + ' (' + x.model + ')') + '</option>').join('');
-            box.innerHTML = '<div id="aiPropBox"></div>' + aiCard('Cases',
+            // three layers, from small to large, said once at the top so "incident" and "case" are not confused
+            const howto = '<div class="ai-howto">' +
+                '<div class="ai-howto-step"><b>Alert</b><span>One Wazuh alert.</span></div><div class="ai-howto-arrow">→</div>' +
+                '<div class="ai-howto-step"><b>Incident</b><span>All alerts of one rule on one agent, taken together. The AI can analyse an incident.</span></div><div class="ai-howto-arrow">→</div>' +
+                '<div class="ai-howto-step"><b>Case</b><span>Several incidents that look like one thing (the same source address and account, or the same file), grouped by a program. The AI can investigate a case.</span></div></div>';
+            box.innerHTML = '<div id="aiPropBox"></div>' + howto + aiCard('Cases',
                 '<p class="pack-lead">Incidents that belong together, grouped by a program: within two hours they share two or more entities (source address, account) or a file hash. One shared address alone is not enough. Open a case for its time line and to run an investigation, in which the AI chooses what to look up next with read-only tools.</p>' +
                 '<div class="ai-filter"><span class="ai-fpair"><label for="aiCaseStatus">Status</label><select id="aiCaseStatus" onchange="loadAICases()">' +
                 '<option value="open" selected>Open cases</option><option value="closed">Closed cases</option><option value="all">All cases</option></select></span>' +
@@ -8923,10 +8955,19 @@ HTML_TEMPLATE = '''
             return show(f) + ' → ' + show(t);
         }
 
-        function aiEntity(e) {
+        function aiEntity(e, names) {
             const [kind, ...rest] = String(e).split(':');
             const v = rest.join(':');
-            const label = { source: 'Source', account: 'Account', hash: 'Hash' }[kind] || kind;
+            const label = { source: 'Source address', account: 'Account', hash: 'File' }[kind] || kind;
+            if (kind === 'hash') {
+                // a file is named by what the alerts called it; the hash is shortened, whole on hover
+                const files = (names && names[v]) || [];
+                const look = aiData.settings && aiData.settings.intel &&
+                    ((aiData.settings.intel.misp || {}).enabled || (aiData.settings.intel.cortex || {}).enabled);
+                return '<span class="ai-chip" title="SHA-256 ' + escapeHtml(v) + '">' + escapeHtml(label) + ': <strong>' + escapeHtml(files.length ? files.join(', ') : 'unnamed file') + '</strong>' +
+                    ' <span style="font-family:monospace;color:var(--text-muted);">' + escapeHtml(v.slice(0, 12)) + '…</span>' +
+                    (look ? ' <a href="#" onclick="aiIntelLookup(' + escapeHtml(JSON.stringify(v)) + ');return false;" title="Look up in MISP and Cortex"><svg class="icon"><use href="#icon-search"/></svg></a>' : '') + '</span>';
+            }
             const look = (kind === 'source' || kind === 'hash') && aiData.settings && aiData.settings.intel &&
                 ((aiData.settings.intel.misp || {}).enabled || (aiData.settings.intel.cortex || {}).enabled);
             return '<span class="ai-chip">' + escapeHtml(label) + ': <span style="font-family:monospace;">' + escapeHtml(v) + '</span>' +
@@ -8946,7 +8987,7 @@ HTML_TEMPLATE = '''
                 { key: 'id', label: 'ID', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '#' + Number(c.id) },
                 { key: 'level', label: 'Highest level', cls: 'ai-nowrap', sort: c => Number(c.level), cell: c => c.level ? aiLevelPill(c.level) : '' },
                 { key: 'title', label: 'Case', sort: c => c.title, cell: c => escapeHtml(c.title || '') },
-                { key: 'members', label: 'Incidents', cls: 'ai-nowrap', sort: c => (c.members || []).length, cell: c => escapeHtml(String((c.members || []).length)) },
+                { key: 'members', label: 'Incident count', cls: 'ai-nowrap', sort: c => (c.members || []).length, cell: c => escapeHtml(String((c.members || []).length)) },
                 { key: 'first', label: 'First alert', cls: 'ai-nowrap', sort: c => c.first, cell: c => escapeHtml(aiTime(c.first)) },
                 { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: c => c.last, cell: c => escapeHtml(aiTime(c.last)) },
                 { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: c => c.status, cell: c => escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(c.by) + ')</span>' : '') },
@@ -8990,7 +9031,7 @@ HTML_TEMPLATE = '''
                 const lv = inv.live || {};
                 invHtml = '<div class="alert alert-info">Investigating... ' + escapeHtml(String((lv.steps || []).length)) + ' tool calls so far.</div>' +
                     (lv.steps && lv.steps.length ? '<ol class="ai-steps">' + lv.steps.map(x => '<li>' + aiStepHtml(x) + '</li>').join('') + '</ol>' : '') +
-                    (lv.text ? '<div class="ai-report">' + aiMarkdown(lv.text) + '</div>' : '');
+                    (lv.text ? '<div class="ai-report">' + aiMarkdown(aiSplitReport(lv.text).body) + '</div>' : '');
             } else if (inv && inv.status === 'error') {
                 invHtml = '<div class="alert alert-error">' + escapeHtml(inv.error || 'Failed') + '</div>';
             } else if (inv) {
@@ -9004,13 +9045,15 @@ HTML_TEMPLATE = '''
                     '<span style="color:var(--text-muted);">' + escapeHtml(aiTime(inv.ts)) + ' · ' + escapeHtml(inv.model || '') + ' · ' + escapeHtml(String((inv.calls || []).length)) + ' tool calls · ' + escapeHtml(String(inv.tokens || 0)) + ' tokens</span></div>' +
                     '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
                     checks.map(x => '<div class="alert alert-warning" style="margin-bottom:8px;">' + escapeHtml(x) + '</div>').join('') +
-                    '<div class="ai-report">' + aiMarkdown(inv.report || '') + '</div>';
+                    aiReportHtml(inv.report || '');
             }
             body.innerHTML = '<div class="pack-detail">' +
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
                 '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
-                '<h4 class="pack-h">Shared entities</h4><div>' + (c.entities || []).map(aiEntity).join(' ') + '</div><div id="aiIntelOut"></div>' +
+                '<h4 class="pack-h">What these incidents have in common</h4>' +
+                '<p class="pack-lead">Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.</p>' +
+                '<div>' + (c.entities || []).map(e => aiEntity(e, d.hash_names || {})).join(' ') + '</div><div id="aiIntelOut"></div>' +
                 '<h4 class="pack-h">Incidents</h4>' + aiGrid('aiCaseMembers', [
                     { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: m => Number(m.rule_id), cell: m => escapeHtml(m.rule_id) + ' L' + escapeHtml(String(m.level || '')) },
                     { key: 'desc', label: 'Description', sort: m => m.description, cell: m => escapeHtml(m.description || '') },
@@ -9021,13 +9064,91 @@ HTML_TEMPLATE = '''
                 tl +
                 '<h4 class="pack-h">Investigation</h4>' + (invHtml || '<p class="pack-lead">Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.</p>') +
                 '</div>';
+            aiCaseLast = { id: Number(c.id), title: c.title || '', report: inv && !running ? aiSplitReport(inv.report || '').body : '' };
             const foot = document.getElementById('modalFooter');
             if (foot) foot.innerHTML =
+                (inv && !running && inv.status !== 'error' ? '<button class="btn btn-secondary" onclick="aiExportCase(\\'html\\')"><svg class="icon"><use href="#icon-download"/></svg><span>Export report (HTML)</span></button> ' +
+                    '<button class="btn btn-secondary" onclick="aiExportCase(\\'md\\')"><svg class="icon"><use href="#icon-download"/></svg><span>Markdown</span></button> ' : '') +
                 (running ? '' : '<button class="btn btn-primary" onclick="investigateAICase(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-search"/></svg><span>' + (inv ? 'Investigate again' : 'Investigate') + '</span></button> ') +
                 '<button class="btn btn-secondary" onclick="setAICaseState(' + Number(c.id) + ', ' + (c.status === 'closed' ? "'reopen'" : "'close'") + ')"><svg class="icon"><use href="#icon-' + (c.status === 'closed' ? 'refresh' : 'check') + '"/></svg><span>' + (c.status === 'closed' ? 'Reopen' : 'Close the case') + '</span></button> ' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             if (aiCaseTimer) { clearTimeout(aiCaseTimer); aiCaseTimer = null; }
             if (running) aiCaseTimer = setTimeout(() => drawAICase(id), 2000);
+        }
+
+        // The investigation runs the chat engine, whose answers end with "[[follow-up]]" and
+        // suggested questions (and sometimes "[[chart-ideas]]"). Those are not report text: split
+        // them off and offer the questions as buttons that carry them to the AI chat tab.
+        function aiSplitReport(text) {
+            const lines = String(text || '').split(String.fromCharCode(10));
+            const tag = l => /^[ \\t>#*_]*\\[\\[\\s*(follow[\\s_-]*ups?|chart[\\s_-]*ideas?)\\s*\\]\\][ \\t*_:：]*$/i.test(l);
+            const i = lines.findIndex(tag);
+            if (i < 0) return { body: String(text || ''), followups: [] };
+            const followups = [];
+            let inFollow = /follow/i.test(lines[i]);
+            for (const l of lines.slice(i + 1)) {
+                if (tag(l)) { inFollow = /follow/i.test(l); continue; }
+                const q = l.replace(/^\\s*(?:[-*•·]|\\d{1,2}[.)、])\\s*/, '').trim();
+                if (inFollow && q && followups.length < 3) followups.push(q);
+            }
+            return { body: lines.slice(0, i).join(String.fromCharCode(10)).trim(), followups: followups };
+        }
+
+        let aiCaseFollowups = [], aiCaseLast = null;
+
+        function aiReportHtml(text) {
+            const r = aiSplitReport(text);
+            aiCaseFollowups = r.followups;
+            return '<div class="ai-report">' + aiMarkdown(r.body) + '</div>' +
+                (r.followups.length ? '<div class="ai-followups"><div class="ai-followups-h">Ask the AI chat next</div>' +
+                    r.followups.map((q, k) => '<button type="button" class="ai-followup" onclick="aiAskInChat(' + k + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>' + escapeHtml(q) + '</span></button>').join('') + '</div>' : '');
+        }
+
+        function aiAskInChat(k) {
+            const q = aiCaseFollowups[k];
+            if (!q) return;
+            closeModal();
+            switchToTab('aichat');
+            let n = 0;
+            const put = () => {                    // the chat page builds itself the first time it opens
+                const inp = document.getElementById('ai-input');
+                if (inp) { inp.value = q; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); }
+                else if (n++ < 30) setTimeout(put, 100);
+            };
+            put();
+        }
+
+        // Export what the dialog shows (already in the reader's language): HTML keeps the tables and
+        // colours and prints to PDF; Markdown is the AI report itself, for a ticket or a chat.
+        function aiExportCase(kind) {
+            if (!aiCaseLast) return;
+            const stamp = new Date().toISOString().slice(0, 10);
+            const name = 'case-' + aiCaseLast.id + '-' + stamp + (kind === 'md' ? '.md' : '.html');
+            let blob;
+            if (kind === 'md') {
+                const head = '# ' + (document.getElementById('modalTitle') || {}).textContent + String.fromCharCode(10) + String.fromCharCode(10) +
+                    aiCaseLast.title + String.fromCharCode(10) + String.fromCharCode(10);
+                blob = new Blob([head + aiCaseLast.report + String.fromCharCode(10)], { type: 'text/markdown;charset=utf-8' });
+            } else {
+                const body = document.getElementById('modalBody');
+                const clone = body.cloneNode(true);
+                clone.querySelectorAll('button, .ai-followups, a[onclick]').forEach(e => e.replaceWith(document.createTextNode(e.textContent || '')));
+                const css = 'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1f2328;line-height:1.7;font-size:14px}' +
+                    'table{border-collapse:collapse;width:100%;margin:8px 0 14px}th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;vertical-align:top}th{background:#f6f8fa}' +
+                    'h1{font-size:20px}h4{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #d0d7de;padding-bottom:4px}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;color:#0a3069}' +
+                    '.ai-chip{display:inline-block;border:1px solid #d0d7de;border-radius:10px;padding:1px 8px;margin:2px 4px 2px 0;font-size:12px}.alert{border:1px solid #d0d7de;border-radius:6px;padding:8px 12px;margin:8px 0;background:#f6f8fa}' +
+                    '.rule-level{font-weight:600}.ai-kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}.sort-icon,svg{display:none}';
+                const title = (document.getElementById('modalTitle') || {}).textContent || 'Case';
+                blob = new Blob(['<!doctype html><' + 'html><' + 'head><meta charset="utf-8"><title>' + escapeHtml(title) + '<' + '/title><style>' + css + '<' + '/style><' + '/head><' + 'body><h1>' +
+                    escapeHtml(title) + '</h1>' + clone.innerHTML + '<p style="color:#6e7781;font-size:12px;">jt-wazuh-mgr · ' + escapeHtml(new Date().toLocaleString()) + '</p><' + '/body><' + '/html>'],
+                    { type: 'text/html;charset=utf-8' });
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         }
 
         async function investigateAICase(id) {
@@ -10468,16 +10589,38 @@ HTML_TEMPLATE = '''
         }
 
         async function showGroupFileContent(groupName, filename) {
+            // agent.conf has its own viewer and editor; use it so the file looks the same either way
+            if (filename === 'agent.conf') { showGroupAgentConfModal(groupName); return; }
             const data = await api('/groups/' + encodeURIComponent(groupName) + '/files/' + encodeURIComponent(filename));
             if (!data || data.error) {
                 showToast((data && data.error) || 'Failed to load the file', 'error');
                 return;
             }
-            showModal(filename + ' - ' + groupName,
-                '<pre style="background:var(--sunken);padding:15px;border-radius:4px;font-size:12px;max-height:60vh;overflow:auto;"><code>' +
-                highlightXml(data.content || '') + '</code></pre>',
+            showCodeViewer(filename + ' - ' + groupName, '/var/ossec/etc/shared/' + groupName + '/' + filename, data.content || '',
                 '<button class="btn" onclick="showGroupFiles(\\'' + escapeHtml(groupName) + '\\')"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Back</button>' +
-                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
+        }
+
+        // A read-only file in the same viewer as agent.conf (CodeMirror: line numbers, XML colours,
+        // the theme's palette). Without CodeMirror (offline install) it falls back to coloured text.
+        function showCodeViewer(title, path, content, footer) {
+            const body = (path ? '<div style="margin-bottom:10px;"><strong>File:</strong> <code>' + escapeHtml(path) + '</code></div>' : '') +
+                '<div id="codeViewerBox" style="border:1px solid var(--border-444);border-radius:4px;overflow:auto;min-height:300px;height:60vh;">' +
+                '<textarea id="codeViewerArea">' + escapeHtml(content) + '</textarea></div>';
+            showModal(title, body, footer, true);
+            setTimeout(() => {
+                const ta = document.getElementById('codeViewerArea');
+                if (!ta) return;
+                if (typeof CodeMirror === 'undefined') {
+                    ta.parentNode.innerHTML = '<pre class="xml-view" style="background:var(--sunken);padding:15px;margin:0;font-size:12px;min-height:100%;"><code>' + highlightXml(content) + '</code></pre>';
+                    return;
+                }
+                const cm = CodeMirror.fromTextArea(ta, {
+                    mode: 'xml', theme: (window.jtwzCmTheme ? window.jtwzCmTheme() : 'dracula'),
+                    lineNumbers: true, lineWrapping: true, readOnly: true, tabSize: 2,
+                });
+                cm.setSize('100%', '100%');
+            }, 50);
         }
 
         // ---------- Active response ----------
@@ -11515,6 +11658,19 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values 必須是物件',
       'Unknown setting': '未知的設定',
       'Entries': '筆數',
+      'Alert': '告警',
+      'One Wazuh alert.': 'Wazuh 的一筆告警。',
+      'Incident': '事件',
+      'All alerts of one rule on one agent, taken together. The AI can analyse an incident.': '同一條規則在同一台代理程式上的所有告警，合成一筆。AI 可以「分析」一個事件。',
+      'Several incidents that look like one thing (the same source address and account, or the same file), grouped by a program. The AI can investigate a case.': '看起來是同一件事的多個事件（相同的來源位址與帳號，或同一個檔案），由程式歸在一起。AI 可以「調查」一個案件。',
+      'Incident count': '事件數',
+      'Ask the AI chat next': '接著問 AI 問答',
+      'Export report (HTML)': '匯出報告（HTML）',
+      'Markdown': 'Markdown',
+      'Source address': '來源位址',
+      'unnamed file': '未命名的檔案',
+      'What these incidents have in common': '這些事件的共同點',
+      'Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.': '歸成同一個案件的原因：相同的來源位址與帳號，或是在等級 10 以上告警中出現、內容相同（SHA-256 相同）的檔案。',
       'Analysis by the second model': '第二層模型分析',
       'Investigation': '調查',
       'Investigation started': '開始調查',
@@ -12932,6 +13088,19 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values はオブジェクトである必要があります',
       'Unknown setting': '不明な設定です',
       'Entries': '件数',
+      'Alert': 'アラート',
+      'One Wazuh alert.': 'Wazuh のアラート 1 件。',
+      'Incident': 'インシデント',
+      'All alerts of one rule on one agent, taken together. The AI can analyse an incident.': '1 つのエージェントで同じルールが出したアラートをまとめたもの。AI はインシデントを「分析」できます。',
+      'Several incidents that look like one thing (the same source address and account, or the same file), grouped by a program. The AI can investigate a case.': '同じ出来事に見える複数のインシデント（同じ送信元アドレスとアカウント、または同じファイル）をプログラムがまとめたもの。AI はケースを「調査」できます。',
+      'Incident count': 'インシデント数',
+      'Ask the AI chat next': '続けて AI チャットで質問',
+      'Export report (HTML)': 'レポートを書き出す（HTML）',
+      'Markdown': 'Markdown',
+      'Source address': '送信元アドレス',
+      'unnamed file': '名前のないファイル',
+      'What these incidents have in common': 'これらのインシデントの共通点',
+      'Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.': '1 つのケースにまとめた理由：同じ送信元アドレスとアカウント、またはレベル 10 以上のアラートに現れた内容が同じ（SHA-256 が同じ）ファイル。',
       'Analysis by the second model': '第2モデルによる分析',
       'Investigation': '調査',
       'Investigation started': '調査を開始',
@@ -13982,6 +14151,12 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Summary(\s*[（(：:—-].*)?$/, function (m) { return '摘要' + (m[1] || ''); }],
+      [/^What happened(\s*[（(：:—-].*)?$/, function (m) { return '事件經過' + (m[1] || ''); }],
+      [/^Affected hosts and accounts(\s*[（(：:—-].*)?$/, function (m) { return '受影響的主機與帳號' + (m[1] || ''); }],
+      [/^Evidence for and against an attack(\s*[（(：:—-].*)?$/, function (m) { return '支持與反對攻擊的證據' + (m[1] || ''); }],
+      [/^What is still unknown(\s*[（(：:—-].*)?$/, function (m) { return '尚未查明' + (m[1] || ''); }],
+      [/^Recommended actions(\s*[（(：:—-].*)?$/, function (m) { return '建議處置' + (m[1] || ''); }],
       [/^Set "(.+)" as exclusive group for (\d+) agent\(s\)\?$/, function (m) { return '要把這 ' + m[2] + ' 個代理程式的群組設為只有「' + m[1] + '」嗎？'; }],
       [/^(.+) · Details$/, function (m) { return m[1] + ' · 詳細資訊'; }],
       [/^(.+) · Setup guide$/, function (m) { return m[1] + ' · 部署說明'; }],
@@ -14223,6 +14398,12 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Summary(\s*[（(：:—-].*)?$/, function (m) { return '概要' + (m[1] || ''); }],
+      [/^What happened(\s*[（(：:—-].*)?$/, function (m) { return '経緯' + (m[1] || ''); }],
+      [/^Affected hosts and accounts(\s*[（(：:—-].*)?$/, function (m) { return '影響を受けたホストとアカウント' + (m[1] || ''); }],
+      [/^Evidence for and against an attack(\s*[（(：:—-].*)?$/, function (m) { return '攻撃を示す証拠と否定する証拠' + (m[1] || ''); }],
+      [/^What is still unknown(\s*[（(：:—-].*)?$/, function (m) { return '未解明の点' + (m[1] || ''); }],
+      [/^Recommended actions(\s*[（(：:—-].*)?$/, function (m) { return '推奨される対応' + (m[1] || ''); }],
       [/^Set "(.+)" as exclusive group for (\d+) agent\(s\)\?$/, function (m) { return m[2] + ' 台のエージェントのグループを「' + m[1] + '」だけにしますか？'; }],
       [/^(.+) · Details$/, function (m) { return m[1] + ' · 詳細'; }],
       [/^(.+) · Setup guide$/, function (m) { return m[1] + ' · セットアップガイド'; }],
@@ -20382,7 +20563,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         for i in inv:
             if i['status'] == 'running':
                 i['live'] = ai_investigate.live(i['id'])
-        return jsonify({'case': case, 'timeline': tl, 'investigations': inv, 'error': err})
+        return jsonify({'case': case, 'timeline': tl, 'investigations': inv, 'error': err,
+                        'hash_names': ai_cases.hash_names(case)})
 
     @app.route('/api/ai/cases/<cid>/state', methods=['POST'])
     @login_required

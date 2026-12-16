@@ -232,5 +232,36 @@ class TestFixes1573More(unittest.TestCase):
         self.assertIn('@media (max-width: 1400px)', web_ui.HTML_TEMPLATE)
 
 
+class TestFixes1574(AIDirs):
+    """1.57.4: group files viewed like agent.conf; case entities named instead of bare hashes."""
+
+    def test_group_and_decoder_files_use_the_agent_conf_viewer(self):
+        t = web_ui.HTML_TEMPLATE
+        self.assertIn('showCodeViewer(', _js_function(t, 'showGroupFileContent'))
+        self.assertIn("showGroupAgentConfModal(groupName)", _js_function(t, 'showGroupFileContent'))
+        self.assertIn('showCodeViewer(', _js_function(t, 'showDecoderFile'))
+        self.assertIn('readOnly: true', _js_function(t, 'showCodeViewer'))
+
+    def test_hash_entities_get_file_names(self):
+        h = 'a' * 64
+        case = {'entities': ['hash:' + h, 'source:203.0.113.5'], 'first': '2026-12-13T07:59:45Z', 'last': '2026-12-16T02:35:29Z'}
+        reply = {'aggregations': {'h': {'buckets': [{'key': h, 'p': {'buckets': [{'key': '/opt/zimbra/lib/ext/x/jt-zbr-doc.jar'}]}}]}}}
+        with mock.patch.object(ai_indexer, 'search', return_value=reply) as s:
+            names = ai_cases.hash_names(case)
+        self.assertEqual(names, {h: ['jt-zbr-doc.jar']})
+        self.assertEqual(s.call_args[0][1]['query']['bool']['filter'][0]['terms']['syscheck.sha256_after'], [h])
+        with mock.patch.object(ai_indexer, 'search', side_effect=ai_indexer.IndexerError('down')):
+            self.assertEqual(ai_cases.hash_names(case), {})
+        self.assertEqual(ai_cases.hash_names({'entities': ['source:203.0.113.5']}), {})
+
+
+class TestTemplateHasOneBody(unittest.TestCase):
+    def test_no_closing_body_inside_scripts(self):
+        # the i18n engine is spliced in before the first "</body>"; one inside a JS string
+        # (an export building an HTML file) put it in the middle of the script and broke the page
+        self.assertEqual(web_ui.HTML_TEMPLATE.count('</body>'), 1)
+        self.assertEqual(web_ui.HTML_TEMPLATE.count('</html>'), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

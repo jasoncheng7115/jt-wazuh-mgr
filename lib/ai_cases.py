@@ -271,6 +271,33 @@ def set_state(cid: int, status: str, user: str, reason: str = '') -> bool:
                                 (status, str(user)[:64], str(reason or '')[:500], time.time(), int(cid))))
 
 
+def hash_names(case: dict) -> dict:
+    """{sha256: [file names]} for the hash entities of a case, so the page can name the file
+    instead of showing 64 hex digits. One search; on any failure an empty map."""
+    hashes = [e.split(':', 1)[1] for e in case.get('entities') or [] if str(e).startswith('hash:')][:50]
+    if not hashes:
+        return {}
+    first, last = _ts(case.get('first')), _ts(case.get('last'))
+    now = datetime.now(timezone.utc)
+    try:
+        d = ai_indexer.search(ALERTS, {
+            'size': 0,
+            'query': {'bool': {'filter': [
+                {'terms': {'syscheck.sha256_after': hashes}},
+                {'range': {'timestamp': {'gte': _iso((first or now) - timedelta(days=1)),
+                                         'lte': _iso((last or now) + timedelta(days=1))}}}]}},
+            'aggs': {'h': {'terms': {'field': 'syscheck.sha256_after', 'size': len(hashes)},
+                           'aggs': {'p': {'terms': {'field': 'syscheck.path', 'size': 3}}}}}})
+    except Exception:  # noqa: BLE001 - names are a convenience
+        return {}
+    out = {}
+    for b in ((d.get('aggregations') or {}).get('h') or {}).get('buckets') or []:
+        names = sorted({_file_name(x['key']) for x in (b.get('p') or {}).get('buckets') or [] if x.get('key')})
+        if names:
+            out[b['key']] = names
+    return out
+
+
 def _response_text(p: dict) -> str:
     """A response in words: what, on what, and where it stands."""
     a = p.get('params') or {}
