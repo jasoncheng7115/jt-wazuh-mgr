@@ -52,15 +52,29 @@ class Ctx:
     """Who asks and with what: the person's Wazuh API session, the settings, how many
     characters one result may take (set per call by the chat loop)."""
 
-    def __init__(self, api=None, user: str = '', settings: dict | None = None, conv_id: int | None = None):
+    def __init__(self, api=None, user: str = '', settings: dict | None = None, conv_id: int | None = None,
+                 server_major: int | None = None):
         self.api = api
         self.user = user
         self.settings = settings or {}
         self.conv_id = conv_id
         self.result_budget = 16000
+        self._major = server_major
 
     def max_days(self) -> int:
         return int(self.settings.get('chat_max_range_days') or 90)
+
+    def server_major(self) -> int:
+        """Major version of the Wazuh server behind the session, read once from GET / (api_version,
+        in 4.x and 5.x alike); 0 when it cannot be read, which offers every tool."""
+        if self._major is None:
+            self._major = 0
+            try:
+                v = str(((self.api.request('GET', '/') or {}).get('data') or {}).get('api_version') or '')
+                self._major = int(v.lstrip('v').split('.')[0]) if v else 0
+            except Exception:  # noqa: BLE001 - unknown means all tools, as in the web UI
+                self._major = 0
+        return self._major
 
 
 # results too big to show at once, read on with read_result (this process, an hour)
@@ -996,6 +1010,9 @@ def t_manager_logs(args, ctx, notes):
             params[param] = v
     node = str(args.get('node') or '').strip()
     path = '/manager/logs'
+    if not node and ctx.server_major() >= 5:
+        # 5.0 has no /manager/*: the local node's log is /cluster/{node}/logs
+        node = ((_api(ctx, '/cluster/local/info').get('affected_items') or [{}])[0].get('node') or '')
     if node:
         if not re.fullmatch(r'[\w.-]{1,80}', node):
             raise ToolError('bad node name')
@@ -1309,9 +1326,21 @@ def intel_definition() -> dict:
     return {'type': 'function', 'function': {'name': t.name, 'description': t.description, 'parameters': t.schema}}
 
 
-def definitions(names=None) -> list:
+# Tools whose Wazuh API endpoints 5.0 removed (/rules, /decoders, /sca, /syscheck, /syscollector,
+# /manager/*, agent stats): not offered, and refused, when the session's server is 5.x.
+REMOVED_IN_5 = frozenset({'get_rules', 'get_decoders', 'sca_checks', 'fim_files',
+                          'rulesSummary', 'agentProcesses', 'agentPorts', 'agentHardware', 'agentPackages',
+                          'agentNetworks', 'agentSCA', 'searchManagerLogs', 'logCollectorStats', 'remotedStats',
+                          'weeklyStats'})
+
+
+def available(name: str, major: int = 0) -> bool:
+    return not (major >= 5 and name in REMOVED_IN_5)
+
+
+def definitions(names=None, major: int = 0) -> list:
     return [{'type': 'function', 'function': {'name': t.name, 'description': t.description[:600], 'parameters': t.schema}}
-            for t in TOOLS if names is None or t.name in names]
+            for t in TOOLS if (names is None or t.name in names) and available(t.name, major)]
 
 
 def call_tool(name: str, args, ctx: Ctx) -> dict:
@@ -1322,6 +1351,8 @@ def call_tool(name: str, args, ctx: Ctx) -> dict:
         or (CVE_TOOL if name == CVE_TOOL.name and getattr(ctx, 'allow_cve', False) else None)
     if not tool:
         return {'ok': False, 'error': 'no tool %s; the tools are %s' % (str(name)[:60], ', '.join(BY_NAME))}
+    if ctx.api is not None and not available(tool.name, ctx.server_major()):
+        return {'ok': False, 'error': '%s is not available on Wazuh 5.x: its API endpoint was removed in 5.0' % tool.name}
     if not isinstance(args, dict):
         args = {}
     notes: list = []

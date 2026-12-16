@@ -226,5 +226,62 @@ class TestInventoryOnFive(FiveCase):
         self.assertTrue(any(c[1].startswith('/syscollector/') for c in self.calls))
 
 
+class TestAIOnFive(unittest.TestCase):
+    class Api:
+        def __init__(self, version):
+            self.version, self.calls = version, []
+
+        def request(self, method, endpoint, data=None, params=None):
+            self.calls.append((method, endpoint))
+            if endpoint == '/':
+                return {'data': {'api_version': self.version}}
+            if endpoint == '/cluster/local/info':
+                return {'error': 0, 'data': {'affected_items': [{'node': 'manager'}]}}
+            return {'error': 0, 'data': {'affected_items': [], 'total_affected_items': 0}}
+
+    def test_removed_tools_are_not_offered_on_five(self):
+        from lib import ai_tools
+        names4 = {d['function']['name'] for d in ai_tools.definitions(major=4)}
+        names5 = {d['function']['name'] for d in ai_tools.definitions(major=5)}
+        self.assertIn('get_rules', names4)
+        self.assertNotIn('get_rules', names5)
+        self.assertNotIn('agentSCA', names5)
+        self.assertIn('list_agents', names5)
+        self.assertEqual(names4 - names5, set(ai_tools.REMOVED_IN_5) & names4)
+
+    def test_the_session_version_is_read_once(self):
+        from lib import ai_tools
+        api = self.Api('5.0.0')
+        ctx = ai_tools.Ctx(api=api, user='u', settings={})
+        self.assertEqual(ctx.server_major(), 5)
+        self.assertEqual(ctx.server_major(), 5)
+        self.assertEqual([c for c in api.calls if c[1] == '/'], [('GET', '/')])
+        res = ai_tools.call_tool('get_rules', {}, ctx)
+        self.assertFalse(res['ok'])
+        self.assertIn('not available on Wazuh 5.x', res['error'])
+
+    def test_manager_logs_use_the_cluster_endpoint_on_five(self):
+        from lib import ai_tools
+        api = self.Api('5.0.0')
+        ai_tools.call_tool('manager_logs', {}, ai_tools.Ctx(api=api, user='u', settings={}))
+        self.assertIn(('GET', '/cluster/manager/logs'), api.calls)
+        self.assertNotIn(('GET', '/manager/logs'), api.calls)
+        api4 = self.Api('4.14.10')
+        ai_tools.call_tool('manager_logs', {}, ai_tools.Ctx(api=api4, user='u', settings={}))
+        self.assertIn(('GET', '/manager/logs'), api4.calls)
+
+    def test_no_active_response_on_five(self):
+        from lib import ai_actions
+        ok, res = ai_actions.run_proposal({'params': {'agent_id': '001', 'ip': '203.0.113.5'}, 'action': 'block_ip'},
+                                          self.Api('5.0.0'))
+        self.assertFalse(ok)
+        self.assertIn('removed the active-response API', res['error'])
+        ev = {'source': {'field': 'data.srcip', 'value': '203.0.113.5', 'private': False, 'distinct_sources': 1}}
+        with mock.patch.object(ai_actions, 'local_is_wazuh5', return_value=True):
+            self.assertEqual(ai_actions.candidates(ev, '001', '5712'), [])
+        with mock.patch.object(ai_actions, 'local_is_wazuh5', return_value=False):
+            self.assertEqual(ai_actions.candidates(ev, '001', '5712')[0]['action'], 'block_ip')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -473,12 +473,13 @@ def run_chat(server, ctx: ai_tools.Ctx, history: list, question: str, lang: str,
     if server.max_output_tokens:   # set on the server entry: used as is, but never more than half the window
         answer_tokens = max(256, min(server.max_output_tokens, ctx_tokens // 2))
     names = None
-    tool_defs = ai_tools.definitions()
+    major = ctx.server_major() if ctx.api is not None else 0
+    tool_defs = ai_tools.definitions(major=major)
     est = ai_llm.estimate_tokens
     tools_tokens = est(json.dumps(tool_defs, ensure_ascii=False))
     if tools_tokens > ctx_tokens * TOOLS_SHARE:
         names = ai_tools.CORE_TOOLS
-        tool_defs = ai_tools.definitions(names)
+        tool_defs = ai_tools.definitions(names, major=major)
         tools_tokens = est(json.dumps(tool_defs, ensure_ascii=False))
     ws = settings.get('websearch') or {}
     web_on = bool(ws.get('enabled') and ws.get('url'))

@@ -154,7 +154,8 @@ def handle(msg, ctx: ai_tools.Ctx, version: str) -> dict | None:
         return _ok(id_, {})
     if method == 'tools/list':
         return _ok(id_, {'tools': [{'name': t.name, 'description': t.description, 'inputSchema': t.schema}
-                                   for t in ai_tools.TOOLS]})
+                                   for t in ai_tools.TOOLS
+                                   if ai_tools.available(t.name, ctx.server_major() if ctx.api is not None else 0)]})
     if method == 'tools/call':
         name, args = params.get('name') or '', params.get('arguments') or {}
         if not isinstance(name, str) or not isinstance(args, dict):

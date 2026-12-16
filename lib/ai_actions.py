@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 
 ACTIONS = ('block_ip', 'quarantine_file')
@@ -122,9 +123,29 @@ def quarantine_command(commands: dict):
     return None
 
 
+# Wazuh 5.0 removed PUT /active-response: nothing can be sent to an agent through the API.
+AR_REMOVED = 'Wazuh 5.0 removed the active-response API (PUT /active-response): jt-wazuh-mgr cannot send this response'
+
+
+def api_major(api) -> int:
+    """Major version of the Wazuh server behind a session, from GET / (4.x and 5.x); 0 if unknown."""
+    try:
+        v = str(((api.request('GET', '/') or {}).get('data') or {}).get('api_version') or '')
+        return int(v.lstrip('v').split('.')[0]) if v else 0
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def local_is_wazuh5() -> bool:
+    """This tool runs on a manager; a 5.x manager has /var/wazuh-manager and no /var/ossec."""
+    return os.path.isdir('/var/wazuh-manager') and not os.path.isdir('/var/ossec')
+
+
 def candidates(evidence: dict, agent_id: str, rule_id: str) -> list:
     """The actions this incident could lead to, from the evidence alone."""
     out = []
+    if local_is_wazuh5():
+        return out      # no active-response API to carry them out
     src = (evidence or {}).get('source') or {}
     # only an incident with ONE source address: the analysis judged the incident as a whole, and with
     # several sources that judgement says nothing about which of them, if any, attacked
@@ -179,6 +200,8 @@ def run_proposal(p: dict, api, auto: bool = False) -> tuple:
     agent_id = str(params.get('agent_id') or '')
     if not re.match(r'^\d{3,6}$', agent_id) or agent_id == '000':
         return False, {'error': 'Bad agent'}
+    if api_major(api) >= 5:
+        return False, {'error': AR_REMOVED}
     try:
         with open(AR_CONF, encoding='utf-8') as fh:
             commands = parse_ar_conf(fh.read())
