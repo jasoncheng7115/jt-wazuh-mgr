@@ -4,6 +4,21 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.58.0 (2026-12-17)
+
+**Wazuh 5.0 GA support (beta)**, next to 4.x. Checked against the 5.0.0 API specification (92 operations removed, 10 added) and a 5.0.0 single-node manager with an agent enrolled by token.
+
+- The server version is read at login and decides what the interface offers; a "Wazuh 5.0.0 · beta" mark sits in the header. Nothing changes on a 4.x manager.
+- New on 5.0: **enrollment tokens** (create with address, lifetime, uses, description and embedded CA; the token text is shown once; list, revoke, remove dead ones), **reload** selected agents (they re-read their configuration without restarting), **reload the manager** daemons on every node (agents stay connected), **on-demand vulnerability scans**.
+- Paths follow the version: 5.0 keeps the configuration in `/etc/wazuh-manager/wazuh-manager.conf`, groups in `/etc/wazuh-manager/shared` and the rest under `/var/wazuh-manager`.
+- Nodes: 5.0 reports each daemon as an object; it now reads as running, starting or stopped. Daemon statistics use the renamed `wazuh-manager-*` daemons.
+- Inventory: 5.0 keeps it in the indexer only. On 5.0 the Inventory tab reads `wazuh-states-inventory-*` through the read-only indexer connection (one query instead of one API call per agent); a plain number among ports or processes still means that port or pid. 4.x keeps the API.
+- Not offered on 5.0 because 5.0 removed them: reconnect, active response, e-mail alerts, an agent's running configuration, rules, decoders, CDB lists, log test and 4.x rule packs (the routes answer 501 and say why).
+- AI: on 5.0 the chat, investigations and the MCP endpoint do not offer the tools whose endpoints 5.0 removed; the manager log tool reads `/cluster/{node}/logs`; no response is proposed or sent (5.0 removed `PUT /active-response`). The AI tabs say that incidents and cases stay empty on 5.0 for now: they read `wazuh-alerts-*`, which 5.0 replaced with `wazuh-findings-v5-*`.
+- Fixed on 4.x too: validating a worker's configuration asked for `/cluster/{node}/configuration/validation`, which never existed; it now uses `/cluster/configuration/validation?nodes_list=` (in 4.14 and 5.0). Daemon statistics use the per-node cluster endpoint on the master too.
+- Fixed on 4.x too: the statistics summary read 0 agents, because 4.14 and 5.0 nest the counts under `connection`. Node reconnect is refused on 5.x with a clear message.
+- Tests: 5.x unit tests (`tests/test_wazuh5.py`), and the browser journeys' 5.x mock answers like 5.0 GA with a new journey for the 5.x additions (26 journeys, 145 checks).
+
 ## v1.57.4 (2026-12-16)
 
 - Group files (merged.mg, ar.conf) and decoder files open in the same viewer as agent.conf, with line numbers and XML colours; agent.conf in the group's file list opens its own viewer and editor.

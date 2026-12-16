@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.57.4
+# jt-wazuh-mgr v1.58.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.57.4-blue)
+![Version](https://img.shields.io/badge/version-1.58.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -156,9 +156,16 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 
 ### 系統需求
 - Python 3.8+
-- Wazuh Manager 4.x（已測試 4.14.7 與 4.14.8）
+- Wazuh Manager 4.x（已測試 4.14.7 至 4.14.10），或 **Wazuh 5.0（beta）**：見下方說明
 - 安裝程式把 Python 相依套件裝在 `/opt/jt-wazuh-mgr/vendor`，不裝進系統 Python。因此在禁止 pip 寫入系統的發行版（Ubuntu 24.04、Debian 12）也能安裝，作業系統升級改變 Python 版本後也不會失效
 - **必須安裝在 Wazuh Manager 上**（叢集模式安裝在 Master 節點）
+
+### Wazuh 5.0（beta）
+可以連線 Wazuh 5.0 的 Manager，在 5.0 使用一段時間之前標示為 **beta**。登入時讀取伺服器版本，介面依版本調整：
+- **5.0 可用：** 代理程式、群組、節點（服務狀態、記錄、`/etc/wazuh-manager/wazuh-manager.conf` 設定）、API 使用者、統計；5.0 新增：**註冊權杖**（建立、列出、撤銷）、**重新載入**代理程式或 Manager、**立即弱點掃描**。
+- **資產清單：** 5.0 只存在 Wazuh indexer；資產清單分頁透過唯讀的 indexer 連線（`/etc/jt-wazuh-mgr/indexer-ai.json`）讀 `wazuh-states-inventory-*`。4.x 照舊使用 API。
+- **5.0 不可用：** 規則、解碼器、CDB 清單、記錄測試與 4.x 規則套件（5.0 把規則集移到 indexer）、重新連線、主動回應與電子郵件告警（5.0 已移除）。AI 應變與 AI 問答讀的是 `wazuh-alerts-*`，5.0 改為 `wazuh-findings-v5-*`，所以目前在 5.0 上還不能用。
+- 以 5.0.0 的 API 規格與一台以權杖註冊代理程式的 5.0.0 單機 Manager 驗證。
 
 ### 安裝
 

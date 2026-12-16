@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.57.4
+# jt-wazuh-mgr v1.58.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.57.4-blue)
+![Version](https://img.shields.io/badge/version-1.58.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -156,9 +156,16 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 
 ### Requirements
 - Python 3.8+
-- Wazuh Manager 4.x (tested with 4.14.7 and 4.14.8)
+- Wazuh Manager 4.x (tested with 4.14.7 to 4.14.10), or **Wazuh 5.0 (beta)**: see below
 - The installer puts the Python dependencies in `/opt/jt-wazuh-mgr/vendor`, not in the system Python. That works where pip into the system is refused (Ubuntu 24.04, Debian 12) and survives an OS upgrade that changes the Python version
 - **Must be installed on the Wazuh Manager** (for cluster mode, install on the Master node)
+
+### Wazuh 5.0 (beta)
+Connecting to a Wazuh 5.0 manager works and is marked **beta** until 5.0 has been in use for a while. The server version is read when you log in and the interface follows it:
+- **Works on 5.0:** agents, groups, nodes (daemon states, logs, configuration in `/etc/wazuh-manager/wazuh-manager.conf`), API users, statistics; new on 5.0: **enrollment tokens** (create, list, revoke), **reload** agents or the manager, **on-demand vulnerability scans**.
+- **Inventory:** 5.0 keeps it in the Wazuh indexer only; the Inventory tab reads `wazuh-states-inventory-*` through the read-only indexer connection (`/etc/jt-wazuh-mgr/indexer-ai.json`). 4.x still uses the API.
+- **Not on 5.0:** the rules, decoders, CDB lists, log test and 4.x rule packs (5.0 moved the ruleset into the indexer), reconnect, active response and e-mail alerts (removed in 5.0). The AI response and chat read `wazuh-alerts-*`, which 5.0 replaced with `wazuh-findings-v5-*`, so they do not work on 5.0 yet.
+- Checked against the 5.0.0 API specification and a 5.0.0 single-node manager with an agent enrolled by token.
 
 ### Install
 

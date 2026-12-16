@@ -15542,14 +15542,18 @@ class WazuhAPISession:
         # If data has 'affected_items', it's a different response format
         if 'affected_items' in data:
             data = data.get('affected_items', [{}])[0] if data.get('affected_items') else {}
+        # 4.14 and 5.0 nest the counts: {"connection": {active, disconnected, never_connected,
+        # pending, total}, "configuration": {...}} -- reading the top level gave 0 agents
+        if isinstance(data.get('connection'), dict):
+            data = data['connection']
 
         # Extract status counts - only sum numeric values
         status_values = {}
         for key, value in data.items():
-            if isinstance(value, (int, float)):
+            if isinstance(value, (int, float)) and key != 'total':
                 status_values[key] = value
 
-        total = sum(status_values.values()) if status_values else 0
+        total = data.get('total') if isinstance(data.get('total'), (int, float)) else sum(status_values.values())
         active = status_values.get('active', 0)
 
         return {
@@ -17707,6 +17711,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     @app.route('/api/nodes/<name>/reconnect', methods=['POST'])
     @login_required
+    @require_capability('agent_reconnect')
     def reconnect_node(name):
         # Validate node name
         if not validate_node_name(name):

@@ -98,7 +98,7 @@ class TestEnrollmentTokens(FiveCase):
 
     def test_the_managers_refusal_is_passed_on(self):
         self.reply = lambda *a: {'title': 'Bad Request', 'detail': 'Enrollment token refused: address not in certificate SAN'}
-        r = self.client.post('/api/enrollment-tokens', json={'address': '10.9.9.9'})
+        r = self.client.post('/api/enrollment-tokens', json={'address': '198.51.100.9'})
         self.assertEqual(r.status_code, 400)
         self.assertIn('certificate SAN', r.get_json()['error'])
 
@@ -281,6 +281,18 @@ class TestAIOnFive(unittest.TestCase):
             self.assertEqual(ai_actions.candidates(ev, '001', '5712'), [])
         with mock.patch.object(ai_actions, 'local_is_wazuh5', return_value=False):
             self.assertEqual(ai_actions.candidates(ev, '001', '5712')[0]['action'], 'block_ip')
+
+
+class TestStatsSummary(FiveCase):
+    def test_the_nested_connection_counts_are_read(self):
+        # 4.14 and 5.0 both answer {"connection": {...}}; it used to read as 0 agents
+        self.reply = lambda *a: {'error': 0, 'data': {'connection': {'active': 3, 'disconnected': 1, 'never_connected': 0,
+                                                                     'pending': 0, 'total': 4},
+                                                      'configuration': {'synced': 4, 'not_synced': 0, 'total': 4}}}
+        for v in ('5.0.0', '4.14.10'):
+            self.version(v)
+            d = self.client.get('/api/stats/summary').get_json()['summary']
+            self.assertEqual((d['total_agents'], d['active_agents'], d['active_percentage']), (4, 3, 75.0), v)
 
 
 if __name__ == '__main__':

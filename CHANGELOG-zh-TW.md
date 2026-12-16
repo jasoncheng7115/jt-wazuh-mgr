@@ -4,6 +4,21 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.58.0（2026-12-17）
+
+**支援 Wazuh 5.0 正式版（beta）**，同時維持 4.x。以 5.0.0 的 API 規格（移除 92 個操作、新增 10 個）與一台以權杖註冊代理程式的 5.0.0 單機 Manager 驗證。
+
+- 登入時讀取伺服器版本，由版本決定介面提供哪些功能；頁首顯示「Wazuh 5.0.0 · beta」。4.x 的 Manager 不受影響。
+- 5.0 新增：**註冊權杖**（可設定位址、有效期限、可用次數、說明與內含 CA；權杖內容只顯示一次；可列出、撤銷、移除失效的）、**重新載入**選取的代理程式（不重啟、直接重新讀取設定）、**重新載入每個節點的 Manager** 服務程式（代理程式維持連線）、**立即弱點掃描**。
+- 路徑依版本：5.0 的設定在 `/etc/wazuh-manager/wazuh-manager.conf`、群組在 `/etc/wazuh-manager/shared`，其餘在 `/var/wazuh-manager`。
+- 節點：5.0 以物件回報每個服務程式的狀態，現在會顯示為執行中、啟動中或已停止；服務程式統計改用新名稱 `wazuh-manager-*`。
+- 資產清單：5.0 只存在 indexer。在 5.0 上，資產清單分頁透過唯讀的 indexer 連線讀 `wazuh-states-inventory-*`（一次查詢，不再每台代理程式呼叫一次 API）；在連接埠或程序搜尋純數字時仍只比對連接埠或 pid。4.x 照舊使用 API。
+- 5.0 已移除、因此不提供：重新連線、主動回應、電子郵件告警、代理程式執行中的設定、規則、解碼器、CDB 清單、記錄測試與 4.x 規則套件（這些路由回 501 並說明原因）。
+- AI：在 5.0 上，AI 問答、調查與 MCP 端點不提供端點已被移除的工具；Manager 記錄工具改讀 `/cluster/{node}/logs`；不會提議或送出處置（5.0 移除了 `PUT /active-response`）。AI 分頁說明在 5.0 上事件與案件目前會是空的：它們讀 `wazuh-alerts-*`，5.0 改為 `wazuh-findings-v5-*`。
+- 4.x 一併修正：驗證 worker 的設定時呼叫的是 `/cluster/{node}/configuration/validation`，這個端點從來不存在；改用 4.14 與 5.0 都有的 `/cluster/configuration/validation?nodes_list=`。服務程式統計在 master 上也改用每個節點的叢集端點。
+- 4.x 一併修正：統計摘要顯示 0 台代理程式，原因是 4.14 與 5.0 都把數字放在 `connection` 底下。節點的重新連線在 5.x 上會明確拒絕並說明。
+- 測試：5.x 單元測試（`tests/test_wazuh5.py`）；瀏覽器旅程的 5.x 模擬環境改照 5.0 正式版回應，並新增一條 5.x 旅程（26 條旅程、145 項檢查）。
+
 ## v1.57.4（2026-12-16）
 
 - 群組檔案（merged.mg、ar.conf）與解碼器檔案改用與 agent.conf 相同的檢視器（行號、XML 顏色）；群組檔案清單裡的 agent.conf 直接開它自己的檢視與編輯畫面。

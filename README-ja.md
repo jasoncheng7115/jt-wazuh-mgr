@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.57.4
+# jt-wazuh-mgr v1.58.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.57.4-blue)
+![Version](https://img.shields.io/badge/version-1.58.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -158,9 +158,16 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 
 ### 動作要件
 - Python 3.8 以上
-- Wazuh Manager 4.x（4.14.7 と 4.14.8 で動作確認）
+- Wazuh Manager 4.x（4.14.7〜4.14.10 で動作確認）、または **Wazuh 5.0（ベータ）**：下記参照
 - インストーラーは Python の依存パッケージをシステムの Python ではなく `/opt/jt-wazuh-mgr/vendor` に入れます。システムへの pip を拒否するディストリビューション（Ubuntu 24.04、Debian 12）でも動作し、OS アップグレードで Python のバージョンが変わっても動き続けます
 - **Wazuh Manager 上にインストールすること**（クラスタ構成ではマスターノード）
+
+### Wazuh 5.0（ベータ）
+Wazuh 5.0 のマネージャーに接続できます。5.0 がしばらく使われるまでは **ベータ** と表示します。ログイン時にサーバーのバージョンを読み取り、画面がそれに合わせます：
+- **5.0 で使えるもの：** エージェント、グループ、ノード（デーモンの状態、ログ、`/etc/wazuh-manager/wazuh-manager.conf` の設定）、API ユーザー、統計。5.0 で追加：**登録トークン**（作成、一覧、取り消し）、エージェントまたはマネージャーの**再読み込み**、**即時の脆弱性スキャン**。
+- **インベントリ：** 5.0 では Wazuh indexer にのみあります。インベントリタブは読み取り専用の indexer 接続（`/etc/jt-wazuh-mgr/indexer-ai.json`）で `wazuh-states-inventory-*` を読みます。4.x はこれまでどおり API を使います。
+- **5.0 で使えないもの：** ルール、デコーダー、CDB リスト、ログテスト、4.x のルールパック（5.0 はルールセットを indexer に移しました）、再接続、アクティブレスポンス、メールアラート（5.0 で削除）。AI 対応と AI チャットは `wazuh-alerts-*` を読みますが、5.0 では `wazuh-findings-v5-*` に置き換わったため、5.0 ではまだ使えません。
+- 5.0.0 の API 仕様と、トークンでエージェントを登録した 5.0.0 シングルノードのマネージャーで確認しました。
 
 ### インストール
 
