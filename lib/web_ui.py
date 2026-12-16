@@ -1030,8 +1030,14 @@ HTML_TEMPLATE = '''
         /* Compact bar (2026-12-07, "takes too much height"): figures, account and
            buttons each lay out on one line. */
         header { background: var(--panel); padding: 8px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { color: var(--accent); font-size: 22px; }
+        header h1 { color: var(--accent); font-size: 22px; white-space: nowrap; flex-shrink: 0; }
         .header-right { display: flex; align-items: center; gap: 14px; }
+        /* tablets (iPad ~1000-1200 px): wrap the bar instead of squeezing the figures and the title */
+        @media (max-width: 1400px) {
+            header { flex-wrap: wrap; gap: 8px 14px; }
+            .header-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; margin-left: auto; }
+        }
+        .stat-item, .user-info, .header-buttons { flex-shrink: 0; }
         .user-info { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px 0 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); font-size: 12px; text-align: left; white-space: nowrap; }
         .user-info .user-meta { display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
         .user-info strong { color: var(--accent); font-size: 13px; }
@@ -1055,7 +1061,8 @@ HTML_TEMPLATE = '''
         .stat-item.pending .stat-value { color: var(--warning); }
         .stat-item.active .stat-value { color: var(--success); }
 
-        .tabs { display: flex; gap: 2px; margin-bottom: 0; }
+        .tabs { display: flex; gap: 2px; margin-bottom: 0; overflow-x: auto; scrollbar-width: thin; }
+        .tabs .tab { white-space: nowrap; flex-shrink: 0; }
         .tab { padding: 10px 20px; background: var(--sunken); border: none; color: var(--text-muted); cursor: pointer; border-radius: 6px 6px 0 0; display: inline-flex; align-items: center; gap: 8px; position: relative; bottom: -1px; border: 1px solid transparent; border-bottom: none; }
         .tab.active { background: var(--panel); color: var(--accent); border-color: var(--border); z-index: 1; }
         .tab:hover:not(.active) { color: var(--text-dim); background: var(--tab-hover); }
@@ -1122,7 +1129,7 @@ HTML_TEMPLATE = '''
         .checkbox-cell { width: 40px; }
         input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
 
-        .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; white-space: nowrap; display: inline-block; }
         .status-active { background: #00c853; color: #fff; }
         .status-disconnected { background: #e94560; color: #fff; }
         .status-pending { background: #ffc107; color: #1a1a2e; }
@@ -1204,6 +1211,34 @@ HTML_TEMPLATE = '''
         #rulesAllTable th, #rulesAllTable td { font-size: 13px; }
         .rule-id-link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
         .rule-id-link:hover { text-decoration: underline; color: var(--accent-hover); }
+        /* name / value tables in dialogs (decoder definition): labels and values on one baseline */
+        /* statistics tab: cards with a ring chart and a bar in every row */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+        .stats-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+        .stats-card.wide { grid-column: 1 / -1; }
+        .stats-card h3 { margin: 0 0 8px; font-size: 16px; }
+        .stats-note { color: var(--text-muted); font-size: 12px; margin: 0 0 8px; font-style: italic; }
+        .stats-donut { display: flex; align-items: center; gap: 18px; margin: 4px 0 10px; flex-wrap: wrap; }
+        .stats-ring { position: relative; flex: 0 0 140px; width: 140px; height: 140px; }
+        .stats-ring-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+        .stats-ring-c b { font-size: 22px; color: var(--text); line-height: 1.1; }
+        .stats-ring-c span { font-size: 11px; color: var(--text-muted); }
+        .stats-legend { list-style: none; margin: 0; padding: 0; font-size: 13px; flex: 1; min-width: 180px; }
+        .stats-legend li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+        .stats-legend .stats-lname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .stats-legend .stats-lval { color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .stats-dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 10px; }
+        .stats-table td, .stats-table th { padding: 7px 10px; }
+        .stats-table td { font-variant-numeric: tabular-nums; }
+        .stats-meter { height: 10px; background: var(--sunken); border-radius: 5px; overflow: hidden; }
+        .stats-meter span { display: block; height: 100%; border-radius: 5px; min-width: 2px; }
+        .kv-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        .kv-table th, .kv-table td { padding: 8px 12px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--border); }
+        .kv-table th { width: 1%; white-space: nowrap; background: transparent !important; color: var(--text-muted); font-weight: 600; font-size: 13px; }
+        .kv-table td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; color: var(--text); }
+        .kv-table .kv-code { font-family: inherit; word-break: break-all; }
+        .kv-table .kv-sub { color: var(--text-muted); }
+        .kv-children { margin: 4px 0 0 20px; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.8; }
         .rule-type-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
         /* Rule pack detail and setup guide: read as prose, at a size that can be read. */
         .pack-detail { font-size: 14px; line-height: 1.6; color: var(--text-prose); }
@@ -1323,6 +1358,10 @@ HTML_TEMPLATE = '''
         .ai-steps li { margin: 2px 0; }
         .ai-steps .ai-step-q { font-family: monospace; font-size: 12px; background: var(--sunken); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
         .ai-steps .ai-step-arg { color: var(--text-muted); white-space: nowrap; margin-left: 4px; }
+        .ai-steps-inline .ai-step-q { font-family: monospace; font-size: 12px; background: var(--sunken); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+        .ai-steps-inline .ai-step-arg { color: var(--text-muted); margin-left: 4px; }
+        .ai-audit-kv { display: inline-block; margin: 1px 12px 1px 0; white-space: nowrap; }
+        .ai-audit-kv > span { color: var(--text-muted); margin-right: 3px; }
         .ai-grid td.ai-rule { min-width: 300px; }
         .ai-grid .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 8px; }
         .ai-grid .ai-mono { font-family: monospace; }
@@ -1348,7 +1387,18 @@ HTML_TEMPLATE = '''
         button.ai-chip:hover { border-color: var(--accent); }
         .ai-chips { display: flex; flex-wrap: wrap; margin: 4px 0 8px; }
         .ai-known-n { font-size: 11px; color: var(--text-muted); margin-left: 4px; white-space: nowrap; }
-        .ai-report { line-height: 1.55; } .ai-report h1, .ai-report h2, .ai-report h3 { font-size: 15px; margin: 12px 0 6px; }
+        /* AI reports (analyses, investigations): one prose column with its own spacing, so a long
+           report reads like the rest of the dialog rather than a wall of mixed fonts */
+        .ai-report { line-height: 1.65; font-size: 14px; overflow-wrap: anywhere; }
+        .ai-report h1, .ai-report h2, .ai-report h3, .ai-report h4 { font-size: 15px; font-weight: 600; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); color: var(--text); }
+        .ai-report > h4:first-child { margin-top: 4px; }
+        .ai-report p { margin: 6px 0; }
+        .ai-report ul, .ai-report ol { margin: 4px 0 10px; padding-left: 22px; }
+        .ai-report li { margin: 3px 0; }
+        .ai-report code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; letter-spacing: 0; background: var(--sunken); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+        .ai-report table { width: 100%; margin: 6px 0 10px; }
+        .ai-report th, .ai-report td { font-size: 13px; vertical-align: top; padding: 6px 10px; }
+        .ai-report pre { font-size: 12px; background: var(--sunken); padding: 10px; border-radius: 6px; overflow-x: auto; }
         .ai-evidence { max-height: 360px; overflow: auto; font-size: 12px; }
         .ai-channel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
         .ai-channel > summary { cursor: pointer; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 6px; }
@@ -1942,9 +1992,10 @@ HTML_TEMPLATE = '''
                             <th>Parent</th>
                             <th style="width:260px;">File</th>
                             <th style="width:70px;">Type</th>
+                            <th class="nosort" style="width:110px;">Actions</th>
                         </tr></thead>
                         <tbody id="decodersBody">
-                            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px;">Click Decoders to load.</td></tr>
+                            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:40px;">Click Decoders to load.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2005,10 +2056,11 @@ HTML_TEMPLATE = '''
                                 <th class="sortable" onclick="sortAllRules('group')" style="width:200px;">Groups <svg class="sort-icon sort-asc"><use href="#icon-nav-arrow-up"/></svg><svg class="sort-icon sort-desc"><use href="#icon-nav-arrow-down"/></svg></th>
                                 <th class="sortable" onclick="sortAllRules('file')" style="width:180px;">File <svg class="sort-icon sort-asc"><use href="#icon-nav-arrow-up"/></svg><svg class="sort-icon sort-desc"><use href="#icon-nav-arrow-down"/></svg></th>
                                 <th style="width:70px;">Type</th>
+                                <th class="nosort" style="width:110px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="rulesAllBody">
-                            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:40px;">Click "All Rules" to load all rules.</td></tr>
+                            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:40px;">Click "All Rules" to load all rules.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2926,12 +2978,12 @@ HTML_TEMPLATE = '''
                     <td style="${colStyle('id')}">${escapeHtml(a.id)}</td>
                     <td style="${colStyle('name')}; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</td>
                     <td style="${colStyle('ip')}; white-space: nowrap;">${escapeHtml(a.ip)}</td>
-                    <td style="${colStyle('status')}"><span class="status status-${getStatusClass(a.status)}">${escapeHtml(a.status)}</span></td>
+                    <td style="${colStyle('status')}; white-space: nowrap;"><span class="status status-${getStatusClass(a.status)}">${escapeHtml(a.status)}</span></td>
                     <td style="${colStyle('os')}; white-space: nowrap;">${escapeHtml(a.os) || '-'}</td>
-                    <td style="${colStyle('version')}">${formatAgentVersion(a.version)}</td>
+                    <td style="${colStyle('version')}; white-space: nowrap;">${formatAgentVersion(a.version)}</td>
                     <td style="${colStyle('group')}; max-width: 200px; max-height: 32px; overflow: hidden; line-height: 16px;" title="${escapeHtml(a.group)}">${formatGroupLabels(a.group)}</td>
-                    <td style="${colStyle('node_name')}">${formatNodeName(a.node_name)}</td>
-                    <td style="${colStyle('synced')}"><span class="sync-status sync-${a.synced === 'synced' ? 'ok' : (a.synced === 'not synced' ? 'pending' : 'unknown')}">${escapeHtml(a.synced) || '-'}</span></td>
+                    <td style="${colStyle('node_name')}; white-space: nowrap;">${formatNodeName(a.node_name)}</td>
+                    <td style="${colStyle('synced')}; white-space: nowrap;"><span class="sync-status sync-${a.synced === 'synced' ? 'ok' : (a.synced === 'not synced' ? 'pending' : 'unknown')}">${escapeHtml(a.synced) || '-'}</span></td>
                     <td class="queue-db-cell" style="display:${showQueueDB ? '' : 'none'}">${formatQueueSize(a)}</td>
                 </tr>`;
             }).join('');
@@ -3890,29 +3942,68 @@ HTML_TEMPLATE = '''
                 return '';
             }
 
-            function renderTable(section, title, nameCol, nameKey, note = '') {
+            const PALETTE = ['#2ba6f7', '#28a745', '#f2c037', '#e8590c', '#9c36b5', '#0ca678', '#e64980', '#5c7cfa', '#868e96'];
+            const STATUS_COLOR = s => { s = String(s).toLowerCase();
+                return /never/.test(s) ? '#868e96' : /disconn/.test(s) ? '#dc3545' : /pend/.test(s) ? '#f2c037' : /activ/.test(s) ? '#28a745' : '#5c7cfa'; };
+
+            // a ring of the shares (largest eight, the rest as Other) with its legend; SVG, no library
+            function donut(items, nameKey, colorOf) {
+                const rows = items.filter(x => x.count > 0).slice().sort((a, b) => b.count - a.count);
+                const top = rows.slice(0, 8), rest = rows.slice(8).reduce((n, x) => n + x.count, 0);
+                if (rest) top.push({ [nameKey]: 'Other', count: rest, _other: true });
+                const total = top.reduce((n, x) => n + x.count, 0);
+                if (!total) return '';
+                const R = 54, C = 2 * Math.PI * R;
+                let off = 0;
+                const arcs = top.map((x, k) => {
+                    const len = C * x.count / total;
+                    const col = x._other ? '#868e96' : (colorOf ? colorOf(x[nameKey]) : PALETTE[k % PALETTE.length]);
+                    x._col = col;
+                    const a = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + col + '" stroke-width="22" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) +
+                        '" stroke-dashoffset="' + (-off).toFixed(2) + '"><title>' + escapeHtml(String(x[nameKey])) + ': ' + x.count + '</title></circle>';
+                    off += len;
+                    return a;
+                }).join('');
+                const legend = top.map(x => '<li><span class="stats-dot" style="background:' + x._col + '"></span><span class="stats-lname">' + escapeHtml(String(x[nameKey])) +
+                    '</span><span class="stats-lval">' + x.count + ' · ' + (100 * x.count / total).toFixed(1) + '%</span></li>').join('');
+                // the centre label is HTML, not SVG text, so the page translation reaches it
+                return '<div class="stats-donut"><div class="stats-ring"><svg viewBox="0 0 140 140" width="140" height="140" role="img"><g transform="rotate(-90 70 70)">' + arcs + '</g></svg>' +
+                    '<div class="stats-ring-c"><b>' + total + '</b><span>agents</span></div></div>' +
+                    '<ul class="stats-legend">' + legend + '</ul></div>';
+            }
+
+            function renderTable(section, title, nameCol, nameKey, note = '', opts = {}) {
                 const state = statsSortState[section];
                 const data = sortStatsData(statsData[section] || [], section, state.col, state.dir);
+                const max = Math.max(1, ...data.map(x => x.count || 0));
+                const color = (x, k) => opts.status ? STATUS_COLOR(x[nameKey]) : 'var(--accent)';
                 return `
-                    <h3 style="margin-top:20px">${title}</h3>
-                    ${note ? `<p style="color:var(--text-muted);font-size:12px;margin:5px 0 10px 0;font-style:italic;">${note}</p>` : ''}
-                    <table>
+                    <section class="stats-card${opts.wide ? ' wide' : ''}">
+                    <h3>${title}</h3>
+                    ${note ? `<p class="stats-note">${note}</p>` : ''}
+                    ${opts.donut ? donut(statsData[section] || [], nameKey, opts.status ? STATUS_COLOR : null) : ''}
+                    <table class="stats-table">
                         <thead><tr>
-                            <th class="sortable ${getSortClass(section, 'name')}" style="width:50%" onclick="sortStats('${section}','name')">${nameCol}${sortIcons}</th>
-                            <th class="sortable ${getSortClass(section, 'count')}" style="width:25%;text-align:right" onclick="sortStats('${section}','count')">Count${sortIcons}</th>
-                            <th class="sortable ${getSortClass(section, 'percentage')}" style="width:25%;text-align:right" onclick="sortStats('${section}','percentage')">%${sortIcons}</th>
+                            <th class="sortable ${getSortClass(section, 'name')}" style="width:40%" onclick="sortStats('${section}','name')">${nameCol}${sortIcons}</th>
+                            <th class="nosort" style="width:36%"></th>
+                            <th class="sortable ${getSortClass(section, 'count')}" style="width:12%;text-align:right" onclick="sortStats('${section}','count')">Count${sortIcons}</th>
+                            <th class="sortable ${getSortClass(section, 'percentage')}" style="width:12%;text-align:right" onclick="sortStats('${section}','percentage')">%${sortIcons}</th>
                         </tr></thead>
-                        <tbody>${data.map(item => `<tr><td>${item[nameKey]}</td><td style="text-align:right">${item.count}</td><td style="text-align:right">${item.percentage.toFixed(1)}%</td></tr>`).join('')}</tbody>
+                        <tbody>${data.map((item, k) => `<tr><td>${escapeHtml(String(item[nameKey]))}</td>` +
+                            `<td><div class="stats-meter"><span style="width:${(100 * (item.count || 0) / max).toFixed(1)}%;background:${color(item, k)}"></span></div></td>` +
+                            `<td style="text-align:right">${item.count}</td><td style="text-align:right">${item.percentage.toFixed(1)}%</td></tr>`).join('')}</tbody>
                     </table>
+                    </section>
                 `;
             }
 
-            content.innerHTML =
-                renderTable('by_status', 'By Status', 'Status', 'status').replace('style="margin-top:20px"', '') +
-                renderTable('by_group', 'By Group', 'Group', 'group', '* Agents can belong to multiple groups, so percentages may exceed 100%') +
+            content.innerHTML = '<div class="stats-grid">' +
+                renderTable('by_status', 'By Status', 'Status', 'status', '', { donut: true, status: true }) +
+                renderTable('by_os', 'By OS', 'OS', 'os', '', { donut: true }) +
+                renderTable('by_version', 'By Agent Version', 'Version', 'version', '', { donut: true }) +
                 renderTable('by_network', 'By Network Segment', 'Network', 'network') +
-                renderTable('by_os', 'By OS', 'OS', 'os') +
-                renderTable('by_version', 'By Agent Version', 'Version', 'version');
+                renderTable('by_group', 'By Group', 'Group', 'group', '* Agents can belong to multiple groups, so percentages may exceed 100%', { wide: true }) +
+                '</div>';
         }
 
         async function refreshStats() {
@@ -7254,17 +7345,17 @@ HTML_TEMPLATE = '''
             const tbody = document.getElementById('decodersBody');
             const status = document.getElementById('decoderStatus');
             const search = (document.getElementById('decoderSearch').value || '').trim();
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading decoders...</div></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading decoders...</div></td></tr>';
             const data = await api('/decoders' + (search ? '?search=' + encodeURIComponent(search) : ''));
             if (!data || data.error) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load decoders') + '</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load decoders') + '</td></tr>';
                 return;
             }
             decodersData = data.decoders || [];
             decodersLoaded = true;
             status.textContent = decodersData.length + ' decoders';
             if (!decodersData.length) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:30px;">No decoders match.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">No decoders match.</td></tr>';
                 return;
             }
             tbody.innerHTML = decodersData.map((d, i) => {
@@ -7275,6 +7366,7 @@ HTML_TEMPLATE = '''
                     '<td>' + escapeHtml(decoderParent(d)) + '</td>' +
                     '<td' + (d.is_custom ? ' style="color:var(--orange);"' : '') + '>' + escapeHtml(file) + '</td>' +
                     '<td><span class="rule-type-badge ' + (d.is_custom ? 'custom' : 'builtin') + '">' + (d.is_custom ? 'Custom' : 'Built-in') + '</span></td>' +
+                    '<td style="white-space:nowrap;"><button class="btn btn-sm btn-secondary" onclick="showDecoderDetail(' + i + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>Details</span></button></td>' +
                     '</tr>';
             }).join('');
         }
@@ -7293,19 +7385,30 @@ HTML_TEMPLATE = '''
             const details = d.details || {};
             const show = (v) => (v === null || v === undefined) ? '' :
                 (typeof v === 'object' ? JSON.stringify(v) : String(v));
+            // a field as it reads in the decoder file: a pattern with its type, a list one per line,
+            // other objects as name: value lines -- never a JSON string
+            const fmt = (v) => {
+                if (Array.isArray(v)) return v.map(fmt).join('<br>');
+                if (v && typeof v === 'object') {
+                    if (v.pattern !== undefined) return '<code class="kv-code">' + escapeHtml(String(v.pattern)) + '</code>' +
+                        (v.type ? ' <span class="ai-chip">' + escapeHtml(String(v.type)) + '</span>' : '') +
+                        Object.keys(v).filter(k => k !== 'pattern' && k !== 'type').map(k => ' <span class="ai-chip">' + escapeHtml(k + ': ' + show(v[k])) + '</span>').join('');
+                    return Object.keys(v).map(k => '<span class="kv-sub">' + escapeHtml(k) + '</span> ' + fmt(v[k])).join('<br>');
+                }
+                return escapeHtml(String(v));
+            };
             const rows = [['Name', d.name], ['Position', d.position], ['Parent', decoderParent(d)],
                           ['File', (d.relative_dirname ? d.relative_dirname + '/' : '') + (d.filename || '')],
                           ['Status', d.status]];
             Object.keys(details).filter(k => k !== 'parent').sort().forEach(k => rows.push([k, details[k]]));
-            const children = decodersData.filter(c => decoderParent(c) === d.name && c !== d)
-                .map(c => c.name + (c.position !== undefined ? ' #' + c.position : ''));
+            const children = decodersData.map((c, ci) => ({ c, ci })).filter(x => decoderParent(x.c) === d.name && x.c !== d);
             let html = '<table class="kv-table"><tbody>' + rows.filter(r => show(r[1]) !== '').map(r =>
-                '<tr><th style="text-align:left;padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top;">' + escapeHtml(r[0]) +
-                '</th><td style="font-family:monospace;font-size:12px;word-break:break-all;">' + escapeHtml(show(r[1])) + '</td></tr>').join('') +
+                '<tr><th>' + escapeHtml(r[0]) + '</th><td>' + fmt(r[1]) + '</td></tr>').join('') +
                 '</tbody></table>';
             if (children.length) {
-                html += '<h4 class="pack-h">Child decoders</h4><div style="font-family:monospace;font-size:12px;">' +
-                    children.map(escapeHtml).join('<br>') + '</div>';
+                html += '<h4 class="pack-h">Child decoders</h4><ul class="kv-children">' +
+                    children.map(x => '<li><a class="rule-id-link" onclick="showDecoderDetail(' + x.ci + ')">' + escapeHtml(x.c.name) + '</a>' +
+                        (x.c.position !== undefined ? ' <span style="color:var(--text-muted);">#' + escapeHtml(String(x.c.position)) + '</span>' : '') + '</li>').join('') + '</ul>';
             }
             showModal('Decoder - ' + (d.name || ''), html,
                 '<button class="btn" onclick="showDecoderFile(\\'' + escapeHtml(d.filename || '') + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button>' +
@@ -7324,7 +7427,7 @@ HTML_TEMPLATE = '''
                 return;
             }
             body.innerHTML = '<pre style="background:var(--sunken);padding:15px;border-radius:4px;font-size:12px;max-height:60vh;overflow:auto;"><code>' +
-                highlightXml(escapeHtml(data.content || '')) + '</code></pre>';
+                highlightXml(data.content || '') + '</code></pre>';
         }
 
         // ---------- CDB lists ----------
@@ -8840,13 +8943,15 @@ HTML_TEMPLATE = '''
             if (!d || (d.error && !d.cases)) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             const cases = d.cases || [];
             box.innerHTML = (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') + aiGrid('aiCaseTable', [
-                { key: 'id', label: 'Case', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '<a href="#" onclick="showAICase(' + Number(c.id) + ');return false;">#' + Number(c.id) + '</a>' },
-                { key: 'level', label: 'Level', cls: 'ai-nowrap', sort: c => Number(c.level), cell: c => escapeHtml(String(c.level || '')) },
+                { key: 'id', label: 'ID', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '#' + Number(c.id) },
+                { key: 'level', label: 'Highest level', cls: 'ai-nowrap', sort: c => Number(c.level), cell: c => c.level ? aiLevelPill(c.level) : '' },
                 { key: 'title', label: 'Case', sort: c => c.title, cell: c => escapeHtml(c.title || '') },
                 { key: 'members', label: 'Incidents', cls: 'ai-nowrap', sort: c => (c.members || []).length, cell: c => escapeHtml(String((c.members || []).length)) },
-                { key: 'first', label: 'From', cls: 'ai-nowrap', sort: c => c.first, cell: c => escapeHtml(aiTime(c.first)) },
-                { key: 'last', label: 'To', cls: 'ai-nowrap', sort: c => c.last, cell: c => escapeHtml(aiTime(c.last)) },
+                { key: 'first', label: 'First alert', cls: 'ai-nowrap', sort: c => c.first, cell: c => escapeHtml(aiTime(c.first)) },
+                { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: c => c.last, cell: c => escapeHtml(aiTime(c.last)) },
                 { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: c => c.status, cell: c => escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(c.by) + ')</span>' : '') },
+                // the same Details button as the rest of the tool, not a link on the number
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: c => '<button class="btn btn-sm btn-secondary" onclick="showAICase(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
             ], cases, 'No case: no incidents shared two or more entities.');
         }
 
@@ -9065,8 +9170,8 @@ HTML_TEMPLATE = '''
                         html += t;
                         continue;
                     }
-                    const h = line.match(/^(#{1,6}) +(.*)$/);
-                    if (h) { flush(); html += '<h4>' + aiInline(escapeHtml(h[2])) + '</h4>'; i++; continue; }
+                    const h = line.match(/^(#{1,6}) +(.*)$/) || line.match(/^()[*][*]([^*]+)[*][*][:：]?$/);
+                    if (h) { flush(); html += '<h4>' + aiInline(escapeHtml(h[2].replace(/^[*][*](.*)[*][*]$/, '$1'))) + '</h4>'; i++; continue; }
                     if (/^(-{3,}|[*]{3,})$/.test(line)) { flush(); html += '<hr>'; i++; continue; }
                     const ul = /^[-*] +/, ol = /^[0-9]{1,3}[.)] +/;
                     if (ul.test(line) || ol.test(line)) {
@@ -9868,9 +9973,41 @@ HTML_TEMPLATE = '''
             box.innerHTML = aiGrid('aiAuditTable', [
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => Number(r.ts), cell: r => escapeHtml(aiTime(r.ts)) },
                 { key: 'user', label: 'User', cls: 'ai-nowrap', sort: r => String(r.user || ''), cell: r => escapeHtml(r.user) },
-                { key: 'action', label: 'Action', cls: 'ai-nowrap ai-mono', sort: r => String(r.action || ''), cell: r => escapeHtml(r.action) },
-                { key: 'detail', label: 'Detail', cls: 'ai-mono', cell: r => '<span style="word-break:break-all;font-size:12px;">' + escapeHtml(String(r.detail || '').slice(0, 300)) + '</span>' },
+                { key: 'action', label: 'Action', cls: 'ai-nowrap', sort: r => String(r.action || ''), cell: r => '<span title="' + escapeHtml(r.action || '') + '">' + escapeHtml(AI_AUDIT_ACTIONS[r.action] || r.action || '') + '</span>' },
+                { key: 'detail', label: 'Detail', cell: r => aiAuditDetail(r) },
             ], rows, 'Nothing yet.');
+        }
+
+        const AI_AUDIT_ACTIONS = { analysis: 'AI analysis', analysis_escalated: 'Analysis by the second model', investigation: 'Investigation',
+            investigation_start: 'Investigation started', chat: 'AI chat question', chat_answer: 'AI chat answer', chat_tool: 'Chat tool call',
+            chat_stop: 'AI chat stopped', chat_delete: 'Conversation deleted', mcp_tool: 'MCP tool call', proposal_approve: 'Response approved',
+            proposal_reject: 'Response rejected', auto_block: 'Automatic block', incident_close: 'Incident closed', incident_reopen: 'Incident reopened',
+            incident_close_skipped: 'Incident not closed', case_reopen: 'Case reopened', case_close: 'Case closed', intel_lookup: 'Threat intelligence lookup',
+            settings: 'Settings changed', notify: 'Notification', notify_digest: 'Daily digest', notify_test: 'Notification test', llm_test: 'LLM test',
+            intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
+            service_account_create: 'Service account created', service_account_remove: 'Service account removed' };
+        const AI_AUDIT_KEYS = { id: 'ID', rule_id: 'Rule', agent_id: 'Agent', status: 'Status', verdict: 'Verdict', error: 'Error', case: 'Case',
+            conversation: 'Conversation', incomplete: 'Incomplete', server: 'Server', channel: 'Channel', trigger: 'Trigger', user: 'User' };
+
+        // One audit entry in words. The record is JSON; a tool call is written like an investigation
+        // step (tool, query, range, settings) and the rest as "name value" pairs, empty ones left out.
+        function aiAuditDetail(r) {
+            let d = r.detail;
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return '<span style="word-break:break-all;">' + escapeHtml(d.slice(0, 300)) + '</span>'; } }
+            if (!d || typeof d !== 'object') return escapeHtml(String(d == null ? '' : d));
+            if (d.tool) {
+                let args = d.args;
+                if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }
+                return '<span class="ai-steps-inline">' + aiStepHtml({ name: d.tool, args: args || {} }) + '</span>' +
+                    (d.ok === false ? ' <span class="ai-bad">Failed</span>' : '');
+            }
+            return Object.keys(d).filter(k => d[k] !== '' && d[k] !== null && d[k] !== undefined && d[k] !== false).map(k => {
+                let v = d[k];
+                if (k === 'verdict') v = { malicious: 'Malicious', suspicious: 'Suspicious', unclear: 'Unclear', benign: 'Benign' }[v] || v;
+                if (v === true) v = 'Yes';
+                return '<span class="ai-audit-kv"><span>' + escapeHtml(AI_AUDIT_KEYS[k] || k) + '</span> ' +
+                    escapeHtml(typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v)) + '</span>';
+            }).join('');
         }
 
         async function saveAISettings(changes) {
@@ -10338,7 +10475,7 @@ HTML_TEMPLATE = '''
             }
             showModal(filename + ' - ' + groupName,
                 '<pre style="background:var(--sunken);padding:15px;border-radius:4px;font-size:12px;max-height:60vh;overflow:auto;"><code>' +
-                highlightXml(escapeHtml(data.content || '')) + '</code></pre>',
+                highlightXml(data.content || '') + '</code></pre>',
                 '<button class="btn" onclick="showGroupFiles(\\'' + escapeHtml(groupName) + '\\')"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Back</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
         }
@@ -10565,7 +10702,7 @@ HTML_TEMPLATE = '''
             }
 
             if (pageData.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">No rules match the current filters.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px;">No rules match the current filters.</td></tr>';
             } else {
                 let html = '';
                 for (const r of pageData) {
@@ -10589,6 +10726,7 @@ HTML_TEMPLATE = '''
                         '<td>' + groupsHtml + '</td>' +
                         '<td' + fileClass + '>' + escapeHtml(r.file || '') + '</td>' +
                         '<td><span class="rule-type-badge ' + typeClass + '">' + typeLabel + '</span></td>' +
+                        '<td style="white-space:nowrap;"><button class="btn btn-sm btn-secondary" onclick="browseToRuleHierarchy(\\'' + escapeHtml(r.id) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg><span>Details</span></button></td>' +
                         '</tr>';
                 }
                 tbody.innerHTML = html;
@@ -10917,8 +11055,17 @@ HTML_TEMPLATE = '''
 
             document.addEventListener('jtwz-menu-open', function (e) { if (e.detail !== 'jt-select') close(false); });
 
+            // Touch screens keep the platform picker. On iPad / iPhone a <select> that gets focus
+            // opens the native picker no matter what, so drawing our list as well showed two at
+            // once; the native one is also the better control there. The mouse events a browser
+            // synthesises after a tap are ignored for the same reason.
+            let lastTouch = 0;
+            document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, { capture: true, passive: true });
+            document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') lastTouch = Date.now(); }, true);
+
             document.addEventListener('mousedown', function (e) {
                 const sel = e.target.closest ? e.target.closest('select') : null;
+                if (sel && Date.now() - lastTouch < 1500) { if (panel) close(false); return; }
                 if (sel && usable(sel) && e.button === 0) {
                     e.preventDefault();
                     if (cur === sel) { close(true); return; }
@@ -10928,16 +11075,6 @@ HTML_TEMPLATE = '''
                 }
                 if (panel && !panel.contains(e.target)) close(false);
             }, true);
-
-            // touch: stop the platform picker and show ours
-            document.addEventListener('touchend', function (e) {
-                const sel = e.target.closest ? e.target.closest('select') : null;
-                if (!sel || !usable(sel)) return;
-                e.preventDefault();
-                if (cur === sel) { close(true); return; }
-                sel.focus();
-                open(sel);
-            }, { capture: true, passive: false });
 
             document.addEventListener('keydown', function (e) {
                 const sel = e.target;
@@ -11378,6 +11515,42 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values 必須是物件',
       'Unknown setting': '未知的設定',
       'Entries': '筆數',
+      'Analysis by the second model': '第二層模型分析',
+      'Investigation': '調查',
+      'Investigation started': '開始調查',
+      'AI chat question': 'AI 問答提問',
+      'AI chat answer': 'AI 問答回答',
+      'Chat tool call': '問答工具呼叫',
+      'AI chat stopped': 'AI 問答已停止',
+      'Conversation deleted': '刪除對話',
+      'MCP tool call': 'MCP 工具呼叫',
+      'Response approved': '核准處置',
+      'Response rejected': '拒絕處置',
+      'Automatic block': '自動封鎖',
+      'Incident closed': '事件已關閉',
+      'Incident reopened': '事件重新開啟',
+      'Incident not closed': '事件未關閉',
+      'Case reopened': '案件重新開啟',
+      'Case closed': '案件已結案',
+      'Settings changed': '設定變更',
+      'Notification': '通知',
+      'Daily digest': '每日摘要',
+      'Notification test': '通知測試',
+      'LLM test': 'LLM 測試',
+      'Threat intelligence test': '威脅情資測試',
+      'CVE lookup test': 'CVE 查詢測試',
+      'Web search test': '網路搜尋測試',
+      'Service account created': '建立服務帳號',
+      'Verdict': '判斷',
+      'Conversation': '對話',
+      'Incomplete': '不完整',
+      'Channel': '管道',
+      'Trigger': '觸發',
+      'Other': '其他',
+      'agents': '台代理程式',
+      'Highest level': '最高等級',
+      'First alert': '最早告警',
+      'Case': '案件',
       'One agent': '單一代理程式',
       'Breakdown': '分組統計',
       'AI analyses': 'AI 分析記錄',
@@ -12759,6 +12932,42 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values はオブジェクトである必要があります',
       'Unknown setting': '不明な設定です',
       'Entries': '件数',
+      'Analysis by the second model': '第2モデルによる分析',
+      'Investigation': '調査',
+      'Investigation started': '調査を開始',
+      'AI chat question': 'AI チャットの質問',
+      'AI chat answer': 'AI チャットの回答',
+      'Chat tool call': 'チャットのツール呼び出し',
+      'AI chat stopped': 'AI チャットを停止',
+      'Conversation deleted': '会話を削除',
+      'MCP tool call': 'MCP ツール呼び出し',
+      'Response approved': '対応を承認',
+      'Response rejected': '対応を却下',
+      'Automatic block': '自動ブロック',
+      'Incident closed': 'インシデントをクローズ',
+      'Incident reopened': 'インシデントを再オープン',
+      'Incident not closed': 'インシデントをクローズせず',
+      'Case reopened': 'ケースを再オープン',
+      'Case closed': 'ケースをクローズ',
+      'Settings changed': '設定を変更',
+      'Notification': '通知',
+      'Daily digest': '日次サマリー',
+      'Notification test': '通知テスト',
+      'LLM test': 'LLM テスト',
+      'Threat intelligence test': '脅威インテリジェンスのテスト',
+      'CVE lookup test': 'CVE 照会テスト',
+      'Web search test': 'ウェブ検索テスト',
+      'Service account created': 'サービスアカウントを作成',
+      'Verdict': '判定',
+      'Conversation': '会話',
+      'Incomplete': '不完全',
+      'Channel': 'チャネル',
+      'Trigger': 'トリガー',
+      'Other': 'その他',
+      'agents': '台のエージェント',
+      'Highest level': '最高レベル',
+      'First alert': '最初のアラート',
+      'Case': 'ケース',
       'One agent': 'エージェント詳細',
       'Breakdown': '集計',
       'AI analyses': 'AI 分析',
@@ -18398,11 +18607,22 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             else:
                 download_name = f'{name}_cluster.key'
 
+            if file_type == 'cluster-key':
+                # Wazuh 4.x keeps the cluster key in ossec.conf (<cluster><key>), not in a file;
+                # every node shares it, so the master's own copy is the one to hand out.
+                key = _cluster_key_from_conf('/var/ossec/etc/ossec.conf')
+                if not key and os.path.exists(file_path):
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        key = f.read().strip()
+                if not key:
+                    return jsonify({'error': 'No cluster key on this manager: ossec.conf has no enabled <cluster> block with a <key>.'}), 404
+                logger.info(f"CLUSTER KEY DOWNLOADED: node={sanitize_for_log(name)} by user={get_current_user()}")
+                return Response(key + '\n', mimetype='text/plain',
+                                headers={'Content-Disposition': f'attachment; filename="{download_name}"'})
+
             if is_local:
                 # Local node - read file directly
                 if not os.path.exists(file_path):
-                    if file_type == 'cluster-key':
-                        return jsonify({'error': 'cluster.key not found. This file only exists in cluster mode setups.'}), 404
                     return jsonify({'error': f'File not found: {file_path}'}), 404
 
                 # Read file content - try text first, then binary
@@ -23209,6 +23429,21 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         'os':         ('os',         ['os.name', 'os.version', 'architecture', 'hostname']),
         'browser_extensions': ('browser_extensions', ['name', 'browser_name', 'version', 'enabled']),
     }
+
+    def _cluster_key_from_conf(path):
+        """The <key> of an enabled <cluster> block in ossec.conf, or '' (comments ignored)."""
+        try:
+            with open(path, 'r', encoding='utf-8', errors='replace') as f:
+                text = re.sub(r'<!--.*?-->', '', f.read(), flags=re.S)
+        except OSError:
+            return ''
+        for block in re.findall(r'<cluster>(.*?)</cluster>', text, flags=re.S):
+            if re.search(r'<disabled>\s*yes\s*</disabled>', block):
+                continue
+            m = re.search(r'<key>\s*([^<\s]+)\s*</key>', block)
+            if m:
+                return m.group(1)
+        return ''
 
     def _inventory_exact_match(inv_type, query):
         """A plain number searched among ports or processes: only rows where it is the port

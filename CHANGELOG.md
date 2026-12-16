@@ -4,6 +4,20 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.57.3 (2026-12-16)
+
+- iPad / iPhone: tapping a drop-down opened the native picker and the page's own list at once. Touch screens now use the native picker only; mouse and keyboard keep the page's list.
+- AI cases table: each row has a Details button (like the rest of the tool) instead of a link on the case number; the headers no longer repeat "Case", the time columns are "First alert" / "Last alert" (they were translated as mail sender / recipient), and the level column is "Highest level".
+- Node tab: the cluster.key download works. Wazuh 4.x keeps the cluster key in ossec.conf (`<cluster><key>`), not in a cluster.key file, so the download always said "not found".
+- Viewing a group file (merged.mg, agent.conf) or a decoder file no longer shows `&lt;` for `<`: the text was escaped twice.
+- Rules (All rules) and Decoders: every row has a Details button, so it is plain where to tap on a touch screen.
+- Decoder details: names and values line up, a pattern shows as the pattern with its type instead of a JSON string, and child decoders open with a tap.
+- AI settings, audit log: each entry is written out (a chat tool call as tool, query and time range; other entries as "name value") instead of raw JSON.
+- Agents table: status, version, node and sync no longer break over two lines.
+- Header on tablets (about 1000-1400 px): the bar wraps instead of squeezing the figures and the title; the tabs scroll sideways instead of wrapping their labels.
+- Statistics: each breakdown is a card with a bar in every row, and status, OS and agent version also get a ring chart.
+- AI reports read better: spacing for headings, lists and tables, smaller inline code, a bold line on its own becomes a heading, and investigations write their section headings in the answer language.
+
 ## v1.57.2 (2026-12-16)
 
 - Back button: each tab is a browser history entry (`#agents`, `#rules`, ...), so Back returns to the previous tab instead of the login page; opening the login page with a live session goes straight back to the app.

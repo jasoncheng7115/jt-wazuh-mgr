@@ -157,5 +157,80 @@ class TestInvestigationSteps(unittest.TestCase):
         self.assertNotIn("lv.steps.map(x => '<li>' + escapeHtml(x)", t)
 
 
+
+class TestFixes1573(unittest.TestCase):
+    """1.57.3: iPad showed two pickers at once; the case table opened details from its number
+    and called its time columns From / To (translated as mail sender / recipient)."""
+
+    def test_touch_keeps_the_native_picker(self):
+        t = web_ui.HTML_TEMPLATE
+        self.assertNotIn("addEventListener('touchend'", t)
+        self.assertIn('Date.now() - lastTouch < 1500', t)
+
+    def test_case_table_has_a_details_button_and_plain_headers(self):
+        t = web_ui.HTML_TEMPLATE
+        i = t.index("aiGrid('aiCaseTable'")
+        grid = t[i:t.index("], cases,", i)]
+        self.assertIn('Details</span></button>', grid)
+        self.assertNotIn("label: 'From'", grid)
+        self.assertNotIn("label: 'To'", grid)
+        self.assertEqual(grid.count("label: 'Case'"), 1)
+
+    def test_a_bold_line_is_a_report_heading(self):
+        self.assertIn("[*][*]([^*]+)[*][*][:：]?$", _js_function(web_ui.HTML_TEMPLATE, 'aiMarkdown'))
+
+    def test_investigation_headings_follow_the_answer_language(self):
+        self.assertIn('translate the headings', ai_investigate.SYSTEM_RULES if hasattr(ai_investigate, 'SYSTEM_RULES') else _source('lib/ai_investigate.py'))
+
+
+class TestFixes1573More(unittest.TestCase):
+    """More 1.57.3 reports from an iPad: cluster.key, double-escaped files, JSON in dialogs,
+    no obvious way into table rows, a squeezed header, statistics with numbers only."""
+
+    def test_cluster_key_is_read_from_ossec_conf(self):
+        import tempfile
+        import textwrap
+        conf = ('<ossec_config><!-- <cluster><key>commented</key></cluster> -->'
+                '<cluster><name>wazuh</name><key>c98b62a9b6169ac5f67dae55ae4a9088</key><disabled>no</disabled></cluster></ossec_config>')
+        with tempfile.NamedTemporaryFile('w', suffix='.conf', delete=False) as fh:
+            fh.write(conf)
+        try:
+            code = _source('lib/web_ui.py')
+            self.assertIn("_cluster_key_from_conf('/var/ossec/etc/ossec.conf')", code)
+            ns = {}
+            body = code[code.index('    def _cluster_key_from_conf(path):'):code.index('    def _inventory_exact_match(')]
+            exec(textwrap.dedent(body), {'re': re}, ns)
+            self.assertEqual(ns['_cluster_key_from_conf'](fh.name), 'c98b62a9b6169ac5f67dae55ae4a9088')
+            with open(fh.name, 'w') as w:
+                w.write(conf.replace('<disabled>no</disabled>', '<disabled>yes</disabled>'))
+            self.assertEqual(ns['_cluster_key_from_conf'](fh.name), '')
+        finally:
+            os.unlink(fh.name)
+
+    def test_xml_viewers_escape_once(self):
+        self.assertNotIn('highlightXml(escapeHtml(', web_ui.HTML_TEMPLATE)
+
+    def test_dialogs_do_not_print_json(self):
+        t = web_ui.HTML_TEMPLATE
+        self.assertIn('fmt(r[1])', _js_function(t, 'showDecoderDetail'))
+        self.assertIn('aiStepHtml(', _js_function(t, 'aiAuditDetail'))
+
+    def test_rule_and_decoder_rows_have_a_details_button(self):
+        t = web_ui.HTML_TEMPLATE
+        self.assertIn('Details</span></button></td>', _js_function(t, 'renderAllRules'))
+        i = t.index("tbody.innerHTML = decodersData.map(")
+        self.assertIn('showDecoderDetail(', t[i:i + 1500])
+        self.assertIn('Details</span></button>', t[i:i + 1500])
+
+    def test_statistics_draw_charts_without_touching_the_header_bar(self):
+        t = web_ui.HTML_TEMPLATE
+        self.assertIn('stats-meter', t)
+        self.assertNotIn('class="stats-bar"><span', t)       # .stats-bar is the header's figures
+        self.assertIn('function donut(', t)
+
+    def test_header_wraps_on_tablets(self):
+        self.assertIn('@media (max-width: 1400px)', web_ui.HTML_TEMPLATE)
+
+
 if __name__ == '__main__':
     unittest.main()
