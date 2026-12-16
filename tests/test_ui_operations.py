@@ -701,7 +701,6 @@ class TestCapabilityGuardedRoutes(WebUITestCase):
     GUARDED = [
         ('get', '/api/rules'), ('get', '/api/decoders'), ('get', '/api/lists'),
         ('post', '/api/logtest'), ('get', '/api/packs'),
-        ('get', '/api/inventory/search?type=packages&q=x'),
         ('post', '/api/agents/reconnect'), ('post', '/api/cluster/reload-ruleset'),
     ]
 
@@ -747,8 +746,9 @@ class TestCapabilityGuardedRoutes(WebUITestCase):
     def test_the_guard_covers_every_route_that_needs_a_removed_endpoint(self):
         """Derived from the app, so a route added later cannot quietly skip it."""
         self._connect_to('5.0.0')
+        # the inventory is not removed on 5.x: it moved to the indexer (TestFiveX in test_wazuh5)
         removed_paths = ('/api/rules', '/api/decoders', '/api/lists', '/api/logtest',
-                         '/api/packs', '/api/inventory', '/api/active-response')
+                         '/api/packs', '/api/active-response')
         missed = []
         for rule in self.app.url_map.iter_rules():
             if not any(rule.rule.startswith(p) for p in removed_paths):

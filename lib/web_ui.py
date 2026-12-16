@@ -116,7 +116,47 @@ SERVER_FEATURES = {
     'analysisd_reload':  {'removed_in': 5, 'what': 'the analysisd ruleset reload endpoint'},
     'group_config_api':  {'added_in': 5, 'what': 'the /groups/{id}/configuration endpoint'},
     'rule_packs_v5':     {'added_in': 5, 'what': 'Wazuh 5.x rule packs (beta), which live in the indexer'},
+    # 5.0 GA (checked against its API specification and a live 5.0.0 manager, 2026-12-17)
+    'agent_runtime_config': {'removed_in': 5, 'what': 'the /agents/{id}/config endpoint'},
+    'enrollment_tokens': {'added_in': 5, 'what': 'enrollment tokens (/agents/enrollment-tokens)'},
+    'agent_reload':      {'added_in': 5, 'what': 'reloading agents (/agents/reload)'},
+    'cluster_reload':    {'added_in': 5, 'what': 'reloading the manager daemons (/cluster/reload)'},
+    'vulnerability_scan': {'added_in': 5, 'what': 'on-demand vulnerability scans (/agents/scan/vulnerability)'},
 }
+
+# Where a manager keeps its files. 5.0 moved the installation to /var/wazuh-manager and the
+# configuration to /etc/wazuh-manager (wazuh-manager.conf, root element <wazuh_config>), and
+# renamed the control script; checked on a 5.0.0 manager. Chosen by the server version, like
+# the features above, so a route never guesses from what happens to be on disk.
+WAZUH_LAYOUTS = {
+    4: {'home': '/var/ossec', 'etc': '/var/ossec/etc', 'conf': '/var/ossec/etc/ossec.conf',
+        'conf_name': 'ossec.conf', 'conf_root': 'ossec_config', 'shared': '/var/ossec/etc/shared',
+        'keys': '/var/ossec/etc/client.keys', 'logs': '/var/ossec/logs', 'manager_log': 'ossec.log',
+        'api_conf': '/var/ossec/api/configuration', 'control': '/var/ossec/bin/wazuh-control',
+        'upgrade': '/var/ossec/var/upgrade', 'queue_db': '/var/ossec/queue/db', 'backup': '/var/ossec/etc/backup'},
+    5: {'home': '/var/wazuh-manager', 'etc': '/etc/wazuh-manager', 'conf': '/etc/wazuh-manager/wazuh-manager.conf',
+        'conf_name': 'wazuh-manager.conf', 'conf_root': 'wazuh_config', 'shared': '/etc/wazuh-manager/shared',
+        'keys': '/etc/wazuh-manager/client.keys', 'logs': '/var/wazuh-manager/logs', 'manager_log': 'wazuh-manager.log',
+        'api_conf': '/var/wazuh-manager/api/configuration', 'control': '/var/wazuh-manager/bin/wazuh-manager-control',
+        'upgrade': '/var/wazuh-manager/var/upgrade', 'queue_db': '/var/wazuh-manager/queue/db',
+        'backup': '/var/wazuh-manager/backup'},
+}
+
+
+def wazuh_layout(version: str) -> dict:
+    """The file layout of a server version; an unknown version is taken as 4.x, whose layout
+    every manager this tool has been installed on so far uses."""
+    return WAZUH_LAYOUTS[5 if server_major(version) >= 5 else 4]
+
+
+def daemon_state(value) -> str:
+    """A daemon's state from /cluster/{node}/status: 4.x gives a word, 5.0 an object with
+    'running' (and 'ready' for the engine)."""
+    if isinstance(value, dict):
+        if not value.get('running'):
+            return 'stopped'
+        return 'running' if value.get('ready', True) is not False else 'starting'
+    return str(value).lower() if value else 'unknown'
 
 UNKNOWN_SERVER_VERSION = '0.0.0'
 
@@ -15417,10 +15457,7 @@ class WazuhAPISession:
         if daemons:
             daemon_dict = daemons[0] if daemons else {}
             for daemon_name, status in daemon_dict.items():
-                services.append({
-                    'name': daemon_name,
-                    'status': status.lower() if status else 'unknown'
-                })
+                services.append({'name': daemon_name, 'status': daemon_state(status)})
         return services
 
     def get_cluster_status(self):
@@ -15446,10 +15483,7 @@ class WazuhAPISession:
                 if daemons:
                     daemon_dict = daemons[0] if daemons else {}
                     for daemon_name, status in daemon_dict.items():
-                        services.append({
-                            'name': daemon_name,
-                            'status': status.lower() if status else 'unknown'
-                        })
+                        services.append({'name': daemon_name, 'status': daemon_state(status)})
 
                 if services:
                     result[node_name] = services
@@ -15562,11 +15596,11 @@ class WazuhAPISession:
                         error_msg = error_info.get('message', 'Unknown error')
                         # Provide more helpful messages for common errors
                         if error_code == 1810:
-                            error_msg = f'WPK file not found. Please upload the WPK file for the target version to the manager\'s /var/ossec/var/upgrade/ directory.'
+                            error_msg = f'WPK file not found. Please upload the WPK file for the target version to the manager\'s var/upgrade/ directory (/var/ossec/var/upgrade on 4.x, /var/wazuh-manager/var/upgrade on 5.x).'
                         elif error_code == 1811:
                             error_msg = f'Agent version is already up to date or newer.'
                         elif 'WPK' in error_msg.upper() or 'wpk' in error_msg.lower():
-                            error_msg = f'{error_msg}. Please check if the WPK file exists in /var/ossec/var/upgrade/'
+                            error_msg = f'{error_msg}. Please check if the WPK file exists in the manager\'s var/upgrade/ directory'
                     else:
                         error_msg = str(error_info)
                     logger.warning(f"Upgrade failed_items for agent {agent_id}: {error_msg}")
@@ -15588,7 +15622,7 @@ class WazuhAPISession:
                 target_v = target_version or 'latest'
                 return {
                     'error': f'Upgrade task not created. Possible causes:\n'
-                             f'1. WPK file for target version ({target_v}) not found in /var/ossec/var/upgrade/\n'
+                             f'1. WPK file for target version ({target_v}) not found in the manager\'s var/upgrade/ directory\n'
                              f'2. Agent already at target version\n'
                              f'3. Wazuh manager cannot download WPK automatically (check network/firewall)\n'
                              f'Please check the Upgrade Files in Node Management to verify WPK availability.',
@@ -15719,7 +15753,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         """Get Wazuh API token timeout from api.yaml config file."""
         api_config_paths = [
             '/var/ossec/api/configuration/api.yaml',
-            '/var/ossec/api/configuration/api.yml'
+            '/var/ossec/api/configuration/api.yml',
+            '/var/wazuh-manager/api/configuration/api.yaml',   # 5.x
         ]
         for config_path in api_config_paths:
             if os.path.exists(config_path):
@@ -15799,6 +15834,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def current_capabilities():
         return server_capabilities(current_server_version())
 
+    def wpath(key):
+        """A manager path for the connected server's generation (WAZUH_LAYOUTS)."""
+        return wazuh_layout(current_server_version())[key]
+
     def require_capability(name):
         """Refuse a route the connected server cannot serve, and say why.
 
@@ -15826,13 +15865,19 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def get_capabilities():
         """What the connected server supports, for the interface to adapt to."""
         version = current_server_version()
-        caps = current_capabilities()
+        caps = dict(current_capabilities())
+        try:
+            from . import ai_indexer
+            caps['indexer_connection'] = bool(ai_indexer.load_conn())
+        except Exception:
+            caps['indexer_connection'] = False
         return jsonify({
             'server_version': version,
             'server_major': server_major(version),
+            'beta': server_major(version) >= 5,
             'capabilities': caps,
             'unavailable': {name: SERVER_FEATURES[name].get('what', name)
-                            for name, ok in caps.items() if not ok},
+                            for name, ok in caps.items() if not ok and name in SERVER_FEATURES},
         })
 
     def require_agent_ids(data):
@@ -16124,7 +16169,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         import socket
         import subprocess
         try:
-            wazuh_path = '/var/ossec'
+            wazuh_path = wpath('home')
             queue_db_path = os.path.join(wazuh_path, 'queue', 'db')
             local_hostname = socket.gethostname()
 
@@ -16271,7 +16316,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             user = get_current_user()
             logger.info(f"QUEUE_DB_CLEAN: user={user} agents={agent_ids} agent_nodes={agent_nodes} dry_run={dry_run}")
 
-            wazuh_path = '/var/ossec'
+            wazuh_path = wpath('home')
             queue_db_path = os.path.join(wazuh_path, 'queue', 'db')
             local_hostname = socket.gethostname()
 
@@ -16429,6 +16474,181 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             })
         except Exception as e:
             logger.error(f"AGENT RESTART ERROR: {str(e)}")
+            return jsonify({'error': str(e)}), 500
+
+    # ---------- Wazuh 5.x (beta): enrollment tokens, reload, on-demand scans ----------
+    # Checked against the 5.0.0 API specification and a live 5.0.0 manager (2026-12-17).
+
+    _TOKEN_ID = re.compile(r'^[A-Za-z0-9_-]{22}$')
+    _TOKEN_ADDR = re.compile(r'^[A-Za-z0-9.:-]{1,253}$')
+    _TOKEN_TTL = re.compile(r'^\d{1,9}[dhms]?$')
+
+    def _api_reply(result, verb):
+        """(json, status) from a Wazuh API answer: its own message, or its refusal."""
+        if not isinstance(result, dict):
+            return jsonify({'error': 'Unexpected answer from the Wazuh API'}), 502
+        if result.get('error') not in (0, None) or result.get('title'):
+            msg = result.get('detail') or result.get('message') or result.get('title') or str(result.get('error'))
+            return jsonify({'error': '%s failed: %s' % (verb, msg), 'result': result}), 400
+        data = result.get('data') or {}
+        return jsonify({'message': result.get('message') or verb, 'data': data,
+                        'affected': len(data.get('affected_items') or []),
+                        'failed': data.get('failed_items') or []}), 200
+
+    @app.route('/api/enrollment-tokens', methods=['GET'])
+    @login_required
+    @require_capability('enrollment_tokens')
+    def list_enrollment_tokens():
+        """Tokens this manager has minted (never the token text itself)."""
+        try:
+            result = get_api_session().request('GET', '/agents/enrollment-tokens', params={'limit': 1000})
+            body, code = _api_reply(result, 'List')
+            if code != 200:
+                return body, code
+            return jsonify({'tokens': (result.get('data') or {}).get('affected_items') or []})
+        except Exception as e:
+            logger.error(f"ENROLLMENT TOKENS ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/enrollment-tokens', methods=['POST'])
+    @login_required
+    @require_capability('enrollment_tokens')
+    def create_enrollment_token():
+        """Mint a token a new agent enrolls with. Its text is in this answer only."""
+        data = request.get_json(silent=True) or {}
+        address = str(data.get('address') or '').strip()
+        if not _TOKEN_ADDR.match(address):
+            return jsonify({'error': 'The address must be the name or IP the agents connect to'}), 400
+        body = {'address': address}
+        ttl = str(data.get('ttl') or '').strip()
+        if ttl:
+            if not _TOKEN_TTL.match(ttl):
+                return jsonify({'error': 'Lifetime: a number of seconds, or a number followed by d, h, m or s'}), 400
+            body['ttl'] = ttl
+        try:
+            uses = int(data.get('max_uses') or 0)
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Uses must be a number (0 = unlimited)'}), 400
+        if not 0 <= uses <= 100000:
+            return jsonify({'error': 'Uses must be between 0 (unlimited) and 100000'}), 400
+        if uses:
+            body['max_uses'] = uses
+        desc = str(data.get('description') or '').strip()
+        if desc:
+            if len(desc) > 200 or any(ord(c) < 32 for c in desc):
+                return jsonify({'error': 'Description: one line, at most 200 characters'}), 400
+            body['description'] = desc
+        for flag in ('embed_ca', 'no_credential'):
+            if data.get(flag) is True:
+                body[flag] = True
+        try:
+            result = get_api_session().request('POST', '/agents/enrollment-tokens', data=body)
+            reply, code = _api_reply(result, 'Create token')
+            if code != 200:
+                return reply, code
+            t = result.get('data') or {}
+            logger.info(f"ENROLLMENT TOKEN CREATED: user={get_current_user()} id={sanitize_for_log(t.get('id'))} "
+                        f"address={sanitize_for_log(address)} ttl={sanitize_for_log(ttl or 'default')} uses={uses}")
+            return jsonify({'token': t.get('token'), 'id': t.get('id'), 'address': t.get('address'),
+                            'expires': t.get('expires'), 'pin_hex': t.get('pin_hex')})
+        except Exception as e:
+            logger.error(f"ENROLLMENT TOKEN CREATE ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/enrollment-tokens/<token_id>', methods=['DELETE'])
+    @login_required
+    @require_capability('enrollment_tokens')
+    def revoke_enrollment_token(token_id):
+        if not _TOKEN_ID.match(token_id or ''):
+            return jsonify({'error': 'Invalid token ID'}), 400
+        try:
+            result = get_api_session().request('DELETE', f'/agents/enrollment-tokens/{token_id}')
+            logger.info(f"ENROLLMENT TOKEN REVOKED: user={get_current_user()} id={token_id}")
+            return _api_reply(result, 'Revoke')
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/enrollment-tokens', methods=['DELETE'])
+    @login_required
+    @require_capability('enrollment_tokens')
+    def purge_enrollment_tokens():
+        """Remove tokens from the store: 'dead' (revoked, expired, used up) or 'all'."""
+        status = request.args.get('status', 'dead')
+        if status not in ('dead', 'all'):
+            return jsonify({'error': 'status must be dead or all'}), 400
+        try:
+            result = get_api_session().request('DELETE', '/agents/enrollment-tokens', params={'status': status})
+            logger.info(f"ENROLLMENT TOKENS PURGED: user={get_current_user()} status={status}")
+            return _api_reply(result, 'Purge')
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    def _optional_agent_ids(data):
+        """agent_ids when given (validated), else None = every agent; err like require_agent_ids."""
+        if not data.get('agent_ids'):
+            return None, None
+        return require_agent_ids(data)
+
+    @app.route('/api/agents/reload', methods=['POST'])
+    @login_required
+    @require_capability('agent_reload')
+    def reload_agents():
+        """5.x: agents re-read their configuration without a restart (all, or a list, or a group)."""
+        data = request.get_json(silent=True) or {}
+        group = str(data.get('group') or '').strip()
+        if group and not validate_group_name(group):
+            return jsonify({'error': 'Invalid group name'}), 400
+        ids, err = (None, None) if group else _optional_agent_ids(data)
+        if err:
+            return err
+        if data.get('dry_run'):
+            return jsonify({'message': '[DRY-RUN] Would reload ' + (('group ' + group) if group else
+                            ('%d agents' % len(ids) if ids else 'every agent')), 'dry_run': True})
+        try:
+            api = get_api_session()
+            if group:
+                result = api.request('PUT', f'/agents/group/{group}/reload')
+            else:
+                result = api.request('PUT', '/agents/reload', params={'agents_list': ','.join(ids)} if ids else None)
+            logger.info(f"AGENT RELOAD: user={get_current_user()} agents={ids or 'all'} group={sanitize_for_log(group)}")
+            return _api_reply(result, 'Reload')
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/agents/scan-vulnerability', methods=['POST'])
+    @login_required
+    @require_capability('vulnerability_scan')
+    def scan_agents_vulnerability():
+        """5.x: ask for an on-demand vulnerability scan (all agents or a list)."""
+        data = request.get_json(silent=True) or {}
+        ids, err = _optional_agent_ids(data)
+        if err:
+            return err
+        try:
+            result = get_api_session().request('PUT', '/agents/scan/vulnerability',
+                                               params={'agents_list': ','.join(ids)} if ids else None)
+            logger.info(f"VULNERABILITY SCAN: user={get_current_user()} agents={ids or 'all'}")
+            return _api_reply(result, 'Scan request')
+        except Exception as e:
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/cluster/reload', methods=['POST'])
+    @login_required
+    @require_capability('cluster_reload')
+    def reload_cluster():
+        """5.x: restart the manager daemons on all nodes or some, keeping agent connections."""
+        data = request.get_json(silent=True) or {}
+        nodes = data.get('nodes') or []
+        if not isinstance(nodes, list) or not all(validate_node_name(str(n)) for n in nodes):
+            return jsonify({'error': 'nodes must be a list of node names'}), 400
+        if data.get('dry_run'):
+            return jsonify({'message': '[DRY-RUN] Would reload ' + (', '.join(nodes) or 'every node'), 'dry_run': True})
+        try:
+            result = get_api_session().request('PUT', '/cluster/reload',
+                                               params={'nodes_list': ','.join(nodes)} if nodes else None)
+            logger.info(f"CLUSTER RELOAD: user={get_current_user()} nodes={nodes or 'all'}")
+            return _api_reply(result, 'Reload')
+        except Exception as e:
             return jsonify({'error': str(e)}), 500
 
     @app.route('/api/agents/reconnect', methods=['POST'])
@@ -16702,8 +16922,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             agent_count = len(agent_ids)
 
             # Check if old group has config files
-            old_group_path = f'/var/ossec/etc/shared/{old_name}'
-            new_group_path = f'/var/ossec/etc/shared/{new_name}'
+            old_group_path = f"{wpath('shared')}/{old_name}"
+            new_group_path = f"{wpath('shared')}/{new_name}"
             has_config = os.path.exists(old_group_path)
             config_files = []
             if has_config:
@@ -17121,7 +17341,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid group name'}), 400
         try:
 
-            config_path = f'/var/ossec/etc/shared/{name}/agent.conf'
+            config_path = f"{wpath('shared')}/{name}/agent.conf"
             user = get_current_user()
 
             if not os.path.exists(config_path):
@@ -17169,7 +17389,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             content = data.get('content', '')
             user = get_current_user()
 
-            group_dir = f'/var/ossec/etc/shared/{name}'
+            group_dir = f"{wpath('shared')}/{name}"
             config_path = f'{group_dir}/agent.conf'
 
             # Check if group directory exists
@@ -17180,7 +17400,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             backup_path = None
             if os.path.exists(config_path):
                 from datetime import datetime
-                backup_dir = '/var/ossec/etc/backup'
+                backup_dir = wpath('backup')
                 os.makedirs(backup_dir, exist_ok=True)
                 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
                 backup_path = f'{backup_dir}/agent.conf.{name}.{timestamp}.bak'
@@ -17224,7 +17444,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         from flask import Response
         try:
 
-            config_path = f'/var/ossec/etc/shared/{name}/agent.conf'
+            config_path = f"{wpath('shared')}/{name}/agent.conf"
             user = get_current_user()
 
             if not os.path.exists(config_path):
@@ -17366,14 +17586,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         # type: 'dir' = compare all files in directory
         # type: 'file' = compare single file
         # type: 'subdirs' = only compare subdirectories (not root files)
-        SYNC_ITEMS = [
-            {'name': 'Rules', 'path': '/var/ossec/etc/rules/', 'type': 'dir'},
-            {'name': 'Decoders', 'path': '/var/ossec/etc/decoders/', 'type': 'dir'},
-            {'name': 'Groups', 'path': '/var/ossec/etc/shared/', 'type': 'subdirs'},  # Only compare group subdirs
-            {'name': 'Keys', 'path': '/var/ossec/etc/client.keys', 'type': 'file'},
-            {'name': 'Lists', 'path': '/var/ossec/etc/lists/', 'type': 'dir'},
-            {'name': 'SCA', 'path': '/var/ossec/ruleset/sca/', 'type': 'dir'},
-        ]
+        SYNC_ITEMS = _sync_items()
 
         def get_path_checksum(path, item_type, ssh_cmd=None):
             """Get checksum for a path (file or directory).
@@ -17556,14 +17769,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Missing item or path parameter'}), 400
 
         # Whitelist of allowed sync items (prevent arbitrary path access)
-        ALLOWED_SYNC_ITEMS = {
-            'Rules': '/var/ossec/etc/rules/',
-            'Decoders': '/var/ossec/etc/decoders/',
-            'Groups': '/var/ossec/etc/shared/',
-            'Keys': '/var/ossec/etc/client.keys',
-            'Lists': '/var/ossec/etc/lists/',
-            'SCA': '/var/ossec/ruleset/sca/',
-        }
+        ALLOWED_SYNC_ITEMS = {i['name']: i['path'] for i in _sync_items()}
 
         # Validate item_name is in whitelist
         if item_name not in ALLOWED_SYNC_ITEMS:
@@ -17725,7 +17931,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             import socket
 
             # Default config path
-            config_path = '/var/ossec/etc/ossec.conf'
+            config_path = wpath('conf')
 
             api = get_api_session()
             nodes = api.get_nodes()
@@ -17862,8 +18068,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                        name.replace('-server', '') == local_hostname or
                        local_hostname.replace('-server', '') == name.replace('-server', ''))
 
-            config_path = '/var/ossec/etc/ossec.conf'
-            backup_dir = '/var/ossec/etc/backup'
+            config_path = wpath('conf')
+            backup_dir = wpath('backup')
 
             if is_local:
                 # Ensure backup directory exists
@@ -18103,7 +18309,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         import subprocess
         import socket
 
-        config_path = '/var/ossec/etc/ossec.conf'
+        config_path = wpath('conf')
         api = get_api_session()
         nodes = api.get_nodes()
 
@@ -18158,8 +18364,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         import shutil
         import socket
 
-        config_path = '/var/ossec/etc/ossec.conf'
-        backup_dir = '/var/ossec/etc/backup'
+        config_path = wpath('conf')
+        backup_dir = wpath('backup')
 
         api = get_api_session()
         nodes = api.get_nodes()
@@ -18356,10 +18562,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             # Define all log files to check
             log_files = {
-                'archives_log': '/var/ossec/logs/archives/archives.log',
-                'archives_json': '/var/ossec/logs/archives/archives.json',
-                'alerts_log': '/var/ossec/logs/alerts/alerts.log',
-                'alerts_json': '/var/ossec/logs/alerts/alerts.json'
+                'archives_log': wpath('logs') + '/archives/archives.log',
+                'archives_json': wpath('logs') + '/archives/archives.json',
+                'alerts_log': wpath('logs') + '/alerts/alerts.log',
+                'alerts_json': wpath('logs') + '/alerts/alerts.json'
             }
 
             api = get_api_session()
@@ -18478,7 +18684,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if lines_limit > 10000:
                 lines_limit = 10000
 
-            log_dir = f'/var/ossec/logs/{category}'
+            log_dir = f"{wpath('logs')}/{category}"
             file_name = f'{category}.{log_type}'
             file_path = os.path.join(log_dir, file_name)
 
@@ -18664,7 +18870,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     error_msg = 'Restart command timed out'
 
                 # Fallback to wazuh-control
-                wazuh_control = '/var/ossec/bin/wazuh-control'
+                wazuh_control = wpath('control')
                 if os.path.exists(wazuh_control):
                     try:
                         result = subprocess.run(
@@ -18704,7 +18910,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                             '-o', 'ConnectTimeout=10',
                             '-p', str(ssh_cfg['port']),
                             f"{ssh_cfg['user']}@{ssh_cfg['host']}",
-                            'systemctl restart wazuh-manager || /var/ossec/bin/wazuh-control restart'
+                            f"systemctl restart wazuh-manager || {wpath('control')} restart"
                         ]
                         result = subprocess.run(ssh_cmd, capture_output=True, text=True, timeout=120)
 
@@ -18773,8 +18979,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             # Define file paths
             file_paths = {
-                'config': '/var/ossec/etc/ossec.conf',
-                'cluster-key': '/var/ossec/etc/cluster.key'
+                'config': wpath('conf'),
+                'cluster-key': wpath('etc') + '/cluster.key'
             }
 
             if file_type not in file_paths:
@@ -18784,14 +18990,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             # Generate download filename with node name
             if file_type == 'config':
-                download_name = f'{name}_ossec.conf'
+                download_name = name + '_' + wpath('conf_name')
             else:
                 download_name = f'{name}_cluster.key'
 
             if file_type == 'cluster-key':
                 # Wazuh 4.x keeps the cluster key in ossec.conf (<cluster><key>), not in a file;
                 # every node shares it, so the master's own copy is the one to hand out.
-                key = _cluster_key_from_conf('/var/ossec/etc/ossec.conf')
+                key = _cluster_key_from_conf(wpath('conf'))
                 if not key and os.path.exists(file_path):
                     with open(file_path, 'r', encoding='utf-8') as f:
                         key = f.read().strip()
@@ -18920,7 +19126,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                        name.replace('-server', '') == local_hostname or
                        local_hostname.replace('-server', '') == name.replace('-server', ''))
 
-            upgrade_path = '/var/ossec/var/upgrade'
+            upgrade_path = wpath('upgrade')
             files = []
 
             if is_local:
@@ -19059,7 +19265,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                        name.replace('-server', '') == local_hostname or
                        local_hostname.replace('-server', '') == name.replace('-server', ''))
 
-            upgrade_path = '/var/ossec/var/upgrade'
+            upgrade_path = wpath('upgrade')
             dest_path = os.path.join(upgrade_path, safe_filename)
 
             if is_local:
@@ -19212,7 +19418,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                        name.replace('-server', '') == local_hostname or
                        local_hostname.replace('-server', '') == name.replace('-server', ''))
 
-            upgrade_path = '/var/ossec/var/upgrade'
+            upgrade_path = wpath('upgrade')
             file_path = os.path.join(upgrade_path, safe_filename)
 
             if is_local:
@@ -19299,11 +19505,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid node name'}), 400
         try:
             api = get_api_session()
-            local = api.request('GET', '/cluster/local/info')
-            local_name = (local.get('data', {}).get('affected_items') or [{}])[0].get('node')
-            if local_name and name != local_name:
-                result = api.request('GET', f'/cluster/{name}/configuration/validation')
-            else:
+            # /cluster/configuration/validation?nodes_list= is in 4.14 and 5.0 alike (a per-node
+            # /cluster/{node}/configuration/validation never existed, so a worker always failed);
+            # a 4.x manager with the cluster switched off only answers /manager/...
+            result = api.request('GET', '/cluster/configuration/validation', params={'nodes_list': name})
+            if (result.get('error') and not (result.get('data') or {}).get('affected_items')
+                    and current_capabilities().get('manager_endpoints', True)):
                 result = api.request('GET', '/manager/configuration/validation')
             items = result.get('data', {}).get('affected_items') or []
             failed = result.get('data', {}).get('failed_items') or []
@@ -19652,6 +19859,20 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 peers.append({'name': name, 'ip': n.get('ip', '')})
         return peers
 
+    def _sync_items():
+        """What the cluster keeps the same on every node, per server generation. 5.x has no
+        XML rules, decoders, CDB lists or SCA files on the manager (the ruleset lives in the
+        indexer), so it compares the group directories and the agent keys only."""
+        lay = wazuh_layout(current_server_version())
+        items = [{'name': 'Groups', 'path': lay['shared'] + '/', 'type': 'subdirs'},  # only group subdirs
+                 {'name': 'Keys', 'path': lay['keys'], 'type': 'file'}]
+        if lay is WAZUH_LAYOUTS[4]:
+            items = ([{'name': 'Rules', 'path': '/var/ossec/etc/rules/', 'type': 'dir'},
+                      {'name': 'Decoders', 'path': '/var/ossec/etc/decoders/', 'type': 'dir'}] + items +
+                     [{'name': 'Lists', 'path': '/var/ossec/etc/lists/', 'type': 'dir'},
+                      {'name': 'SCA', 'path': '/var/ossec/ruleset/sca/', 'type': 'dir'}])
+        return items
+
     def _peer_config_over_ssh(node, content=None):
         """Read or write a worker's ossec.conf over SSH, if the operator set it up.
 
@@ -19660,7 +19881,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         Returns (text_or_True, error_or_None).
         """
         import subprocess
-        conf_path = '/var/ossec/etc/ossec.conf'
+        conf_path = wpath('conf')
         ssh_cfg = get_config().get_ssh_config_for_node(node)
         if not ssh_cfg:
             return None, 'no SSH configuration for this node'
@@ -19674,8 +19895,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return (r.stdout, None) if r.returncode == 0 else (
                     None, r.stderr.strip() or 'SSH read failed')
             stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            remote = (f'mkdir -p /var/ossec/etc/backup && '
-                      f'cp {conf_path} /var/ossec/etc/backup/ossec.conf.{stamp}.bak 2>/dev/null; '
+            bdir, bname = wpath('backup'), wpath('conf_name')
+            remote = (f'mkdir -p {bdir} && '
+                      f'cp {conf_path} {bdir}/{bname}.{stamp}.bak 2>/dev/null; '
                       f'cat > {conf_path}')
             r = subprocess.run(base + [remote], input=content,
                                capture_output=True, text=True, timeout=30)
@@ -23272,6 +23494,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     @app.route('/api/agents/<agent_id>/runtime-config', methods=['GET'])
     @login_required
+    @require_capability('agent_runtime_config')
     def get_agent_runtime_config(agent_id):
         """Read the configuration an agent is actually running.
 
@@ -23646,16 +23869,92 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return lambda i: q in (num(i.get('pid')), num(i.get('ppid')))
         return None
 
+    # Wazuh 5.x (beta) keeps the inventory in the indexer only (wazuh-states-inventory-<kind>, ECS
+    # fields; 4.14 writes the same indices, named ...-<kind>-<cluster>). type -> (kind, columns,
+    # fields a text search looks in, fields a plain number means).
+    INVENTORY_INDEXER = {
+        'packages':   ('packages', ['package.name', 'package.version', 'package.architecture', 'package.vendor', 'package.type'],
+                       ['package.name', 'package.version', 'package.vendor'], []),
+        'ports':      ('ports', ['source.port', 'network.transport', 'source.ip', 'interface.state', 'process.name', 'process.pid'],
+                       ['process.name', 'source.ip', 'destination.ip', 'interface.state'], ['source.port', 'destination.port']),
+        'processes':  ('processes', ['process.name', 'process.pid', 'process.parent.pid', 'process.state', 'process.command_line'],
+                       ['process.name', 'process.command_line'], ['process.pid', 'process.parent.pid']),
+        'services':   ('services', ['service.name', 'service.state', 'service.start_type', 'service.description'],
+                       ['service.name', 'service.description'], []),
+        'users':      ('users', ['user.name', 'user.id', 'user.home', 'user.shell'], ['user.name', 'user.home', 'user.shell'], []),
+        'hotfixes':   ('hotfixes', ['package.hotfix.name'], ['package.hotfix.name'], []),
+        'netiface':   ('interfaces', ['interface.name', 'host.mac', 'interface.state', 'interface.mtu', 'interface.type'],
+                       ['interface.name', 'host.mac'], []),
+        'os':         ('system', ['host.os.name', 'host.os.version', 'host.architecture', 'host.hostname'],
+                       ['host.os.name', 'host.os.version', 'host.hostname'], []),
+        'browser_extensions': ('browser-extensions', ['package.name', 'browser.name', 'package.version', 'package.enabled'],
+                               ['package.name', 'browser.name'], []),
+    }
+
+    def _inventory_from_indexer():
+        """Whether this connection reads the inventory from the indexer: 5.x, where /syscollector is gone."""
+        return not current_capabilities().get('syscollector_api', True)
+
     @app.route('/api/inventory/types', methods=['GET'])
     @login_required
-    @require_capability('syscollector_api')
     def get_inventory_types():
         """Expose the inventory categories and their preferred columns."""
-        return jsonify({'types': {k: {'columns': v[1]} for k, v in INVENTORY_TYPES.items()}})
+        if _inventory_from_indexer():
+            return jsonify({'types': {k: {'columns': v[1]} for k, v in INVENTORY_INDEXER.items()}, 'source': 'indexer'})
+        return jsonify({'types': {k: {'columns': v[1]} for k, v in INVENTORY_TYPES.items()}, 'source': 'api'})
+
+    def _search_inventory_indexer(inv_type, query, agents_arg, api):
+        """The 5.x inventory search: one indexer query over every agent instead of one API call each."""
+        from . import ai_indexer
+        if not ai_indexer.load_conn():
+            return jsonify({'error': 'Wazuh 5.x keeps the agents\' inventory in the indexer only. Set up the read-only '
+                                     'indexer connection used by the AI features (/etc/jt-wazuh-mgr/indexer-ai.json) '
+                                     'and search again.', 'needs_indexer': True}), 501
+        kind, columns, text_fields, num_fields = INVENTORY_INDEXER[inv_type]
+        MAX_ROWS = 5000
+        if agents_arg in ('active', 'all'):
+            status = None if agents_arg == 'all' else 'active'
+            agent_items = api.get_agents(status=status, limit=5000)
+        else:
+            ids = [a for a in agents_arg.split(',') if a]
+            if not all(validate_agent_id(a) for a in ids):
+                return jsonify({'error': 'Invalid agent ID in the list'}), 400
+            agent_items = [a for a in api.get_agents(limit=5000) if a.get('id') in ids]
+        names = {a.get('id'): (a.get('name', ''), a.get('os', '')) for a in agent_items if a.get('id')}
+        flt = [{'terms': {'wazuh.agent.id': sorted(names)}}]
+        must = []
+        if query:
+            if re.fullmatch(r'\d{1,7}', query) and num_fields:
+                # same rule as the 4.x search: a number among ports or processes means that port / pid
+                must.append({'bool': {'should': [{'term': {f: int(query)}} for f in num_fields], 'minimum_should_match': 1}})
+            else:
+                pat = '*' + re.sub(r'([*?\\])', r'\\\1', query) + '*'
+                must.append({'bool': {'should': [{'wildcard': {f: {'value': pat, 'case_insensitive': True}}}
+                                                 for f in text_fields + ['wazuh.agent.name']], 'minimum_should_match': 1}})
+        body = {'size': MAX_ROWS, 'track_total_hits': True, 'query': {'bool': {'filter': flt, 'must': must}},
+                'sort': [{'wazuh.agent.id': 'asc'}]}
+        try:
+            d = ai_indexer.search('wazuh-states-inventory-%s*' % kind, body)
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': 'Indexer: %s' % str(e)[:300]}), 502
+        rows = []
+        for h in (d.get('hits') or {}).get('hits') or []:
+            src = h.get('_source') or {}
+            ag = (src.get('wazuh') or {}).get('agent') or {}
+            aid = str(ag.get('id') or '')
+            nm, os_ = names.get(aid, (ag.get('name', ''), ''))
+            row = {'agent_id': aid, 'agent_name': nm or ag.get('name', ''), 'agent_os': os_}
+            row.update({k: v for k, v in src.items() if k not in ('wazuh', 'checksum', 'state')})
+            rows.append(row)
+        total = int(((d.get('hits') or {}).get('total') or {}).get('value') or len(rows))
+        logger.info(f"INVENTORY SEARCH (indexer): user={get_current_user()} type={inv_type} "
+                    f"q={sanitize_for_log(query)} agents={len(names)} rows={len(rows)}")
+        return jsonify({'type': inv_type, 'query': query, 'columns': columns, 'rows': rows, 'total': len(rows),
+                        'agents_queried': len(names), 'agents_matched': len({r['agent_id'] for r in rows}),
+                        'agents_failed': [], 'truncated': total > len(rows), 'max_rows': MAX_ROWS, 'source': 'indexer'})
 
     @app.route('/api/inventory/search', methods=['GET'])
     @login_required
-    @require_capability('syscollector_api')
     def search_inventory():
         """Search one syscollector category across many agents at once.
 
@@ -23667,6 +23966,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             inv_type = (request.args.get('type') or 'packages').strip()
             if inv_type not in INVENTORY_TYPES:
                 return jsonify({'error': 'Unknown inventory type'}), 400
+            if _inventory_from_indexer():
+                q5 = (request.args.get('q') or '').strip()
+                if len(q5) > 128:
+                    return jsonify({'error': 'Search text is too long'}), 400
+                return _search_inventory_indexer(inv_type, q5, (request.args.get('agents') or 'active').strip(),
+                                                 get_api_session())
             query = (request.args.get('q') or '').strip()
             if len(query) > 128:
                 return jsonify({'error': 'Search text is too long'}), 400
@@ -23774,13 +24079,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid node name'}), 400
         try:
             api = get_api_session()
-            local = api.request('GET', '/cluster/local/info')
-            local_name = (local.get('data', {}).get('affected_items') or [{}])[0].get('node')
-            params = {'daemons_list': ','.join(WAZUH_DAEMONS)}
-            if local_name and name != local_name:
-                result = api.request('GET', f'/cluster/{name}/daemons/stats', params=params)
-            else:
-                result = api.request('GET', '/manager/daemons/stats', params=params)
+            # 5.0 renamed the daemons (wazuh-manager-*) and dropped /manager/*; the per-node
+            # cluster endpoint is in both generations
+            five = server_major(current_server_version()) >= 5
+            daemons = ['wazuh-manager-' + d.replace('wazuh-', '', 1) for d in WAZUH_DAEMONS] if five else WAZUH_DAEMONS
+            params = {'daemons_list': ','.join(daemons)}
+            result = api.request('GET', f'/cluster/{name}/daemons/stats', params=params)
+            if (not five and result.get('error') and not (result.get('data') or {}).get('affected_items')):
+                result = api.request('GET', '/manager/daemons/stats', params=params)   # 4.x, cluster off
             items = result.get('data', {}).get('affected_items') or []
             failed = result.get('data', {}).get('failed_items') or []
             errors = []

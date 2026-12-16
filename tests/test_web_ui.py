@@ -644,11 +644,24 @@ class TestConfigSafety(WebUITestCase):
         web_ui.WazuhAPISession.request = fake_request
 
     def test_validation_targets_the_right_endpoint(self):
+        # /cluster/configuration/validation?nodes_list= is in 4.14 and 5.0; the per-node path
+        # /cluster/{node}/configuration/validation never existed (a worker always failed)
         self.assertTrue(self.client.get('/api/nodes/master-node/config/validate').get_json()['valid'])
-        self.assertIn(('GET', '/manager/configuration/validation', None), self.seen)
+        self.assertIn(('GET', '/cluster/configuration/validation', {'nodes_list': 'master-node'}), self.seen)
         self.seen.clear()
         self.client.get('/api/nodes/worker-1/config/validate')
-        self.assertIn(('GET', '/cluster/worker-1/configuration/validation', None), self.seen)
+        self.assertIn(('GET', '/cluster/configuration/validation', {'nodes_list': 'worker-1'}), self.seen)
+        self.assertFalse(any('/cluster/worker-1/configuration' in e for _, e, _ in self.seen))
+
+    def test_validation_falls_back_on_a_4x_manager_without_cluster(self):
+        def nocluster(_self, method, endpoint, data=None, params=None):
+            self.seen.append((method, endpoint, params))
+            if endpoint.startswith('/cluster/'):
+                return {'error': 3013, 'data': {}}
+            return {'error': 0, 'data': {'affected_items': [{'status': 'OK'}], 'failed_items': []}}
+        web_ui.WazuhAPISession.request = nocluster
+        self.assertTrue(self.client.get('/api/nodes/master-node/config/validate').get_json()['valid'])
+        self.assertIn(('GET', '/manager/configuration/validation', None), self.seen)
 
     def test_validation_reports_failures(self):
         def failing(_self, method, endpoint, data=None, params=None):
@@ -959,11 +972,13 @@ class TestBatchDEndpoints(WebUITestCase):
             return {'error': 0, 'data': {'affected_items': [{'name': 'wazuh-analysisd'}],
                                          'failed_items': []}}
         web_ui.WazuhAPISession.request = fake
+        # the per-node cluster endpoint exists in 4.x and 5.x; /manager/daemons/stats only in 4.x
         self.assertEqual(self.client.get('/api/nodes/master-node/daemon-stats').status_code, 200)
-        self.assertTrue(any(e == '/manager/daemons/stats' for _, e, _ in self.api_calls))
+        self.assertTrue(any(e == '/cluster/master-node/daemons/stats' for _, e, _ in self.api_calls))
         self.api_calls.clear()
         self.client.get('/api/nodes/worker-1/daemon-stats')
         self.assertTrue(any(e == '/cluster/worker-1/daemons/stats' for _, e, _ in self.api_calls))
+        self.assertFalse(any(e.startswith('/manager/') for _, e, _ in self.api_calls))
 
     def test_daemon_stats_validate_the_node(self):
         self.assertEqual(self.client.get('/api/nodes/bad;name/daemon-stats').status_code, 400)

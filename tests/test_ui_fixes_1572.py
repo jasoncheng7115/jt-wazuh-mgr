@@ -196,7 +196,7 @@ class TestFixes1573More(unittest.TestCase):
             fh.write(conf)
         try:
             code = _source('lib/web_ui.py')
-            self.assertIn("_cluster_key_from_conf('/var/ossec/etc/ossec.conf')", code)
+            self.assertIn("_cluster_key_from_conf(wpath('conf'))", code)
             ns = {}
             body = code[code.index('    def _cluster_key_from_conf(path):'):code.index('    def _inventory_exact_match(')]
             exec(textwrap.dedent(body), {'re': re}, ns)
