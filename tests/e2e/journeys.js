@@ -791,6 +791,65 @@ async function run() {
     await ctx.close();
   });
 
+  await journey('J26 a 5.x server offers its own features, marked beta', async () => {
+    const base5 = process.env.E2E_BASE5;
+    if (!base5) { check('a 5.x server was started to test against', false, 'E2E_BASE5 not set'); return; }
+    const ctx = await browser.createBrowserContext();
+    const p5 = await ctx.newPage();
+    const errs = [];
+    p5.on('pageerror', e => errs.push(String(e)));
+    await p5.goto(base5 + '/login', { waitUntil: 'networkidle2' });
+    await p5.evaluate(() => {
+      const s = (n, v) => { const e = document.querySelector(`input[name="${n}"]`); if (e) e.value = v; };
+      s('host', '127.0.0.1'); s('port', '55000'); s('username', 'soc-analyst'); s('password', 'demo');
+    });
+    await Promise.all([p5.waitForNavigation({ waitUntil: 'networkidle2' }), p5.click('button[type="submit"]')]);
+    await wait(3000);
+
+    const badge = await p5.evaluate(() => (document.getElementById('v5Badge') || {}).textContent || '');
+    check('the header says the 5.x support is beta', /beta/.test(badge) && /5\.0\.0/.test(badge), badge);
+    const shown = id => p5.evaluate(i => { const e = document.getElementById(i); return !!e && e.style.display !== 'none'; }, id);
+    check('Reconnect is not offered (5.0 removed it)', !(await shown('btnReconnect')));
+    check('Active Response is not offered (5.0 removed it)', !(await shown('btnActiveResponse')));
+    check('Reload and Vulnerability scan are offered', (await shown('btnReload5')) && (await shown('btnScan5')));
+
+    // enrollment token: create (shown once), list, revoke
+    await p5.evaluate(() => showEnrollmentTokens());
+    await wait(800);
+    await p5.evaluate(() => { document.getElementById('etAddr').value = '127.0.0.1'; createEnrollmentToken(); });
+    await wait(800);
+    const tok = await p5.evaluate(() => (document.getElementById('etToken') || {}).value || '');
+    check('a new token is shown once, to copy', tok.startsWith('eyJ'), tok.slice(0, 12));
+    const listed = await p5.evaluate(async () => (await (await fetch('/api/enrollment-tokens')).json()).tokens || []);
+    check('the token is listed without its text', listed.length === 1 && !('token' in listed[0]), JSON.stringify(listed).slice(0, 120));
+    const revoked = await p5.evaluate(async id => {
+      await api('/enrollment-tokens/' + id, 'DELETE');      // the page's own request helper
+      return ((await (await fetch('/api/enrollment-tokens')).json()).tokens || [])[0];
+    }, listed[0] && listed[0].id);
+    check('a token can be revoked', revoked && revoked.revoked === true, JSON.stringify(revoked));
+    await p5.evaluate(() => closeModal());
+
+    // nodes: 5.0 reports each daemon as an object; it must read as running, not unknown
+    await p5.click('.tab[data-tab="nodes"]');
+    await wait(2000);
+    const nodesText = await p5.evaluate(() => document.getElementById('nodes-panel').innerText);
+    check('the nodes show the 5.x daemons', /manager-analysisd|analysisd/i.test(nodesText), nodesText.slice(0, 160));
+    check('the reload-manager button is offered', await p5.evaluate(() =>
+      [...document.querySelectorAll('#nodes-panel [data-needs="cluster_reload"]')].some(e => e.style.display !== 'none')));
+
+    // AI: the page says what does not work yet instead of showing empty tables
+    await p5.click('.tab[data-tab="ai"]');
+    await wait(1200);
+    check('the AI tab explains the 5.x limits', await p5.evaluate(() =>
+      [...document.querySelectorAll('#ai-panel .v5-ai-note')].some(e => e.style.display !== 'none')));
+
+    // inventory without an indexer connection: a clear answer, not a 404
+    const inv = await p5.evaluate(async () => { const r = await fetch('/api/inventory/search?type=packages&q=x'); return { s: r.status, b: await r.json() }; });
+    check('the inventory says it needs the indexer connection', inv.s === 501 && inv.b.needs_indexer === true, JSON.stringify(inv).slice(0, 160));
+    check('no script error on the 5.x pages', errs.length === 0, errs.join(' | ').slice(0, 300));
+    await ctx.close();
+  });
+
   await journey('J19 a 4.x server keeps every tab', async () => {
     await page.goto(BASE + '/', { waitUntil: 'networkidle2' });
     await wait(2500);

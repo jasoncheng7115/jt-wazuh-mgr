@@ -122,6 +122,7 @@ SERVER_FEATURES = {
     'agent_reload':      {'added_in': 5, 'what': 'reloading agents (/agents/reload)'},
     'cluster_reload':    {'added_in': 5, 'what': 'reloading the manager daemons (/cluster/reload)'},
     'vulnerability_scan': {'added_in': 5, 'what': 'on-demand vulnerability scans (/agents/scan/vulnerability)'},
+    'email_alerts':      {'removed_in': 5, 'what': 'e-mail alerts (5.0 removed wazuh-maild)'},
 }
 
 # Where a manager keeps its files. 5.0 moved the installation to /var/wazuh-manager and the
@@ -1287,6 +1288,12 @@ HTML_TEMPLATE = '''
         .stats-table td { font-variant-numeric: tabular-nums; }
         .stats-meter { height: 10px; background: var(--sunken); border-radius: 5px; overflow: hidden; }
         .stats-meter span { display: block; height: 100%; border-radius: 5px; min-width: 2px; }
+        .v5-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle;
+            color: #1b1f24; background: #f2c037; }
+        .et-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 14px; margin-bottom: 10px; }
+        .et-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); }
+        .et-form input[type=text], .et-form input[type=number] { padding: 6px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; }
+        .et-form .et-check { flex-direction: row; align-items: center; gap: 8px; }
         .kv-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
         .kv-table th, .kv-table td { padding: 8px 12px; vertical-align: top; text-align: left; border-bottom: 1px solid var(--border); }
         .kv-table th { width: 1%; white-space: nowrap; background: transparent !important; color: var(--text-muted); font-weight: 600; font-size: 13px; }
@@ -1704,6 +1711,7 @@ HTML_TEMPLATE = '''
         <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.168 8A10.003 10.003 0 0 0 12 2c-5.185 0-9.449 3.947-9.95 9"/><path d="M17 8h4.4a.6.6 0 0 0 .6-.6V3M2.881 16c1.544 3.532 5.068 6 9.168 6 5.186 0 9.45-3.947 9.951-9"/><path d="M7.05 16h-4.4a.6.6 0 0 0-.6.6V21"/></symbol>
         <symbol id="icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h6"/><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10Z"/></symbol>
         <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+        <symbol id="icon-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10.5a4.5 4.5 0 1 0-3.2 4.3L13 17h2v2h2v2h3v-3.2l-5.7-5.7c.5-.6.7-1.3.7-2.1Z"/><circle cx="9.5" cy="10.5" r="1"/></symbol>
         <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 20H9.6a.6.6 0 0 1-.6-.6V9.6a.6.6 0 0 1 .6-.6h9.8a.6.6 0 0 1 .6.6v9.8a.6.6 0 0 1-.6.6Z"/><path d="M15 9V4.6a.6.6 0 0 0-.6-.6H4.6a.6.6 0 0 0-.6.6v9.8a.6.6 0 0 0 .6.6H9"/></symbol>
         <symbol id="icon-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.363 5.652l1.48-1.48a2 2 0 0 1 2.829 0l1.414 1.414a2 2 0 0 1 0 2.828l-1.48 1.48m-4.243-4.242l-9.616 9.616a2 2 0 0 0-.578 1.238l-.242 2.74a1 1 0 0 0 1.084 1.085l2.74-.242a2 2 0 0 0 1.24-.578l9.615-9.616m-4.243-4.243l4.243 4.243"/></symbol>
         <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h12M12 4v12m0 0l3.5-3.5M12 16l-3.5-3.5"/></symbol>
@@ -1855,6 +1863,7 @@ HTML_TEMPLATE = '''
                     <span class="toggle-label">Dry Run</span>
                 </label>
                 <button class="btn" onclick="showRegisterAgentsModal()" title="Pre-register agents and get their keys"><svg class="icon"><use href="#icon-add-group"/></svg>Register Agents</button>
+                <button class="btn" data-needs="enrollment_tokens" style="display:none;" onclick="showEnrollmentTokens()" title="Wazuh 5.x: tokens new agents enroll with"><svg class="icon"><use href="#icon-key"/></svg>Enrollment tokens</button>
             </div>
             <div class="action-bar-container">
                 <div class="distribution-bar" id="distributionBar">
@@ -1875,9 +1884,11 @@ HTML_TEMPLATE = '''
                     <button class="btn btn-warning" id="btnRemoveFromGroup" onclick="showRemoveFromGroupModal()"><svg class="icon"><use href="#icon-remove"/></svg>Remove from Group</button>
                     <button class="btn btn-primary" id="btnMoveToNode" onclick="showMoveToNodeModal()"><svg class="icon"><use href="#icon-move"/></svg>Move to Node</button>
                     <button class="btn btn-warning" id="btnRestart" onclick="restartSelected()"><svg class="icon"><use href="#icon-restart"/></svg>Restart</button>
-                    <button class="btn btn-primary" id="btnReconnect" onclick="reconnectSelected()"><svg class="icon"><use href="#icon-link"/></svg>Reconnect</button>
+                    <button class="btn btn-primary" id="btnReload5" data-needs="agent_reload" style="display:none;" onclick="reloadSelected5()" title="Wazuh 5.x: the agents re-read their configuration without restarting"><svg class="icon"><use href="#icon-refresh"/></svg>Reload</button>
+                    <button class="btn" id="btnScan5" data-needs="vulnerability_scan" style="display:none;background:var(--solid-6f42c1);color:#fff;" onclick="scanSelected5()" title="Wazuh 5.x: scan the selected agents for vulnerabilities now"><svg class="icon"><use href="#icon-search"/></svg>Vulnerability scan</button>
+                    <button class="btn btn-primary" id="btnReconnect" data-needs="agent_reconnect" onclick="reconnectSelected()"><svg class="icon"><use href="#icon-link"/></svg>Reconnect</button>
                     <button class="btn" id="btnUpgrade" style="background:var(--solid-fd7e14);color:#fff;" onclick="upgradeSelected()"><svg class="icon"><use href="#icon-upload"/></svg>Upgrade</button>
-                    <button class="btn" id="btnActiveResponse" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseModal()"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
+                    <button class="btn" id="btnActiveResponse" data-needs="active_response" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseModal()"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
                     <button class="btn" id="btnCleanQueueDB" style="background:var(--solid-795548);color:#fff;" onclick="cleanQueueDBSelected()"><svg class="icon"><use href="#icon-trash"/></svg>Clean Queue DB</button>
                     <button class="btn btn-danger" id="btnDelete" onclick="deleteSelected()"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button>
                 </div>
@@ -1951,7 +1962,8 @@ HTML_TEMPLATE = '''
         <div class="panel" id="nodes-panel">
             <div class="toolbar">
                 <button class="btn" style="background:var(--solid-607d8b);color:#fff;" onclick="showNodeConfigDiff()" title="Compare each node's ossec.conf against the master"><svg class="icon"><use href="#icon-file-code"/></svg>Config Diff</button>
-                <button class="btn" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseOverview()" title="Every active response on every node: settings, problems, recent runs, open blocks"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
+                <button class="btn" data-needs="active_response" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseOverview()" title="Every active response on every node: settings, problems, recent runs, open blocks"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
+                <button class="btn btn-warning" data-needs="cluster_reload" style="display:none;" onclick="reloadCluster5()" title="Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected"><svg class="icon"><use href="#icon-restart"/></svg>Reload manager</button>
                 <button class="btn btn-primary" onclick="refreshNodes()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
             </div>
             <div class="table-container">
@@ -2247,6 +2259,7 @@ HTML_TEMPLATE = '''
 
         <!-- AI Panel (2026-12: settings first; analysis, responses and chat build on it) -->
         <div class="panel" id="ai-panel">
+            <div class="alert alert-warning v5-ai-note" style="display:none;margin-bottom:10px;">Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.</div>
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
                 <div class="rules-mode-toggle ai-views">
@@ -2260,6 +2273,7 @@ HTML_TEMPLATE = '''
 
         <!-- AI chat Panel: /static/ai_chat.js (a port of the same author's Graylog archive tool's AI chat) -->
         <div class="panel aic" id="aichat-panel" data-noi18n>
+            <div class="alert alert-warning v5-ai-note" style="display:none;margin:0 0 10px;">Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.</div>
             <div class="aic-card aic-bar-card" id="ai-status-card">
                 <div class="ai-bar">
                     <div class="ai-status" id="ai-status"><span class="spinner-text">…</span></div>
@@ -2653,12 +2667,36 @@ HTML_TEMPLATE = '''
             inventory: 'syscollector_api',
         };
 
+        // capability gates for single elements: data-needs="<feature>" is shown only when the server has it
+        function capOn(name) {
+            return !serverCapabilities || serverCapabilities[name] !== false;
+        }
+
+        function confFileName() {
+            return serverInfo && serverInfo.beta ? 'wazuh-manager.conf' : 'ossec.conf';
+        }
+
+        let serverInfo = null;
+
         async function applyServerCapabilities() {
             const info = await api('/capabilities');
             if (!info || info.error) return;
+            serverInfo = info;
             serverCapabilities = info.capabilities || {};
+            document.querySelectorAll('[data-needs]').forEach(el => { el.style.display = capOn(el.dataset.needs) ? '' : 'none'; });
+            if (info.beta) {
+                // 5.x support is beta until 5.0 has been in use for a while (user, 2026-11-09)
+                const h1 = document.querySelector('header h1');
+                if (h1 && !document.getElementById('v5Badge')) {
+                    h1.insertAdjacentHTML('beforeend', ' <span id="v5Badge" class="v5-badge" title="Wazuh 5.x support is beta">Wazuh ' +
+                        escapeHtml(info.server_version) + ' · beta</span>');
+                }
+                document.querySelectorAll('.v5-ai-note').forEach(el => { el.style.display = ''; });
+            }
             const hidden = [];
             for (const tab of Object.keys(CAPABILITY_TABS)) {
+                // 5.x keeps the inventory in the indexer: the tab stays when a connection to it exists
+                if (tab === 'inventory' && serverCapabilities.indexer_connection) continue;
                 if (serverCapabilities[CAPABILITY_TABS[tab]] === false) {
                     const el = document.querySelector('.tab[data-tab="' + tab + '"]');
                     if (el) { el.style.display = 'none'; hidden.push(tab); }
@@ -2672,6 +2710,87 @@ HTML_TEMPLATE = '''
                           ', which does not provide: ' +
                           Object.keys(missing).map(k => missing[k]).join('; '), 'warning');
             }
+        }
+
+        // ---------- Wazuh 5.x (beta) actions ----------
+        async function reloadSelected5() {
+            const ids = Array.from(selectedAgents);
+            if (!ids.length) { showToast('Select at least one agent', 'warning'); return; }
+            if (!await showConfirm('Reload ' + ids.length + ' agent(s)? They re-read their configuration without restarting.')) return;
+            const r = await api('/agents/reload', 'POST', { agent_ids: ids, dry_run: document.getElementById('dryRunMode').checked });
+            if (r && !r.error) showToast(r.message || 'Reload sent', 'success');
+            else showToast((r && r.error) || 'Reload failed', 'error', 8000);
+        }
+
+        async function scanSelected5() {
+            const ids = Array.from(selectedAgents);
+            if (!ids.length) { showToast('Select at least one agent', 'warning'); return; }
+            const r = await api('/agents/scan-vulnerability', 'POST', { agent_ids: ids });
+            if (r && !r.error) showToast(r.message || 'Scan requested', 'success');
+            else showToast((r && r.error) || 'Scan request failed', 'error', 8000);
+        }
+
+        async function reloadCluster5() {
+            if (!await showConfirm('Reload the manager on every node? The daemons restart; agents stay connected.', true)) return;
+            const r = await api('/cluster/reload', 'POST', { nodes: [] });
+            if (r && !r.error) { showToast(r.message || 'Reload sent', 'success'); setTimeout(refreshNodes, 8000); }
+            else showToast((r && r.error) || 'Reload failed', 'error', 8000);
+        }
+
+        async function showEnrollmentTokens() {
+            showModal('Enrollment tokens', '<div class="loading"><div class="spinner"></div>Loading...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const d = await api('/enrollment-tokens');
+            const body = document.getElementById('modalBody');
+            if (!body || !document.getElementById('modal').classList.contains('show')) return;
+            if (!d || d.error) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const rows = (d.tokens || []).map(t => {
+                const state = t.revoked ? 'Revoked' : (t.expires && Date.parse(t.expires) < Date.now()) ? 'Expired'
+                    : (t.max_uses && t.uses >= t.max_uses) ? 'Used up' : 'Usable';
+                return '<tr><td style="font-family:monospace;">' + escapeHtml(String(t.id || '').slice(0, 8)) + '…</td><td>' + escapeHtml(t.address || '') + '</td>' +
+                    '<td>' + escapeHtml(t.description || '') + '</td><td style="white-space:nowrap;">' + escapeHtml(String(t.uses || 0)) + ' / ' + escapeHtml(t.max_uses ? String(t.max_uses) : '∞') + '</td>' +
+                    '<td style="white-space:nowrap;">' + escapeHtml(t.expires ? new Date(t.expires).toLocaleString() : '') + '</td><td><span>' + state + '</span></td>' +
+                    '<td>' + (t.revoked ? '' : '<button class="btn btn-sm btn-danger" onclick="revokeEnrollmentToken(\\'' + escapeHtml(t.id) + '\\')"><svg class="icon"><use href="#icon-xmark"/></svg><span>Revoke</span></button>') + '</td></tr>';
+            }).join('');
+            body.innerHTML = '<p class="pack-lead">Wazuh 5.x agents enroll with a token minted by the manager (beta). The address must be one of the names in the manager\\'s agent certificate; the token text is shown once, when it is created.</p>' +
+                '<div class="ai-card" style="margin-bottom:12px;"><div class="et-form">' +
+                '<label><span>Address agents connect to</span><input type="text" id="etAddr" value="' + escapeHtml(location.hostname) + '"></label>' +
+                '<label><span>Lifetime</span><input type="text" id="etTtl" value="30d" placeholder="30d, 12h, 3600"></label>' +
+                '<label><span>Uses (0 = unlimited)</span><input type="number" id="etUses" value="0" min="0"></label>' +
+                '<label><span>Description</span><input type="text" id="etDesc" maxlength="200"></label>' +
+                '<label class="et-check"><input type="checkbox" id="etCa" checked><span>Carry the CA certificate in the token</span></label>' +
+                '</div><button class="btn btn-success" onclick="createEnrollmentToken()"><svg class="icon"><use href="#icon-key"/></svg><span>Create token</span></button>' +
+                '<div id="etResult" style="margin-top:10px;"></div></div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h4 class="pack-h" style="margin:0;">Tokens</h4>' +
+                '<button class="btn btn-sm btn-secondary" onclick="purgeEnrollmentTokens()"><svg class="icon"><use href="#icon-trash"/></svg><span>Remove revoked, expired and used up</span></button></div>' +
+                '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>ID</th><th>Address</th><th>Description</th><th>Uses</th><th>Expires</th><th>State</th><th class="nosort">Actions</th></tr></thead><tbody>' +
+                (rows || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No tokens yet.</td></tr>') + '</tbody></table></div>';
+        }
+
+        async function createEnrollmentToken() {
+            const out = document.getElementById('etResult');
+            const r = await api('/enrollment-tokens', 'POST', {
+                address: (document.getElementById('etAddr').value || '').trim(), ttl: (document.getElementById('etTtl').value || '').trim(),
+                max_uses: Number(document.getElementById('etUses').value || 0), description: (document.getElementById('etDesc').value || '').trim(),
+                embed_ca: document.getElementById('etCa').checked });
+            if (!r || r.error || !r.token) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
+            out.innerHTML = '<div class="alert alert-success"><div><strong>Copy it now: it is not shown again.</strong> Give it to the agent as WAZUH_ENROLLMENT_TOKEN (Docker) or in its enrollment settings.</div>' +
+                '<textarea id="etToken" readonly style="width:100%;height:80px;margin-top:6px;font-family:monospace;font-size:12px;background:var(--sunken);color:var(--text);border:1px solid var(--border);border-radius:4px;">' + escapeHtml(r.token) + '</textarea>' +
+                '<button class="btn btn-sm" onclick="(function(){const t=document.getElementById(\\'etToken\\');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);showToast(\\'Copied\\',\\'success\\');})()"><svg class="icon"><use href="#icon-copy"/></svg><span>Copy</span></button>' +
+                '<div class="pack-meta">Expires ' + escapeHtml(r.expires ? new Date(r.expires).toLocaleString() : '') + '</div></div>';
+        }
+
+        async function revokeEnrollmentToken(id) {
+            if (!await showConfirm('Revoke this token? No agent can enroll with it any more.', true)) return;
+            const r = await api('/enrollment-tokens/' + encodeURIComponent(id), 'DELETE');
+            if (r && !r.error) { showToast('Token revoked', 'success'); showEnrollmentTokens(); }
+            else showToast((r && r.error) || 'Revoke failed', 'error', 8000);
+        }
+
+        async function purgeEnrollmentTokens() {
+            const r = await api('/enrollment-tokens?status=dead', 'DELETE');
+            if (r && !r.error) { showToast(r.message || 'Removed', 'success'); showEnrollmentTokens(); }
+            else showToast((r && r.error) || 'Failed', 'error', 8000);
         }
 
         function showNodeManagement() {
@@ -3858,10 +3977,10 @@ HTML_TEMPLATE = '''
                     <td>
                         <div class="btn-wrap">
                             <button class="btn btn-sm btn-success" onclick="restartNodeServices('${jsName}')" title="Restart Wazuh Manager services on this node"><svg class="icon"><use href="#icon-restart"/></svg>Restart</button>
-                            <button class="btn btn-sm btn-warning" onclick="reconnectNodeAgents('${jsName}')" title="Force all agents on this node to reconnect"><svg class="icon"><use href="#icon-link"/></svg>Reconnect</button>
-                            <button class="btn btn-sm btn-primary" onclick="showConfigModal('${jsName}')" title="View/Edit ossec.conf configuration file"><svg class="icon"><use href="#icon-file-code"/></svg>ossec.conf</button>
+                            ${capOn('agent_reconnect') ? `<button class="btn btn-sm btn-warning" onclick="reconnectNodeAgents('${jsName}')" title="Force all agents on this node to reconnect"><svg class="icon"><use href="#icon-link"/></svg>Reconnect</button>` : ''}
+                            <button class="btn btn-sm btn-primary" onclick="showConfigModal('${jsName}')" title="View/Edit the manager configuration file"><svg class="icon"><use href="#icon-file-code"/></svg>${confFileName()}</button>
                             <button class="btn btn-sm" style="background:var(--solid-00897b);color:#fff;" onclick="showDaemonStats('${jsName}')" title="analysisd / remoted queue counters"><svg class="icon"><use href="#icon-stats"/></svg>Health</button>
-                            ${n.type === 'master' ? `<button class="btn btn-sm" style="background:var(--solid-7b1fa2);color:#fff;" onclick="showEmailAlertsModal('${jsName}')" title="Manage email alert rules"><svg class="icon"><use href="#icon-mail"/></svg>Email Alerts</button>` : ''}
+                            ${n.type === 'master' && capOn('email_alerts') ? `<button class="btn btn-sm" style="background:var(--solid-7b1fa2);color:#fff;" onclick="showEmailAlertsModal('${jsName}')" title="Manage email alert rules"><svg class="icon"><use href="#icon-mail"/></svg>Email Alerts</button>` : ''}
                             ${archivesLogBtn}
                             ${archivesJsonBtn}
                             ${alertsLogBtn}
@@ -11698,6 +11817,43 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values 必須是物件',
       'Unknown setting': '未知的設定',
       'Entries': '筆數',
+      'Reload': '重新載入',
+      'Vulnerability scan': '弱點掃描',
+      'Enrollment tokens': '註冊權杖',
+      'Reload manager': '重新載入 Manager',
+      'Wazuh 5.x: the agents re-read their configuration without restarting': 'Wazuh 5.x：代理程式不重啟、直接重新讀取設定',
+      'Wazuh 5.x: scan the selected agents for vulnerabilities now': 'Wazuh 5.x：立即掃描選取的代理程式的弱點',
+      'Wazuh 5.x: tokens new agents enroll with': 'Wazuh 5.x：新代理程式註冊用的權杖',
+      'Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected': 'Wazuh 5.x：重新啟動每個節點的 Manager 服務程式，代理程式維持連線',
+      'View/Edit the manager configuration file': '檢視／編輯 Manager 設定檔',
+      'Wazuh 5.x support is beta': 'Wazuh 5.x 支援為 beta',
+      'Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.': 'Wazuh 5.x（beta）：AI 應變讀的是 wazuh-alerts-* 的告警，而 Wazuh 5.0 改把事件與偵測結果寫到 wazuh-events-v5-* 與 wazuh-findings-v5-*，所以目前事件與案件都會是空的。封鎖功能關閉：5.0 移除了主動回應 API。',
+      'Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.': 'Wazuh 5.x（beta）：告警類工具讀的是 wazuh-alerts-*，Wazuh 5.0 已改為 wazuh-findings-v5-*；代理程式、群組、資產清單與弱點工具可以使用。',
+      'Reload sent': '已送出重新載入',
+      'Scan requested': '已要求掃描',
+      'Scan request failed': '掃描要求失敗',
+      'Reload the manager on every node? The daemons restart; agents stay connected.': '要重新載入每個節點的 Manager 嗎？服務程式會重新啟動，代理程式維持連線。',
+      'Wazuh 5.x agents enroll with a token minted by the manager (beta). The address must be one of the names in the manager\'s agent certificate; the token text is shown once, when it is created.': 'Wazuh 5.x 的代理程式以 Manager 發出的權杖註冊（beta）。位址必須是 Manager 代理程式憑證裡的名稱之一；權杖內容只在建立時顯示一次。',
+      'Address agents connect to': '代理程式連線的位址',
+      'Lifetime': '有效期限',
+      'Uses (0 = unlimited)': '可用次數（0＝不限）',
+      'Carry the CA certificate in the token': '在權杖中帶入 CA 憑證',
+      'Create token': '建立權杖',
+      'Remove revoked, expired and used up': '移除已撤銷、已過期與已用完的',
+      'Uses': '次數',
+      'Expires': '到期',
+      'State': '狀態',
+      'No tokens yet.': '還沒有權杖。',
+      'Usable': '可用',
+      'Revoked': '已撤銷',
+      'Used up': '已用完',
+      'Revoke': '撤銷',
+      'Copy it now: it is not shown again.': '請現在複製：之後不會再顯示。',
+      'Give it to the agent as WAZUH_ENROLLMENT_TOKEN (Docker) or in its enrollment settings.': '交給代理程式：Docker 用 WAZUH_ENROLLMENT_TOKEN，或填入代理程式的註冊設定。',
+      'Revoke this token? No agent can enroll with it any more.': '要撤銷這個權杖嗎？之後沒有代理程式能用它註冊。',
+      'Token revoked': '權杖已撤銷',
+      'Revoke failed': '撤銷失敗',
+      'Removed': '已移除',
       'Alert': '告警',
       'One Wazuh alert.': 'Wazuh 的一筆告警。',
       'Incident': '事件',
@@ -13128,6 +13284,43 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values はオブジェクトである必要があります',
       'Unknown setting': '不明な設定です',
       'Entries': '件数',
+      'Reload': '再読み込み',
+      'Vulnerability scan': '脆弱性スキャン',
+      'Enrollment tokens': '登録トークン',
+      'Reload manager': 'マネージャーを再読み込み',
+      'Wazuh 5.x: the agents re-read their configuration without restarting': 'Wazuh 5.x：エージェントは再起動せずに設定を読み直します',
+      'Wazuh 5.x: scan the selected agents for vulnerabilities now': 'Wazuh 5.x：選択したエージェントの脆弱性を今すぐスキャン',
+      'Wazuh 5.x: tokens new agents enroll with': 'Wazuh 5.x：新しいエージェントが登録に使うトークン',
+      'Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected': 'Wazuh 5.x：各ノードのマネージャーのデーモンを再起動し、エージェントは接続したまま',
+      'View/Edit the manager configuration file': 'マネージャーの設定ファイルを表示／編集',
+      'Wazuh 5.x support is beta': 'Wazuh 5.x のサポートはベータ版です',
+      'Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.': 'Wazuh 5.x（ベータ）：AI 対応は wazuh-alerts-* のアラートを読みますが、Wazuh 5.0 はイベントと検出結果を wazuh-events-v5-* と wazuh-findings-v5-* に書き込むため、インシデントとケースは当面空です。ブロックは無効です（5.0 でアクティブレスポンス API が削除されました）。',
+      'Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.': 'Wazuh 5.x（ベータ）：アラート系のツールは wazuh-alerts-* を読みますが、Wazuh 5.0 では wazuh-findings-v5-* に置き換わりました。エージェント、グループ、インベントリ、脆弱性のツールは使えます。',
+      'Reload sent': '再読み込みを送信しました',
+      'Scan requested': 'スキャンを依頼しました',
+      'Scan request failed': 'スキャンの依頼に失敗しました',
+      'Reload the manager on every node? The daemons restart; agents stay connected.': 'すべてのノードでマネージャーを再読み込みしますか？デーモンは再起動し、エージェントは接続したままです。',
+      'Wazuh 5.x agents enroll with a token minted by the manager (beta). The address must be one of the names in the manager\'s agent certificate; the token text is shown once, when it is created.': 'Wazuh 5.x のエージェントはマネージャーが発行するトークンで登録します（ベータ）。アドレスはマネージャーのエージェント用証明書にある名前のいずれかでなければなりません。トークンの文字列は作成時に一度だけ表示されます。',
+      'Address agents connect to': 'エージェントが接続するアドレス',
+      'Lifetime': '有効期間',
+      'Uses (0 = unlimited)': '使用回数（0＝無制限）',
+      'Carry the CA certificate in the token': 'トークンに CA 証明書を含める',
+      'Create token': 'トークンを作成',
+      'Remove revoked, expired and used up': '取り消し済み・期限切れ・使用済みを削除',
+      'Uses': '回数',
+      'Expires': '期限',
+      'State': '状態',
+      'No tokens yet.': 'トークンはまだありません。',
+      'Usable': '使用可能',
+      'Revoked': '取り消し済み',
+      'Used up': '使用済み',
+      'Revoke': '取り消す',
+      'Copy it now: it is not shown again.': '今コピーしてください。再表示されません。',
+      'Give it to the agent as WAZUH_ENROLLMENT_TOKEN (Docker) or in its enrollment settings.': 'エージェントに渡してください：Docker では WAZUH_ENROLLMENT_TOKEN、またはエージェントの登録設定に。',
+      'Revoke this token? No agent can enroll with it any more.': 'このトークンを取り消しますか？以後このトークンで登録できるエージェントはありません。',
+      'Token revoked': 'トークンを取り消しました',
+      'Revoke failed': '取り消しに失敗しました',
+      'Removed': '削除しました',
       'Alert': 'アラート',
       'One Wazuh alert.': 'Wazuh のアラート 1 件。',
       'Incident': 'インシデント',
@@ -14191,6 +14384,9 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Reload (\d+) agent\(s\)\? They re-read their configuration without restarting\.$/, function (m) { return '要重新載入 ' + m[1] + ' 個代理程式嗎？它們會不重啟、直接重新讀取設定。'; }],
+      [/^Wazuh (\S+) · beta$/, function (m) { return 'Wazuh ' + m[1] + ' · beta'; }],
+      [/^Expires (.+)$/, function (m) { return '到期：' + m[1]; }],
       [/^Summary(\s*[（(：:—-].*)?$/, function (m) { return '摘要' + (m[1] || ''); }],
       [/^What happened(\s*[（(：:—-].*)?$/, function (m) { return '事件經過' + (m[1] || ''); }],
       [/^Affected hosts and accounts(\s*[（(：:—-].*)?$/, function (m) { return '受影響的主機與帳號' + (m[1] || ''); }],
@@ -14368,7 +14564,13 @@ _I18N_SCRIPT = r"""
         'the /agents/upgrade_result endpoint': '/agents/upgrade_result 端點',
         'rule packs, which install XML rules and CDB lists': '規則套件（安裝 XML 規則與 CDB 清單）',
         'the analysisd ruleset reload endpoint': 'analysisd 的規則集重新載入端點',
-        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration 端點'
+        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration 端點',
+        'the /agents/{id}/config endpoint': '/agents/{id}/config 端點',
+        'enrollment tokens (/agents/enrollment-tokens)': '註冊權杖（/agents/enrollment-tokens）',
+        'reloading agents (/agents/reload)': '重新載入代理程式（/agents/reload）',
+        'reloading the manager daemons (/cluster/reload)': '重新載入 Manager 服務程式（/cluster/reload）',
+        'on-demand vulnerability scans (/agents/scan/vulnerability)': '立即弱點掃描（/agents/scan/vulnerability）',
+        'e-mail alerts (5.0 removed wazuh-maild)': '電子郵件告警（5.0 移除了 wazuh-maild）'
       };
         return 'Wazuh ' + m[1] + ' 不支援：這項功能需要' + (what[m[2]] || m[2]) + '。';
       }],
@@ -14438,6 +14640,9 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Reload (\d+) agent\(s\)\? They re-read their configuration without restarting\.$/, function (m) { return m[1] + ' 台のエージェントを再読み込みしますか？再起動せずに設定を読み直します。'; }],
+      [/^Wazuh (\S+) · beta$/, function (m) { return 'Wazuh ' + m[1] + ' · ベータ'; }],
+      [/^Expires (.+)$/, function (m) { return '期限：' + m[1]; }],
       [/^Summary(\s*[（(：:—-].*)?$/, function (m) { return '概要' + (m[1] || ''); }],
       [/^What happened(\s*[（(：:—-].*)?$/, function (m) { return '経緯' + (m[1] || ''); }],
       [/^Affected hosts and accounts(\s*[（(：:—-].*)?$/, function (m) { return '影響を受けたホストとアカウント' + (m[1] || ''); }],
@@ -14613,7 +14818,13 @@ _I18N_SCRIPT = r"""
         'the /agents/upgrade_result endpoint': '/agents/upgrade_result エンドポイント',
         'rule packs, which install XML rules and CDB lists': 'ルールパック（XML ルールと CDB リストをインストール）',
         'the analysisd ruleset reload endpoint': 'analysisd のルールセット再読み込みエンドポイント',
-        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration エンドポイント'
+        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration エンドポイント',
+        'the /agents/{id}/config endpoint': '/agents/{id}/config エンドポイント',
+        'enrollment tokens (/agents/enrollment-tokens)': '登録トークン（/agents/enrollment-tokens）',
+        'reloading agents (/agents/reload)': 'エージェントの再読み込み（/agents/reload）',
+        'reloading the manager daemons (/cluster/reload)': 'マネージャーのデーモンの再読み込み（/cluster/reload）',
+        'on-demand vulnerability scans (/agents/scan/vulnerability)': '即時の脆弱性スキャン（/agents/scan/vulnerability）',
+        'e-mail alerts (5.0 removed wazuh-maild)': 'メールアラート（5.0 で wazuh-maild が削除されました）'
       };
         return 'Wazuh ' + m[1] + ' では使用できません：' + (what[m[2]] || m[2]) + 'が必要です。';
       }],
@@ -18431,6 +18642,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     @app.route('/api/nodes/<name>/email-alerts', methods=['GET'])
     @login_required
+    @require_capability('email_alerts')
     def get_email_alerts(name):
         """Get email alert rules from ossec.conf."""
         if not validate_node_name(name):
@@ -18461,6 +18673,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     @app.route('/api/nodes/<name>/email-alerts', methods=['PUT'])
     @login_required
+    @require_capability('email_alerts')
     def save_email_alerts(name):
         """Save email alert rules to ossec.conf."""
         if not validate_node_name(name):

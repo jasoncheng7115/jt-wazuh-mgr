@@ -310,9 +310,73 @@ def fake_authenticate(self):
     return True
 
 
+# What a 5.0.0 GA manager answers where it differs from 4.x: checked against its API
+# specification and a live 5.0.0 single-node manager (2026-12-17).
+FIVE = int(SERVER_VERSION.split('.')[0]) >= 5
+GONE_IN_5 = ('/manager/', '/syscollector/', '/rules', '/decoders', '/lists', '/logtest', '/active-response',
+             '/agents/reconnect', '/agents/upgrade_result', '/sca/', '/syscheck/', '/rootcheck',
+             '/cluster/analysisd/reload', '/cluster/ruleset/synchronization')
+AGENT_SELECT_5 = {'dateAdd', 'disconnection_time', 'group', 'id', 'ip', 'lastKeepAlive', 'name', 'os.arch',
+                  'os.major', 'os.minor', 'os.name', 'os.platform', 'os.type', 'os.version', 'registerIP',
+                  'status', 'status_code', 'version'}
+STATE['tokens'] = []
+
+
+def five_only(method, ep, data, p):
+    """The 5.0 answers; None when the 4.x code path below applies."""
+    if ep == '/':
+        return {'data': {'api_version': SERVER_VERSION, 'hostname': 'node-01'}, 'error': 0}
+    if not FIVE:
+        return None
+    if any(ep.startswith(g) for g in GONE_IN_5) or (ep.startswith('/agents/') and '/config/' in ep):
+        return {'title': 'Not Found', 'detail': '404: Not Found', 'status': 404}
+    if ep == '/agents' and method == 'GET' and p.get('select'):
+        bad = sorted(f for f in str(p['select']).split(',') if f and f not in AGENT_SELECT_5)
+        if bad:
+            return {'title': 'Bad Request', 'detail': 'Not a valid select field: Allowed select fields: %s. Fields: %s'
+                    % (', '.join(sorted(AGENT_SELECT_5)), ', '.join(bad))}
+    if ep.startswith('/cluster/') and ep.endswith('/status') and ep != '/cluster/status':
+        return items([{d: {'running': True, 'ready': True} for d in (
+            'wazuh-manager-analysisd', 'wazuh-manager-remoted', 'wazuh-manager-db', 'wazuh-manager-modulesd',
+            'wazuh-manager-authd', 'wazuh-manager-clusterd', 'wazuh-manager-apid')}])
+    if ep == '/agents/enrollment-tokens' and method == 'GET':
+        return items(STATE['tokens'])
+    if ep == '/agents/enrollment-tokens' and method == 'POST':
+        addr = (data or {}).get('address')
+        if addr not in ('127.0.0.1', 'localhost', 'node-01', '10.0.1.10'):
+            return {'title': 'Bad Request', 'detail': 'Enrollment token refused: address not in certificate SAN'}
+        tid = ('%022d' % (len(STATE['tokens']) + 1)).replace('0', 'A')
+        STATE['tokens'].append({'id': tid, 'address': addr, 'created': '2026-12-17T01:00:00+00:00',
+                                'expires': '2027-01-16T01:00:00+00:00', 'max_uses': (data or {}).get('max_uses', 0),
+                                'uses': 0, 'revoked': False, 'credential': True,
+                                'description': (data or {}).get('description', '')})
+        return {'data': {'token': 'eyJ2ZXIiOjF9.e2e-demo-token', 'id': tid, 'address': addr,
+                         'expires': '2027-01-16T01:00:00+00:00', 'pin_hex': 'ab' * 32}, 'error': 0}
+    if ep.startswith('/agents/enrollment-tokens/') and method == 'DELETE':
+        tid = ep.rsplit('/', 1)[1]
+        for t in STATE['tokens']:
+            if t['id'] == tid:
+                t['revoked'] = True
+        return items([tid])
+    if ep == '/agents/enrollment-tokens' and method == 'DELETE':
+        gone = [t['id'] for t in STATE['tokens'] if t['revoked'] or p.get('status') == 'all']
+        STATE['tokens'] = [t for t in STATE['tokens'] if t['id'] not in gone]
+        return dict(items(gone), message='Enrollment tokens were purged')
+    if ep in ('/agents/reload', '/agents/scan/vulnerability'):
+        ids = [i for i in str(p.get('agents_list') or '').split(',') if i] or [a[0] for a in AGENTS]
+        return dict(items(ids), message='Reload command was sent to all agents' if 'reload' in ep
+                    else 'Scan was requested for all agents')
+    if ep == '/cluster/reload':
+        return dict(items([n['name'] for n in NODES]), message='Restart request sent to all specified nodes')
+    return None
+
+
 def fake_request(self, method, endpoint, data=None, params=None):
     ep = endpoint.split('?')[0]
     p = params or {}
+    five = five_only(method, ep, data, p)
+    if five is not None:
+        return five
 
     if ep == '/agents' and method == 'GET':
         rows = [agent_item(a) for a in AGENTS if a[0] not in STATE['deleted']]
