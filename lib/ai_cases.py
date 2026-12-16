@@ -38,10 +38,14 @@ _lock = threading.Lock()
 
 
 def _ts(v) -> datetime | None:
+    # the indexer writes "2026-12-13T13:05:07.123+0800"; Python 3.10 (Ubuntu 22.04 managers)
+    # only reads offsets with a colon
+    t = re.sub(r'([+-]\d\d)(\d\d)$', r'\1:\2', str(v or '').strip().replace('Z', '+00:00'))
     try:
-        return datetime.fromisoformat(str(v).replace('Z', '+00:00')).astimezone(timezone.utc)
+        d = datetime.fromisoformat(t)
     except (TypeError, ValueError):
         return None
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
 
 
 def _iso(d: datetime) -> str:
@@ -267,6 +271,17 @@ def set_state(cid: int, status: str, user: str, reason: str = '') -> bool:
                                 (status, str(user)[:64], str(reason or '')[:500], time.time(), int(cid))))
 
 
+def _response_text(p: dict) -> str:
+    """A response in words: what, on what, and where it stands."""
+    a = p.get('params') or {}
+    what = {'block_ip': 'Block %s' % a.get('ip', ''), 'quarantine_file': 'Quarantine %s' % a.get('file', '')}.get(
+        p.get('action'), str(p.get('action') or ''))
+    state = {'proposed': 'waiting for approval', 'running': 'running', 'done': 'sent to the agent', 'failed': 'failed',
+             'rejected': 'rejected', 'expired': 'expired'}.get(p.get('status'), str(p.get('status') or ''))
+    v = (p.get('verify') or {}).get('state')
+    return '%s: %s%s' % (what.strip(), state, (' / ' + v) if v else '')
+
+
 def timeline(case: dict) -> list:
     """Everything that happened in this case, oldest first."""
     members = case.get('members') or []
@@ -296,18 +311,20 @@ def timeline(case: dict) -> list:
                     'path': (s.get('syscheck') or {}).get('path') or ''})
     total = int(((d.get('hits') or {}).get('total') or {}).get('value') or 0)
     keys = {(m['rule_id'], m['agent_id']) for m in members}
+    names = {str(m['agent_id']): m.get('agent_name') or str(m['agent_id']) for m in members}
     for an in ai_store.list_analyses(500):
         if (str(an.get('rule_id')), str(an.get('agent_id'))) in keys:
             out.append({'ts': datetime.fromtimestamp(an.get('ts') or 0, timezone.utc).isoformat(), 'kind': 'analysis',
-                        'id': an.get('id'), 'rule_id': an.get('rule_id'), 'agent': an.get('agent_id'),
+                        'id': an.get('id'), 'rule_id': an.get('rule_id'), 'agent': names.get(str(an.get('agent_id')), an.get('agent_id')),
                         'text': '%s / %s' % (an.get('verdict') or an.get('status'), an.get('confidence') or '')})
     for p in ai_store.list_proposals(500):
         if (str(p.get('rule_id')), str(p.get('agent_id'))) in keys:
             out.append({'ts': datetime.fromtimestamp(p.get('decided_ts') or p.get('ts') or 0, timezone.utc).isoformat(),
-                        'kind': 'response', 'id': p.get('id'), 'rule_id': p.get('rule_id'), 'agent': p.get('agent_id'),
-                        'text': '%s %s: %s%s' % (p.get('action'), json.dumps(p.get('params') or {}, ensure_ascii=False)[:120],
-                                                 p.get('status'), (' / ' + (p.get('verify') or {}).get('state', '')) if p.get('verify') else '')})
-    out.sort(key=lambda e: str(e.get('ts') or ''))
+                        'kind': 'response', 'id': p.get('id'), 'rule_id': p.get('rule_id'),
+                        'agent': names.get(str(p.get('agent_id')), p.get('agent_id')), 'text': _response_text(p)})
+    # by the moment, not the string: alerts carry +0800, the rest UTC
+    epoch = datetime.fromtimestamp(0, timezone.utc)
+    out.sort(key=lambda e: _ts(e.get('ts')) or epoch)
     if total > len(hits):
         out.append({'ts': '', 'kind': 'note', 'text': 'Only the first %d of %d alerts are shown' % (len(hits), total)})
     return out

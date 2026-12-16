@@ -115,7 +115,12 @@ def _emit(iid: int, ev: dict) -> None:
         if cur is None:
             return
         if ev.get('phase') == 'tool':
-            cur['steps'].append('%s %s' % (ev.get('name'), json.dumps(ev.get('args') or {}, ensure_ascii=False)[:160]))
+            # kept as data: the page writes it out in words (no raw JSON on screen)
+            args = ev.get('args') if isinstance(ev.get('args'), dict) else {}
+            cur['steps'].append({'name': str(ev.get('name') or ''),
+                                 'args': {str(k)[:40]: (v if isinstance(v, (int, float, bool)) else
+                                                         v[:20] if isinstance(v, list) else str(v)[:300])
+                                          for k, v in list(args.items())[:12]}})
         elif ev.get('phase') == 'answer':
             cur['text'] = (ev['text'] if ev.get('reset') else cur['text'] + ev.get('delta', ''))[-20000:]
             cur['phase'] = 'writing'

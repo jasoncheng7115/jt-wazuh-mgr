@@ -1202,8 +1202,8 @@ HTML_TEMPLATE = '''
 
         /* Rules All Table */
         #rulesAllTable th, #rulesAllTable td { font-size: 13px; }
-        #rulesAllTable .rule-id-link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
-        #rulesAllTable .rule-id-link:hover { text-decoration: underline; color: var(--accent-hover); }
+        .rule-id-link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+        .rule-id-link:hover { text-decoration: underline; color: var(--accent-hover); }
         .rule-type-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
         /* Rule pack detail and setup guide: read as prose, at a size that can be read. */
         .pack-detail { font-size: 14px; line-height: 1.6; color: var(--text-prose); }
@@ -1318,7 +1318,11 @@ HTML_TEMPLATE = '''
         .ai-grid td { font-size: 13px; }
         .ai-grid tbody tr:last-child td { border-bottom: 0; }
         .ai-grid td.ai-num, .ai-grid th.ai-num { text-align: right; font-variant-numeric: tabular-nums; }
-        .ai-grid td.ai-nowrap { white-space: nowrap; }
+        .ai-grid td.ai-nowrap, .ai-grid th.ai-nowrap { white-space: nowrap; }
+        .ai-steps { margin: 8px 0 10px 20px; padding: 0; font-size: 13px; line-height: 1.7; }
+        .ai-steps li { margin: 2px 0; }
+        .ai-steps .ai-step-q { font-family: monospace; font-size: 12px; background: var(--sunken); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+        .ai-steps .ai-step-arg { color: var(--text-muted); white-space: nowrap; margin-left: 4px; }
         .ai-grid td.ai-rule { min-width: 300px; }
         .ai-grid .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 8px; }
         .ai-grid .ai-mono { font-family: monospace; }
@@ -1843,7 +1847,7 @@ HTML_TEMPLATE = '''
                             <th style="text-align:center">Agents</th>
                             <th>Services</th>
                             <th>Sync Status</th>
-                            <th>Actions</th>
+                            <th class="nosort">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="nodesBody"></tbody>
@@ -1954,7 +1958,7 @@ HTML_TEMPLATE = '''
                             <th>Path</th>
                             <th style="width:110px;text-align:right;">Entries</th>
                             <th style="width:70px;">Type</th>
-                            <th style="width:170px;">Actions</th>
+                            <th class="nosort" style="width:170px;">Actions</th>
                         </tr></thead>
                         <tbody id="cdbBody">
                             <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:40px;">Click CDB Lists to load.</td></tr>
@@ -2050,7 +2054,7 @@ HTML_TEMPLATE = '''
                         <th style="width:100px;white-space:nowrap;" title="Version installed on this Wazuh manager">Installed version</th>
                         <th style="width:100px;white-space:nowrap;" title="Version shipped with this jt-wazuh-mgr">Available version</th>
                         <th style="width:120px;">Status</th>
-                        <th style="width:230px;">Actions</th>
+                        <th class="nosort" style="width:230px;">Actions</th>
                     </tr></thead>
                     <tbody id="packsBody">
                         <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:40px;">Loading...</td></tr>
@@ -2113,7 +2117,7 @@ HTML_TEMPLATE = '''
                             <th>Username</th>
                             <th>Roles</th>
                             <th>Allow Run As</th>
-                            <th>Actions</th>
+                            <th class="nosort">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="usersBody"></tbody>
@@ -2487,8 +2491,12 @@ HTML_TEMPLATE = '''
             return `<span style="color:var(--success-28a745);">${v}</span>`;
         }
 
-        // Tab switching
-        function switchToTab(tabName) {
+        // Tab switching. Each tab is a history entry (#agents, #rules, ...), so the browser's
+        // Back button goes to the previous tab instead of leaving the app for the login page.
+        function switchToTab(tabName, fromHistory) {
+            if (!fromHistory && document.querySelector(`.tab[data-tab="${tabName}"]`) && location.hash !== '#' + tabName) {
+                try { history.pushState({ tab: tabName }, '', '#' + tabName); } catch (e) { /* file:// or sandboxed */ }
+            }
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
             const targetTab = document.querySelector(`.tab[data-tab="${tabName}"]`);
@@ -2554,6 +2562,23 @@ HTML_TEMPLATE = '''
             tab.addEventListener('click', () => {
                 switchToTab(tab.dataset.tab);
             });
+        });
+
+        function tabFromHash() {
+            const t = (location.hash || '').replace(/^#/, '');
+            const el = t && document.querySelector('.tab[data-tab="' + CSS.escape(t) + '"]');
+            return el && el.style.display !== 'none' ? t : '';
+        }
+        window.addEventListener('popstate', () => {
+            const t = tabFromHash() || 'agents';
+            if (document.getElementById('modal').classList.contains('show')) closeModal();
+            const active = document.querySelector('.tab.active');
+            if (!active || active.dataset.tab !== t) switchToTab(t, true);
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            const t = tabFromHash();
+            try { history.replaceState({ tab: t || 'agents' }, '', '#' + (t || 'agents')); } catch (e) { /* ignore */ }
+            if (t && t !== 'agents') switchToTab(t, true);
         });
 
         // API calls
@@ -3915,7 +3940,17 @@ HTML_TEMPLATE = '''
         }
 
         // Modal functions
+        // AI case / analysis views poll and redraw themselves; they find their modal by these
+        // markers, so a new modal (or closing this one) must drop them, or a late poll paints
+        // the old case over whatever opened next.
+        function clearModalOwner() {
+            const mb = document.getElementById('modalBody');
+            if (mb) { mb.removeAttribute('data-ai-case'); mb.removeAttribute('data-ai-analysis'); mb.removeAttribute('data-cdb-list'); }
+            if (typeof aiCaseTimer !== 'undefined' && aiCaseTimer) { clearTimeout(aiCaseTimer); aiCaseTimer = null; }
+        }
+
         function showModal(title, body, footer, wide = false) {
+            clearModalOwner();
             document.getElementById('modalTitle').textContent = title;
             document.getElementById('modalBody').innerHTML = body;
             document.getElementById('modalFooter').innerHTML = footer;
@@ -3926,6 +3961,7 @@ HTML_TEMPLATE = '''
         }
 
         function closeModal() {
+            clearModalOwner();
             document.getElementById('modal').classList.remove('show');
             const modalContent = document.querySelector('.modal-content');
             modalContent.classList.remove('wide', 'resizable');
@@ -3955,6 +3991,96 @@ HTML_TEMPLATE = '''
                 showModal('Confirm', body, footer);
             });
         }
+
+        // Click-to-sort for every plain table: the static tables below and any table.data-table
+        // drawn later (modals, cards). Tables with their own sorting (th.sortable) are left alone.
+        // A cell sorts by its data-sort attribute, else its text; numbers numerically, the rest
+        // naturally (so 1.10 comes after 1.9). The order is kept when the table is redrawn.
+        const JT_SORT_TABLES = '#cdbTable, #decodersTable, #nodesTable, #packsTable, #usersTable, #invTable, table.data-table';
+        const jtSortState = {};
+        let jtSortSeq = 0;
+
+        function jtSortKey(table) {
+            if (!table.dataset.jtsort) table.dataset.jtsort = table.id || ('t' + (++jtSortSeq));
+            return table.dataset.jtsort;
+        }
+
+        function jtSortable(table) {
+            if (!table || !table.matches || !table.matches(JT_SORT_TABLES) || !table.tHead) return false;
+            if (table.closest('.CodeMirror')) return false;
+            return !table.tHead.querySelector('th.sortable:not(.jt-auto)');
+        }
+
+        function jtDecorateTable(table) {
+            if (!jtSortable(table)) return;
+            const ths = table.tHead.rows.length ? Array.from(table.tHead.rows[table.tHead.rows.length - 1].cells) : [];
+            ths.forEach((th, i) => {
+                if (th.classList.contains('jt-auto') || th.classList.contains('nosort') || th.colSpan > 1 || !th.textContent.trim()) return;
+                th.classList.add('sortable', 'jt-auto');
+                th.insertAdjacentHTML('beforeend', '<svg class="sort-icon sort-asc"><use href="#icon-nav-arrow-up"/></svg><svg class="sort-icon sort-desc"><use href="#icon-nav-arrow-down"/></svg>');
+                th.addEventListener('click', () => {
+                    const k = jtSortKey(table), cur = jtSortState[k];
+                    jtSortState[k] = { col: i, dir: (cur && cur.col === i && cur.dir === 'asc') ? 'desc' : 'asc' };
+                    jtApplySort(table);
+                });
+            });
+            jtApplySort(table);
+        }
+
+        function jtCellValue(row, col) {
+            const td = row.cells[col];
+            if (!td) return '';
+            return (td.dataset.sort !== undefined ? td.dataset.sort : td.textContent).trim();
+        }
+
+        function jtCompare(a, b) {
+            if (a === b) return 0;
+            if (a === '' || a === '—' || a === '…') return 1;
+            if (b === '' || b === '—' || b === '…') return -1;
+            const na = a.replace(/,/g, ''), nb = b.replace(/,/g, '');
+            if (/^-?\\d+(\\.\\d+)?$/.test(na) && /^-?\\d+(\\.\\d+)?$/.test(nb)) return Number(na) - Number(nb);
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        function jtApplySort(table) {
+            const st = jtSortState[table.dataset.jtsort || table.id];
+            table.tHead.querySelectorAll('th.jt-auto').forEach(th => th.classList.remove('asc', 'desc'));
+            if (!st) return;
+            const th = table.tHead.rows[table.tHead.rows.length - 1].cells[st.col];
+            if (th) th.classList.add(st.dir);
+            Array.from(table.tBodies).forEach(tb => {
+                const rows = Array.from(tb.rows);
+                if (rows.length < 2 || rows.some(r => r.cells.length === 1 && r.cells[0].colSpan > 1)) return;
+                const sorted = rows.slice().sort((x, y) => {
+                    const c = jtCompare(jtCellValue(x, st.col), jtCellValue(y, st.col));
+                    return st.dir === 'desc' ? -c : c;
+                });
+                if (sorted.every((r, i) => r === rows[i])) return;   // already in order: no DOM change, no observer loop
+                sorted.forEach(r => tb.appendChild(r));
+            });
+        }
+
+        (function jtWatchTables() {
+            const seen = new Set();
+            const scan = node => {
+                if (!node || node.nodeType !== 1) return;
+                const t = node.tagName === 'TABLE' ? node : node.closest('table');
+                if (t) seen.add(t);
+                if (node.querySelectorAll) node.querySelectorAll('table').forEach(x => seen.add(x));
+            };
+            let queued = false;
+            const flush = () => {
+                queued = false;
+                seen.forEach(t => { if (t.isConnected) jtDecorateTable(t); });
+                seen.clear();
+            };
+            new MutationObserver(muts => {
+                muts.forEach(m => m.addedNodes.forEach(scan));
+                if (!queued && seen.size) { queued = true; requestAnimationFrame(flush); }
+            }).observe(document.body, { childList: true, subtree: true });
+            document.querySelectorAll('table').forEach(scan);
+            flush();
+        })();
 
         function showAddToGroupModal() {
             const body = `
@@ -4784,8 +4910,8 @@ HTML_TEMPLATE = '''
             const group = groups.find(g => g.name === groupName);
             const count = group ? group.count : 0;
             if (!await showConfirm(
-                'Set "' + groupName + '" as exclusive group for ' + count + ' agent(s)?\\n\\n' +
-                'This will REMOVE these agents from ALL other groups.', true)) return;
+                '<span>Set "' + escapeHtml(groupName) + '" as exclusive group for ' + count + ' agent(s)?</span><br><br>' +
+                '<span>This will REMOVE these agents from ALL other groups.</span>', true)) return;
             const dryRun = document.getElementById('dryRunMode').checked;
             const result = await api('/groups/' + groupName + '/exclusive', 'POST', { dry_run: dryRun });
             if (result) {
@@ -7247,9 +7373,16 @@ HTML_TEMPLATE = '''
             const isNew = !filename;
             let content = '';
             if (!isNew) {
+                // a list can hold a million lines: show the dialog at once, fill it when it arrives
+                showModal('CDB List - ' + filename, '<div class="loading"><div class="spinner"></div>Loading the list...</div>',
+                    '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+                const mb = document.getElementById('modalBody');
+                if (mb) mb.setAttribute('data-cdb-list', filename);
                 const data = await api('/lists/file?filename=' + encodeURIComponent(filename));
+                const still = document.getElementById('modalBody');
+                if (!still || still.getAttribute('data-cdb-list') !== filename || !document.getElementById('modal').classList.contains('show')) return;
                 if (!data || data.error) {
-                    showToast((data && data.error) || 'Failed to load the list', 'error');
+                    still.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load the list') + '</div>';
                     return;
                 }
                 content = data.content || '';
@@ -7798,7 +7931,7 @@ HTML_TEMPLATE = '''
                 return;
             }
             const m = d.manifest || {};
-            document.getElementById('modalTitle').textContent = packLang(m.name, m.name_zh) || packId;
+            document.getElementById('modalTitle').textContent = (packLang(m.name, m.name_zh) || packId) + ' · Setup guide';
             body.innerHTML = '<div class="pack-detail">' +
                 '<p class="pack-lead">Steps outside the manager that this pack depends on. Rules cannot see what an agent never collects.</p>' +
                 renderPackSetup(packId, d.setup) + '</div>';
@@ -7830,7 +7963,7 @@ HTML_TEMPLATE = '''
                 return;
             }
             const m = d.manifest || {};
-            document.getElementById('modalTitle').textContent = (packLang(m.name, m.name_zh) || packId);
+            document.getElementById('modalTitle').textContent = (packLang(m.name, m.name_zh) || packId) + ' · Details';
             const tested = (m.tested_with || []).join(', ');
             let html = '<div class="pack-detail">' +
                 '<div class="pack-summary">' +
@@ -7901,8 +8034,12 @@ HTML_TEMPLATE = '''
                     d.conflicts.slice(0, 10).map(c => escapeHtml(c.rule) + ' (' + escapeHtml(c.file) + ')').join(', ') + '</div></div>';
             }
 
+            // The setup guide has its own dialog (the Setup guide button); repeating it here made
+            // the two dialogs look the same, so the details only point to it.
             if ((d.setup || []).length) {
-                html += '<h4 class="pack-h">Setup guide</h4>' + renderPackSetup(packId, d.setup);
+                html += '<div class="alert alert-info" style="display:flex;align-items:center;gap:10px;"><div style="flex:1;"><span>This pack needs steps outside the manager.</span> ' +
+                    '<span>' + d.setup.length + ' setup steps</span></div>' +
+                    '<button class="btn btn-sm btn-secondary" onclick="showPackSetup(\\'' + escapeHtml(packId) + '\\')"><svg class="icon"><use href="#icon-settings"/></svg><span>Setup guide</span></button></div>';
             }
             html += packArSection(packId, m);
 
@@ -8613,6 +8750,76 @@ HTML_TEMPLATE = '''
         // ---- cases (lib/ai_cases.py) and their investigations (lib/ai_investigate.py)
         let aiCaseTimer = null;
 
+        // "malicious / high" from a time line row -> the same words the analyses use
+        function aiTimelineVerdict(text) {
+            const [v, c] = String(text || '').split(' / ');
+            const vl = { malicious: 'Malicious', suspicious: 'Suspicious', unclear: 'Unclear', benign: 'Benign', error: 'Failed', running: 'Running...' }[v] || v;
+            return escapeHtml(vl) + (c ? ' · <span>Confidence: ' + escapeHtml(aiConfidence(c)) + '</span>' : '');
+        }
+
+        // One tool call of a running investigation, in words: the tool's name, its query, the
+        // time range and the other settings, never the raw JSON. Old entries are plain strings
+        // ("name {json}") and are taken apart the same way.
+        const AI_TOOL_LABELS = {
+            agent_info: 'One agent', aggregate: 'Breakdown', ai_analyses: 'AI analyses', ai_analysis: 'One AI analysis', ai_proposals: 'AI proposals',
+            alerts_over_time: 'Alerts over time', cluster_status: 'Manager health', count_alerts: 'Count alerts', fim_files: 'File integrity',
+            find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
+            manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
+            summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
+            cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
+            // mcp_wazuh (lib/vendor)
+            alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
+            vulnerabilitySummary: 'Vulnerability summary', listGroups: 'Groups', listAgents: 'Agents', agentProcesses: 'Agent processes',
+            agentPorts: 'Agent ports', agentDetail: 'One agent', agentHardware: 'Agent hardware', agentPackages: 'Agent packages',
+            agentNetworks: 'Agent networks', agentSCA: 'SCA checks', agentsOutdated: 'Outdated agents', agentsSummary: 'Agent summary',
+            searchManagerLogs: 'Manager log', logCollectorStats: 'Log collector statistics', remotedStats: 'Remoted statistics',
+            weeklyStats: 'Weekly statistics', clusterHealth: 'Manager health', clusterNodes: 'Cluster nodes', healthCheck: 'Health check',
+        };
+        const AI_ARG_LABELS = { field: 'Field', fields: 'Fields', group_by: 'Group by', limit: 'Limit', interval: 'Interval', split_by: 'Split by',
+            metrics: 'Metrics', word: 'Word', ip_filter: 'Address', status_filter: 'Status', agent_id: 'Agent', agent: 'Agent', path: 'Path',
+            value: 'Value', cve: 'CVE', id: 'ID', then_by: 'Then by', index: 'Index', name: 'Name' };
+
+        function aiToolLabel(name) {
+            if (AI_TOOL_LABELS[name]) return AI_TOOL_LABELS[name];
+            // mcp_wazuh tools are camelCase (listAgents -> "List agents")
+            const w = String(name || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
+            return w.charAt(0).toUpperCase() + w.slice(1);
+        }
+
+        function aiStepHtml(step) {
+            let name = '', args = {};
+            if (step && typeof step === 'object') { name = step.name || ''; args = step.args || {}; }
+            else {
+                const m = String(step || '').match(/^(\\S+)\\s*(.*)$/);
+                name = m ? m[1] : String(step || '');
+                try { args = m && m[2] ? JSON.parse(m[2]) : {}; } catch (e) { args = null; }   // cut off at 160 characters: unreadable
+            }
+            const parts = ['<strong>' + escapeHtml(aiToolLabel(name)) + '</strong>'];
+            if (args && typeof args === 'object') {
+                if (args.query !== undefined) parts.push('<code class="ai-step-q">' + escapeHtml(String(args.query || '*')) + '</code>');
+                const from = args.range_from || args.from, to = args.range_to || args.to;
+                if (from || to) parts.push('<span class="ai-step-arg">' + escapeHtml(aiStepRange(from, to)) + '</span>');
+                Object.keys(args).filter(k => !['query', 'range_from', 'range_to', 'from', 'to'].includes(k)).forEach(k => {
+                    const v = args[k];
+                    const txt = Array.isArray(v) ? v.join(', ') : (v && typeof v === 'object') ? Object.keys(v).map(x => x + ' ' + v[x]).join(', ') : String(v);
+                    parts.push('<span class="ai-step-arg"><span>' + escapeHtml(AI_ARG_LABELS[k] || k) + '</span>: ' + escapeHtml(txt) + '</span>');
+                });
+            }
+            return parts.join(' ');
+        }
+
+        // the time range of a step as one phrase: "Last 7d", "Since ...", "a → b"
+        function aiStepRange(from, to) {
+            const f = String(from || ''), t = String(to || '');
+            const rel = f.match(/^now-(\\d+)([smhdw])$/);
+            const toNow = !t || t === 'now';
+            if (rel && toNow) return 'Last ' + rel[1] + rel[2];
+            const show = x => /^now/.test(x) ? x : (aiTime(x) || x);
+            if (f && toNow) return 'Since ' + show(f);
+            if (!f && t) return 'Until ' + show(t);
+            return show(f) + ' → ' + show(t);
+        }
+
         function aiEntity(e) {
             const [kind, ...rest] = String(e).split(':');
             const v = rest.join(':');
@@ -8660,15 +8867,24 @@ HTML_TEMPLATE = '''
             const inv = (d.investigations || [])[0];
             const running = inv && inv.status === 'running';
             const kindLabel = { alert: 'Alert', analysis: 'AI analysis', response: 'Response', note: '' };
-            const tl = (d.timeline || []).map(e => '<tr><td class="ai-nowrap">' + escapeHtml(e.ts ? aiTime(e.ts) : '') + '</td><td class="ai-nowrap">' + escapeHtml(kindLabel[e.kind] || e.kind) + '</td>' +
-                '<td class="ai-nowrap">' + escapeHtml(e.agent || '') + '</td><td>' + (e.rule_id ? '<span style="font-family:monospace;">' + escapeHtml(e.rule_id) + (e.level != null ? ' L' + escapeHtml(String(e.level)) : '') + '</span> ' : '') +
-                escapeHtml(e.text || '') + (e.source ? ' <span class="ai-chip">' + escapeHtml(e.source) + '</span>' : '') + (e.account ? ' <span class="ai-chip">' + escapeHtml(e.account) + '</span>' : '') +
-                (e.path ? ' <span style="font-family:monospace;word-break:break-all;">' + escapeHtml(e.path) + '</span>' : '') + '</td></tr>').join('');
+            const tlRows = (d.timeline || []).filter(e => e.kind !== 'note');
+            const tlNote = (d.timeline || []).filter(e => e.kind === 'note').map(e => '<div class="pack-meta">' + escapeHtml(e.text || '') + '</div>').join('');
+            const tsOf = e => { const t = Date.parse(e.ts || ''); return isNaN(t) ? 0 : t; };
+            if (!aiGrids.aiCaseTimeline) aiGrids.aiCaseTimeline = { key: 'ts', dir: 'asc' };
+            const tl = aiGrid('aiCaseTimeline', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: tsOf, cell: e => escapeHtml(e.ts ? aiTime(e.ts) : '') },
+                { key: 'kind', label: 'Type', cls: 'ai-nowrap', sort: e => kindLabel[e.kind] || e.kind, cell: e => escapeHtml(kindLabel[e.kind] || e.kind) },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: e => e.agent || '', cell: e => escapeHtml(e.agent || '') },
+                { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: e => Number(e.rule_id) || 0, cell: e => e.rule_id ? '<span style="font-family:monospace;">' + escapeHtml(e.rule_id) + '</span>' + (e.level != null ? ' ' + aiLevelPill(e.level) : '') : '' },
+                { key: 'text', label: 'Event', sort: e => e.text || '', cell: e => (e.kind === 'analysis' ? aiTimelineVerdict(e.text) : escapeHtml(e.text || '')) +
+                    (e.source ? ' <span class="ai-chip">' + escapeHtml(e.source) + '</span>' : '') + (e.account ? ' <span class="ai-chip">' + escapeHtml(e.account) + '</span>' : '') +
+                    (e.path ? ' <span style="font-family:monospace;word-break:break-all;">' + escapeHtml(e.path) + '</span>' : '') },
+            ], tlRows, 'Nothing yet.') + tlNote;
             let invHtml = '';
             if (inv && running) {
                 const lv = inv.live || {};
                 invHtml = '<div class="alert alert-info">Investigating... ' + escapeHtml(String((lv.steps || []).length)) + ' tool calls so far.</div>' +
-                    (lv.steps && lv.steps.length ? '<ol class="ai-list" style="font-family:monospace;font-size:12px;">' + lv.steps.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ol>' : '') +
+                    (lv.steps && lv.steps.length ? '<ol class="ai-steps">' + lv.steps.map(x => '<li>' + aiStepHtml(x) + '</li>').join('') + '</ol>' : '') +
                     (lv.text ? '<div class="ai-report">' + aiMarkdown(lv.text) + '</div>' : '');
             } else if (inv && inv.status === 'error') {
                 invHtml = '<div class="alert alert-error">' + escapeHtml(inv.error || 'Failed') + '</div>';
@@ -8697,7 +8913,7 @@ HTML_TEMPLATE = '''
                     { key: 'count', label: 'Alerts', cls: 'ai-nowrap', sort: m => Number(m.count), cell: m => escapeHtml(String(m.count || '')) },
                 ], c.members || [], '') +
                 '<h4 class="pack-h">Time line</h4>' + (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') +
-                '<div class="table-container"><table class="data-table"><tbody>' + tl + '</tbody></table></div>' +
+                tl +
                 '<h4 class="pack-h">Investigation</h4>' + (invHtml || '<p class="pack-lead">Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.</p>') +
                 '</div>';
             const foot = document.getElementById('modalFooter');
@@ -11161,7 +11377,56 @@ _I18N_SCRIPT = r"""
       'This pack has no settings': '這個套件沒有可調整的設定',
       'values must be an object': 'values 必須是物件',
       'Unknown setting': '未知的設定',
-      'Entries': '項目數',
+      'Entries': '筆數',
+      'One agent': '單一代理程式',
+      'Breakdown': '分組統計',
+      'AI analyses': 'AI 分析記錄',
+      'One AI analysis': '單一 AI 分析',
+      'AI proposals': 'AI 處置建議',
+      'Manager health': 'Manager 狀態',
+      'Count alerts': '計算告警數',
+      'Find fields': '找出欄位',
+      'Manager log': 'Manager 記錄',
+      'Read kept result': '讀取保留的結果',
+      'SCA checks': '組態評估',
+      'Alert patterns': '告警歸納',
+      'Top values': '前幾名的值',
+      'Vulnerabilities': '弱點',
+      'CVE records': 'CVE 記錄',
+      'Threat intelligence lookup': '威脅情資查詢',
+      'Wazuh API': 'Wazuh API',
+      'Alert summary': '告警摘要',
+      'Alert statistics': '告警統計',
+      'Rules summary': '規則摘要',
+      'Vulnerability summary': '弱點摘要',
+      'Agent processes': '代理程式的程序',
+      'Agent ports': '代理程式的連接埠',
+      'Agent hardware': '代理程式的硬體',
+      'Agent packages': '代理程式的套件',
+      'Agent networks': '代理程式的網路',
+      'Outdated agents': '版本過舊的代理程式',
+      'Agent summary': '代理程式摘要',
+      'Log collector statistics': '記錄收集統計',
+      'Remoted statistics': 'Remoted 統計',
+      'Weekly statistics': '每週統計',
+      'Cluster nodes': '叢集節點',
+      'Health check': '健康檢查',
+      'Field': '欄位',
+      'Fields': '欄位',
+      'Group by': '分組依據',
+      'Limit': '上限',
+      'Interval': '間隔',
+      'Split by': '拆分依據',
+      'Metrics': '指標',
+      'Word': '字詞',
+      'Value': '值',
+      'CVE': 'CVE',
+      'Then by': '再依',
+      'Index': '索引',
+      'Event': '事件',
+      'Loading the list...': '正在載入清單...',
+      'This pack needs steps outside the manager.': '這個套件需要在 manager 以外做一些步驟。',
+      'This will REMOVE these agents from ALL other groups.': '這些代理程式會從其他所有群組中移除。',
       'Open the dashboard list': '開啟看板清單',
       'No installed pack has a dashboard': '已安裝的套件都沒有看板',
       'A dashboard user such as admin: the Wazuh API account does not work there. The password is used for this request only and is not stored.': '請使用 dashboard 的使用者（例如 admin）：Wazuh API 帳號在那裡無法使用。密碼只用於這次請求，不會被儲存。',
@@ -12494,6 +12759,55 @@ _I18N_SCRIPT = r"""
       'values must be an object': 'values はオブジェクトである必要があります',
       'Unknown setting': '不明な設定です',
       'Entries': '件数',
+      'One agent': 'エージェント詳細',
+      'Breakdown': '集計',
+      'AI analyses': 'AI 分析',
+      'One AI analysis': 'AI 分析の詳細',
+      'AI proposals': 'AI の対応提案',
+      'Manager health': 'マネージャーの状態',
+      'Count alerts': 'アラート数',
+      'Find fields': 'フィールドを探す',
+      'Manager log': 'マネージャーのログ',
+      'Read kept result': '保持した結果を読む',
+      'SCA checks': 'SCA チェック',
+      'Alert patterns': 'アラートのまとめ',
+      'Top values': '上位の値',
+      'Vulnerabilities': '脆弱性',
+      'CVE records': 'CVE 記録',
+      'Threat intelligence lookup': '脅威インテリジェンス照会',
+      'Wazuh API': 'Wazuh API',
+      'Alert summary': 'アラートの概要',
+      'Alert statistics': 'アラート統計',
+      'Rules summary': 'ルールの概要',
+      'Vulnerability summary': '脆弱性の概要',
+      'Agent processes': 'エージェントのプロセス',
+      'Agent ports': 'エージェントのポート',
+      'Agent hardware': 'エージェントのハードウェア',
+      'Agent packages': 'エージェントのパッケージ',
+      'Agent networks': 'エージェントのネットワーク',
+      'Outdated agents': '古いエージェント',
+      'Agent summary': 'エージェントの概要',
+      'Log collector statistics': 'ログ収集の統計',
+      'Remoted statistics': 'Remoted の統計',
+      'Weekly statistics': '週間統計',
+      'Cluster nodes': 'クラスターノード',
+      'Health check': 'ヘルスチェック',
+      'Field': 'フィールド',
+      'Fields': 'フィールド',
+      'Group by': 'グループ化',
+      'Limit': '上限',
+      'Interval': '間隔',
+      'Split by': '分割',
+      'Metrics': '指標',
+      'Word': '語',
+      'Value': '値',
+      'CVE': 'CVE',
+      'Then by': '次に',
+      'Index': 'インデックス',
+      'Event': 'イベント',
+      'Loading the list...': 'リストを読み込み中...',
+      'This pack needs steps outside the manager.': 'このパックにはマネージャー以外での手順が必要です。',
+      'This will REMOVE these agents from ALL other groups.': 'これらのエージェントは他のすべてのグループから削除されます。',
       'Open the dashboard list': 'ダッシュボードの一覧を開く',
       'No installed pack has a dashboard': 'ダッシュボードのあるインストール済みパックがありません',
       'A dashboard user such as admin: the Wazuh API account does not work there. The password is used for this request only and is not stored.': 'admin などのダッシュボードのユーザーを使います（Wazuh API のアカウントは使えません）。パスワードはこのリクエストにのみ使い、保存しません。',
@@ -13459,6 +13773,13 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Set "(.+)" as exclusive group for (\d+) agent\(s\)\?$/, function (m) { return '要把這 ' + m[2] + ' 個代理程式的群組設為只有「' + m[1] + '」嗎？'; }],
+      [/^(.+) · Details$/, function (m) { return m[1] + ' · 詳細資訊'; }],
+      [/^(.+) · Setup guide$/, function (m) { return m[1] + ' · 部署說明'; }],
+      [/^(\d+) setup steps$/, function (m) { return '共 ' + m[1] + ' 個部署步驟'; }],
+      [/^Last (\d+)([smhdw])$/, function (m) { return '最近 ' + m[1] + ' ' + ({s:'秒',m:'分鐘',h:'小時',d:'天',w:'週'}[m[2]]); }],
+      [/^Since (.+)$/, function (m) { return m[1] + ' 起'; }],
+      [/^Until (.+)$/, function (m) { return '到 ' + m[1] + ' 為止'; }],
       [/^Last (\d+) h: ([\d,]+) alerts of this rule and agent; ([\d,]+) would be set aside, ([\d,]+) left\.$/, function (m) { return '最近 ' + m[1] + ' 小時：這個規則與代理程式有 ' + m[2] + ' 筆告警；會扣除 ' + m[3] + ' 筆，剩下 ' + m[4] + ' 筆。'; }],
       [/^\+([\d,]+) known$/, function (m) { return '+' + m[1] + ' 筆已知'; }],
       [/^The service account cannot sign in: (.+)$/, function (m) { return '服務帳號無法登入：' + m[1]; }],
@@ -13693,6 +14014,13 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Set "(.+)" as exclusive group for (\d+) agent\(s\)\?$/, function (m) { return m[2] + ' 台のエージェントのグループを「' + m[1] + '」だけにしますか？'; }],
+      [/^(.+) · Details$/, function (m) { return m[1] + ' · 詳細'; }],
+      [/^(.+) · Setup guide$/, function (m) { return m[1] + ' · セットアップガイド'; }],
+      [/^(\d+) setup steps$/, function (m) { return 'セットアップ手順 ' + m[1] + ' 件'; }],
+      [/^Last (\d+)([smhdw])$/, function (m) { return '直近 ' + m[1] + ' ' + ({s:'秒',m:'分',h:'時間',d:'日',w:'週'}[m[2]]); }],
+      [/^Since (.+)$/, function (m) { return m[1] + ' 以降'; }],
+      [/^Until (.+)$/, function (m) { return m[1] + ' まで'; }],
       [/^Last (\d+) h: ([\d,]+) alerts of this rule and agent; ([\d,]+) would be set aside, ([\d,]+) left\.$/, function (m) { return '直近 ' + m[1] + ' 時間：このルールとエージェントのアラート ' + m[2] + ' 件のうち、' + m[3] + ' 件を除外し ' + m[4] + ' 件が残ります。'; }],
       [/^\+([\d,]+) known$/, function (m) { return '+' + m[1] + ' 件既知'; }],
       [/^The service account cannot sign in: (.+)$/, function (m) { return 'サービスアカウントでサインインできません：' + m[1]; }],
@@ -15189,6 +15517,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 csrf_token=issue_csrf_token(),
                 version=VERSION
             )
+
+        if request.method == 'GET' and 'api_session' in session:
+            # Back from the app lands here: with a live session, go straight back in
+            # rather than showing a login form for an account that is already signed in.
+            import time
+            if int(time.time()) < int(session['api_session'].get('session_exp') or 0):
+                return redirect(url_for('index'))
 
         if request.method == 'POST':
             expected = session.get('csrf_token')
@@ -22875,6 +23210,25 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         'browser_extensions': ('browser_extensions', ['name', 'browser_name', 'version', 'enabled']),
     }
 
+    def _inventory_exact_match(inv_type, query):
+        """A plain number searched among ports or processes: only rows where it is the port
+        (local or remote) or the pid / parent pid. None for any other search."""
+        if not re.fullmatch(r'\d{1,7}', query or ''):
+            return None
+        q = int(query)
+
+        def num(v):
+            try:
+                return int(v)
+            except (TypeError, ValueError):
+                return None
+
+        if inv_type == 'ports':
+            return lambda i: q in (num((i.get('local') or {}).get('port')), num((i.get('remote') or {}).get('port')))
+        if inv_type == 'processes':
+            return lambda i: q in (num(i.get('pid')), num(i.get('ppid')))
+        return None
+
     @app.route('/api/inventory/types', methods=['GET'])
     @login_required
     @require_capability('syscollector_api')
@@ -22924,6 +23278,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             truncated_agents = len(targets) >= MAX_AGENTS
             path, columns = INVENTORY_TYPES[inv_type]
 
+            # Wazuh's search= matches the text anywhere in any field, so "3306" also finds port 33306
+            # and pid 3306746. A number searched among ports or processes means that port or pid.
+            exact = _inventory_exact_match(inv_type, query)
+
             def fetch(target):
                 agent_id, agent_name, agent_os = target
                 params = {'limit': per_agent_limit}
@@ -22940,7 +23298,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     if isinstance(err, dict):
                         err = err.get('message', str(err))
                     return agent_id, agent_name, agent_os, [], str(err)
-                return agent_id, agent_name, agent_os, (res.get('data', {}).get('affected_items') or []), None
+                items = res.get('data', {}).get('affected_items') or []
+                if exact:
+                    items = [i for i in items if isinstance(i, dict) and exact(i)]
+                return agent_id, agent_name, agent_os, items, None
 
             rows, errors = [], []
             from concurrent.futures import ThreadPoolExecutor

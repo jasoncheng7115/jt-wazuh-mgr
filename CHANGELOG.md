@@ -4,6 +4,18 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.57.2 (2026-12-16)
+
+- Back button: each tab is a browser history entry (`#agents`, `#rules`, ...), so Back returns to the previous tab instead of the login page; opening the login page with a live session goes straight back to the app.
+- AI case dialog: closing it while an investigation runs stops its refresh; before, the investigation could appear later over another dialog (a decoder, a CDB list).
+- AI case time line: a sortable table in time order (alert times with a +0800 offset were sorted as text against UTC analysis times); columns no longer wrap letter by letter; analyses and responses show the agent name; responses are described in words, not JSON.
+- A running investigation lists each tool call in words (tool name, query, time range, settings) instead of raw JSON.
+- Inventory search: a plain number among ports or processes now matches that port (local or remote) or pid only; searching 3306 no longer lists port 33306 or pid 3306746.
+- Tables without their own sorting (CDB lists, decoders, nodes, rule packs, API users, inventory, tables in dialogs) sort by clicking a header.
+- CDB lists: list names look like links; opening a list shows a loading spinner at once (a list can hold a million entries); the count column is called "筆數" in Chinese.
+- Rule pack Details no longer repeat the whole setup guide (that is what the Setup guide button opens); they point to it. The two dialogs have distinct titles.
+- The "exclusive group" confirmation is translated.
+
 ## v1.57.1 (2026-12-15)
 
 - Agents tab export (CSV / TSV / JSON) now applies the Sync filter and searches the sync state, like the table; before, an export after filtering by sync state held every agent.

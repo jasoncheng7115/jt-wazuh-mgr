@@ -212,7 +212,8 @@ class TestSecurityHardening(WebUITestCase):
         self.assertNotIn('Werkzeug', WSGIRequestHandler.server_version)
 
     def test_login_form_carries_a_csrf_token(self):
-        body = self.client.get('/login').get_data(as_text=True)
+        # a signed-in browser is sent back to the app (1.57.2), so ask as a new visitor
+        body = web_ui.create_app().test_client().get('/login').get_data(as_text=True)
         self.assertIn('name="csrf_token"', body)
         self.assertNotIn('name="csrf_token" value=""', body)
 
@@ -232,10 +233,11 @@ class TestSecurityHardening(WebUITestCase):
 
     def test_login_does_not_reflect_unescaped_input(self):
         """host/port/username are echoed back into value="" attributes."""
-        body = self.client.get('/login').get_data(as_text=True)
+        client = web_ui.create_app().test_client()      # not signed in: the form is shown
+        body = client.get('/login').get_data(as_text=True)
         token = re.search(r'name="csrf_token" value="([^"]*)"', body).group(1)
         payload = '"><script>alert(1)</script><x y="'
-        resp = self.client.post('/login', data={
+        resp = client.post('/login', data={
             'csrf_token': token, 'username': payload, 'host': payload,
             'port': payload, 'password': 'x'})
         body = resp.get_data(as_text=True)

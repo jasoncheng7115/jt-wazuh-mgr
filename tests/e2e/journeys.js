@@ -121,7 +121,8 @@ async function run() {
     check('password field is a password field',
       await page.$eval('input[name="password"]', e => e.type) === 'password');
     await login();
-    check('reached the application', page.url().replace(/\/$/, '') === BASE.replace(/\/$/, ''),
+    // the tab is in the address (#agents) since 1.57.2, so Back moves between tabs
+    check('reached the application', page.url().replace(/#.*$/, '').replace(/\/$/, '') === BASE.replace(/\/$/, ''),
       'url=' + page.url());
     check('agent rows are rendered', await count('#agents-panel tbody tr') > 5,
       'rows=' + await count('#agents-panel tbody tr'));
