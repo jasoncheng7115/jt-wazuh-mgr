@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.59.1 (2026-12-17)
+
+- The login page shows its error messages in the interface language (wrong password with the attempts left, IP locked, cannot connect, timeout, certificate error). They are built on the server with numbers in them and had no translation; `tests/test_login_i18n.py` checks every one.
+
 ## v1.59.0 (2026-12-17)
 
 **Active Response tab**: what is protected, what is blocked right now and what the responses did, on one page. A customer asked for automatic detection and response that can be seen at a glance.
