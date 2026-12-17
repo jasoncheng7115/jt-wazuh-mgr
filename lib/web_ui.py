@@ -1114,7 +1114,7 @@ HTML_TEMPLATE = '''
         .stat-item.pending .stat-value { color: var(--warning); }
         .stat-item.active .stat-value { color: var(--success); }
 
-        .tabs { display: flex; gap: 2px; margin-bottom: 0; overflow-x: auto; scrollbar-width: thin; }
+        .tabs { display: flex; gap: 2px; margin-bottom: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
         .tabs .tab { white-space: nowrap; flex-shrink: 0; }
         @media (max-width: 1600px) { .tab { padding: 10px 13px; } }
         .tab { padding: 10px 20px; background: var(--sunken); border: none; color: var(--text-muted); cursor: pointer; border-radius: 6px 6px 0 0; display: inline-flex; align-items: center; gap: 8px; position: relative; bottom: -1px; border: 1px solid transparent; border-bottom: none; }
@@ -1301,6 +1301,29 @@ HTML_TEMPLATE = '''
         .kv-table td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; color: var(--text); }
         .kv-table .kv-code { font-family: inherit; word-break: break-all; }
         .kv-table .kv-sub { color: var(--text-muted); }
+        /* decoder detail (v1.59.2): a header, then each option as label and value */
+        .dec-head { background: var(--sunken); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+        .dec-name { font-size: 18px; font-weight: 700; color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+        .dec-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+        .dec-meta b { color: var(--text); }
+        .dec-status { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 10px; }
+        .dec-status.on { background: #1e7e34; color: #fff; } .dec-status.off { background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+        .dec-file { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--text-muted); }
+        .dec-file .icon { width: 14px; height: 14px; flex: none; }
+        .dec-file code { background: none; padding: 0; color: var(--text-dim); overflow-wrap: anywhere; }
+        .dec-fields { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .dec-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px; padding: 10px 14px; border-top: 1px solid var(--border); }
+        .dec-row:first-child { border-top: 0; }
+        .dec-label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-weight: 600; color: var(--text); }
+        .dec-label code { font-size: 11px; font-weight: 400; color: var(--text-muted); background: none; padding: 0; }
+        .dec-val { min-width: 0; font-size: 13px; color: var(--text); }
+        .dec-pat + .dec-pat { margin-top: 8px; }
+        .dec-code { margin: 0; padding: 8px 10px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; color: var(--text); }
+        .dec-pat-meta { display: flex; gap: 6px; margin-top: 4px; }
+        .dec-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .dec-tag { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: var(--sunken); border: 1px solid var(--border); border-radius: 10px; padding: 1px 9px; color: var(--text); }
+        .dec-text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+        @media (max-width: 760px) { .dec-row { grid-template-columns: 1fr; gap: 4px; } }
         .kv-children { margin: 4px 0 0 20px; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.8; }
         .rule-type-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
         /* Rule pack detail and setup guide: read as prose, at a size that can be read. */
@@ -1395,17 +1418,17 @@ HTML_TEMPLATE = '''
         .arx-yes { color: var(--success); } .arx-no { color: var(--text-muted); } .arx-warnv { color: var(--warning); }
         .arx-count { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--sunken); border-radius: 10px; padding: 1px 8px; }
         .arx-empty { display: flex; align-items: center; gap: 8px; color: var(--success); font-size: 14px; padding: 6px 2px; }
-        .arx-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-        .arx-block { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: 8px; padding: 10px 12px; min-width: 0; }
-        .arx-block-ip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .arx-block-ip code { font-size: 16px; font-weight: 600; color: var(--text); }
-        .arx-block-why { font-size: 13px; color: var(--text-prose); margin: 6px 0; overflow-wrap: anywhere; }
-        .arx-block-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-muted); }
-        .arx-block-meta span { display: inline-flex; align-items: center; gap: 4px; }
+        .arx-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+        .arx-block { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--danger); border-radius: 8px; padding: 12px 14px 0; min-width: 0; display: flex; flex-direction: column; }
+        .arx-block-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .arx-block-ip { font-size: 17px; font-weight: 600; color: var(--text); background: none; padding: 0; white-space: nowrap; }
+        .arx-left { margin-left: auto; flex: none; font-size: 12px; font-weight: 600; color: var(--danger); background: rgba(220, 53, 69, 0.1); border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
+        .arx-bar { height: 4px; background: var(--sunken); border-radius: 2px; overflow: hidden; margin: 10px 0; }
+        .arx-bar span { display: block; height: 100%; background: var(--danger); border-radius: 2px; }
+        .arx-block-why { font-size: 13px; color: var(--text-prose); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; cursor: help; overflow-wrap: anywhere; }
+        .arx-block-meta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 9px 0 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+        .arx-block-meta span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
         .arx-block-meta .icon { width: 13px; height: 13px; }
-        .arx-left { margin-left: auto; color: var(--text) !important; font-weight: 600; }
-        .arx-bar { height: 5px; background: var(--sunken); border-radius: 3px; overflow: hidden; margin-top: 8px; }
-        .arx-bar span { display: block; height: 100%; background: var(--danger); border-radius: 3px; }
         .arx-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; color: #fff; }
         .arx-k-block { background: #1971c2; } .arx-k-waf { background: #0b7a6f; }
         .arx-k-quar { background: #c92a2a; } .arx-k-unblock { background: #6c757d; } .arx-k-run { background: #5c7cfa; }
@@ -1414,29 +1437,35 @@ HTML_TEMPLATE = '''
         .arx-group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
         .arx-group-head b { font-size: 15px; color: var(--text); }
         .arx-group-head span { font-size: 13px; color: var(--text-muted); }
-        .arx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
-        .arx-tile { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: 8px; padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-        .arx-tile.off { border-left-color: var(--border); opacity: 0.85; } .arx-tile.bad { border-left-color: var(--danger); }
-        .arx-tile-head { display: flex; align-items: flex-start; gap: 8px; }
-        .arx-tile-title { font-size: 14px; color: var(--text); line-height: 1.4; }
-        .arx-state { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 1px; }
+        .arx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+        .arx-tile { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--success); border-radius: 8px; padding: 12px 14px 0; min-width: 0; display: flex; flex-direction: column; }
+        .arx-tile.off { border-top-color: var(--border); } .arx-tile.bad { border-top-color: var(--danger); }
+        .arx-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .arx-tile-src { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .arx-tile-title { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.45; margin-bottom: 6px; }
+        .arx-tile-sum { font-size: 13px; color: var(--text-prose); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; cursor: help; }
+        .arx-state { flex: none; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 10px; }
         .arx-state.on { background: #1e7e34; color: #fff; }
         .arx-state.off { background: var(--sunken); color: var(--text-muted); border: 1px solid var(--border); }
         .arx-state.bad { background: #c92a2a; color: #fff; }
-        .arx-tile-sum { font-size: 13px; color: var(--text-prose); line-height: 1.55; }
-        .arx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-        .arx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); background: var(--sunken); border-radius: 12px; padding: 3px 9px; }
-        .arx-chip b { color: var(--text); font-weight: 600; }
-        .arx-chip .icon { width: 13px; height: 13px; }
-        .arx-chip-hot b { color: var(--danger); }
-        .arx-tile-note { font-size: 12px; color: var(--text-muted); }
-        .arx-tile-bad { font-size: 12px; color: var(--danger); }
+        .arx-tile-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 9px 0 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+        .arx-tile-foot > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .arx-tile-foot b { color: var(--text); font-weight: 600; }
+        .arx-tile-foot .icon { width: 13px; height: 13px; flex: none; }
+        .arx-fired { margin-left: auto; }
+        .arx-fired.hot b, .arx-fired.hot { color: var(--danger); }
+        .arx-tile-note { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+        .arx-tile-bad { font-size: 12px; color: var(--danger); margin-bottom: 10px; }
         .arx-off { margin-top: 16px; }
         .arx-off > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-muted); padding: 6px 0; list-style: none; }
         .arx-off > summary::-webkit-details-marker { display: none; }
         .arx-off:not([open]) > summary .ai-sec-chev { transform: rotate(-90deg); }
         .arx-off > .arx-tiles { margin-top: 8px; }
         .arx-file { overflow-wrap: anywhere; } .arx-muted { color: var(--text-muted); }
+        .arx-exc-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .arx-exc-form input { height: 34px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; }
+        .arx-exc-form input#arxExcValue { flex: 0 1 380px; min-width: 240px; } .arx-exc-form input#arxExcNote { flex: 1 1 280px; min-width: 200px; }
+        .arx-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--sunken); color: var(--text); border: 1px solid var(--border); }
         .ai-chart { width: 100%; height: 220px; display: block; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
         .ai-chart-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
         .ai-chart-axis { fill: var(--text-muted); font-size: 11px; }
@@ -4363,6 +4392,18 @@ HTML_TEMPLATE = '''
             return !table.tHead.querySelector('th.sortable:not(.jt-auto)');
         }
 
+        // A message row (loading, nothing found, an error) is one cell with a colspan. Written
+        // by hand, the number drifted from the table's columns and the spinner sat in the left
+        // part of the table; every such row now spans the whole width.
+        function jtFullSpan(table) {
+            if (!table.tHead || !table.tHead.rows.length) return;
+            const cols = Array.from(table.tHead.rows[table.tHead.rows.length - 1].cells).reduce((n, c) => n + (c.colSpan || 1), 0);
+            if (cols < 2) return;
+            Array.from(table.tBodies).forEach(tb => Array.from(tb.rows).forEach(r => {
+                if (r.cells.length === 1 && r.cells[0].hasAttribute('colspan') && r.cells[0].colSpan !== cols) r.cells[0].colSpan = cols;
+            }));
+        }
+
         function jtDecorateTable(table) {
             if (!jtSortable(table)) return;
             const ths = table.tHead.rows.length ? Array.from(table.tHead.rows[table.tHead.rows.length - 1].cells) : [];
@@ -4423,7 +4464,7 @@ HTML_TEMPLATE = '''
             let queued = false;
             const flush = () => {
                 queued = false;
-                seen.forEach(t => { if (t.isConnected) jtDecorateTable(t); });
+                seen.forEach(t => { if (t.isConnected) { jtFullSpan(t); jtDecorateTable(t); } });
                 seen.clear();
             };
             new MutationObserver(muts => {
@@ -7640,32 +7681,52 @@ HTML_TEMPLATE = '''
         // One decoder's own definition: what it matches on and what it extracts,
         // and which decoders hang below it. The file holds every decoder of that
         // name and many others, so it is one button away rather than the default.
+        // decoder options in words; the key itself stays beside the label
+        const DECODER_LABELS = {
+            program_name: 'Program name', prematch: 'Pre-match', regex: 'Regular expression', order: 'Extracted fields',
+            fts: 'First-time-seen fields', ftscomment: 'First-time-seen note', plugin_decoder: 'Plugin decoder',
+            use_own_name: 'Use own name', json_null_field: 'JSON null field', json_array_structure: 'JSON array structure',
+            type: 'Type', accumulate: 'Accumulate', var: 'Variables', parent: 'Parent',
+        };
+
         function showDecoderDetail(i) {
             const d = decodersData[i];
             if (!d) return;
             const details = d.details || {};
             const show = (v) => (v === null || v === undefined) ? '' :
                 (typeof v === 'object' ? JSON.stringify(v) : String(v));
-            // a field as it reads in the decoder file: a pattern with its type, a list one per line,
-            // other objects as name: value lines -- never a JSON string
-            const fmt = (v) => {
-                if (Array.isArray(v)) return v.map(fmt).join('<br>');
+            // a field as it reads in the decoder file: a pattern in a code box with its type, the
+            // extracted fields as tags, a list one per line, other objects as name: value lines
+            const fmt = (k, v) => {
+                if (Array.isArray(v)) return v.map(x => fmt(k, x)).join('');
                 if (v && typeof v === 'object') {
-                    if (v.pattern !== undefined) return '<code class="kv-code">' + escapeHtml(String(v.pattern)) + '</code>' +
-                        (v.type ? ' <span class="ai-chip">' + escapeHtml(String(v.type)) + '</span>' : '') +
-                        Object.keys(v).filter(k => k !== 'pattern' && k !== 'type').map(k => ' <span class="ai-chip">' + escapeHtml(k + ': ' + show(v[k])) + '</span>').join('');
-                    return Object.keys(v).map(k => '<span class="kv-sub">' + escapeHtml(k) + '</span> ' + fmt(v[k])).join('<br>');
+                    if (v.pattern !== undefined) return '<div class="dec-pat"><pre class="dec-code">' + escapeHtml(String(v.pattern)) + '</pre>' +
+                        '<div class="dec-pat-meta">' + (v.type ? '<span class="ai-chip">' + escapeHtml(String(v.type)) + '</span>' : '') +
+                        Object.keys(v).filter(x => x !== 'pattern' && x !== 'type').map(x => '<span class="ai-chip">' + escapeHtml(x + ': ' + show(v[x])) + '</span>').join('') + '</div></div>';
+                    return Object.keys(v).map(x => '<div><span class="kv-sub">' + escapeHtml(x) + '</span> ' + fmt(x, v[x]) + '</div>').join('');
                 }
-                return escapeHtml(String(v));
+                if (k === 'order' || k === 'fts') return '<div class="dec-tags">' + String(v).split(',').map(t => t.trim()).filter(Boolean)
+                    .map(t => '<span class="dec-tag">' + escapeHtml(t) + '</span>').join('') + '</div>';
+                return '<span class="dec-text">' + escapeHtml(String(v)) + '</span>';
             };
-            const rows = [['Name', d.name], ['Position', d.position], ['Parent', decoderParent(d)],
-                          ['File', (d.relative_dirname ? d.relative_dirname + '/' : '') + (d.filename || '')],
-                          ['Status', d.status]];
-            Object.keys(details).filter(k => k !== 'parent').sort().forEach(k => rows.push([k, details[k]]));
+            const parent = decoderParent(d);
+            const pIdx = parent ? decodersData.findIndex(x => x.name === parent) : -1;
+            const file = (d.relative_dirname ? d.relative_dirname + '/' : '') + (d.filename || '');
+            const on = String(d.status || '').toLowerCase() === 'enabled';
+            let html = '<div class="dec-head"><div class="dec-name">' + escapeHtml(d.name || '') + '</div><div class="dec-meta">' +
+                '<span class="dec-status ' + (on ? 'on' : 'off') + '">' + escapeHtml(on ? 'Enabled' : (d.status || '-')) + '</span>' +
+                (parent ? '<span><span>Parent</span> ' + (pIdx >= 0 ? '<a class="rule-id-link" onclick="showDecoderDetail(' + pIdx + ')">' + escapeHtml(parent) + '</a>' : escapeHtml(parent)) + '</span>' : '<span>Top-level decoder</span>') +
+                (d.position !== undefined ? '<span><span>Position in file</span> <b>' + escapeHtml(String(d.position)) + '</b></span>' : '') +
+                '</div><div class="dec-file"><svg class="icon"><use href="#icon-file-code"/></svg><code>' + escapeHtml(file) + '</code></div></div>';
+            const keys = Object.keys(details).filter(k => k !== 'parent');
+            const order = ['program_name', 'prematch', 'regex', 'order', 'fts', 'plugin_decoder'];
+            keys.sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
+            if (keys.length) {
+                html += '<h4 class="pack-h">Definition</h4><div class="dec-fields">' + keys.filter(k => show(details[k]) !== '').map(k =>
+                    '<div class="dec-row"><div class="dec-label"><span>' + escapeHtml(DECODER_LABELS[k] || k) + '</span><code>' + escapeHtml(k) + '</code></div>' +
+                    '<div class="dec-val">' + fmt(k, details[k]) + '</div></div>').join('') + '</div>';
+            }
             const children = decodersData.map((c, ci) => ({ c, ci })).filter(x => decoderParent(x.c) === d.name && x.c !== d);
-            let html = '<table class="kv-table"><tbody>' + rows.filter(r => show(r[1]) !== '').map(r =>
-                '<tr><th>' + escapeHtml(r[0]) + '</th><td>' + fmt(r[1]) + '</td></tr>').join('') +
-                '</tbody></table>';
             if (children.length) {
                 html += '<h4 class="pack-h">Child decoders</h4><ul class="kv-children">' +
                     children.map(x => '<li><a class="rule-id-link" onclick="showDecoderDetail(' + x.ci + ')">' + escapeHtml(x.c.name) + '</a>' +
@@ -7859,11 +7920,51 @@ HTML_TEMPLATE = '''
         // ---------- Inventory (cross-agent syscollector) ----------
         let inventoryRows = [], inventoryColumns = [];
 
-        function onInventoryTypeChange() {
+        let invTypeCols = null;
+
+        // the heading follows the category at once, not only after the next search
+        function invHeadHtml(columns) {
+            return '<th style="width:64px;">ID</th><th style="width:160px;">Agent</th>' +
+                columns.map(c => '<th title="' + escapeHtml(c) + '">' + escapeHtml(INV_LABELS[c] || c) + '</th>').join('');
+        }
+
+        async function onInventoryTypeChange() {
+            const type = document.getElementById('invType').value;
+            if (!invTypeCols) {
+                const t = await api('/inventory/types');
+                invTypeCols = (t && t.types) || {};
+            }
+            const cols = (invTypeCols[type] || {}).columns;
+            if (cols) document.getElementById('invHead').innerHTML = invHeadHtml(cols);
+            inventoryRows = [];
             document.getElementById('invBody').innerHTML =
-                '<tr><td colspan="2" style="text-align:center;color:var(--text-muted);padding:40px;">Press Search to query this category.</td></tr>';
+                '<tr><td colspan="' + invSpan() + '" style="text-align:center;color:var(--text-muted);padding:40px;">Press Search to query this category.</td></tr>';
             document.getElementById('invStatus').textContent = '';
             document.getElementById('invWarn').innerHTML = '';
+        }
+
+        // Column headings in words (the API and indexer field names stay in the CSV).
+        const INV_LABELS = {
+            'name': 'Name', 'version': 'Version', 'architecture': 'Architecture', 'vendor': 'Vendor', 'format': 'Package format',
+            'local.port': 'Local port', 'protocol': 'Protocol', 'local.ip': 'Local address', 'state': 'State', 'process': 'Process',
+            'pid': 'PID', 'ppid': 'Parent PID', 'cmd': 'Command line', 'start_type': 'Start type', 'description': 'Description',
+            'user_name': 'User name', 'user_id': 'User ID', 'user_home': 'Home directory', 'user_shell': 'Shell', 'hotfix': 'Hotfix',
+            'mac': 'MAC address', 'mtu': 'MTU', 'type': 'Type', 'os.name': 'Operating system', 'os.version': 'OS version',
+            'hostname': 'Host name', 'browser_name': 'Browser', 'enabled': 'Enabled',
+            'package.name': 'Name', 'package.version': 'Version', 'package.architecture': 'Architecture', 'package.vendor': 'Vendor',
+            'package.type': 'Package format', 'package.enabled': 'Enabled', 'package.hotfix.name': 'Hotfix', 'browser.name': 'Browser',
+            'source.port': 'Local port', 'source.ip': 'Local address', 'destination.ip': 'Remote address', 'destination.port': 'Remote port',
+            'network.transport': 'Protocol', 'interface.state': 'State', 'interface.name': 'Name', 'interface.mtu': 'MTU', 'interface.type': 'Type',
+            'process.name': 'Process', 'process.pid': 'PID', 'process.parent.pid': 'Parent PID', 'process.state': 'State',
+            'process.command_line': 'Command line', 'service.name': 'Name', 'service.state': 'State', 'service.start_type': 'Start type',
+            'service.description': 'Description', 'user.name': 'User name', 'user.id': 'User ID', 'user.home': 'Home directory',
+            'user.shell': 'Shell', 'host.os.name': 'Operating system', 'host.os.version': 'OS version', 'host.architecture': 'Architecture',
+            'host.hostname': 'Host name', 'host.mac': 'MAC address',
+        };
+
+        // a message row spans the whole table, whatever the category's columns are
+        function invSpan() {
+            return Math.max(2, document.querySelectorAll('#invHead th').length);
         }
 
         function invCell(row, column) {
@@ -7886,34 +7987,35 @@ HTML_TEMPLATE = '''
                 }
                 agents = Array.from(selectedAgents).join(',');
             }
+            if (!query && !(await showConfirm('No search text: this lists every item of this category on every agent (up to 5,000 rows) and can take a minute. Search anyway?'))) return;
             warn.innerHTML = '';
             status.textContent = '';
-            body.innerHTML = '<tr><td colspan="2" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Querying agents...</div></td></tr>';
+            body.innerHTML = '<tr><td colspan="' + invSpan() + '" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Querying agents...</div></td></tr>';
             const data = await api('/inventory/search?type=' + encodeURIComponent(type) +
                 '&q=' + encodeURIComponent(query) + '&agents=' + encodeURIComponent(agents));
             if (!data || data.error) {
-                body.innerHTML = '<tr><td colspan="2" style="text-align:center;color:var(--danger);padding:30px;">' +
+                body.innerHTML = '<tr><td colspan="' + invSpan() + '" style="text-align:center;color:var(--danger);padding:30px;">' +
                     escapeHtml((data && data.error) || 'Search failed') + '</td></tr>';
                 return;
             }
             inventoryRows = data.rows || [];
             inventoryColumns = data.columns || [];
             const head = document.getElementById('invHead');
-            head.innerHTML = '<th style="width:170px;">Agent</th>' +
-                inventoryColumns.map(c => '<th>' + escapeHtml(c) + '</th>').join('');
+            head.innerHTML = invHeadHtml(inventoryColumns);
             status.textContent = data.total + ' results from ' + data.agents_matched + ' of ' +
                 data.agents_queried + ' agents';
             const notes = [];
-            if (data.truncated) notes.push('results truncated at ' + data.max_rows);
+            if (data.truncated) notes.push('Only the first ' + data.max_rows + ' results are shown');
+            if (data.agents_total && data.agents_queried < data.agents_total) notes.push('stopped after ' + data.agents_queried + ' of ' + data.agents_total + ' agents');
             if (data.agents_failed && data.agents_failed.length) notes.push(data.agents_failed.length + ' agents returned no data');
-            warn.innerHTML = notes.length ? '<span style="color:var(--orange-fd7e14);">&#9888; ' + escapeHtml(notes.join('; ')) + '</span>' : '';
+            warn.innerHTML = notes.map(n => '<span style="color:var(--orange-fd7e14);margin-right:10px;">&#9888; <span>' + escapeHtml(n) + '</span></span>').join('');
             if (!inventoryRows.length) {
-                body.innerHTML = '<tr><td colspan="' + (inventoryColumns.length + 1) +
-                    '" style="text-align:center;color:var(--text-muted);padding:30px;">No agent matched.</td></tr>';
+                body.innerHTML = '<tr><td colspan="' + (inventoryColumns.length + 2) +
+                    '" style="text-align:center;color:var(--text-muted);padding:30px;">Nothing in the inventory matched.</td></tr>';
                 return;
             }
             body.innerHTML = inventoryRows.map(r =>
-                '<tr><td><span style="color:var(--info-0dcaf0);">' + escapeHtml(r.agent_id) + '</span> ' +
+                '<tr><td><span style="color:var(--info-0dcaf0);">' + escapeHtml(r.agent_id) + '</span></td><td>' +
                 escapeHtml(r.agent_name || '') + '</td>' +
                 inventoryColumns.map(c => {
                     const v = invCell(r, c);
@@ -8206,22 +8308,25 @@ HTML_TEMPLATE = '''
         function arxTile(p) {
             const bad = (p.problems || []).length;
             const state = !p.enabled ? '<span class="arx-state off">Off</span>' : bad ? '<span class="arx-state bad">Problem</span>' : '<span class="arx-state on">On</span>';
-            const chips = [];
-            if (p.command.indexOf('yara') < 0) chips.push('<span class="arx-chip"><svg class="icon"><use href="#icon-clock"/></svg><span>Blocks for</span> <b>' + escapeHtml(arxDur(p.timeout)) + '</b></span>');
-            chips.push('<span class="arx-chip"><svg class="icon"><use href="#icon-server"/></svg>' + arxWhere(p) + '</span>');
-            if (p.enabled) chips.push('<span class="arx-chip' + (p.runs ? ' arx-chip-hot' : '') + '"><svg class="icon"><use href="#icon-bell"/></svg><span>Fired</span> <b>' + (p.runs || 0) + '</b></span>');
-            if (p.pack) chips.push('<span class="arx-chip arx-chip-pack"><svg class="icon"><use href="#icon-package"/></svg><b>' + escapeHtml(arxZh() && p.pack_name_zh ? p.pack_name_zh : p.pack_name) + '</b></span>');
-            let foot = '';
-            if (bad) foot = '<div class="arx-tile-bad">' + p.problems.map(escapeHtml).join('<br>') + '</div>';
+            const src = p.pack ? escapeHtml(arxZh() && p.pack_name_zh ? p.pack_name_zh : p.pack_name) : '<span>Site response</span>';
+            const sum = arxText(p, 'summary'), full = arxText(p, 'detail') || sum;
+            const foot = [];
+            if (p.command.indexOf('yara') < 0) foot.push('<span><svg class="icon"><use href="#icon-clock"/></svg><span>Blocks for</span> <b>' + escapeHtml(arxDur(p.timeout)) + '</b></span>');
+            foot.push('<span><svg class="icon"><use href="#icon-server"/></svg>' + arxWhere(p) + '</span>');
+            if (p.enabled) foot.push(p.runs ? '<span class="arx-fired hot"><svg class="icon"><use href="#icon-bell"/></svg><span>Fired</span> <b>' + p.runs + '</b></span>'
+                                            : '<span class="arx-fired"><svg class="icon"><use href="#icon-bell"/></svg><span>Not fired yet</span></span>');
+            let note = '';
+            if (bad) note = '<div class="arx-tile-bad">' + p.problems.map(escapeHtml).join('<br>') + '</div>';
             if (!p.enabled) {
-                foot = (p.needs_command_on || []).length
+                note = (p.needs_command_on || []).length
                     ? '<div class="arx-tile-note"><span>Needs the command</span> <code>' + escapeHtml(p.command) + '</code> <span>defined on</span> <b>' + escapeHtml(p.needs_command_on.join(', ')) + '</b></div>'
                     : '<div class="arx-tile-note"><button class="btn btn-sm" onclick="showPackDetail(' + "'" + escapeHtml(p.pack) + "'" + ')"><svg class="icon"><use href="#icon-settings"/></svg>Turn on in the rule pack</button></div>';
             }
-            return '<div class="arx-tile ' + (!p.enabled ? 'off' : bad ? 'bad' : 'on') + '"><div class="arx-tile-head">' + state +
-                '<b class="arx-tile-title">' + escapeHtml(arxText(p, 'title')) + '</b></div>' +
-                (arxText(p, 'summary') ? '<div class="arx-tile-sum">' + escapeHtml(arxText(p, 'summary')) + '</div>' : '') +
-                '<div class="arx-chips">' + chips.join('') + '</div>' + foot + '</div>';
+            return '<div class="arx-tile ' + (!p.enabled ? 'off' : bad ? 'bad' : 'on') + '">' +
+                '<div class="arx-tile-top"><span class="arx-tile-src">' + src + '</span>' + state + '</div>' +
+                '<div class="arx-tile-title">' + escapeHtml(arxText(p, 'title')) + '</div>' +
+                (sum ? '<div class="arx-tile-sum" title="' + escapeHtml(full) + '">' + escapeHtml(sum) + '</div>' : '') +
+                note + '<div class="arx-tile-foot">' + foot.join('') + '</div></div>';
         }
 
         function renderArx() {
@@ -8264,18 +8369,24 @@ HTML_TEMPLATE = '''
             } else {
                 html += '<div class="arx-blocks">' + ob.map(b => {
                     const pct = b.duration && b.seconds_left !== null ? Math.max(2, Math.min(100, 100 * b.seconds_left / b.duration)) : 100;
-                    const why = b.kind === 'waf_block' ? (b.reason || b.trigger_desc) : (b.trigger_desc || b.description);
-                    return '<div class="arx-block"><div class="arx-block-ip"><code>' + escapeHtml(b.srcip) + '</code>' +
-                        '<span class="arx-kind ' + ARX_KIND[b.kind].cls + '">' + escapeHtml(ARX_KIND[b.kind].label) + '</span></div>' +
-                        '<div class="arx-block-why">' + escapeHtml(why || '') + '</div>' +
-                        '<div class="arx-block-meta"><span><svg class="icon"><use href="#icon-server"/></svg>' + escapeHtml(b.kind === 'waf_block' ? 'jt-waf-mgr' : (b.agent || '-')) + '</span>' +
-                        '<span><svg class="icon"><use href="#icon-clock"/></svg>' + escapeHtml(aiTime(b.time)) + '</span>' +
+                    const why = (b.kind === 'waf_block' ? (b.reason || b.trigger_desc) : (b.trigger_desc || b.description)) || '';
+                    const cut = why.indexOf(': ');
+                    const short = cut > 20 && b.kind === 'waf_block' ? why.slice(0, cut) : why;
+                    return '<div class="arx-block"><div class="arx-block-top"><code class="arx-block-ip">' + escapeHtml(b.srcip) + '</code>' +
+                        '<span class="arx-kind ' + ARX_KIND[b.kind].cls + '">' + escapeHtml(ARX_KIND[b.kind].label) + '</span>' +
                         '<span class="arx-left">' + escapeHtml(arxLeft(b.seconds_left)) + '</span></div>' +
-                        '<div class="arx-bar"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
+                        '<div class="arx-bar"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
+                        '<div class="arx-block-why" title="' + escapeHtml(why) + '">' + escapeHtml(short) + '</div>' +
+                        '<div class="arx-block-meta"><span><svg class="icon"><use href="#icon-server"/></svg>' + escapeHtml(b.kind === 'waf_block' ? 'jt-waf-mgr' : (b.agent || '-')) + '</span>' +
+                        '<span><svg class="icon"><use href="#icon-clock"/></svg>' + escapeHtml(aiTime(b.time)) + '</span></div></div>';
                 }).join('') + '</div>';
             }
             html += '</div>';
 
+            // exceptions
+            html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-check"/></svg><span>Never blocked (exceptions)</span></h4>' +
+                '<p class="pack-lead">Addresses here are never blocked by an automatic response, on any agent: each goes into the white_list of every manager node and into the AI&#39;s never-block list. Use it for your own vulnerability scanner, monitoring and jump hosts. Their alerts are still recorded. The WAF (jt-waf-mgr) keeps its own allowlist.</p>' +
+                '<div id="arxExcBox"><div class="loading"><div class="spinner"></div>Loading...</div></div></div>';
             // activity
             html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-stats"/></svg><span>Activity</span></h4>' + arxChart(d.daily) + '</div>';
 
@@ -8310,11 +8421,83 @@ HTML_TEMPLATE = '''
                     { key: 'why', label: 'Why', cell: r => escapeHtml(r.kind === 'waf_block' ? (r.reason || '') : r.kind === 'quarantine' ? (r.description || '') : (r.trigger_desc || r.description || '')) },
                 ], evs.slice(0, 300), 'Nothing happened in this period.') + '</div>';
             box.innerHTML = html;
+            arxLoadExc();
         }
 
         function arxPeriod(days) {
             days = Number(days) || 7;
             return days === 1 ? 'in the last 24 hours' : 'in the last ' + days + ' days';
+        }
+
+        // Never-blocked addresses: one list for Wazuh's white_list on every node and the AI's never-block list.
+        let arxExc = null;
+
+        async function arxLoadExc() {
+            const box = document.getElementById('arxExcBox');
+            if (!box) return;
+            const d = await api('/active-response/exceptions');
+            if (!box.isConnected) return;
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            arxExc = d;
+            let html = '';
+            if ((d.restart_pending || []).length) {
+                html += '<div class="alert alert-warning arx-alert"><span>The list changed. It takes effect after the manager restarts on</span> <b>' +
+                    escapeHtml(d.restart_pending.join(', ')) + '</b>. <button class="btn btn-sm btn-warning" onclick="arxRestartManagers()"><svg class="icon"><use href="#icon-restart"/></svg>Restart the managers now</button></div>';
+            }
+            html += '<div class="arx-exc-form"><input type="text" id="arxExcValue" placeholder="Address or network, e.g. 192.0.2.50 or 192.0.2.0/24" maxlength="64">' +
+                '<input type="text" id="arxExcNote" placeholder="Why, e.g. internal vulnerability scanner" maxlength="200">' +
+                '<button class="btn btn-success btn-sm" onclick="arxExcAdd()"><svg class="icon"><use href="#icon-plus"/></svg>Add</button></div>';
+            html += aiGrid('arxExcGrid', [
+                { key: 'value', label: 'Address or network', sort: r => r.value, cell: r => '<code>' + escapeHtml(r.value) + '</code>' },
+                { key: 'note', label: 'Note', sort: r => r.note, cell: r => r.note ? escapeHtml(r.note) : (r.editable ? '<span class="arx-muted">-</span>' : '<span class="arx-muted">Wazuh setting</span>') },
+                { key: 'applies', label: 'Applies to', cell: r => {
+                    const parts = [];
+                    if (r.nodes.length) parts.push('<span class="arx-tag">Wazuh</span>');
+                    if (r.ai) parts.push('<span class="arx-tag">AI</span>');
+                    if (r.missing_on.length && r.nodes.length) parts.push('<span class="arx-warnv"><span>Missing on</span> ' + escapeHtml(r.missing_on.join(', ')) + '</span>');
+                    return parts.join(' ');
+                } },
+                { key: 'by', label: 'Added by', sort: r => r.at, cell: r => r.by ? escapeHtml(r.by) + ' <span class="arx-muted">' + escapeHtml(aiTime(r.at)) + '</span>' : '' },
+                { key: 'act', label: '', cell: r => r.editable && r.value !== '127.0.0.1'
+                    ? '<button class="btn btn-sm btn-danger" onclick="arxExcRemove(' + "'" + escapeHtml(r.value) + "'" + ')"><svg class="icon"><use href="#icon-trash"/></svg>Remove</button>' : '' },
+            ], d.entries || [], 'No exception yet.');
+            box.innerHTML = html;
+        }
+
+        async function arxExcAdd() {
+            const v = (document.getElementById('arxExcValue') || {}).value || '';
+            const note = (document.getElementById('arxExcNote') || {}).value || '';
+            if (!v.trim()) { showToast('Enter an address or network', 'warning'); return; }
+            const r = await api('/active-response/exceptions', 'POST', { action: 'add', value: v.trim(), note: note.trim() });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            showToast(r.restart_required ? 'Added. It takes effect after the managers restart.' : 'Added', 'success');
+            arxLoadExc();
+        }
+
+        async function arxExcRemove(v) {
+            if (!(await showConfirm('Remove ' + escapeHtml(v) + ' from the exceptions? Automatic responses may block it again.', true))) return;
+            const r = await api('/active-response/exceptions', 'POST', { action: 'remove', value: v });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            showToast(r.restart_required ? 'Removed. It takes effect after the managers restart.' : 'Removed', 'success');
+            arxLoadExc();
+        }
+
+        // workers first, then the master (this tool keeps running: it is not part of wazuh-manager)
+        async function arxRestartManagers() {
+            const names = ((arxExc || {}).restart_pending || []).slice();
+            if (!names.length) return;
+            if (!(await showConfirm('Restart the Wazuh manager on ' + escapeHtml(names.join(', ')) + '? Agents reconnect by themselves; alerts pause for about a minute.', true))) return;
+            const nodesInfo = (await api('/nodes')) || {};
+            const types = {};
+            ((nodesInfo.nodes || nodesInfo.data || []) || []).forEach(n => { if (n && n.name) types[n.name] = n.type; });
+            names.sort((a, b) => (types[a] === 'master') - (types[b] === 'master'));
+            for (const n of names) {
+                showToast('Restarting ' + n + '...', 'info');
+                const r = await api('/nodes/' + encodeURIComponent(n) + '/restart', 'POST', {});
+                if (!r || r.error) { showToast((r && r.error) || ('Restart failed on ' + n), 'error'); return; }
+            }
+            showToast('Managers restarted', 'success');
+            setTimeout(arxLoadExc, 3000);
         }
 
         // ---------- Rule packs ----------
@@ -12745,6 +12928,67 @@ _I18N_SCRIPT = r"""
       'Light': '淺色',
       'Follow system': '跟隨系統',
       'Active response overview': '主動回應總覽',
+      'Package format': '套件格式',
+      'Top-level decoder': '最上層解碼器',
+      'Position in file': '檔案中的順序',
+      'Definition': '定義',
+      'Program name': '程式名稱',
+      'Pre-match': '前置比對',
+      'Regular expression': '正規表示式',
+      'First-time-seen fields': '首次出現判斷欄位',
+      'First-time-seen note': '首次出現說明',
+      'Plugin decoder': '外掛解碼器',
+      'Use own name': '使用自己的名稱',
+      'JSON null field': 'JSON 空值欄位',
+      'JSON array structure': 'JSON 陣列結構',
+      'Accumulate': '累積',
+      'Variables': '變數',
+      'No search text: this lists every item of this category on every agent (up to 5,000 rows) and can take a minute. Search anyway?': '沒有輸入搜尋條件：會列出所有代理程式在這個類別的全部項目（最多 5,000 筆），可能要等一分鐘。仍要搜尋嗎？',
+      'Never blocked (exceptions)': '永不封鎖（例外）',
+      'Addresses here are never blocked by an automatic response, on any agent: each goes into the white_list of every manager node and into the AI\'s never-block list. Use it for your own vulnerability scanner, monitoring and jump hosts. Their alerts are still recorded. The WAF (jt-waf-mgr) keeps its own allowlist.': '這裡的位址不會被任何自動回應封鎖（所有 agent 都一樣）：每一筆都會寫進每個 manager 節點的 white_list，以及 AI 的永不封鎖清單。適合放自家的弱點掃描器、監控主機與跳板機。它們的告警仍會照常記錄。WAF（jt-waf-mgr）有自己的放行清單。',
+      'The list changed. It takes effect after the manager restarts on': '清單已變更，要在下列節點的 manager 重新啟動後才生效：',
+      'Restart the managers now': '立即重新啟動 manager',
+      'Address or network, e.g. 192.0.2.50 or 192.0.2.0/24': '位址或網段，例如 192.0.2.50 或 192.0.2.0/24',
+      'Why, e.g. internal vulnerability scanner': '原因，例如：內部弱點掃描',
+      'Add': '新增',
+      'Address or network': '位址或網段',
+      'Note': '備註',
+      'Wazuh setting': 'Wazuh 設定',
+      'Applies to': '套用於',
+      'Missing on': '缺少於',
+      'No exception yet.': '還沒有任何例外。',
+      'Enter an address or network': '請輸入位址或網段',
+      'Added. It takes effect after the managers restart.': '已新增，manager 重新啟動後生效。',
+      'Added': '已新增',
+      'Removed. It takes effect after the managers restart.': '已移除，manager 重新啟動後生效。',
+      'Managers restarted': 'manager 已重新啟動',
+      'The loopback address stays on the list': '迴環位址必須保留在清單中',
+      'Too wide: a network may be at most a /16 (IPv4) or a /32 (IPv6)': '範圍太大：網段最多 /16（IPv4）或 /32（IPv6）',
+      'Site response': '站台自訂',
+      'Not fired yet': '尚未觸發',
+      'Architecture': '架構',
+      'Vendor': '廠商',
+      'Local port': '本機連接埠',
+      'Protocol': '協定',
+      'Local address': '本機位址',
+      'Remote address': '遠端位址',
+      'Remote port': '遠端連接埠',
+      'Process': '程序',
+      'PID': 'PID',
+      'Parent PID': '父程序 PID',
+      'Command line': '命令列',
+      'Start type': '啟動類型',
+      'User ID': '使用者 ID',
+      'Home directory': '家目錄',
+      'Shell': 'Shell',
+      'Hotfix': 'Hotfix',
+      'MAC address': 'MAC 位址',
+      'MTU': 'MTU',
+      'Operating system': '作業系統',
+      'OS version': '作業系統版本',
+      'Host name': '主機名稱',
+      'Browser': '瀏覽器',
+      'Nothing in the inventory matched.': '資產清單中沒有符合的項目。',
       'Invalid port number.': '連接埠號碼無效。',
       'Access forbidden - check user permissions': '沒有權限，請確認這個帳號的權限。',
       'Invalid username or password': '帳號或密碼錯誤',
@@ -14259,6 +14503,67 @@ _I18N_SCRIPT = r"""
       'Light': 'ライト',
       'Follow system': 'システムに合わせる',
       'Active response overview': 'アクティブレスポンスの概要',
+      'Package format': 'パッケージ形式',
+      'Top-level decoder': 'トップレベルのデコーダー',
+      'Position in file': 'ファイル内の順序',
+      'Definition': '定義',
+      'Program name': 'プログラム名',
+      'Pre-match': '事前マッチ',
+      'Regular expression': '正規表現',
+      'First-time-seen fields': '初回検出の判定フィールド',
+      'First-time-seen note': '初回検出のメモ',
+      'Plugin decoder': 'プラグインデコーダー',
+      'Use own name': '独自の名前を使用',
+      'JSON null field': 'JSON の null フィールド',
+      'JSON array structure': 'JSON 配列の構造',
+      'Accumulate': '累積',
+      'Variables': '変数',
+      'No search text: this lists every item of this category on every agent (up to 5,000 rows) and can take a minute. Search anyway?': '検索語が空です。すべてのエージェントのこのカテゴリの全項目（最大 5,000 行）を表示するため、1 分ほどかかることがあります。検索しますか？',
+      'Never blocked (exceptions)': 'ブロックしない（例外）',
+      'Addresses here are never blocked by an automatic response, on any agent: each goes into the white_list of every manager node and into the AI\'s never-block list. Use it for your own vulnerability scanner, monitoring and jump hosts. Their alerts are still recorded. The WAF (jt-waf-mgr) keeps its own allowlist.': 'ここに登録したアドレスは、どのエージェントでも自動レスポンスでブロックされません。各マネージャーノードの white_list と AI のブロック禁止リストに書き込まれます。自社の脆弱性スキャナー、監視ホスト、踏み台に使います。アラートは引き続き記録されます。WAF（jt-waf-mgr）には独自の許可リストがあります。',
+      'The list changed. It takes effect after the manager restarts on': 'リストを変更しました。次のノードでマネージャーを再起動すると反映されます：',
+      'Restart the managers now': '今すぐマネージャーを再起動',
+      'Address or network, e.g. 192.0.2.50 or 192.0.2.0/24': 'アドレスまたはネットワーク（例：192.0.2.50、192.0.2.0/24）',
+      'Why, e.g. internal vulnerability scanner': '理由（例：社内の脆弱性スキャナー）',
+      'Add': '追加',
+      'Address or network': 'アドレスまたはネットワーク',
+      'Note': 'メモ',
+      'Wazuh setting': 'Wazuh の設定',
+      'Applies to': '適用先',
+      'Missing on': '未設定：',
+      'No exception yet.': '例外はまだありません。',
+      'Enter an address or network': 'アドレスまたはネットワークを入力してください',
+      'Added. It takes effect after the managers restart.': '追加しました。マネージャーの再起動後に反映されます。',
+      'Added': '追加しました',
+      'Removed. It takes effect after the managers restart.': '削除しました。マネージャーの再起動後に反映されます。',
+      'Managers restarted': 'マネージャーを再起動しました',
+      'The loopback address stays on the list': 'ループバックアドレスはリストから削除できません',
+      'Too wide: a network may be at most a /16 (IPv4) or a /32 (IPv6)': '範囲が広すぎます：ネットワークは最大 /16（IPv4）または /32（IPv6）です',
+      'Site response': 'サイト独自',
+      'Not fired yet': 'まだ発動していません',
+      'Architecture': 'アーキテクチャ',
+      'Vendor': 'ベンダー',
+      'Local port': 'ローカルポート',
+      'Protocol': 'プロトコル',
+      'Local address': 'ローカルアドレス',
+      'Remote address': 'リモートアドレス',
+      'Remote port': 'リモートポート',
+      'Process': 'プロセス',
+      'PID': 'PID',
+      'Parent PID': '親 PID',
+      'Command line': 'コマンドライン',
+      'Start type': 'スタートアップの種類',
+      'User ID': 'ユーザー ID',
+      'Home directory': 'ホームディレクトリ',
+      'Shell': 'シェル',
+      'Hotfix': '修正プログラム',
+      'MAC address': 'MAC アドレス',
+      'MTU': 'MTU',
+      'Operating system': 'オペレーティングシステム',
+      'OS version': 'OS バージョン',
+      'Host name': 'ホスト名',
+      'Browser': 'ブラウザー',
+      'Nothing in the inventory matched.': 'インベントリに一致する項目はありません。',
       'Invalid port number.': 'ポート番号が正しくありません。',
       'Access forbidden - check user permissions': 'アクセスが拒否されました。ユーザーの権限を確認してください。',
       'Invalid username or password': 'ユーザー名またはパスワードが正しくありません',
@@ -14794,6 +15099,14 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Only the first (\d+) results are shown$/, function (m) { return '結果太多，只顯示前 ' + m[1] + ' 筆'; }],
+      [/^stopped after (\d+) of (\d+) agents$/, function (m) { return '已查 ' + m[1] + ' 台（共 ' + m[2] + ' 台）就停止'; }],
+      [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台代理程式沒有回傳資料'; }],
+      [/^Remove (\S+) from the exceptions\? Automatic responses may block it again\.$/, function (m) { return '要把 ' + m[1] + ' 從例外移除嗎？自動回應之後可能會封鎖它。'; }],
+      [/^Restart the Wazuh manager on (.+)\? Agents reconnect by themselves; alerts pause for about a minute\.$/, function (m) { return '要重新啟動 ' + m[1] + ' 的 Wazuh manager 嗎？agent 會自動重新連線，告警約暫停一分鐘。'; }],
+      [/^Restarting (\S+)\.\.\.$/, function (m) { return '正在重新啟動 ' + m[1] + '…'; }],
+      [/^Restart failed on (\S+)$/, function (m) { return m[1] + ' 重新啟動失敗'; }],
+      [/^Not an address or network: ([\s\S]*)$/, function (m) { return '不是位址或網段：' + m[1]; }],
       [/^Invalid username or password\. (\d+) attempt\(s\) remaining\.$/, function (m) { return '帳號或密碼錯誤，還可以再試 ' + m[1] + ' 次。'; }],
       [/^Authentication failed\. (\d+) attempt\(s\) remaining\.$/, function (m) { return '登入失敗，還可以再試 ' + m[1] + ' 次。'; }],
       [/^Too many failed attempts\. IP locked for (\d+) minutes\.$/, function (m) { return '失敗次數太多，這個 IP 已鎖定 ' + m[1] + ' 分鐘。'; }],
@@ -15065,6 +15378,14 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Only the first (\d+) results are shown$/, function (m) { return '結果が多いため、最初の ' + m[1] + ' 件のみ表示しています'; }],
+      [/^stopped after (\d+) of (\d+) agents$/, function (m) { return m[2] + ' 台中 ' + m[1] + ' 台を調べた時点で停止しました'; }],
+      [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台のエージェントからデータが返りませんでした'; }],
+      [/^Remove (\S+) from the exceptions\? Automatic responses may block it again\.$/, function (m) { return m[1] + ' を例外から削除しますか？自動レスポンスで再びブロックされる可能性があります。'; }],
+      [/^Restart the Wazuh manager on (.+)\? Agents reconnect by themselves; alerts pause for about a minute\.$/, function (m) { return m[1] + ' の Wazuh マネージャーを再起動しますか？エージェントは自動で再接続し、アラートは約 1 分止まります。'; }],
+      [/^Restarting (\S+)\.\.\.$/, function (m) { return m[1] + ' を再起動しています…'; }],
+      [/^Restart failed on (\S+)$/, function (m) { return m[1] + ' の再起動に失敗しました'; }],
+      [/^Not an address or network: ([\s\S]*)$/, function (m) { return 'アドレスまたはネットワークではありません：' + m[1]; }],
       [/^Invalid username or password\. (\d+) attempt\(s\) remaining\.$/, function (m) { return 'ユーザー名またはパスワードが正しくありません。あと ' + m[1] + ' 回試せます。'; }],
       [/^Authentication failed\. (\d+) attempt\(s\) remaining\.$/, function (m) { return 'ログインに失敗しました。あと ' + m[1] + ' 回試せます。'; }],
       [/^Too many failed attempts\. IP locked for (\d+) minutes\.$/, function (m) { return '失敗回数が多すぎるため、この IP を ' + m[1] + ' 分間ロックしました。'; }],
@@ -24027,6 +24348,19 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             ev['kind'] = 'run' if action != 'delete' else 'other'
         return ev
 
+    def _ar_dedupe(events):
+        """One row per action. A host whose agent reads the same syslog line from two files
+        (/var/log/syslog and /var/log/messages) sends every line twice, so each jt-waf-mgr
+        block showed up twice and was counted twice."""
+        seen, out = set(), []
+        for e in events:
+            key = (e['time'][:19], e['rule_id'], e['agent_id'], e['srcip'], e['file'], e['kind'], e['program'])
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(e)
+        return out
+
     def _ar_dash_events(days):
         """(events newest first, source, error). The indexer has both nodes' alerts; this node's
         alert files are the fallback (a cluster's Windows agents then go missing)."""
@@ -24042,7 +24376,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                            'minimum_should_match': 1}}}
                 d = ai_indexer.search('wazuh-alerts-*', body)
                 hits = ((d.get('hits') or {}).get('hits')) or []
-                return [_ar_event_from_alert(h.get('_source') or {}) for h in hits], 'indexer', None
+                return _ar_dedupe([_ar_event_from_alert(h.get('_source') or {}) for h in hits]), 'indexer', None
         except Exception as e:
             err = str(e)[:300]
         else:
@@ -24073,7 +24407,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except OSError as e:
             err = (err + '; ' if err else '') + str(e)[:200]
         events.sort(key=lambda e: e['time'], reverse=True)
-        return events[:AR_DASH_MAX_EVENTS], 'node', err
+        return _ar_dedupe(events)[:AR_DASH_MAX_EVENTS], 'node', err
 
     def _ar_parse_time(t):
         try:
@@ -24153,7 +24487,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     entry = _ar_definitions(man).get(m['id']) or {}
                     it.update(pack=m['pack'], pack_name=man.get('name', m['pack']), pack_name_zh=man.get('name_zh', ''),
                               title=entry.get('title') or m['id'], title_zh=entry.get('title_zh', ''),
-                              summary=_ar_first_sentences(entry.get('body')), summary_zh=_ar_first_sentences(entry.get('body_zh'), 120),
+                              summary=_ar_first_sentences(entry.get('body'), 200), summary_zh=_ar_first_sentences(entry.get('body_zh'), 90),
+                              detail=_ar_first_sentences(entry.get('body'), 900), detail_zh=_ar_first_sentences(entry.get('body_zh'), 600),
                               category=AR_PACK_CATEGORY.get(m['pack'], 'login'))
                 else:
                     lab = _ar_site_label(it) or {}
@@ -24177,7 +24512,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                         'timeout': entry.get('timeout'), 'enabled': False, 'nodes_on': [], 'problems': [],
                         'needs_command_on': lacking, 'pack': pid, 'pack_name': man.get('name', pid), 'pack_name_zh': man.get('name_zh', ''),
                         'title': entry.get('title') or ar_id, 'title_zh': entry.get('title_zh', ''),
-                        'summary': _ar_first_sentences(entry.get('body')), 'summary_zh': _ar_first_sentences(entry.get('body_zh'), 120),
+                        'summary': _ar_first_sentences(entry.get('body'), 200), 'summary_zh': _ar_first_sentences(entry.get('body_zh'), 90),
+                        'detail': _ar_first_sentences(entry.get('body'), 900), 'detail_zh': _ar_first_sentences(entry.get('body_zh'), 600),
                         'category': AR_PACK_CATEGORY.get(pid, 'login')})
             events, source, events_error = _ar_dash_events(days)
             # how often each response fired in the period (by its trigger rules)
@@ -24221,6 +24557,185 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             })
         except Exception as e:
             logger.error(f"AR DASHBOARD ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
+    # ---------- Never-blocked addresses (v1.59.2) ----------
+    # "Where do I put an exception, for example our own vulnerability scanner?" One list in the
+    # Active response tab: each entry goes into <white_list> of every manager node (Wazuh then
+    # runs no active response against it, on any agent) and into the AI's never-block list.
+    # The note, who added it and when are kept beside it, since ossec.conf has no room for them.
+
+    AR_EXC_FILE = 'ar-exceptions.json'
+
+    def _ar_exc_path():
+        from . import ai_store
+        return os.path.join(ai_store.ai_dir(), AR_EXC_FILE)
+
+    def _ar_exc_load():
+        try:
+            with open(_ar_exc_path(), encoding='utf-8') as fh:
+                d = json.load(fh)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _ar_exc_save(d):
+        import tempfile
+        path = _ar_exc_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.ar-exc-')
+        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+            json.dump(d, fh, ensure_ascii=False, indent=2)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+
+    def _ar_exc_value(text):
+        """A single address or a network no wider than /16 (IPv4) or /32 (IPv6), normalised."""
+        import ipaddress
+        try:
+            net = ipaddress.ip_network(str(text or '').strip(), strict=False)
+        except ValueError:
+            return None, 'Not an address or network: %s' % str(text)[:60]
+        if (net.version == 4 and net.prefixlen < 16) or (net.version == 6 and net.prefixlen < 32):
+            return None, 'Too wide: a network may be at most a /16 (IPv4) or a /32 (IPv6)'
+        return (str(net.network_address) if net.num_addresses == 1 else str(net)), None
+
+    def _white_list_add(content, value):
+        bare = re.sub(r'<!--.*?-->', lambda m: ' ' * len(m.group(0)), content, flags=re.S)
+        if value in [w.strip() for w in re.findall(r'<white_list>([^<]*)</white_list>', bare)]:
+            return content
+        ms = list(re.finditer(r'^([ \t]*)<white_list>[^<]*</white_list>[ \t]*\n', bare, re.M))
+        if ms:
+            last = ms[-1]
+            return content[:last.end()] + '%s<white_list>%s</white_list>\n' % (last.group(1), value) + content[last.end():]
+        m = re.search(r'<global>[ \t]*\n', bare)
+        if not m:
+            raise ValueError('ossec.conf has no <global> section')
+        return content[:m.end()] + '    <white_list>%s</white_list>\n' % value + content[m.end():]
+
+    def _white_list_remove(content, value):
+        bare = re.sub(r'<!--.*?-->', lambda m: ' ' * len(m.group(0)), content, flags=re.S)
+        out, last = [], 0
+        for m in re.finditer(r'^[ \t]*<white_list>\s*([^<]*?)\s*</white_list>[ \t]*\n', bare, re.M):
+            if m.group(1) == value:
+                out.append(content[last:m.start()])
+                last = m.end()
+        return ''.join(out) + content[last:]
+
+    @app.route('/api/active-response/exceptions', methods=['GET'])
+    @login_required
+    @require_capability('rule_packs')
+    def get_ar_exceptions():
+        """Addresses no automatic response blocks: every node's white_list, the AI's never-block list, notes."""
+        try:
+            from . import ai_store
+            api = get_api_session()
+            nodes = _node_configs(api)
+            meta = _ar_exc_load()
+            entries = {}
+            for n in nodes:
+                if n['content'] is None:
+                    continue
+                for w in _white_list(n['content']):
+                    entries.setdefault(w, {'value': w, 'nodes': [], 'ai': False})['nodes'].append(n['name'])
+            for w in ai_store.load_settings().get('never_block') or []:
+                w = _ar_exc_value(w)[0] or w          # the AI list keeps 192.0.2.1 as 192.0.2.1/32
+                entries.setdefault(w, {'value': w, 'nodes': [], 'ai': False})['ai'] = True
+            readable = [n['name'] for n in nodes if n['content'] is not None]
+            for e in entries.values():
+                info = (meta.get('entries') or {}).get(e['value']) or {}
+                e.update(note=info.get('note', ''), by=info.get('by', ''), at=info.get('at', ''),
+                         editable=_ar_exc_value(e['value'])[0] == e['value'],
+                         missing_on=[x for x in readable if x not in e['nodes']])
+            pending = []
+            changed = meta.get('changed_at')
+            if changed:
+                since = datetime.fromisoformat(changed)
+                for n in nodes:
+                    if n['name'] in (meta.get('restart_nodes') or []):
+                        started = _analysisd_started(api, n)
+                        if started is None or started < since:
+                            pending.append(n['name'])
+            return jsonify({'entries': sorted(entries.values(), key=lambda e: (not e['editable'], e['value'])),
+                            'nodes': [{'name': n['name'], 'error': n['error']} for n in nodes],
+                            'restart_pending': pending})
+        except Exception as e:
+            logger.error(f"AR EXCEPTIONS ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/active-response/exceptions', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs')
+    def set_ar_exception():
+        """Add or remove one never-blocked address on every node and in the AI list.
+
+        Body: {"action": "add"|"remove", "value": "192.0.2.10" or "192.0.2.0/24", "note": "..."}.
+        Every node is written and validated; one that does not validate puts every node back.
+        """
+        from . import ai_store
+        data = request.get_json(silent=True) or {}
+        action = data.get('action')
+        if action not in ('add', 'remove'):
+            return jsonify({'error': 'action must be add or remove'}), 400
+        value, err = _ar_exc_value(data.get('value'))
+        if err:
+            return jsonify({'error': err}), 400
+        if action == 'remove' and value in ('127.0.0.1', '::1'):
+            return jsonify({'error': 'The loopback address stays on the list'}), 400
+        note = re.sub(r'[\x00-\x1f\x7f]', ' ', str(data.get('note') or ''))[:200].strip()
+        try:
+            api = get_api_session()
+            nodes = _node_configs(api)
+            unreachable = [n['name'] for n in nodes if n['content'] is None]
+            if unreachable:
+                return jsonify({'error': 'Cannot read ossec.conf on %s, so the list would differ between nodes.'
+                                % ', '.join(unreachable), 'unreachable': unreachable}), 409
+            written = []
+            try:
+                for node in nodes:
+                    updated = (_white_list_add if action == 'add' else _white_list_remove)(node['content'], value)
+                    if updated == node['content']:
+                        continue
+                    e = _write_node_config(api, node, updated)
+                    if e:
+                        raise _ArFailure(node['name'], [e])
+                    written.append(node)
+                    valid, problems = _node_config_valid(api, node)
+                    if not valid:
+                        raise _ArFailure(node['name'], problems)
+            except _ArFailure as failure:
+                for node in reversed(written):
+                    _write_node_config(api, node, node['content'])
+                return jsonify({'error': 'The configuration on %s did not validate, so every node was put back as it was.'
+                                % failure.node, 'problems': failure.problems[:10]}), 422
+            s = ai_store.load_settings()
+            nb = [x for x in (s.get('never_block') or []) if (_ar_exc_value(x)[0] or x) != value]
+            if action == 'add':
+                nb.append(value)
+            new, cerr = ai_store.clean_settings({'never_block': nb}, s)
+            ai_ok = new is not None
+            if ai_ok:
+                s.update(new)
+                ai_store.save_settings(s)
+            meta = _ar_exc_load()
+            ents = meta.setdefault('entries', {})
+            now = datetime.now(timezone.utc).isoformat(timespec='seconds')
+            if action == 'add':
+                ents[value] = {'note': note, 'by': get_current_user(), 'at': now}
+            else:
+                ents.pop(value, None)
+            if written:
+                meta['changed_at'] = now
+                meta['restart_nodes'] = sorted(set(meta.get('restart_nodes') or []) | {n['name'] for n in written})
+            _ar_exc_save(meta)
+            ai_store.audit(get_current_user(), 'ar_exception_' + action, {'value': value, 'note': note,
+                                                                         'nodes': [n['name'] for n in written]})
+            logger.info(f"AR EXCEPTION {action.upper()}: user={get_current_user()} value={sanitize_for_log(value)} "
+                        f"nodes={','.join(sanitize_for_log(n['name']) for n in written)}")
+            return jsonify({'success': True, 'value': value, 'changed_nodes': [n['name'] for n in written],
+                            'restart_required': bool(written), 'ai_updated': ai_ok, 'ai_error': cerr if not ai_ok else None})
+        except Exception as e:
+            logger.error(f"AR EXCEPTION ERROR: {e}")
             return jsonify({'error': str(e)}), 500
 
     @app.route('/api/nodes/config-diff', methods=['GET'])
@@ -24977,18 +25492,26 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             rows, errors = [], []
             from concurrent.futures import ThreadPoolExecutor
+            # eight agents at a time, and no more once the table is full: an empty search used to
+            # read every agent's whole inventory only to throw most of it away at 5,000 rows
+            queried = 0
             with ThreadPoolExecutor(max_workers=8) as pool:
-                for agent_id, agent_name, agent_os, items, error in pool.map(fetch, targets):
-                    if error:
-                        errors.append({'agent_id': agent_id, 'agent_name': agent_name,
-                                       'error': sanitize_for_log(error, 120)})
-                        continue
-                    for item in items:
-                        if len(rows) >= MAX_ROWS:
-                            break
-                        row = {'agent_id': agent_id, 'agent_name': agent_name, 'agent_os': agent_os}
-                        row.update(item if isinstance(item, dict) else {'value': item})
-                        rows.append(row)
+                for start in range(0, len(targets), 8):
+                    if len(rows) >= MAX_ROWS:
+                        break
+                    chunk = targets[start:start + 8]
+                    queried += len(chunk)
+                    for agent_id, agent_name, agent_os, items, error in pool.map(fetch, chunk):
+                        if error:
+                            errors.append({'agent_id': agent_id, 'agent_name': agent_name,
+                                           'error': sanitize_for_log(error, 120)})
+                            continue
+                        for item in items:
+                            if len(rows) >= MAX_ROWS:
+                                break
+                            row = {'agent_id': agent_id, 'agent_name': agent_name, 'agent_os': agent_os}
+                            row.update(item if isinstance(item, dict) else {'value': item})
+                            rows.append(row)
 
             matched_agents = len({r['agent_id'] for r in rows})
             logger.info(
@@ -25001,7 +25524,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 'columns': columns,
                 'rows': rows,
                 'total': len(rows),
-                'agents_queried': len(targets),
+                'agents_queried': queried,
+                'agents_total': len(targets),
                 'agents_matched': matched_agents,
                 'agents_failed': errors,
                 'truncated': len(rows) >= MAX_ROWS or truncated_agents,

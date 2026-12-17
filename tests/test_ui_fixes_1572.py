@@ -212,7 +212,7 @@ class TestFixes1573More(unittest.TestCase):
 
     def test_dialogs_do_not_print_json(self):
         t = web_ui.HTML_TEMPLATE
-        self.assertIn('fmt(r[1])', _js_function(t, 'showDecoderDetail'))
+        self.assertIn('fmt(k, details[k])', _js_function(t, 'showDecoderDetail'))     # 1.59.2 layout, values through fmt()
         self.assertIn('aiStepHtml(', _js_function(t, 'aiAuditDetail'))
 
     def test_rule_and_decoder_rows_have_a_details_button(self):

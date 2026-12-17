@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.59.1
+# jt-wazuh-mgr v1.59.2
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.59.1-blue)
+![Version](https://img.shields.io/badge/version-1.59.2-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -115,7 +115,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - 移除會還原被覆蓋的原檔，**拒絕刪除你修改過的規則檔**，並保留站台維護的清單
 - 需要管理端以外設定（Sysmon 過濾條件、auditd、agent 群組、syslog 轉送）的套件附**部署說明**：逐步編號、可複製的指令、每一步的確認方式，以及可檢視或下載的 agent 端檔案
 - 檔案是手動複製進去的套件會顯示為**已安裝（未登記）**，不再被判成和自己衝突
-- **「主動回應」分頁：** 一頁看到防護了哪些項目（每項一張卡片，白話寫出什麼情況會觸發、會做什麼、持續多久、在哪台主機執行、觸發了幾次）、目前封鎖中的位址與剩餘時間、每天的封鎖與隔離檔案數，以及最近的動作。jt-waf-mgr 的封鎖與 YARA 隔離也包含在內；設定 AI 唯讀 indexer 連線時，紀錄涵蓋叢集所有節點
+- **「主動回應」分頁：** 一頁看到防護了哪些項目（每項一張卡片，白話寫出什麼情況會觸發、會做什麼、持續多久、在哪台主機執行、觸發了幾次）、目前封鎖中的位址與剩餘時間、每天的封鎖與隔離檔案數，以及最近的動作。jt-waf-mgr 的封鎖與 YARA 隔離也包含在內；設定 AI 唯讀 indexer 連線時，紀錄涵蓋叢集所有節點。「永不封鎖（例外）」在同一處管理例外（弱點掃描器、監控主機）：寫進每個節點的 `white_list` 與 AI 的永不封鎖清單，並可加備註
 - **主動回應（選用）：** 套件可以提供回應（例如封鎖暴力破解的來源）。安裝時一項都不啟用；每一項都寫明封鎖什麼、在哪裡封鎖與風險。啟用會把加了標記的區塊寫進叢集每個節點的 `ossec.conf`、逐一驗證，任一節點不接受就全部還原；停用會把檔案完整還原。頁面也會顯示各節點的 `white_list`，以及哪些 manager 還需要重新啟動
 - **裝上去就安靜：** 沒有任何套件需要先填站台清單才不洗版。登入成功只在有意義時告警（內建管理帳號、公開位址、多次失敗後的成功、帳號第一次從某位址出現）；允許清單只是選用的微調
 - **跨服務的帳號安全：** 各套件以同一種方式標記每一次登入嘗試，所以同一個位址同時對 SSO、郵件伺服器與 Nextcloud 噴灑密碼、或緊接著登入成功，會是一則告警而不是三則互不相干的告警；郵件帳號另有接管鏈（新位址登入後設定轉寄、改密碼或關閉兩步驟驗證）、SMTP／ActiveSync 密碼噴灑與信箱被大量拉取的偵測

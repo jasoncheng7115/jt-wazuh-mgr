@@ -8,6 +8,15 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 - The login page shows its error messages in the interface language (wrong password with the attempts left, IP locked, cannot connect, timeout, certificate error). They are built on the server with numbers in them and had no translation; `tests/test_login_i18n.py` checks every one.
 
+## v1.59.2 (2026-12-17)
+
+- Active Response tab, **Never blocked (exceptions)**: one list of addresses or networks (up to a /16) that no automatic response blocks, for example your own vulnerability scanner. Each entry goes into the `white_list` of every manager node (written and validated on every node, all put back if one rejects it) and into the AI's never-block list, with a note, who added it and when. A banner offers to restart the managers, which the change needs.
+- Active Response tab: cards read more easily (source and state on top, the title, two or three lines of summary with the full text on hover, one footer line with how long, where and how often); blocked addresses show the time left at the top. An action that a host's agent read twice (the same syslog line from two files) is shown and counted once.
+- Inventory: column headings in words and in the interface language (the field name is in the tooltip and the CSV); the loading and "nothing matched" rows span the whole table, here and in every other table where the hand-written width had drifted (decoders, CDB lists, rule packs).
+- The tab bar no longer shows a small vertical scroll bar.
+- Inventory: ID and agent are separate columns; the headings follow the category as soon as it is chosen; a search without text asks first, and the search stops once 5,000 rows are found instead of reading every agent; "results truncated" and the other notes are translated.
+- Decoder details: a header with the name, state, parent (a link) and file, then each option with its label in words, patterns in a code box with their type, and the extracted fields as tags.
+
 ## v1.59.0 (2026-12-17)
 
 **Active Response tab**: what is protected, what is blocked right now and what the responses did, on one page. A customer asked for automatic detection and response that can be seen at a glance.
