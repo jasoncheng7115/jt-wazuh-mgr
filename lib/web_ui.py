@@ -1116,6 +1116,7 @@ HTML_TEMPLATE = '''
 
         .tabs { display: flex; gap: 2px; margin-bottom: 0; overflow-x: auto; scrollbar-width: thin; }
         .tabs .tab { white-space: nowrap; flex-shrink: 0; }
+        @media (max-width: 1600px) { .tab { padding: 10px 13px; } }
         .tab { padding: 10px 20px; background: var(--sunken); border: none; color: var(--text-muted); cursor: pointer; border-radius: 6px 6px 0 0; display: inline-flex; align-items: center; gap: 8px; position: relative; bottom: -1px; border: 1px solid transparent; border-bottom: none; }
         .tab.active { background: var(--panel); color: var(--accent); border-color: var(--border); z-index: 1; }
         .tab:hover:not(.active) { color: var(--text-dim); background: var(--tab-hover); }
@@ -1381,6 +1382,61 @@ HTML_TEMPLATE = '''
         .ai-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted); }
         .ai-legend-item { display: inline-flex; align-items: center; gap: 5px; }
         .ai-legend-item i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+        /* Active response tab (v1.59.0) */
+        .arx-alert { margin-bottom: 10px; }
+        .arx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .arx-kpi { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+        .arx-kpi.k-on { border-top-color: var(--success); } .arx-kpi.k-now { border-top-color: var(--danger); }
+        .arx-kpi.k-blk { border-top-color: var(--accent); } .arx-kpi.k-quar { border-top-color: var(--orange); } .arx-kpi.k-ai { border-top-color: var(--purple-c084fc); }
+        .arx-kpi-top { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 13px; }
+        .arx-kpi-top .icon { width: 16px; height: 16px; }
+        .arx-kpi-val { font-size: 30px; font-weight: 700; color: var(--text); line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+        .arx-kpi-sub { font-size: 12px; color: var(--text-muted); }
+        .arx-yes { color: var(--success); } .arx-no { color: var(--text-muted); } .arx-warnv { color: var(--warning); }
+        .arx-count { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--sunken); border-radius: 10px; padding: 1px 8px; }
+        .arx-empty { display: flex; align-items: center; gap: 8px; color: var(--success); font-size: 14px; padding: 6px 2px; }
+        .arx-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+        .arx-block { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+        .arx-block-ip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .arx-block-ip code { font-size: 16px; font-weight: 600; color: var(--text); }
+        .arx-block-why { font-size: 13px; color: var(--text-prose); margin: 6px 0; overflow-wrap: anywhere; }
+        .arx-block-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-muted); }
+        .arx-block-meta span { display: inline-flex; align-items: center; gap: 4px; }
+        .arx-block-meta .icon { width: 13px; height: 13px; }
+        .arx-left { margin-left: auto; color: var(--text) !important; font-weight: 600; }
+        .arx-bar { height: 5px; background: var(--sunken); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .arx-bar span { display: block; height: 100%; background: var(--danger); border-radius: 3px; }
+        .arx-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; color: #fff; }
+        .arx-k-block { background: #1971c2; } .arx-k-waf { background: #0b7a6f; }
+        .arx-k-quar { background: #c92a2a; } .arx-k-unblock { background: #6c757d; } .arx-k-run { background: #5c7cfa; }
+        .arx-chart { height: 180px; }
+        .arx-group { margin-top: 14px; }
+        .arx-group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+        .arx-group-head b { font-size: 15px; color: var(--text); }
+        .arx-group-head span { font-size: 13px; color: var(--text-muted); }
+        .arx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+        .arx-tile { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: 8px; padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+        .arx-tile.off { border-left-color: var(--border); opacity: 0.85; } .arx-tile.bad { border-left-color: var(--danger); }
+        .arx-tile-head { display: flex; align-items: flex-start; gap: 8px; }
+        .arx-tile-title { font-size: 14px; color: var(--text); line-height: 1.4; }
+        .arx-state { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-top: 1px; }
+        .arx-state.on { background: #1e7e34; color: #fff; }
+        .arx-state.off { background: var(--sunken); color: var(--text-muted); border: 1px solid var(--border); }
+        .arx-state.bad { background: #c92a2a; color: #fff; }
+        .arx-tile-sum { font-size: 13px; color: var(--text-prose); line-height: 1.55; }
+        .arx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+        .arx-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); background: var(--sunken); border-radius: 12px; padding: 3px 9px; }
+        .arx-chip b { color: var(--text); font-weight: 600; }
+        .arx-chip .icon { width: 13px; height: 13px; }
+        .arx-chip-hot b { color: var(--danger); }
+        .arx-tile-note { font-size: 12px; color: var(--text-muted); }
+        .arx-tile-bad { font-size: 12px; color: var(--danger); }
+        .arx-off { margin-top: 16px; }
+        .arx-off > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-muted); padding: 6px 0; list-style: none; }
+        .arx-off > summary::-webkit-details-marker { display: none; }
+        .arx-off:not([open]) > summary .ai-sec-chev { transform: rotate(-90deg); }
+        .arx-off > .arx-tiles { margin-top: 8px; }
+        .arx-file { overflow-wrap: anywhere; } .arx-muted { color: var(--text-muted); }
         .ai-chart { width: 100%; height: 220px; display: block; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
         .ai-chart-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
         .ai-chart-axis { fill: var(--text-muted); font-size: 11px; }
@@ -1754,6 +1810,7 @@ HTML_TEMPLATE = '''
         <symbol id="icon-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
         <symbol id="icon-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
         <symbol id="icon-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9l5 3.5L17 9"/><path d="M2 17V7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></symbol>
+        <symbol id="icon-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5.2L12 2 4 5.2V12c0 6.4 8 10 8 10Z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></symbol>
         <symbol id="icon-ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6Z"/></symbol>
     </svg>
     <div class="container">
@@ -1785,6 +1842,7 @@ HTML_TEMPLATE = '''
             <button class="tab" data-tab="nodes"><svg class="icon"><use href="#icon-server"/></svg>Nodes</button>
             <button class="tab" data-tab="rules"><svg class="icon"><use href="#icon-tree"/></svg>Rules</button>
             <button class="tab" data-tab="packs"><svg class="icon"><use href="#icon-add-group"/></svg>Rule Packs</button>
+            <button class="tab" data-tab="arx" data-needs="active_response"><svg class="icon"><use href="#icon-shield"/></svg>Active Response</button>
             <button class="tab" data-tab="inventory"><svg class="icon"><use href="#icon-server"/></svg>Inventory</button>
             <button class="tab" data-tab="stats"><svg class="icon"><use href="#icon-stats"/></svg>Statistics</button>
             <button class="tab" data-tab="users"><svg class="icon"><use href="#icon-users"/></svg>API Users</button>
@@ -2229,6 +2287,21 @@ HTML_TEMPLATE = '''
             </div>
         </div>
 
+        <!-- Active response Panel (v1.59.0): what is protected, what is blocked, what happened -->
+        <div class="panel" id="arx-panel">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="refreshArx()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
+                <select id="arxDays" onchange="refreshArx()">
+                    <option value="1">Last 24 hours</option>
+                    <option value="7" selected>Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                </select>
+                <span id="arxStatus" style="color:var(--text-muted);font-size:13px;"></span>
+                <button class="btn" style="margin-left:auto;" onclick="showActiveResponseOverview()" title="Every command and response on every node, as configured"><svg class="icon"><use href="#icon-settings"/></svg>Technical details</button>
+            </div>
+            <div id="arxContent" style="flex:1;overflow:auto;min-height:0;"></div>
+        </div>
+
         <div class="panel" id="stats-panel">
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshStats()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
@@ -2649,6 +2722,7 @@ HTML_TEMPLATE = '''
                 else if (tabName === 'users') refreshUsers();
                 else if (tabName === 'logs') refreshLogs();
                 else if (tabName === 'packs') refreshPacks();
+                else if (tabName === 'arx') refreshArx();
                 else if (tabName === 'ai') refreshAI();
                 else if (tabName === 'aichat') refreshAIChat();
             }
@@ -8027,6 +8101,222 @@ HTML_TEMPLATE = '''
             return html;
         }
 
+        // ---------- Active response tab (v1.59.0) ----------
+        // For whoever asks "is this protected, what is blocked, what happened" -- a customer or an
+        // auditor as much as the operator. The configuration view stays in Technical details.
+        let arxData = null;
+        let arxKind = '';
+
+        async function refreshArx() {
+            const box = document.getElementById('arxContent');
+            if (!box) return;
+            if (!arxData) box.innerHTML = '<div class="loading"><div class="spinner"></div>Reading every node...</div>';
+            const days = (document.getElementById('arxDays') || {}).value || '7';
+            const d = await api('/active-response/dashboard?days=' + encodeURIComponent(days));
+            if (!box.isConnected) return;
+            if (!d || d.error) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to read the active response settings') + '</div>';
+                return;
+            }
+            arxData = d;
+            renderArx();
+        }
+
+        function arxZh() { return packUiLang() === 'zh-TW'; }
+        function arxText(item, key) { return (arxZh() && item[key + '_zh']) || item[key] || ''; }
+
+        function arxDur(sec) {
+            sec = Number(sec) || 0;
+            if (!sec) return 'no time limit';
+            if (sec % 86400 === 0) return (sec / 86400) + (sec === 86400 ? ' day' : ' days');
+            if (sec % 3600 === 0) return (sec / 3600) + (sec === 3600 ? ' hour' : ' hours');
+            return Math.round(sec / 60) + (sec === 60 ? ' minute' : ' minutes');
+        }
+
+        function arxLeft(sec) {
+            if (sec === null || sec === undefined) return 'until removed';
+            sec = Math.max(0, Number(sec) || 0);
+            const h = Math.floor(sec / 3600), m = Math.max(1, Math.ceil((sec % 3600) / 60));
+            return h ? h + ' h ' + m + ' min left' : m + ' min left';
+        }
+
+        function arxWhere(p) {
+            if (p.location === 'all') return '<span>Runs on every agent</span>';
+            if (p.location === 'server') return '<span>Runs on the manager</span>';
+            if (p.location === 'defined-agent') return '<span>Runs on</span> <b>' + escapeHtml(p.agent_name || p.agent_id || '?') + '</b>';
+            return '<span>Runs on the attacked host</span>';
+        }
+
+        const ARX_KIND = {
+            block: { label: 'Blocked', cls: 'arx-k-block' },
+            waf_block: { label: 'Blocked at the WAF', cls: 'arx-k-waf' },
+            quarantine: { label: 'Quarantined', cls: 'arx-k-quar' },
+            unblock: { label: 'Unblocked', cls: 'arx-k-unblock' },
+            run: { label: 'Ran', cls: 'arx-k-run' },
+        };
+        const ARX_GROUPS = [
+            ['malware', 'Malware', 'Files that turn out to be malicious, and threat-feed addresses that got in.'],
+            ['login', 'Password guessing', 'Addresses that keep failing to log in to a service are blocked for a while.'],
+            ['internal', 'Spread inside the network', 'Hosts that guess passwords on several machines, and addresses fail2ban keeps banning.'],
+            ['other', 'Other', ''],
+        ];
+
+        function arxKpi(cls, value, label, sub, icon) {
+            return '<div class="arx-kpi ' + cls + '"><div class="arx-kpi-top"><svg class="icon"><use href="#icon-' + icon + '"/></svg><span>' + escapeHtml(label) + '</span></div>' +
+                '<div class="arx-kpi-val">' + value + '</div><div class="arx-kpi-sub">' + sub + '</div></div>';
+        }
+
+        function arxChart(daily) {
+            if (!daily || !daily.length) return '';
+            const kinds = [['block', '#1971c2'], ['waf_block', '#0b7a6f'], ['quarantine', '#c92a2a']];
+            const max = Math.max(4, ...daily.map(d => kinds.reduce((n, k) => n + (d[k[0]] || 0), 0)));
+            const pow = Math.pow(10, Math.floor(Math.log10(max)));
+            const top = Math.ceil(([1, 2, 5, 10].map(m => m * pow).find(v => v >= max) || max) / 4) * 4;
+            const W = Math.max(480, Math.round(((document.getElementById('arxContent') || {}).clientWidth || 940) - 80));
+            const H = 180, L = 40, R = 8, T = 10, B = 24;
+            const cw = (W - L - R) / daily.length, bw = Math.max(4, Math.min(48, cw * 0.6));
+            let svg = '';
+            for (let g = 0; g <= 4; g++) {
+                const y = T + (H - T - B) * (1 - g / 4);
+                svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="ai-chart-grid"/>' +
+                    '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end" class="ai-chart-axis">' + Math.round(top * g / 4) + '</text>';
+            }
+            const step = Math.ceil(daily.length / 10);
+            daily.forEach((d, i) => {
+                const x = L + cw * i + (cw - bw) / 2;
+                let y = H - B;
+                const tip = d.day + ': ' + kinds.map(k => ARX_KIND[k[0]].label + ' ' + (d[k[0]] || 0)).join(', ');
+                svg += '<g class="ai-chart-bar"><title>' + escapeHtml(tip) + '</title><rect x="' + (L + cw * i) + '" y="' + T + '" width="' + cw + '" height="' + (H - T - B) + '" class="ai-chart-hit"/>';
+                kinds.forEach(k => {
+                    const v = d[k[0]] || 0;
+                    if (!v) return;
+                    const h = (H - T - B) * v / top;
+                    y -= h;
+                    svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="2" style="fill:' + k[1] + '"/>';
+                });
+                svg += '</g>';
+                if (i % step === 0 || i === daily.length - 1)
+                    svg += '<text x="' + (L + cw * i + cw / 2) + '" y="' + (H - 7) + '" text-anchor="middle" class="ai-chart-axis">' + escapeHtml(d.day.slice(5)) + '</text>';
+            });
+            const legend = kinds.map(k => '<span class="ai-legend-item"><i style="background:' + k[1] + '"></i><span>' + escapeHtml(ARX_KIND[k[0]].label) + '</span></span>').join('');
+            return '<div class="ai-chart-head"><span class="ai-chart-title">Actions a day</span><span class="ai-legend">' + legend + '</span></div>' +
+                '<svg class="ai-chart arx-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Actions a day">' + svg + '</svg>';
+        }
+
+        function arxTile(p) {
+            const bad = (p.problems || []).length;
+            const state = !p.enabled ? '<span class="arx-state off">Off</span>' : bad ? '<span class="arx-state bad">Problem</span>' : '<span class="arx-state on">On</span>';
+            const chips = [];
+            if (p.command.indexOf('yara') < 0) chips.push('<span class="arx-chip"><svg class="icon"><use href="#icon-clock"/></svg><span>Blocks for</span> <b>' + escapeHtml(arxDur(p.timeout)) + '</b></span>');
+            chips.push('<span class="arx-chip"><svg class="icon"><use href="#icon-server"/></svg>' + arxWhere(p) + '</span>');
+            if (p.enabled) chips.push('<span class="arx-chip' + (p.runs ? ' arx-chip-hot' : '') + '"><svg class="icon"><use href="#icon-bell"/></svg><span>Fired</span> <b>' + (p.runs || 0) + '</b></span>');
+            if (p.pack) chips.push('<span class="arx-chip arx-chip-pack"><svg class="icon"><use href="#icon-package"/></svg><b>' + escapeHtml(arxZh() && p.pack_name_zh ? p.pack_name_zh : p.pack_name) + '</b></span>');
+            let foot = '';
+            if (bad) foot = '<div class="arx-tile-bad">' + p.problems.map(escapeHtml).join('<br>') + '</div>';
+            if (!p.enabled) {
+                foot = (p.needs_command_on || []).length
+                    ? '<div class="arx-tile-note"><span>Needs the command</span> <code>' + escapeHtml(p.command) + '</code> <span>defined on</span> <b>' + escapeHtml(p.needs_command_on.join(', ')) + '</b></div>'
+                    : '<div class="arx-tile-note"><button class="btn btn-sm" onclick="showPackDetail(' + "'" + escapeHtml(p.pack) + "'" + ')"><svg class="icon"><use href="#icon-settings"/></svg>Turn on in the rule pack</button></div>';
+            }
+            return '<div class="arx-tile ' + (!p.enabled ? 'off' : bad ? 'bad' : 'on') + '"><div class="arx-tile-head">' + state +
+                '<b class="arx-tile-title">' + escapeHtml(arxText(p, 'title')) + '</b></div>' +
+                (arxText(p, 'summary') ? '<div class="arx-tile-sum">' + escapeHtml(arxText(p, 'summary')) + '</div>' : '') +
+                '<div class="arx-chips">' + chips.join('') + '</div>' + foot + '</div>';
+        }
+
+        function renderArx() {
+            const d = arxData, box = document.getElementById('arxContent');
+            if (!d || !box) return;
+            const prots = (d.protections || []).filter(p => p.category !== 'other' || p.enabled);
+            const on = prots.filter(p => p.enabled && p.category !== 'other');
+            const off = prots.filter(p => !p.enabled);
+            const t = d.totals || {}, ai = d.ai || {};
+            const st = document.getElementById('arxStatus');
+            if (st) st.textContent = '';
+            let html = '';
+            // what needs attention first
+            const warn = [];
+            (d.nodes || []).forEach(n => {
+                if (n.error) warn.push(['error', '<b>' + escapeHtml(n.name) + '</b>: <span>Could not read this node</span> ' + escapeHtml(n.error)]);
+                if (n.restart_pending) warn.push(['warning', '<b>' + escapeHtml(n.name) + '</b>: <span>Changes take effect after the manager restarts.</span>']);
+            });
+            const bad = prots.filter(p => (p.problems || []).length);
+            if (bad.length) warn.push(['error', '<span>Some responses have a problem and may not run. See the cards marked Problem.</span>']);
+            if (ai.auto_block && !ai.service_account) warn.push(['warning', '<span>AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.</span>']);
+            if (d.events_source === 'node') warn.push(['info', '<span>History comes from this node&#39;s alerts only; connect the indexer under AI response, Settings, to include every node.</span>']);
+            if (d.events_error) warn.push(['info', escapeHtml(d.events_error)]);
+            html += warn.map(w => '<div class="alert alert-' + w[0] + ' arx-alert">' + w[1] + '</div>').join('');
+
+            const aiOn = ai.auto_block ? (ai.service_account ? '<span class="arx-yes">On</span>' : '<span class="arx-warnv">On</span>') : '<span class="arx-no">Off</span>';
+            const aiSub = ai.auto_block ? (ai.service_account ? '<span>Malicious, high confidence only</span>' : '<span>Needs a service account</span>') : '<span>Proposals wait for approval</span>';
+            html += '<div class="arx-kpis">' +
+                arxKpi('k-on', on.length, 'Responses on', off.length ? '<b>' + off.length + '</b> <span>more available</span>' : '<span>All available responses are on</span>', 'check') +
+                arxKpi('k-now', (d.open_blocks || []).length, 'Blocked now', '<span>addresses</span>', 'xmark') +
+                arxKpi('k-blk', (t.block || 0) + (t.waf_block || 0), 'Addresses blocked', '<span>' + escapeHtml(arxPeriod(d.days)) + '</span>', 'shield') +
+                arxKpi('k-quar', t.quarantine || 0, 'Files quarantined', '<span>' + escapeHtml(arxPeriod(d.days)) + '</span>', 'file') +
+                arxKpi('k-ai', aiOn, 'AI auto-block', aiSub, 'ai') + '</div>';
+
+            // blocked right now
+            const ob = d.open_blocks || [];
+            html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-xmark"/></svg><span>Blocked right now</span><span class="arx-count">' + ob.length + '</span></h4>';
+            if (!ob.length) {
+                html += '<div class="arx-empty"><svg class="icon"><use href="#icon-check"/></svg><span>Nothing is blocked right now.</span></div>';
+            } else {
+                html += '<div class="arx-blocks">' + ob.map(b => {
+                    const pct = b.duration && b.seconds_left !== null ? Math.max(2, Math.min(100, 100 * b.seconds_left / b.duration)) : 100;
+                    const why = b.kind === 'waf_block' ? (b.reason || b.trigger_desc) : (b.trigger_desc || b.description);
+                    return '<div class="arx-block"><div class="arx-block-ip"><code>' + escapeHtml(b.srcip) + '</code>' +
+                        '<span class="arx-kind ' + ARX_KIND[b.kind].cls + '">' + escapeHtml(ARX_KIND[b.kind].label) + '</span></div>' +
+                        '<div class="arx-block-why">' + escapeHtml(why || '') + '</div>' +
+                        '<div class="arx-block-meta"><span><svg class="icon"><use href="#icon-server"/></svg>' + escapeHtml(b.kind === 'waf_block' ? 'jt-waf-mgr' : (b.agent || '-')) + '</span>' +
+                        '<span><svg class="icon"><use href="#icon-clock"/></svg>' + escapeHtml(aiTime(b.time)) + '</span>' +
+                        '<span class="arx-left">' + escapeHtml(arxLeft(b.seconds_left)) + '</span></div>' +
+                        '<div class="arx-bar"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
+                }).join('') + '</div>';
+            }
+            html += '</div>';
+
+            // activity
+            html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-stats"/></svg><span>Activity</span></h4>' + arxChart(d.daily) + '</div>';
+
+            // what is protected
+            html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-shield"/></svg><span>What is protected</span><span class="arx-count">' + on.length + '</span></h4>' +
+                '<p class="pack-lead">Each card is one automatic response: what sets it off, what it does and for how long, and how often it fired in the period.</p>';
+            ARX_GROUPS.forEach(g => {
+                const list = on.filter(p => p.category === g[0]).concat(g[0] === 'other' ? prots.filter(p => p.category === 'other' && p.enabled) : []);
+                const uniq = list.filter((p, i) => list.indexOf(p) === i);
+                if (!uniq.length) return;
+                uniq.sort((a, b) => (b.runs || 0) - (a.runs || 0) || arxText(a, 'title').localeCompare(arxText(b, 'title')));
+                html += '<div class="arx-group"><div class="arx-group-head"><b>' + escapeHtml(g[1]) + '</b>' + (g[2] ? '<span>' + escapeHtml(g[2]) + '</span>' : '') + '</div>' +
+                    '<div class="arx-tiles">' + uniq.map(arxTile).join('') + '</div></div>';
+            });
+            if (off.length) {
+                html += '<details class="arx-off"><summary><svg class="icon ai-sec-chev"><use href="#icon-chevron-down"/></svg><span>Available but off</span> <span class="arx-count">' + off.length + '</span></summary>' +
+                    '<div class="arx-tiles">' + off.map(arxTile).join('') + '</div></details>';
+            }
+            html += '</div>';
+
+            // recent actions
+            const evs = (d.events || []).filter(e => !arxKind || e.kind === arxKind);
+            const kindOpt = [['', 'All actions'], ['block', 'Blocked'], ['waf_block', 'Blocked at the WAF'], ['quarantine', 'Quarantined'], ['unblock', 'Unblocked'], ['run', 'Ran']]
+                .map(k => '<option value="' + k[0] + '"' + (k[0] === arxKind ? ' selected' : '') + '>' + escapeHtml(k[1]) + '</option>').join('');
+            html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-file-text"/></svg><span>Recent actions</span><span class="arx-count">' + evs.length + '</span></h4>' +
+                '<div class="ai-filter"><span class="ai-fpair"><label for="arxKind">Show</label><select id="arxKind" onchange="arxKind=this.value;renderArx()">' + kindOpt + '</select></span></div>' +
+                aiGrid('arxEvents', [
+                    { key: 'time', label: 'Time', sort: r => r.time, cell: r => '<span class="ai-nowrap">' + escapeHtml(aiTime(r.time)) + '</span>' },
+                    { key: 'kind', label: 'Action', sort: r => r.kind, cell: r => '<span class="arx-kind ' + (ARX_KIND[r.kind] || {}).cls + '">' + escapeHtml((ARX_KIND[r.kind] || {}).label || r.kind) + '</span>' },
+                    { key: 'what', label: 'Address or file', sort: r => r.srcip || r.file, cell: r => r.srcip ? '<code>' + escapeHtml(r.srcip) + '</code>' : (r.file ? '<code class="arx-file">' + escapeHtml(r.file) + '</code>' : '<span class="arx-muted">' + escapeHtml(r.program || '-') + '</span>') },
+                    { key: 'agent', label: 'Agent', sort: r => r.agent, cell: r => escapeHtml(r.kind === 'waf_block' ? 'jt-waf-mgr' : (r.agent || '-')) },
+                    { key: 'why', label: 'Why', cell: r => escapeHtml(r.kind === 'waf_block' ? (r.reason || '') : r.kind === 'quarantine' ? (r.description || '') : (r.trigger_desc || r.description || '')) },
+                ], evs.slice(0, 300), 'Nothing happened in this period.') + '</div>';
+            box.innerHTML = html;
+        }
+
+        function arxPeriod(days) {
+            days = Number(days) || 7;
+            return days === 1 ? 'in the last 24 hours' : 'in the last ' + days + ' days';
+        }
+
         // ---------- Rule packs ----------
         let packsData = [];
 
@@ -12455,6 +12745,63 @@ _I18N_SCRIPT = r"""
       'Light': '淺色',
       'Follow system': '跟隨系統',
       'Active response overview': '主動回應總覽',
+      'Last 24 hours': '最近 24 小時',
+      'Last 7 days': '最近 7 天',
+      'Last 30 days': '最近 30 天',
+      'Technical details': '技術細節',
+      'Every command and response on every node, as configured': '每個節點上設定的所有指令與主動回應',
+      'no time limit': '沒有時間限制',
+      'until removed': '直到移除',
+      'Runs on every agent': '在所有 agent 上執行',
+      'Runs on the manager': '在 manager 上執行',
+      'Runs on the attacked host': '在被攻擊的主機上執行',
+      'Blocked': '已封鎖',
+      'Blocked at the WAF': 'WAF 封鎖',
+      'Quarantined': '已隔離',
+      'Unblocked': '已解除封鎖',
+      'Ran': '已執行',
+      'Malware': '惡意程式',
+      'Files that turn out to be malicious, and threat-feed addresses that got in.': '被判定為惡意的檔案，以及成功進入系統的威脅情資位址。',
+      'Password guessing': '猜測密碼',
+      'Addresses that keep failing to log in to a service are blocked for a while.': '一再登入失敗的位址會被封鎖一段時間。',
+      'Spread inside the network': '內部擴散',
+      'Hosts that guess passwords on several machines, and addresses fail2ban keeps banning.': '在多台主機上猜密碼的主機，以及 fail2ban 一再封鎖的位址。',
+      'Actions a day': '每日動作數',
+      'Off': '關閉',
+      'Problem': '有問題',
+      'Blocks for': '封鎖',
+      'Fired': '觸發',
+      'Needs the command': '需要指令',
+      'defined on': '定義於',
+      'Turn on in the rule pack': '到規則套件開啟',
+      'Could not read this node': '無法讀取這個節點',
+      'Changes take effect after the manager restarts.': 'manager 重新啟動後變更才會生效。',
+      'Some responses have a problem and may not run. See the cards marked Problem.': '有些主動回應有問題，可能不會執行。請看標示「有問題」的卡片。',
+      'AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.': 'AI 自動封鎖已開啟，但還沒有服務帳號，所以無法封鎖。請到「AI 應變 → 設定」建立服務帳號。',
+      'History comes from this node\'s alerts only; connect the indexer under AI response, Settings, to include every node.': '紀錄只來自這個節點的告警；請到「AI 應變 → 設定」連接 indexer，才能涵蓋所有節點。',
+      'Malicious, high confidence only': '只限惡意且高信心',
+      'Needs a service account': '需要服務帳號',
+      'Proposals wait for approval': '建議要等人工核准',
+      'Responses on': '已開啟的主動回應',
+      'more available': '項可開啟',
+      'All available responses are on': '可用的都已開啟',
+      'Blocked now': '目前封鎖中',
+      'addresses': '個位址',
+      'Addresses blocked': '封鎖次數',
+      'Files quarantined': '隔離檔案',
+      'AI auto-block': 'AI 自動封鎖',
+      'in the last 24 hours': '最近 24 小時',
+      'Blocked right now': '目前封鎖中的位址',
+      'Nothing is blocked right now.': '目前沒有封鎖任何位址。',
+      'Activity': '活動',
+      'What is protected': '防護項目',
+      'Each card is one automatic response: what sets it off, what it does and for how long, and how often it fired in the period.': '每張卡片是一項自動回應：什麼情況會觸發、會做什麼、持續多久，以及這段期間觸發了幾次。',
+      'Available but off': '可開啟但未開啟',
+      'Recent actions': '最近的動作',
+      'All actions': '所有動作',
+      'Address or file': '位址或檔案',
+      'Why': '原因',
+      'Nothing happened in this period.': '這段期間沒有任何動作。',
       'Reading every node...': '正在讀取每個節點...',
       'Failed to read the active response settings': '無法讀取主動回應設定',
       'Settings on each node': '各節點的設定',
@@ -13909,6 +14256,63 @@ _I18N_SCRIPT = r"""
       'Light': 'ライト',
       'Follow system': 'システムに合わせる',
       'Active response overview': 'アクティブレスポンスの概要',
+      'Last 24 hours': '過去 24 時間',
+      'Last 7 days': '過去 7 日間',
+      'Last 30 days': '過去 30 日間',
+      'Technical details': '技術的な詳細',
+      'Every command and response on every node, as configured': '各ノードに設定されたすべてのコマンドとレスポンス',
+      'no time limit': '時間制限なし',
+      'until removed': '削除されるまで',
+      'Runs on every agent': 'すべてのエージェントで実行',
+      'Runs on the manager': 'マネージャーで実行',
+      'Runs on the attacked host': '攻撃されたホストで実行',
+      'Blocked': 'ブロック',
+      'Blocked at the WAF': 'WAF でブロック',
+      'Quarantined': '隔離済み',
+      'Unblocked': 'ブロック解除',
+      'Ran': '実行済み',
+      'Malware': 'マルウェア',
+      'Files that turn out to be malicious, and threat-feed addresses that got in.': '悪意があると判明したファイルと、侵入に成功した脅威フィードのアドレス。',
+      'Password guessing': 'パスワード推測',
+      'Addresses that keep failing to log in to a service are blocked for a while.': 'ログインに失敗し続けるアドレスは一定時間ブロックされます。',
+      'Spread inside the network': 'ネットワーク内部での拡散',
+      'Hosts that guess passwords on several machines, and addresses fail2ban keeps banning.': '複数のマシンでパスワードを推測するホストと、fail2ban が繰り返し遮断するアドレス。',
+      'Actions a day': '1 日あたりのアクション数',
+      'Off': 'オフ',
+      'Problem': '問題あり',
+      'Blocks for': 'ブロック期間',
+      'Fired': '発動',
+      'Needs the command': '必要なコマンド',
+      'defined on': '定義先',
+      'Turn on in the rule pack': 'ルールパックで有効にする',
+      'Could not read this node': 'このノードを読み取れませんでした',
+      'Changes take effect after the manager restarts.': 'マネージャーの再起動後に変更が反映されます。',
+      'Some responses have a problem and may not run. See the cards marked Problem.': '一部のレスポンスに問題があり、実行されない可能性があります。「問題あり」のカードを確認してください。',
+      'AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.': 'AI 自動ブロックはオンですが、サービスアカウントがまだないためブロックできません。「AI 対応 → 設定」で作成してください。',
+      'History comes from this node\'s alerts only; connect the indexer under AI response, Settings, to include every node.': '履歴はこのノードのアラートのみです。すべてのノードを含めるには「AI 対応 → 設定」で indexer に接続してください。',
+      'Malicious, high confidence only': '悪意かつ高信頼のみ',
+      'Needs a service account': 'サービスアカウントが必要',
+      'Proposals wait for approval': '提案は承認待ち',
+      'Responses on': '有効なレスポンス',
+      'more available': '件追加で有効化可能',
+      'All available responses are on': '利用可能なものはすべて有効',
+      'Blocked now': '現在ブロック中',
+      'addresses': 'アドレス',
+      'Addresses blocked': 'ブロック回数',
+      'Files quarantined': '隔離したファイル',
+      'AI auto-block': 'AI 自動ブロック',
+      'in the last 24 hours': '過去 24 時間',
+      'Blocked right now': '現在ブロック中のアドレス',
+      'Nothing is blocked right now.': '現在ブロックしているアドレスはありません。',
+      'Activity': 'アクティビティ',
+      'What is protected': '保護している項目',
+      'Each card is one automatic response: what sets it off, what it does and for how long, and how often it fired in the period.': '各カードは 1 つの自動レスポンスです。何がきっかけで、何をどのくらいの時間行い、期間中に何回発動したかを示します。',
+      'Available but off': '利用可能だがオフ',
+      'Recent actions': '最近のアクション',
+      'All actions': 'すべてのアクション',
+      'Address or file': 'アドレスまたはファイル',
+      'Why': '理由',
+      'Nothing happened in this period.': 'この期間にアクションはありません。',
       'Reading every node...': 'すべてのノードを読み込み中...',
       'Failed to read the active response settings': 'アクティブレスポンスの設定を読み取れませんでした',
       'Settings on each node': '各ノードの設定',
@@ -14384,6 +14788,12 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^(\d+) days?$/, function (m) { return m[1] + ' 天'; }],
+      [/^(\d+) hours?$/, function (m) { return m[1] + ' 小時'; }],
+      [/^(\d+) minutes?$/, function (m) { return m[1] + ' 分鐘'; }],
+      [/^(\d+) min left$/, function (m) { return '剩 ' + m[1] + ' 分鐘'; }],
+      [/^(\d+) h (\d+) min left$/, function (m) { return '剩 ' + m[1] + ' 小時 ' + m[2] + ' 分鐘'; }],
+      [/^in the last (\d+) days$/, function (m) { return '最近 ' + m[1] + ' 天'; }],
       [/^Reload (\d+) agent\(s\)\? They re-read their configuration without restarting\.$/, function (m) { return '要重新載入 ' + m[1] + ' 個代理程式嗎？它們會不重啟、直接重新讀取設定。'; }],
       [/^Wazuh (\S+) · beta$/, function (m) { return 'Wazuh ' + m[1] + ' · beta'; }],
       [/^Expires (.+)$/, function (m) { return '到期：' + m[1]; }],
@@ -14640,6 +15050,12 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^(\d+) days?$/, function (m) { return m[1] + ' 日'; }],
+      [/^(\d+) hours?$/, function (m) { return m[1] + ' 時間'; }],
+      [/^(\d+) minutes?$/, function (m) { return m[1] + ' 分'; }],
+      [/^(\d+) min left$/, function (m) { return '残り ' + m[1] + ' 分'; }],
+      [/^(\d+) h (\d+) min left$/, function (m) { return '残り ' + m[1] + ' 時間 ' + m[2] + ' 分'; }],
+      [/^in the last (\d+) days$/, function (m) { return '過去 ' + m[1] + ' 日間'; }],
       [/^Reload (\d+) agent\(s\)\? They re-read their configuration without restarting\.$/, function (m) { return m[1] + ' 台のエージェントを再読み込みしますか？再起動せずに設定を読み直します。'; }],
       [/^Wazuh (\S+) · beta$/, function (m) { return 'Wazuh ' + m[1] + ' · ベータ'; }],
       [/^Expires (.+)$/, function (m) { return '期限：' + m[1]; }],
@@ -23435,6 +23851,41 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             out.append({**e, 'expires': expires.isoformat() if expires else None})
         return sorted(out, key=lambda e: e['time'], reverse=True)
 
+    def _ar_config_nodes(api):
+        """(nodes, timeouts): every node's commands and responses with their problems, and the
+        longest timeout configured for each active response program (to tell when a block ends)."""
+        nodes = _node_configs(api)
+        parsed, all_rules = [], set()
+        for node in nodes:
+            if node['content'] is None:
+                parsed.append((node, {}, []))
+                continue
+            commands, responses = _parse_ar_config(node['content'])
+            parsed.append((node, commands, responses))
+            for r in responses:
+                all_rules.update(r['rules_id'])
+        missing = set(_missing_rules(api, sorted(all_rules)) or []) if all_rules else set()
+        wazuh_path = _wazuh_path()
+        nodes_out, timeouts = [], {}
+        for node, commands, responses in parsed:
+            for r in responses:
+                r['problems'] = _ar_problems(r, commands, missing, node['local'], wazuh_path)
+                cmd = commands.get(r['command'])
+                if cmd and r['timeout'] and not r['disabled']:
+                    exe = os.path.basename(cmd['executable'] or r['command'])
+                    timeouts[exe] = max(timeouts.get(exe, 0), r['timeout'])
+            restart = None
+            if node['local'] and node['content'] is not None:
+                started = _analysisd_started(api, node)
+                conf = os.path.join(wazuh_path, 'etc', 'ossec.conf')
+                changed = datetime.fromtimestamp(os.path.getmtime(conf), timezone.utc)
+                if started and changed > started:
+                    restart = {'config_changed': changed.isoformat(), 'analysisd_started': started.isoformat()}
+            nodes_out.append({'name': node['name'], 'local': node['local'], 'error': node['error'],
+                              'via': node['via'], 'commands': sorted(commands.values(), key=lambda c: c['name']),
+                              'responses': responses, 'restart_pending': restart})
+        return nodes_out, timeouts
+
     @app.route('/api/active-response/overview', methods=['GET'])
     @login_required
     @require_capability('rule_packs')
@@ -23446,36 +23897,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             hours = 24
         try:
             api = get_api_session()
-            nodes = _node_configs(api)
-            parsed, all_rules = [], set()
-            for node in nodes:
-                if node['content'] is None:
-                    parsed.append((node, {}, []))
-                    continue
-                commands, responses = _parse_ar_config(node['content'])
-                parsed.append((node, commands, responses))
-                for r in responses:
-                    all_rules.update(r['rules_id'])
-            missing = set(_missing_rules(api, sorted(all_rules)) or []) if all_rules else set()
-            wazuh_path = _wazuh_path()
-            nodes_out, timeouts = [], {}
-            for node, commands, responses in parsed:
-                for r in responses:
-                    r['problems'] = _ar_problems(r, commands, missing, node['local'], wazuh_path)
-                    cmd = commands.get(r['command'])
-                    if cmd and r['timeout'] and not r['disabled']:
-                        exe = os.path.basename(cmd['executable'] or r['command'])
-                        timeouts[exe] = max(timeouts.get(exe, 0), r['timeout'])
-                restart = None
-                if node['local'] and node['content'] is not None:
-                    started = _analysisd_started(api, node)
-                    conf = os.path.join(wazuh_path, 'etc', 'ossec.conf')
-                    changed = datetime.fromtimestamp(os.path.getmtime(conf), timezone.utc)
-                    if started and changed > started:
-                        restart = {'config_changed': changed.isoformat(), 'analysisd_started': started.isoformat()}
-                nodes_out.append({'name': node['name'], 'local': node['local'], 'error': node['error'],
-                                  'via': node['via'], 'commands': sorted(commands.values(), key=lambda c: c['name']),
-                                  'responses': responses, 'restart_pending': restart})
+            nodes_out, timeouts = _ar_config_nodes(api)
             history_error = None
             try:
                 events = _read_ar_events(hours)
@@ -23489,6 +23911,292 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             })
         except Exception as e:
             logger.error(f"AR OVERVIEW ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
+    # ---------- Active response page (v1.59.0) ----------
+    # The overview above is for whoever maintains the configuration. The page answers what a
+    # customer or an auditor asks: what is protected, what is blocked right now, what happened.
+    # Customer requirement (2026-12-17): automatic detection and response must be easy to see.
+
+    # Responses a site writes by hand, by command (the first entry whose rules match wins).
+    AR_SITE_LABELS = [
+        {'command': 'jt-yara', 'category': 'malware',
+         'title': 'Scan changed files for malware (YARA)', 'title_zh': '檔案一有變動就掃描惡意程式（YARA）',
+         'summary': 'A file that changes in a watched folder is scanned with YARA rules on the agent within seconds.',
+         'summary_zh': '受監看的資料夾裡有檔案新增或修改時，agent 會在幾秒內用 YARA 規則掃描它。'},
+        {'command': 'jt-yara-quarantine', 'category': 'malware',
+         'title': 'Quarantine files YARA flags as malicious', 'title_zh': '隔離 YARA 判定為惡意的檔案',
+         'summary': 'A file that matched a YARA rule is scanned again and moved to the quarantine folder, where it can be restored.',
+         'summary_zh': '被 YARA 規則命中的檔案會再掃描確認一次，然後移到隔離區（可以還原）。'},
+        {'command': 'firewall-drop', 'rules': {'906052', '906039'}, 'category': 'malware',
+         'title': 'Block threat-feed addresses that got in', 'title_zh': '封鎖登入成功或被網站接受的威脅情資位址',
+         'summary': 'An address listed by several threat feeds that logged in or was served by a web site is blocked on that host.',
+         'summary_zh': '被多個威脅情資名單列出的位址，一旦登入成功或網站接受了它的請求，就在那台主機封鎖它。'},
+        {'command': 'netsh', 'rules': {'906053'}, 'category': 'malware',
+         'title': 'Block threat-feed addresses that logged on to Windows', 'title_zh': '封鎖登入 Windows 成功的威脅情資位址',
+         'summary': 'An address listed by several threat feeds that logged on to a Windows host is blocked on that host.',
+         'summary_zh': '被多個威脅情資名單列出的位址登入 Windows 成功時，在那台主機封鎖它。'},
+        {'command': 'restart-wazuh', 'category': 'other',
+         'title': 'Restart the agent', 'title_zh': '重新啟動 agent',
+         'summary': 'Used by the manager to restart an agent after a configuration change.',
+         'summary_zh': 'manager 在設定變更後用來重新啟動 agent。'},
+    ]
+    AR_PACK_CATEGORY = {'jt-account-guard': 'internal', 'jt-fail2ban': 'internal'}
+    AR_BLOCK_PROGRAMS = ('firewall-drop', 'netsh', 'route-null', 'host-deny', 'opnsense-fw', 'jt-nginx-deny',
+                         'jt-cloudflare-block', 'firewall-drop.sh', 'netsh.exe', 'route-null.cmd')
+    AR_DASH_MAX_EVENTS = 3000
+
+    def _ar_first_sentences(text, limit=240):
+        text = re.sub(r'\s+', ' ', str(text or '')).strip()
+        if len(text) <= limit:
+            return text
+        cut = max(text.rfind('. ', 0, limit), text.rfind('。', 0, limit))
+        return text[:cut + 1] if cut > 60 else text[:limit].rstrip() + '…'
+
+    def _ar_site_label(resp):
+        rules = set(resp.get('rules_id') or [])
+        for lab in AR_SITE_LABELS:
+            if lab['command'] != resp['command']:
+                continue
+            if lab.get('rules') and not (lab['rules'] & rules):
+                continue
+            return lab
+        return None
+
+    def _ar_event_from_alert(a):
+        """One alert of an active response, a jt-waf-mgr block or a YARA quarantine as a page row."""
+        rule = a.get('rule') or {}
+        rid = str(rule.get('id', ''))
+        data = a.get('data') if isinstance(a.get('data'), dict) else {}
+        agent = a.get('agent') or {}
+        ev = {'time': a.get('timestamp', ''), 'agent': agent.get('name', ''), 'agent_id': agent.get('id', ''),
+              'rule_id': rid, 'description': str(rule.get('description', ''))[:240], 'srcip': '', 'file': '',
+              'program': '', 'trigger_rule': '', 'trigger_desc': '', 'ttl': None, 'reason': '', 'kind': 'other'}
+        if rid == '133590':
+            w = data.get('jt_waf_mgr') if isinstance(data.get('jt_waf_mgr'), dict) else {}
+            ev.update(kind='waf_block', srcip=str(w.get('ip') or '')[:64], program='jt-waf-mgr',
+                      reason=str(w.get('reason') or '')[:240], trigger_desc=str(w.get('source') or ''))
+            try:
+                ev['ttl'] = int(w.get('ttl'))
+            except (TypeError, ValueError):
+                pass
+            return ev
+        if rid in ('133420', '133421'):
+            y = data.get('yara') if isinstance(data.get('yara'), dict) else {}
+            m = re.search(r'moved (.+?) to (\S+)', str(y.get('message') or ''))
+            ev.update(kind='quarantine', program='jt-yara-quarantine', file=(m.group(1) if m else str(y.get('file') or ''))[:300],
+                      reason=str(y.get('message') or '')[:300])
+            return ev
+        params = data.get('parameters') if isinstance(data.get('parameters'), dict) else {}
+        trigger = params.get('alert') if isinstance(params.get('alert'), dict) else {}
+        tdata = trigger.get('data') if isinstance(trigger.get('data'), dict) else {}
+        trule = trigger.get('rule') if isinstance(trigger.get('rule'), dict) else {}
+        program = os.path.basename(str(params.get('program') or AR_BLOCK_RULES.get(rid, '') or ''))
+        srcip = tdata.get('srcip') or data.get('srcip') or ''
+        action = data.get('command') or ('delete' if rid in ('652', '654', '656') else 'add')
+        ev.update(program=program, srcip='' if srcip in (None, 'null') else str(srcip)[:64],
+                  trigger_rule=str(trule.get('id', '')), trigger_desc=str(trule.get('description', ''))[:240])
+        base = program.split('.')[0]
+        if base in [p.split('.')[0] for p in AR_BLOCK_PROGRAMS]:
+            ev['kind'] = 'unblock' if action == 'delete' else 'block'
+        else:
+            ev['kind'] = 'run' if action != 'delete' else 'other'
+        return ev
+
+    def _ar_dash_events(days):
+        """(events newest first, source, error). The indexer has both nodes' alerts; this node's
+        alert files are the fallback (a cluster's Windows agents then go missing)."""
+        query_rules = ['133590', '133420', '133421']
+        try:
+            from . import ai_indexer
+            if ai_indexer.load_conn():
+                body = {'size': AR_DASH_MAX_EVENTS, 'sort': [{'timestamp': 'desc'}],
+                        '_source': ['timestamp', 'rule.id', 'rule.description', 'rule.groups', 'agent.id', 'agent.name', 'data'],
+                        'query': {'bool': {'filter': [{'range': {'timestamp': {'gte': 'now-%dd' % days}}}],
+                                           'should': [{'term': {'rule.groups': 'active_response'}},
+                                                      {'terms': {'rule.id': query_rules}}],
+                                           'minimum_should_match': 1}}}
+                d = ai_indexer.search('wazuh-alerts-*', body)
+                hits = ((d.get('hits') or {}).get('hits')) or []
+                return [_ar_event_from_alert(h.get('_source') or {}) for h in hits], 'indexer', None
+        except Exception as e:
+            err = str(e)[:300]
+        else:
+            err = None
+        import gzip
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        events = []
+        try:
+            for path in _alert_files(min(days, 2) * 24):
+                opener = gzip.open if path.endswith('.gz') else open
+                with opener(path, 'rt', encoding='utf-8', errors='replace') as fh:
+                    for line in fh:
+                        if '"active_response"' not in line and '"133590"' not in line and '"133420"' not in line:
+                            continue
+                        try:
+                            a = json.loads(line)
+                        except ValueError:
+                            continue
+                        r = a.get('rule') or {}
+                        if 'active_response' not in (r.get('groups') or []) and str(r.get('id')) not in query_rules:
+                            continue
+                        try:
+                            ts = datetime.strptime(a.get('timestamp', '')[:19] + a.get('timestamp', '')[-5:], '%Y-%m-%dT%H:%M:%S%z')
+                        except ValueError:
+                            continue
+                        if ts >= cutoff:
+                            events.append(_ar_event_from_alert(a))
+        except OSError as e:
+            err = (err + '; ' if err else '') + str(e)[:200]
+        events.sort(key=lambda e: e['time'], reverse=True)
+        return events[:AR_DASH_MAX_EVENTS], 'node', err
+
+    def _ar_parse_time(t):
+        try:
+            return datetime.strptime(t[:19] + t[-5:], '%Y-%m-%dT%H:%M:%S%z') if re.search(r'[+-]\d{4}$', t) \
+                else datetime.fromisoformat(t.replace('Z', '+00:00'))
+        except (ValueError, TypeError):
+            return None
+
+    def _ar_open_blocks(events, timeouts):
+        """Addresses still blocked: the last block of (agent, program, address) with no later
+        unblock and not expired; jt-waf-mgr blocks until their time to live runs out."""
+        now = datetime.now(timezone.utc)
+        last = {}
+        for e in reversed(events):          # oldest first
+            if e['kind'] in ('block', 'unblock', 'waf_block') and e['srcip']:
+                last[(e['agent_id'], e['program'].split('.')[0], e['srcip'])] = e
+        out = []
+        for e in last.values():
+            if e['kind'] == 'unblock':
+                continue
+            start = _ar_parse_time(e['time'])
+            if not start:
+                continue
+            ttl = e['ttl'] if e['kind'] == 'waf_block' else (timeouts.get(e['program']) or timeouts.get(e['program'].split('.')[0]))
+            expires = start + timedelta(seconds=ttl) if ttl else None
+            if expires and expires < now:
+                continue
+            out.append({**e, 'expires': expires.isoformat() if expires else None,
+                        'seconds_left': int((expires - now).total_seconds()) if expires else None,
+                        'duration': ttl})
+        return sorted(out, key=lambda e: e['time'], reverse=True)
+
+    @app.route('/api/active-response/dashboard', methods=['GET'])
+    @login_required
+    @require_capability('rule_packs')
+    def get_active_response_dashboard():
+        """What is protected, what is blocked now, and what the responses did, for the Active response tab."""
+        try:
+            days = min(max(int(request.args.get('days', 7)), 1), 30)
+        except (TypeError, ValueError):
+            days = 7
+        try:
+            api = get_api_session()
+            nodes, timeouts = _ar_config_nodes(api)
+            readable = [n for n in nodes if not n['error']]
+            # agent names for "on which agent"
+            agent_names = {}
+            try:
+                ids = sorted({r['agent_id'] for n in readable for r in n['responses'] if r.get('agent_id')})
+                if ids:
+                    res = api.request('GET', '/agents', params={'agents_list': ','.join(ids), 'select': 'name', 'limit': 500})
+                    for it in ((res or {}).get('data') or {}).get('affected_items') or []:
+                        agent_names[str(it.get('id'))] = it.get('name', '')
+            except Exception:
+                pass
+            # one entry per response, the nodes it is on merged
+            items = {}
+            for n in nodes:
+                for r in n.get('responses') or []:
+                    if r['disabled']:
+                        continue
+                    m = r.get('managed_by')
+                    key = ('pack', m['pack'], m['id']) if m else ('site', r['command'], ','.join(r['rules_id']), r['location'], r['agent_id'])
+                    it = items.setdefault(key, {'key': '/'.join(key), 'managed_by': m, 'command': r['command'],
+                                                'location': r['location'], 'agent_id': r['agent_id'],
+                                                'agent_name': agent_names.get(r['agent_id'], ''),
+                                                'rules_id': r['rules_id'], 'timeout': r['timeout'],
+                                                'enabled': True, 'nodes_on': [], 'problems': []})
+                    it['nodes_on'].append(n['name'])
+                    for p in r.get('problems') or []:
+                        it['problems'].append('%s: %s' % (n['name'], p))
+            protections = []
+            for it in items.values():
+                m = it['managed_by']
+                if m:
+                    man = _read_manifest(m['pack']) or {}
+                    entry = _ar_definitions(man).get(m['id']) or {}
+                    it.update(pack=m['pack'], pack_name=man.get('name', m['pack']), pack_name_zh=man.get('name_zh', ''),
+                              title=entry.get('title') or m['id'], title_zh=entry.get('title_zh', ''),
+                              summary=_ar_first_sentences(entry.get('body')), summary_zh=_ar_first_sentences(entry.get('body_zh'), 120),
+                              category=AR_PACK_CATEGORY.get(m['pack'], 'login'))
+                else:
+                    lab = _ar_site_label(it) or {}
+                    it.update(pack='', pack_name='', pack_name_zh='', category=lab.get('category', 'other'),
+                              title=lab.get('title') or ('Site response: %s' % it['command']), title_zh=lab.get('title_zh', ''),
+                              summary=lab.get('summary', ''), summary_zh=lab.get('summary_zh', ''))
+                protections.append(it)
+            # responses an installed pack offers that are off
+            commands_by_node = {n['name']: {c['name'] for c in n.get('commands') or []} for n in readable}
+            for pid in sorted(os.listdir(PACKS_DIR)) if os.path.isdir(PACKS_DIR) else []:
+                if not PACK_ID_PATTERN.match(pid) or not _installed_state(pid):
+                    continue
+                man = _read_manifest(pid) or {}
+                for ar_id, entry in _ar_definitions(man).items():
+                    if ('pack', pid, ar_id) in items:
+                        continue
+                    lacking = sorted(nm for nm, cmds in commands_by_node.items() if entry['command'] not in cmds)
+                    protections.append({
+                        'key': 'pack/%s/%s' % (pid, ar_id), 'managed_by': {'pack': pid, 'id': ar_id}, 'command': entry['command'],
+                        'location': entry['location'], 'agent_id': '', 'agent_name': '', 'rules_id': entry['rules_id'],
+                        'timeout': entry.get('timeout'), 'enabled': False, 'nodes_on': [], 'problems': [],
+                        'needs_command_on': lacking, 'pack': pid, 'pack_name': man.get('name', pid), 'pack_name_zh': man.get('name_zh', ''),
+                        'title': entry.get('title') or ar_id, 'title_zh': entry.get('title_zh', ''),
+                        'summary': _ar_first_sentences(entry.get('body')), 'summary_zh': _ar_first_sentences(entry.get('body_zh'), 120),
+                        'category': AR_PACK_CATEGORY.get(pid, 'login')})
+            events, source, events_error = _ar_dash_events(days)
+            # how often each response fired in the period (by its trigger rules)
+            fired = {}
+            for e in events:
+                if e['kind'] in ('block', 'run') and e['trigger_rule']:
+                    fired[(e['program'].split('.')[0], e['trigger_rule'])] = fired.get((e['program'].split('.')[0], e['trigger_rule']), 0) + 1
+            for p in protections:
+                prog = p['command'].split('.')[0]
+                p['runs'] = sum(c for (pg, rid), c in fired.items() if rid in p['rules_id'] and pg.startswith(prog[:6]))
+                if p['command'] == 'jt-yara-quarantine':
+                    p['runs'] = sum(1 for e in events if e['kind'] == 'quarantine')
+            open_blocks = _ar_open_blocks(events, timeouts)
+            # a day by day count for the chart (local days of the manager)
+            daily = {}
+            today = datetime.now().astimezone().date()
+            for i in range(days - 1, -1, -1):
+                daily[(today - timedelta(days=i)).isoformat()] = {'block': 0, 'waf_block': 0, 'quarantine': 0, 'unblock': 0}
+            for e in events:
+                t = _ar_parse_time(e['time'])
+                if not t:
+                    continue
+                d = t.astimezone().date().isoformat()
+                if d in daily and e['kind'] in daily[d]:
+                    daily[d][e['kind']] += 1
+            ai = {}
+            try:
+                from . import ai_store, ai_service
+                s = ai_store.load_settings()
+                ai = {'enabled': bool(s.get('enabled')), 'auto_block': bool(s.get('auto_block')),
+                      'auto_block_per_hour': s.get('auto_block_per_hour'), 'service_account': bool(ai_service.load())}
+            except Exception as e:
+                ai = {'error': str(e)[:200]}
+            return jsonify({
+                'days': days, 'protections': protections, 'open_blocks': open_blocks,
+                'events': [e for e in events if e['kind'] != 'other'][:500], 'events_source': source, 'events_error': events_error,
+                'daily': [{'day': d, **v} for d, v in daily.items()],
+                'totals': {k: sum(1 for e in events if e['kind'] == k) for k in ('block', 'unblock', 'waf_block', 'quarantine', 'run')},
+                'nodes': [{'name': n['name'], 'error': n['error'], 'restart_pending': n['restart_pending']} for n in nodes],
+                'ai': ai,
+            })
+        except Exception as e:
+            logger.error(f"AR DASHBOARD ERROR: {e}")
             return jsonify({'error': str(e)}), 500
 
     @app.route('/api/nodes/config-diff', methods=['GET'])

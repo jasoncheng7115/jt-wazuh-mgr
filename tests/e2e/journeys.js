@@ -145,7 +145,7 @@ async function run() {
 
   await journey('J3 every tab opens and renders', async () => {
     for (const [name, settle] of [['agents', 1500], ['groups', 1500], ['nodes', 6000],
-                                  ['rules', 1800], ['packs', 1800], ['inventory', 1200],
+                                  ['rules', 1800], ['packs', 1800], ['arx', 2500], ['inventory', 1200],
                                   ['stats', 2000], ['users', 1500], ['logs', 2000]]) {
       await tab(name, settle);
       const shown = await visible(`#${name}-panel`);
@@ -712,6 +712,46 @@ async function run() {
       check(`${lang}: the agent group section is translated`, (await groupSentence()).includes(expected));
     }
     await setLang('en');
+  });
+
+  await journey('J27 the active response tab reads at a glance, in every language', async () => {
+    // v1.59.0: a customer asked for automatic response that can be seen at a glance.
+    const sample = {
+      days: 7, events_source: 'indexer', events_error: null,
+      ai: { enabled: true, auto_block: true, service_account: false }, nodes: [{ name: 'n1', error: null, restart_pending: null }],
+      totals: { block: 2, unblock: 1, waf_block: 1, quarantine: 1, run: 0 },
+      open_blocks: [{ kind: 'block', srcip: '198.51.100.23', agent: 'mail-01', time: new Date().toISOString(), duration: 600, seconds_left: 300, trigger_desc: 'brute force' }],
+      daily: [{ day: '2026-12-17', block: 2, waf_block: 1, quarantine: 1, unblock: 1 }],
+      protections: [
+        { enabled: true, category: 'malware', command: 'jt-yara-quarantine', location: 'local', timeout: 0, runs: 1, problems: [], pack: '', title: 'Quarantine', title_zh: '隔離', summary: '', summary_zh: '' },
+        { enabled: true, category: 'login', command: 'firewall-drop', location: 'defined-agent', agent_name: 'proxy-01', timeout: 600, runs: 2, problems: [], pack: 'jt-x', pack_name: 'X', title: 'Block', title_zh: '封鎖', summary: '', summary_zh: '' },
+        { enabled: false, category: 'login', command: 'opnsense-fw', location: 'local', timeout: 600, runs: 0, problems: [], needs_command_on: ['n1'], pack: 'jt-y', pack_name: 'Y', title: 'Edge', title_zh: '邊界', summary: '', summary_zh: '' }],
+      events: [{ time: new Date().toISOString(), kind: 'quarantine', file: '/var/www/x.php', agent: 'web-01', description: 'YARA quarantine' }],
+    };
+    const show = async lang => {
+      await page.evaluate(l => localStorage.setItem('jtwz_lang', l), lang);
+      await page.reload({ waitUntil: 'networkidle2' });
+      await wait(1200);
+      await tab('arx', 2500);
+      check(`${lang}: the tab draws from the server`, await count('#arxContent .arx-kpi') === 5, String(await count('#arxContent .arx-kpi')));
+      await page.evaluate(s => { arxData = s; renderArx(); }, sample);
+      await wait(1200);
+      return page.$eval('#arxContent', el => el.innerText);
+    };
+    const en = await show('en');
+    check('en: blocked addresses, protections and actions are shown',
+      /Blocked right now/.test(en) && /What is protected/.test(en) && /Recent actions/.test(en) && /198\.51\.100\.23/.test(en));
+    check('en: an AI auto-block without a service account is pointed out', /no service account exists yet/.test(en));
+    for (const [lang, expect] of [['zh-TW', '目前封鎖中的位址'], ['ja', '現在ブロック中のアドレス']]) {
+      const t = await show(lang);
+      check(`${lang}: headings are translated`, t.includes(expect), t.slice(0, 120));
+      const left = ['Blocked right now', 'What is protected', 'Recent actions', 'Responses on', 'Blocks for', 'Runs on', 'Available but off', 'Files quarantined']
+        .filter(w => t.includes(w));
+      check(`${lang}: no interface English is left`, left.length === 0, left.join(', '));
+    }
+    await page.evaluate(() => localStorage.setItem('jtwz_lang', 'en'));
+    await page.reload({ waitUntil: 'networkidle2' });
+    await wait(1200);
   });
 
   await journey('J16 security headers are present on a real response', async () => {

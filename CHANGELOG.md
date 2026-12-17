@@ -4,6 +4,19 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.59.0 (2026-12-17)
+
+**Active Response tab**: what is protected, what is blocked right now and what the responses did, on one page. A customer asked for automatic detection and response that can be seen at a glance.
+
+- Five figures at the top: responses switched on (and how many more a pack offers), addresses blocked now, blocks in the period, files quarantined, and whether AI auto-block is on (and whether it can actually block: it needs the AI service account).
+- **Blocked right now**: each address with why it was blocked, where, since when and the time left on a bar. Blocks by jt-waf-mgr at the reverse proxy count too.
+- **Activity**: blocks, WAF blocks and quarantined files a day, for 24 hours, 7 or 30 days.
+- **What is protected**: one card per response in plain words (what sets it off, what it does, for how long, on which host, how often it fired), grouped as malware, password guessing and spread inside the network; responses a rule pack offers but that are off are listed with a button to the pack. Site responses written by hand (a YARA scan, a threat-feed block) get a readable title.
+- **Recent actions**: blocked, unblocked, blocked at the WAF, quarantined, with the address or file and the reason; filter by action.
+- History comes from the indexer when the AI read-only connection is set up (every node), otherwise from this node's alerts. The configuration view stays under "Technical details".
+- Tabs are a little narrower below 1600 px so the new tab fits.
+- Tests: `tests/test_ar_dashboard.py`; browser journey J27 checks the tab in English, Chinese and Japanese (27 journeys, 156 checks).
+
 ## v1.58.0 (2026-12-17)
 
 **Wazuh 5.0 GA support (beta)**, next to 4.x. Checked against the 5.0.0 API specification (92 operations removed, 10 added) and a 5.0.0 single-node manager with an agent enrolled by token.
