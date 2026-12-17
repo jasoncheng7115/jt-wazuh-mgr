@@ -1,0 +1,294 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 1: logins, failures, lockouts, preauth, delegated sessions (audit.log, mailbox.log). Sigma
+# rules evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of the
+# 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event
+# anyway). Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a
+# higher-level sibling was tried first, the rule here excludes that case so one event gives one
+# finding. The decoders classify the events into event.action and zimbra.* tags (see decoders/),
+# because Sigma matching is case-sensitive and |re does not work on 5.0. Frequency rules are
+# monitors (monitors/jt-zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium,
+# 10-13 -> high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: authentication failed for {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A failed login in audit.log (wrong password, unknown account, preauth mismatch). Also covers 4.x rule 100811 (the first failure of an account and address pair): 5.x has no first-time-seen, so every failure gives this finding. SMTP AUTH failures relayed by saslauthd are left to Postfix."
+    references: ["Migrated from jt-zimbra 4.x rule 100841 (level 5)"]
+  sigma_id: jt-zimbra-100841
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: fail and not lockrec and not locked and not smtp
+    fail: {event.dataset: "zimbra.audit", event.outcome: "failure"}
+    lockrec: {tags: "zimbra.lockout"}
+    locked: {tags: "zimbra.locked-account"}
+    smtp: {tags: "zimbra.smtp-auth"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.100841, jt.pack.jt-zimbra, jt.auth.failure]
+
+- metadata:
+    title: "Zimbra: account {{user.name}} locked after repeated failed logins (last attempt from {{source.ip}})"
+    author: Jason Tools
+    description: "Zimbra's own lockout record (LdapLockoutPolicy): error=account lockout due to too many failed logins."
+    references: ["Migrated from jt-zimbra 4.x rule 100856 (level 10)"]
+  sigma_id: jt-zimbra-100856
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.lockout"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.100856, jt.pack.jt-zimbra, jt.auth.lockout]
+
+- metadata:
+    title: "Zimbra: login attempt on locked account {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A login was attempted on an account that is already locked."
+    references: ["Migrated from jt-zimbra 4.x rule 100857 (level 6)"]
+  sigma_id: jt-zimbra-100857
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.locked-account"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.100857, jt.pack.jt-zimbra, jt.auth.failure]
+
+- metadata:
+    title: "Zimbra: two-factor code rejected after a correct password for {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "mailbox.log SoapEngine: invalid two-factor code or invalid TOTP code. The password step before it succeeded, so the password is known to whoever sent it."
+    references: ["Migrated from jt-zimbra 4.x rule 100991 (level 5)"]
+  sigma_id: jt-zimbra-100991
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.mailbox", tags: "zimbra.second-factor-failed"}
+  mitre:
+    tactic: {id: [TA0006, TA0001], name: [Credential Access, Initial Access]}
+    technique: {id: [T1110, T1078], name: [Brute Force, Valid Accounts]}
+  tags: [jt.rule.100991, jt.pack.jt-zimbra, jt.auth.failure]
+
+- metadata:
+    title: "Zimbra: {{user.name}} logged in with a password-reset recovery code from {{source.ip}}"
+    author: Jason Tools
+    description: "Whoever controls the recovery address controls the account (mode=recoveryCode)."
+    references: ["Migrated from jt-zimbra 4.x rule 100812 (level 5)"]
+  sigma_id: jt-zimbra-100812
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not tool
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.recovery-code"}
+    tool: {tags: "zimbra.tool"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100812, jt.pack.jt-zimbra, jt.auth.success]
+
+- metadata:
+    title: "Zimbra: account {{user.name}} unlocked by a successful login after its lockout expired"
+    author: Jason Tools
+    description: "info=account re-activated from lockout status upon successful login."
+    references: ["Migrated from jt-zimbra 4.x rule 100813 (level 3)"]
+  sigma_id: jt-zimbra-100813
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.lockout-lifted"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.100813, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrator-class login {{user.name}} from private address {{source.ip}}"
+    author: Jason Tools
+    description: "Admin console (admin SOAP over http/https), AdminAuth, or a built-in admin name (admin@, administrator@, root@), from a private address."
+    references: ["Migrated from jt-zimbra 4.x rule 100848 (level 3)"]
+  sigma_id: jt-zimbra-100848
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: login and admin and internal and not listed and not tool and not recovery
+    login: {event.dataset: "zimbra.audit", tags: "zimbra.login"}
+    admin: {tags: "zimbra.admin-class"}
+    internal: {network.direction: "internal"}
+    listed: {tags: "zimbra.listed"}
+    tool: {tags: "zimbra.tool"}
+    recovery: {tags: "zimbra.recovery-code"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100848, jt.pack.jt-zimbra, jt.auth.success]
+
+- metadata:
+    title: "Zimbra: administrator-class login {{user.name}} from public address {{source.ip}}"
+    author: Jason Tools
+    description: "Admin console (admin SOAP over http/https), AdminAuth, or a built-in admin name, from a public address not listed in jt-zimbra-internal-networks."
+    references: ["Migrated from jt-zimbra 4.x rule 100849 (level 8)"]
+  sigma_id: jt-zimbra-100849
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: login and admin and external and not tool and not recovery
+    login: {event.dataset: "zimbra.audit", tags: "zimbra.login"}
+    admin: {tags: "zimbra.admin-class"}
+    external: {network.direction: "external"}
+    tool: {tags: "zimbra.tool"}
+    recovery: {tags: "zimbra.recovery-code"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100849, jt.pack.jt-zimbra, jt.auth.success]
+
+- metadata:
+    title: "Zimbra: administrator-class login {{user.name}} (listed or unknown address {{source.ip}})"
+    author: Jason Tools
+    description: "An administrator-class login from an address listed in jt-zimbra-internal-networks, or without an address."
+    references: ["Migrated from jt-zimbra 4.x rule 100847 (level 3)"]
+  sigma_id: jt-zimbra-100847
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: login and admin and not external and not tool and not recovery and (listed or not internal)
+    login: {event.dataset: "zimbra.audit", tags: "zimbra.login"}
+    admin: {tags: "zimbra.admin-class"}
+    external: {network.direction: "external"}
+    internal: {network.direction: "internal"}
+    listed: {tags: "zimbra.listed"}
+    tool: {tags: "zimbra.tool"}
+    recovery: {tags: "zimbra.recovery-code"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100847, jt.pack.jt-zimbra, jt.auth.success]
+
+- metadata:
+    title: "Zimbra: {{user.name}} logged in from public address {{source.ip}}"
+    author: Jason Tools
+    description: "An ordinary account logged in from a public address. In 4.x this was raised only the first time for each account and address pair (if_fts); 5.x has no first-time-seen, so every such login gives this finding (4.x 100854 recorded the rest at level 2). Monitor 100852 counts different addresses per account."
+    references: ["Migrated from jt-zimbra 4.x rule 100837 (level 5)"]
+  sigma_id: jt-zimbra-100837
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: login and external and not admin and not tool and not recovery
+    login: {event.dataset: "zimbra.audit", tags: "zimbra.login"}
+    external: {network.direction: "external"}
+    admin: {tags: "zimbra.admin-class"}
+    tool: {tags: "zimbra.tool"}
+    recovery: {tags: "zimbra.recovery-code"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100837, jt.pack.jt-zimbra, jt.auth.success]
+
+- metadata:
+    title: "Zimbra: preauth login to administrator account {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A login with the domain preauth key (no password) to an administrator account; unless an SSO integration does this, the preauth key may have leaked."
+    references: ["Migrated from jt-zimbra 4.x rule 100832 (level 12)"]
+  sigma_id: jt-zimbra-100832
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.preauth-admin"}
+  mitre:
+    tactic: {id: [TA0008, TA0001], name: [Lateral Movement, Initial Access]}
+    technique: {id: [T1550, T1078], name: [Use Alternate Authentication Material, Valid Accounts]}
+    subtechnique: {id: [T1550.001], name: [Application Access Token]}
+  tags: [jt.rule.100832, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: preauth login of {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A login with the domain preauth key. 4.x reported this once a day (ignore=86400); 5.x rules have no ignore, so every preauth login gives a finding. On a server with an SSO integration using preauth, disable this rule or throttle it in Alerting."
+    references: ["Migrated from jt-zimbra 4.x rule 100831 (level 10)"]
+  sigma_id: jt-zimbra-100831
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not admin
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.preauth"}
+    admin: {tags: "zimbra.preauth-admin"}
+  mitre:
+    tactic: {id: [TA0008], name: [Lateral Movement]}
+    technique: {id: [T1550], name: [Use Alternate Authentication Material]}
+    subtechnique: {id: [T1550.001], name: [Application Access Token]}
+  tags: [jt.rule.100831, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrator {{source.user.name}} opened a session as {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "DelegateAuth (admin console View Mail, or a tool holding an admin token), from a private, listed or unknown address. Zimbra's own tools are left out. 4.x 100896 (first time from an address, if_fts) is folded into this rule."
+    references: ["Migrated from jt-zimbra 4.x rule 100855 (level 3)"]
+  sigma_id: jt-zimbra-100855
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not tool and not external
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.delegate"}
+    tool: {tags: "zimbra.tool"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0008], name: [Lateral Movement]}
+    technique: {id: [T1550], name: [Use Alternate Authentication Material]}
+    subtechnique: {id: [T1550.001], name: [Application Access Token]}
+  tags: [jt.rule.100855, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrator session {{source.user.name}} from public address {{source.ip}} took over {{user.name}}"
+    author: Jason Tools
+    description: "DelegateAuth from a public address not listed in jt-zimbra-internal-networks."
+    references: ["Migrated from jt-zimbra 4.x rule 100858 (level 8)"]
+  sigma_id: jt-zimbra-100858
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and external and not tool
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.delegate"}
+    tool: {tags: "zimbra.tool"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0008, TA0001], name: [Lateral Movement, Initial Access]}
+    technique: {id: [T1550, T1078], name: [Use Alternate Authentication Material, Valid Accounts]}
+    subtechnique: {id: [T1550.001], name: [Application Access Token]}
+  tags: [jt.rule.100858, jt.pack.jt-zimbra]

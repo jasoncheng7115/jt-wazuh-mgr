@@ -30,6 +30,6 @@ normalize:
       - message: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8},[0-9]+ )?[^ (]+[(](?:DEBUG|INFO|WARNING|ERROR|CRITICAL)[)]: ?(.*)$')"
   - check: exists($_tmp.lnms_level)
     map:
-      - log.level: downcase($_tmp.lnms_level)
+      - log.level: lowercase($_tmp.lnms_level)
   - map:
       - _tmp: delete()

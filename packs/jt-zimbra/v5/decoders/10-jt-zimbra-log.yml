@@ -1,0 +1,346 @@
+# Zimbra's own log4j logs: /opt/zimbra/log/audit.log (logger "security") and mailbox.log (loggers
+# "soap", "SoapEngine", "misc"), read by the agent from the file, or the same lines copied to syslog
+# when zimbraLogToSyslog is set ("<host> zimbra_audit <line>", "<host> zimbra_mailbox <line>").
+#   2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=192.0.2.10;oip=198.51.100.7;via=...;ua=Zimbra/10.1.20;cid=912;] security - cmd=Auth; account=user1@example.com; protocol=imap;
+#   2026-10-11 11:26:07,296 INFO  [qtp1-9366:https://mail.example.com:8443/service/soap/] [name=user2@example.com;mid=12;oip=198.51.100.8, 192.0.2.93;ua=...;] soap - SearchRequest elapsed=1
+#
+# Injection (jt-zimbra 3.3): the thread name carries the request URL and the context carries the
+# client's user agent, both chosen by the client. Every field is read from its own place: the line is
+# <date> <time> <level> [<thread, no spaces>] [<context>] <logger> - <message>, the context is walked
+# one key=value; pair at a time (Zimbra doubles every ";" inside a value, so a value cannot end a pair
+# or the context early), and the message is the text after the context. The client address is the
+# oip= (or, without one, ip=) key that precedes ua=; Zimbra adds the address keys first.
+#
+# Only the copy read from the file counts (4.x rules 100840, 100970 and their syslog twins 100839,
+# 100907, 100834): event.dataset is zimbra.audit / zimbra.mailbox for the file copy and
+# zimbra.audit-copy / zimbra.mailbox-copy for anything else; the rules read only the file copy.
+#
+# Fields:
+#   event.action        audit: the cmd= value (Auth, AdminAuth, SSOAuth, PreAuth, DelegateAuth,
+#                       ModifyAccount, ...); mailbox: the SOAP operation (GetMsgRequest, ...);
+#                       soap-auth-failed (SoapEngine); address-suspended (ZimbraInvalidLoginFilter)
+#   event.outcome       failure for every failed attempt (cmd=... error=..., the unknown-account
+#                       sentence, a refused SOAP request), success for a login
+#   user.name           the account: the account logging in or failing (account= / accountName=),
+#                       the account an administrative command changed (name= after cmd=), the
+#                       mailbox of a SOAP call (context name=)  (4.x dstuser)
+#   source.user.name    the administrator: the context name= of a DelegateAuth or an administrative
+#                       command, the aname= of a delegated mailbox session  (4.x srcuser)
+#   source.ip           the first oip= address (the client a proxy reported), or ip= without oip=;
+#                       ::ffff: removed. related.ip also holds the last proxy hop of oip=.
+#   network.direction   internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10,
+#                       or listed in the KVDB jt-zimbra-internal-networks) or external
+#   user_agent.original the context ua=; url.original the URL in the thread name
+#   network.protocol    protocol= (imap, pop3, soap, http_basic, ...); event.reason error= or the
+#                       unknown-account reason
+#   tags                zimbra.* classification read by the rules and monitors (see the steps below)
+name: decoder/jt-zimbra-log/0
+enabled: true
+metadata:
+  title: Zimbra audit.log and mailbox.log
+  author: Jason Tools
+  description: Zimbra security (audit.log) and SOAP (mailbox.log) lines, from the file or copied to syslog, with account, client address and classification tags.
+  references:
+    - https://wiki.zimbra.com/wiki/Log_Files
+    - https://github.com/Zimbra/zm-mailbox
+parents:
+  - decoder/jt-core/0
+  - decoder/jt-syslog/0
+definitions:
+  toolUA: "regex_match($user_agent.original, '^(?:zm[a-z]+|ZCS)(?:/|$)')"
+  privOrNone: "(not_exists($source.ip) OR exists($_z.priv))"
+check: "regex_match($event.original, '^(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8} [^ ]+ [^ ]+ )?[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8},[0-9]{3} +[A-Z]+ +[[][^ ]*[]] [[](?:[A-Za-z0-9_]+=(?:[^;]|;;)*;)*[]] [A-Za-z]+ - ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zimbra
+      - observer.vendor: Synacor
+      - observer.product: Zimbra Collaboration
+      - observer.type: mail
+      - _z.l: "regex_extract($event.original, '^(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8} [^ ]+ [^ ]+ )?([0-9]{4}-[0-9]{2}-[0-9]{2} .*)$')"
+  - map:
+      - log.level: "regex_extract($_z.l, '^[^ ]+ [^ ]+ +([A-Z]+) ')"
+      - _z.th: "regex_extract($_z.l, '^[^ ]+ [^ ]+ +[A-Z]+ +[[]([^ ]*)[]] [[]')"
+      - _z.ctx: "regex_extract($_z.l, '^[^ ]+ [^ ]+ +[A-Z]+ +[[][^ ]*[]] [[]((?:[A-Za-z0-9_]+=(?:[^;]|;;)*;)*)[]] [A-Za-z]+ - ')"
+      - _z.lg: "regex_extract($_z.l, '^[^ ]+ [^ ]+ +[A-Z]+ +[[][^ ]*[]] [[](?:[A-Za-z0-9_]+=(?:[^;]|;;)*;)*[]] ([A-Za-z]+) - ')"
+      - _z.msg: "regex_extract($_z.l, '^[^ ]+ [^ ]+ +[A-Z]+ +[[][^ ]*[]] [[](?:[A-Za-z0-9_]+=(?:[^;]|;;)*;)*[]] [A-Za-z]+ - (.*)$')"
+      - log.level: "lowercase($log.level)"
+
+  # ---- the context: one key=value; pair at a time --------------------------------------------
+  # A key that is not "ua" is written [A-Za-tv-z0-9_]... or u, ub..., ua<more>: the address keys
+  # before ua= only (the user agent is client text).
+  - check: "exists($_z.ctx)"
+    map:
+      - _z.name: "regex_extract($_z.ctx, '^name=([^];[]+);')"
+      - _z.aname: "regex_extract($_z.ctx, '^(?:name=[^];[]*;)?aname=([^];[]+);')"
+      - _z.ip: "regex_extract($_z.ctx, '^(?:(?:name|aname|mid)=[^];[]*;)*ip=(?:::ffff:)?([0-9a-fA-F.:]+);')"
+      - _z.oip: "regex_extract($_z.ctx, '^(?:(?:[A-Za-tv-z0-9_][A-Za-z0-9_]*|u(?:[A-Zb-z0-9_][A-Za-z0-9_]*|a[A-Za-z0-9_]+)?)=(?:[^];[]|;;)*;)*?oip=(?:::ffff:)?([0-9a-fA-F.:]+)[,;]')"
+      - _z.via: "regex_extract($_z.ctx, '^(?:(?:[A-Za-tv-z0-9_][A-Za-z0-9_]*|u(?:[A-Zb-z0-9_][A-Za-z0-9_]*|a[A-Za-z0-9_]+)?)=(?:[^];[]|;;)*;)*?oip=[^];[]*, ?(?:::ffff:)?([0-9a-fA-F.:]+);')"
+      - _z.oproto: "regex_extract($_z.ctx, '^(?:(?:[A-Za-tv-z0-9_][A-Za-z0-9_]*|u(?:[A-Zb-z0-9_][A-Za-z0-9_]*|a[A-Za-z0-9_]+)?)=(?:[^];[]|;;)*;)*?oproto=([A-Za-z0-9_]+);')"
+      - user_agent.original: "regex_extract($_z.ctx, '^(?:[A-Za-z0-9_]+=(?:[^;]|;;)*;)*?ua=((?:[^;]|;;)*);')"
+  - check: "exists($_z.th)"
+    map:
+      - url.original: "regex_extract($_z.th, '^[^]: ]*:([A-Za-z0-9_]+://.+)$')"
+  - check: "exists($_z.oip)"
+    map:
+      - _z.ip: $_z.oip
+  # ZimbraInvalidLoginFilter names the suspended address in the message (servlet/ZimbraInvalidLoginFilter.java)
+  - check: "$_z.lg == 'misc'"
+    map:
+      - _z.ip: "regex_extract($_z.msg, '^Access from IP (?:::ffff:)?([0-9a-fA-F.:]+) suspended, for repeated failed login[.]')"
+
+  # ---- client address and direction ---------------------------------------------------------
+  - check: "exists($_z.ip) AND (is_ipv4($_z.ip) OR is_ipv6($_z.ip))"
+    map:
+      - source.ip: $_z.ip
+      - source.address: $_z.ip
+      - related.ip: array_append($_z.ip)
+      - network.direction: external
+  - check: "exists($_z.via) AND (is_ipv4($_z.via) OR is_ipv6($_z.via))"
+    map:
+      - related.ip: array_append($_z.via)
+  - check: "exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]:'))"
+    map:
+      - network.direction: internal
+      - _z.priv: 'yes'
+  - check: "$network.direction == 'external'"
+    map:
+      - _z.p3: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _z.p2: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.])')"
+      - _z.p1: "regex_extract($source.ip, '^([0-9]+[.])')"
+  - check: "$network.direction == 'external' AND (in_kvdb($source.ip, 'jt-zimbra-internal-networks') OR in_kvdb($_z.p3, 'jt-zimbra-internal-networks') OR in_kvdb($_z.p2, 'jt-zimbra-internal-networks') OR in_kvdb($_z.p1, 'jt-zimbra-internal-networks'))"
+    map:
+      - network.direction: internal
+      - tags: array_append(zimbra.listed)
+
+  # ---- audit.log (logger security) ------------------------------------------------------------
+  - check: "$_z.lg == 'security'"
+    map:
+      - event.dataset: zimbra.audit-copy
+      - _z.cmd: "regex_extract($_z.msg, '^cmd=([^;]*);')"
+      - user.name: "regex_extract($_z.msg, '^cmd=[^;]*;.*? account(?:Name)?=([^; ]+);')"
+      - network.protocol: "regex_extract($_z.msg, '^cmd=[^;]*;.*? protocol=([A-Za-z0-9_]+);')"
+      - event.reason: "regex_extract($_z.msg, '^cmd=[^;]*;.*? error=([^;]+);')"
+      - _z.mode: "regex_extract($_z.msg, '^cmd=[^;]*;.*? mode=([^;]+);')"
+      - _z.info: "regex_extract($_z.msg, '^cmd=[^;]*;.*? info=([^;]+);')"
+  - check: "$_z.lg == 'security' AND regex_match($wazuh.protocol.location, '/opt/zimbra/log/audit[.]log$')"
+    map:
+      - event.dataset: zimbra.audit
+  - check: "$_z.lg == 'security' AND not_exists($user.name)"
+    map:
+      - user.name: "regex_extract($_z.msg, '^cmd=[^;]*; name=([^;]+);')"
+  - check: "$_z.lg == 'security' AND starts_with($_z.msg, 'Error occurred during authentication: authentication failed for [')"
+    map:
+      - _z.cmd: Auth
+      - _z.fail: 'yes'
+      - user.name: "regex_extract($_z.msg, '^Error occurred during authentication: authentication failed for [[]([^]]+)[]]')"
+      - event.reason: "regex_extract($_z.msg, '[]][.] Reason: ([^.]+)')"
+  - check: "$_z.lg == 'security' AND regex_match($_z.msg, '^cmd=[^;]*;.*? error=')"
+    map:
+      - _z.fail: 'yes'
+  - check: "exists($_z.cmd)"
+    map:
+      - event.action: $_z.cmd
+  - check: "exists($network.protocol)"
+    map:
+      - network.protocol: "lowercase($network.protocol)"
+
+  # failures: event.outcome failure; the lockout record, an attempt on a locked account and an SMTP
+  # AUTH relayed by saslauthd (Postfix logs the same attempt) are tagged for the rules
+  - check: "exists($_z.fail)"
+    map:
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+  - check: "exists($_z.fail) AND regex_match($event.reason, 'lockout due to too many failed logins')"
+    map:
+      - tags: array_append(zimbra.lockout)
+      - _z.lockrec: 'yes'
+  - check: "exists($_z.fail) AND not_exists($_z.lockrec) AND regex_match($event.reason, '(?i)lockout|locked')"
+    map:
+      - tags: array_append(zimbra.locked-account)
+  - check: "exists($_z.fail) AND regex_match($_z.oproto, '^smtp$')"
+    map:
+      - tags: array_append(zimbra.smtp-auth)
+  - check: "exists($_z.fail) AND not_exists($_z.lockrec) AND $event.dataset == 'zimbra.audit'"
+    map:
+      - tags: array_append(zimbra.login-failed)
+
+  # logins (4.x 100845): Auth, AdminAuth, SSOAuth without "info=" (the lockout-lifted line)
+  - check: "$_z.lg == 'security' AND not_exists($_z.fail) AND regex_match($_z.cmd, '^(?:Auth|AdminAuth|SSOAuth)$') AND regex_not_match($_z.msg, '^cmd=[^;]*;.*? info=')"
+    map:
+      - _z.login: 'yes'
+      - event.outcome: success
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - tags: array_append(zimbra.login)
+  # Zimbra's own tools as the built-in zimbra account from no address or a private one (100853)
+  - check: "exists($_z.login) AND regex_match($_z.msg, '^cmd=[^;]*; account=zimbra;') AND $toolUA AND $privOrNone"
+    map:
+      - tags: array_append(zimbra.tool)
+  # administrator-class: the admin SOAP endpoint over http(s), AdminAuth, or a built-in admin name
+  - check: "exists($_z.login) AND (regex_match($_z.th, '^[^] ]*:https?://[^] ]*/service/admin/soap') OR $_z.cmd == 'AdminAuth' OR regex_match($_z.msg, '^cmd=[^;]*;.*? account=(?:admin|administrator|root)@'))"
+    map:
+      - tags: array_append(zimbra.admin-class)
+  - check: "exists($_z.login) AND regex_match($_z.mode, '^recoveryCode')"
+    map:
+      - tags: array_append(zimbra.recovery-code)
+  - check: "$_z.lg == 'security' AND not_exists($_z.fail) AND $_z.cmd == 'Auth' AND regex_match($_z.info, 're-activated from lockout')"
+    map:
+      - tags: array_append(zimbra.lockout-lifted)
+  - check: "$_z.lg == 'security' AND not_exists($_z.fail) AND $_z.cmd == 'PreAuth'"
+    map:
+      - tags: array_append(zimbra.preauth)
+      - event.outcome: success
+      - event.category: array_append(authentication)
+  - check: "$_z.cmd == 'PreAuth' AND not_exists($_z.fail) AND regex_match($_z.msg, '^cmd=[^;]*;.*? (?:admin=true;|account=(?:admin|administrator|root)@)')"
+    map:
+      - tags: array_append(zimbra.preauth-admin)
+
+  # DelegateAuth: an administrator takes a session as another account; the context name= is the
+  # administrator. Zimbra's own tools (name=zimbra, private or no address, zm*/ZCS agent) are routine.
+  - check: "$_z.lg == 'security' AND not_exists($_z.fail) AND $_z.cmd == 'DelegateAuth'"
+    map:
+      - tags: array_append(zimbra.delegate)
+      - event.category: array_append(authentication)
+      - source.user.name: $_z.name
+  - check: "$_z.cmd == 'DelegateAuth' AND not_exists($_z.fail) AND regex_match($_z.ctx, '^name=zimbra;') AND $toolUA AND $privOrNone"
+    map:
+      - tags: array_append(zimbra.tool)
+
+  # administrative commands (4.x 100908-100919): everything else Zimbra's admin SOAP handlers log,
+  # classified in the 4.x precedence, one class per line (zimbra.change-<class>)
+  - check: "$_z.lg == 'security' AND not_exists($_z.fail) AND exists($_z.cmd) AND regex_not_match($_z.cmd, '^(?:Auth|AdminAuth|SSOAuth|PreAuth|DelegateAuth|DistributionListAction|SubscribeDistributionList|CheckPasswordStrength)$')"
+    map:
+      - _z.chg: 'yes'
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+      - tags: array_append(zimbra.admin-change)
+  - check: "exists($_z.chg) AND regex_match($_z.ctx, '^name=[^];[]+;')"
+    map:
+      - source.user.name: $_z.name
+  - check: "exists($_z.chg) AND regex_match($_z.msg, '(?i)[^A-Za-z0-9_]zimbra[A-Za-z0-9_]*(?:BindPassword|AuthPassword|CertificatePassword|SourcePassword|SpecificPassword|UCPassword|Secret|TokenKey|PreAuthKey)=[^; ]')"
+    map:
+      - _z.cred: 'yes'
+  - check: "exists($_z.chg) AND regex_match($_z.cmd, '^(?:CreateAccount|ModifyAccount|CreateCalendarResource|ModifyCalendarResource)$') AND regex_match($_z.msg, '(?i)[^A-Za-z0-9_]zimbraIs(?:Delegated|Domain)?AdminAccount=TRUE;')"
+    map:
+      - _z.cls: zimbra.change-admin-rights
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND regex_match($_z.msg, '[^A-Za-z0-9_]zimbraMtaMyNetworks=(?:[^;]*[ ,])?(?:0[.]0[.]0[.]0/0|::/0|0/0)[ ,;]')"
+    map:
+      - _z.cls: zimbra.change-open-relay
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND not_exists($_z.cred) AND $network.direction == 'external'"
+    map:
+      - _z.cls: zimbra.change-from-public
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND regex_match($_z.msg, '[^A-Za-z0-9_]zimbraPreAuthKey=[^; ]')"
+    map:
+      - _z.cls: zimbra.change-preauth-key
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND regex_match($_z.cmd, '^(?:CreateAccount|ModifyAccount)$') AND regex_match($_z.msg, '(?i)[^A-Za-z0-9_]zimbra(?:Pref)?MailForwardingAddress=[^; ]|[^A-Za-z0-9_]zimbraPrefMailLocalDeliveryDisabled=TRUE;')"
+    map:
+      - _z.cls: zimbra.change-forwarding
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND $_z.cmd == 'SetPassword' AND regex_match($user.name, '^(?:admin|administrator|root)@')"
+    map:
+      - _z.cls: zimbra.change-admin-password
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND regex_match($_z.cmd, '^(?:CreateZimlet|DeleteZimlet|ModifyDelegatedAdminConstraints)$')"
+    map:
+      - _z.cls: zimbra.change-zimlet
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND exists($_z.cred)"
+    map:
+      - _z.cls: zimbra.change-credential
+  - check: "exists($_z.chg) AND not_exists($_z.cls) AND regex_match($_z.cmd, '^(?:CreateAccount|DeleteAccount|RenameAccount|AddAccountAlias|RemoveAccountAlias|ChangePrimaryEmail[A-Za-z0-9_ ]*|SetPassword|CreateDomain|DeleteDomain|ModifyDomain|ModifyConfig|CreateCos|CopyCos|ModifyCos|RenameCos|DeleteCos|CreateServer|ModifyServer|DeleteServer|DeleteMailbox|CreateGalSyncAccount|DeleteGalSyncAccount)$')"
+    map:
+      - _z.cls: zimbra.change-lifecycle
+  - check: "exists($_z.chg) AND not_exists($_z.cls)"
+    map:
+      - _z.cls: zimbra.change-other
+  - check: "exists($_z.chg)"
+    map:
+      - tags: array_append($_z.cls)
+
+  # ---- mailbox.log: SOAP calls (logger soap) ---------------------------------------------------
+  - check: "$_z.lg == 'soap'"
+    map:
+      - event.dataset: zimbra.mailbox-copy
+      - event.action: "regex_extract($_z.msg, '^([A-Za-z0-9_]+)')"
+      - user.name: $_z.name
+      - source.user.name: $_z.aname
+  - check: "$_z.lg != 'security' AND regex_match($wazuh.protocol.location, '/opt/zimbra/log/mailbox[.]log$')"
+    map:
+      - _z.file: 'yes'
+  - check: "$_z.lg == 'soap' AND exists($_z.file)"
+    map:
+      - event.dataset: zimbra.mailbox
+  # Zimbra's own tools: the built-in zimbra account (or a session it delegated) from no address or a
+  # private one, with a zm*/ZCS user agent
+  - check: "$_z.lg == 'soap' AND regex_match($_z.ctx, '^(?:name=zimbra;|name=[^];[]*;aname=zimbra;)') AND $toolUA AND $privOrNone"
+    map:
+      - tags: array_append(zimbra.tool)
+      - _z.tool: 'yes'
+  - check: "$_z.lg == 'soap' AND exists($_z.aname)"
+    map:
+      - tags: array_append(zimbra.delegated)
+  - check: "$_z.lg == 'soap' AND regex_match($user_agent.original, 'ZPZB/')"
+    map:
+      - tags: array_append(zimbra.zpush)
+      - _z.zpush: 'yes'
+  # optional KVDB of accounts expected to read a lot (4.x 100974): the administrator of a delegated
+  # session, otherwise the mailbox
+  - check: "$_z.lg == 'soap' AND ((exists($_z.aname) AND in_kvdb($_z.aname, 'jt-zimbra-service-accounts')) OR (not_exists($_z.aname) AND in_kvdb($_z.name, 'jt-zimbra-service-accounts')))"
+    map:
+      - tags: array_append(zimbra.service-account)
+      - _z.svc: 'yes'
+  # counted reads (4.x group zimbra_soap_read): content reads in the account's own session (100971),
+  # searches except Z-Push's folder listing (100929), delegated reads from a public address (100898)
+  - check: "$_z.lg == 'soap' AND $event.dataset == 'zimbra.mailbox' AND not_exists($_z.tool) AND not_exists($_z.svc) AND not_exists($_z.aname) AND regex_match($event.action, '^(?:GetMsgRequest|GetConvRequest|ExportContactsRequest|GetContactsRequest|SearchGalRequest)$')"
+    map:
+      - tags: array_append(zimbra.soap-read)
+  - check: "$_z.lg == 'soap' AND $event.dataset == 'zimbra.mailbox' AND not_exists($_z.tool) AND not_exists($_z.svc) AND not_exists($_z.aname) AND not_exists($_z.zpush) AND regex_match($event.action, '^(?:SearchRequest|SearchConvRequest)$')"
+    map:
+      - tags: array_append(zimbra.soap-read)
+  - check: "$_z.lg == 'soap' AND $event.dataset == 'zimbra.mailbox' AND not_exists($_z.tool) AND exists($_z.aname) AND regex_match($event.action, '^(?:GetMsgRequest|GetConvRequest|ExportContactsRequest|GetContactsRequest|SearchGalRequest|SearchRequest|SearchConvRequest)$')"
+    map:
+      - _z.dread: 'yes'
+  - check: "exists($_z.dread) AND not_exists($_z.svc) AND $network.direction == 'external'"
+    map:
+      - tags: array_append(zimbra.soap-read)
+  - check: "exists($_z.dread) AND exists($_z.priv)"
+    map:
+      - tags: array_append(zimbra.delegated-read)
+
+  # ---- mailbox.log: a SOAP request refused for its credentials (logger SoapEngine) --------------
+  # The name in "for [...]" is client text: the account is the context name=, the reason the end.
+  - check: "$_z.lg == 'SoapEngine' AND starts_with($_z.msg, 'handler exception: authentication failed for [')"
+    map:
+      - event.dataset: zimbra.mailbox-copy
+      - event.action: soap-auth-failed
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - user.name: $_z.name
+      - event.reason: "regex_extract($_z.msg, '^handler exception: authentication failed for [[].*[]], ([^]]+)$')"
+  - check: "$event.action == 'soap-auth-failed' AND exists($_z.file)"
+    map:
+      - event.dataset: zimbra.mailbox
+  - check: "$event.action == 'soap-auth-failed' AND exists($_z.file) AND regex_match($event.reason, '^(?:invalid two-factor code|invalid TOTP code)$')"
+    map:
+      - tags: array_append(zimbra.second-factor-failed)
+      - tags: array_append(zimbra.login-failed)
+
+  # ---- mailbox.log: ZimbraInvalidLoginFilter suspended an address (logger misc) ------------------
+  - check: "$_z.lg == 'misc' AND exists($source.ip)"
+    map:
+      - event.dataset: zimbra.mailbox-copy
+      - event.action: address-suspended
+      - event.category: array_append(authentication)
+  - check: "$event.action == 'address-suspended' AND exists($_z.file)"
+    map:
+      - event.dataset: zimbra.mailbox
+
+  # ---- common -------------------------------------------------------------------------------------
+  - check: "exists($user.name)"
+    map:
+      - related.user: array_append($user.name)
+  - check: "exists($source.user.name)"
+    map:
+      - related.user: array_append($source.user.name)
+  - check: "not_exists($event.dataset)"
+    map:
+      - event.dataset: zimbra.log

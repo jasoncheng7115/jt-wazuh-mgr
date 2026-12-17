@@ -1,0 +1,150 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 6: opendkim, zimbramon, zmconfigd, egress filter. Sigma rules evaluated by the indexer over
+# this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it replaces. 4.x rules below
+# level 3 are not ported (5.x indexes every decoded event anyway). Sigma rules are independent (no
+# if_sid): where a 4.x child rule replaced its parent, or a higher-level sibling was tried first,
+# the rule here excludes that case so one event gives one finding. The decoders classify the events
+# into event.action and zimbra.* tags (see decoders/), because Sigma matching is case-sensitive and
+# |re does not work on 5.0. Frequency rules are monitors (monitors/jt-zimbra.yml). Levels: 4.x 3 ->
+# informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: opendkim cannot sign outgoing mail, receivers will see it unsigned"
+    author: Jason Tools
+    description: "A DKIM key cannot be loaded or signing failed; mail leaves unsigned and fails DMARC. 4.x raised this once an hour (ignore=3600)."
+    references: ["Migrated from jt-zimbra 4.x rule 100954 (level 7)"]
+  sigma_id: jt-zimbra-100954
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.opendkim", event.action: "dkim-key-error"}
+  tags: [jt.rule.100954, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: service {{service.name}} is {{service.state}} on {{service.node.name}}"
+    author: Jason Tools
+    description: "zmstatuslog reports a service that is not Running. 4.x raised this once an hour (ignore=3600); zmstatuslog repeats it every two minutes."
+    references: ["Migrated from jt-zimbra 4.x rule 100956 (level 7)"]
+  sigma_id: jt-zimbra-100956
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zimbramon", tags: "zimbra.service-down"}
+  tags: [jt.rule.100956, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: MTA queue holds 100 to 999 messages, delivery is stalling or the server is sending a burst"
+    author: Jason Tools
+    description: "zmqueuelog message count of 100 to 999."
+    references: ["Migrated from jt-zimbra 4.x rule 100957 (level 7)"]
+  sigma_id: jt-zimbra-100957
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zimbramon", tags: "zimbra.queue-100"}
+  tags: [jt.rule.100957, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: MTA queue holds 1000 or more messages, check for a hijacked account sending spam or a delivery outage"
+    author: Jason Tools
+    description: "zmqueuelog message count of 1000 or more."
+    references: ["Migrated from jt-zimbra 4.x rule 100958 (level 10)"]
+  sigma_id: jt-zimbra-100958
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zimbramon", tags: "zimbra.queue-1000"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100958, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: disk space warning, {{volume.mount_name}} on {{service.node.name}}"
+    author: Jason Tools
+    description: "zmdisklog warning (snap squashfs mounts and loop devices left out)."
+    references: ["Migrated from jt-zimbra 4.x rule 100959 (level 7)"]
+  sigma_id: jt-zimbra-100959
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zimbramon", tags: "zimbra.disk-warning"}
+  tags: [jt.rule.100959, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: disk space critical, {{volume.mount_name}} on {{service.node.name}}"
+    author: Jason Tools
+    description: "zmdisklog critical (snap squashfs mounts and loop devices left out)."
+    references: ["Migrated from jt-zimbra 4.x rule 100964 (level 10)"]
+  sigma_id: jt-zimbra-100964
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zimbramon", tags: "zimbra.disk-critical"}
+  tags: [jt.rule.100964, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: zmconfigd watchdog acted on a service that stopped"
+    author: Jason Tools
+    description: "zmconfigd's watchdog restarted (or tried to restart) a service; the routine lines stay quiet."
+    references: ["Migrated from jt-zimbra 4.x rule 100966 (level 7)"]
+  sigma_id: jt-zimbra-100966
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zmconfigd", event.action: "watchdog-acted"}
+  tags: [jt.rule.100966, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: zmconfigd reported an error rewriting configuration or restarting a service"
+    author: Jason Tools
+    description: "ERROR / CRITICAL lines, a Python traceback, or \"failed to rewrite / restart\"."
+    references: ["Migrated from jt-zimbra 4.x rule 100962 (level 7)"]
+  sigma_id: jt-zimbra-100962
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.zmconfigd", event.action: "config-error"}
+  tags: [jt.rule.100962, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: the zimbra account attempted an unauthorised outbound connection to {{destination.ip}}:{{destination.port}}"
+    author: Jason Tools
+    description: "The egress filter (log prefix ZIMBRA-EGRESS-DENY) refused it: suggests command and control or exfiltration."
+    references: ["Migrated from jt-zimbra 4.x rule 100926 (level 13)"]
+  sigma_id: jt-zimbra-100926
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.egress", event.action: "egress-denied"}
+  mitre:
+    tactic: {id: [TA0011], name: [Command and Control]}
+    technique: {id: [T1071], name: [Application Layer Protocol]}
+  tags: [jt.rule.100926, jt.pack.jt-zimbra]

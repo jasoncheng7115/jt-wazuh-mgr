@@ -1,0 +1,846 @@
+# jt-ioc rules for Wazuh 5.x (Sigma, evaluated by the indexer; beta). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. The decoders do the threat list lookup and classify the
+# event (tags jt-ioc.<class>, jt-ioc.high | jt-ioc.listed, see decoder/jt-ioc-match/0); a rule only
+# reads that, so an event gives one finding, as in 4.x where the high-confidence child replaced its
+# parent. 4.x rules below level 3 (906001-906009, 906031, 906036, 906040, 906041, 906056) are not
+# ported: their events are indexed in this integration without a finding. The 4.x rules that were
+# the same lookup on another field name (906012-906019 and so on) are one rule each here, tagged with
+# the first 4.x id; the field is in the tag jt-ioc.field.<name>. 906042 / 906043 are a monitor.
+# Levels: 4.x 3 -> informational, 4-5 -> low, 6-8 -> medium, 10-12 -> high, 13-14 -> critical.
+- metadata:
+    title: "jt-ioc: successful login from {{threat.indicator.ip}}, an address on a threat feed (user {{user.name}})"
+    author: Jason Tools
+    description: "An SSH login succeeded from an address listed by one threat feed ({{threat.indicator.provider}}). Failures from listed addresses are the background of any exposed service; a success means the address got in."
+    references:
+    - Migrated from jt-ioc 4.x rule 906050
+  sigma_id: jt-ioc-906050
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.login
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.906050
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: successful login from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list (user {{user.name}})"
+    author: Jason Tools
+    description: "An SSH login succeeded from a high-confidence threat address ({{threat.indicator.provider}}): two independent providers or a curated list such as Spamhaus DROP list it."
+    references:
+    - Migrated from jt-ioc 4.x rule 906052
+  sigma_id: jt-ioc-906052
+  enabled: true
+  status: experimental
+  level: critical
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.login
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.906052
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: successful Windows logon from {{threat.indicator.ip}}, an address on a threat feed (user {{user.name}})"
+    author: Jason Tools
+    description: "A Windows logon (event 4624) succeeded from an address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906051
+  sigma_id: jt-ioc-906051
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.windows-login
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.906051
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: successful Windows logon from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list (user {{user.name}})"
+    author: Jason Tools
+    description: "A Windows logon (event 4624) succeeded from a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906053
+  sigma_id: jt-ioc-906053
+  enabled: true
+  status: experimental
+  level: critical
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.windows-login
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.906053
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: source address {{threat.indicator.ip}} listed by several threat feeds or a curated list"
+    author: Jason Tools
+    description: "A JSON record names a high-confidence threat address ({{threat.indicator.provider}}) as its source. An address on one feed only is recorded without a finding (4.x level 2)."
+    references:
+    - Migrated from jt-ioc 4.x rule 906061
+    - Also replaces 4.x rules 906062-906069 (the same lookup on other field names)
+  sigma_id: jt-ioc-906061
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.source
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0043
+      name:
+      - Reconnaissance
+    technique:
+      id:
+      - T1595
+      name:
+      - Active Scanning
+  tags:
+  - jt.rule.906061
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: destination address {{threat.indicator.ip}} is on a threat feed"
+    author: Jason Tools
+    description: "A JSON record names an address listed by one threat feed ({{threat.indicator.provider}}) as its destination: usually traffic leaving the site."
+    references:
+    - Migrated from jt-ioc 4.x rule 906011
+    - Also replaces 4.x rules 906012-906019 (the same lookup on other field names)
+  sigma_id: jt-ioc-906011
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.destination
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906011
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: destination address {{threat.indicator.ip}} listed by several threat feeds or a curated list"
+    author: Jason Tools
+    description: "A JSON record names a high-confidence threat address ({{threat.indicator.provider}}) as its destination: usually traffic leaving the site."
+    references:
+    - Migrated from jt-ioc 4.x rule 906071
+    - Also replaces 4.x rules 906072-906079 (the same lookup on other field names)
+  sigma_id: jt-ioc-906071
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.destination
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906071
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: address {{threat.indicator.ip}} is on a threat feed"
+    author: Jason Tools
+    description: "A JSON record has an \"ip\" field (no direction) with an address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906021
+    - Also replaces 4.x rules 906022 (the same lookup on other field names)
+  sigma_id: jt-ioc-906021
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.address
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  tags:
+  - jt.rule.906021
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: address {{threat.indicator.ip}} listed by several threat feeds or a curated list"
+    author: Jason Tools
+    description: "A JSON record has an \"ip\" field (no direction) with a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906027
+    - Also replaces 4.x rules 906028 (the same lookup on other field names)
+  sigma_id: jt-ioc-906027
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.address
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  tags:
+  - jt.rule.906027
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: web request from threat-listed address {{threat.indicator.ip}} ({{url.path}})"
+    author: Jason Tools
+    description: "A threat-listed address ({{threat.indicator.provider}}) made a web request that was neither refused, nor static content, nor an accepted write. A page view proves nothing either way."
+    references:
+    - Migrated from jt-ioc 4.x rule 906023
+    - Also replaces 4.x rules 906024-906026 (the same lookup on other field names)
+  sigma_id: jt-ioc-906023
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.web-request
+    condition: cls
+  mitre:
+    tactic:
+      id:
+      - TA0043
+      name:
+      - Reconnaissance
+    technique:
+      id:
+      - T1595
+      name:
+      - Active Scanning
+  tags:
+  - jt.rule.906023
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: web server accepted a {{http.request.method}} from threat-listed address {{threat.indicator.ip}} ({{url.path}})"
+    author: Jason Tools
+    description: "The web server answered 2xx to a POST, PUT, PATCH or DELETE from an address listed by one threat feed ({{threat.indicator.provider}}): a form, an API call or an upload was accepted."
+    references:
+    - Migrated from jt-ioc 4.x rule 906044
+  sigma_id: jt-ioc-906044
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.web-write
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.906044
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: web server accepted a {{http.request.method}} from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list ({{url.path}})"
+    author: Jason Tools
+    description: "The web server answered 2xx to a POST, PUT, PATCH or DELETE from a high-confidence threat address ({{threat.indicator.provider}}), in remote_addr or client_ip."
+    references:
+    - Migrated from jt-ioc 4.x rule 906045
+    - Also replaces 4.x rules 906046 (the same lookup on other field names)
+  sigma_id: jt-ioc-906045
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.web-write
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.906045
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: web server accepted a {{http.request.method}} from threat-listed address {{threat.indicator.ip}} ({{url.original}})"
+    author: Jason Tools
+    description: "A combined-format access log shows a 2xx answer to a POST, PUT, PATCH or DELETE from an address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906038
+  sigma_id: jt-ioc-906038
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.web-access-write
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.906038
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: web server accepted a {{http.request.method}} from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list ({{url.original}})"
+    author: Jason Tools
+    description: "A combined-format access log shows a 2xx answer to a POST, PUT, PATCH or DELETE from a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906039
+  sigma_id: jt-ioc-906039
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.web-access-write
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.906039
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: {{process.executable}} connected out to {{threat.indicator.ip}}:{{destination.port}}, an address on a threat feed"
+    author: Jason Tools
+    description: "A Windows process opened an outbound TCP connection (Sysmon event 3) to an address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906032
+  sigma_id: jt-ioc-906032
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.sysmon-out-tcp
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906032
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: {{process.executable}} connected out to {{threat.indicator.ip}}:{{destination.port}}, an address listed by several threat feeds or a curated list"
+    author: Jason Tools
+    description: "A Windows process opened an outbound TCP connection (Sysmon event 3) to a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906033
+  sigma_id: jt-ioc-906033
+  enabled: true
+  status: experimental
+  level: critical
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.sysmon-out-tcp
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906033
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: inbound connection from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list, to {{process.executable}}:{{destination.port}}"
+    author: Jason Tools
+    description: "A high-confidence threat address ({{threat.indicator.provider}}) connected in (Sysmon event 3). From an address on one feed only it is recorded without a finding (4.x level 2)."
+    references:
+    - Migrated from jt-ioc 4.x rule 906034
+  sigma_id: jt-ioc-906034
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.sysmon-in
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0043
+      name:
+      - Reconnaissance
+    technique:
+      id:
+      - T1595
+      name:
+      - Active Scanning
+  tags:
+  - jt.rule.906034
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: DNS traffic to threat-listed address {{threat.indicator.ip}} by {{process.executable}}"
+    author: Jason Tools
+    description: "A Windows process sent DNS traffic to a threat-listed address ({{threat.indicator.provider}}). Resolvers query whatever name server a domain names, so this is a record."
+    references:
+    - Migrated from jt-ioc 4.x rule 906035
+  sigma_id: jt-ioc-906035
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.sysmon-dns
+    condition: cls
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906035
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: UDP traffic to {{threat.indicator.ip}}:{{destination.port}}, an address listed by several threat feeds or a curated list, by {{process.executable}}"
+    author: Jason Tools
+    description: "A Windows process sent UDP (Sysmon event 3) to a high-confidence threat address ({{threat.indicator.provider}}). UDP to an address on one feed only is usually peer-to-peer and is recorded without a finding."
+    references:
+    - Migrated from jt-ioc 4.x rule 906037
+  sigma_id: jt-ioc-906037
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.sysmon-out-udp
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906037
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: connection to {{threat.indicator.ip}}:{{destination.port}}, an address on a threat feed (Suricata flow from {{source.ip}})"
+    author: Jason Tools
+    description: "Suricata recorded a TCP flow to a server address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906054
+  sigma_id: jt-ioc-906054
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.suricata-flow-tcp
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906054
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: connection to {{threat.indicator.ip}}:{{destination.port}}, an address listed by several threat feeds or a curated list (Suricata flow from {{source.ip}})"
+    author: Jason Tools
+    description: "Suricata recorded a TCP flow to a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906055
+  sigma_id: jt-ioc-906055
+  enabled: true
+  status: experimental
+  level: critical
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.suricata-flow-tcp
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906055
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: UDP flow to {{threat.indicator.ip}}:{{destination.port}}, an address listed by several threat feeds or a curated list (Suricata, from {{source.ip}})"
+    author: Jason Tools
+    description: "Suricata recorded a UDP flow to a high-confidence threat address ({{threat.indicator.provider}}). UDP to an address on one feed only is recorded without a finding."
+    references:
+    - Migrated from jt-ioc 4.x rule 906057
+  sigma_id: jt-ioc-906057
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.suricata-flow-udp
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906057
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: {{network.protocol}} session to {{threat.indicator.ip}}:{{destination.port}}, an address on a threat feed (Suricata, from {{source.ip}})"
+    author: Jason Tools
+    description: "Suricata recorded an HTTP or TLS session to a server address listed by one threat feed ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906058
+  sigma_id: jt-ioc-906058
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.suricata-session
+    high:
+      tags: jt-ioc.high
+    condition: cls and not high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906058
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: {{network.protocol}} session to {{threat.indicator.ip}}:{{destination.port}}, an address listed by several threat feeds or a curated list (Suricata, from {{source.ip}})"
+    author: Jason Tools
+    description: "Suricata recorded an HTTP or TLS session to a high-confidence threat address ({{threat.indicator.provider}})."
+    references:
+    - Migrated from jt-ioc 4.x rule 906059
+  sigma_id: jt-ioc-906059
+  enabled: true
+  status: experimental
+  level: critical
+  logsource:
+    product: jt-ioc
+  detection:
+    cls:
+      tags: jt-ioc.suricata-session
+    high:
+      tags: jt-ioc.high
+    condition: cls and high
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.906059
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: threat list update failed; the lists in use are unchanged ({{error.message}})"
+    author: Jason Tools
+    description: The jt-ioc updater refused or failed to write a new list (a guard against a list that lost half its keys, or no usable feed). The previous list stays in use.
+    references:
+    - Migrated from jt-ioc 4.x rule 906090
+  sigma_id: jt-ioc-906090
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ioc
+  detection:
+    sel:
+      event.dataset: jt-ioc.update
+      event.action: list-update-failed
+    condition: sel
+  tags:
+  - jt.rule.906090
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: the threat address list has not been refreshed; new threat addresses are not matched"
+    author: Jason Tools
+    description: "A list that stopped updating detects less every day and looks exactly like one that works. {{error.message}}"
+    references:
+    - Migrated from jt-ioc 4.x rule 906091
+  sigma_id: jt-ioc-906091
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    sel:
+      event.dataset: jt-ioc.update
+      event.action: list-stale
+    condition: sel
+  tags:
+  - jt.rule.906091
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: one threat feed failed; its previous copy was used ({{error.message}})"
+    author: Jason Tools
+    description: One feed could not be downloaded or parsed; the updater used that feed's previous copy.
+    references:
+    - Migrated from jt-ioc 4.x rule 906092
+  sigma_id: jt-ioc-906092
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ioc
+  detection:
+    sel:
+      event.dataset: jt-ioc.update
+      event.action: feed-failed
+    condition: sel
+  tags:
+  - jt.rule.906092
+  - jt.pack.jt-ioc
+- metadata:
+    title: "jt-ioc: abuse.ch refused a threat feed download; set auth_key in etc/jt-packs/jt-ioc.conf"
+    author: Jason Tools
+    description: "abuse.ch answered with an authorization error. {{error.message}}"
+    references:
+    - Migrated from jt-ioc 4.x rule 906093
+  sigma_id: jt-ioc-906093
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ioc
+  detection:
+    sel:
+      event.dataset: jt-ioc.update
+      event.action: feed-refused
+    condition: sel
+  tags:
+  - jt.rule.906093
+  - jt.pack.jt-ioc

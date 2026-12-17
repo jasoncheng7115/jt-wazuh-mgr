@@ -398,7 +398,7 @@ normalize:
       - file.type: dir
   - check: '$_syno.cat == ''file'' AND exists($event.action)'
     map:
-      - event.action: 'downcase($event.action)'
+      - event.action: 'lowercase($event.action)'
 
   # ---- Addresses, accounts --------------------------------------------------------------------
   - check: 'exists($_syno.ip) AND (is_ipv4($_syno.ip) OR is_ipv6($_syno.ip))'
@@ -407,18 +407,16 @@ normalize:
       - source.address: '$_syno.ip'
       - related.ip: 'array_append($_syno.ip)'
       - network.direction: inbound
-  - check: 'exists($source.ip) AND (NOT is_public_ip($_syno.ip) OR ip_cidr_match($_syno.ip, ''100.64.0.0'', ''10'') OR ip_cidr_match($_syno.ip, ''169.254.0.0'', ''16''))'
+  - check: 'exists($source.ip) AND (NOT is_public_ip($_syno.ip) OR in_cidr($_syno.ip, ''100.64.0.0/10'') OR in_cidr($_syno.ip, ''169.254.0.0/16''))'
     map:
       - network.direction: internal
   - check: 'exists($_syno.tail) AND regex_match($user.name, ''(?i)^(?:[^\\\\]+\\\\)?(?:admin|administrator|root)$'')'
     map:
       - user.roles: 'array_append(builtin-administrator)'
-  - check:
-      - user.name: 'kvdb_match(''jt-synology-admin-accounts'')'
+  - check: "in_kvdb($user.name, 'jt-synology-admin-accounts')"
     map:
       - user.roles: 'array_append(administrator)'
-  - check:
-      - user.name: 'kvdb_match(''jt-synology-service-accounts'')'
+  - check: "in_kvdb($user.name, 'jt-synology-service-accounts')"
     map:
       - user.roles: 'array_append(service-account)'
   - check: 'not_exists($user.name) AND exists($_syno.actor)'

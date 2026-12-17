@@ -135,7 +135,7 @@ normalize:
   - check: "$destination.domain == 'check.torproject.org'"
     map:
       - tags: array_append(zenarmor.name-tor-check)
-  - check: "kvdb_match($destination.domain, 'jt-zenarmor-domain-allow')"
+  - check: "in_kvdb($destination.domain, 'jt-zenarmor-domain-allow')"
     map:
       - tags: array_append(zenarmor.allowlisted)
 
@@ -145,7 +145,7 @@ normalize:
       - _tmp.zp3: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
       - _tmp.zp2: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.])')"
       - _tmp.zp1: "regex_extract($source.ip, '^([0-9]+[.])')"
-  - check: "kvdb_match($source.ip, 'jt-zenarmor-resolvers') OR kvdb_match($_tmp.zp3, 'jt-zenarmor-resolvers') OR kvdb_match($_tmp.zp2, 'jt-zenarmor-resolvers') OR kvdb_match($_tmp.zp1, 'jt-zenarmor-resolvers')"
+  - check: "in_kvdb($source.ip, 'jt-zenarmor-resolvers') OR in_kvdb($_tmp.zp3, 'jt-zenarmor-resolvers') OR in_kvdb($_tmp.zp2, 'jt-zenarmor-resolvers') OR in_kvdb($_tmp.zp1, 'jt-zenarmor-resolvers')"
     map:
       - tags: array_append(zenarmor.listed-resolver)
       - _tmp.zlisted: 'yes'
@@ -154,7 +154,7 @@ normalize:
   - check: "$_tmp.zidx == 'dns' AND $event.action == 'blocked' AND ($_tmp.zfam == 'malware' OR $_tmp.zfam == 'phishing')"
     map:
       - _tmp.zlookup: 'yes'
-  - check: "$_tmp.zidx == 'dns' AND $event.action == 'allowed' AND array_contains($tags, 'zenarmor.dns-threat')"
+  - check: "$_tmp.zidx == 'dns' AND $event.action == 'allowed' AND array_contains_all($tags, 'zenarmor.dns-threat')"
     map:
       - _tmp.zlookup: 'yes'
   - check: "$_tmp.zlookup == 'yes' AND (regex_match($_tmp.zd.qtype, '^(PTR|NS|SOA)$') OR $_tmp.zrd == '0' OR $_tmp.zlisted == 'yes')"
@@ -165,7 +165,7 @@ normalize:
     map:
       - tags: array_append(zenarmor.client-query)
       - tags: array_append(zenarmor.threat-block)
-  - check: "$_tmp.zidx == 'alert' AND $event.action == 'blocked' AND NOT int_equal($destination.port, 53) AND ($_tmp.zfam == 'malware' OR $_tmp.zfam == 'phishing')"
+  - check: "$_tmp.zidx == 'alert' AND $event.action == 'blocked' AND NOT number_eq($destination.port, 53) AND ($_tmp.zfam == 'malware' OR $_tmp.zfam == 'phishing')"
     map:
       - tags: array_append(zenarmor.threat-block)
 

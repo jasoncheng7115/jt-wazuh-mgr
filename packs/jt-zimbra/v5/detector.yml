@@ -1,0 +1,10 @@
+# Indices the jt-zimbra detector reads (tools/pack5_dev.py detector).
+#   applications     this pack's own events (audit.log, mailbox.log, proxy access log, Postfix,
+#                    amavis, clamd, opendkim, zimbramon, zmconfigd, egress filter, baseline check,
+#                    state audit)
+#   system-activity  events decoded by Wazuh's standard space that some rules read: sudo
+#                    (system-auth, 100804 / 100875), auditd (100860-100865), file integrity
+#                    (wazuh-fim, 100943 / 100961)
+indices:
+  - wazuh-events-v5-applications
+  - wazuh-events-v5-system-activity

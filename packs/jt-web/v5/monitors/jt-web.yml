@@ -1,0 +1,80 @@
+# jt-web 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in the jt-fail2ban
+# format (tools/pack5_dev.py monitors|monrun turns each entry into a monitor):
+#   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
+#   match       term filters (a list value is "any of"); findings are picked by the rule's sigma_id
+#   window      look-back; at least 5m because detectors write findings one or two minutes late
+#   group_by    the composite buckets (4.x same_source_ip / same_location)
+#   count       alert when a bucket holds at least this many documents
+#   level       informational | low | medium | high | critical
+# 4.x counted only the events that ended at the counted rule (an event taken by a higher rule did not
+# count); the findings here behave the same way, because each request gives one jt-web finding.
+# 4.x had no ignore= on these; a monitor raises its alert on every run while the bucket stays over
+# the threshold.
+
+- id: '133040'
+  title: "jt-web: one source requested 6 or more sensitive files in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133010}
+  window: 5m
+  group_by: [source.ip]
+  count: 6
+
+- id: '133041'
+  title: "jt-web: one source requested 6 or more exploit endpoints in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133020}
+  window: 5m
+  group_by: [source.ip]
+  count: 6
+
+- id: '133042'
+  title: "jt-web: vulnerability scanner sent 20 or more requests in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133030}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+# 4.x same_location: three crashes in the same log of the same agent.
+- id: '133061'
+  title: "jt-web: nginx worker processes crashed three times or more within ten minutes: possible exploitation, check the access log of that moment and update nginx"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133060}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '133076'
+  title: "jt-web: one source sent 6 or more IIS short-name or data stream requests in 5 minutes (short-name scanner)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133074}
+  window: 5m
+  group_by: [source.ip]
+  count: 6
+
+- id: '133095'
+  title: "jt-web: 8 or more IIS logon failures from one source in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133094}
+  window: 5m
+  group_by: [source.ip]
+  count: 8
+
+# 4.x counted every internal server error (31122) of one source and fired when the fifth one was on an
+# ASP.NET page. Here only the 500s on ASP.NET pages and handlers are counted (the pack keeps no copy of
+# the other 500s; they are in the standard copy, without the tag): the requests the decoder tagged
+# jt-web-aspnet-error, read from the events index, since such a request alone gives no finding.
+- id: '133096'
+  title: "jt-web: 5 or more internal server errors (500) on ASP.NET pages from one source in 5 minutes"
+  level: high
+  source: events
+  match: {event.module: jt-web, tags: jt-web-aspnet-error}
+  window: 5m
+  group_by: [source.ip]
+  count: 5

@@ -26,6 +26,6 @@ normalize:
       - message: "regex_extract($event.original, '^[[][^]]+[]][[][A-Z]+[]] (.*?) *$')"
   - check: exists($_tmp.lnms_level)
     map:
-      - log.level: downcase($_tmp.lnms_level)
+      - log.level: lowercase($_tmp.lnms_level)
   - map:
       - _tmp: delete()

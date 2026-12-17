@@ -1462,6 +1462,28 @@ HTML_TEMPLATE = '''
         .arx-off:not([open]) > summary .ai-sec-chev { transform: rotate(-90deg); }
         .arx-off > .arx-tiles { margin-top: 8px; }
         .arx-file { overflow-wrap: anywhere; } .arx-muted { color: var(--text-muted); }
+        .p5-lead { margin-bottom: 10px; }
+        .r5-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+        .r5-bar input[type=search], .r5-bar input[type=text] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 240px; }
+        .r5-count { font-size: 13px; color: var(--text-muted); margin: 4px 0 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .r5-level { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; padding: 1px 8px; border-radius: 10px; }
+        .r5-off td { opacity: 0.55; }
+        .r5-table td:last-child, .r5-table td code { white-space: nowrap; }
+        .r5-lt textarea { width: 100%; box-sizing: border-box; min-height: 70px; padding: 8px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+        .r5-lt-sum { font-size: 13px; color: var(--text-muted); margin: 8px 0; }
+        .r5-lt-sum b { color: var(--text); }
+        .r5-matches { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+        .r5-match { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+        .p5-conn { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; background: var(--sunken); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+        .p5-conn label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+        .p5-conn input[type=text], .p5-conn input[type=password] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 200px; }
+        .p5-conn .p5-check { flex-direction: row; align-items: center; gap: 6px; height: 32px; }
+        .p5-state { font-size: 12px; color: var(--text-muted); align-self: center; }
+        .p5-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .p5-acts { white-space: nowrap; } .p5-acts .btn { margin-right: 4px; }
+        .p5-notes { white-space: pre-wrap; font-size: 12.5px; line-height: 1.55; background: var(--sunken); padding: 12px 14px; border-radius: 6px; max-height: 65vh; overflow: auto; }
+        .pack-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+        .pack-badge.ok { background: #1e7e34; color: #fff; } .pack-badge.upd { background: #e8590c; color: #fff; }
         .arx-exc-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
         .arx-exc-form input { height: 34px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; }
         .arx-exc-form input#arxExcValue { flex: 0 1 380px; min-width: 240px; } .arx-exc-form input#arxExcNote { flex: 1 1 280px; min-width: 200px; }
@@ -1871,7 +1893,7 @@ HTML_TEMPLATE = '''
             <button class="tab" data-tab="nodes"><svg class="icon"><use href="#icon-server"/></svg>Nodes</button>
             <button class="tab" data-tab="rules"><svg class="icon"><use href="#icon-tree"/></svg>Rules</button>
             <button class="tab" data-tab="packs"><svg class="icon"><use href="#icon-add-group"/></svg>Rule Packs</button>
-            <button class="tab" data-tab="arx" data-needs="active_response"><svg class="icon"><use href="#icon-shield"/></svg>Active Response</button>
+            <button class="tab" data-tab="arx"><svg class="icon"><use href="#icon-shield"/></svg>Active Response</button>
             <button class="tab" data-tab="inventory"><svg class="icon"><use href="#icon-server"/></svg>Inventory</button>
             <button class="tab" data-tab="stats"><svg class="icon"><use href="#icon-stats"/></svg>Statistics</button>
             <button class="tab" data-tab="users"><svg class="icon"><use href="#icon-users"/></svg>API Users</button>
@@ -2074,6 +2096,7 @@ HTML_TEMPLATE = '''
 
         <!-- Rules Panel -->
         <div class="panel" id="rules-panel">
+            <div id="rules5View" style="display:none;flex:1;overflow:auto;min-height:0;"></div>
             <div class="toolbar" style="gap:8px;">
                 <div class="rules-mode-toggle">
                     <button class="active" onclick="switchRulesMode('hierarchy')" id="rulesModeHierarchy"><svg class="icon"><use href="#icon-tree"/></svg>Hierarchy</button>
@@ -2251,20 +2274,25 @@ HTML_TEMPLATE = '''
         <!-- Stats Panel -->
         <div class="panel" id="packs-panel">
             <div class="toolbar" style="gap:8px;">
-                <input type="search" id="packsFilter" placeholder="Filter by name, description or rule ID" oninput="renderPacks()" style="padding:8px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:280px;">
-                <select id="packsStateFilter" onchange="renderPacks()">
+                <select id="packsGen" onchange="setPacksGen(this.value)" title="Wazuh 4.x packs install XML rules; 5.x packs (beta) go into the indexer">
+                    <option value="4">Wazuh 4.x packs</option>
+                    <option value="5">Wazuh 5.x packs (beta)</option>
+                </select>
+                <input type="search" class="p4only" id="packsFilter" placeholder="Filter by name, description or rule ID" oninput="renderPacks()" style="padding:8px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:280px;">
+                <select id="packsStateFilter" class="p4only" onchange="renderPacks()">
                     <option value="">All packs</option>
                     <option value="update">Update available</option>
                     <option value="installed">Installed</option>
                     <option value="not-installed">Not installed</option>
                 </select>
-                <span style="color:var(--text-muted);font-size:12px;">Rule series maintained by Jason Tools. Each pack bundles rules, decoders and CDB lists, and can be removed again.</span>
-                <button class="btn btn-warning btn-sm" id="packsUpdateAllBtn" style="margin-left:auto;display:none;" onclick="showUpdateAllPacks()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Update all</span></button>
-                <button class="btn btn-sm" id="packsDashAllBtn" style="margin-left:auto;" onclick="showAllPackDashboards()"><svg class="icon"><use href="#icon-upload"/></svg><span>Import all dashboards</span></button>
-                <button class="btn btn-primary btn-sm" onclick="refreshPacks()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg></button>
-                <span id="packsStatus" style="color:var(--text-muted);font-size:13px;"></span>
+                <span class="p4only" style="color:var(--text-muted);font-size:12px;">Rule series maintained by Jason Tools. Each pack bundles rules, decoders and CDB lists, and can be removed again.</span>
+                <button class="btn btn-warning btn-sm p4only" id="packsUpdateAllBtn" style="margin-left:auto;display:none;" onclick="showUpdateAllPacks()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Update all</span></button>
+                <button class="btn btn-sm p4only" id="packsDashAllBtn" style="margin-left:auto;" onclick="showAllPackDashboards()"><svg class="icon"><use href="#icon-upload"/></svg><span>Import all dashboards</span></button>
+                <button class="btn btn-primary btn-sm" onclick="packsGenNow() === '5' ? loadPacks5() : refreshPacks()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg></button>
+                <span id="packsStatus" class="p4only" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
-            <div class="table-container" style="flex:1;overflow:auto;min-height:0;">
+            <div id="packs5View" style="display:none;flex:1;overflow:auto;min-height:0;"></div>
+            <div class="table-container p4only" style="flex:1;overflow:auto;min-height:0;">
                 <table id="packsTable">
                     <thead><tr>
                         <th style="width:230px;">Pack</th>
@@ -2320,13 +2348,13 @@ HTML_TEMPLATE = '''
         <div class="panel" id="arx-panel">
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshArx()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
-                <select id="arxDays" onchange="refreshArx()">
+                <select id="arxDays" class="a4only" onchange="refreshArx()">
                     <option value="1">Last 24 hours</option>
                     <option value="7" selected>Last 7 days</option>
                     <option value="30">Last 30 days</option>
                 </select>
                 <span id="arxStatus" style="color:var(--text-muted);font-size:13px;"></span>
-                <button class="btn" style="margin-left:auto;" onclick="showActiveResponseOverview()" title="Every command and response on every node, as configured"><svg class="icon"><use href="#icon-settings"/></svg>Technical details</button>
+                <button class="btn a4only" style="margin-left:auto;" onclick="showActiveResponseOverview()" title="Every command and response on every node, as configured"><svg class="icon"><use href="#icon-settings"/></svg>Technical details</button>
             </div>
             <div id="arxContent" style="flex:1;overflow:auto;min-height:0;"></div>
         </div>
@@ -2361,7 +2389,7 @@ HTML_TEMPLATE = '''
 
         <!-- AI Panel (2026-12: settings first; analysis, responses and chat build on it) -->
         <div class="panel" id="ai-panel">
-            <div class="alert alert-warning v5-ai-note" style="display:none;margin-bottom:10px;">Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.</div>
+            <div class="alert alert-warning v5-ai-note" style="display:none;margin-bottom:10px;">Wazuh 5.x (beta): incidents and cases are read from the findings (wazuh-findings-v5-*), which a detector writes when one of its Sigma rules matches; levels are the finding's severity (informational 3, low 6, medium 9, high 12, critical 15). Blocking from here is off on 5.x: 5.0 removed the active-response API (5.x responses are set up in the Active Response tab).</div>
             <div class="toolbar">
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
                 <div class="rules-mode-toggle ai-views">
@@ -2375,7 +2403,7 @@ HTML_TEMPLATE = '''
 
         <!-- AI chat Panel: /static/ai_chat.js (a port of the same author's Graylog archive tool's AI chat) -->
         <div class="panel aic" id="aichat-panel" data-noi18n>
-            <div class="alert alert-warning v5-ai-note" style="display:none;margin:0 0 10px;">Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.</div>
+            <div class="alert alert-warning v5-ai-note" style="display:none;margin:0 0 10px;">Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding's severity (informational 3, low 6, medium 9, high 12, critical 15).</div>
             <div class="aic-card aic-bar-card" id="ai-status-card">
                 <div class="ai-bar">
                     <div class="ai-status" id="ai-status"><span class="spinner-text">…</span></div>
@@ -2750,7 +2778,8 @@ HTML_TEMPLATE = '''
                 else if (tabName === 'groups') refreshGroups();
                 else if (tabName === 'users') refreshUsers();
                 else if (tabName === 'logs') refreshLogs();
-                else if (tabName === 'packs') refreshPacks();
+                else if (tabName === 'packs') setPacksGen(packsGenNow());
+                if (tabName === 'rules' && rules5Active()) showRules5();
                 else if (tabName === 'arx') refreshArx();
                 else if (tabName === 'ai') refreshAI();
                 else if (tabName === 'aichat') refreshAIChat();
@@ -2800,6 +2829,9 @@ HTML_TEMPLATE = '''
             for (const tab of Object.keys(CAPABILITY_TABS)) {
                 // 5.x keeps the inventory in the indexer: the tab stays when a connection to it exists
                 if (tab === 'inventory' && serverCapabilities.indexer_connection) continue;
+                // 5.x keeps the packs tab: it shows the 5.x packs (beta) instead of the 4.x ones
+                if (tab === 'packs' && serverCapabilities.rule_packs_v5) continue;
+                if (tab === 'rules' && serverCapabilities.rule_packs_v5) continue;
                 if (serverCapabilities[CAPABILITY_TABS[tab]] === false) {
                     const el = document.querySelector('.tab[data-tab="' + tab + '"]');
                     if (el) { el.style.display = 'none'; hidden.push(tab); }
@@ -8212,6 +8244,8 @@ HTML_TEMPLATE = '''
         async function refreshArx() {
             const box = document.getElementById('arxContent');
             if (!box) return;
+            document.querySelectorAll('#arx-panel .a4only').forEach(el => { el.style.display = rules5Active() ? 'none' : ''; });
+            if (rules5Active()) { renderArx5(); return; }
             if (!arxData) box.innerHTML = '<div class="loading"><div class="spinner"></div>Reading every node...</div>';
             const days = (document.getElementById('arxDays') || {}).value || '7';
             const d = await api('/active-response/dashboard?days=' + encodeURIComponent(days));
@@ -8498,6 +8532,323 @@ HTML_TEMPLATE = '''
             }
             showToast('Managers restarted', 'success');
             setTimeout(arxLoadExc, 3000);
+        }
+
+        // ---------- Wazuh 5.x rule packs (beta) ----------
+        // 5.x keeps the ruleset in the indexer; a pack is installed through the Content Manager and
+        // Security Analytics with an indexer administrator, whose password stays in this page (memory
+        // only) and goes with each request.
+        let packsGen = null;
+        const p5 = { data: null, status: null, conn: null };
+
+        function packsGenNow() {
+            if (packsGen) return packsGen;
+            return serverInfo && serverInfo.beta ? '5' : '4';
+        }
+
+        function setPacksGen(v) {
+            packsGen = v;
+            const sel = document.getElementById('packsGen');
+            if (sel && sel.value !== v) sel.value = v;
+            document.querySelectorAll('#packs-panel .p4only').forEach(el => { el.style.display = v === '5' ? 'none' : ''; });
+            const box = document.getElementById('packs5View');
+            if (box) box.style.display = v === '5' ? '' : 'none';
+            if (v === '5') loadPacks5(); else refreshPacks();
+        }
+
+        async function loadPacks5() {
+            const box = document.getElementById('packs5View');
+            if (!box) return;
+            if (!p5.data) box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const d = await api('/packs5');
+            if (!box.isConnected) return;
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            p5.data = d;
+            renderPacks5();
+        }
+
+        async function p5Connect() {
+            const c = p5ConnFrom('p5');
+            if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            const st = document.getElementById('p5ConnState');
+            if (st) st.innerHTML = 'Connecting...';
+            const r = await api('/packs5/status', 'POST', c);
+            if (!r || r.error) {
+                if (st) st.innerHTML = '<span class="ai-bad">' + escapeHtml((r && r.error) || 'Failed') + '</span>';
+                return;
+            }
+            p5.conn = c;
+            p5.status = r.status || {};
+            renderPacks5();
+        }
+
+        function renderPacks5() {
+            const box = document.getElementById('packs5View');
+            const d = p5.data;
+            if (!box || !d) return;
+            const zh = packUiLang() === 'zh-TW';
+            const c = p5.conn || {};
+            let html = '<div class="alert alert-info p5-lead"><b>Wazuh 5.x rule packs (beta).</b> <span>On 5.x the ruleset lives in the indexer: a pack is a set of decoders, Sigma rules, key-value databases and Alerting monitors, installed through the Content Manager (draft, test, custom) with a detector per pack. Installing needs an indexer administrator; the password is used for each request and is not stored.</span></div>';
+            if (!d.can_install) html += '<div class="alert alert-warning">This server is Wazuh <b>' + escapeHtml(d.server_version || '4.x') + '</b>: the 5.x packs can be looked at here; installing them needs a Wazuh 5.x server.</div>';
+            else html += p5ConnForm('p5', 'p5Connect()');
+            const rows = (d.packs || []).map(p => {
+                const s = (p5.status || {})[p.id] || {};
+                const inst = s.installed_version;
+                const state = !p5.status ? '<span class="arx-muted">-</span>'
+                    : inst ? (inst === p.version ? '<span class="pack-badge ok">Installed</span>' : '<span class="pack-badge upd">Update available</span>')
+                    : '<span class="arx-muted">Not installed</span>';
+                const can = d.can_install && p5.status;
+                const acts = '<button class="btn btn-sm" onclick="p5Notes(' + "'" + escapeHtml(p.id) + "'" + ')"' + (p.notes_file ? '' : ' disabled') + '><svg class="icon"><use href="#icon-file-text"/></svg>Porting notes</button>' +
+                    (can ? '<button class="btn btn-sm btn-success" onclick="p5Install(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-download"/></svg>' + (inst ? 'Update' : 'Install') + '</button>' : '') +
+                    (can && inst ? '<button class="btn btn-sm btn-danger" onclick="p5Remove(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-trash"/></svg>Remove</button>' : '');
+                return '<tr><td><b>' + escapeHtml(zh && p.name_zh ? p.name_zh : p.name) + '</b><div class="arx-muted">' + escapeHtml(p.id) + '</div></td>' +
+                    '<td>' + escapeHtml(zh && p.summary_zh ? p.summary_zh : p.summary) + '</td>' +
+                    '<td class="num">' + p.decoders + '</td><td class="num">' + p.rules + '</td><td class="num">' + p.monitors + '</td><td class="num">' + p.kvdbs + '</td>' +
+                    '<td>' + escapeHtml(p.version) + '</td><td>' + escapeHtml(inst || '-') + '</td><td>' + state +
+                    (s.detector ? ' <span class="arx-tag">Detector</span>' : '') + (s.monitors ? ' <span class="arx-tag">' + s.monitors + ' monitors</span>' : '') + '</td>' +
+                    '<td class="p5-acts">' + acts + '</td></tr>';
+            }).join('');
+            html += '<div class="table-container"><table class="data-table p5-table"><thead><tr><th>Pack</th><th>Description</th><th>Decoders</th><th>Rules</th><th>Monitors</th><th>KVDBs</th><th>Available version</th><th>Installed version</th><th>Status</th><th class="nosort">Actions</th></tr></thead><tbody>' +
+                (rows || '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:30px;">No pack has 5.x content yet.</td></tr>') + '</tbody></table></div>';
+            box.innerHTML = html;
+        }
+
+        async function p5Notes(id) {
+            showModal('Porting notes - ' + id, '<div class="loading"><div class="spinner"></div>Loading...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const r = await api('/packs5/' + encodeURIComponent(id) + '/notes');
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            body.innerHTML = r && !r.error ? '<pre class="p5-notes">' + escapeHtml(r.notes || '') + '</pre>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>';
+        }
+
+        async function p5Install(id) {
+            if (!p5.conn) return;
+            if (!(await showConfirm('Install the Wazuh 5.x content of ' + escapeHtml(id) + ' (beta) into the custom space and create its detector and monitors?'))) return;
+            showModal('Install - ' + id, '<div class="loading"><div class="spinner"></div>Installing...</div>', '', true);
+            const r = await api('/packs5/' + encodeURIComponent(id) + '/install', 'POST', p5.conn);
+            const body = document.getElementById('modalBody');
+            if (body) body.innerHTML = (r && !r.error ? '<div class="alert alert-success">' + escapeHtml(r.message || 'Installed') + '</div>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>') +
+                ((r && r.steps) ? '<pre class="p5-notes">' + escapeHtml(r.steps.join('\\n')) + '</pre>' : '');
+            const f = document.getElementById('modalFooter');
+            if (f) f.innerHTML = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            p5Connect();
+        }
+
+        async function p5Remove(id) {
+            if (!p5.conn) return;
+            if (!(await showConfirm('Remove the Wazuh 5.x content of ' + escapeHtml(id) + ' with its detector and monitors?', true))) return;
+            const r = await api('/packs5/' + encodeURIComponent(id) + '/remove', 'POST', p5.conn);
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            showToast(r.message || 'Removed', 'success');
+            p5Connect();
+        }
+
+        // ---------- Rules tab on Wazuh 5.x (beta): the Content Manager's spaces and the 5.x log test ----------
+        const r5 = { kind: 'rules', space: 'custom', q: '', offset: 0, data: null, lt: null };
+
+        function p5ConnForm(prefix, onConnect) {
+            const c = p5.conn || {};
+            const d = p5.data || {};
+            return '<div class="p5-conn"><label><span>Indexer</span><input type="text" id="' + prefix + 'Url" value="' + escapeHtml(c.url || d.default_indexer_url || ('https://' + location.hostname + ':9200')) + '"></label>' +
+                '<label><span>Administrator</span><input type="text" id="' + prefix + 'User" value="' + escapeHtml(c.username || 'admin') + '" autocomplete="username"></label>' +
+                '<label><span>Password</span><input type="password" id="' + prefix + 'Pass" value="' + escapeHtml(c.password || '') + '" autocomplete="current-password"></label>' +
+                '<label class="p5-check"><input type="checkbox" id="' + prefix + 'Verify"' + (c.url ? (c.verify_tls ? ' checked' : '') : (d.ca ? ' checked' : '')) + '><span>Verify the certificate with the Wazuh root CA</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="' + onConnect + '"><svg class="icon"><use href="#icon-key"/></svg>' + (p5.conn ? 'Reconnect' : 'Connect') + '</button>' +
+                '<span id="' + prefix + 'ConnState" class="p5-state">' + (p5.conn ? '<span class="ai-ok">Connected</span>' : '<span>The password is used for each request and is not stored.</span>') + '</span></div>';
+        }
+
+        function p5ConnFrom(prefix) {
+            const v = id => ((document.getElementById(prefix + id) || {}).value || '').trim();
+            return { url: v('Url'), username: v('User'), password: (document.getElementById(prefix + 'Pass') || {}).value || '',
+                     verify_tls: !!((document.getElementById(prefix + 'Verify') || {}).checked) };
+        }
+
+        async function r5Connect() {
+            const c = p5ConnFrom('r5');
+            if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            p5.conn = c;
+            r5.offset = 0;
+            const ok = await r5Load();
+            if (!ok) p5.conn = null;
+            renderRules5();
+        }
+
+        function rules5Active() {
+            return !!(serverInfo && serverInfo.beta);
+        }
+
+        // on a 5.x server the Rules tab shows the 5.x view and hides the 4.x one
+        function showRules5() {
+            const panel = document.getElementById('rules-panel');
+            if (!panel) return;
+            Array.from(panel.children).forEach(el => { if (el.id !== 'rules5View') el.style.display = 'none'; });
+            const box = document.getElementById('rules5View');
+            box.style.display = '';
+            if (!p5.data) api('/packs5').then(d => { if (d && !d.error) p5.data = d; renderRules5(); });
+            else renderRules5();
+            if (p5.conn && !r5.data) r5Load().then(renderRules5);
+        }
+
+        async function r5Load() {
+            if (!p5.conn) return false;
+            const r = await api('/rules5/browse', 'POST', Object.assign({}, p5.conn, { kind: r5.kind, space: r5.space, q: r5.q, offset: r5.offset }));
+            if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); r5.data = null; return false; }
+            r5.data = r;
+            return true;
+        }
+
+        function r5Set(key, value) {
+            r5[key] = value;
+            if (key !== 'offset') r5.offset = 0;
+            r5Load().then(renderRules5);
+        }
+
+        function r5Level(l) {
+            const c = { critical: '#c92a2a', high: '#e8590c', medium: '#d9a400', low: '#1971c2', informational: '#6c757d' }[String(l).toLowerCase()] || '#6c757d';
+            return l ? '<span class="r5-level" style="background:' + c + '">' + escapeHtml(l) + '</span>' : '';
+        }
+
+        function r5View(i) {
+            const row = ((r5.data || {}).rows || [])[i];
+            if (!row) return;
+            showCodeViewer((row.title || row.name || row.id), null, row.yaml || '',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
+        }
+
+        function renderRules5() {
+            const box = document.getElementById('rules5View');
+            if (!box) return;
+            let html = '<div class="alert alert-info p5-lead"><b>Wazuh 5.x ruleset (beta).</b> <span>Decoders, Sigma rules and key-value databases live in the indexer&#39;s Content Manager, grouped in integrations and kept in spaces: standard (shipped by Wazuh), custom (in use, with your own content), test and draft (being edited). Detection runs in the indexer&#39;s detectors; a finding is written when a Sigma rule matches.</span></div>';
+            html += p5ConnForm('r5', 'r5Connect()');
+            if (p5.conn) {
+                const kinds = [['integrations', 'Integrations'], ['decoders', 'Decoders'], ['rules', 'Rules'], ['kvdbs', 'KVDBs']];
+                const spaces = [['standard', 'Standard'], ['custom', 'Custom'], ['test', 'Test'], ['draft', 'Draft']];
+                html += '<div class="r5-bar"><div class="rules-mode-toggle">' + kinds.map(k => '<button class="' + (r5.kind === k[0] ? 'active' : '') + '" onclick="r5Set(' + "'kind', '" + k[0] + "'" + ')">' + escapeHtml(k[1]) + '</button>').join('') + '</div>' +
+                    '<span class="ai-fpair"><label for="r5Space">Space</label><select id="r5Space" onchange="r5Set(' + "'space'" + ', this.value)">' + spaces.map(x => '<option value="' + x[0] + '"' + (r5.space === x[0] ? ' selected' : '') + '>' + escapeHtml(x[1]) + '</option>').join('') + '</select></span>' +
+                    '<input type="search" id="r5Q" placeholder="Title, name, Sigma id or tag" value="' + escapeHtml(r5.q) + '" onkeydown="if(event.key===' + "'Enter'" + ')r5Set(' + "'q'" + ', this.value)">' +
+                    '<button class="btn btn-sm" onclick="r5Set(' + "'q'" + ', document.getElementById(' + "'r5Q'" + ').value)"><svg class="icon"><use href="#icon-search"/></svg>Search</button>' +
+                    '<button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="r5ShowLogtest()"><svg class="icon"><use href="#icon-search"/></svg>Log Test</button></div>';
+                html += '<div id="r5Logtest"></div>';
+                const d = r5.data;
+                if (d) {
+                    const rows = d.rows || [];
+                    const cols = {
+                        integrations: [['Title', r => '<b>' + escapeHtml(r.title) + '</b>'], ['Category', r => escapeHtml(r.category)], ['Decoders', r => r.decoders], ['Rules', r => r.rules], ['KVDBs', r => r.kvdbs], ['Description', r => escapeHtml(r.description)]],
+                        decoders: [['Name', r => '<code>' + escapeHtml(r.name) + '</code>'], ['Title', r => escapeHtml(r.title)], ['Parents', r => escapeHtml((r.parents || []).join(', '))], ['Description', r => escapeHtml(r.description)]],
+                        rules: [['Title', r => escapeHtml(r.title)], ['Level', r => r5Level(r.level)], ['Sigma id', r => '<code>' + escapeHtml(r.sigma_id) + '</code>'], ['Product', r => escapeHtml(r.product)], ['Tags', r => (r.tags || []).map(t => '<span class="arx-tag">' + escapeHtml(t) + '</span>').join(' ')]],
+                        kvdbs: [['Title', r => escapeHtml(r.title)], ['Entries', r => r.entries === null || r.entries === undefined ? '-' : r.entries], ['Description', r => escapeHtml(r.description)]],
+                    }[r5.kind];
+                    html += '<div class="r5-count"><span>' + d.total + '</span> <span>items</span>' + (d.total > rows.length ? ' · <span>showing</span> ' + (d.offset + 1) + '-' + (d.offset + rows.length) : '') +
+                        (d.offset > 0 ? ' <button class="btn btn-sm" onclick="r5Set(' + "'offset', " + Math.max(0, d.offset - 100) + ')"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Previous</button>' : '') +
+                        (d.offset + rows.length < d.total ? ' <button class="btn btn-sm" onclick="r5Set(' + "'offset', " + (d.offset + 100) + ')"><svg class="icon"><use href="#icon-nav-arrow-down"/></svg>Next</button>' : '') + '</div>';
+                    html += '<div class="table-container"><table class="data-table r5-table"><thead><tr>' + cols.map(c => '<th>' + escapeHtml(c[0]) + '</th>').join('') + '<th class="nosort"></th></tr></thead><tbody>' +
+                        (rows.length ? rows.map((r, i) => '<tr' + (r.enabled === false ? ' class="r5-off"' : '') + '>' + cols.map(c => '<td>' + c[1](r) + '</td>').join('') +
+                            '<td><button class="btn btn-sm" onclick="r5View(' + i + ')"><svg class="icon"><use href="#icon-eye"/></svg>View</button></td></tr>').join('')
+                        : '<tr><td colspan="' + (cols.length + 1) + '" style="text-align:center;color:var(--text-muted);padding:30px;">Nothing here.</td></tr>') + '</tbody></table></div>';
+                }
+            }
+            box.innerHTML = html;
+            if (r5.lt) r5ShowLogtest(true);
+        }
+
+        function r5ShowLogtest(keep) {
+            const box = document.getElementById('r5Logtest');
+            if (!box) return;
+            if (!keep && r5.lt && box.innerHTML) { box.innerHTML = ''; r5.lt = null; return; }
+            r5.lt = r5.lt || { event: '', location: '/var/log/syslog', space: 'custom', result: null };
+            const t = r5.lt;
+            box.innerHTML = '<div class="ai-card r5-lt"><h4><svg class="icon"><use href="#icon-search"/></svg><span>Log Test</span></h4>' +
+                '<textarea id="r5LtEvent" rows="3" placeholder="One raw log line">' + escapeHtml(t.event) + '</textarea>' +
+                '<div class="r5-bar"><span class="ai-fpair"><label for="r5LtLoc">Location</label><input type="text" id="r5LtLoc" value="' + escapeHtml(t.location) + '"></span>' +
+                '<span class="ai-fpair"><label for="r5LtSpace">Space</label><select id="r5LtSpace">' + ['standard', 'custom', 'test', 'draft'].map(x => '<option' + (t.space === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></span>' +
+                '<button class="btn btn-primary btn-sm" onclick="r5RunLogtest()"><svg class="icon"><use href="#icon-search"/></svg>Test</button></div>' +
+                '<div id="r5LtOut">' + (t.result ? r5LogtestHtml(t.result) : '') + '</div></div>';
+        }
+
+        function r5Flat(o, p, out) {
+            out = out || [];
+            if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).sort().forEach(k => r5Flat(o[k], (p ? p + '.' : '') + k, out));
+            else out.push([p, Array.isArray(o) ? o.join(', ') : String(o)]);
+            return out;
+        }
+
+        function r5LogtestHtml(r) {
+            const m = r.matches || [];
+            let h = '<div class="r5-lt-sum"><span>Decoded by</span> <b>' + escapeHtml(r.integration || '-') + '</b> · <span>Rules matched</span> <b>' + m.length + '</b></div>';
+            if (m.length) h += '<div class="r5-matches">' + m.map(x => '<div class="r5-match">' + r5Level(x.level) + ' <b>' + escapeHtml(x.title) + '</b>' +
+                ((x.tags || []).length ? ' ' + x.tags.map(t => '<span class="arx-tag">' + escapeHtml(t) + '</span>').join(' ') : '') +
+                ((x.conditions || []).length ? '<div class="arx-muted">' + x.conditions.map(escapeHtml).join(' · ') + '</div>' : '') + '</div>').join('') + '</div>';
+            const rows = r.output ? r5Flat(r.output).filter(x => x[0] !== 'wazuh.event.id') : [];
+            if (rows.length) h += '<table class="kv-table"><tbody>' + rows.map(x => '<tr><th>' + escapeHtml(x[0]) + '</th><td>' + escapeHtml(x[1]) + '</td></tr>').join('') + '</tbody></table>';
+            else h += '<div class="arx-muted">No decoder took the line.</div>';
+            return h;
+        }
+
+        async function r5RunLogtest() {
+            const t = r5.lt;
+            t.event = (document.getElementById('r5LtEvent') || {}).value || '';
+            t.location = (document.getElementById('r5LtLoc') || {}).value || '';
+            t.space = (document.getElementById('r5LtSpace') || {}).value || 'custom';
+            if (!t.event.trim()) { showToast('Enter one log line', 'warning'); return; }
+            const out = document.getElementById('r5LtOut');
+            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Testing...</div>';
+            const r = await api('/rules5/logtest', 'POST', Object.assign({}, p5.conn, { event: t.event, location: t.location, space: t.space }));
+            if (!r || r.error) { if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
+            t.result = r;
+            if (out) out.innerHTML = r5LogtestHtml(r);
+        }
+
+        // ---------- Active Response tab on Wazuh 5.x (beta) ----------
+        // 5.0 removed PUT /active-response: a response is a Notifications channel of type
+        // active_response that a detector trigger or an Alerting monitor sends to; the indexer queues
+        // the request in wazuh-active-responses and the manager hands it to the agents.
+        const a5 = { data: null };
+
+        async function a5Connect() {
+            const c = p5ConnFrom('a5');
+            if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            p5.conn = c;
+            await a5Load();
+            renderArx5();
+        }
+
+        async function a5Load() {
+            if (!p5.conn) return;
+            const r = await api('/active-response5/overview', 'POST', p5.conn);
+            if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); a5.data = null; return; }
+            a5.data = r;
+        }
+
+        async function renderArx5() {
+            const box = document.getElementById('arxContent');
+            if (!box) return;
+            if (!p5.data) { const d = await api('/packs5'); if (d && !d.error) p5.data = d; }
+            if (p5.conn && !a5.data) await a5Load();
+            let html = '<div class="alert alert-info p5-lead"><b>Active response on Wazuh 5.x (beta).</b> <span>5.0 runs a response through a notification channel of type active_response (which command, on which agents, for how long). A detector trigger or an Alerting monitor sends to the channel when its rules match; the indexer queues the request and the manager hands it to the agents. The channels and triggers are set up in the Wazuh dashboard (Notifications, Security Analytics, Alerting); this page shows them and what ran.</span></div>';
+            html += p5ConnForm('a5', 'a5Connect()');
+            const d = a5.data;
+            if (d) {
+                const ch = d.channels || [];
+                html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-shield"/></svg><span>Response channels</span><span class="arx-count">' + ch.length + '</span></h4>';
+                html += ch.length ? '<div class="arx-tiles">' + ch.map(c => '<div class="arx-tile ' + (c.enabled ? 'on' : 'off') + '">' +
+                    '<div class="arx-tile-top"><span class="arx-tile-src">' + escapeHtml(c.id) + '</span><span class="arx-state ' + (c.enabled ? 'on">On' : 'off">Off') + '</span></div>' +
+                    '<div class="arx-tile-title">' + escapeHtml(c.name) + '</div>' +
+                    (c.description ? '<div class="arx-tile-sum">' + escapeHtml(c.description) + '</div>' : '') +
+                    '<div class="arx-tile-note">' + (c.used_by.length ? c.used_by.map(u => '<div><span class="arx-tag">' + escapeHtml(u.kind === 'detector' ? 'Detector' : 'Monitor') + '</span> ' + escapeHtml(u.name) + (u.trigger ? ' · ' + escapeHtml(u.trigger) : '') + '</div>').join('') : '<span>No detector or monitor sends to it yet.</span>') + '</div>' +
+                    '<div class="arx-tile-foot"><span><svg class="icon"><use href="#icon-file-code"/></svg><code>' + escapeHtml(c.executable) + '</code></span>' +
+                    '<span><svg class="icon"><use href="#icon-server"/></svg>' + escapeHtml(c.location) + (c.agent_id ? ' ' + escapeHtml(c.agent_id) : '') + '</span>' +
+                    '<span><svg class="icon"><use href="#icon-clock"/></svg>' + (c.type === 'stateful' && c.timeout ? escapeHtml(arxDur(c.timeout)) : escapeHtml(c.type || '-')) + '</span></div></div>').join('') + '</div>'
+                    : '<div class="arx-muted">No active_response channel yet.</div>';
+                html += '</div>';
+                const hist = d.history || [];
+                html += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-file-text"/></svg><span>Recent actions</span><span class="arx-count">' + hist.length + '</span></h4>' +
+                    (hist.length ? '<div class="table-container"><table class="data-table"><thead><tr><th>Time</th><th>Details</th></tr></thead><tbody>' +
+                        hist.map(h => '<tr><td class="ai-nowrap">' + escapeHtml(aiTime(h['@timestamp'] || h.timestamp || '')) + '</td><td>' +
+                            r5Flat(h).filter(x => x[0] !== '@timestamp').slice(0, 14).map(x => '<span class="arx-muted">' + escapeHtml(x[0]) + '</span> ' + escapeHtml(x[1])).join(' · ') + '</td></tr>').join('') +
+                        '</tbody></table></div>' : '<div class="arx-muted">Nothing ran yet.</div>') + '</div>';
+            }
+            box.innerHTML = html;
         }
 
         // ---------- Rule packs ----------
@@ -12300,8 +12651,8 @@ _I18N_SCRIPT = r"""
       'Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected': 'Wazuh 5.x：重新啟動每個節點的 Manager 服務程式，代理程式維持連線',
       'View/Edit the manager configuration file': '檢視／編輯 Manager 設定檔',
       'Wazuh 5.x support is beta': 'Wazuh 5.x 支援為 beta',
-      'Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.': 'Wazuh 5.x（beta）：AI 應變讀的是 wazuh-alerts-* 的告警，而 Wazuh 5.0 改把事件與偵測結果寫到 wazuh-events-v5-* 與 wazuh-findings-v5-*，所以目前事件與案件都會是空的。封鎖功能關閉：5.0 移除了主動回應 API。',
-      'Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.': 'Wazuh 5.x（beta）：告警類工具讀的是 wazuh-alerts-*，Wazuh 5.0 已改為 wazuh-findings-v5-*；代理程式、群組、資產清單與弱點工具可以使用。',
+      'Wazuh 5.x (beta): incidents and cases are read from the findings (wazuh-findings-v5-*), which a detector writes when one of its Sigma rules matches; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15). Blocking from here is off on 5.x: 5.0 removed the active-response API (5.x responses are set up in the Active Response tab).': 'Wazuh 5.x（beta）：事件與案件改讀偵測結果（wazuh-findings-v5-*），也就是偵測器的 Sigma 規則比中時寫出的資料；等級是偵測結果的嚴重度（informational 3、low 6、medium 9、high 12、critical 15）。5.x 上這裡不會送出封鎖：5.0 移除了主動回應 API（5.x 的主動回應在「主動回應」分頁設定）。',
+      'Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15).': 'Wazuh 5.x（beta）：告警類工具改讀偵測結果（wazuh-findings-v5-*），常用的欄位名稱會自動轉換，所以照 4.x 的方式提問即可；等級是偵測結果的嚴重度（informational 3、low 6、medium 9、high 12、critical 15）。',
       'Reload sent': '已送出重新載入',
       'Scan requested': '已要求掃描',
       'Scan request failed': '掃描要求失敗',
@@ -12928,6 +13279,56 @@ _I18N_SCRIPT = r"""
       'Light': '淺色',
       'Follow system': '跟隨系統',
       'Active response overview': '主動回應總覽',
+      'Wazuh 4.x packs': 'Wazuh 4.x 套件',
+      'Wazuh 5.x packs (beta)': 'Wazuh 5.x 套件（beta）',
+      'Wazuh 4.x packs install XML rules; 5.x packs (beta) go into the indexer': '4.x 套件安裝 XML 規則；5.x 套件（beta）安裝到 indexer',
+      'Wazuh 5.x rule packs (beta).': 'Wazuh 5.x 規則套件（beta）。',
+      'On 5.x the ruleset lives in the indexer: a pack is a set of decoders, Sigma rules, key-value databases and Alerting monitors, installed through the Content Manager (draft, test, custom) with a detector per pack. Installing needs an indexer administrator; the password is used for each request and is not stored.': '5.x 的規則集放在 indexer：一個套件包含解碼器、Sigma 規則、鍵值資料庫（KVDB）與 Alerting monitor，經 Content Manager（draft、test、custom）安裝，每個套件一個偵測器。安裝需要 indexer 管理者帳號；密碼只在每次請求時使用，不會儲存。',
+      'This server is Wazuh': '這台伺服器是 Wazuh',
+      ': the 5.x packs can be looked at here; installing them needs a Wazuh 5.x server.': '：可以在這裡查看 5.x 套件；要安裝需要 Wazuh 5.x 伺服器。',
+      'Administrator': '管理者',
+      'Verify the certificate with the Wazuh root CA': '用 Wazuh 根 CA 驗證憑證',
+      'Connect': '連線',
+      'The password is used for each request and is not stored.': '密碼只在每次請求時使用，不會儲存。',
+      'Connecting...': '連線中…',
+      'Porting notes': '移植說明',
+      'Detector': '偵測器',
+      'Monitor': 'Monitor',
+      'Monitors': 'Monitors',
+      'KVDBs': 'KVDB',
+      'Integrations': '整合',
+      'No pack has 5.x content yet.': '還沒有套件提供 5.x 內容。',
+      'Enter the user name and password of an indexer administrator': '請輸入 indexer 管理者的帳號與密碼',
+      'Wazuh 5.x ruleset (beta).': 'Wazuh 5.x 規則集（beta）。',
+      'Decoders, Sigma rules and key-value databases live in the indexer\'s Content Manager, grouped in integrations and kept in spaces: standard (shipped by Wazuh), custom (in use, with your own content), test and draft (being edited). Detection runs in the indexer\'s detectors; a finding is written when a Sigma rule matches.': '解碼器、Sigma 規則與鍵值資料庫都放在 indexer 的 Content Manager，以「整合」分組，存放在不同空間：standard（Wazuh 內建）、custom（實際使用中，含你自己的內容）、test 與 draft（編輯中）。偵測由 indexer 的偵測器執行，Sigma 規則比中時寫出偵測結果（finding）。',
+      'Space': '空間',
+      'Standard': '標準',
+      'Draft': '草稿',
+      'Title, name, Sigma id or tag': '標題、名稱、Sigma id 或標籤',
+      'items': '項',
+      'showing': '顯示',
+      'Previous': '上一頁',
+      'Next': '下一頁',
+      'Title': '標題',
+      'Category': '分類',
+      'Parents': '父項',
+      'Sigma id': 'Sigma id',
+      'Product': '產品',
+      'Tags': '標籤',
+      'Nothing here.': '這裡沒有內容。',
+      'One raw log line': '一行原始記錄',
+      'Decoded by': '解碼者',
+      'Rules matched': '比中的規則',
+      'No decoder took the line.': '沒有解碼器接受這一行。',
+      'Enter one log line': '請輸入一行記錄',
+      'Failed to read the indexer': '讀取 indexer 失敗',
+      'Active response on Wazuh 5.x (beta).': 'Wazuh 5.x 的主動回應（beta）。',
+      '5.0 runs a response through a notification channel of type active_response (which command, on which agents, for how long). A detector trigger or an Alerting monitor sends to the channel when its rules match; the indexer queues the request and the manager hands it to the agents. The channels and triggers are set up in the Wazuh dashboard (Notifications, Security Analytics, Alerting); this page shows them and what ran.': '5.0 透過 active_response 類型的通知管道執行主動回應（執行哪個指令、在哪些 agent、持續多久）。偵測器的觸發條件或 Alerting monitor 比中時送到管道，indexer 排入佇列，再由 manager 交給 agent。管道與觸發條件在 Wazuh Dashboard 設定（Notifications、Security Analytics、Alerting）；這一頁顯示設定與執行紀錄。',
+      'Response channels': '回應管道',
+      'No detector or monitor sends to it yet.': '還沒有偵測器或 monitor 送到這個管道。',
+      'No active_response channel yet.': '還沒有 active_response 管道。',
+      'Nothing ran yet.': '還沒有執行過。',
+      'The indexer address must look like https://host:9200': 'Indexer 位址要像 https://host:9200',
       'Package format': '套件格式',
       'Top-level decoder': '最上層解碼器',
       'Position in file': '檔案中的順序',
@@ -13888,8 +14289,8 @@ _I18N_SCRIPT = r"""
       'Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected': 'Wazuh 5.x：各ノードのマネージャーのデーモンを再起動し、エージェントは接続したまま',
       'View/Edit the manager configuration file': 'マネージャーの設定ファイルを表示／編集',
       'Wazuh 5.x support is beta': 'Wazuh 5.x のサポートはベータ版です',
-      'Wazuh 5.x (beta): AI response reads alerts from wazuh-alerts-*, and Wazuh 5.0 writes events and findings to wazuh-events-v5-* and wazuh-findings-v5-* instead, so incidents and cases stay empty for now. Blocking is off: 5.0 removed the active-response API.': 'Wazuh 5.x（ベータ）：AI 対応は wazuh-alerts-* のアラートを読みますが、Wazuh 5.0 はイベントと検出結果を wazuh-events-v5-* と wazuh-findings-v5-* に書き込むため、インシデントとケースは当面空です。ブロックは無効です（5.0 でアクティブレスポンス API が削除されました）。',
-      'Wazuh 5.x (beta): the alert tools read wazuh-alerts-*, which Wazuh 5.0 replaced with wazuh-findings-v5-*; the agent, group, inventory and vulnerability tools work.': 'Wazuh 5.x（ベータ）：アラート系のツールは wazuh-alerts-* を読みますが、Wazuh 5.0 では wazuh-findings-v5-* に置き換わりました。エージェント、グループ、インベントリ、脆弱性のツールは使えます。',
+      'Wazuh 5.x (beta): incidents and cases are read from the findings (wazuh-findings-v5-*), which a detector writes when one of its Sigma rules matches; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15). Blocking from here is off on 5.x: 5.0 removed the active-response API (5.x responses are set up in the Active Response tab).': 'Wazuh 5.x（ベータ）：インシデントとケースは検出結果（wazuh-findings-v5-*）から読みます。検出器の Sigma ルールが一致したときに書き込まれるデータで、レベルは検出結果の重大度（informational 3、low 6、medium 9、high 12、critical 15）です。5.x ではここからブロックは送りません：5.0 でアクティブレスポンス API が削除されました（5.x のレスポンスは「アクティブレスポンス」タブで設定します）。',
+      'Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15).': 'Wazuh 5.x（ベータ）：アラート系のツールは検出結果（wazuh-findings-v5-*）を読み、よく使うフィールド名は自動で変換するので 4.x と同じように質問できます。レベルは検出結果の重大度（informational 3、low 6、medium 9、high 12、critical 15）です。',
       'Reload sent': '再読み込みを送信しました',
       'Scan requested': 'スキャンを依頼しました',
       'Scan request failed': 'スキャンの依頼に失敗しました',
@@ -14503,6 +14904,56 @@ _I18N_SCRIPT = r"""
       'Light': 'ライト',
       'Follow system': 'システムに合わせる',
       'Active response overview': 'アクティブレスポンスの概要',
+      'Wazuh 4.x packs': 'Wazuh 4.x パック',
+      'Wazuh 5.x packs (beta)': 'Wazuh 5.x パック（ベータ）',
+      'Wazuh 4.x packs install XML rules; 5.x packs (beta) go into the indexer': '4.x パックは XML ルールを、5.x パック（ベータ）は indexer にインストールします',
+      'Wazuh 5.x rule packs (beta).': 'Wazuh 5.x ルールパック（ベータ）。',
+      'On 5.x the ruleset lives in the indexer: a pack is a set of decoders, Sigma rules, key-value databases and Alerting monitors, installed through the Content Manager (draft, test, custom) with a detector per pack. Installing needs an indexer administrator; the password is used for each request and is not stored.': '5.x ではルールセットは indexer にあります。パックはデコーダー、Sigma ルール、キー値データベース、Alerting モニターの集まりで、Content Manager（draft、test、custom）経由でインストールし、パックごとに検出器を作ります。インストールには indexer の管理者が必要です。パスワードはリクエストごとに使い、保存しません。',
+      'This server is Wazuh': 'このサーバーは Wazuh',
+      ': the 5.x packs can be looked at here; installing them needs a Wazuh 5.x server.': 'です。5.x パックはここで確認できますが、インストールには Wazuh 5.x サーバーが必要です。',
+      'Administrator': '管理者',
+      'Verify the certificate with the Wazuh root CA': 'Wazuh ルート CA で証明書を検証',
+      'Connect': '接続',
+      'The password is used for each request and is not stored.': 'パスワードはリクエストごとに使い、保存しません。',
+      'Connecting...': '接続中…',
+      'Porting notes': '移植メモ',
+      'Detector': '検出器',
+      'Monitor': 'モニター',
+      'Monitors': 'モニター',
+      'KVDBs': 'KVDB',
+      'Integrations': '統合',
+      'No pack has 5.x content yet.': '5.x の内容を持つパックはまだありません。',
+      'Enter the user name and password of an indexer administrator': 'indexer 管理者のユーザー名とパスワードを入力してください',
+      'Wazuh 5.x ruleset (beta).': 'Wazuh 5.x ルールセット（ベータ）。',
+      'Decoders, Sigma rules and key-value databases live in the indexer\'s Content Manager, grouped in integrations and kept in spaces: standard (shipped by Wazuh), custom (in use, with your own content), test and draft (being edited). Detection runs in the indexer\'s detectors; a finding is written when a Sigma rule matches.': 'デコーダー、Sigma ルール、キー値データベースは indexer の Content Manager にあり、統合ごとにまとめられ、スペースに保存されます：standard（Wazuh 提供）、custom（使用中、独自の内容を含む）、test と draft（編集中）。検出は indexer の検出器が行い、Sigma ルールが一致すると検出結果（finding）が書き込まれます。',
+      'Space': 'スペース',
+      'Standard': '標準',
+      'Draft': '下書き',
+      'Title, name, Sigma id or tag': 'タイトル、名前、Sigma ID、タグ',
+      'items': '件',
+      'showing': '表示',
+      'Previous': '前へ',
+      'Next': '次へ',
+      'Title': 'タイトル',
+      'Category': 'カテゴリ',
+      'Parents': '親',
+      'Sigma id': 'Sigma ID',
+      'Product': '製品',
+      'Tags': 'タグ',
+      'Nothing here.': 'ここには何もありません。',
+      'One raw log line': '生のログ 1 行',
+      'Decoded by': 'デコード元',
+      'Rules matched': '一致したルール',
+      'No decoder took the line.': 'この行を受け付けたデコーダーはありません。',
+      'Enter one log line': 'ログを 1 行入力してください',
+      'Failed to read the indexer': 'indexer を読み取れませんでした',
+      'Active response on Wazuh 5.x (beta).': 'Wazuh 5.x のアクティブレスポンス（ベータ）。',
+      '5.0 runs a response through a notification channel of type active_response (which command, on which agents, for how long). A detector trigger or an Alerting monitor sends to the channel when its rules match; the indexer queues the request and the manager hands it to the agents. The channels and triggers are set up in the Wazuh dashboard (Notifications, Security Analytics, Alerting); this page shows them and what ran.': '5.0 では active_response 型の通知チャネルでレスポンスを実行します（どのコマンドを、どのエージェントで、どのくらいの時間）。検出器のトリガーや Alerting モニターが一致するとチャネルに送り、indexer がキューに入れ、マネージャーがエージェントに渡します。チャネルとトリガーは Wazuh ダッシュボード（Notifications、Security Analytics、Alerting）で設定し、このページでは設定と実行内容を表示します。',
+      'Response channels': 'レスポンスチャネル',
+      'No detector or monitor sends to it yet.': 'まだどの検出器やモニターも送信していません。',
+      'No active_response channel yet.': 'active_response チャネルはまだありません。',
+      'Nothing ran yet.': 'まだ実行されていません。',
+      'The indexer address must look like https://host:9200': 'indexer のアドレスは https://host:9200 の形式にしてください',
       'Package format': 'パッケージ形式',
       'Top-level decoder': 'トップレベルのデコーダー',
       'Position in file': 'ファイル内の順序',
@@ -15099,6 +15550,13 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Porting notes - (\S+)$/, function (m) { return '移植說明 - ' + m[1]; }],
+      [/^Install - (\S+)$/, function (m) { return '安裝 - ' + m[1]; }],
+      [/^(\d+) monitors$/, function (m) { return m[1] + ' 個 monitor'; }],
+      [/^Install the Wazuh 5\.x content of (\S+) \(beta\) into the custom space and create its detector and monitors\?$/, function (m) { return '要把 ' + m[1] + ' 的 Wazuh 5.x 內容（beta）安裝到 custom 空間，並建立它的偵測器與 monitor 嗎？'; }],
+      [/^Remove the Wazuh 5\.x content of (\S+) with its detector and monitors\?$/, function (m) { return '要移除 ' + m[1] + ' 的 Wazuh 5.x 內容，連同偵測器與 monitor 嗎？'; }],
+      [/^Installed (\S+) \(Wazuh 5\.x beta\)\.$/, function (m) { return '已安裝 ' + m[1] + '（Wazuh 5.x beta）。'; }],
+      [/^Removed (\S+)\.$/, function (m) { return '已移除 ' + m[1] + '。'; }],
       [/^Only the first (\d+) results are shown$/, function (m) { return '結果太多，只顯示前 ' + m[1] + ' 筆'; }],
       [/^stopped after (\d+) of (\d+) agents$/, function (m) { return '已查 ' + m[1] + ' 台（共 ' + m[2] + ' 台）就停止'; }],
       [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台代理程式沒有回傳資料'; }],
@@ -15378,6 +15836,13 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Porting notes - (\S+)$/, function (m) { return '移植メモ - ' + m[1]; }],
+      [/^Install - (\S+)$/, function (m) { return 'インストール - ' + m[1]; }],
+      [/^(\d+) monitors$/, function (m) { return m[1] + ' 個のモニター'; }],
+      [/^Install the Wazuh 5\.x content of (\S+) \(beta\) into the custom space and create its detector and monitors\?$/, function (m) { return m[1] + ' の Wazuh 5.x の内容（ベータ）を custom スペースにインストールし、検出器とモニターを作成しますか？'; }],
+      [/^Remove the Wazuh 5\.x content of (\S+) with its detector and monitors\?$/, function (m) { return m[1] + ' の Wazuh 5.x の内容を検出器とモニターごと削除しますか？'; }],
+      [/^Installed (\S+) \(Wazuh 5\.x beta\)\.$/, function (m) { return m[1] + ' をインストールしました（Wazuh 5.x ベータ）。'; }],
+      [/^Removed (\S+)\.$/, function (m) { return m[1] + ' を削除しました。'; }],
       [/^Only the first (\d+) results are shown$/, function (m) { return '結果が多いため、最初の ' + m[1] + ' 件のみ表示しています'; }],
       [/^stopped after (\d+) of (\d+) agents$/, function (m) { return m[2] + ' 台中 ' + m[1] + ' 台を調べた時点で停止しました'; }],
       [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台のエージェントからデータが返りませんでした'; }],
@@ -17002,6 +17467,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                         'server_version': detect_server_version(api),
                     }
                     session.permanent = True  # Use permanent session with timeout
+                    try:        # the AI's background work has no session: it reads the version from here
+                        from . import ai_indexer
+                        ai_indexer.remember_major(server_major(session['api_session']['server_version']))
+                    except Exception:
+                        pass
                     logger.info(f"LOGIN SUCCESS: user={username} from={client_ip} api={host}:{port_int}")
                     return redirect(url_for('index'))
                 else:
@@ -21420,6 +21890,48 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
         logger.info("5.x pack %s removed by '%s'", pack_id, user)
         return jsonify({'message': 'Removed %s.' % pack_id, 'steps': steps})
+
+    # The Rules tab on a 5.x server (beta): browse the Content Manager's spaces and run the 5.x log test.
+    def _pack5_call(fn):
+        from . import pack5
+        try:
+            return jsonify(fn(pack5))
+        except pack5.Pack5Error as e:
+            return jsonify({'error': str(e)}), 400
+        except http_requests.exceptions.SSLError:
+            return jsonify({'error': 'The indexer certificate could not be verified with the Wazuh root CA (%s)'
+                                     % (_dashboard_ca() or 'not found on this host')}), 400
+        except http_requests.exceptions.RequestException as e:
+            return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+
+    @app.route('/api/active-response5/overview', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def ar5_overview():
+        body = request.get_json(silent=True) or {}
+        return _pack5_call(lambda pack5: pack5.ar_overview(_indexer_from_body(body)))
+
+    @app.route('/api/rules5/browse', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def rules5_browse():
+        body = request.get_json(silent=True) or {}
+        q = str(body.get('q') or '')[:200]
+        try:
+            offset = int(body.get('offset') or 0)
+        except (TypeError, ValueError):
+            offset = 0
+        return _pack5_call(lambda pack5: pack5.browse(_indexer_from_body(body), str(body.get('kind') or ''),
+                                                      str(body.get('space') or 'standard'), q, offset))
+
+    @app.route('/api/rules5/logtest', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def rules5_logtest():
+        body = request.get_json(silent=True) or {}
+        return _pack5_call(lambda pack5: pack5.logtest(_indexer_from_body(body), str(body.get('event') or ''),
+                                                       str(body.get('location') or '')[:300],
+                                                       str(body.get('space') or 'standard')))
 
     # ---- AI (2026-12, phase 0): settings, LLM servers, the indexer connection, usage, audit ----
     # Every route needs a signed-in session; nothing here reads alerts yet. Changes are written to

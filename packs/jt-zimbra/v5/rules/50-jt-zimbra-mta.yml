@@ -1,0 +1,310 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 5: Postfix, amavis, ClamAV (command injection, malware, outgoing mail). Sigma rules evaluated
+# by the indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it
+# replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). Sigma
+# rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case so one event gives one finding. The
+# decoders classify the events into event.action and zimbra.* tags (see decoders/), because Sigma
+# matching is case-sensitive and |re does not work on 5.0. Frequency rules are monitors
+# (monitors/jt-zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 ->
+# high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: forged service-status line inside a Postfix log line (CVE-2026-73570 command injection through swatchdog) from {{source.ip}}"
+    author: Jason Tools
+    description: "Only zmconfigd writes \"Service status change:\" legitimately; Postfix copying it from a rejected address into zimbra.log reaches swatchdog, which passes the service name to a shell."
+    references: ["Migrated from jt-zimbra 4.x rule 100986 (level 14)"]
+  sigma_id: jt-zimbra-100986
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.postfix", tags: "zimbra.forged-service-status"}
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+    subtechnique: {id: [T1059.004], name: [Unix Shell]}
+  tags: [jt.rule.100986, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: shell command syntax in a mail address seen by Postfix (CVE-2024-45519, CVE-2026-73570 class) from {{source.ip}}"
+    author: Jason Tools
+    description: "$( ${ or a backtick inside from=<>, to=<> or orig_to=<>."
+    references: ["Migrated from jt-zimbra 4.x rule 100980 (level 13)"]
+  sigma_id: jt-zimbra-100980
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not forged
+    sel: {event.dataset: "zimbra.postfix", tags: "zimbra.address-shell-syntax"}
+    forged: {tags: "zimbra.forged-service-status"}
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+    subtechnique: {id: [T1059.004], name: [Unix Shell]}
+  tags: [jt.rule.100980, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: shell command syntax or a forged service-status line in a mail address seen by amavis - {{email.from.address}} to {{email.to.address}} from {{source.ip}}"
+    author: Jason Tools
+    description: "amavis repeats the envelope addresses; the same command injection attempt as 100980 / 100986."
+    references: ["Migrated from jt-zimbra 4.x rule 100987 (level 13)"]
+  sigma_id: jt-zimbra-100987
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.amavis", tags: "zimbra.address-shell-syntax"}
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+    subtechnique: {id: [T1059.004], name: [Unix Shell]}
+  tags: [jt.rule.100987, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: message with 100 or more recipients queued, sender {{email.from.address}}"
+    author: Jason Tools
+    description: "Mailing lists do this legitimately; spam from a hijacked account does too."
+    references: ["Migrated from jt-zimbra 4.x rule 100906 (level 6)"]
+  sigma_id: jt-zimbra-100906
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.postfix", tags: "zimbra.many-recipients"}
+  tags: [jt.rule.100906, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: local mail submission is failing, postdrop cannot write to the Postfix maildrop queue"
+    author: Jason Tools
+    description: "Usually postdrop lost its setgid bit or maildrop its group after an upgrade or restore (/opt/zimbra/libexec/zmfixperms repairs both). 4.x raised this once every six hours (ignore=21600); 5.x has no ignore and postdrop retries every second, so throttle it in Alerting."
+    references: ["Migrated from jt-zimbra 4.x rule 100871 (level 7)"]
+  sigma_id: jt-zimbra-100871
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.postfix", event.action: "maildrop-denied"}
+  tags: [jt.rule.100871, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: mail from internal host {{source.ip}} refused because its address has no reverse DNS (PTR) record"
+    author: Jason Tools
+    description: "From the internet this is ordinary spam filtering; from your own network it is your own mail being refused on every retry. 4.x raised this once every six hours (ignore=21600)."
+    references: ["Migrated from jt-zimbra 4.x rule 100873 (level 7)"]
+  sigma_id: jt-zimbra-100873
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and internal
+    sel: {event.dataset: "zimbra.postfix", tags: "zimbra.ptr-missing"}
+    internal: {network.direction: "internal"}
+  tags: [jt.rule.100873, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: amavis blocked an infected message {{rule.name}} from {{email.from.address}} to {{email.to.address}}"
+    author: Jason Tools
+    description: "Inbound malware stopped at the gateway: the filter did its job."
+    references: ["Migrated from jt-zimbra 4.x rule 100945 (level 7)"]
+  sigma_id: jt-zimbra-100945
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not orig and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", event.reason: "INFECTED"}
+    orig: {tags: "zimbra.originating"}
+  tags: [jt.rule.100945, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: a local account or host sent an infected message {{rule.name}} from {{email.from.address}} via {{source.ip}}"
+    author: Jason Tools
+    description: "Malware sent by an authenticated user or a host in mynetworks (ORIGINATING): an infected workstation or a hijacked account."
+    references: ["Migrated from jt-zimbra 4.x rule 100946 (level 12)"]
+  sigma_id: jt-zimbra-100946
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and orig and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", event.reason: "INFECTED"}
+    orig: {tags: "zimbra.originating"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1566], name: [Phishing]}
+    subtechnique: {id: [T1566.001], name: [Spearphishing Attachment]}
+  tags: [jt.rule.100946, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: amavis blocked a message with a banned attachment type {{rule.name}} from {{email.from.address}}"
+    author: Jason Tools
+    description: "amavis BANNED verdict."
+    references: ["Migrated from jt-zimbra 4.x rule 100947 (level 5)"]
+  sigma_id: jt-zimbra-100947
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", event.reason: "BANNED"}
+  tags: [jt.rule.100947, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: amavis blocked outgoing spam from local account {{email.from.address}} via {{source.ip}}"
+    author: Jason Tools
+    description: "Spam stopped on the way out: a local account is sending spam."
+    references: ["Migrated from jt-zimbra 4.x rule 100948 (level 8)"]
+  sigma_id: jt-zimbra-100948
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and orig and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", event.action: "blocked", event.reason: "SPAM"}
+    orig: {tags: "zimbra.originating"}
+  tags: [jt.rule.100948, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: amavis cannot scan for viruses - {{event.reason}}"
+    author: Jason Tools
+    description: "ALL VIRUS SCANNERS FAILED or a ClamAV failure. 4.x raised this once every 30 minutes (ignore=1800)."
+    references: ["Migrated from jt-zimbra 4.x rule 100951 (level 10)"]
+  sigma_id: jt-zimbra-100951
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", tags: "zimbra.scanners-failed"}
+  tags: [jt.rule.100951, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: amavis reported a problem - {{event.reason}}"
+    author: Jason Tools
+    description: "amavis marks its own problems with (!) and (!!)."
+    references: ["Migrated from jt-zimbra 4.x rule 100950 (level 5)"]
+  sigma_id: jt-zimbra-100950
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not failed and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", event.action: "problem"}
+    failed: {tags: "zimbra.scanners-failed"}
+  tags: [jt.rule.100950, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: ClamAV found {{rule.name}} in a message amavis was scanning"
+    author: Jason Tools
+    description: "The amavis verdict (100945 / 100946) carries sender, recipient and direction; this is the scanner line for the same message."
+    references: ["Migrated from jt-zimbra 4.x rule 100952 (level 3)"]
+  sigma_id: jt-zimbra-100952
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.clamd", event.action: "virus-found"}
+  tags: [jt.rule.100952, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: outgoing mail from {{email.from.address}} to {{email.to.address}} ({{source.bytes}} bytes)"
+    author: Jason Tools
+    description: "A message from a local account or host to an outside recipient ({RelayedOutbound}, ORIGINATING), recorded so outgoing mail can be searched; monitors 133361 / 133362 count them per sender."
+    references: ["Migrated from jt-zimbra 4.x rule 133360 (level 3)"]
+  sigma_id: jt-zimbra-133360
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not many and not large and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", tags: "zimbra.outbound"}
+    many: {tags: "zimbra.rcpt-20"}
+    large: {source.bytes|gte: 10000000}
+  tags: [jt.rule.133360, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: outgoing message with 20 or more recipients from {{email.from.address}}"
+    author: Jason Tools
+    description: "One outgoing message to 20 to 49 recipients."
+    references: ["Migrated from jt-zimbra 4.x rule 133363 (level 8)"]
+  sigma_id: jt-zimbra-133363
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and out and not more and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", tags: ["zimbra.rcpt-20"]}
+    more: {tags: "zimbra.rcpt-50"}
+    out: {tags: "zimbra.outbound"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.133363, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: outgoing message with 50 or more recipients from {{email.from.address}}, mass mailing from a local account"
+    author: Jason Tools
+    description: "One outgoing message to 50 or more recipients."
+    references: ["Migrated from jt-zimbra 4.x rule 133364 (level 10)"]
+  sigma_id: jt-zimbra-133364
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and out and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", tags: "zimbra.rcpt-50"}
+    out: {tags: "zimbra.outbound"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.133364, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: large outgoing message ({{source.bytes}} bytes) from {{email.from.address}} to {{email.to.address}}"
+    author: Jason Tools
+    description: "An outgoing message of 10 MB or more; monitor 133366 counts them per sender."
+    references: ["Migrated from jt-zimbra 4.x rule 133365 (level 5)"]
+  sigma_id: jt-zimbra-133365
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and large and not many and not inj
+    inj: {tags: "zimbra.address-shell-syntax"}
+    sel: {event.dataset: "zimbra.amavis", tags: "zimbra.outbound"}
+    many: {tags: "zimbra.rcpt-20"}
+    large: {source.bytes|gte: 10000000}
+  tags: [jt.rule.133365, jt.pack.jt-zimbra]

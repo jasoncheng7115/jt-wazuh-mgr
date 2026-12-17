@@ -1,0 +1,86 @@
+# Web server access logs in the combined format (nginx, Apache), as jt-web needs them. Shapes:
+#   192.0.2.1 - - [10/Dec/2026:13:14:57 +0800] "GET /x HTTP/1.1" 200 612                           common
+#   192.0.2.1 - - [10/Dec/2026:13:14:57 +0800] "GET /x HTTP/1.1" 200 612 "-" "UA"                  combined
+#   192.0.2.1 - - [...] "GET /x HTTP/1.1" 200 612 "-" "UA" "text/html"                          + $sent_http_content_type
+#   192.0.2.1 www.example.com - alice [...] "PUT /x HTTP/1.1" 204 0 2590 598 983538 "-" "UA"    vhost and extra size fields
+#   www.example.com:443 192.0.2.1 - - [...] "GET /x HTTP/1.1" 200 612 "-" "UA"                  Apache vhost_combined
+# Wazuh's standard apache-http integration decodes the first shape too (every access line is indexed
+# from the standard space), but it keeps neither the content type nor the shape with extra size fields,
+# and Sigma on 5.0 has no regular expressions and no case-insensitive matching. So this decoder reads
+# the line itself, and its child decoder/jt-web-request/0 classifies the request with the 4.x URL and
+# user agent patterns (RE2, case-insensitive as in 4.x). A line that no jt-web pattern matches is
+# discarded in this space: only the requests a jt-web rule or monitor can use are indexed a second time.
+# The client address is the first field when it is an address (the second for vhost_combined); every
+# field after the request line is read in place, the quoted fields with their escapes (\" in Apache,
+# \x22 in nginx), so a user agent cannot shift the status or the content type.
+name: decoder/jt-web-access/0
+enabled: true
+metadata:
+  title: Web access log (combined format) for jt-web
+  author: Jason Tools
+  description: Combined-format access lines (nginx, Apache) with the optional content type and vhost / size fields; classified by decoder/jt-web-request/0.
+  references:
+    - https://nginx.org/en/docs/http/ngx_http_log_module.html
+    - https://httpd.apache.org/docs/2.4/logs.html
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-web
+      - event.dataset: jt-web.access
+      - event.category: array_append(web)
+      - event.type: array_append(access)
+      - event.action: http-request
+      - _tmp.w1: 'regex_extract($event.original, ''^([^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.w2: 'regex_extract($event.original, ''^(?:[^ ]+) (?:([^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.user: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ ([^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - http.request.method: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "([A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - url.original: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) ([^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - http.version: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/([0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.status: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" ([0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.bytes: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) ([0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.ref: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "((?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.ua: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "((?:[^"\\\\]|\\\\.)*)"(?: "(?:(?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+      - _tmp.ct: 'regex_extract($event.original, ''^(?:[^ ]+) (?:(?:[^ ]+) )?[^ ]+ (?:[^ ]+) \\[[^\\]]+\\] "(?:[A-Za-z][A-Za-z_-]{0,23}) (?:[^ "]+)(?: HTTP/(?:[0-9.]+))?" (?:[0-9]{3}) (?:[0-9]+|-)(?: [0-9]+)*(?: "(?:(?:[^"\\\\]|\\\\.)*)" "(?:(?:[^"\\\\]|\\\\.)*)"(?: "((?:[^"\\\\]|\\\\.)*)")?)?[ \\t]*$'')'
+  - check: 'regex_match($_tmp.w1, ''^[0-9A-Fa-f]*[.:][0-9A-Fa-f.:]*$'')'
+    map:
+      - source.address: $_tmp.w1
+  - check: 'exists($_tmp.w2) AND NOT $_tmp.w2 == '''' AND regex_match($_tmp.w1, ''^[0-9A-Fa-f]*[.:][0-9A-Fa-f.:]*$'')'
+    map:
+      - destination.domain: $_tmp.w2
+  - check: 'exists($_tmp.w2) AND regex_not_match($_tmp.w1, ''^[0-9A-Fa-f]*[.:][0-9A-Fa-f.:]*$'') AND regex_match($_tmp.w2, ''^[0-9A-Fa-f]*[.:][0-9A-Fa-f.:]*$'')'
+    map:
+      - source.address: $_tmp.w2
+      - destination.domain: $_tmp.w1
+  - check: "exists($source.address) AND (is_ipv4($source.address) OR is_ipv6($source.address))"
+    map:
+      - source.ip: $source.address
+      - related.ip: array_append_unique($source.address)
+  - check: "NOT $_tmp.user == '-'"
+    map:
+      - user.name: $_tmp.user
+  - check: "NOT $_tmp.ref == '-' AND NOT $_tmp.ref == ''"
+    map:
+      - http.request.referrer: $_tmp.ref
+  - check: "NOT $_tmp.ct == '-' AND NOT $_tmp.ct == ''"
+    map:
+      - http.response.mime_type: $_tmp.ct
+  - check: "NOT $_tmp.ua == '-' AND NOT $_tmp.ua == ''"
+    map:
+      - user_agent.original: $_tmp.ua
+  - check: "NOT $_tmp.bytes == '-'"
+    map:
+      - http.response.body.bytes: parse_long($_tmp.bytes)
+  - map:
+      - http.response.status_code: parse_long($_tmp.status)
+      - url.path: 'regex_extract($url.original, ''^([^?]*)'')'
+      - url.query: 'regex_extract($url.original, ''\\?(.*)$'')'
+      - url.extension: 'regex_extract($url.original, ''^[^?]*\\.([A-Za-z0-9]+)(?:\\?|$)'')'
+      - _tmp.u: $url.original
+  - check: 'exists($destination.domain) AND regex_match($destination.domain, ''^[^:]+:[0-9]{1,5}$'')'
+    map:
+      - _tmp.dport: 'regex_extract($destination.domain, '':([0-9]+)$'')'
+      - destination.domain: 'regex_extract($destination.domain, ''^([^:]+):'')'
+      - destination.port: parse_long($_tmp.dport)

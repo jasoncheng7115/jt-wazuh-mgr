@@ -1,0 +1,80 @@
+# Windows events as the 5.x agent sends them (the event XML, as the standard decoder/windows-event/0
+# reads it). Two event types carry an address worth a threat list lookup:
+#   Sysmon event 3 (network connection): Initiated says the direction.
+#     false              inbound, SourceIp looked up                 _tmp.ioc_shape sysmon-in
+#     true, port 53      DNS (a resolver queries any name server)    _tmp.ioc_shape sysmon-dns
+#     true, tcp          outbound TCP, DestinationIp looked up       _tmp.ioc_shape sysmon-out-tcp
+#     true, udp          outbound UDP (often peer-to-peer)           _tmp.ioc_shape sysmon-out-udp
+#   Security 4624 (successful logon) with IpAddress                  _tmp.ioc_shape windows-login
+# 4.x looked these up under 61605 / 92101 / 92108 and the authentication_success group.
+name: decoder/jt-ioc-windows/0
+enabled: true
+metadata:
+  title: jt-ioc Windows network connections and logons
+  author: Jason Tools
+  description: Sysmon network connections and successful Windows logons, for the threat list lookup.
+  references:
+    - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+    - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, '<Event xmlns=') AND contains($event.original, 'http://schemas.microsoft.com/win/2004/08/events/event')"
+normalize:
+  - map:
+      - _win: "parse_xml($event.original, windows)"
+      - event.code: $_win.System.EventID.#text
+      - host.name: $_win.System.Computer.#text
+      - event.kind: event
+      - event.module: jt-ioc
+  - check: "$_win.System.Provider.@Name == 'Microsoft-Windows-Sysmon' AND $event.code == '3'"
+    map:
+      - event.dataset: jt-ioc.sysmon
+      - event.category: array_append(network)
+      - process.executable: $_win.EventData.Image
+      - source.ip: $_win.EventData.SourceIp
+      - source.port: parse_long($_win.EventData.SourcePort)
+      - destination.ip: $_win.EventData.DestinationIp
+      - destination.port: parse_long($_win.EventData.DestinationPort)
+      - network.transport: lowercase($_win.EventData.Protocol)
+      - _tmp.ioc_init: lowercase($_win.EventData.Initiated)
+      - _tmp.ioc_dport: $_win.EventData.DestinationPort
+  - check: "$event.dataset == 'jt-ioc.sysmon' AND $_tmp.ioc_init == 'false'"
+    map:
+      - network.direction: ingress
+      - _tmp.ioc_shape: sysmon-in
+      - _tmp.ioc_src: "regex_extract($_win.EventData.SourceIp, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_srcf: win.eventdata.sourceIp
+  - check: "$event.dataset == 'jt-ioc.sysmon' AND $_tmp.ioc_init == 'true' AND $_tmp.ioc_dport == '53'"
+    map:
+      - network.direction: egress
+      - _tmp.ioc_shape: sysmon-dns
+  - check: "$event.dataset == 'jt-ioc.sysmon' AND $_tmp.ioc_init == 'true' AND $_tmp.ioc_dport != '53' AND $network.transport == 'tcp'"
+    map:
+      - network.direction: egress
+      - _tmp.ioc_shape: sysmon-out-tcp
+  - check: "$event.dataset == 'jt-ioc.sysmon' AND $_tmp.ioc_init == 'true' AND $_tmp.ioc_dport != '53' AND $network.transport == 'udp'"
+    map:
+      - network.direction: egress
+      - _tmp.ioc_shape: sysmon-out-udp
+  - check: "exists($_tmp.ioc_shape) AND $_tmp.ioc_init == 'true'"
+    map:
+      - _tmp.ioc_dst: "regex_extract($_win.EventData.DestinationIp, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_dstf: win.eventdata.destinationIp
+  - check: "$_win.System.Provider.@Name == 'Microsoft-Windows-Security-Auditing' AND $event.code == '4624'"
+    map:
+      - event.dataset: jt-ioc.windows-security
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.action: logged-in
+      - event.outcome: success
+      - user.name: $_win.EventData.TargetUserName
+      - user.domain: $_win.EventData.TargetDomainName
+      - source.ip: $_win.EventData.IpAddress
+      - _tmp.ioc_shape: windows-login
+      - _tmp.ioc_src: "regex_extract($_win.EventData.IpAddress, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_srcf: win.eventdata.ipAddress
+  - check: "NOT exists($_tmp.ioc_shape)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _win: delete()

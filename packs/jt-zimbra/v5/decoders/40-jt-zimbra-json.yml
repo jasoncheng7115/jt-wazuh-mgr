@@ -1,0 +1,82 @@
+# Web-file baseline check (4.x rules 133300-133306): etc/jt-packs/bin/jt-zimbra-baseline-check.py on
+# each manager node writes one JSON event per Zimbra server and one per run status, as the manager's
+# own event with location jt-zimbra-baseline:
+#   {"jt_zimbra_baseline":{"event":"baseline","status":"stale","agent_name":"zcs2","release":"10.1.21","covered":"10.1.17,10.1.20",...}}
+#   {"jt_zimbra_baseline":{"event":"status","state":"list_error","detail":"...","servers":"zcs1,zcs2"}}
+# event.action baseline-stale | baseline-covered | list-error | list-ok | wdb-error; host.name the
+# Zimbra server (agent_name); package.version the Zimbra release; event.reason what the baseline
+# covers, or the detail of a status event; tags zimbra.baseline-fixed (change=fixed).
+# The script is a 4.x manager script (it reads wazuh-db); on 5.x it needs the inventory from the indexer.
+name: decoder/jt-zimbra-baseline/0
+enabled: true
+metadata:
+  title: jt-zimbra web-file baseline check
+  author: Jason Tools
+  description: Events of the jt-zimbra baseline check script (is the web-file list current for each Zimbra server).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-zimbra-baseline' AND exists($_tmp_json.jt_zimbra_baseline.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zimbra
+      - event.dataset: zimbra.baseline
+      - _b.ev: $_tmp_json.jt_zimbra_baseline.event
+      - _b.status: $_tmp_json.jt_zimbra_baseline.status
+      - _b.state: $_tmp_json.jt_zimbra_baseline.state
+      - _b.change: $_tmp_json.jt_zimbra_baseline.change
+      - host.name: $_tmp_json.jt_zimbra_baseline.agent_name
+      - package.version: $_tmp_json.jt_zimbra_baseline.release
+      - event.reason: $_tmp_json.jt_zimbra_baseline.covered
+  - check: "exists($_tmp_json.jt_zimbra_baseline.detail)"
+    map:
+      - event.reason: $_tmp_json.jt_zimbra_baseline.detail
+  - check: "$_b.ev == 'baseline' AND $_b.status == 'stale'"
+    map:
+      - event.action: baseline-stale
+  - check: "$_b.ev == 'baseline' AND $_b.status == 'covered'"
+    map:
+      - event.action: baseline-covered
+  - check: "$_b.ev == 'baseline' AND $_b.change == 'fixed'"
+    map:
+      - tags: array_append(zimbra.baseline-fixed)
+  - check: "$_b.ev == 'status' AND $_b.state == 'list_error'"
+    map:
+      - event.action: list-error
+  - check: "$_b.ev == 'status' AND $_b.state == 'list_ok'"
+    map:
+      - event.action: list-ok
+  - check: "$_b.ev == 'status' AND $_b.state == 'wdb_error'"
+    map:
+      - event.action: wdb-error
+  - check: "not_exists($event.action)"
+    map:
+      - event.action: baseline-check
+
+---
+# State audit (4.x rules 100880-100902, 100992): JSON lines {"zimbra_audit":{"event":..,"object":..,"value":..}}
+# written by a site's polling scripts (zimbra-state-audit.sh, zimbra-jvm-audit.sh,
+# zimbra-content-scan.sh; not shipped with the pack) to a file the agent reads with log_format json.
+# event.action the event name (forwarding_added, sieve_dangerous_action, jvm_unknown_class, ...);
+# message the object (account, zimlet, class, file); event.reason the value.
+name: decoder/jt-zimbra-state/0
+enabled: true
+metadata:
+  title: Zimbra state audit
+  author: Jason Tools
+  description: Results of Zimbra state polling scripts (forwarding, Sieve, admins, delegation, zimlets, lib/ext, JVM classes, content signatures).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "exists($_tmp_json.zimbra_audit.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zimbra
+      - event.dataset: zimbra.state
+      - event.action: $_tmp_json.zimbra_audit.event
+      - message: $_tmp_json.zimbra_audit.object
+      - event.reason: $_tmp_json.zimbra_audit.value

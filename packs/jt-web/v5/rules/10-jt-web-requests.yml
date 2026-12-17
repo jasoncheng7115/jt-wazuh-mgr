@@ -1,0 +1,1401 @@
+# jt-web rules for Wazuh 5.x, part 1: web requests (nginx / Apache combined format and IIS W3C).
+# The requests are decoded and classified by this pack's decoders (decoders/10-30): each 4.x URL or
+# user-agent pattern became a tag (jt-web-*) set with RE2 in the decoder, because Sigma on 5.0 has no
+# working regular expression and no case-insensitive match, and the standard apache-http decoder keeps
+# neither the content type nor the IIS / vhost shapes. These rules combine the tags with the status
+# code and stand for the 4.x rules one to one (tag jt.rule.<4.x id>). Standard-space copies of the same
+# lines never carry these tags, so a request gives at most one jt-web finding.
+#
+# One finding per request: in 4.x the pack's rules were siblings under 31100 / 31108 (and 31101 /
+# 31516 / 31120), tried by level, then in load order, and a child replaced its parent. Here every rule
+# excludes the groups that came first in 4.x (the above_* selections, generated in that order):
+#   sensitive file 2xx (133011-13), exploit endpoint 2xx (133021-23), ASP.NET code (133070-71),
+#   Windows traversal (133072-73), CVE scanner (133091-92), SharePoint (133083-84), Exchange
+#   (133085-86), Telerik rau GET (133088), WebDAV script write (133077-78), sensitive file 4xx (133010),
+#   exploit endpoint 4xx/5xx (133020), scanner (133030), short name / ::$DATA (133074-75), script in an
+#   upload directory (133080-82), Telerik refused (133087), ViewState (133089), WebDAV write accepted
+#   (133079), IIS logon failure (133094).
+# Within a group the 2xx / content-type children exclude each other the same way.
+#
+# Not ported: 133000-133002 and 133093 (level 2, quieting of internal monitoring: on 5.x the standard
+# rules cannot be lowered, and level-2 rules raised no alert). Frequency rules 133040-133042, 133076,
+# 133095 and 133096 are monitors (monitors/jt-web.yml).
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: "jt-web: request for a sensitive file from {{source.ip}} (failed, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request for a file that should never be on a web server (.env, .git, cloud credentials,
+      private keys, database dumps, site backups, web.config, appsettings.json ...), answered 4xx.
+      Paths inside WebDAV of Nextcloud (/remote.php/, /public.php/webdav) are not counted: sync
+      clients upload such files legitimately.
+    references: ["Migrated from jt-web 4.x rule 133010"]
+  sigma_id: jt-web-133010
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript
+    selection:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.003], name: [Wordlist Scanning]}
+  tags: [jt.rule.133010, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: sensitive file request from {{source.ip}} answered {{http.response.status_code}}, the file may have been served: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request for a sensitive file was answered 2xx and the server did not log a content type that
+      tells whether it was the file or a fallback page. Check the response size and the file on the
+      server.
+    references: ["Migrated from jt-web 4.x rule 133011"]
+  sigma_id: jt-web-133011
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not is_file and not is_html
+    selection:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_file:
+      tags: "jt-web-content-file"
+    is_html:
+      tags: "jt-web-content-html"
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1552], name: [Unsecured Credentials]}
+    subtechnique: {id: [T1552.001], name: [Credentials In Files]}
+  tags: [jt.rule.133011, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: sensitive file served to {{source.ip}} (2xx, not an HTML page): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request for a sensitive file was answered 2xx with a non-HTML content type (text/plain,
+      application/octet-stream, json, sql, zip ...): almost certainly the file itself. Rotate what it
+      held.
+    references: ["Migrated from jt-web 4.x rule 133012"]
+  sigma_id: jt-web-133012
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and is_file
+    selection:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_file:
+      tags: "jt-web-content-file"
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1552], name: [Unsecured Credentials]}
+    subtechnique: {id: [T1552.001], name: [Credentials In Files]}
+  tags: [jt.rule.133012, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: sensitive file request from {{source.ip}} answered by an HTML page (fallback, not the file): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      An SPA or CMS answers every path with its HTML page; the file was not served.
+    references: ["Migrated from jt-web 4.x rule 133013"]
+  sigma_id: jt-web-133013
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and is_html and not is_file
+    selection:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_file:
+      tags: "jt-web-content-file"
+    is_html:
+      tags: "jt-web-content-html"
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.003], name: [Wordlist Scanning]}
+  tags: [jt.rule.133013, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: request for a known exploit endpoint or web shell from {{source.ip}} (failed, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request for a well-known exploit endpoint (phpunit eval-stdin, Spring actuator, Symfony
+      profiler, Vite source maps, router and VPN exploits) or a web shell name, answered 4xx or 5xx.
+    references: ["Migrated from jt-web 4.x rule 133020"]
+  sigma_id: jt-web-133020
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4
+    selection:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133020, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: exploit endpoint or web shell answered {{http.response.status_code}} to {{source.ip}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A path whose existence alone is a problem (debug, eval or source access, a web shell name) was
+      answered 2xx and the server did not log a content type.
+    references: ["Migrated from jt-web 4.x rule 133021"]
+  sigma_id: jt-web-133021
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not is_served and not is_html and not above_sens2
+    selection:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_served:
+      tags: "jt-web-content-served"
+    is_html:
+      tags: "jt-web-content-html"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133021, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: exploit endpoint or web shell answered {{http.response.status_code}} with content to {{source.ip}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A debug, eval or source-access endpoint or a web shell answered 2xx with a non-HTML content
+      type: the endpoint exists and served data.
+    references: ["Migrated from jt-web 4.x rule 133022"]
+  sigma_id: jt-web-133022
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and is_served and not above_sens2
+    selection:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_served:
+      tags: "jt-web-content-served"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1190, T1505], name: [Exploit Public-Facing Application, Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133022, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: exploit endpoint request from {{source.ip}} answered by an HTML page (fallback): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      An SPA or CMS answered the exploit path with its HTML page; the endpoint was not reached.
+    references: ["Migrated from jt-web 4.x rule 133023"]
+  sigma_id: jt-web-133023
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and is_html and not is_served and not above_sens2
+    selection:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    is_served:
+      tags: "jt-web-content-served"
+    is_html:
+      tags: "jt-web-content-html"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133023, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: request from a vulnerability scanner at {{source.ip}} ({{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The user agent names a scanning tool (sqlmap, Nikto, Nuclei, ZGrab, masscan, WPScan, gobuster,
+      feroxbuster, ffuf, dirsearch, Acunetix, Nessus, OpenVAS ...). Only the user agent is read, not
+      the URL.
+    references: ["Migrated from jt-web 4.x rule 133030"]
+  sigma_id: jt-web-133030
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4
+    selection:
+      tags: "jt-web-scanner"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133030, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: ASP.NET / VB code injection in the URL from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The URL carries code that tries to make the server compile or run it (VB preprocessor directives
+      and Sub blocks, Response.Write, HttpContext, System.* calls, Process.Start, eval, a cmd or
+      PowerShell command line). The .NET names are matched in their own case.
+    references: ["Migrated from jt-web 4.x rule 133070"]
+  sigma_id: jt-web-133070
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2
+    selection:
+      tags: "jt-web-code-injection"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+  tags: [jt.rule.133070, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: ASP.NET / VB code injection in the URL from {{source.ip}} answered {{http.response.status_code}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request carrying ASP.NET / VB code or a shell command line was answered 2xx.
+    references: ["Migrated from jt-web 4.x rule 133071"]
+  sigma_id: jt-web-133071
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2
+    selection:
+      tags: "jt-web-code-injection"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+  tags: [jt.rule.133071, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: path traversal towards a Windows system path from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      Path traversal (../, ..\, the IIS "..." form and their encodings) together with \Windows\WinSxS,
+      System32, inetpub, web.config, machine.config, applicationHost.config, global.asa(x) or a drive
+      letter.
+    references: ["Migrated from jt-web 4.x rule 133072"]
+  sigma_id: jt-web-133072
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code
+    selection:
+      tags: "jt-web-windows-traversal"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+  mitre:
+    tactic: {id: [TA0001, TA0007], name: [Initial Access, Discovery]}
+    technique: {id: [T1190, T1083], name: [Exploit Public-Facing Application, File and Directory Discovery]}
+  tags: [jt.rule.133072, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: path traversal towards a Windows system path from {{source.ip}} answered {{http.response.status_code}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A traversal towards a Windows system path was answered 2xx.
+    references: ["Migrated from jt-web 4.x rule 133073"]
+  sigma_id: jt-web-133073
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code
+    selection:
+      tags: "jt-web-windows-traversal"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+  mitre:
+    tactic: {id: [TA0001, TA0007], name: [Initial Access, Discovery]}
+    technique: {id: [T1190, T1083], name: [Exploit Public-Facing Application, File and Directory Discovery]}
+  tags: [jt.rule.133073, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: IIS short-name (~1) or alternate data stream (::$DATA) request from {{source.ip}} ({{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      IIS 8.3 short-name enumeration (a~1, *~1*) or an NTFS alternate data stream (::$DATA serves the
+      source of a page, ::$INDEX_ALLOCATION walks past folder permissions).
+    references: ["Migrated from jt-web 4.x rule 133074"]
+  sigma_id: jt-web-133074
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ads_served and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner
+    selection:
+      tags: "jt-web-short-name"
+    ads_served:
+      tags: "jt-web-data-stream"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+  mitre:
+    tactic: {id: [TA0043, TA0005], name: [Reconnaissance, Stealth]}
+    technique: {id: [T1595, T1564], name: [Active Scanning, Hide Artifacts]}
+    subtechnique: {id: [T1595.003, T1564.004], name: [Wordlist Scanning, NTFS File Attributes]}
+  tags: [jt.rule.133074, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: alternate data stream (::$DATA) request from {{source.ip}} answered {{http.response.status_code}}, the page source may have been served: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A ::$DATA request was answered 2xx: IIS may have served the source of the page.
+    references: ["Migrated from jt-web 4.x rule 133075"]
+  sigma_id: jt-web-133075
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and ads and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner
+    selection:
+      tags: "jt-web-short-name"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    ads:
+      tags: "jt-web-data-stream"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+  mitre:
+    tactic: {id: [TA0001, TA0006], name: [Initial Access, Credential Access]}
+    technique: {id: [T1190, T1552], name: [Exploit Public-Facing Application, Unsecured Credentials]}
+    subtechnique: {id: [T1552.001], name: [Credentials In Files]}
+  tags: [jt.rule.133075, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: WebDAV write of a server-side script from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A PUT, MOVE or COPY of an .aspx, .asp, .ashx, .asmx, .cer, .asa, .config, .cshtml, .php, .jsp
+      ... (the IIS 6 form shell.asp;.jpg too). Nextcloud WebDAV (/remote.php/, /public.php/) is not
+      counted.
+    references: ["Migrated from jt-web 4.x rule 133077"]
+  sigma_id: jt-web-133077
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau
+    selection:
+      tags: "jt-web-webdav-script"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0003, TA0011], name: [Persistence, Command and Control]}
+    technique: {id: [T1505, T1105], name: [Server Software Component, Ingress Tool Transfer]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133077, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: WebDAV write of a server-side script from {{source.ip}} answered {{http.response.status_code}}, a script may have been written into the site: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A PUT, MOVE or COPY of a server-side script was answered 2xx (201 Created): a script may now be
+      in the site.
+    references: ["Migrated from jt-web 4.x rule 133078"]
+  sigma_id: jt-web-133078
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau
+    selection:
+      tags: "jt-web-webdav-script"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+  mitre:
+    tactic: {id: [TA0003, TA0011], name: [Persistence, Command and Control]}
+    technique: {id: [T1505, T1105], name: [Server Software Component, Ingress Tool Transfer]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133078, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: the web server accepted a WebDAV write from {{source.ip}} ({{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      MKCOL, MOVE, COPY, PROPPATCH or LOCK answered 2xx, or PUT answered 201 Created. Normal on
+      SharePoint and WebDAV file servers; elsewhere it means WebDAV publishing is on. The destination
+      of a MOVE is a header the log does not keep.
+    references: ["Migrated from jt-web 4.x rule 133079"]
+  sigma_id: jt-web-133079
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate
+    selection:
+      tags: "jt-web-webdav-write"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+    above_upload:
+      tags: "jt-web-upload-script"
+    above_telerik:
+      tags: "jt-web-telerik"
+      http.response.status_code|gte: 300
+    above_viewstate:
+      tags: "jt-web-viewstate"
+  mitre:
+    tactic: {id: [TA0011], name: [Command and Control]}
+    technique: {id: [T1105], name: [Ingress Tool Transfer]}
+  tags: [jt.rule.133079, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: server-side script requested in an upload or static directory by {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A script (.aspx, .asp, .ashx, .php, .jsp ...) inside uploads, attachments, userfiles, images,
+      media, temp, aspnet_client or App_Data: the usual place of a web shell.
+    references: ["Migrated from jt-web 4.x rule 133080"]
+  sigma_id: jt-web-133080
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    selection:
+      tags: "jt-web-upload-script"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133080, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: server-side script in an upload or static directory answered {{http.response.status_code}} to {{source.ip}}, possibly a web shell: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A script inside an upload or static directory was answered 2xx.
+    references: ["Migrated from jt-web 4.x rule 133081"]
+  sigma_id: jt-web-133081
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    selection:
+      tags: "jt-web-upload-script"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    shell_dir:
+      tags: "jt-web-shell-dir"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133081, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: script in aspnet_client or App_Data answered {{http.response.status_code}} to {{source.ip}}, a web shell location: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      aspnet_client holds only Microsoft's client scripts and IIS never serves App_Data: a page
+      answered there is not part of any site.
+    references: ["Migrated from jt-web 4.x rule 133082"]
+  sigma_id: jt-web-133082
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    selection:
+      tags: "jt-web-upload-script"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    shell_dir:
+      tags: "jt-web-shell-dir"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133082, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: SharePoint ToolPane / spinstall exploit request from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      ToolPane.aspx with DisplayMode=Edit (the 2025 "ToolShell" authentication bypass) or
+      spinstall*.aspx, the web shell it dropped in _layouts.
+    references: ["Migrated from jt-web 4.x rule 133083"]
+  sigma_id: jt-web-133083
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve
+    selection:
+      tags: "jt-web-sharepoint"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133083, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: SharePoint ToolPane / spinstall exploit request from {{source.ip}} answered {{http.response.status_code}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The SharePoint ToolShell request or the spinstall web shell was answered 2xx.
+    references: ["Migrated from jt-web 4.x rule 133084"]
+  sigma_id: jt-web-133084
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve
+    selection:
+      tags: "jt-web-sharepoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1190, T1505], name: [Exploit Public-Facing Application, Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133084, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: Exchange ProxyShell / ProxyNotShell or OWA web shell request from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      autodiscover.json with an @ that reaches PowerShell, MAPI, OWA, ECP or EWS (ProxyShell,
+      ProxyNotShell), or an .aspx in /owa/auth/ that is not one of Exchange's own pages (the web shell
+      location of ProxyLogon and ProxyShell).
+    references: ["Migrated from jt-web 4.x rule 133085"]
+  sigma_id: jt-web-133085
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint
+    selection:
+      tags: "jt-web-exchange"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133085, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: Exchange ProxyShell / ProxyNotShell or OWA web shell request from {{source.ip}} answered {{http.response.status_code}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The Exchange exploit request or the OWA web shell page was answered 2xx.
+    references: ["Migrated from jt-web 4.x rule 133086"]
+  sigma_id: jt-web-133086
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint
+    selection:
+      tags: "jt-web-exchange"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1190, T1505], name: [Exploit Public-Facing Application, Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.133086, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: Telerik UI exploit endpoint request from {{source.ip}} (refused, {{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The Telerik UI for ASP.NET AJAX RadAsyncUpload handler (type=rau) or DialogHandler.aspx answered
+      3xx, 4xx or 5xx. Sites that use them call them all day; only refused requests are reported.
+    references: ["Migrated from jt-web 4.x rule 133087"]
+  sigma_id: jt-web-133087
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload
+    selection:
+      tags: "jt-web-telerik"
+      http.response.status_code|gte: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+    above_upload:
+      tags: "jt-web-upload-script"
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133087, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: Telerik RadAsyncUpload handler answered {{http.response.status_code}} to a direct request from {{source.ip}}; check the Telerik UI version: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A plain GET or HEAD of the rau handler was answered 2xx: the handler is exposed. Check that the
+      Telerik UI version is not one of the deserialization or upload exploitable ones.
+    references: ["Migrated from jt-web 4.x rule 133088"]
+  sigma_id: jt-web-133088
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and method and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange
+    selection:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    method:
+      http.request.method: ["GET", "HEAD"]
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133088, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: long __VIEWSTATE in the URL from {{source.ip}}, possible ViewState deserialization attempt ({{http.response.status_code}})"
+    author: Jason Tools
+    description: >-
+      ASP.NET accepts a GET form's ViewState from the query string: a long __VIEWSTATE there is how
+      ViewState deserialization payloads are tried without a POST body.
+    references: ["Migrated from jt-web 4.x rule 133089"]
+  sigma_id: jt-web-133089
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik
+    selection:
+      tags: "jt-web-viewstate"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+    above_upload:
+      tags: "jt-web-upload-script"
+    above_telerik:
+      tags: "jt-web-telerik"
+      http.response.status_code|gte: 300
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133089, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: request from a scanner at {{source.ip}} whose user agent names a CVE or IIS short-name scanning ({{http.response.status_code}}): {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The user agent names a CVE (exploit scanners announce what they try) or an IIS short-name
+      scanner. A URL that names a CVE does not count.
+    references: ["Migrated from jt-web 4.x rule 133091"]
+  sigma_id: jt-web-133091
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and (not answered or home) and not above_sens2 and not above_expl2 and not above_code and not above_trav
+    selection:
+      tags: "jt-web-cve-scanner"
+    answered:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    home:
+      url.path: "/"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+  mitre:
+    tactic: {id: [TA0043], name: [Reconnaissance]}
+    technique: {id: [T1595], name: [Active Scanning]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133091, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: a CVE scanner's request from {{source.ip}} answered {{http.response.status_code}}, the probed path exists: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      A request from a scanner that names a CVE was answered 2xx on a path other than the home page.
+    references: ["Migrated from jt-web 4.x rule 133092"]
+  sigma_id: jt-web-133092
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not home and not above_sens2 and not above_expl2 and not above_code and not above_trav
+    selection:
+      tags: "jt-web-cve-scanner"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    home:
+      url.path: "/"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+  mitre:
+    tactic: {id: [TA0043, TA0001], name: [Reconnaissance, Initial Access]}
+    technique: {id: [T1595, T1190], name: [Active Scanning, Exploit Public-Facing Application]}
+    subtechnique: {id: [T1595.002], name: [Vulnerability Scanning]}
+  tags: [jt.rule.133092, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: IIS logon failure (401.1) for {{user.name}} from {{source.ip}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      IIS answered 401.1 with Win32 status 1326-1331 or 1909: a Windows (NTLM, Negotiate) or Basic
+      logon failed (bad password, account restriction, expired, disabled, locked out). 401.2, the
+      first leg of every Windows authentication, is not counted.
+    references: ["Migrated from jt-web 4.x rule 133094"]
+  sigma_id: jt-web-133094
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate and not above_davwrite
+    selection:
+      tags: "jt-web-logon-failure"
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+    above_sens4:
+      tags: "jt-web-sensitive-probe"
+      http.response.status_code|gte: 400
+      http.response.status_code|lt: 500
+    above_expl4:
+      tags: "jt-web-exploit-probe"
+      http.response.status_code|gte: 400
+    above_scanner:
+      tags: "jt-web-scanner"
+    above_short:
+      tags: "jt-web-short-name"
+    above_upload:
+      tags: "jt-web-upload-script"
+    above_telerik:
+      tags: "jt-web-telerik"
+      http.response.status_code|gte: 300
+    above_viewstate:
+      tags: "jt-web-viewstate"
+    above_davwrite:
+      tags: "jt-web-webdav-write"
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.133094, jt.pack.jt-web, jt.auth.failure]

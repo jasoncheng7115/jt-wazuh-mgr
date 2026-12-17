@@ -1,0 +1,67 @@
+# jt-crs-update (agent/jt-crs-update.py of the 4.x pack, run daily on the web server) writes one
+# syslog line per outcome, "INFO|NOTICE|ERROR <text>":
+#   Nov  1 04:37:01 web1 jt-crs-update: ERROR signature check failed for coreruleset-4.31.0-minimal.tar.gz ...
+# The outcome is classified here (anchored RE2, as the 4.x <match> lines) into event.action, because
+# Sigma string matching on message is not reliable on 5.0:
+#   crs-updated          INFO updated CRS a -> b
+#   signature-failed     ERROR signature check failed ...
+#   nginx-rejected       ERROR nginx rejected CRS / nginx failed to reload with CRS / rollback to CRS
+#   check-stale          ERROR no successful update check for N days
+#   check-failed         any other ERROR
+#   major-available      NOTICE CRS x (new major version) is available
+#   packages-pending     NOTICE WAF package updates pending: ...
+#   operator-change      INFO rolled back CRS ... / INFO setup: ...
+#   info                 any other INFO or NOTICE (e.g. a release waiting for its 7 days)
+# log.level is the first word, lower case.
+name: decoder/jt-crs-update/0
+enabled: true
+metadata:
+  title: jt-crs-update (Core Rule Set updater)
+  author: Jason Tools
+  description: Outcome lines of the jt-modsecurity Core Rule Set updater, classified into event.action.
+  references:
+    - https://coreruleset.org/docs/deployment/install/
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-crs-update' AND regex_match($message, '^(INFO|NOTICE|ERROR) ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: modsecurity
+      - event.dataset: modsecurity.crs_update
+      - event.category: array_append(configuration)
+      - observer.product: ModSecurity
+      - observer.type: waf
+      - _tmp.crs_level: "regex_extract($message, '^([A-Z]+) ')"
+      - event.action: info
+  - check: exists($_tmp.crs_level)
+    map:
+      - log.level: lowercase($_tmp.crs_level)
+  - check: "regex_match($message, '^ERROR ')"
+    map:
+      - event.action: check-failed
+      - event.outcome: failure
+  - check: "regex_match($message, '^INFO updated CRS ')"
+    map:
+      - event.action: crs-updated
+      - event.type: array_append(change)
+      - event.outcome: success
+  - check: "regex_match($message, '^ERROR signature check failed')"
+    map:
+      - event.action: signature-failed
+  - check: "regex_match($message, '^ERROR (nginx rejected CRS |nginx failed to reload with CRS |rollback to CRS )')"
+    map:
+      - event.action: nginx-rejected
+  - check: "regex_match($message, '^ERROR no successful update check for ')"
+    map:
+      - event.action: check-stale
+  - check: "regex_match($message, '^NOTICE CRS ')"
+    map:
+      - event.action: major-available
+  - check: "regex_match($message, '^NOTICE WAF package updates pending')"
+    map:
+      - event.action: packages-pending
+  - check: "regex_match($message, '^INFO (rolled back CRS |setup: )')"
+    map:
+      - event.action: operator-change
+      - event.type: array_append(change)

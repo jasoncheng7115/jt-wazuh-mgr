@@ -1,0 +1,679 @@
+[
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.50\",\"time_stamp\":\"Sat Oct 31 14:12:48 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":51338,\"host_ip\":\"10.0.0.9\",\"host_port\":443,\"unique_id\":\"mon.example.org-f1f4ec9634885dd4a05b04407141bfa9\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/?jtwaftest=%3Cscript%3Ealert(1)%3C/script%3E\"},\"response\":{\"http_code\":302},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"XSS Attack Detected via libinjection\",\"details\":{\"match\":\"detected XSS using libinjection.\",\"reference\":\"v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"83\",\"data\":\"Matched Data: XSS data found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"XSS Filter - Category 1: Script Tag Vector\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<script[^>]*>[\\\\s\\\\S]*?' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,8v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"110\",\"data\":\"Matched Data: <script> found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"NoScript XSS InjectionChecker: HTML Injection\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<[^0-9<>A-Z_a-z]*(?:[^\\\\s\\\\x0b\\\\\\\"'<>]*:)?[^0-9<>A-Z_a-z]*[^0-9A-Z_a-z]*?(?:s[^0-9A-Z_a-z]*?(?:c[^0-9A-Z_a-z]*?r[^0-9A-Z_a-z]*?i[^0-9A-Z_a-z]*?p[^0-9A-Z_a-z]*?t|t[^0-9A-Z_a-z]*?y[^0-9A-Z_a-z]*?l[^0-9A (4396 characters omitted)' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,7v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941160\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"253\",\"data\":\"Matched Data: <script found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Javascript method detected\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:eval|set(?:timeout|interval)|new[\\\\s\\\\x0b]+Function|a(?:lert|tob)|btoa|(?:promp|impor)t|con(?:firm|sole\\\\.(?:log|dir))|fetch)[\\\\s\\\\x0b]*[\\\\(\\\\{]' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o8,6v16,25t:htmlEntityDecode,t:jsDecode\",\"ruleId\":\"941390\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"826\",\"data\":\"Matched Data: alert( found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-nodejs\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133502 L6",
+  "note": "real DetectionOnly XSS entry (de-identified) from a public address",
+  "fields": {
+   "source.ip": "203.0.113.50",
+   "http.request.method": "GET",
+   "http.response.status_code": 302,
+   "event.action": "detected",
+   "rule.ruleset": "OWASP_CRS/4.30.0",
+   "observer.version": "3.0.9"
+  }
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"10.0.0.86\",\"time_stamp\":\"Sat Oct 31 14:12:48 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":51338,\"host_ip\":\"10.0.0.9\",\"host_port\":443,\"unique_id\":\"mon.example.org-f1f4ec9634885dd4a05b04407141bfa9\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/?jtwaftest=%3Cscript%3Ealert(1)%3C/script%3E\"},\"response\":{\"http_code\":302},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"XSS Attack Detected via libinjection\",\"details\":{\"match\":\"detected XSS using libinjection.\",\"reference\":\"v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"83\",\"data\":\"Matched Data: XSS data found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"XSS Filter - Category 1: Script Tag Vector\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<script[^>]*>[\\\\s\\\\S]*?' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,8v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"110\",\"data\":\"Matched Data: <script> found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"NoScript XSS InjectionChecker: HTML Injection\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<[^0-9<>A-Z_a-z]*(?:[^\\\\s\\\\x0b\\\\\\\"'<>]*:)?[^0-9<>A-Z_a-z]*[^0-9A-Z_a-z]*?(?:s[^0-9A-Z_a-z]*?(?:c[^0-9A-Z_a-z]*?r[^0-9A-Z_a-z]*?i[^0-9A-Z_a-z]*?p[^0-9A-Z_a-z]*?t|t[^0-9A-Z_a-z]*?y[^0-9A-Z_a-z]*?l[^0-9A (4396 characters omitted)' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,7v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941160\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"253\",\"data\":\"Matched Data: <script found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Javascript method detected\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:eval|set(?:timeout|interval)|new[\\\\s\\\\x0b]+Function|a(?:lert|tob)|btoa|(?:promp|impor)t|con(?:firm|sole\\\\.(?:log|dir))|fetch)[\\\\s\\\\x0b]*[\\\\(\\\\{]' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o8,6v16,25t:htmlEntityDecode,t:jsDecode\",\"ruleId\":\"941390\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"826\",\"data\":\"Matched Data: alert( found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-nodejs\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133501"
+  ],
+  "from4x": "133501 L4",
+  "note": "same entry from an internal address"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"2001:db8::7\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/realms/demo/protocol/openid-connect/auth?client_id=x&redirect_uri=%27%20OR%201%3D1--\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: s&1c found within ARGS:redirect_uri: ' OR 1=1--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 5)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `5' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133502 L6",
+  "note": "real SQLi (libinjection) entry from a public IPv6 address",
+  "fields": {
+   "source.ip": "2001:db8::7"
+  }
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.51\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/search?q=%3Bcat%20/etc/passwd\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Remote Command Execution: Unix Shell Code Found\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"932235\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: ;cat /etc/passwd found within ARGS:q\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 5)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `5' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133503"
+  ],
+  "from4x": "133503 L8",
+  "note": "command injection family (932) reached the application"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"10.0.10.4\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/search?q=%3Bcat%20/etc/passwd\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Remote Command Execution: Unix Shell Code Found\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"932235\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: ;cat /etc/passwd found within ARGS:q\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 5)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `5' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133501"
+  ],
+  "from4x": "133501 L4",
+  "note": "command injection from an internal address stays at the internal level"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"198.51.100.23\",\"time_stamp\":\"Sat Oct 24 07:53:20 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"block.test-09040401e5d3a77ea413616e4ea40143\",\"request\":{\"method\":\"GET\",\"http_version\":1.1,\"uri\":\"/index.php?id=1%20UNION%20SELECT%20username,password%20FROM%20users--\"},\"response\":{\"http_code\":403},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"Enabled\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v18,45\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: 1UEnk found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Detects SQL code execution and information gathering attempts\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)[\\\\\\\"'`](?:[\\\\s\\\\x0b]*![\\\\s\\\\x0b]*[\\\\\\\"'<->`]|;?[\\\\s\\\\x0b]*(?:having|select|union\\\\b[\\\\s\\\\x0b]*(?:all|(?:distin|sele)ct))\\\\b[\\\\s\\\\x0b]*[^\\\\s\\\\x0b])|\\\\b(?:(?:(?:c(?:onnection_id|urrent_user)|database|schema|user)[\\\\s\\\\ (306 characters omitted)' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o2,12v18,45t:urlDecodeUni,t:removeCommentsChar\",\"ruleId\":\"942190\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"206\",\"data\":\"Matched Data: UNION SELECT found within ARGS:id: 1 UNION SELECT username,password FROM users\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Looking for basic sql injection. Common attack string for mysql, oracle and others\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)union.*?select.*?from' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o2,35v18,45t:urlDecodeUni\",\"ruleId\":\"942270\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"334\",\"data\":\"Matched Data: UNION SELECT username,password FROM found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Detects concatenated basic SQL injection and SQLLFI attempts\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:(?:alter|(?:(?:cre|trunc|upd)at|renam)e|de(?:lete|sc)|(?:inser|selec)t|load)[\\\\s\\\\x0b]+(?:char|group_concat|load_file)\\\\b[\\\\s\\\\x0b]*\\\\(?|end[\\\\s\\\\x0b]*?\\\\);)|[\\\\s\\\\x0b\\\\(]load_file[\\\\s\\\\x0b]*?\\\\(|[\\\\\\\"'`][\\\\s\\\\ (1260 characters omitted)' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o0,14v18,45t:urlDecodeUni\",\"ruleId\":\"942360\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"480\",\"data\":\"Matched Data: 1 UNION SELECT found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133504"
+  ],
+  "from4x": "133504 L5",
+  "note": "engine On: the request was refused with 403",
+  "fields": {
+   "source.ip": "198.51.100.23",
+   "event.action": "blocked"
+  }
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"198.51.100.23\",\"time_stamp\":\"Sat Oct 24 07:53:26 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"app.test-b5c7d0f64fad2b33d6ca8929900fabf2\",\"request\":{\"method\":\"GET\",\"http_version\":1.1,\"uri\":\"/leak.php\"},\"response\":{\"http_code\":200},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"PHP Information Leakage\",\"details\":{\"match\":\"Matched \\\"Operator `PmFromFile' with parameter `php-errors.data' against variable `RESPONSE_BODY' (Value: `<html><body><br />\\\\x0a<b>Warning</b>:  include(/var/www/inc/missing.php): Failed to open stream: No  (101 characters omitted)' )\",\"reference\":\"o71,14v134,192\",\"ruleId\":\"953100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-953-DATA-LEAKAGES-PHP.conf\",\"lineNumber\":\"24\",\"data\":\"Matched Data: Failed to open found within RESPONSE_BODY\",\"severity\":\"3\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-php\",\"platform-multi\",\"attack-disclosure\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/DATA-LEAKAGES-PHP\",\"capec/1000/118/116\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Outbound Anomaly Score Exceeded (Total Score: 4)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `4' against variable `TX:BLOCKING_OUTBOUND_ANOMALY_SCORE' (Value: `4' )\",\"reference\":\"\",\"ruleId\":\"959100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-959-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"234\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133505"
+  ],
+  "from4x": "133505 L5",
+  "note": "response over the outbound threshold (959100)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"198.51.100.23\",\"time_stamp\":\"Sat Oct 24 07:52:56 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"app.test-42d97e853562821f8e27ce15e326c62a\",\"request\":{\"method\":\"POST\",\"http_version\":1.1,\"uri\":\"/upload.php\"},\"response\":{\"http_code\":200},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Failed to parse request body.\",\"details\":{\"match\":\"Matched \\\"Operator `Eq' with parameter `0' against variable `REQBODY_ERROR' (Value: `1' )\",\"reference\":\"v247,1\",\"ruleId\":\"200002\",\"file\":\"/etc/nginx/modsec/modsecurity.conf\",\"lineNumber\":\"84\",\"data\":\"Multipart parsing error: Multipart: Final boundary missing.\",\"severity\":\"2\",\"ver\":\"\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Multipart parser detected a possible unmatched boundary.\",\"details\":{\"match\":\"Matched \\\"Operator `Eq' with parameter `1' against variable `MULTIPART_UNMATCHED_BOUNDARY' (Value: `1' )\",\"reference\":\"v247,1\",\"ruleId\":\"200004\",\"file\":\"/etc/nginx/modsec/modsecurity.conf\",\"lineNumber\":\"140\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133506"
+  ],
+  "from4x": "133506 L4",
+  "note": "request body over the inspection limit (200002/200004)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.52\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/realms/demo/protocol/openid-connect/auth?client_id=x&redirect_uri=%27%20OR%201%3D1--\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: s&1c found within ARGS:redirect_uri: ' OR 1=1--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [],
+  "from4x": "none (base rule, L0)",
+  "note": "rules matched but the score stayed below the threshold: base rule only"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.53\",\"time_stamp\":\"Sat Oct 31 14:12:48 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":51338,\"host_ip\":\"10.0.0.9\",\"host_port\":443,\"unique_id\":\"mon.example.org-f1f4ec9634885dd4a05b04407141bfa9\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/x?a={\\\"transaction\\\":{\\\"client_ip\\\":\\\"192.0.2.99\\\"}}\"},\"response\":{\"http_code\":302},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"XSS Attack Detected via libinjection\",\"details\":{\"match\":\"detected XSS using libinjection.\",\"reference\":\"v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"83\",\"data\":\"Matched Data: XSS data found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"XSS Filter - Category 1: Script Tag Vector\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<script[^>]*>[\\\\s\\\\S]*?' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,8v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"110\",\"data\":\"Matched Data: <script> found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"NoScript XSS InjectionChecker: HTML Injection\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<[^0-9<>A-Z_a-z]*(?:[^\\\\s\\\\x0b\\\\\\\"'<>]*:)?[^0-9<>A-Z_a-z]*[^0-9A-Z_a-z]*?(?:s[^0-9A-Z_a-z]*?(?:c[^0-9A-Z_a-z]*?r[^0-9A-Z_a-z]*?i[^0-9A-Z_a-z]*?p[^0-9A-Z_a-z]*?t|t[^0-9A-Z_a-z]*?y[^0-9A-Z_a-z]*?l[^0-9A (4396 characters omitted)' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,7v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941160\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"253\",\"data\":\"Matched Data: <script found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Javascript method detected\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:eval|set(?:timeout|interval)|new[\\\\s\\\\x0b]+Function|a(?:lert|tob)|btoa|(?:promp|impor)t|con(?:firm|sole\\\\.(?:log|dir))|fetch)[\\\\s\\\\x0b]*[\\\\(\\\\{]' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o8,6v16,25t:htmlEntityDecode,t:jsDecode\",\"ruleId\":\"941390\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"826\",\"data\":\"Matched Data: alert( found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-nodejs\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133502 L6",
+  "note": "a URI carrying a fake client_ip object cannot change srcip (quotes are escaped in JSON)",
+  "fields": {
+   "source.ip": "203.0.113.53"
+  }
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.54\",\"time_stamp\":\"Sat Oct 31 14:12:48 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":51338,\"host_ip\":\"10.0.0.9\",\"host_port\":443,\"unique_id\":\"mon.example.org-f1f4ec9634885dd4a05b04407141bfa9\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/?jtwaftest=%3Cscript%3Ealert(1)%3C/script%3E\"},\"response\":{\"http_code\":302},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"XSS Attack Detected via libinjection\",\"details\":{\"match\":\"detected XSS using libinjection.\",\"reference\":\"v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"83\",\"data\":\"Matched Data: XSS data found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"XSS Filter - Category 1: Script Tag Vector\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<script[^>]*>[\\\\s\\\\S]*?' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,8v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"110\",\"data\":\"Matched Data: <script> found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"NoScript XSS InjectionChecker: HTML Injection\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)<[^0-9<>A-Z_a-z]*(?:[^\\\\s\\\\x0b\\\\\\\"'<>]*:)?[^0-9<>A-Z_a-z]*[^0-9A-Z_a-z]*?(?:s[^0-9A-Z_a-z]*?(?:c[^0-9A-Z_a-z]*?r[^0-9A-Z_a-z]*?i[^0-9A-Z_a-z]*?p[^0-9A-Z_a-z]*?t|t[^0-9A-Z_a-z]*?y[^0-9A-Z_a-z]*?l[^0-9A (4396 characters omitted)' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o0,7v16,25t:utf8toUnicode,t:urlDecodeUni,t:htmlEntityDecode,t:jsDecode,t:cssDecode,t:removeNulls\",\"ruleId\":\"941160\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"253\",\"data\":\"Matched Data: <script found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Javascript method detected\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:eval|set(?:timeout|interval)|new[\\\\s\\\\x0b]+Function|a(?:lert|tob)|btoa|(?:promp|impor)t|con(?:firm|sole\\\\.(?:log|dir))|fetch)[\\\\s\\\\x0b]*[\\\\(\\\\{]' against variable `ARGS:jtwaftest' (Value: `<script>alert(1)</script>' )\",\"reference\":\"o8,6v16,25t:htmlEntityDecode,t:jsDecode\",\"ruleId\":\"941390\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-941-APPLICATION-ATTACK-XSS.conf\",\"lineNumber\":\"826\",\"data\":\"Matched Data: alert( found within ARGS:jtwaftest: <script>alert(1)</script>\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-nodejs\",\"attack-xss\",\"xss-perf-disable\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-XSS\",\"capec/1000/152/242\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133510 L10 after 10 events",
+  "note": "10 over-threshold requests from one address in 2 minutes | 5.x: each event is a 133502 finding; the count is monitor 133510 (monitors/jt-modsecurity.yml)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.55\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/search?q=%3Bcat%20/etc/passwd\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Remote Command Execution: Unix Shell Code Found\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"932235\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: ;cat /etc/passwd found within ARGS:q\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 5)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `5' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133503"
+  ],
+  "from4x": "133511 L10 after 5 events",
+  "note": "5 code-execution attempts from one address in 2 minutes | 5.x: each event is a 133503 finding; the count is monitor 133511 (monitors/jt-modsecurity.yml)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.56\",\"time_stamp\":\"Sat Oct 24 07:53:20 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"block.test-09040401e5d3a77ea413616e4ea40143\",\"request\":{\"method\":\"GET\",\"http_version\":1.1,\"uri\":\"/index.php?id=1%20UNION%20SELECT%20username,password%20FROM%20users--\"},\"response\":{\"http_code\":403},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"Enabled\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v18,45\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: 1UEnk found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Detects SQL code execution and information gathering attempts\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)[\\\\\\\"'`](?:[\\\\s\\\\x0b]*![\\\\s\\\\x0b]*[\\\\\\\"'<->`]|;?[\\\\s\\\\x0b]*(?:having|select|union\\\\b[\\\\s\\\\x0b]*(?:all|(?:distin|sele)ct))\\\\b[\\\\s\\\\x0b]*[^\\\\s\\\\x0b])|\\\\b(?:(?:(?:c(?:onnection_id|urrent_user)|database|schema|user)[\\\\s\\\\ (306 characters omitted)' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o2,12v18,45t:urlDecodeUni,t:removeCommentsChar\",\"ruleId\":\"942190\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"206\",\"data\":\"Matched Data: UNION SELECT found within ARGS:id: 1 UNION SELECT username,password FROM users\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Looking for basic sql injection. Common attack string for mysql, oracle and others\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)union.*?select.*?from' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o2,35v18,45t:urlDecodeUni\",\"ruleId\":\"942270\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"334\",\"data\":\"Matched Data: UNION SELECT username,password FROM found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Detects concatenated basic SQL injection and SQLLFI attempts\",\"details\":{\"match\":\"Matched \\\"Operator `Rx' with parameter `(?i)\\\\b(?:(?:alter|(?:(?:cre|trunc|upd)at|renam)e|de(?:lete|sc)|(?:inser|selec)t|load)[\\\\s\\\\x0b]+(?:char|group_concat|load_file)\\\\b[\\\\s\\\\x0b]*\\\\(?|end[\\\\s\\\\x0b]*?\\\\);)|[\\\\s\\\\x0b\\\\(]load_file[\\\\s\\\\x0b]*?\\\\(|[\\\\\\\"'`][\\\\s\\\\ (1260 characters omitted)' against variable `ARGS:id' (Value: `1 UNION SELECT username,password FROM users--' )\",\"reference\":\"o0,14v18,45t:urlDecodeUni\",\"ruleId\":\"942360\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"480\",\"data\":\"Matched Data: 1 UNION SELECT found within ARGS:id: 1 UNION SELECT username,password FROM users--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-multi\",\"platform-multi\",\"attack-sqli\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/ATTACK-SQLI\",\"capec/1000/152/248/66\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133504"
+  ],
+  "from4x": "133512 L10 after 20 events",
+  "note": "20 blocked requests from one address in 2 minutes | 5.x: each event is a 133504 finding; the count is monitor 133512 (monitors/jt-modsecurity.yml)"
+ },
+ {
+  "event": "jt-modsecurity: not an audit entry",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [],
+  "from4x": "none (base rule, L0)",
+  "note": "prefixed line that is not JSON",
+  "fields": {
+   "event.dataset": null
+  }
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: INFO updated CRS 4.30.0 -> 4.31.0",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133521"
+  ],
+  "from4x": "133521 L3",
+  "note": "a signed release was applied",
+  "fields": {
+   "event.action": "crs-updated",
+   "log.level": "info",
+   "host.hostname": "web1"
+  }
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: ERROR signature check failed for coreruleset-4.31.0-minimal.tar.gz (not signed by the CRS release key 36006F0E0BA167832158821138EEACA1AB8A6E72); nothing changed",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133522"
+  ],
+  "from4x": "133522 L12",
+  "note": "signature failure: possible tampering, mailed"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: ERROR nginx rejected CRS 4.31.0 (nginx: [emerg] unknown operator); rolled back to 4.30.0",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133523"
+  ],
+  "from4x": "133523 L10",
+  "note": "nginx -t refused the new rules"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: ERROR nginx failed to reload with CRS 4.31.0 (2026/11/01 04:37:04 [emerg] 1#1: x); rolled back to 4.30.0",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133523"
+  ],
+  "from4x": "133523 L10",
+  "note": "reload failed after the switch"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: ERROR no successful update check for 15 days (last 2026-10-17)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133524"
+  ],
+  "from4x": "133524 L10",
+  "note": "updates have not been checked for too long"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: ERROR update check failed: <urlopen error [Errno -3] Temporary failure in name resolution>",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133525"
+  ],
+  "from4x": "133525 L5",
+  "note": "a single failed check"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: NOTICE CRS 5.0.0 (new major version) is available; not applied automatically (now 4.31.0)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133526"
+  ],
+  "from4x": "133526 L7",
+  "note": "new major version: reported only"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: NOTICE WAF package updates pending: libmodsecurity3 3.0.9-1+deb12u2 -> 3.0.9-1+deb12u3 (restart nginx afterwards)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133527"
+  ],
+  "from4x": "133527 L7",
+  "note": "library or nginx updates pending"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: INFO rolled back CRS 4.31.0 -> 4.30.0 (operator)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133528"
+  ],
+  "from4x": "133528 L3",
+  "note": "operator rollback"
+ },
+ {
+  "event": "Nov  1 04:37:01 web1 jt-crs-update: INFO CRS 4.31.0 was released on 2026-10-30; it will be applied after 7 days (now 4.30.0)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (base rule, L0)",
+  "note": "waiting: base rule only",
+  "fields": {
+   "event.action": "info"
+  }
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"login\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "133568 L2",
+  "note": "jt-waf-mgr: successful login is a quiet record with srcip/dstuser for jt-account-guard | 5.x: level 2 rule not ported (the event is indexed anyway)",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice",
+   "event.outcome": "success",
+   "event.action": "login"
+  }
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"audit_anchor\",\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"id\":23,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"count\":23,\"base_id\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (base rule, L0)",
+  "note": "jt-waf-mgr: chain anchor (heartbeat) stays at level 0"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"integrity.audit_chain_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"reason\":\"hash_mismatch\",\"bad_id\":41,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133562"
+  ],
+  "from4x": "133562 L12",
+  "note": "jt-waf-mgr: broken audit chain"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"integrity.program_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"changed\":[\"jtwafmgr/apply.py\"],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133562"
+  ],
+  "from4x": "133562 L12",
+  "note": "jt-waf-mgr: program files changed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"integrity.audit_chain_failed_recovered\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133563"
+  ],
+  "from4x": "133563 L3",
+  "note": "jt-waf-mgr: integrity recovered"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"outside\",\"cause\":\"outside\",\"changed\":[\"/etc/nginx/modsec/jt-after-crs.conf\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133579"
+  ],
+  "from4x": "133579 L10",
+  "note": "jt-waf-mgr: nginx/ModSecurity file changed outside the workflow"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"automation\",\"cause\":\"automation\",\"changed\":[\"/etc/nginx/geo/TW.conf\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (base rule, L0)",
+  "note": "jt-waf-mgr: a known automation path (geo list update) is not an alert"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"change.apply_blocked_drift\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"change_id\":7,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133577"
+  ],
+  "from4x": "133577 L12",
+  "note": "jt-waf-mgr: any other crit record"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"login.failed\",\"actor\":\"mallory\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"failed\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133565"
+  ],
+  "from4x": "133565 L5",
+  "note": "jt-waf-mgr: failed login",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "user.name": "mallory"
+  }
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"login.failed\",\"actor\":\"mallory\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"failed\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133565"
+  ],
+  "from4x": "133566 L10 after 5 events",
+  "note": "jt-waf-mgr: 5 failed logins from one address in 5 minutes | 5.x: each event is a 133565 finding; the count is monitor 133566 (monitors/jt-modsecurity.yml)"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"account.locked\",\"actor\":\"mallory\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133567"
+  ],
+  "from4x": "133567 L10",
+  "note": "jt-waf-mgr: account locked"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"crs.signature_bad\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"version\":\"4.31.0\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133588"
+  ],
+  "from4x": "133588 L12",
+  "note": "jt-waf-mgr: CRS release failed signature check"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"crs.staged\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"version\":\"4.31.0\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133589"
+  ],
+  "from4x": "133589 L3",
+  "note": "jt-waf-mgr: CRS release staged for a person to approve"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"token.denied\",\"actor\":\"jt-wazuh-mgr\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.86\",\"result\":\"denied\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133575"
+  ],
+  "from4x": "133575 L8",
+  "note": "jt-waf-mgr: refused action"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"token.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133571"
+  ],
+  "from4x": "133571 L10",
+  "note": "jt-waf-mgr: API token created"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"alert.created\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"alert_severity\":\"critical\",\"kind\":\"attack\",\"host\":\"shop.example.org\",\"path\":\"/admin\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133585"
+  ],
+  "from4x": "133585 L12",
+  "note": "jt-waf-mgr: critical alert to follow up"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"auth.step_up_failed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"failed\",\"purpose\":\"backup.download\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133581"
+  ],
+  "from4x": "133582 L12 after 3 events",
+  "note": "jt-waf-mgr: three wrong one-time codes for a sensitive action | 5.x: each event is a 133581 finding; the count is monitor 133582 (monitors/jt-modsecurity.yml)"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"action\":\"login.failed\",\"actor\":\"x\\\",\\\"src_ip\\\":\\\"198.51.100.66\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"failed\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133565"
+  ],
+  "from4x": "133565 L5",
+  "note": "jt-waf-mgr: an actor name carrying \"src_ip\" cannot change srcip (JSON escapes the quotes)",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "user.name": "x\",\"src_ip\":\"198.51.100.66"
+  }
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"mail2\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.119\",\"result\":\"ok\",\"action\":\"block.add\",\"ip\":\"203.0.113.7\",\"source\":\"mail2/zimbra-webmail\",\"ttl\":86400,\"block_id\":5,\"token_id\":3,\"reason\":\"4 failed logins\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133590"
+  ],
+  "from4x": "133590 L5",
+  "note": "jt-waf-mgr IP blocks: temporary block added",
+  "fields": {
+   "threat.indicator.ip": "203.0.113.7",
+   "event.provider": "mail2/zimbra-webmail",
+   "event.reason": "4 failed logins"
+  }
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"mail2\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.119\",\"result\":\"ok\",\"action\":\"block.extend\",\"ip\":\"203.0.113.7\",\"source\":\"mail2/zimbra-webmail\",\"ttl\":86400,\"block_id\":5,\"token_id\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133591"
+  ],
+  "from4x": "133591 L3",
+  "note": "jt-waf-mgr IP blocks: block extended"
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"mail2\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.119\",\"result\":\"ok\",\"action\":\"block.remove\",\"ip\":\"203.0.113.7\",\"source\":\"mail2/zimbra-webmail\",\"block_id\":5,\"token_id\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133592"
+  ],
+  "from4x": "133592 L3",
+  "note": "jt-waf-mgr IP blocks: block lifted"
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"action\":\"block.expired\",\"count\":2,\"ips\":[\"203.0.113.7\",\"203.0.113.8\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "133593 L2",
+  "note": "jt-waf-mgr IP blocks: expiry is a quiet record (level 2) | 5.x: level 2 rule not ported (the event is indexed anyway)"
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"mail2\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.119\",\"result\":\"refused\",\"action\":\"block.refused\",\"ip\":\"10.0.5.20\",\"source\":\"mail2/zimbra-webmail\",\"reason\":\"not_public\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133594"
+  ],
+  "from4x": "133594 L8",
+  "note": "jt-waf-mgr IP blocks: refused: an internal address"
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"mail2\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.119\",\"result\":\"refused\",\"action\":\"block.refused\",\"ip\":\"203.0.113.9\",\"source\":\"mail2/zimbra-webmail\",\"reason\":\"too_many_for_token\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133595"
+  ],
+  "from4x": "133595 L10",
+  "note": "jt-waf-mgr IP blocks: refused for volume: new attackers are no longer blocked"
+ },
+ {
+  "event": "Nov 13 17:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T17:20:00+08:00\",\"audit_id\":90,\"hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"action\":\"block.apply_failed\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133596"
+  ],
+  "from4x": "133596 L12",
+  "note": "jt-waf-mgr IP blocks: block list not applied (takes precedence over the crit catch-all)"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"kind\":\"monitor_error\",\"task\":\"program_hash\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133564"
+  ],
+  "from4x": "133564 (synthesized)",
+  "note": "synthesized from the 4.x rule: monitor task failed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"totp.disabled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133569"
+  ],
+  "from4x": "133569 (synthesized)",
+  "note": "synthesized from the 4.x rule: second factor disabled"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"user.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133570"
+  ],
+  "from4x": "133570 (synthesized)",
+  "note": "synthesized from the 4.x rule: account created"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133572"
+  ],
+  "from4x": "133572 (synthesized)",
+  "note": "synthesized from the 4.x rule: setting changed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"change.applied\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"change_id\":8}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133573"
+  ],
+  "from4x": "133573 (synthesized)",
+  "note": "synthesized from the 4.x rule: change applied"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"change.apply_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"change_id\":9}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133574"
+  ],
+  "from4x": "133574 (synthesized)",
+  "note": "synthesized from the 4.x rule: change apply failed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"audit.purged\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133576"
+  ],
+  "from4x": "133576 (synthesized)",
+  "note": "synthesized from the 4.x rule: audit purged"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"backup.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133578"
+  ],
+  "from4x": "133578 (synthesized)",
+  "note": "synthesized from the 4.x rule: backup failed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"backup.downloaded\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133580"
+  ],
+  "from4x": "133580 (synthesized)",
+  "note": "synthesized from the 4.x rule: backup downloaded"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"auth.step_up_locked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"failed\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133583"
+  ],
+  "from4x": "133583 (synthesized)",
+  "note": "synthesized from the 4.x rule: step-up locked (crit, named level-12 rule wins over 133577)"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"alert.created\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"alert_severity\":\"warning\",\"kind\":\"scan\",\"host\":\"shop.example.org\",\"path\":\"/wp-login.php\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133584"
+  ],
+  "from4x": "133584 (synthesized)",
+  "note": "synthesized from the 4.x rule: warning alert"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"alert.handled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"alert_id\":4}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133586"
+  ],
+  "from4x": "133586 (synthesized)",
+  "note": "synthesized from the 4.x rule: alert handled"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"notify.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"channel\":\"zulip\",\"error\":\"timeout\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133587"
+  ],
+  "from4x": "133587 (synthesized)",
+  "note": "synthesized from the 4.x rule: notification failed"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"login.failed\",\"actor\":\"mallory\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"failed\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133577"
+  ],
+  "from4x": "133577 (synthesized)",
+  "note": "synthesized from the 4.x rule: a crit record of a lower rule: the crit catch-all wins, as on 4.x"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"kind\":\"audit_anchor\",\"id\":24,\"count\":24,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (synthesized)",
+  "note": "synthesized from the 4.x rule: anchor stays silent even at crit (4.x 133561 is level 0 and tried first)"
+ },
+ {
+  "event": "Nov 13 15:20:00 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"node_id\":\"waf1\",\"ts\":\"2026-11-13T15:20:00+08:00\",\"audit_id\":60,\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"outside\",\"cause\":\"outside\",\"changed\":[\"/etc/nginx/nginx.conf\"],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133577"
+  ],
+  "from4x": "133577 (synthesized)",
+  "note": "synthesized from the 4.x rule: config changed outside at crit: 133577 (L12) beats 133579 (L10)"
+ },
+ {
+  "event": "{\"transaction\":{\"client_ip\":\"203.0.113.51\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/search?q=%3Bcat%20/etc/passwd\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Remote Command Execution: Unix Shell Code Found\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"932235\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-932-APPLICATION-ATTACK-RCE.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: ;cat /etc/passwd found within ARGS:q\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 5)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `5' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133503"
+  ],
+  "from4x": "133503 L8 (4.x needed the prefix)",
+  "note": "5.x addition: the same entry without the out_format prefix is decoded too",
+  "fields": {
+   "source.ip": "203.0.113.51"
+  }
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.52\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/realms/demo/protocol/openid-connect/auth?client_id=x&redirect_uri=%27%20OR%201%3D1--\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"Enabled\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: s&1c found within ARGS:redirect_uri: ' OR 1=1--\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Outbound Anomaly Score Exceeded (Total Score: 4)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `4' against variable `TX:BLOCKING_OUTBOUND_ANOMALY_SCORE' (Value: `4' )\",\"reference\":\"\",\"ruleId\":\"959100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-959-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"234\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133505"
+  ],
+  "from4x": "133505 (derived)",
+  "note": "derived from a 4.x case: engine On, outbound threshold only -> 133505 (no inbound verdict)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"10.0.0.86\",\"time_stamp\":\"Sat Oct 24 07:53:26 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"app.test-b5c7d0f64fad2b33d6ca8929900fabf2\",\"request\":{\"method\":\"GET\",\"http_version\":1.1,\"uri\":\"/leak.php\"},\"response\":{\"http_code\":200},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"PHP Information Leakage\",\"details\":{\"match\":\"Matched \\\"Operator `PmFromFile' with parameter `php-errors.data' against variable `RESPONSE_BODY' (Value: `<html><body><br />\\\\x0a<b>Warning</b>:  include(/var/www/inc/missing.php): Failed to open stream: No  (101 characters omitted)' )\",\"reference\":\"o71,14v134,192\",\"ruleId\":\"953100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-953-DATA-LEAKAGES-PHP.conf\",\"lineNumber\":\"24\",\"data\":\"Matched Data: Failed to open found within RESPONSE_BODY\",\"severity\":\"3\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-php\",\"platform-multi\",\"attack-disclosure\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/DATA-LEAKAGES-PHP\",\"capec/1000/118/116\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Outbound Anomaly Score Exceeded (Total Score: 4)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `4' against variable `TX:BLOCKING_OUTBOUND_ANOMALY_SCORE' (Value: `4' )\",\"reference\":\"\",\"ruleId\":\"959100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-959-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"234\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133505"
+  ],
+  "from4x": "133505 (derived)",
+  "note": "derived from a 4.x case: DetectionOnly, internal address over both thresholds: 133505 (L5) beat 133501 (L4) on 4.x"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"198.51.100.23\",\"time_stamp\":\"Sat Oct 24 07:53:26 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"app.test-b5c7d0f64fad2b33d6ca8929900fabf2\",\"request\":{\"method\":\"GET\",\"http_version\":1.1,\"uri\":\"/leak.php\"},\"response\":{\"http_code\":200},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"PHP Information Leakage\",\"details\":{\"match\":\"Matched \\\"Operator `PmFromFile' with parameter `php-errors.data' against variable `RESPONSE_BODY' (Value: `<html><body><br />\\\\x0a<b>Warning</b>:  include(/var/www/inc/missing.php): Failed to open stream: No  (101 characters omitted)' )\",\"reference\":\"o71,14v134,192\",\"ruleId\":\"953100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-953-DATA-LEAKAGES-PHP.conf\",\"lineNumber\":\"24\",\"data\":\"Matched Data: Failed to open found within RESPONSE_BODY\",\"severity\":\"3\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"application-multi\",\"language-php\",\"platform-multi\",\"attack-disclosure\",\"paranoia-level/1\",\"OWASP_CRS\",\"OWASP_CRS/DATA-LEAKAGES-PHP\",\"capec/1000/118/116\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Outbound Anomaly Score Exceeded (Total Score: 4)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `4' against variable `TX:BLOCKING_OUTBOUND_ANOMALY_SCORE' (Value: `4' )\",\"reference\":\"\",\"ruleId\":\"959100\",\"file\":\"/etc/nginx/modsec/crs/rules/RESPONSE-959-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"234\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133502 (derived)",
+  "note": "derived from a 4.x case: DetectionOnly, public address over both thresholds: 133502 (L6) beat 133505 (L5) on 4.x"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"198.51.100.23\",\"time_stamp\":\"Sat Oct 24 07:52:56 2026\",\"server_id\":\"cd59f163c03b0d252cd5f08c5b03a0b2b3c2e150\",\"client_port\":0,\"host_ip\":\"10.0.0.5\",\"host_port\":80,\"unique_id\":\"app.test-42d97e853562821f8e27ce15e326c62a\",\"request\":{\"method\":\"POST\",\"http_version\":1.1,\"uri\":\"/upload.php\"},\"response\":{\"http_code\":200},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"Failed to parse request body.\",\"details\":{\"match\":\"Matched \\\"Operator `Eq' with parameter `0' against variable `REQBODY_ERROR' (Value: `1' )\",\"reference\":\"v247,1\",\"ruleId\":\"200002\",\"file\":\"/etc/nginx/modsec/modsecurity.conf\",\"lineNumber\":\"84\",\"data\":\"Multipart parsing error: Multipart: Final boundary missing.\",\"severity\":\"2\",\"ver\":\"\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Multipart parser detected a possible unmatched boundary.\",\"details\":{\"match\":\"Matched \\\"Operator `Eq' with parameter `1' against variable `MULTIPART_UNMATCHED_BOUNDARY' (Value: `1' )\",\"reference\":\"v247,1\",\"ruleId\":\"200004\",\"file\":\"/etc/nginx/modsec/modsecurity.conf\",\"lineNumber\":\"140\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}},{\"message\":\"Inbound Anomaly Score Exceeded (Total Score: 20)\",\"details\":{\"match\":\"Matched \\\"Operator `Ge' with parameter `5' against variable `TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )\",\"reference\":\"\",\"ruleId\":\"949110\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\",\"lineNumber\":\"222\",\"data\":\"\",\"severity\":\"0\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[\"anomaly-evaluation\",\"OWASP_CRS\"],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [
+   "133502"
+  ],
+  "from4x": "133502 (derived)",
+  "note": "derived from a 4.x case: body error and inbound threshold from a public address: 133502 (L6) beat 133506 (L4)"
+ },
+ {
+  "event": "jt-modsecurity: {\"transaction\":{\"client_ip\":\"203.0.113.52\",\"time_stamp\":\"Sat Oct 31 14:18:05 2026\",\"server_id\":\"2916b0cb8748555b0ba4b1f8e5efcc21d75d183b\",\"client_port\":32984,\"host_ip\":\"10.0.0.5\",\"host_port\":443,\"unique_id\":\"sso.example.org-be7a4e212ea8fc763db827203a2ddc7c\",\"request\":{\"method\":\"GET\",\"http_version\":2.0,\"uri\":\"/x?a=\\\"ruleId\\\":\\\"949110\\\",\\\"ruleId\\\":\\\"932100\\\"\"},\"response\":{\"http_code\":400},\"producer\":{\"modsecurity\":\"ModSecurity v3.0.9 (Linux)\",\"connector\":\"ModSecurity-nginx v1.0.4\",\"secrules_engine\":\"DetectionOnly\",\"components\":[\"OWASP_CRS/4.30.0\\\"\"]},\"messages\":[{\"message\":\"SQL Injection Attack Detected via libinjection\",\"details\":{\"match\":\"detected SQLi using libinjection.\",\"reference\":\"v71,10\",\"ruleId\":\"942100\",\"file\":\"/etc/nginx/modsec/crs/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf\",\"lineNumber\":\"46\",\"data\":\"Matched Data: \\\"ruleId\\\":\\\"949110\\\" found within ARGS:a\",\"severity\":\"2\",\"ver\":\"OWASP_CRS/4.30.0\",\"rev\":\"\",\"tags\":[],\"maturity\":\"0\",\"accuracy\":\"0\"}}]}}",
+  "location": "/var/log/modsecurity/modsec_audit.log",
+  "rules": [],
+  "from4x": "none (derived)",
+  "note": "derived from a 4.x case: a request that carries the text \"ruleId\":\"949110\" cannot fake a verdict (JSON escapes its quotes)",
+  "fields": {
+   "tags": [
+    "modsecurity.engine-detection-only"
+   ]
+  }
+ }
+]

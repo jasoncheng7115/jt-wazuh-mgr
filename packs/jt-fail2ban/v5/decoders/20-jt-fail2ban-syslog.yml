@@ -26,4 +26,4 @@ normalize:
       - message: "regex_extract($message, '^[A-Z]+ +(.*)$')"
   - check: exists($_tmp.f2b_level)
     map:
-      - log.level: downcase($_tmp.f2b_level)
+      - log.level: lowercase($_tmp.f2b_level)

@@ -37,8 +37,7 @@ normalize:
   - check: "exists($volume.mount_name) AND regex_match($event.original, '^ossec: output: .jt-pbs-datastores.: ')"
     map:
       - _tmp.pbs_ds: datastore
-  - check:
-      - volume.mount_name: kvdb_match('jt-pbs-datastore-mounts')
+  - check: "in_kvdb($volume.mount_name, 'jt-pbs-datastore-mounts')"
     map:
       - _tmp.pbs_ds: datastore
   - check: "exists($_tmp.pbs_ds) AND exists($_tmp.pbs_usage)"
@@ -53,6 +52,6 @@ normalize:
       - event.action: datastore-usage-critical
   - check: "not_exists($_tmp.pbs_ds)"
     map:
-      - wazuh.space.event_discarded: discard_events()
+      - wazuh.space.event_discarded: discard_event()
   - map:
       - _tmp: delete()

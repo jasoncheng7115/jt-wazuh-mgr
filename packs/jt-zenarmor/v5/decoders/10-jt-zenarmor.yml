@@ -81,10 +81,10 @@ normalize:
       - destination.port: parse_long($_tmp.zd.ip_dst_port)
   - check: is_string($_tmp.zd.transport_proto)
     map:
-      - network.transport: downcase($_tmp.zd.transport_proto)
+      - network.transport: lowercase($_tmp.zd.transport_proto)
   - check: "is_string($_tmp.zd.app_proto) AND regex_match($_tmp.zd.app_proto, '.')"
     map:
-      - network.protocol: downcase($_tmp.zd.app_proto)
+      - network.protocol: lowercase($_tmp.zd.app_proto)
   - check: "is_string($_tmp.zd.dst_hostname) AND regex_match($_tmp.zd.dst_hostname, '.')"
     map:
       - destination.address: $_tmp.zd.dst_hostname
@@ -127,7 +127,7 @@ normalize:
       - tls.client.server_name: $_tmp.zd.server_name
   - check: "is_string($_tmp.zname) AND regex_match($_tmp.zname, '^[^ /]+$') AND NOT is_ipv4($_tmp.zname) AND NOT is_ipv6($_tmp.zname)"
     map:
-      - destination.domain: downcase($_tmp.zname)
+      - destination.domain: lowercase($_tmp.zname)
   - check: "$_tmp.zidx == 'dns' AND exists($destination.domain)"
     map:
       - dns.question.name: $destination.domain
@@ -142,13 +142,13 @@ normalize:
   - check: "$_tmp.zrd == '1'"
     map:
       - dns.header_flags: array_append(RD)
-  - check: "$_tmp.zidx == 'dns' AND int_equal($_tmp.zd.is_RA, 1)"
+  - check: "$_tmp.zidx == 'dns' AND number_eq($_tmp.zd.is_RA, 1)"
     map:
       - dns.header_flags: array_append(RA)
-  - check: "$_tmp.zidx == 'dns' AND int_equal($_tmp.zd.is_AA, 1)"
+  - check: "$_tmp.zidx == 'dns' AND number_eq($_tmp.zd.is_AA, 1)"
     map:
       - dns.header_flags: array_append(AA)
-  - check: "$_tmp.zidx == 'dns' AND int_equal($_tmp.zd.is_TC, 1)"
+  - check: "$_tmp.zidx == 'dns' AND number_eq($_tmp.zd.is_TC, 1)"
     map:
       - dns.header_flags: array_append(TC)
 

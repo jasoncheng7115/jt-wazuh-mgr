@@ -1,0 +1,120 @@
+# ModSecurity v3 JSON audit log (libmodsecurity 3, SecAuditLogFormat JSON, one object per line).
+# The pack's agent group reads the audit log with out_format "jt-modsecurity: $(log)", so the event is
+#   jt-modsecurity: {"transaction":{"client_ip":"203.0.113.50",...,"producer":{...},"messages":[...]}}
+# A line without the prefix (an agent that does not apply out_format) is accepted too when it starts
+# with {"transaction":{"client_ip": the way libmodsecurity writes every entry.
+#
+# Every value is read from the parsed JSON: libmodsecurity writes client_ip as the first key, and a
+# quote inside the URI or a header is written as \", so nothing the client sends can add a key.
+# The CRS rule IDs are searched in the JSON text as "ruleId":"NNNNNN" with bare quotes; client text
+# can only produce \"ruleId\":\"...\" (escaped), so it cannot fake a verdict.
+#
+# Field use (WCS):
+#   source.ip / source.port            transaction.client_ip / client_port (the client nginx saw)
+#   destination.ip / destination.port  transaction.host_ip / host_port
+#   http.request.method, url.original, http.response.status_code
+#   event.id                           transaction.unique_id
+#   observer.version                   libmodsecurity version (producer.modsecurity)
+#   rule.ruleset                       the rule set (producer.components, e.g. OWASP_CRS/4.30.0)
+#   event.action                       blocked (engine On and the inbound threshold exceeded),
+#                                      detected (DetectionOnly and the inbound threshold exceeded)
+#   tags  modsecurity.engine-detection-only | modsecurity.engine-on | modsecurity.engine-other
+#         modsecurity.inbound-threshold   949110 Inbound Anomaly Score Exceeded
+#         modsecurity.outbound-threshold  959100 Outbound Anomaly Score Exceeded
+#         modsecurity.body-error          200002-200004 request body not parsed / over the limit
+#         modsecurity.code-injection      a 932 (command), 933 (PHP) or 944 (Java) rule matched
+# The rules (rules/jt-modsecurity.yml) read these tags. A "jt-modsecurity: " line that is not an audit
+# entry is taken here (no other decoder should guess at it) and gets no tags.
+name: decoder/jt-modsecurity-audit/0
+enabled: true
+metadata:
+  title: ModSecurity v3 JSON audit log
+  author: Jason Tools
+  description: ModSecurity v3 audit entries (JSON, one per line, optional jt-modsecurity prefix) mapped to WCS fields and verdict tags.
+  references:
+    - https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v3.x)
+    - https://coreruleset.org/docs/concepts/anomaly_scoring/
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, 'jt-modsecurity: ') OR starts_with($event.original, '{\"transaction\":{\"client_ip\":')"
+normalize:
+  - map:
+      - _tmp.msj: "regex_extract($event.original, '^(?:jt-modsecurity: )?([{].*)$')"
+  - check: exists($_tmp.msj)
+    map:
+      - _tmp.ms: parse_json($_tmp.msj)
+  - check: "exists($_tmp.ms.transaction.producer.modsecurity) AND starts_with($_tmp.ms.transaction.producer.modsecurity, 'ModSecurity v3')"
+    map:
+      - _tmp.msok: "true"
+      - event.kind: event
+      - event.module: modsecurity
+      - event.dataset: modsecurity.audit
+      - event.category: array_append(web)
+      - event.category: array_append(intrusion_detection)
+      - observer.vendor: OWASP
+      - observer.product: ModSecurity
+      - observer.type: waf
+      - observer.version: "regex_extract($_tmp.ms.transaction.producer.modsecurity, '^ModSecurity v([0-9][0-9.]*)')"
+
+  # The client and the server side of the connection
+  - check: "exists($_tmp.msok) AND (is_ipv4($_tmp.ms.transaction.client_ip) OR is_ipv6($_tmp.ms.transaction.client_ip))"
+    map:
+      - source.ip: $_tmp.ms.transaction.client_ip
+      - related.ip: array_append($_tmp.ms.transaction.client_ip)
+  - check: "exists($_tmp.msok) AND is_number($_tmp.ms.transaction.client_port)"
+    map:
+      - source.port: $_tmp.ms.transaction.client_port
+  - check: "exists($_tmp.msok) AND (is_ipv4($_tmp.ms.transaction.host_ip) OR is_ipv6($_tmp.ms.transaction.host_ip))"
+    map:
+      - destination.ip: $_tmp.ms.transaction.host_ip
+  - check: "exists($_tmp.msok) AND is_number($_tmp.ms.transaction.host_port)"
+    map:
+      - destination.port: $_tmp.ms.transaction.host_port
+  - check: "exists($_tmp.msok) AND is_string($_tmp.ms.transaction.request.method)"
+    map:
+      - http.request.method: $_tmp.ms.transaction.request.method
+  - check: "exists($_tmp.msok) AND is_string($_tmp.ms.transaction.request.uri)"
+    map:
+      - url.original: $_tmp.ms.transaction.request.uri
+  - check: "exists($_tmp.msok) AND is_number($_tmp.ms.transaction.response.http_code)"
+    map:
+      - http.response.status_code: $_tmp.ms.transaction.response.http_code
+  - check: "exists($_tmp.msok) AND is_string($_tmp.ms.transaction.unique_id)"
+    map:
+      - event.id: $_tmp.ms.transaction.unique_id
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"components\":[[]\"[A-Za-z_]+/[0-9]')"
+    map:
+      - rule.ruleset: "regex_extract($_tmp.msj, '\"components\":[[]\"([A-Za-z_]+/[0-9][0-9.]*)')"
+
+  # Engine mode
+  - check: "exists($_tmp.msok) AND $_tmp.ms.transaction.producer.secrules_engine == 'DetectionOnly'"
+    map:
+      - tags: array_append(modsecurity.engine-detection-only)
+  - check: "exists($_tmp.msok) AND $_tmp.ms.transaction.producer.secrules_engine == 'Enabled'"
+    map:
+      - tags: array_append(modsecurity.engine-on)
+  - check: "exists($_tmp.msok) AND $_tmp.ms.transaction.producer.secrules_engine != 'DetectionOnly' AND $_tmp.ms.transaction.producer.secrules_engine != 'Enabled'"
+    map:
+      - tags: array_append(modsecurity.engine-other)
+
+  # Verdicts, by rule ID (bare-quoted keys only: see the header)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"949110\"')"
+    map:
+      - tags: array_append(modsecurity.inbound-threshold)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"959100\"')"
+    map:
+      - tags: array_append(modsecurity.outbound-threshold)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"20000[234]\"')"
+    map:
+      - tags: array_append(modsecurity.body-error)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"9(32|33|44)[0-9]{3}\"')"
+    map:
+      - tags: array_append(modsecurity.code-injection)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"949110\"') AND $_tmp.ms.transaction.producer.secrules_engine == 'Enabled'"
+    map:
+      - event.action: blocked
+      - event.type: array_append(denied)
+  - check: "exists($_tmp.msok) AND regex_match($_tmp.msj, '\"ruleId\":\"949110\"') AND $_tmp.ms.transaction.producer.secrules_engine == 'DetectionOnly'"
+    map:
+      - event.action: detected
+      - event.type: array_append(allowed)

@@ -1,0 +1,1170 @@
+[
+ {
+  "event": "127.0.0.1 - - [20/Oct/2026:10:00:00 +0800] \"GET /server-status?auto HTTP/1.1\" 200 1538 \"-\" \"LWP::Simple/6.68 libwww-perl/6.68\"",
+  "location": "/var/log/apache2/access.log",
+  "rules": [],
+  "from4x": "133000 L2",
+  "note": "apache status page polled from loopback (2xx goes 31108, quiet); 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "127.0.0.1 - - [20/Oct/2026:10:00:00 +0800] \"GET /server-status?auto HTTP/1.1\" 404 451 \"-\" \"LWP::Simple/6.68 libwww-perl/6.68\"",
+  "location": "/var/log/apache2/access.log",
+  "rules": [],
+  "from4x": "133000 L2",
+  "note": "status page 404 from loopback: 31516 path; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "127.0.0.1 - - [20/Oct/2026:10:00:00 +0800] \"GET /nginx-status HTTP/1.1\" 404 451 \"-\" \"Python-urllib/3.11\"",
+  "location": "/var/log/apache2/access.log",
+  "rules": [],
+  "from4x": "133001 L2",
+  "note": "nginx-status not enabled, polled from loopback; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "::1 - - [20/Oct/2026:10:00:00 +0800] \"GET /server-status?auto HTTP/1.1\" 403 300 \"-\" \"LWP::Simple/6.68\"",
+  "location": "/var/log/apache2/access.log",
+  "rules": [],
+  "from4x": "133000 L2",
+  "note": "IPv6 loopback, matched as text not srcip (pitfall 31); 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "127.0.0.1 www.example.com - - [20/Oct/2026:10:00:00 +0800] \"GET /server-status?auto HTTP/1.1\" 404 21709 147 23752 515647 \"-\" \"LWP::Simple/6.68 libwww-perl/6.68\"",
+  "location": "/var/log/apache2/access_www.log",
+  "rules": [],
+  "from4x": "133000 L2",
+  "note": "vhost-combined line (srcip decodes as the vhost name); 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "source.ip": "127.0.0.1",
+   "destination.domain": "www.example.com",
+   "wazuh.space.event_discarded": true
+  }
+ },
+ {
+  "event": "203.0.113.50 - - [20/Oct/2026:10:00:00 +0800] \"GET /server-status HTTP/1.1\" 403 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31516 L6",
+  "note": "NEGATIVE: status page from a public address stays 31516; 5.x: 4.x built-in rule 31516, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "10.0.5.68 - - [20/Oct/2026:10:00:00 +0800] \"HEAD / HTTP/1.1\" 404 0 \"-\" \"check_ssl_cert/2.95.0\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "133002 L2",
+  "note": "certificate check from the LAN answered 404; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "203.0.113.51 - - [20/Oct/2026:10:00:00 +0800] \"HEAD / HTTP/1.1\" 404 0 \"-\" \"check_ssl_cert/2.95.0\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "NEGATIVE: same check from a public address stays 31101; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": ".env probe, 404",
+  "fields": {
+   "source.ip": "203.0.113.10",
+   "http.response.status_code": 404,
+   "http.response.mime_type": "text/html",
+   "url.original": "/.env",
+   "tags": "jt-web-sensitive-probe",
+   "event.dataset": "jt-web.access"
+  }
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /api/.env HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": ".env in a subdirectory"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.git/config HTTP/1.1\" 403 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": ".git/config, 403"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.aws/credentials HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "cloud credentials, no content type logged"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /ssl/server.key HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "private key"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /backup.zip HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "site backup archive"
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.ssh/id_rsa HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": ".ssh is also on 31516: hangs off both"
+ },
+ {
+  "event": "203.0.113.11 - - [20/Oct/2026:10:00:00 +0800] \"GET /.env HTTP/1.1\" 200 1820 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/plain\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133012"
+  ],
+  "from4x": "133012 L12",
+  "note": ".env served as text/plain: the file",
+  "fields": {
+   "http.response.mime_type": "text/plain",
+   "tags": "jt-web-content-file"
+  }
+ },
+ {
+  "event": "203.0.113.11 - - [20/Oct/2026:10:00:00 +0800] \"GET /.env HTTP/1.1\" 200 747 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133013"
+  ],
+  "from4x": "133013 L3",
+  "note": "SPA fallback answers .env with index.html"
+ },
+ {
+  "event": "203.0.113.11 - - [20/Oct/2026:10:00:00 +0800] \"GET /.git/config HTTP/1.1\" 200 92 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133011"
+  ],
+  "from4x": "133011 L10",
+  "note": "no content type logged: middle level"
+ },
+ {
+  "event": "203.0.113.11 - - [20/Oct/2026:10:00:00 +0800] \"GET /db.sql HTTP/1.1\" 200 99231 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"application/octet-stream\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133012"
+  ],
+  "from4x": "133012 L12",
+  "note": "database dump served"
+ },
+ {
+  "event": "10.0.5.200 - - [20/Oct/2026:10:00:00 +0800] \"PUT /remote.php/dav/files/alice/scripts/tool/.git/refs/heads/main HTTP/1.1\" 201 0 \"-\" \"Mozilla/5.0 (Macintosh) mirall/35.0.0 (Nextcloud)\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "NEGATIVE: Nextcloud sync of a .git folder (WebDAV); 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "10.0.5.200 - - [20/Oct/2026:10:00:00 +0800] \"GET /remote.php/dav/files/alice/project/.env HTTP/1.1\" 404 0 \"-\" \"Mozilla/5.0 (Macintosh) mirall/35.0.0 (Nextcloud)\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "NEGATIVE: .env inside a synced folder (WebDAV), failed; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.12 - - [20/Oct/2026:10:00:00 +0800] \"GET /environment HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "NEGATIVE: /environment is not .env; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.12 - - [20/Oct/2026:10:00:00 +0800] \"GET /docs/git-guide HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "NEGATIVE: git in a word; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.12 - - [20/Oct/2026:10:00:00 +0800] \"GET /assets/app.css HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/css\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "NEGATIVE: normal asset; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.20 - - [20/Oct/2026:10:00:00 +0800] \"POST /vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "phpunit eval-stdin (CVE-2017-9841) probe"
+ },
+ {
+  "event": "203.0.113.20 - - [20/Oct/2026:10:00:00 +0800] \"GET /actuator/env HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "Spring actuator env"
+ },
+ {
+  "event": "203.0.113.20 - - [20/Oct/2026:10:00:00 +0800] \"GET /_profiler/phpinfo HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "Symfony profiler"
+ },
+ {
+  "event": "203.0.113.20 - - [20/Oct/2026:10:00:00 +0800] \"GET /__vite_rsc_findSourceMapURL?filename=x HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "Vite source map endpoint"
+ },
+ {
+  "event": "203.0.113.20 - - [20/Oct/2026:10:00:00 +0800] \"GET /wso.php HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "web shell name"
+ },
+ {
+  "event": "203.0.113.21 - - [20/Oct/2026:10:00:00 +0800] \"GET /actuator/env HTTP/1.1\" 200 4211 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"application/json\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133022"
+  ],
+  "from4x": "133022 L12",
+  "note": "actuator env answered with JSON"
+ },
+ {
+  "event": "203.0.113.21 - - [20/Oct/2026:10:00:00 +0800] \"GET /actuator/env HTTP/1.1\" 200 747 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133023"
+  ],
+  "from4x": "133023 L3",
+  "note": "SPA fallback for actuator"
+ },
+ {
+  "event": "203.0.113.21 - - [20/Oct/2026:10:00:00 +0800] \"GET /_profiler/phpinfo HTTP/1.1\" 200 9000 \"-\" \"curl/7.76.1\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133021"
+  ],
+  "from4x": "133021 L10",
+  "note": "no content type logged; UA curl/x must not count as content",
+  "fields": {
+   "user_agent.original": "curl/7.76.1",
+   "http.response.mime_type": null
+  }
+ },
+ {
+  "event": "10.0.5.30 - - [20/Oct/2026:10:00:00 +0800] \"POST /xmlrpc/2/object HTTP/1.1\" 200 812 \"-\" \"Python-xmlrpc/3.11\" \"text/xml; charset=utf-8\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "NEGATIVE: Odoo XML-RPC API, not WordPress; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "203.0.113.30 - - [20/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 612 \"-\" \"Mozilla/5.0 (compatible; Nuclei - Open-source project (github.com/projectdiscovery/nuclei))\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "nuclei user agent, 2xx"
+ },
+ {
+  "event": "203.0.113.30 - - [20/Oct/2026:10:00:00 +0800] \"GET /login HTTP/1.1\" 404 0 \"-\" \"sqlmap/1.8.2#stable (https://sqlmap.org)\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "sqlmap user agent, 4xx"
+ },
+ {
+  "event": "198.51.100.40 - - [20/Oct/2026:10:00:06 +0800] \"GET /.env.production HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "monitor": "133040",
+  "from4x": "133040 L10",
+  "note": "six sensitive-file probes from one source in 5 minutes; 5.x: the burst is monitor 133040; this tests the last of the 6 4.x lines"
+ },
+ {
+  "event": "198.51.100.46 - - [20/Oct/2026:10:00:05 +0800] \"GET /.env.production HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "NEGATIVE: six probes from six sources do not correlate"
+ },
+ {
+  "event": "198.51.100.50 - - [20/Oct/2026:10:00:06 +0800] \"GET /vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "monitor": "133041",
+  "from4x": "133041 L10",
+  "note": "six exploit-endpoint probes from one source; 5.x: the burst is monitor 133041; this tests the last of the 6 4.x lines"
+ },
+ {
+  "event": "2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: ERROR add 9.9.9.9: nginx -t failed, the previous list was put back and nginx was not reloaded: nginx: [emerg] unknown directive \"x\" in /etc/nginx/conf.d/zz.conf:1",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133050"
+  ],
+  "from4x": "133050 L10",
+  "note": "nginx deny response failed (nginx -t)",
+  "fields": {
+   "source.ip": "9.9.9.9",
+   "process.name": "jt-nginx-deny",
+   "event.action": "response-failed"
+  }
+ },
+ {
+  "event": "2026/10/24 07:45:17 active-response/bin/jt-cloudflare-block: ERROR add 9.9.9.9: Cloudflare API POST /accounts/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa answered 403: 10000 Authentication error",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133050"
+  ],
+  "from4x": "133050 L10",
+  "note": "Cloudflare response failed"
+ },
+ {
+  "event": "2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: refused 104.16.0.1: a Cloudflare address: the site does not restore the client address (real_ip), blocking it would block Cloudflare (rule 133022)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133051"
+  ],
+  "from4x": "133051 L7",
+  "note": "alert source is a Cloudflare address: realip missing on that site",
+  "fields": {
+   "source.ip": "104.16.0.1",
+   "event.action": "refused-cloudflare"
+  }
+ },
+ {
+  "event": "2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: refused 10.0.0.5: not a public address (private, loopback, link-local, carrier NAT, documentation or reserved) (rule 133022)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "private source refused: expected, quiet"
+ },
+ {
+  "event": "2026/10/24 07:45:15 active-response/bin/jt-nginx-deny: {\"command\": \"add\", \"jt\": {\"result\": \"blocked\"}, \"origin\": {\"module\": \"active-response\", \"name\": \"active-response/bin/jt-nginx-deny\"}, \"parameters\": {\"alert\": {\"agent\": {\"name\": \"web-01\"}, \"data\": {\"srcip\": \"9.9.9.9\"}, \"rule\": {\"id\": \"133022\"}}, \"program\": \"active-response/bin/jt-nginx-deny\"}, \"version\": 1}",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "657 L3",
+  "note": "a block is shown by the built-in 657; 5.x: 4.x built-in rule 657, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026/10/24 07:45:15 active-response/bin/jt-nginx-deny: 9.9.9.9 already blocked, timer running (rule 133022)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "repeat while blocked: quiet"
+ },
+ {
+  "event": "2026/11/19 00:30:00 [alert] 1234#1234: worker process 5678 exited on signal 11 (core dumped)",
+  "location": "/var/log/nginx/error.log",
+  "rules": [
+   "133060"
+  ],
+  "from4x": "133060 L10",
+  "note": "1.2: nginx worker crashed on SIGSEGV",
+  "fields": {
+   "process.pid": 1234,
+   "event.reason": "signal 11",
+   "log.level": "alert",
+   "event.dataset": "jt-web.nginx-error"
+  }
+ },
+ {
+  "event": "2026/11/19 00:30:00 [alert] 1234#1234: worker process 5679 exited on signal 6",
+  "location": "/var/log/nginx/error.log",
+  "rules": [
+   "133060"
+  ],
+  "from4x": "133060 L10",
+  "note": "1.2: abort"
+ },
+ {
+  "event": "2026/11/19 00:30:00 [alert] 1234#1234: worker process 5680 exited on signal 9",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "1.2: signal 9 is a kill (OOM killer), not a crash of nginx"
+ },
+ {
+  "event": "2026/11/19 00:30:00 [notice] 1234#1234: worker process 5681 exited with code 0",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "1.2: a normal exit after reload"
+ },
+ {
+  "event": "Nov 19 00:30:00 web1 kernel: [123.456] nginx[5678]: segfault at 0 ip 000055d1c0a1b2c3 sp 00007ffd error 4 in nginx[55d1c0a00000+100000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133062"
+  ],
+  "from4x": "133062 L10",
+  "note": "1.2: kernel segfault line for nginx",
+  "fields": {
+   "process.name": "nginx",
+   "event.reason": "segmentation fault",
+   "wazuh.integration.name": "linux"
+  }
+ },
+ {
+  "event": "Nov 19 00:30:00 web1 kernel: [123.456] php-fpm8.3[5678]: segfault at 0 ip 000055d1c0a1b2c3 sp 00007ffd error 4 in php-fpm8.3[55d1c0a00000+100000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1010 L5",
+  "note": "1.2: other programs stay with the built-in rule; 5.x: 4.x built-in rule 1010, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "198.51.100.7 www.example.com - alice [20/Nov/2026:14:45:46 +0800] \"PUT /remote.php/dav/files/alice/blog/2017-03-30-openvas-9-dashboard.html HTTP/1.1\" 204 0 2590 598 983538 \"-\" \"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "1.2.1: a scanner name in the file name is not a scanner"
+ },
+ {
+  "event": "203.0.113.31 - - [20/Nov/2026:10:00:00 +0800] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"sqlmap/1.8.4#stable (https://sqlmap.org)\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "1.2.1: scanner user agent with a trailing content type field"
+ },
+ {
+  "event": "203.0.113.32 www.example.com - - [20/Nov/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 612 10 20 30 \"-\" \"Mozilla/5.0 Nikto/2.5.0\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "1.2.1: extra size fields before the referer",
+  "fields": {
+   "source.ip": "203.0.113.32",
+   "destination.domain": "www.example.com",
+   "user_agent.original": "Mozilla/5.0 Nikto/2.5.0"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 HEAD / - 443 - 203.0.113.40 curl/8.5.0 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "1.3: IIS HEAD line (no referer field, IIS 7.5 layout) decoded by jt-web-iis-methods; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)",
+  "fields": {
+   "http.request.method": "HEAD",
+   "source.ip": "203.0.113.40",
+   "http.response.status_code": 404,
+   "url.original": "/",
+   "user_agent.original": "curl/8.5.0",
+   "http.request.referrer": null,
+   "destination.port": 443,
+   "wazuh.space.event_discarded": true
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 OPTIONS /api/orders - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: CORS preflight (OPTIONS) stays quiet; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PUT /api/orders/7 - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 204 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: REST PUT answered 204 is not WebDAV; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx id=5 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: built-in decoder still takes GET lines; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)",
+  "fields": {
+   "url.original": "/default.aspx?id=5",
+   "url.path": "/default.aspx",
+   "url.query": "id=5",
+   "url.extension": "aspx"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1)+#If+P=0+End+Sub+Shared+Sub+New+Dim+r=HttpContext.Current.Response+r.Write(\"NEMESIIS-R\")+r.Write(\"CE:\")+r.Write(System.Environment.MachineName)+r.Flush+r.End+End+Sub+Sub+R(__ctrl)+#Const+P=1+#EndIf+'d8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 403 4 5 156",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133070"
+  ],
+  "from4x": "133070 L10",
+  "note": "1.3: customer line (anonymised) as IIS writes it (spaces as +): VB code injection plus traversal into WinSxS, refused 403; srcip from c-ip",
+  "fields": {
+   "source.ip": "203.0.113.87",
+   "http.response.status_code": 403,
+   "tags": "jt-web-code-injection"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1) #If+P=0 End+Sub Shared+Sub+New Dim+r=HttpContext.Current.Response r.Write(\"NEMESIIS-R\") r.Write(\"CE:\") r.Write(System.Environment.MachineName) r.Flush r.End End+Sub Sub+R(__ctrl) #Const+P=1 #EndIf 'd8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 403 4 5 156",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133070"
+  ],
+  "from4x": "133070 L10",
+  "note": "1.3: customer line verbatim with literal spaces: the built-in decoder mis-reads srcip, the URL rule still fires",
+  "fields": {
+   "source.ip": "203.0.113.87",
+   "http.response.status_code": 403
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /:\",1)+#If+P=0+End+Sub+Shared+Sub+New+Dim+r=HttpContext.Current.Response+r.Write(\"NEMESIIS-R\")+r.Write(\"CE:\")+r.Write(System.Environment.MachineName)+r.Flush+r.End+End+Sub+Sub+R(__ctrl)+#Const+P=1+#EndIf+'d8e0ce22/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.20348.1_zh-cn_232660b228b551fb/console.aspx/?\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\..\\.. x 80 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 156",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133071"
+  ],
+  "from4x": "133071 L12",
+  "note": "1.3: customer line answered 200"
+ },
+ {
+  "event": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /default.aspx?x=Response.Write(System.Environment.MachineName) HTTP/1.1\" 400 150 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133070"
+  ],
+  "from4x": "133070 L10",
+  "note": "1.3: injection in a combined-format line (IIS behind nginx)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /test.aspx c=cmd.exe+/c+whoami 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133070"
+  ],
+  "from4x": "133070 L10",
+  "note": "1.3: shell command in the query, 500"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /test.aspx c=powershell+-nop+-c+Get-Date 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133071"
+  ],
+  "from4x": "133071 L12",
+  "note": "1.3: PowerShell command line in the query answered 200"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /en-us/dotnet/api/system.environment.machinename - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: documentation path names .NET members in lower case; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /search.aspx q=response+write+tutorial 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: search words, no code; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /download.aspx file=..\\..\\..\\Windows\\win.ini 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 403 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133072"
+  ],
+  "from4x": "133072 L10",
+  "note": "1.3: traversal to win.ini refused"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /download.aspx file=..\\..\\..\\Windows\\win.ini 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133073"
+  ],
+  "from4x": "133073 L12",
+  "note": "1.3: traversal to win.ini answered 200"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /..%2f..%2finetpub%2fwwwroot%2fweb.config - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133072"
+  ],
+  "from4x": "133072 L10",
+  "note": "1.3: encoded traversal to web.config"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /static/../../etc/passwd - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31104 L6",
+  "note": "1.3: NEGATIVE: traversal to a Unix path stays with built-in 31104; 5.x: 4.x built-in rule 31104, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /*~1*/a.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133074"
+  ],
+  "from4x": "133074 L6",
+  "note": "1.3: IIS short-name probe"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx::$DATA - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133075"
+  ],
+  "from4x": "133075 L12",
+  "note": "1.3: ::$DATA answered: page source served"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /~alice/index.html - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: user directory, not a short name; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PUT /uploads/shell.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133078"
+  ],
+  "from4x": "133078 L12",
+  "note": "1.3: PUT of an .aspx answered 201"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PUT /test.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 403 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133077"
+  ],
+  "from4x": "133077 L7",
+  "note": "1.3: PUT of an .aspx refused"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PUT /files/x.asp;.jpg - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 405 0 1 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133077"
+  ],
+  "from4x": "133077 L7",
+  "note": "1.3: IIS 6 semicolon form refused"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 MOVE /uploads/a.txt - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133079"
+  ],
+  "from4x": "133079 L5",
+  "note": "1.3: WebDAV MOVE accepted (destination is not logged)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PUT /docs/a.txt - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 201 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133079"
+  ],
+  "from4x": "133079 L5",
+  "note": "1.3: WebDAV PUT created a file"
+ },
+ {
+  "event": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"PUT /dav/x.php HTTP/1.1\" 201 0 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133078"
+  ],
+  "from4x": "133078 L12",
+  "note": "1.3: combined-format PUT of a script answered 201"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /uploads/2026/x.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133081"
+  ],
+  "from4x": "133081 L10",
+  "note": "1.3: script in an upload directory answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /aspnet_client/system_web/4_0_30319/a.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133082"
+  ],
+  "from4x": "133082 L12",
+  "note": "1.3: aspx in aspnet_client answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /images/logo.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133080"
+  ],
+  "from4x": "133080 L6",
+  "note": "1.3: script in an image directory, 404"
+ },
+ {
+  "event": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /wp-content/uploads/2026/12/x.php HTTP/1.1\" 200 31 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133081"
+  ],
+  "from4x": "133081 L10",
+  "note": "1.3: PHP in WordPress uploads answered (combined format)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /uploads/photo.jpg - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: an image in uploads; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 POST /_layouts/15/ToolPane.aspx DisplayMode=Edit&a=/ToolPane.aspx 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133083"
+  ],
+  "from4x": "133083 L8",
+  "note": "1.3: SharePoint ToolPane DisplayMode=Edit refused"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 POST /_layouts/15/ToolPane.aspx DisplayMode=Edit&a=/ToolPane.aspx 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133084"
+  ],
+  "from4x": "133084 L12",
+  "note": "1.3: SharePoint ToolPane DisplayMode=Edit answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /_layouts/15/spinstall0.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133084"
+  ],
+  "from4x": "133084 L12",
+  "note": "1.3: SharePoint spinstall web shell answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /_layouts/15/start.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: normal SharePoint page; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json @example.com/owa/&Email=autodiscover/autodiscover.json%3f@example.com&Protocol=XYZ&FooProtocol=Powershell 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 400 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133085"
+  ],
+  "from4x": "133085 L8",
+  "note": "1.3: ProxyNotShell shape refused"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json @example.com/mapi/nspi/?&Email=autodiscover/autodiscover.json%3F@example.com 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133086"
+  ],
+  "from4x": "133086 L12",
+  "note": "1.3: ProxyShell shape answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /owa/auth/abc123.aspx - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133086"
+  ],
+  "from4x": "133086 L12",
+  "note": "1.3: unknown .aspx in /owa/auth answered"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /owa/auth/logon.aspx replaceCurrent=1&url=https%3a%2f%2fmail.example.com%2fowa%2f 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: OWA logon page; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /autodiscover/autodiscover.json Email=alice@example.com&Protocol=ActiveSync&RedirectCount=1 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: normal autodiscover.json; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 POST /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133087"
+  ],
+  "from4x": "133087 L6",
+  "note": "1.3: Telerik rau POST failed"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133088"
+  ],
+  "from4x": "133088 L8",
+  "note": "1.3: Telerik rau handler exposed to a direct GET"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 POST /Telerik.Web.UI.WebResource.axd type=rau 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: an upload through RadAsyncUpload; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /default.aspx __VIEWSTATE=/wEyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&__EVENTVALIDATION=x 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133089"
+  ],
+  "from4x": "133089 L6",
+  "note": "1.3: long ViewState in the query string"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /robots.txt - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133091"
+  ],
+  "from4x": "133091 L10",
+  "note": "1.3: user agent names a CVE"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /api/v1/status - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133092"
+  ],
+  "from4x": "133092 L12",
+  "note": "1.3: CVE scanner answered 200 on a path"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.87 nemesiis-cve-2026-142748-scan - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133091"
+  ],
+  "from4x": "133091 L10",
+  "note": "1.3: CVE scanner on the home page: no raise"
+ },
+ {
+  "event": "203.0.113.60 - - [10/Dec/2026:13:14:57 +0800] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"exploit-cve-2025-53770-check/1.0\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133091"
+  ],
+  "from4x": "133091 L10",
+  "note": "1.3: combined format: user agent names a CVE"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /blog/cve-2026-12345-explained - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: the URL names a CVE, not the user agent; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /login.aspx - 443 - 203.0.113.40 sqlmap/1.8.4#stable+(https://sqlmap.org) - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "1.3: IIS line with a scanner user agent"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(compatible;+Nuclei+-+Open-source+project+(github.com/projectdiscovery/nuclei)) - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133030"
+  ],
+  "from4x": "133030 L6",
+  "note": "1.3: IIS line, nuclei",
+  "fields": {
+   "user_agent.original": "Mozilla/5.0 (compatible; Nuclei - Open-source project (github.com/projectdiscovery/nuclei))"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 2 5 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "133093 L2",
+  "note": "1.3: 401.2 authentication challenge is quiet; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 alice 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133094"
+  ],
+  "from4x": "133094 L5",
+  "note": "1.3: 401.1 logon failure",
+  "fields": {
+   "user.name": "alice",
+   "tags": "jt-web-logon-failure"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET / - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 2148074254 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "1.3: NEGATIVE: other 401.1 is not counted as a logon failure; 5.x: 4.x built-in rule 31101, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /web.config - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "1.3: web.config probe on IIS"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /appsettings.Production.json - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133011"
+  ],
+  "from4x": "133011 L10",
+  "note": "1.3: ASP.NET Core settings served"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /.env - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "1.3: .env probe on IIS (url ends with the query field)"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /trace.axd - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 200 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133011"
+  ],
+  "from4x": "133011 L10",
+  "note": "1.3: trace.axd enabled"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /actuator/env - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "1.3: exploit endpoint on IIS"
+ },
+ {
+  "event": "198.51.100.9 - alice [10/Dec/2026:13:14:57 +0800] \"PUT /remote.php/dav/files/alice/site/index.php HTTP/1.1\" 201 0 \"-\" \"Mozilla/5.0 (Windows) mirall/35.0.3 (Nextcloud)\" \"\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "1.3: NEGATIVE: a PHP file synced into Nextcloud through WebDAV is stored, not run; 5.x: 4.x built-in rule 31108, no jt-web finding (the standard space has its own rules)"
+ },
+ {
+  "event": "2026/11/19 00:30:00 [alert] 1234#1234: worker process 5703 exited on signal 11 (core dumped)",
+  "location": "/var/log/nginx/error.log",
+  "rules": [
+   "133060"
+  ],
+  "monitor": "133061",
+  "from4x": "133061 L12",
+  "note": "1.2: three crashes within ten minutes; 5.x: the burst is monitor 133061; this tests the last of the 3 4.x lines"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /b~1.aspx - 443 - 198.51.100.70 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 2 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133074"
+  ],
+  "monitor": "133076",
+  "from4x": "133076 L10",
+  "note": "1.3: short-name scanner, six probes; 5.x: the burst is monitor 133076; this tests the last of the 6 4.x lines"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /owa/ - 443 u7 198.51.100.71 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 401 1 1326 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133094"
+  ],
+  "monitor": "133095",
+  "from4x": "133095 L10",
+  "note": "1.3: eight IIS logon failures; 5.x: the burst is monitor 133095; this tests the last of the 8 4.x lines"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 POST /Default.aspx - 443 - 198.51.100.72 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 500 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "monitor": "133096",
+  "from4x": "133096 L10",
+  "note": "1.3: five 500s on an ASP.NET page; 5.x: the burst is monitor 133096; this tests the last of the 5 4.x lines",
+  "fields": {
+   "tags": "jt-web-aspnet-error"
+  }
+ },
+ {
+  "event": "www.example.com:443 203.0.113.9 - - [10/Dec/2026:13:14:57 +0800] \"GET /.env HTTP/1.1\" 200 1820 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\" \"text/plain\"",
+  "location": "/var/log/apache2/other_vhosts_access.log",
+  "rules": [
+   "133012"
+  ],
+  "from4x": "133012 L12",
+  "note": "5.x only: Apache vhost_combined (vhost:port first); 4.x read the vhost as the client",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "destination.domain": "www.example.com",
+   "destination.port": 443
+  }
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.ENV HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "5.x only: the 4.x patterns are case-insensitive, so are the decoder's"
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 GET /Web.Config - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 404 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "5.x only: IIS paths in any case"
+ },
+ {
+  "event": "203.0.113.5 - - [10/Dec/2026:13:14:57 +0800] \"GET /.env HTTP/1.1\" 200 1820 \"-\" \"Mozilla/5.0 \\\"x\\\" sqlmap/1.8\" \"text/plain\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133012"
+  ],
+  "from4x": "133012 L12",
+  "note": "5.x only: an escaped quote in the user agent does not shift the content type; the sensitive-file finding wins over the scanner one (4.x level 10 sibling before level 6)",
+  "fields": {
+   "user_agent.original": "Mozilla/5.0 \\\"x\\\" sqlmap/1.8",
+   "http.response.mime_type": "text/plain"
+  }
+ },
+ {
+  "event": "203.0.113.10 - - [10/Dec/2026:13:14:57 +0800] \"GET /backup.zip HTTP/1.1\" 404 153",
+  "location": "/var/log/apache2/access.log",
+  "rules": [
+   "133010"
+  ],
+  "from4x": "133010 L6",
+  "note": "5.x only: common log format (no referer, no user agent)",
+  "fields": {
+   "user_agent.original": null
+  }
+ },
+ {
+  "event": "2001:db8::5 - - [10/Dec/2026:13:14:57 +0800] \"GET /wso.php HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "rules": [
+   "133020"
+  ],
+  "from4x": "133020 L6",
+  "note": "5.x only: IPv6 client",
+  "fields": {
+   "source.ip": "2001:db8::5"
+  }
+ },
+ {
+  "event": "2026-12-10 13:14:57 192.0.2.18 PROPFIND /docs/ - 443 - 203.0.113.40 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36+(KHTML,+like+Gecko)+Chrome/131.0.0.0+Safari/537.36 - 207 0 0 15",
+  "location": "C:\\inetpub\\logs\\LogFiles\\W3SVC1\\u_ex261210.log",
+  "rules": [],
+  "from4x": "31108 L0",
+  "note": "5.x only: a WebDAV read (PROPFIND 207) is not a write",
+  "fields": {
+   "wazuh.space.event_discarded": true
+  }
+ },
+ {
+  "event": "203.0.113.11 - - [20/Oct/2026:10:00:00 +0800] \"GET /.env HTTP/1.1\" 200 1820 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/plain\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133012 L12",
+  "note": "5.x only: the standard copy of the line of case 4.x #15 gives no jt-web finding (only this pack's copy does: no double findings)",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "tags": null
+  }
+ },
+ {
+  "event": "203.0.113.10 - - [20/Oct/2026:10:00:00 +0800] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133010 L6",
+  "note": "5.x only: standard copy, as above",
+  "fields": {
+   "wazuh.integration.name": "apache-http"
+  }
+ },
+ {
+  "event": "203.0.113.30 - - [20/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 612 \"-\" \"Mozilla/5.0 (compatible; Nuclei - Open-source project (github.com/projectdiscovery/nuclei))\" \"text/html\"",
+  "location": "/var/log/nginx/www.example.com.combined.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133030 L6",
+  "note": "5.x only: standard copy, as above (the standard recon user-agent rule may fire there)",
+  "fields": {
+   "wazuh.integration.name": "apache-http"
+  }
+ }
+]

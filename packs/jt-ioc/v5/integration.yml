@@ -1,0 +1,20 @@
+# jt-ioc for Wazuh 5.x (beta): the integration that groups the pack's decoders, KVDB and Sigma rules.
+# metadata.title is the integration's name in the engine and the logsource.product of every rule.
+#
+# 4.x looked addresses up with CDB lists from rules hung under other rule chains (sshd, Sysmon,
+# Suricata, web access logs, generic JSON). A 5.x rule cannot look anything up, so here the
+# decoders read the address-bearing shapes themselves, look the address and its /24, /16 and /8
+# prefixes up in the KVDB jt-ioc-threat-ip and classify the event; the Sigma rules only read the
+# classification. Events with no listed address are discarded in this space (the standard space
+# keeps its own copy), so this integration indexes threat-list hits and the updater's health only.
+category: security
+enabled: true
+metadata:
+  title: jt-ioc
+  author: Jason Tools
+  description: >-
+    Addresses in logins, outbound connections, Suricata records and web requests matched against
+    public threat feeds, graded by how many independent sources list them (jt-wazuh-mgr pack
+    jt-ioc, 5.x edition, beta).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

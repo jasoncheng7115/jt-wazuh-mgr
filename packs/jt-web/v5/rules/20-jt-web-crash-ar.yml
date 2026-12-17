@@ -1,0 +1,104 @@
+# jt-web rules for Wazuh 5.x, part 2: nginx worker crashes and the edge-blocking active responses.
+#   133050 / 133051  lines of jt-nginx-deny and jt-cloudflare-block in active-responses.log
+#                    (decoders/50-jt-web-ar.yml); in 4.x children of the built-in 650 (ar_log_json)
+#   133060           an nginx worker exited on a crash signal (decoders/40-jt-web-nginx-crash.yml);
+#                    133061 (three in ten minutes) is a monitor
+#   133062           the kernel's segfault line for nginx, decoded by Wazuh's standard linux integration
+#                    (process.name nginx, event.reason "segmentation fault"; detector.yml adds the
+#                    system-activity index)
+# Levels: 4.x 7 -> medium, 10 -> high.
+
+- metadata:
+    title: "jt-web: an edge-blocking active response failed on {{process.name}}, an address was not blocked or not unblocked"
+    author: Jason Tools
+    description: >-
+      jt-nginx-deny or jt-cloudflare-block logged an ERROR: nginx -t failed, nginx did not reload,
+      Cloudflare refused or was unreachable, or the allowlist did not parse. The address it was asked
+      to block is in source.ip and message.
+    references: ["Migrated from jt-web 4.x rule 133050"]
+  sigma_id: jt-web-133050
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "jt-web.active-response"
+      event.action: "response-failed"
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133050, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: a web alert came from the Cloudflare address {{source.ip}}: that site does not restore the client address (real_ip), so it cannot be blocked"
+    author: Jason Tools
+    description: >-
+      The edge-blocking response refused to block a Cloudflare address. The site that logged the
+      request does not restore the visitor's address from CF-Connecting-IP, so its rules, and any
+      block, see Cloudflare instead of the visitor.
+    references: ["Migrated from jt-web 4.x rule 133051"]
+  sigma_id: jt-web-133051
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "jt-web.active-response"
+      event.action: "refused-cloudflare"
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133051, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: an nginx worker process crashed ({{event.reason}}); a crash can be an exploit of a memory-corruption bug"
+    author: Jason Tools
+    description: >-
+      An nginx worker exited on signal 4, 6, 7, 8 or 11. A memory-corruption bug being exploited
+      (nginx 1.30.7 and 1.31.9 fixed ten on 2026-11-18, among them HTTP/2 flow control, alias with
+      try_files and the mail proxy) most often shows this way. Check the access log of that moment and
+      the nginx version.
+    references: ["Migrated from jt-web 4.x rule 133060"]
+  sigma_id: jt-web-133060
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "jt-web.nginx-error"
+      event.action: "worker-crashed"
+  mitre:
+    tactic: {id: [TA0001, TA0040], name: [Initial Access, Impact]}
+    technique: {id: [T1190, T1499], name: [Exploit Public-Facing Application, Endpoint Denial of Service]}
+    subtechnique: {id: [T1499.004], name: [Application or System Exploitation]}
+  tags: [jt.rule.133060, jt.pack.jt-web]
+
+- metadata:
+    title: "jt-web: the kernel reports a segmentation fault in nginx on {{host.hostname}}; a crash can be an exploit of a memory-corruption bug"
+    author: Jason Tools
+    description: >-
+      The kernel logged a segfault of an nginx process. The line is decoded by Wazuh's standard linux
+      integration; this rule only reads it.
+    references: ["Migrated from jt-web 4.x rule 133062"]
+  sigma_id: jt-web-133062
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-web}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "linux"
+      process.name: "nginx"
+      event.reason: "segmentation fault"
+  mitre:
+    tactic: {id: [TA0001, TA0040], name: [Initial Access, Impact]}
+    technique: {id: [T1190, T1499], name: [Exploit Public-Facing Application, Endpoint Denial of Service]}
+    subtechnique: {id: [T1499.004], name: [Application or System Exploitation]}
+  tags: [jt.rule.133062, jt.pack.jt-web]

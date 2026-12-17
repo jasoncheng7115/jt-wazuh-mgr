@@ -1,0 +1,110 @@
+# Generic JSON records with an address field (4.x: rules under built-in rule 1, so only events no
+# other rule chain took). Suricata records (timestamp and event_type) are decoder/jt-ioc-suricata/0.
+# The fields are the 4.x ones, at the top level or inside a "data" object:
+#   source        srcip, src_ip, srcaddr, source_address, source_ip, src  (data.srcip, data.src_ip, data.src)
+#   destination   dstip, dst_ip, dstaddr, destination_address, destination_ip, dst  (data.dstip, data.dest_ip, data.dst)
+#   no direction  ip (data.ip)
+#   web visitor   remote_addr, client_ip (data.remote_addr, data.client_ip), graded with http_status,
+#                 method and path (common JSON access log names)
+# For each group the first field present in that order is looked up (4.x tried each field's rule
+# and took the first listed one; the difference only shows when one record has two fields of the
+# same group with different addresses).
+name: decoder/jt-ioc-json/0
+enabled: true
+metadata:
+  title: jt-ioc generic JSON records
+  author: Jason Tools
+  description: JSON records with source, destination, address or web visitor fields, for the threat list lookup.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: >-
+  NOT (exists($_tmp_json.timestamp) AND exists($_tmp_json.event_type)) AND (
+  exists($_tmp_json.srcip) OR exists($_tmp_json.src_ip) OR exists($_tmp_json.srcaddr) OR
+  exists($_tmp_json.source_address) OR exists($_tmp_json.source_ip) OR exists($_tmp_json.src) OR
+  exists($_tmp_json.dstip) OR exists($_tmp_json.dst_ip) OR exists($_tmp_json.dstaddr) OR
+  exists($_tmp_json.destination_address) OR exists($_tmp_json.destination_ip) OR exists($_tmp_json.dst) OR
+  exists($_tmp_json.ip) OR exists($_tmp_json.remote_addr) OR exists($_tmp_json.client_ip) OR
+  exists($_tmp_json.data.srcip) OR exists($_tmp_json.data.src_ip) OR exists($_tmp_json.data.src) OR
+  exists($_tmp_json.data.dstip) OR exists($_tmp_json.data.dest_ip) OR exists($_tmp_json.data.dst) OR
+  exists($_tmp_json.data.ip) OR exists($_tmp_json.data.remote_addr) OR exists($_tmp_json.data.client_ip))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ioc
+      - event.dataset: jt-ioc.json
+      - _tmp.ioc_shape: json
+  # Lowest priority first: a later map that succeeds overwrites an earlier one.
+  - map:
+      - _tmp.ioc_srcr: $_tmp_json.data.src
+      - _tmp.ioc_srcf: data.src
+  - check: exists($_tmp_json.src)
+    map: [{_tmp.ioc_srcr: $_tmp_json.src}, {_tmp.ioc_srcf: src}]
+  - check: exists($_tmp_json.source_ip)
+    map: [{_tmp.ioc_srcr: $_tmp_json.source_ip}, {_tmp.ioc_srcf: source_ip}]
+  - check: exists($_tmp_json.source_address)
+    map: [{_tmp.ioc_srcr: $_tmp_json.source_address}, {_tmp.ioc_srcf: source_address}]
+  - check: exists($_tmp_json.srcaddr)
+    map: [{_tmp.ioc_srcr: $_tmp_json.srcaddr}, {_tmp.ioc_srcf: srcaddr}]
+  - check: exists($_tmp_json.data.src_ip)
+    map: [{_tmp.ioc_srcr: $_tmp_json.data.src_ip}, {_tmp.ioc_srcf: data.src_ip}]
+  - check: exists($_tmp_json.src_ip)
+    map: [{_tmp.ioc_srcr: $_tmp_json.src_ip}, {_tmp.ioc_srcf: src_ip}]
+  - check: exists($_tmp_json.data.srcip)
+    map: [{_tmp.ioc_srcr: $_tmp_json.data.srcip}, {_tmp.ioc_srcf: data.srcip}]
+  - check: exists($_tmp_json.srcip)
+    map: [{_tmp.ioc_srcr: $_tmp_json.srcip}, {_tmp.ioc_srcf: srcip}]
+  - check: exists($_tmp_json.data.dst)
+    map: [{_tmp.ioc_dstr: $_tmp_json.data.dst}, {_tmp.ioc_dstf: data.dst}]
+  - check: exists($_tmp_json.dst)
+    map: [{_tmp.ioc_dstr: $_tmp_json.dst}, {_tmp.ioc_dstf: dst}]
+  - check: exists($_tmp_json.destination_ip)
+    map: [{_tmp.ioc_dstr: $_tmp_json.destination_ip}, {_tmp.ioc_dstf: destination_ip}]
+  - check: exists($_tmp_json.destination_address)
+    map: [{_tmp.ioc_dstr: $_tmp_json.destination_address}, {_tmp.ioc_dstf: destination_address}]
+  - check: exists($_tmp_json.dstaddr)
+    map: [{_tmp.ioc_dstr: $_tmp_json.dstaddr}, {_tmp.ioc_dstf: dstaddr}]
+  - check: exists($_tmp_json.data.dest_ip)
+    map: [{_tmp.ioc_dstr: $_tmp_json.data.dest_ip}, {_tmp.ioc_dstf: data.dest_ip}]
+  - check: exists($_tmp_json.dst_ip)
+    map: [{_tmp.ioc_dstr: $_tmp_json.dst_ip}, {_tmp.ioc_dstf: dst_ip}]
+  - check: exists($_tmp_json.data.dstip)
+    map: [{_tmp.ioc_dstr: $_tmp_json.data.dstip}, {_tmp.ioc_dstf: data.dstip}]
+  - check: exists($_tmp_json.dstip)
+    map: [{_tmp.ioc_dstr: $_tmp_json.dstip}, {_tmp.ioc_dstf: dstip}]
+  - check: exists($_tmp_json.data.ip)
+    map: [{_tmp.ioc_anyr: $_tmp_json.data.ip}, {_tmp.ioc_anyf: data.ip}]
+  - check: exists($_tmp_json.ip)
+    map: [{_tmp.ioc_anyr: $_tmp_json.ip}, {_tmp.ioc_anyf: ip}]
+  - check: exists($_tmp_json.data.remote_addr)
+    map: [{_tmp.ioc_wrr: $_tmp_json.data.remote_addr}, {_tmp.ioc_wrf: data.remote_addr}]
+  - check: exists($_tmp_json.remote_addr)
+    map: [{_tmp.ioc_wrr: $_tmp_json.remote_addr}, {_tmp.ioc_wrf: remote_addr}]
+  - check: exists($_tmp_json.data.client_ip)
+    map: [{_tmp.ioc_wcr: $_tmp_json.data.client_ip}, {_tmp.ioc_wcf: data.client_ip}]
+  - check: exists($_tmp_json.client_ip)
+    map: [{_tmp.ioc_wcr: $_tmp_json.client_ip}, {_tmp.ioc_wcf: client_ip}]
+  # IPv4 only (::ffff: removed); anything else (a host name, IPv6) is not looked up.
+  - map:
+      - _tmp.ioc_src: "regex_extract($_tmp.ioc_srcr, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_dst: "regex_extract($_tmp.ioc_dstr, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_any: "regex_extract($_tmp.ioc_anyr, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_wr: "regex_extract($_tmp.ioc_wrr, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_wc: "regex_extract($_tmp.ioc_wcr, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+  # WCS fields: the web visitor is the source of a web record.
+  - map:
+      - source.ip: $_tmp.ioc_src
+      - destination.ip: $_tmp.ioc_dst
+      - client.ip: $_tmp.ioc_wc
+      - source.ip: $_tmp.ioc_wr
+  - check: exists($_tmp_json.method)
+    map:
+      - http.request.method: uppercase($_tmp_json.method)
+  - check: exists($_tmp_json.path)
+    map:
+      - url.path: $_tmp_json.path
+  - check: exists($_tmp_json.http_status)
+    map:
+      - http.response.status_code: $_tmp_json.http_status
+      - _tmp.ioc_status: "to_string($_tmp_json.http_status)"

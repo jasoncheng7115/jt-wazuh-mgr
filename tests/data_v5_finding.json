@@ -1,0 +1,118 @@
+{
+ "observer": {
+  "product": "Fail2ban",
+  "vendor": "Fail2ban",
+  "type": "ips"
+ },
+ "process": {
+  "name": "fail2ban.actions",
+  "pid": 4242
+ },
+ "@timestamp": "2026-12-17T17:14:28.591776688Z",
+ "related": {
+  "hosts": [
+   "jt-ga-agent1"
+  ],
+  "ip": [
+   "203.0.113.77"
+  ]
+ },
+ "log": {
+  "level": "notice"
+ },
+ "host": {
+  "hostname": "jt-ga-agent1"
+ },
+ "wazuh": {
+  "cluster": {
+   "node": "manager",
+   "name": "wazuh"
+  },
+  "protocol": {
+   "location": "/var/ossec/logs/active-responses.log",
+   "queue": 49
+  },
+  "agent": {
+   "host": {
+    "hostname": "agent-host"
+   },
+   "name": "jt-ga-agent1",
+   "groups": [
+    "default"
+   ],
+   "id": "001",
+   "version": "v5.0.0"
+  },
+  "integration": {
+   "name": "jt-fail2ban",
+   "decoders": [
+    "decoder/jt-core/0",
+    "decoder/jt-syslog/0",
+    "decoder/jt-fail2ban-syslog/0",
+    "decoder/jt-fail2ban/0"
+   ],
+   "category": "security"
+  },
+  "rule": {
+   "sigma_id": "jt-fail2ban-131012",
+   "level": "medium",
+   "mitre": {
+    "technique": {
+     "name": [
+      "Brute Force"
+     ],
+     "id": [
+      "T1110"
+     ]
+    },
+    "tactic": {
+     "name": [
+      "Credential Access"
+     ],
+     "id": [
+      "TA0006"
+     ]
+    }
+   },
+   "id": "917c6a99-0611-4f06-b272-ef4f2e183245",
+   "title": "fail2ban: 203.0.113.77 is a repeat offender, banned by the recidive jail",
+   "tags": [
+    "medium",
+    "jt-fail2ban",
+    "jt.rule.131012",
+    "jt.pack.jt-fail2ban"
+   ],
+   "status": "experimental"
+  },
+  "event": {
+   "id": "bfb2d075-0bdd-4eae-bd48-695178b5ab34"
+  },
+  "space": {
+   "name": "custom"
+  }
+ },
+ "rule": {
+  "name": "recidive"
+ },
+ "source": {
+  "address": "203.0.113.77",
+  "ip": "203.0.113.77"
+ },
+ "event": {
+  "original": "Dec 17 17:14:17 jt-ga-agent1 fail2ban.actions[4242]: NOTICE [recidive] Ban 203.0.113.77",
+  "kind": "event",
+  "module": "fail2ban",
+  "start": "2026-12-17T17:14:17.000Z",
+  "action": "ban",
+  "index": ".ds-wazuh-events-v5-security-000001",
+  "category": [
+   "intrusion_detection"
+  ],
+  "type": [
+   "denied"
+  ],
+  "dataset": "fail2ban.log",
+  "doc_id": "GPIZ5BBiEaQy8MGd3b4ttXrRgTc"
+ },
+ "message": "[recidive] Ban 203.0.113.77"
+}

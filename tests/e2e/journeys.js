@@ -776,7 +776,7 @@ async function run() {
   });
 
 
-  await journey('J18 a 5.x server hides the tabs it cannot serve', async () => {
+  await journey('J18 a 5.x server shows its own views and hides what it cannot serve', async () => {
     const base5 = process.env.E2E_BASE5;
     if (!base5) { check('a 5.x server was started to test against', false, 'E2E_BASE5 not set'); return; }
 
@@ -801,24 +801,43 @@ async function run() {
       caps.server_version === '5.0.0', JSON.stringify(caps.server_version));
     check('5.x is recognised as a different generation', caps.server_major === 5);
 
-    // The three tabs whose features 5.0 removed.
-    for (const tab of ['rules', 'packs', 'inventory']) {
-      const shown = await p5.evaluate(t => {
-        const el = document.querySelector('.tab[data-tab="' + t + '"]');
-        return el ? el.style.display !== 'none' : false;
-      }, tab);
-      check(`the ${tab} tab is hidden on 5.x`, !shown);
+    // 5.0 removed the manager inventory (it lives in the indexer): hidden until an indexer is set.
+    const tabShown = t => p5.evaluate(x => {
+      const el = document.querySelector('.tab[data-tab="' + x + '"]');
+      return el ? el.style.display !== 'none' : false;
+    }, t);
+    check('the inventory tab is hidden on 5.x without an indexer', !(await tabShown('inventory')));
+    // The rest stays, and rules, packs and active response switch to their 5.x views.
+    for (const tab of ['agents', 'groups', 'nodes', 'rules', 'packs', 'arx', 'users', 'logs']) {
+      check(`the ${tab} tab is offered on 5.x`, await tabShown(tab));
     }
-    // The ones that survive must still be there.
-    for (const tab of ['agents', 'groups', 'nodes', 'users', 'logs']) {
-      const shown = await p5.evaluate(t => {
-        const el = document.querySelector('.tab[data-tab="' + t + '"]');
-        return el ? el.style.display !== 'none' : false;
-      }, tab);
-      check(`the ${tab} tab is still offered on 5.x`, shown);
-    }
+    // the "this server does not provide" toast lies over the tab bar at this width
+    await p5.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+    await p5.click('.tab[data-tab="rules"]');
+    await p5.waitForFunction(() => /beta/.test((document.getElementById('rules5View') || {}).innerText || ''), { timeout: 10000 }).catch(() => {});
+    const r5 = await p5.evaluate(() => {
+      const b = document.getElementById('rules5View');
+      return { shown: !!b && b.style.display !== 'none', text: b ? b.innerText : '', form: !!document.getElementById('r5User') || !!document.querySelector('#rules5View input[type="password"]') };
+    });
+    check('the rules tab shows the 5.x ruleset view, marked beta', r5.shown && /beta/.test(r5.text), r5.text.slice(0, 120));
+    check('the 5.x ruleset view asks for an indexer connection', r5.form);
+    await p5.click('.tab[data-tab="packs"]');
+    await p5.waitForFunction(() => document.querySelectorAll('#packs5View tbody tr').length > 0, { timeout: 10000 }).catch(() => {});
+    const pk = await p5.evaluate(() => {
+      const b = document.getElementById('packs5View');
+      const gen = document.getElementById('packsGen');
+      return { shown: !!b && b.style.display !== 'none', rows: b ? b.querySelectorAll('tbody tr').length : 0,
+               gen: gen ? gen.value : '', text: b ? b.innerText : '' };
+    });
+    check('the packs tab opens on the 5.x packs', pk.shown && pk.gen === '5', JSON.stringify({ shown: pk.shown, gen: pk.gen }));
+    check('the 5.x pack catalogue lists the ported packs', pk.rows >= 7, 'rows=' + pk.rows);
+    check('the 5.x packs are marked beta', /beta/.test(pk.text));
+    await p5.click('.tab[data-tab="arx"]');
+    await wait(1500);
+    const ax = await p5.evaluate(() => document.getElementById('arx-panel').innerText);
+    check('the active response tab explains the 5.x model', /active_response/.test(ax), ax.slice(0, 120));
 
-    // And the routes behind the hidden tabs refuse clearly rather than 404.
+    // And the 4.x routes refuse clearly rather than 404.
     const refusal = await p5.evaluate(async () => {
       const r = await fetch('/api/packs');
       return { status: r.status, body: await r.json() };

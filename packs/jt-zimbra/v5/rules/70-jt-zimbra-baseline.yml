@@ -1,0 +1,365 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 7: the web-file baseline check (133300-133306) and state audit scripts (100880-100902,
+# 100992). Sigma rules evaluated by the indexer over this pack's events; each carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes
+# every decoded event anyway). Sigma rules are independent (no if_sid): where a 4.x child rule
+# replaced its parent, or a higher-level sibling was tried first, the rule here excludes that case
+# so one event gives one finding. The decoders classify the events into event.action and zimbra.*
+# tags (see decoders/), because Sigma matching is case-sensitive and |re does not work on 5.0.
+# Frequency rules are monitors (monitors/jt-zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low,
+# 7-9 -> medium, 10-13 -> high, 14-15 -> critical.
+
+- metadata:
+    title: "jt-zimbra: Zimbra {{package.version}} on {{host.name}} is not in the web-file baseline (it covers {{event.reason}})"
+    author: Jason Tools
+    description: "Regenerate the zimbra-webfiles list; until then legitimate file changes look like web shells and a real one would be hidden among them."
+    references: ["Migrated from jt-zimbra 4.x rule 133301 (level 10)"]
+  sigma_id: jt-zimbra-133301
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.baseline", event.action: "baseline-stale"}
+  tags: [jt.rule.133301, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "jt-zimbra: the web-file baseline now covers Zimbra {{package.version}} on {{host.name}}"
+    author: Jason Tools
+    description: "The baseline was regenerated after an upgrade."
+    references: ["Migrated from jt-zimbra 4.x rule 133302 (level 3)"]
+  sigma_id: jt-zimbra-133302
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.baseline", event.action: "baseline-covered", tags: "zimbra.baseline-fixed"}
+  tags: [jt.rule.133302, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "jt-zimbra: the web-file baseline cannot be used ({{event.reason}})"
+    author: Jason Tools
+    description: "The baseline check cannot read the zimbra-webfiles list."
+    references: ["Migrated from jt-zimbra 4.x rule 133304 (level 10)"]
+  sigma_id: jt-zimbra-133304
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.baseline", event.action: "list-error"}
+  tags: [jt.rule.133304, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "jt-zimbra: the web-file baseline is readable again"
+    author: Jason Tools
+    description: "The zimbra-webfiles list can be read again."
+    references: ["Migrated from jt-zimbra 4.x rule 133305 (level 3)"]
+  sigma_id: jt-zimbra-133305
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.baseline", event.action: "list-ok"}
+  tags: [jt.rule.133305, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "jt-zimbra: the baseline check cannot read the package inventory ({{event.reason}})"
+    author: Jason Tools
+    description: "An upgraded Zimbra server would go unnoticed."
+    references: ["Migrated from jt-zimbra 4.x rule 133306 (level 10)"]
+  sigma_id: jt-zimbra-133306
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.baseline", event.action: "wdb-error"}
+  tags: [jt.rule.133306, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: mail forwarding added to {{message}} -> {{event.reason}}"
+    author: Jason Tools
+    description: "Polled state: a forwarding address appeared on an account."
+    references: ["Migrated from jt-zimbra 4.x rule 100881 (level 13)"]
+  sigma_id: jt-zimbra-100881
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "forwarding_added"}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.003], name: [Email Forwarding Rule]}
+  tags: [jt.rule.100881, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: {{message}} disabled local delivery"
+    author: Jason Tools
+    description: "Combined with forwarding this is silent mail theft."
+    references: ["Migrated from jt-zimbra 4.x rule 100882 (level 14)"]
+  sigma_id: jt-zimbra-100882
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "nolocaldelivery_added"}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.003], name: [Email Forwarding Rule]}
+  tags: [jt.rule.100882, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: Sieve filter rules changed on {{message}}"
+    author: Jason Tools
+    description: "Polled state: Sieve rules added or removed."
+    references: ["Migrated from jt-zimbra 4.x rule 100883 (level 12)"]
+  sigma_id: jt-zimbra-100883
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: ["sieve_added", "sieve_removed"]}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1564], name: [Hide Artifacts]}
+    subtechnique: {id: [T1564.008], name: [Email Hiding Rules]}
+  tags: [jt.rule.100883, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: Sieve rule with a redirect, discard or move-to-trash action - {{event.reason}}"
+    author: Jason Tools
+    description: "Polled state: a high-risk Sieve action."
+    references: ["Migrated from jt-zimbra 4.x rule 100884 (level 14)"]
+  sigma_id: jt-zimbra-100884
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "sieve_dangerous_action"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1564], name: [Hide Artifacts]}
+    subtechnique: {id: [T1564.008], name: [Email Hiding Rules]}
+  tags: [jt.rule.100884, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: new admin or delegated admin account {{message}}"
+    author: Jason Tools
+    description: "Polled state: the administrator list grew."
+    references: ["Migrated from jt-zimbra 4.x rule 100885 (level 14)"]
+  sigma_id: jt-zimbra-100885
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "admins_added"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100885, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: account delegation granted through zimbraACE - {{message}} -> {{event.reason}}"
+    author: Jason Tools
+    description: "Polled state: a delegation right appeared."
+    references: ["Migrated from jt-zimbra 4.x rule 100886 (level 12)"]
+  sigma_id: jt-zimbra-100886
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "delegation_added"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+    subtechnique: {id: [T1098.002], name: [Additional Email Delegate Permissions]}
+  tags: [jt.rule.100886, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: account list changed - {{message}} ({{event.reason}})"
+    author: Jason Tools
+    description: "Polled state: accounts added or removed."
+    references: ["Migrated from jt-zimbra 4.x rule 100887 (level 8)"]
+  sigma_id: jt-zimbra-100887
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: ["accounts_added", "accounts_removed"]}
+  tags: [jt.rule.100887, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: new zimlet deployed - {{message}}"
+    author: Jason Tools
+    description: "A zimlet can run JavaScript in every user's browser."
+    references: ["Migrated from jt-zimbra 4.x rule 100888 (level 13)"]
+  sigma_id: jt-zimbra-100888
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "zimlets_added"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+  tags: [jt.rule.100888, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: Java extension module added or changed in lib/ext - {{message}}"
+    author: Jason Tools
+    description: "An extension can steal every cleartext password."
+    references: ["Migrated from jt-zimbra 4.x rule 100889 (level 15)"]
+  sigma_id: jt-zimbra-100889
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "libext_added"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+  tags: [jt.rule.100889, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: mailboxd started with -javaagent - {{event.reason}}"
+    author: Jason Tools
+    description: "Suggests in-memory implant persistence."
+    references: ["Migrated from jt-zimbra 4.x rule 100890 (level 15)"]
+  sigma_id: jt-zimbra-100890
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "javaagent_detected"}
+  mitre:
+    tactic: {id: [TA0004], name: [Privilege Escalation]}
+    technique: {id: [T1055], name: [Process Injection]}
+    subtechnique: {id: [T1055.001], name: [Dynamic-link Library Injection]}
+  tags: [jt.rule.100890, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: Zimbra version changed - {{event.reason}}"
+    author: Jason Tools
+    description: "Rebuild the FIM baseline, reapply the nginx template and re-lock the directories."
+    references: ["Migrated from jt-zimbra 4.x rule 100891 (level 7)"]
+  sigma_id: jt-zimbra-100891
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "version_added"}
+  tags: [jt.rule.100891, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: the public directory is no longer immutable - {{message}}"
+    author: Jason Tools
+    description: "The preventive layer is down."
+    references: ["Migrated from jt-zimbra 4.x rule 100892 (level 12)"]
+  sigma_id: jt-zimbra-100892
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "immutable_missing"}
+  tags: [jt.rule.100892, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: the audit script failed - {{event.reason}}"
+    author: Jason Tools
+    description: "State polling is not working."
+    references: ["Migrated from jt-zimbra 4.x rule 100893 (level 10)"]
+  sigma_id: jt-zimbra-100893
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "audit_error"}
+  tags: [jt.rule.100893, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: mailboxd JVM loaded an unexpected class - {{message}}"
+    author: Jason Tools
+    description: "Suggests an in-memory implant; monitor 100901 counts several."
+    references: ["Migrated from jt-zimbra 4.x rule 100900 (level 13)"]
+  sigma_id: jt-zimbra-100900
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "jvm_unknown_class"}
+  mitre:
+    tactic: {id: [TA0004], name: [Privilege Escalation]}
+    technique: {id: [T1055], name: [Process Injection]}
+  tags: [jt.rule.100900, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra state audit: JVM audit failed - {{event.reason}}"
+    author: Jason Tools
+    description: "In-memory implant detection may no longer be working."
+    references: ["Migrated from jt-zimbra 4.x rule 100902 (level 10)"]
+  sigma_id: jt-zimbra-100902
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "jvm_error"}
+  tags: [jt.rule.100902, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra content scan: file matches a web shell signature - {{message}} ({{event.reason}})"
+    author: Jason Tools
+    description: "Result of a content scanning script."
+    references: ["Migrated from jt-zimbra 4.x rule 100992 (level 15)"]
+  sigma_id: jt-zimbra-100992
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.state", event.action: "webshell_signature"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100992, jt.pack.jt-zimbra]

@@ -1,0 +1,53 @@
+# jt-modsecurity 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 has no frequency / same_source_ip / same_field / if_matched_sid in rules; a monitor counts the
+# findings of the per-event rule over a window and raises an alert per group.
+# tools/pack5_dev.py turns each entry into a POST _plugins/_alerting/monitors body (see the format in
+# packs/jt-fail2ban/v5/monitors/jt-fail2ban.yml).
+# Windows: 4.x used 120 s for 133510-133512; detectors write findings one or two minutes late, so
+# the shortest window here is 5m with the 4.x counts (a slower burst also counts now).
+# 4.x frequency rules counted across all agents (no same_location), so the groups are the address
+# (or the account) only.
+- id: '133510'
+  title: "ModSecurity (detection only): 10 requests from one address over the anomaly threshold"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-modsecurity-133502}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+- id: '133511'
+  title: "ModSecurity (detection only): 5 command, PHP or Java injection attempts from one address reached the application"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-modsecurity-133503}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+- id: '133512'
+  title: "ModSecurity blocked 20 requests from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-modsecurity-133504}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+- id: '133566'
+  title: "jt-waf-mgr: 5 failed logins from one address in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-modsecurity-133565}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+- id: '133582'
+  title: "jt-waf-mgr: repeated wrong one-time codes for a sensitive action by one account (session misuse?)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-modsecurity-133581}
+  window: 10m
+  group_by: [user.name]
+  count: 3

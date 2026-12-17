@@ -26,8 +26,10 @@ from .ai_store import ai_dir
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 TIMEOUT = 60
 # index expression: one or more comma-separated wazuh-alerts-*, wazuh-archives-*, wazuh-states-*
-_INDEX = re.compile(r'^(?:wazuh-(?:alerts|archives)-[0-9a-z.*-]*|wazuh-states-[0-9a-z.*_-]+)'
-                    r'(?:,(?:wazuh-(?:alerts|archives)-[0-9a-z.*-]*|wazuh-states-[0-9a-z.*_-]+))*$')
+# 5.x (beta): events, findings and active response requests live in their own indices
+_ONE = (r'(?:wazuh-(?:alerts|archives)-[0-9a-z.*-]*|wazuh-states-[0-9a-z.*_-]+'
+        r'|wazuh-(?:events|findings)-v5-[0-9a-z.*-]*|wazuh-active-responses[0-9a-z.*-]*)')
+_INDEX = re.compile(r'^' + _ONE + r'(?:,' + _ONE + r')*$')
 _OPS = ('_search', '_count', '_field_caps')
 
 
@@ -62,13 +64,24 @@ def _check(index: str, op: str) -> None:
     if op not in _OPS:
         raise IndexerError('Only searches and counts are allowed')
     if not _INDEX.match(index or ''):
-        raise IndexerError('Only wazuh-alerts-*, wazuh-archives-* and wazuh-states-* may be read')
+        raise IndexerError('Only wazuh-alerts-*, wazuh-archives-*, wazuh-states-* (and on 5.x the events, findings '
+                           'and active response indices) may be read')
 
 
 def request(index: str, op: str, body: dict | None = None, params: dict | None = None,
             conn: dict | None = None) -> dict:
     """POST <index>/<op> with a JSON body; returns the parsed JSON. Raises IndexerError."""
     _check(index, op)
+    notes = None
+    if 'wazuh-alerts' in (index or '') and server_major() >= 5:
+        # 5.x has no alerts index: read the findings, with the 4.x names translated both ways
+        from . import ai_v5
+        index = ai_v5.translate_index(index)
+        if op in ('_search', '_count') and body:
+            if op == '_count':
+                body = {'query': ai_v5.translate_body({'query': body.get('query')})[0]['query']} if body.get('query') else body
+            else:
+                body, notes = ai_v5.translate_body(body)
     c = conn or load_conn()
     if not c:
         raise IndexerError('No indexer connection: create %s' % conn_path())
@@ -97,7 +110,48 @@ def request(index: str, op: str, body: dict | None = None, params: dict | None =
         why = partial(d)
         if why:
             raise IndexerError(why)
+    if notes is not None:
+        from . import ai_v5
+        d = ai_v5.translate_response(d, notes)
     return d
+
+
+# --- which generation the indexer holds (5.x: beta) -----------------------------------------------
+
+_MAJOR = {'value': None, 'at': 0.0}
+
+
+def _major_path() -> str:
+    from .ai_store import data_dir
+    return os.path.join(data_dir(), 'server-major')
+
+
+def remember_major(major: int) -> None:
+    """Written at every web login (the session knows the server version); background work reads it."""
+    try:
+        os.makedirs(os.path.dirname(_major_path()), exist_ok=True)
+        with open(_major_path(), 'w', encoding='utf-8') as fh:
+            fh.write(str(int(major)))
+        _MAJOR.update(value=int(major), at=0.0)
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def server_major() -> int:
+    """4 or 5. JTWM_WAZUH_MAJOR overrides; else the last login's server version; else 4."""
+    env = os.environ.get('JTWM_WAZUH_MAJOR')
+    if env and env.isdigit():
+        return int(env)
+    import time
+    if _MAJOR['value'] is not None and time.time() - _MAJOR['at'] < 60:
+        return _MAJOR['value']
+    try:
+        with open(_major_path(), encoding='utf-8') as fh:
+            v = int(fh.read().strip() or 4)
+    except (OSError, ValueError):
+        v = 4
+    _MAJOR.update(value=v, at=time.time())
+    return v
 
 
 def partial(d) -> str | None:

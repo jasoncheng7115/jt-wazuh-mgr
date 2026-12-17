@@ -1,0 +1,50 @@
+# Log lines of the pack's edge-blocking active-response scripts (agent/jt-nginx-deny on the web
+# server, scripts/jt-cloudflare-block on the manager) in active-responses.log (4.x 133050 / 133051):
+#   2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: ERROR add 192.0.2.9: nginx -t failed, ...
+#   2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: refused 192.0.2.1: a Cloudflare address: ...
+#   2026/10/24 07:45:17 active-response/bin/jt-nginx-deny: refused 10.0.0.5: not a public address ...
+#   2026/10/24 07:45:15 active-response/bin/jt-nginx-deny: {"command": "add", ...}   (the AR record)
+# Only these two programs are taken. event.action:
+#   response-failed     an ERROR line (an address was not blocked or not unblocked)
+#   refused-cloudflare  the alert's source was a Cloudflare address (that site does not restore the
+#                       client address, real_ip)
+#   refused             any other refusal (private address, allowlist, already blocked ...)
+#   response            the JSON record of a request, and every other line
+# source.ip: the address of an ERROR or a refusal line.
+name: decoder/jt-web-ar/0
+enabled: true
+metadata:
+  title: jt-web edge-blocking active responses
+  author: Jason Tools
+  description: Lines that jt-nginx-deny and jt-cloudflare-block write to active-responses.log.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} active-response/bin/jt-(?:nginx-deny|cloudflare-block): '')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-web
+      - event.dataset: jt-web.active-response
+      - event.category: array_append(intrusion_detection)
+      - event.action: response
+      - process.name: 'regex_extract($event.original, ''active-response/bin/(jt-[a-z-]+): '')'
+      - message: 'regex_extract($event.original, ''active-response/bin/jt-[a-z-]+: (.*)$'')'
+  - check: 'regex_match($message, ''^ERROR '')'
+    map:
+      - event.action: response-failed
+      - event.outcome: failure
+      - _tmp.addr: 'regex_extract($message, ''^ERROR [a-z]+ ([^ ]+): '')'
+  - check: 'regex_match($message, ''^refused [^ ]+: '')'
+    map:
+      - event.action: refused
+      - _tmp.addr: 'regex_extract($message, ''^refused ([^ ]+): '')'
+  - check: 'regex_match($message, ''^refused [^ ]+: a Cloudflare address'')'
+    map:
+      - event.action: refused-cloudflare
+  - check: "exists($_tmp.addr) AND (is_ipv4($_tmp.addr) OR is_ipv6($_tmp.addr))"
+    map:
+      - source.ip: $_tmp.addr
+  - map:
+      - _tmp: delete()

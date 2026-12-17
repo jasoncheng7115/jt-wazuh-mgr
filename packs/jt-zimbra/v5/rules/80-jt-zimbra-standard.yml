@@ -1,0 +1,193 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 8: events decoded by Wazuh's standard space (sudo through system-auth, auditd, file integrity
+# through wazuh-fim); detector.yml adds wazuh-events-v5-system-activity. Sigma rules evaluated by
+# the indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it
+# replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). Sigma
+# rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case so one event gives one finding. The
+# decoders classify the events into event.action and zimbra.* tags (see decoders/), because Sigma
+# matching is case-sensitive and |re does not work on 5.0. Frequency rules are monitors
+# (monitors/jt-zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 ->
+# high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: Postfix set to copy or divert every message (bcc or proxy filter) through sudo - {{process.command_line}}"
+    author: Jason Tools
+    description: "always_bcc, sender_bcc_maps, recipient_bcc_maps or smtpd_proxy_filter set with postconf -e through sudo; Zimbra manages none of these. Reads sudo events decoded by Wazuh's standard system-auth integration."
+    references: ["Migrated from jt-zimbra 4.x rule 100804 (level 12)"]
+  sigma_id: jt-zimbra-100804
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and bcc
+    sel: {wazuh.integration.name: "system-auth", process.name: "sudo"}
+    bcc: {process.command_line: ["*postconf -e *always_bcc=?*", "*postconf -e *sender_bcc_maps=?*", "*postconf -e *recipient_bcc_maps=?*", "*postconf -e *smtpd_proxy_filter=?*"]}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.002], name: [Remote Email Collection]}
+  tags: [jt.rule.100804, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: monitoring account {{user.name}} is not allowed to run \"zmcontrol status\" as zimbra through sudo"
+    author: Jason Tools
+    description: "The usual check_zimbra command line is refused, so the service check cannot work. 4.x raised this once every six hours (ignore=21600)."
+    references: ["Migrated from jt-zimbra 4.x rule 100875 (level 5)"]
+  sigma_id: jt-zimbra-100875
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "system-auth", process.name: "sudo", message|contains: "command not allowed", process.command_line|endswith: "sudo -u zimbra /opt/zimbra/bin/zmcontrol status"}
+  tags: [jt.rule.100875, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: the zimbra service account ran a reconnaissance command - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_recon (agent rules from the Zimbra hardening guide): suggests web shell activity."
+    references: ["Migrated from jt-zimbra 4.x rule 100860 (level 13)"]
+  sigma_id: jt-zimbra-100860
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "auditd", rule.name: "zimbra_recon"}
+  mitre:
+    tactic: {id: [TA0007], name: [Discovery]}
+    technique: {id: [T1033], name: [System Owner/User Discovery]}
+  tags: [jt.rule.100860, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: the zimbra service account ran a network tool - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_tool: suggests a reverse shell or data exfiltration."
+    references: ["Migrated from jt-zimbra 4.x rule 100861 (level 15)"]
+  sigma_id: jt-zimbra-100861
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "auditd", rule.name: "zimbra_tool"}
+  mitre:
+    tactic: {id: [TA0002], name: [Execution]}
+    technique: {id: [T1059], name: [Command and Scripting Interpreter]}
+  tags: [jt.rule.100861, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: a non-Zimbra process wrote to the web directory - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_webdir with a writer outside /opt/zimbra/."
+    references: ["Migrated from jt-zimbra 4.x rule 100862 (level 14)"]
+  sigma_id: jt-zimbra-100862
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not zimbra
+    sel: {wazuh.integration.name: "auditd", rule.name: "zimbra_webdir"}
+    zimbra: {process.executable|startswith: "/opt/zimbra/"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100862, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: JVM injection tool executed - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_jvm: suggests an in-memory implant."
+    references: ["Migrated from jt-zimbra 4.x rule 100863 (level 15)"]
+  sigma_id: jt-zimbra-100863
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "auditd", rule.name: "zimbra_jvm"}
+  mitre:
+    tactic: {id: [TA0004], name: [Privilege Escalation]}
+    technique: {id: [T1055], name: [Process Injection]}
+  tags: [jt.rule.100863, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: anti-forensic activity (timestamp forgery or login record tampering) - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_antiforensics."
+    references: ["Migrated from jt-zimbra 4.x rule 100864 (level 14)"]
+  sigma_id: jt-zimbra-100864
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "auditd", rule.name: "zimbra_antiforensics"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+  tags: [jt.rule.100864, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: startup script or core configuration modified - {{process.executable}}"
+    author: Jason Tools
+    description: "auditd key zimbra_startup or zimbra_config: suggests persistence."
+    references: ["Migrated from jt-zimbra 4.x rule 100865 (level 14)"]
+  sigma_id: jt-zimbra-100865
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "auditd", rule.name: ["zimbra_startup", "zimbra_config"]}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1543], name: [Create or Modify System Process]}
+  tags: [jt.rule.100865, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: startup script or core configuration tampered with - {{file.path}}"
+    author: Jason Tools
+    description: "A zm*ctl control script or localconfig.xml was modified (file integrity event decoded by Wazuh's standard wazuh-fim integration)."
+    references: ["Migrated from jt-zimbra 4.x rule 100943 (level 14)"]
+  sigma_id: jt-zimbra-100943
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "wazuh.fim", event.action: "modified", file.path: ["/opt/zimbra/bin/zm*ctl", "/opt/zimbra/conf/localconfig.xml"]}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1543], name: [Create or Modify System Process]}
+  tags: [jt.rule.100943, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: log file deleted, suggesting evidence destruction - {{file.path}}"
+    author: Jason Tools
+    description: "A file under /opt/zimbra/log/ or /var/log/auth*, secure*, wtmp*, btmp* was deleted (file integrity event decoded by the standard wazuh-fim integration)."
+    references: ["Migrated from jt-zimbra 4.x rule 100961 (level 14)"]
+  sigma_id: jt-zimbra-100961
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "wazuh.fim", event.action: "deleted", file.path|startswith: ["/opt/zimbra/log/", "/var/log/auth", "/var/log/secure", "/var/log/wtmp", "/var/log/btmp"]}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+    subtechnique: {id: [T1070.002], name: [Clear Linux or Mac System Logs]}
+  tags: [jt.rule.100961, jt.pack.jt-zimbra]

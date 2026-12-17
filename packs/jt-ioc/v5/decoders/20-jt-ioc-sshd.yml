@@ -1,0 +1,44 @@
+# Successful OpenSSH logins (auth2.c "Accepted %s for %s from %s port %d"), the moment a threat
+# list matters most: failures from listed addresses are the background of any exposed service.
+#   Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.51.100.10 port 50122 ssh2
+# 4.x attached 906050 to every authentication_success / jt_auth_success rule; on 5.x a decoder of
+# this integration only sees what it decodes itself, so sshd is the login source covered here
+# (Windows 4624 is in decoder/jt-ioc-windows/0). See PORTING.md for the other packs' logins.
+#   user.name, source.ip (::ffff: removed), source.port, event.outcome success
+#   _tmp.ioc_shape login, _tmp.ioc_src the address to look up (IPv4 only)
+name: decoder/jt-ioc-sshd/0
+enabled: true
+metadata:
+  title: jt-ioc sshd logins
+  author: Jason Tools
+  description: Successful OpenSSH logins, for the threat list lookup of the client address.
+  references:
+    - https://github.com/openssh/openssh-portable/blob/master/auth.c
+parents:
+  - decoder/jt-syslog/0
+check: "($process.name == 'sshd' OR $process.name == 'sshd-session') AND starts_with($message, 'Accepted ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ioc
+      - event.dataset: jt-ioc.sshd
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.action: logged-in
+      - event.outcome: success
+      - user.name: "regex_extract($message, '^Accepted [^ ]+ for (.+) from [^ ]+ port [0-9]+')"
+      - source.address: "regex_extract($message, '^Accepted [^ ]+ for .+ from ([^ ]+) port [0-9]+')"
+      - _tmp.ioc_port: "regex_extract($message, '^Accepted [^ ]+ for .+ from [^ ]+ port ([0-9]+)')"
+  - check: exists($_tmp.ioc_port)
+    map:
+      - source.port: parse_long($_tmp.ioc_port)
+  - check: "regex_match($source.address, '^(::ffff:)?[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$')"
+    map:
+      - source.ip: "regex_extract($source.address, '^(?:::ffff:)?(.*)$')"
+      - _tmp.ioc_src: $source.ip
+      - _tmp.ioc_srcf: srcip
+  - check: "regex_match($source.address, '^[0-9a-fA-F:]+$') AND NOT regex_match($source.address, '^::ffff:')"
+    map:
+      - source.ip: $source.address
+  - map:
+      - _tmp.ioc_shape: login

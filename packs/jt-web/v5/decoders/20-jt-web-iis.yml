@@ -1,0 +1,78 @@
+# Microsoft IIS access logs, W3C format with the default field set (IIS 8.5 and later; IIS 7.5 has no
+# cs(Referer), which is optional here):
+#   date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer)
+#   sc-status sc-substatus sc-win32-status time-taken
+# Wazuh 5.0 has a standard iis integration, but it is disabled in the standard policy, and it reads
+# the fields from the start of the line (a URL with a space shifts them). As in jt-web 4.x
+# (jt-web-iis-methods) the fields after the URL are read from the end of the line, where IIS writes
+# them after the request, so a request cannot fake them. Every method is taken (4.x's built-in decoder
+# took GET and POST only). For the 4.x patterns the request is "stem query" (a space, "-" without a
+# query), as 4.x had it; url.original is stem?query. The user agent keeps IIS's "+" for a space in
+# _tmp.ua and gets spaces in user_agent.original, as the standard iis decoder does.
+# Like decoder/jt-web-access/0, a line no jt-web pattern matches is discarded in this space.
+name: decoder/jt-web-iis/0
+enabled: true
+metadata:
+  title: IIS W3C access log for jt-web
+  author: Jason Tools
+  description: IIS W3C access lines (default fields), read from the end of the line; classified by decoder/jt-web-request/0.
+  references:
+    - https://learn.microsoft.com/en-us/windows/win32/http/w3c-logging
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-web
+      - event.dataset: jt-web.iis
+      - event.category: array_append(web)
+      - event.type: array_append(access)
+      - event.action: http-request
+      - service.type: iis
+      - _tmp.sip: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) ([0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - http.request.method: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) ([A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.u: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.port: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) ([0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.user: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) ([^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.cip: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) ([^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.ua: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) ([^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.ref: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: ([^ ]+))? (?:[0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.status: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? ([0-9]{3}) (?:[0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.sub: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) ([0-9]+) (?:[0-9]+) (?:[0-9]+)[ \\t]*$'')'
+      - _tmp.win32: 'regex_extract($event.original, ''^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) (?:[0-9A-Fa-f:.]+) (?:[A-Z][A-Z_-]{1,23}) (?:.+) (?:[0-9]{1,5}) (?:[^ ]+) (?:[^ ]+) (?:[^ ]+)(?: (?:[^ ]+))? (?:[0-9]{3}) (?:[0-9]+) ([0-9]+) (?:[0-9]+)[ \\t]*$'')'
+  - map:
+      - destination.address: $_tmp.sip
+      - destination.port: parse_long($_tmp.port)
+      - source.address: $_tmp.cip
+      - http.response.status_code: parse_long($_tmp.status)
+      - _tmp.uas: $_tmp.ua
+      - _tmp.uas: replace('+', ' ')
+      - user_agent.original: $_tmp.uas
+  - check: "is_ipv4($_tmp.sip) OR is_ipv6($_tmp.sip)"
+    map:
+      - destination.ip: $_tmp.sip
+  - check: "is_ipv4($_tmp.cip) OR is_ipv6($_tmp.cip)"
+    map:
+      - source.ip: $_tmp.cip
+      - related.ip: array_append_unique($_tmp.cip)
+  - check: "NOT $_tmp.user == '-'"
+    map:
+      - user.name: $_tmp.user
+  - check: "NOT $_tmp.ref == '-' AND NOT $_tmp.ref == ''"
+    map:
+      - http.request.referrer: $_tmp.ref
+  - check: 'regex_match($_tmp.u, '' -$'')'
+    map:
+      - url.path: 'regex_extract($_tmp.u, ''^(.*) -$'')'
+  - check: 'regex_match($_tmp.u, '' [^ ]*[^ -][^ ]*$'')'
+    map:
+      - url.path: 'regex_extract($_tmp.u, ''^(.*) [^ ]+$'')'
+      - url.query: 'regex_extract($_tmp.u, '' ([^ ]+)$'')'
+      - url.original: concat_any($url.path, '?', $url.query)
+  - check: "exists($url.path) AND NOT exists($url.original)"
+    map:
+      - url.original: $url.path
+  - check: "exists($url.path)"
+    map:
+      - url.extension: 'regex_extract($url.path, ''\\.([A-Za-z0-9]+)$'')'

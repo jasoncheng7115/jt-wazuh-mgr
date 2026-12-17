@@ -4,9 +4,19 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
-## v1.59.1 (2026-12-17)
+## v1.60.0 (2026-12-18)
 
-- The login page shows its error messages in the interface language (wrong password with the attempts left, IP locked, cannot connect, timeout, certificate error). They are built on the server with numbers in them and had no translation; `tests/test_login_i18n.py` checks every one.
+**Wazuh 5.0 (beta): the Rules, Rule packs and Active Response tabs work on a 5.x server**, next to 4.x, which is unchanged. Checked against a 5.0.0 GA single-node manager with an agent.
+
+- **Rule packs on 5.x**: the tab opens on the Wazuh 5.x packs (a selector switches between the 4.x and 5.x catalogues). Each pack lists its decoders, Sigma rules, key-value databases and Alerting monitors, with its porting notes. Installing connects to the indexer as an administrator (the password goes with each request and is not stored) and goes through the Content Manager: draft, test, then the custom space, a detector per pack and its monitors. Update and remove work the same way.
+- **12 packs have 5.x content** (beta): jt-fail2ban, jt-adguard, jt-librenms, jt-pbs, jt-proxmox, jt-synology, jt-zenarmor and, new in this release, **jt-zimbra** (108 rules, 25 monitors), **jt-web** (35 rules, 7 monitors), **jt-modsecurity** (45 rules, 5 monitors), **jt-ioc** (28 rules) and **jt-account-guard** (17 cross-service monitors). Every pack replays its log-test cases on 5.0.0 GA: 1,713 cases, all pass. What does not carry over to 5.x (first-time-seen, two-event correlations, ignore windows, manager-side scripts, Windows and file-integrity cases) is listed in each pack's PORTING.md.
+- **Rules on 5.x**: browse the decoders, rules, key-value databases and integrations of each space (standard, custom, test, draft) with search and paging, open any item, and run a **log test** of one line (which decoder took it, which rules matched).
+- **Active Response on 5.x**: 5.0 runs a response through a notification channel of type active_response, sent to by a detector or an Alerting monitor. The tab shows the channels (command, where, for how long), what sends to them and the recent runs; channels are set up in the Wazuh dashboard.
+- **AI response and AI chat on 5.x**: 5.0 has no `wazuh-alerts-*` index. Queries for alerts are translated to `wazuh-findings-v5-*` (fields, levels, rule IDs through the `jt.rule.<id>` tags), so analysis, cases and questions work on findings; the page says where 5.x answers differ.
+- Engine helpers follow the 5.0 GA names (renamed after rc1, wazuh/wazuh#41150), so the packs load on GA.
+- Installing 5.x packs: the installer raises the Alerting monitor limit (10 on a fresh 5.0) with the others, waits out the name of an integration it has just deleted, promotes the draft to test whole (a partial promotion left same-named copies and the engine refused it), and says clearly when the draft was reset while the packs are still in use.
+- The 5.x pack catalogue is read in about half a second (the C YAML loader, cached per pack).
+- Tests: `tests/test_ai_v5.py` (against a real 5.0 finding) and `tests/test_pack5_views.py`; browser journey J18 now checks the 5.x Rules, Rule packs and Active Response views (27 journeys, 163 checks).
 
 ## v1.59.2 (2026-12-17)
 
@@ -16,6 +26,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 - The tab bar no longer shows a small vertical scroll bar.
 - Inventory: ID and agent are separate columns; the headings follow the category as soon as it is chosen; a search without text asks first, and the search stops once 5,000 rows are found instead of reading every agent; "results truncated" and the other notes are translated.
 - Decoder details: a header with the name, state, parent (a link) and file, then each option with its label in words, patterns in a code box with their type, and the extracted fields as tags.
+
+## v1.59.1 (2026-12-17)
+
+- The login page shows its error messages in the interface language (wrong password with the attempts left, IP locked, cannot connect, timeout, certificate error). They are built on the server with numbers in them and had no translation; `tests/test_login_i18n.py` checks every one.
 
 ## v1.59.0 (2026-12-17)
 

@@ -1,0 +1,15 @@
+# jt-zimbra for Wazuh 5.x (beta): the integration that groups the pack's decoders, KVDBs and Sigma
+# rules. metadata.title is the integration's name in the engine and the logsource.product of every
+# rule. Events of other integrations that some rules read (sudo through system-auth, auditd, file
+# integrity through wazuh-fim) are decoded by Wazuh's standard space; see detector.yml.
+category: applications
+enabled: true
+metadata:
+  title: jt-zimbra
+  author: Jason Tools
+  description: >-
+    Zimbra Collaboration: logins, brute force, password spraying and account lockouts, administrator
+    commands, mailbox takeover traces, web shells and CVE exploitation through the proxy, outgoing
+    mail anomalies, amavis verdicts and MTA health (jt-wazuh-mgr pack jt-zimbra, 5.x edition, beta).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

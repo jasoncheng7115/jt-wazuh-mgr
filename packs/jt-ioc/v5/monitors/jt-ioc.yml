@@ -1,0 +1,15 @@
+# jt-ioc 4.x frequency rules as an Alerting bucket-level monitor (Wazuh 5.x, beta); see
+# packs/jt-fail2ban/v5/monitors/ for the format (tools/pack5_dev.py turns it into a monitor).
+# 4.x had two rules, 906043 (thirty refusals for one remote_addr in ten minutes) and 906042 (the
+# same for client_ip). Here the decoder puts the listed visitor address in threat.indicator.ip
+# (remote_addr when it is listed, else client_ip), so one monitor grouped by it covers both.
+# The refusals are events, not findings (906040 is level 2 and has no rule): the monitor counts
+# events of this integration with the tag jt-ioc.web-refused. 4.x ignore="1800" has no equivalent.
+- id: '906043'
+  title: "jt-ioc: a threat-listed address is scanning the web server (30 refused requests in 10 minutes)"
+  level: medium
+  source: events
+  match: {tags: jt-ioc.web-refused}
+  window: 10m
+  group_by: [threat.indicator.ip]
+  count: 30

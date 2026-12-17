@@ -1,0 +1,316 @@
+# jt-account-guard 4.x correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+#
+# Every 4.x rule of this pack is a correlation (frequency, if_matched_group, same_/different_*,
+# global_frequency); 5.0 rules evaluate one event and keep no state, so all of it lives here.
+# Two inputs, see PORTING.md:
+#   findings  the other jt- packs tag the Sigma rule of each login attempt with jt.auth.success,
+#             jt.auth.failure or jt.auth.lockout (the 4.x groups jt_auth_*); the finding carries the
+#             tag in wazuh.rule.tags and the event's source.ip, user.name, wazuh.agent.name and
+#             wazuh.protocol.location ("service" = host + log file, the 4.x location).
+#   events    the built-in logins (sshd, PAM, Windows 4625) are decoded by the standard 5.0
+#             integrations system-auth and windows; they raise no jt- finding, so the monitors for
+#             the 4.x rules hung on 5710 / 5760 / 5503 / 60122 read the events themselves.
+#
+# FORMAT. This file needs the extension of the compact format described in PORTING.md
+# ("Monitor format extension": exclude, phrase / exists values, metrics, condition, a list as
+# source). jt-wazuh-mgr 1.60.0 builds them (lib/pack5.py monitor_body, also used by tools/pack5_dev.py).
+#
+# Levels: 4.x 10-12 -> high, 13 -> critical. The 4.x ignore= (one alert per 10 or 15 minutes)
+# needs no equivalent: a bucket-level monitor keeps one active alert per bucket (source address or
+# account) while the bucket keeps matching. 4.x pairs such as 132710 (10 failures, level 11) and
+# 132711 (30, level 12) are two monitors; at 30 both are active (no child replaces a parent here).
+
+# ===== Cross-service password spraying from one public address (4.x 132701, 132702) =====
+# 4.x: the current failure plus 2 (5) earlier ones from the same address within 10 minutes, each
+# on another location and for another account name than the current one. Here: at least 3 (6)
+# failures in the window, at least two locations and two account names (a missing name is one
+# value, as 4.x different_user treats an absent dstuser).
+- id: '132701'
+  title: "jt-account-guard: one public address failed to log in on more than one service with several account names (cross-service password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.tags: jt.auth.failure}
+  # every non-public range: the cross-service rules only count public sources (4.x: one negated
+  # srcip per range). ::1 is left out too, which 4.x could not do (a negated ::1 matched every IPv4).
+  exclude: {source.ip: &nonpublic ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8",
+                                   "100.64.0.0/10", "fc00::/7", "fe80::/10", "::1/128"]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location]}
+  condition: "fails >= 3 && users >= 2 && places >= 2"
+
+- id: '132702'
+  title: "jt-account-guard: one public address failed to log in six times on more than one service with several account names (cross-service password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.tags: jt.auth.failure}
+  exclude: {source.ip: *nonpublic}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location]}
+  condition: "fails >= 6 && users >= 2 && places >= 2"
+
+# ===== Distributed guessing of one account across services (4.x 132703) =====
+# 4.x: a failure from a public address plus 4 earlier failures of the same account name within
+# 15 minutes, each from another address and another location. A monitor sees the window, not an
+# order ("the current event"), so it counts public failures only: at least 5 of them, from two or
+# more addresses, on two or more locations. 4.x also counted earlier failures from internal
+# addresses when the last one was public; here they are left out (4.x case 12, "the current failure
+# comes from a private address", stays a near miss whatever the order).
+- id: '132703'
+  title: "jt-account-guard: one account failed to log in on more than one service from several addresses (distributed password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.tags: jt.auth.failure}
+  # 4.x <user type="pcre2">[[:alnum:]]</user>: a placeholder is not an account
+  exclude: {source.ip: *nonpublic, user.name: &placeholders ["", "-", "--"]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {}}
+    addrs: {distinct: source.ip}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location]}
+  condition: "fails >= 5 && addrs >= 2 && places >= 2"
+
+# ===== A successful login from an address that was spraying (4.x 132704) =====
+# 4.x: a tagged success from an address that 132701 / 132702 reported within 30 minutes. A monitor
+# cannot read another monitor's alerts, so this one checks the spraying itself in the same bucket:
+# at least 3 failures on two locations with two account names, then a success (the latest success
+# is not older than the first failure). The spraying is counted over 30 minutes, not 10.
+- id: '132704'
+  title: "jt-account-guard: a login from a public address that was failing logins on several services with several account names (password spraying that found a password)"
+  level: critical
+  source: findings
+  match: {wazuh.rule.tags: [jt.auth.failure, jt.auth.success]}
+  exclude: {source.ip: *nonpublic}
+  window: 30m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {wazuh.rule.tags: jt.auth.failure}}
+    users: {distinct: user.name, where: {wazuh.rule.tags: jt.auth.failure}}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location], where: {wazuh.rule.tags: jt.auth.failure}}
+    logins: {count: {wazuh.rule.tags: jt.auth.success}}
+    first_fail: {first: {wazuh.rule.tags: jt.auth.failure}}
+    last_login: {last: {wazuh.rule.tags: jt.auth.success}}
+  condition: "fails >= 3 && users >= 2 && places >= 2 && logins >= 1 && last_login >= first_fail"
+
+# ===== Lockouts, then a login somewhere else (4.x 132705, 132706) =====
+# 132705: an account locked out (from any address, or none), then a success of the same account
+# name from a public address, on another location and from another address than the lockout.
+- id: '132705'
+  title: "jt-account-guard: an account logged in from a public address shortly after another service locked it out after failed logins from elsewhere"
+  level: high
+  source: findings
+  match: {wazuh.rule.tags: [jt.auth.lockout, jt.auth.success]}
+  exclude: {user.name: *placeholders}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    locks: {count: {wazuh.rule.tags: jt.auth.lockout}}
+    logins: {count: {wazuh.rule.tags: jt.auth.success, not source.ip: *nonpublic, source.ip: {exists: true}}}
+    first_lock: {first: {wazuh.rule.tags: jt.auth.lockout}}
+    last_login: {last: {wazuh.rule.tags: jt.auth.success, not source.ip: *nonpublic, source.ip: {exists: true}}}
+    places:
+      distinct: [wazuh.agent.name, wazuh.protocol.location]
+      where: [{wazuh.rule.tags: jt.auth.lockout},
+              {wazuh.rule.tags: jt.auth.success, not source.ip: *nonpublic, source.ip: {exists: true}}]
+    addrs:
+      distinct: source.ip
+      where: [{wazuh.rule.tags: jt.auth.lockout},
+              {wazuh.rule.tags: jt.auth.success, not source.ip: *nonpublic, source.ip: {exists: true}}]
+  condition: "locks >= 1 && logins >= 1 && last_login >= first_lock && places >= 2 && addrs >= 2"
+
+# 132706: an address locked out by one service, then a success from that (public) address on
+# another location.
+- id: '132706'
+  title: "jt-account-guard: a login from a public address that another service had just locked out after repeated failed logins"
+  level: high
+  source: findings
+  match: {wazuh.rule.tags: [jt.auth.lockout, jt.auth.success]}
+  exclude: {source.ip: *nonpublic}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    locks: {count: {wazuh.rule.tags: jt.auth.lockout}}
+    logins: {count: {wazuh.rule.tags: jt.auth.success}}
+    first_lock: {first: {wazuh.rule.tags: jt.auth.lockout}}
+    last_login: {last: {wazuh.rule.tags: jt.auth.success}}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location]}
+  condition: "locks >= 1 && logins >= 1 && last_login >= first_lock && places >= 2"
+
+# ===== An internal address trying logins on many hosts (4.x 132710-132720) =====
+# 4.x: 10 (30) failures of one kind from the same internal address within 10 minutes, the earlier
+# ones on other locations (hosts or log files). Here: that many in the window, on two or more
+# locations. Built-in sources are read from the standard events (system-auth, windows).
+
+# 4.x 5710: sshd login for a user name that does not exist ("Invalid user", "Failed password for
+# invalid user"; 5.0 system-auth decodes both as authentication-failure).
+- id: '132710'
+  title: "jt-account-guard: an internal address failed SSH logins for non-existent users on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: &ssh_invalid
+    wazuh.integration.name: system-auth
+    event.action: authentication-failure
+    process.name: [sshd, sshd-session, sshd-auth]
+    message: {phrase: "invalid user"}
+    # the internal sources of 132710-132720 (4.x: no loopback, no link-local)
+    source.ip: &internal ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7"]
+  # 4.x list jt-account-guard-internal-ignore: internal addresses that relay other people's logins
+  # (reverse proxy, NAT gateway, a server that checks passwords against the directory). Ships
+  # empty; a site lists addresses or CIDR ranges here once, every internal monitor uses it.
+  exclude: &ignore {source.ip: &internal_ignore []}
+  window: 10m
+  group_by: [source.ip]
+  metrics: &lateral
+    fails: {count: {}}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location]}
+  condition: "fails >= 10 && places >= 2"
+
+- id: '132711'
+  title: "jt-account-guard: an internal address failed 30 SSH logins for non-existent users on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: *ssh_invalid
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 30 && places >= 2"
+
+# 4.x 5760: sshd wrong password (or keyboard-interactive / authentication error) for an existing
+# user. The PAM line of the same attempt is 132714's.
+- id: '132712'
+  title: "jt-account-guard: an internal address failed SSH password logins on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: &ssh_password
+    wazuh.integration.name: system-auth
+    event.action: authentication-failure
+    process.name: [sshd, sshd-session, sshd-auth]
+    message: {phrase: ["Failed password", "Failed keyboard", "authentication error"]}
+    source.ip: *internal
+  exclude: &ignore_and_invalid {source.ip: *internal_ignore, message: {phrase: "invalid user"}}
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 10 && places >= 2"
+
+- id: '132713'
+  title: "jt-account-guard: an internal address failed 30 SSH password logins on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: *ssh_password
+  exclude: *ignore_and_invalid
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 30 && places >= 2"
+
+# 4.x 5503: PAM "authentication failure" with an rhost (any PAM service).
+- id: '132714'
+  title: "jt-account-guard: an internal address failed logins (PAM) on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: &pam
+    wazuh.integration.name: system-auth
+    event.action: authentication-failure
+    message: {phrase: "authentication failure"}
+    source.ip: *internal
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 10 && places >= 2"
+
+- id: '132715'
+  title: "jt-account-guard: an internal address failed 30 logins (PAM) on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: *pam
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 30 && places >= 2"
+
+# 4.x 60122 (+ authentication_failed): Windows logon failure, event 4625, keyed on IpAddress.
+- id: '132716'
+  title: "jt-account-guard: an internal address failed Windows logons on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: &win4625
+    wazuh.integration.name: windows
+    event.code: '4625'
+    source.ip: *internal
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 10 && places >= 2"
+
+- id: '132717'
+  title: "jt-account-guard: an internal address failed 30 Windows logons on several hosts (lateral password guessing)"
+  level: high
+  source: events
+  match: *win4625
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 30 && places >= 2"
+
+# Failures tagged by the jt- packs (web consoles, mail, SSO, file cloud...).
+- id: '132718'
+  title: "jt-account-guard: an internal address failed to log in on several services or hosts"
+  level: high
+  source: findings
+  match: &tagged_internal
+    wazuh.rule.tags: jt.auth.failure
+    source.ip: *internal
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 10 && places >= 2"
+
+- id: '132719'
+  title: "jt-account-guard: an internal address failed to log in 30 times on several services or hosts"
+  level: high
+  source: findings
+  match: *tagged_internal
+  exclude: *ignore
+  window: 10m
+  group_by: [source.ip]
+  metrics: *lateral
+  condition: "fails >= 30 && places >= 2"
+
+# 4.x 132720: a success (jt_auth_success or the built-in authentication_success) from an internal
+# address that one of 132710-132719 reported within 30 minutes. Read from the events: a success
+# from a private address raises no jt- finding (4.x level 2), and the built-in logins are events
+# only. Failures and successes are the ECS authentication events (event.category authentication,
+# event.outcome) that the standard decoders and the jt- decoders write.
+- id: '132720'
+  title: "jt-account-guard: a login from an internal address that was failing logins on several hosts (lateral password guessing that found a password)"
+  level: critical
+  source: events
+  match:
+    event.category: authentication
+    event.outcome: [failure, success]
+    source.ip: *internal
+  exclude: *ignore
+  window: 30m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.outcome: failure}}
+    places: {distinct: [wazuh.agent.name, wazuh.protocol.location], where: {event.outcome: failure}}
+    logins: {count: {event.outcome: success}}
+    first_fail: {first: {event.outcome: failure}}
+    last_login: {last: {event.outcome: success}}
+  condition: "fails >= 10 && places >= 2 && logins >= 1 && last_login >= first_fail"

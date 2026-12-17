@@ -70,17 +70,17 @@ normalize:
 
   - check: exists($_tmp.q.QH)
     map:
-      - dns.question.name: downcase($_tmp.q.QH)
+      - dns.question.name: lowercase($_tmp.q.QH)
   - check: "exists($dns.question.name) AND ends_with($dns.question.name, '.')"
     map:
       - dns.question.name: >-
           regex_extract($dns.question.name, '^(.*[^.])[.]+$')
   - check: exists($_tmp.q.QT)
     map:
-      - dns.question.type: upcase($_tmp.q.QT)
+      - dns.question.type: uppercase($_tmp.q.QT)
   - check: exists($_tmp.q.action)
     map:
-      - event.action: downcase($_tmp.q.action)
+      - event.action: lowercase($_tmp.q.action)
   - check: "exists($_tmp.q.Elapsed) AND is_number($_tmp.q.Elapsed)"
     map:
       - event.duration: $_tmp.q.Elapsed

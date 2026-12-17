@@ -1,0 +1,31 @@
+# Web access logs in the combined / common format (4.x: the built-in web-accesslog decoder, rules
+# 31100 / 31108). Only a write the server accepted from a listed address raises anything here
+# (4.x 906038 / 906039); every other request stays with the standard space's web rules.
+#   198.51.100.10 - - [11/Oct/2026:10:00:00 +0800] "POST /xmlrpc.php HTTP/1.1" 200 512 "-" "UA"
+#   source.ip, http.request.method, url.original, http.response.status_code
+name: decoder/jt-ioc-access/0
+enabled: true
+metadata:
+  title: jt-ioc web access log requests
+  author: Jason Tools
+  description: Combined-format web access log lines, for the threat list lookup of the client address.
+  references:
+    - https://httpd.apache.org/docs/2.4/logs.html#combined
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^(::ffff:)?[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ [^ ]+ [^ ]+ [[][^]]+[]] \"[A-Z]+ [^\"]* HTTP/[0-9.]+\" [0-9]{3} ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ioc
+      - event.dataset: jt-ioc.access
+      - event.category: array_append(web)
+      - _tmp.ioc_shape: web-access
+      - _tmp.ioc_src: "regex_extract($event.original, '^(?:::ffff:)?([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+) ')"
+      - _tmp.ioc_srcf: srcip
+      - http.request.method: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] \"([A-Z]+) ')"
+      - url.original: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] \"[A-Z]+ ([^\" ]*)')"
+      - _tmp.ioc_status: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] \"[^\"]*\" ([0-9]{3}) ')"
+  - map:
+      - source.ip: $_tmp.ioc_src
+      - http.response.status_code: parse_long($_tmp.ioc_status)

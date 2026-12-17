@@ -1,0 +1,18 @@
+# jt-account-guard for Wazuh 5.x (beta): account security across services.
+# This pack has no decoders and no per-event rules: every 4.x rule of it is a correlation
+# (frequency, if_matched_group, different_*), which 5.0 rules cannot express. The detection lives in
+# the Alerting monitors of monitors/*.yml, over the findings that the other jt- packs raise with the
+# tags jt.auth.success / jt.auth.failure / jt.auth.lockout and over the authentication events that
+# the standard decoders write (sshd, PAM, Windows logons). See PORTING.md.
+category: access-management
+enabled: true
+metadata:
+  title: jt-account-guard
+  author: Jason Tools
+  description: >-
+    Cross-service and cross-host login correlation (password spraying over several services,
+    distributed guessing of one account, a login after spraying or after a lockout elsewhere,
+    lateral password guessing from an internal address) as Alerting monitors
+    (jt-wazuh-mgr pack jt-account-guard, 5.x edition).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

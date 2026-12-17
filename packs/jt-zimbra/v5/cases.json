@@ -1,0 +1,2645 @@
+[
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/libexec/zmmailboxdmgr status",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 0: real (zcs1, 11,000 a day per server); repeat 2 so the first-time-sudo rule 5403 is past; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/libexec/zmmtastatus",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 1: real; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e smtpd_helo_required=yes",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 2: real (zmconfigd rewriting MTA settings); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e notify_classes=resource, software",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 3: real, value with a space; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e daemon_directory=/tmp/x",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 4: near miss: a postconf that redirects Postfix executables stays visible; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e mailbox_command=/tmp/x.sh",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 5: near miss: privilege-escalation path; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/libexec/zmmailboxdmgr status; /bin/sh",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 6: near miss: extra command after the helper; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postfix start",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 7: near miss: helper not in the routine set (rare); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo: pam_unix(sudo:session): session opened for user root by (uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100867 L1",
+  "note": "4.x case 8: real pair: PAM line within 30 s of a routine Zimbra sudo (two lines, one session); the sudo line is sent twice because a new logtest session reports the first one as first-time sudo (5403); 4.x 3 lines; 4.x correlation (sudo then its PAM session) not ported; the case tests the last event",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo: pam_unix(sudo:session): session closed for user root",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100867 L1",
+  "note": "4.x case 9: real pair, session closed; the sudo line is sent twice because a new logtest session reports the first one as first-time sudo (5403); 4.x 3 lines; 4.x correlation (sudo then its PAM session) not ported; the case tests the last event",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 11 11:26:13 zcs1 sudo: pam_unix(sudo:session): session opened for user root by (uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5501 L3",
+  "note": "4.x case 10: near miss: the same PAM line without a routine Zimbra sudo before it",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo: pam_unix(sudo:session): session opened for user root by alice(uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5501 L3",
+  "note": "4.x case 11: near miss: an administrator sudo session stays visible; 4.x 2 lines",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 11 11:26:04 zcs1 su: pam_unix(su-l:session): session opened for user zimbra by (uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100868 L0",
+  "note": "4.x case 12: real (root cron su - zimbra)",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 11 11:26:15 zcs1 su: pam_unix(su-l:session): session closed for user zimbra",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100869 L0",
+  "note": "4.x case 13: real",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 11 11:26:04 zcs1 su: pam_unix(su-l:session): session opened for user zimbra by root(uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5501 L3",
+  "note": "4.x case 14: real shape: interactive su by a logged-in root stays visible",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 11 11:26:04 zcs1 su: pam_unix(su-l:session): session opened for user postgres by (uid=0)",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5501 L3",
+  "note": "4.x case 15: near miss: another account",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:04 zcs1 postfix/postdrop[2656786]: warning: mail_queue_enter: create file maildrop/775130.2656786: Permission denied",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100871"
+  ],
+  "from4x": "100871 L7",
+  "note": "4.x case 16: real (one stuck postdrop, 17,000 a day); first occurrence alerts"
+ },
+ {
+  "event": "Oct 10 00:00:04 zcs1 postfix/postdrop[2656786]: warning: mail_queue_enter: create file maildrop/775130.2656786: Permission denied",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "100871"
+  ],
+  "from4x": "100871 L7",
+  "note": "4.x case 17: real; the same line read from mail.log"
+ },
+ {
+  "event": "Jan 21 00:00:01 zcs1 postfix/postdrop[12345]: warning: mail_queue_enter: create file maildrop/123456.12345: Read-only file system",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3399 L0",
+  "note": "4.x case 18: near miss: built-in 3399 keeps the read-only variant"
+ },
+ {
+  "event": "Oct 10 00:00:18 zcs1 postfix/smtpd[1679520]: NOQUEUE: reject: RCPT from unknown[10.0.0.37]: 450 4.7.1 Client host rejected: cannot find your reverse hostname, [10.0.0.37]; from=<root@host1.example.com> to=<admin@example.com> proto=ESMTP helo=<host1.example.com>",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100873"
+  ],
+  "from4x": "100873 L7",
+  "note": "4.x case 19: real shape (internal monitoring host without PTR, 1,300 a day)"
+ },
+ {
+  "event": "Oct 10 00:00:18 zcs1 postfix/smtpd[1679520]: NOQUEUE: reject: RCPT from unknown[203.0.113.77]: 450 4.7.1 Client host rejected: cannot find your reverse hostname, [203.0.113.77]; from=<root@host1.example.com> to=<admin@example.com> proto=ESMTP helo=<host1.example.com>",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3303 L5",
+  "note": "4.x case 20: near miss: an internet client without reverse DNS stays at the built-in rule"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   nagios : command not allowed ; TTY=unknown ; PWD=/ ; USER=nagios ; COMMAND=/usr/bin/sudo -u zimbra /opt/zimbra/bin/zmcontrol status",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "100875"
+  ],
+  "from4x": "100875 L5",
+  "note": "4.x case 21: real (700 a day)",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   nagios : command not allowed ; TTY=unknown ; PWD=/ ; USER=nagios ; COMMAND=/bin/cat /etc/shadow",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5406 L5",
+  "note": "4.x case 22: near miss: any other refused command",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo: Debian-snmp : command not allowed ; TTY=unknown ; PWD=/ ; USER=root ; COMMAND=/etc/snmp/postfixdetailed",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5406 L5",
+  "note": "4.x case 23: real, not Zimbra: stays at 5406",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/postscreen[12345]: PREGREET 11 after 0.15 from [203.0.113.5]:40000: EHLO example.com\\r\\n",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100967 L1",
+  "note": "4.x case 24: synthesized from Postfix postscreen documentation"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/postscreen[12345]: DNSBL rank 3 for [203.0.113.5]:40000",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100967 L1",
+  "note": "4.x case 25: synthesized from Postfix postscreen documentation"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/postscreen[12345]: PREGREET 11 after 0.15 from [203.0.113.5]:40000: EHLO example.com\\r\\n",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100968 L6",
+  "note": "4.x case 26: synthesized; 20 in 10 min from one client; 4.x repeat 20; 5.x monitor 100968 (20 postscreen verdicts); the case tests the single event"
+ },
+ {
+  "event": "Oct 11 11:40:17 zcs1 postfix/postscreen[3639101]: ALLOWLISTED [10.0.0.36]:51348",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 27: real: an allow-listed client"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/lmtp[12345]: 4B1C2D3E4F: to=<user1@example.com>, relay=zcs1.example.com[10.0.0.20]:7025, delay=0.1, delays=0/0/0/0.1, dsn=4.0.0, status=deferred (host zcs1.example.com[10.0.0.20] said: 451 4.0.0 Mailbox database is temporarily unavailable (in reply to end of DATA command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100969 L2",
+  "note": "4.x case 28: synthesized from Zimbra LMTP error text"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/lmtp[12345]: 4B1C2D3E4F: to=<user1@example.com>, relay=zcs1.example.com[10.0.0.20]:7025, delay=0.1, delays=0/0/0/0.1, dsn=4.0.0, status=deferred (host zcs1.example.com[10.0.0.20] said: 451 4.0.0 Mailbox database is temporarily unavailable (in reply to end of DATA command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100903 L10",
+  "note": "4.x case 29: synthesized; 10 deferrals in 10 min; 4.x repeat 10; 5.x monitor 100903 (10 LMTP deferrals); the case tests the single event"
+ },
+ {
+  "event": "Oct 11 10:59:58 zcs2 postfix/lmtp[12345]: 4B1C2D3E4F: to=<user1@example.com>, relay=zcs2.example.com[10.0.0.21]:7025, delay=0.29, delays=0.04/0.01/0.02/0.22, dsn=2.1.5, status=sent (250 2.1.5 Delivery OK)",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 30: real: successful local delivery"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtp[12345]: 4B1C2D3E4F: to=<someone@example.net>, relay=mx.example.net[198.51.100.25]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.7.1, status=bounced (host mx.example.net[198.51.100.25] said: 550 5.7.1 Service unavailable; client [203.0.113.10] blocked using zen.spamhaus.org (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100904 L2",
+  "note": "4.x case 31: synthesized from a typical receiver block-list rejection"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtp[12345]: 4B1C2D3E4F: to=<someone@example.net>, relay=mx.example.net[198.51.100.25]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.7.1, status=bounced (host mx.example.net[198.51.100.25] said: 550 5.7.1 Service unavailable; client [203.0.113.10] blocked using zen.spamhaus.org (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100905 L10",
+  "note": "4.x case 32: synthesized; 5 in an hour; 4.x repeat 5; 5.x monitor 100905 (5 block-list refusals / hour); the case tests the single event"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtp[12345]: 4B1C2D3E4F: to=<someone@example.net>, relay=none, delay=30, delays=0.1/0/30/0, dsn=4.4.1, status=deferred (connect to mx.example.net[198.51.100.25]:25: Connection timed out)",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 33: near miss: an ordinary deferral"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 postfix/qmgr[12345]: 4B1C2D3E4F: from=<user1@example.com>, size=1234, nrcpt=250 (queue active)",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100906"
+  ],
+  "from4x": "100906 L6",
+  "note": "4.x case 34: synthesized from the qmgr line format"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 postfix/qmgr[12345]: 4B1C2D3E4F: from=<user1@example.com>, size=1234, nrcpt=3 (queue active)",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 35: near miss: ordinary message"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 postfix/submission/smtpd[12345]: 4B1C2D3E4F: client=unknown[198.51.100.7]:51234, sasl_method=LOGIN, sasl_username=user1@example.com",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100933 L1",
+  "note": "4.x case 36: synthesized from the smtpd line format"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 postfix/submission/smtpd[12345]: 4B1C2D3E4F: client=unknown[198.51.100.7]:51234, sasl_method=LOGIN, sasl_username=user1@example.com",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100934 L12",
+  "note": "4.x case 37: synthesized; 50 submissions in 10 min by one account; 4.x repeat 50; 5.x monitor 100934 (50 submissions / 10 min); the case tests the single event"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/submission/smtpd[12345]: warning: unknown[203.0.113.5]: SASL LOGIN authentication failed: authentication failure",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3332 L5",
+  "note": "4.x case 38: synthesized: SMTP AUTH failures are the built-in 3332/3357"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-05) Blocked INFECTED (Eicar-Signature) {DiscardedInbound,Quarantined}, [203.0.113.5]:40000 [203.0.113.5] <a@example.org> -> <user1@example.com>, quarantine: virus-abc, Queue-ID: 4B1C2D3E4F, Message-ID: <x@example.org>, mail_id: abc, Hits: -, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100945"
+  ],
+  "from4x": "100945 L7",
+  "note": "4.x case 39: synthesized from amavisd-new log format"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-05) Blocked INFECTED (Win.Trojan.Agent) {DiscardedOutbound,Quarantined}, ORIGINATING/MYNETS LOCAL [10.0.0.27]:41552 <user2@example.com> -> <someone@example.net>, quarantine: virus-abc, Queue-ID: 4B1C2D3E4F, Message-ID: <x@example.com>, mail_id: abc, Hits: -, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100946"
+  ],
+  "from4x": "100946 L12",
+  "note": "4.x case 40: synthesized: infected mail from a local sender"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 amavis[1961497]: (1961497-06) Passed CLEAN {RelayedInternal}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:41552 <svc@example.com> -> <user1@example.com>, Queue-ID: 4B1C2D3E4F, Message-ID: <x@example.com>, mail_id: abc, Hits: -2.1, size: 1234, queued_as: 5C6D7E8F, 220 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100944 L0",
+  "note": "4.x case 41: real shape (sanitized)"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-05) Blocked BANNED (multipart/mixed | application/x-msdownload,.exe,invoice.exe) {DiscardedInbound,Quarantined}, [203.0.113.5]:40000 [203.0.113.5] <a@example.org> -> <user1@example.com>, quarantine: banned-abc, Queue-ID: 4B1C2D3E4F, mail_id: abc, Hits: -, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100947"
+  ],
+  "from4x": "100947 L5",
+  "note": "4.x case 42: synthesized"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-08) Blocked SPAM {DiscardedOutbound,Quarantined}, ORIGINATING LOCAL [10.0.0.27]:41552 <user2@example.com> -> <someone@example.net>, quarantine: spam-abc, Queue-ID: 4B1C2D3E4F, mail_id: abc, Hits: 18.2, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100948"
+  ],
+  "from4x": "100948 L8",
+  "note": "4.x case 43: synthesized: outgoing spam from a local account"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-08) Blocked SPAM {DiscardedOutbound,Quarantined}, ORIGINATING LOCAL [10.0.0.27]:41552 <user2@example.com> -> <someone@example.net>, quarantine: spam-abc, Queue-ID: 4B1C2D3E4F, mail_id: abc, Hits: 18.2, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100948"
+  ],
+  "from4x": "100949 L12",
+  "note": "4.x case 44: synthesized; 5 in an hour from one sender; 4.x repeat 5; 5.x monitor 100949 (5 blocked spam / hour per sender); the case tests the single event"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-08) Blocked SPAM {DiscardedInbound,Quarantined}, [203.0.113.5]:40000 [203.0.113.5] <spammer@example.org> -> <user1@example.com>, quarantine: spam-abc, Queue-ID: 4B1C2D3E4F, mail_id: abc, Hits: 18.2, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100944 L0",
+  "note": "4.x case 45: near miss: inbound spam is the filter working"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-07) (!!)AV: ALL VIRUS SCANNERS FAILED",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100951"
+  ],
+  "from4x": "100951 L10",
+  "note": "4.x case 46: synthesized from amavisd-new message text"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-07) (!)ClamAV-clamd: Can't connect to UNIX socket /opt/zimbra/data/clamav/clamav.sock: No such file or directory, retrying (1)",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100950"
+  ],
+  "from4x": "100950 L5",
+  "note": "4.x case 47: synthesized from amavisd-new message text"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 clamd[12345]: /opt/zimbra/data/amavisd/tmp/amavis-20261011T100000-12345-abcd/parts/p002: Eicar-Signature FOUND",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100952"
+  ],
+  "from4x": "100952 L3",
+  "note": "4.x case 48: synthesized; the amavis verdict carries the alert"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 clamd[12345]: /home/user1/Downloads/x.zip: Eicar-Signature FOUND",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "52502 L8",
+  "note": "4.x case 49: near miss: ClamAV outside amavis stays at the built-in rule"
+ },
+ {
+  "event": "Oct 10 16:12:32 zcs2 clamd[2453125]: SelfCheck: Database modification detected. Forcing reload.",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "52506 L3",
+  "note": "4.x case 50: real: built-in"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 opendkim[12345]: 4B1C2D3E4F: no signing table match for 'user1@example.org'",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100953 L0",
+  "note": "4.x case 51: real shape: relayed mail from a domain without a key"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 opendkim[12345]: 4B1C2D3E4F: error loading key 'mail._domainkey.example.com'",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100954"
+  ],
+  "from4x": "100954 L7",
+  "note": "4.x case 52: synthesized from opendkim message text"
+ },
+ {
+  "event": "Oct 11 11:26:13 zcs1 zimbramon[3626260]: 3626260:info: 2026-10-11 11:26:02, STATUS: zcs1.example.com: amavis: Running",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100955 L0",
+  "note": "4.x case 53: real"
+ },
+ {
+  "event": "Oct 11 11:26:13 zcs1 zimbramon[3626260]: 3626260:info: 2026-10-11 11:26:02, STATUS: zcs1.example.com: antivirus: Stopped",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100956"
+  ],
+  "from4x": "100956 L7",
+  "note": "4.x case 54: synthesized from zmstatuslog format"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 zimbramon[3638737]: 3638737:info: 2026-10-11 11:40:02, QUEUE: 0 0",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100955 L0",
+  "note": "4.x case 55: real"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 zimbramon[3638737]: 3638737:info: 2026-10-11 11:40:02, QUEUE: 150 9876",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100957"
+  ],
+  "from4x": "100957 L7",
+  "note": "4.x case 56: synthesized: 150 queued messages"
+ },
+ {
+  "event": "Oct 11 11:40:02 zcs1 zimbramon[3638737]: 3638737:info: 2026-10-11 11:40:02, QUEUE: 2500 812345",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100958"
+  ],
+  "from4x": "100958 L10",
+  "note": "4.x case 57: synthesized: 2,500 queued messages"
+ },
+ {
+  "event": "Oct 11 11:41:09 zcs2 zimbramon[2454148]: 2454148:info: Disk warning: zcs2.example.com: /snap/snapd/28254 on device /dev/loop7 at 100%",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100955 L0",
+  "note": "4.x case 58: real: snap images are always full"
+ },
+ {
+  "event": "Oct 11 11:41:09 zcs2 zimbramon[2454148]: 2454148:info: Disk warning: zcs2.example.com: /opt on device /dev/sda2 at 91%",
+  "location": "/var/log/syslog",
+  "rules": [
+   "100959"
+  ],
+  "from4x": "100959 L7",
+  "note": "4.x case 59: synthesized from the real line"
+ },
+ {
+  "event": "Oct 11 11:41:09 zcs2 zimbramon[2454148]: 2454148:err: Disk critical: zcs2.example.com: /opt on device /dev/sda2 at 97%",
+  "location": "/var/log/syslog",
+  "rules": [
+   "100964"
+  ],
+  "from4x": "100964 L10",
+  "note": "4.x case 60: synthesized from zmdisklog"
+ },
+ {
+  "event": "Oct 11 11:25:42 zcs1 zmconfigd[3002115]: Watchdog: service antivirus status is OK.",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100965 L0",
+  "note": "4.x case 61: real"
+ },
+ {
+  "event": "Oct 11 11:25:42 zcs1 zmconfigd[3002115]: Watchdog: skipping service antivirus. Service not yet available for restarts.",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100965 L0",
+  "note": "4.x case 62: real"
+ },
+ {
+  "event": "Oct 11 11:25:42 zcs1 zmconfigd[3002115]: Watchdog: service mta status is not OK. Restarting.",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100966"
+  ],
+  "from4x": "100966 L7",
+  "note": "4.x case 63: synthesized from the watchdog message pattern"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 64: real (sanitized): internal IMAP login, first time for the (account, address) pair in this session: level 3; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-11 11:26:06,984 INFO  [qtp350068407-9383:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=198.51.100.198, 10.0.0.31;port=48030;ua=Apple-iPhone17C3/2307.90 devip=198.51.100.198 ZPZB/75;soapId=4bbe9d0e;] security - cmd=Auth; account=user2@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 65: real (sanitized): phone through Z-Push on a mobile network, first time for the pair: level 5"
+ },
+ {
+  "event": "2026-10-11 11:26:09,987 INFO  [qtp350068407-9382:https://localhost:7071/service/admin/soap/AuthRequest] [ua=zmprov/10.1.20_GA_10120;soapId=4bbe9d12;] security - cmd=Auth; account=zimbra; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100853 L0",
+  "note": "4.x case 66: real: zmprov, once a minute"
+ },
+ {
+  "event": "2026-10-02 16:00:24,977 INFO  [qtp350068407-3415:smtp://zcs1.example.com:7073/service/admin/soap/] [name=svc@example.com;oip=10.0.0.33;oport=36432;oproto=smtp;soapId=1320083c;] security - cmd=Auth; account=svc@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 67: real (sanitized): SMTP AUTH checked by saslauthd is an ordinary login, not an admin one; first time for the pair; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "Oct 11 11:26:05 zcs1 zimbra_audit 2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100839 L0",
+  "note": "4.x case 68: real shape: the syslog copy (zimbraLogToSyslog) is not counted"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 69: synthesized from Zimbra audit format (no failures in 8.8 days of real data) | 3.2: first failure of the pair in this session is 100811 (fts of zimbra-audit-fail), level 5; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=198.51.100.198, 10.0.0.31;ua=Apple-iPhone17C3/2307.90 ZPZB/75;soapId=1;] security - cmd=Auth; account=user2@example.com; protocol=soap; error=authentication failed for [user2@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 70: synthesized: failure through Z-Push decodes the phone address | 3.2: first failure of the pair in this session is 100811 (fts of zimbra-audit-fail), level 5; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=198.51.100.198, 10.0.0.31;ua=Apple-iPhone17C3/2307.90 ZPZB/75;soapId=1;] security - cmd=Auth; account=user2@example.com; protocol=soap; error=authentication failed for [user2@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100859 L10",
+  "note": "4.x case 71: synthesized: 12 failures through Z-Push (oip=phone, proxy). The external-address rule fires, so srcip is the phone (first oip entry); had it been the proxy (an internal address) the result would be 100842; 4.x repeat 12; 5.x monitor 100859 (100842 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=10.0.0.31;ua=Apple-iPhone17C3/2307.90 ZPZB/75;soapId=1;] security - cmd=Auth; account=user2@example.com; protocol=soap; error=authentication failed for [user2@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100842 L10",
+  "note": "4.x case 72: near miss: the same failures where the proxy did not pass the client address (oip is the proxy itself): no external-address rule, so no active response against the proxy; 4.x repeat 12; 5.x monitor 100842 (12 failures / 5 min per address); the case tests the single event"
+ },
+ {
+  "event": "Oct 11 12:00:00 zcs1 zimbra_audit 2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100907 L0",
+  "note": "4.x case 73: syslog copy of a failure: not counted twice | 3.2: failure copies end at 100907"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100859 L10",
+  "note": "4.x case 74: synthesized: 12 failures in 5 min from one external address; 4.x repeat 12; 5.x monitor 100859 (100842 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=10.0.0.26;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100842 L10",
+  "note": "4.x case 75: synthesized: the same from an internal address (no active response); 4.x repeat 12; 5.x monitor 100842 (12 failures / 5 min per address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user8@example.com;oip=203.0.113.6;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user8@example.com; protocol=soap; error=authentication failed for [user8@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100836 L12",
+  "note": "4.x case 76: synthesized: 8 accounts from one external address (spraying); 4.x 8 lines; 5.x monitor 100836 (100843 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user4@example.com;oip=198.51.100.19;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user4@example.com; protocol=soap; error=authentication failed for [user4@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100844 L10",
+  "note": "4.x case 77: synthesized: one account, 10 addresses (distributed guessing); 4.x 10 lines; 5.x monitor 100844 (10 addresses / 10 min per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user5@example.com;oip=203.0.113.9;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user5@example.com; protocol=soap; error=authentication failed for [user5@example.com], account lockout;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100857"
+  ],
+  "from4x": "100857 L6",
+  "note": "4.x case 78: synthesized: attempt on a locked account"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user5@example.com;oip=203.0.113.9;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user5@example.com; error=account lockout due to too many failed logins;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100856"
+  ],
+  "from4x": "100856 L10",
+  "note": "4.x case 79: source shape (LdapLockoutPolicy.java:222, 10.1.20): the lockout record carries error=; 3.1 test used a made-up info= line"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap] [ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=Auth; account=admin@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100848"
+  ],
+  "from4x": "100848 L3",
+  "note": "4.x case 80: real shape (sanitized): admin console login from inside"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap] [ip=198.51.100.40;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=Auth; account=admin@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100849"
+  ],
+  "from4x": "100849 L8",
+  "note": "4.x case 81: synthesized: admin console login from a public IPv4 address (3.1: level 14 to 8)"
+ },
+ {
+  "event": "2026-10-11 11:30:19,424 INFO  [qtp350068407-152785:https://localhost:7071/service/admin/soap/DelegateAuthRequest] [name=zimbra;ua=zmmailbox/10.1.20_GA_4893;soapId=6a209849;] security - cmd=DelegateAuth; accountId=4ef3bd6d-e227-4986-8993-98443101a169; accountName=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100840 L0",
+  "note": "4.x case 82: real: zmmailbox every 15 minutes"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap] [name=admin@example.com;mid=1;ip=10.0.0.25;port=49220;soapId=6a1dee93;] security - cmd=DelegateAuth; accountId=4ef3bd6d-e227-4986-8993-98443101a169; accountName=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100855"
+  ],
+  "from4x": "100896 L5",
+  "note": "4.x case 83: real (sanitized): an admin tool opens a session as a user, first time for (administrator, account, address); folded into 100855 on 5.x"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap] [name=admin@example.com;mid=1;ip=198.51.100.40;port=49220;soapId=6a1dee93;] security - cmd=DelegateAuth; accountId=4ef3bd6d-e227-4986-8993-98443101a169; accountName=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100858"
+  ],
+  "from4x": "100858 L8",
+  "note": "4.x case 84: synthesized: the same from a public address (3.1: level 12 to 8)"
+ },
+ {
+  "event": "2026-10-11 12:01:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user6@example.com;oip=203.0.113.20;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user6@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100846 L14",
+  "note": "4.x case 85: synthesized: 12 failures then a success from the same address; 4.x 13 lines; 4.x correlation (failures then a success from one address) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-11 12:02:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user7@example.com;oip=198.51.100.33;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user7@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100852 L13",
+  "note": "4.x case 86: synthesized: one account from three public addresses it never used before, within an hour; 4.x 3 lines; 5.x monitor 100852 (3 public addresses / hour per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:02:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user7@example.com;oip=10.0.0.24;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user7@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 87: near miss: three PRIVATE addresses; the last is only a first-seen pair (level 3), not 100852; 4.x 3 lines; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/preauth] [name=user1@example.com;oip=203.0.113.50;ua=curl/8.0;] security - cmd=PreAuth; account=user1@example.com; admin=false;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100831"
+  ],
+  "from4x": "100831 L10",
+  "note": "4.x case 88: synthesized from the Zimbra preauth log format: preauth in use, raised at most once a day (3.1: was level 13 per login)"
+ },
+ {
+  "event": "2026-10-11 11:26:07,296 INFO  [qtp350068407-9366:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;mid=12;oip=198.51.100.198, 10.0.0.31;port=48074;ua=Apple-iPhone17C3/2307.90 devip=198.51.100.198 ZPZB/75;soapId=4bbe9d10;] soap - SearchRequest elapsed=1",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 89: real (sanitized): Z-Push folder listing is not counted"
+ },
+ {
+  "event": "2026-10-11 11:26:07,296 INFO  [qtp350068407-9366:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;mid=12;oip=198.51.100.198, 10.0.0.31;port=48074;ua=Apple-iPhone17C3/2307.90 devip=198.51.100.198 ZPZB/75;soapId=4bbe9d10;] soap - SearchRequest elapsed=1",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 90: real: 30 Z-Push searches in 5 min, every 100972 of the last 41 days had this shape; 4.x repeat 30"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/SearchRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SearchRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100929 L1",
+  "note": "4.x case 91: real shape (sanitized): web client search is counted"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/SearchRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SearchRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100972 L12",
+  "note": "4.x case 92: synthesized: 30 searches in 5 min from the web client; 4.x repeat 30; 5.x monitor 100972 (30 reads / 5 min per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-02 16:11:55,350 INFO  [qtp350068407-95454:https://zcs2.example.com:7071/service/admin/soap] [name=user1@example.com;aname=admin@example.com;mid=13;ip=10.0.0.25;port=60020;soapId=6a1ca17e;] soap - GetMsgRequest elapsed=34",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100895 L1",
+  "note": "4.x case 93: real shape (sanitized): an internal tool bulk-reading one mailbox through a delegated admin session (1,788 GetMsg in 8.8 days here): no alert by default, no list needed (was 100972); 4.x repeat 30"
+ },
+ {
+  "event": "2026-10-02 16:11:55,350 INFO  [qtp350068407-95454:https://zcs2.example.com:7071/service/admin/soap] [name=user1@example.com;aname=service-account@example.invalid;mid=13;ip=198.51.100.40;port=60020;soapId=6a1ca17e;] soap - GetMsgRequest elapsed=34",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100974 L0",
+  "note": "4.x case 94: optional tuning: a delegated session from a public address by an administrator listed in zimbra-service-accounts (the lookup on \"user\" checks the administrator, srcuser, first); 4.x repeat 30; service account: the shipped KVDB placeholder instead of the sandbox list entries"
+ },
+ {
+  "event": "2026-10-11 11:24:47,732 INFO  [qtp350068407-9383:https://zcs1.example.com:12443/service/soap/] [name=service-account@example.invalid;mid=20;oip=10.0.0.28;ua=check_http/v2.3.1;soapId=4bbe9cff;] soap - GetMsgRequest elapsed=3",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100974 L0",
+  "note": "4.x case 95: real shape: a listed monitoring account; 4.x repeat 30; service account: the shipped KVDB placeholder instead of the sandbox list entries"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/GetMsgRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - GetMsgRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100973 L14",
+  "note": "4.x case 96: synthesized: 90 reads in 5 min; 4.x repeat 90; 5.x monitor 100973 (90 reads / 5 min); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/SendMsgRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SendMsgRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100928 L1",
+  "note": "4.x case 97: real shape: a send is counted"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/SendMsgRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SendMsgRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100925 L12",
+  "note": "4.x case 98: synthesized: 50 sends in 5 min; 4.x repeat 50; 5.x monitor 100925 (50 sends / 5 min); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/ModifyFilterRulesRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ModifyFilterRulesRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100930"
+  ],
+  "from4x": "100930 L7",
+  "note": "4.x case 99: synthesized | 3.2: level 7"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/EnableTwoFactorAuthRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - EnableTwoFactorAuthRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100851"
+  ],
+  "from4x": "100851 L12",
+  "note": "4.x case 100: synthesized"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/CreateAppSpecificPasswordRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - CreateAppSpecificPasswordRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100851"
+  ],
+  "from4x": "100851 L12",
+  "note": "4.x case 101: synthesized"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/ChangePasswordRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ChangePasswordRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100932"
+  ],
+  "from4x": "100932 L3",
+  "note": "4.x case 102: synthesized"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com:7071/service/admin/soap/CreateAccountRequest] [name=admin@example.com;oip=10.0.0.25;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - CreateAccountRequest elapsed=40",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100931"
+  ],
+  "from4x": "100931 L8",
+  "note": "4.x case 103: synthesized: admin console change"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://localhost:7071/service/admin/soap/CreateAccountRequest] [name=zimbra;ua=zmprov/10.1.20_GA_10120;soapId=1;] soap - CreateAccountRequest elapsed=40",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 104: near miss: zmprov on the server"
+ },
+ {
+  "event": "2026-10-11 11:26:13,897 INFO  [qtp350068407-9394:https://localhost:7071/service/admin/soap/GetServerRequest] [name=zimbra;ua=zmprov/10.1.20_GA_10120;soapId=4bbe9d13;] soap - GetServerRequest elapsed=4",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 105: real"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs2 zimbra_mailbox 2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/SearchRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SearchRequest elapsed=12",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100834 L0",
+  "note": "4.x case 106: syslog copy (zimbraLogToSyslog): 30 copies do not count; 4.x repeat 30"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100845 L2",
+  "note": "4.x case 107: policy: 50 identical logins of an ordinary account from a private address in one session end at level 2; 4.x repeat 50"
+ },
+ {
+  "event": "2026-10-11 11:26:06,984 INFO  [qtp350068407-9383:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=198.51.100.198, 10.0.0.31;port=48030;ua=Apple-iPhone17C3/2307.90 devip=198.51.100.198 ZPZB/75;soapId=4bbe9d0e;] security - cmd=Auth; account=user2@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100854 L2",
+  "note": "4.x case 108: policy: 50 identical Z-Push logins from the same public address end at level 2 (Z-Push logs in on every request it relays); 4.x repeat 50; folded into 100837 on 5.x"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=fd12:3456::68;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 109: synthesized: a unique-local IPv6 address is private; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=2001:db8::68;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 110: synthesized: a global IPv6 address is public"
+ },
+ {
+  "event": "2026-10-11 11:26:06,984 INFO  [qtp350068407-9383:https://zcs1.example.com:12443/service/soap/] [name=user2@example.com;oip=::ffff:198.51.100.198, 10.0.0.31;port=48030;ua=Apple-iPhone17C3/2307.90 devip=198.51.100.198 ZPZB/75;soapId=4bbe9d0e;] security - cmd=Auth; account=user2@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 111: synthesized: an IPv4-mapped address is decoded without ::ffff: and classed as public"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=::ffff:10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=svc@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 112: synthesized: an IPv4-mapped private address is private; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=203.0.113.88;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=admin@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100849"
+  ],
+  "from4x": "100849 L8",
+  "note": "4.x case 113: synthesized: the built-in admin account over IMAP from a public IPv4 address is administrator-class"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=admin@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100848"
+  ],
+  "from4x": "100848 L3",
+  "note": "4.x case 114: synthesized: the built-in admin account from a private address"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=10.0.0.28;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=adminuser@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 115: near miss: an account whose name only starts with \"admin\" is ordinary; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-02 22:00:28,228 INFO  [qtp350068407-5252:https://zcs1.example.com:7071/service/admin/soap/AuthRequest] [ip=10.0.250.1;port=50022;ua=ZCS;soapId=1320177b;] security - cmd=Auth; account=zimbra; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100853 L0",
+  "note": "4.x case 116: real (sanitized): Zimbra internal \"ZCS\" user agent without a version is a tool, not an admin login"
+ },
+ {
+  "event": "2026-10-02 22:00:28,228 INFO  [qtp350068407-5252:https://zcs1.example.com:7071/service/admin/soap/DelegateAuthRequest] [name=zimbra;ip=10.0.250.1;port=50022;ua=ZCS;soapId=1320177b;] security - cmd=DelegateAuth; accountId=c52bb710; accountName=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100840 L0",
+  "note": "4.x case 117: real (sanitized): DelegateAuth by Zimbra itself (ua=ZCS), 36 in 8.8 days here"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap] [name=admin@example.com;mid=1;ip=10.0.0.25;port=49220;soapId=6a1dee93;] security - cmd=DelegateAuth; accountId=4ef3bd6d-e227-4986-8993-98443101a169; accountName=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100855"
+  ],
+  "from4x": "100855 L3",
+  "note": "4.x case 118: real (sanitized): the same DelegateAuth again: administrator-class from a private address, level 3; 4.x repeat 2"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=198.51.100.72;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=user8@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 119: near miss (was a level 13 in 3.0): two logins from one public address and one from a second; different_srcip counted that as three sources; 4.x 3 lines"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/preauth] [name=user1@example.com;oip=203.0.113.50;ua=curl/8.0;] security - cmd=PreAuth; account=user1@example.com; admin=true;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100832"
+  ],
+  "from4x": "100832 L12",
+  "note": "4.x case 120: synthesized: preauth to an administrator session"
+ },
+ {
+  "event": "2026-10-11 12:01:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user9@example.com;oip=198.51.100.99;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user9@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100833 L11",
+  "note": "4.x case 121: synthesized: failures for one account from 10 addresses, then a success for it from an 11th; 4.x 11 lines; 4.x correlation (failures then a success of one account) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-02 16:11:55,350 INFO  [qtp350068407-95454:https://zcs2.example.com:7071/service/admin/soap] [name=user1@example.com;aname=admin@example.com;mid=13;ip=10.0.0.25;port=60020;soapId=6a1ca17e;] soap - GetMsgRequest elapsed=34",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100897 L5",
+  "note": "4.x case 122: real shape (sanitized): first delegated read of a mailbox for (administrator, mailbox, address); not ported: first delegated read from an address (if_fts)"
+ },
+ {
+  "event": "2026-10-02 16:11:55,350 INFO  [qtp350068407-95454:https://zcs2.example.com:7071/service/admin/soap] [name=user5@example.com;aname=admin@example.com;mid=13;ip=10.0.0.25;port=60020;soapId=6a1ca17e;] soap - GetMsgRequest elapsed=34",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100899 L12",
+  "note": "4.x case 123: synthesized: one administrator starts reading five different mailboxes; 4.x 5 lines; 5.x monitor 100899 (5 mailboxes / hour per administrator); the case tests the single event"
+ },
+ {
+  "event": "2026-10-02 16:11:55,350 INFO  [qtp350068407-95454:https://zcs2.example.com:7071/service/admin/soap] [name=user1@example.com;aname=admin@example.com;mid=13;ip=198.51.100.40;port=60020;soapId=6a1ca17e;] soap - GetMsgRequest elapsed=34",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100972 L12",
+  "note": "4.x case 124: synthesized: delegated bulk reading from a public address is still counted; 4.x repeat 30; 5.x monitor 100972 (30 reads / 5 min per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://localhost:7071/service/admin/soap/SearchRequest] [name=user1@example.com;aname=zimbra;ua=ZCS;soapId=1;] soap - SearchRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 125: 3.3: near miss: a search by Zimbra itself (a delegated session of the zimbra account, ua=ZCS, no address), real shape (aname=zimbra) is not counted; 4.x repeat 30"
+ },
+ {
+  "event": "10.0.0.38:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/proxy?target=http%3A%2F%2Fgdata.youtube.com%2Ffeeds%2Fapi%2Fvideos%2FyDlt9dEmNos%3Falt%3Djsonc%26v%3D2 HTTP/2.0\" 403 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 126: real (sanitized): a zimlet preview through the proxy servlet; was 100978 at level 13"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/proxy?target=https://127.0.0.1:7071/service/admin/soap HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100978"
+  ],
+  "from4x": "100978 L13",
+  "note": "4.x case 127: synthesized: CVE-2019-9621 shape"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/proxy?target=http%3A%2F%2F169.254.169.254%2Flatest%2Fmeta-data%2F HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100978"
+  ],
+  "from4x": "100978 L13",
+  "note": "4.x case 128: synthesized: encoded metadata target"
+ },
+ {
+  "event": "10.0.0.32:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/home/user1/Inbox/Reports?fmt=json&query=after:-32d HTTP/2.0\" 404 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100984 L3",
+  "note": "4.x case 129: real shape (sanitized): 404 burst from an internal script; 4.x repeat 20; 5.x monitor 100984 (100981 for an internal address); the case tests the single event"
+ },
+ {
+  "event": "203.0.113.71:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbra/x.php HTTP/2.0\" 404 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100981 L10",
+  "note": "4.x case 130: synthesized: external 404 scan; 4.x repeat 20; 5.x monitor 100981 (20 404s per address); the case tests the single event"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/public/x.jsp HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100824"
+  ],
+  "from4x": "100824 L15",
+  "note": "4.x case 131: synthesized: web shell POST (existing rule)"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/public/x.jsp HTTP/2.0\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100830"
+  ],
+  "from4x": "100830 L15",
+  "note": "4.x case 132: synthesized: web shell POST with no Referer (existing rule)"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/public/x.jsp HTTP/2.0\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100830"
+  ],
+  "from4x": "100825 L15",
+  "note": "4.x case 133: synthesized: 4 such POSTs in 2 min; before 3.0 the ones taken by 100830 were not counted; 4.x repeat 4; 5.x monitor 100825 (4 web shell POSTs); the case tests the single event"
+ },
+ {
+  "event": "203.0.113.80:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/cmd.jsp HTTP/2.0\" 404 497 \"-\" \"curl/8.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100821"
+  ],
+  "from4x": "100826 L12",
+  "note": "4.x case 134: synthesized: 4 requests for a non-stock JSP on one source port; 4.x repeat 4; 5.x monitor 100826 (4 unanswered JSP requests per address and port); the case tests the single event"
+ },
+ {
+  "event": "203.0.113.80:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/login.jsp HTTP/2.0\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100822 L0",
+  "note": "4.x case 135: near miss: the stock login page over one keep-alive connection; 4.x repeat 4"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/home/user1/?fmt=tgz HTTP/2.0\" 200 497 \"-\" \"curl/8.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100922"
+  ],
+  "from4x": "100923 L15",
+  "note": "4.x case 136: synthesized: 3 external exports in 10 min; before 3.0 nothing was ever counted; 4.x repeat 3; 5.x monitor 100923 (3 external exports / 10 min); the case tests the single event"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/login.jsp HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100822 L0",
+  "note": "4.x case 137: near miss: stock JSP"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/home/user1/?fmt=tgz HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100922"
+  ],
+  "from4x": "100922 L14",
+  "note": "4.x case 138: synthesized: external mailbox export"
+ },
+ {
+  "event": "10.0.0.29:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/home/user1/?fmt=tgz HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100921 L0",
+  "note": "4.x case 139: near miss: internal export"
+ },
+ {
+  "event": "203.0.113.74:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com:7071/zimbraAdmin/ HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100827"
+  ],
+  "from4x": "100827 L12",
+  "note": "4.x case 140: synthesized: admin console from outside"
+ },
+ {
+  "event": "10.0.0.30:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com:7071/zimbraAdmin/ HTTP/2.0\" 200 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100828 L0",
+  "note": "4.x case 141: near miss: admin console from inside"
+ },
+ {
+  "event": "203.0.113.75:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/service/extension/backup/mboximport?account-name=admin&ow=2 HTTP/2.0\" 401 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100975"
+  ],
+  "from4x": "100975 L14",
+  "note": "4.x case 142: synthesized: CVE-2022-27925 shape"
+ },
+ {
+  "event": "203.0.113.76:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/h/../../../../etc/passwd HTTP/2.0\" 400 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100976"
+  ],
+  "from4x": "100976 L13",
+  "note": "4.x case 143: synthesized: path traversal"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=192.0.2.255;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100842 L10",
+  "note": "4.x case 144: optional tuning: a public address listed in zimbra-internal-networks is not \"external\" (no 100859, so no active response); 4.x repeat 12; 5.x monitor 100842 (12 failures / 5 min per address); the case tests the single event; listed address: the shipped KVDB placeholder 192.0.2.255 instead of the sandbox list entry 203.0.113.200"
+ },
+ {
+  "event": "2026-10-11 11:26:05,929 INFO  [ImapSSLServer-406] [ip=10.0.0.35;oip=192.0.2.255;via=10.0.0.35(nginx/1.24.0);ua=Zimbra/10.1.20_GA_10120;cid=912;] security - cmd=Auth; account=admin@example.com; protocol=imap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100847"
+  ],
+  "from4x": "100847 L3",
+  "note": "4.x case 145: optional tuning: administrator login from a listed public address is level 3, not 8; listed address: the shipped KVDB placeholder 192.0.2.255 instead of the sandbox list entry 203.0.113.200"
+ },
+ {
+  "event": "192.0.2.255:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbra/x.php HTTP/2.0\" 404 497 \"https://zcs2.example.com:22443/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100985 L3",
+  "note": "4.x case 146: optional tuning: 404 burst from a listed address; 4.x repeat 20; 5.x monitor 100984 (listed address); the case tests the single event; listed address: the shipped KVDB placeholder 192.0.2.255 instead of the sandbox list entry 203.0.113.200"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user3@example.com;oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user3@example.com; protocol=soap; error=authentication failed for [user3@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100841 L5",
+  "note": "4.x case 147: 3.2: synthesized (LdapProvisioning.java:5468 format): the second failure of the same pair is the plain failure rule; 4.x repeat 2"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - Error occurred during authentication: authentication failed for [guess1@example.com]. Reason: account not found.",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 148: 3.2: source shape (service/account/Auth.java:280, 10.1.20, needs zimbra_additional_logging=true): unknown account is a failure now; 3.1 decoded nothing; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.5;ua=Mozilla/5.0;soapId=1;] security - Error occurred during authentication: authentication failed for [guess1@example.com]. Reason: account not found.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100907 L0",
+  "note": "4.x case 149: 3.2: syslog copy of an unknown-account failure: not counted"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.6;ua=Mozilla/5.0;soapId=1;] security - Error occurred during authentication: authentication failed for [guess8@example.com]. Reason: account not found.",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100836 L12",
+  "note": "4.x case 150: 3.2: source shape: eight guessed (non-existent) account names from one public address: password spraying; 4.x 8 lines; 5.x monitor 100836 (100843 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user2@example.com;oip=198.51.100.20;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user2@example.com; protocol=soap; error=authentication failed for [user2@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 151: 3.2: near miss of 100843/100836: 7 failures of one account and 1 of another from one address are two accounts, not eight (3.1 raised level 12 here: different_user semantics); 4.x 8 lines; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user1@example.com;oip=10.0.0.17;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user1@example.com; protocol=soap; error=authentication failed for [user1@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 152: 3.2: near miss of 100844: one account from 8 addresses (threshold 10); 4.x 8 lines; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user4@example.com;oip=198.51.100.31;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user4@example.com; protocol=soap; error=authentication failed for [user4@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100811 L5",
+  "note": "4.x case 153: 3.2: near miss of 100844: 10 failures of one account but only 2 addresses (3.1 counted 10 \"different\" addresses after any change); 4.x 10 lines; folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user8@example.com;oip=10.0.0.40;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user8@example.com; protocol=soap; error=authentication failed for [user8@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100843 L12",
+  "note": "4.x case 154: 3.2: eight accounts from one private address: spraying (100843), not the external 100836; 4.x 8 lines; 5.x monitor 100843 (8 accounts / 10 min per address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user5@example.com;oip=10.0.0.9;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user5@example.com; mode=recoveryCode;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100812"
+  ],
+  "from4x": "100812 L5",
+  "note": "4.x case 155: 3.2: source shape (LdapProvisioning.recoveryCodeBasedAuthAccount, 10.1.20): login with a password-reset recovery code"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user5@example.com;oip=10.0.0.9;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user5@example.com; mode=recoveryCode - account unlocked;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100812"
+  ],
+  "from4x": "100812 L5",
+  "note": "4.x case 156: 3.2: source shape: recovery code that also unlocked the account"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user5@example.com;oip=10.0.0.9;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user5@example.com; info=account re-activated from lockout status upon successful login;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100813"
+  ],
+  "from4x": "100813 L3",
+  "note": "4.x case 157: 3.2: source shape (LdapLockoutPolicy.successfulLogin, 10.1.20): lockout lifted by a login; not counted as a login"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user6@example.com;oip=10.0.0.9;ua=Mozilla/5.0;soapId=1;] security - cmd=SSOAuth; account=user6@example.com; protocol=http_basic;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 158: 3.2: source shape (LdapProvisioning.ssoAuthAccount): an SSO login follows the login policy, first private pair level 3; 3.1 ignored it; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user6@example.com;oip=10.0.0.9;ua=Mozilla/5.0;soapId=1;] security - cmd=SSOAuth; account=user6@example.com; protocol=http_basic;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100845 L2",
+  "note": "4.x case 159: 3.2: SSO login repeated 50 times from a private address: level 2, no alert; 4.x repeat 50"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=admin@example.com;oip=198.51.100.41;ua=Mozilla/5.0;soapId=1;] security - cmd=SSOAuth; account=admin@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100849"
+  ],
+  "from4x": "100849 L8",
+  "note": "4.x case 160: 3.2: SSO login of a built-in admin name from a public address: level 8"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraIsAdminAccount=TRUE;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100910"
+  ],
+  "from4x": "100910 L12",
+  "note": "4.x case 161: 3.2: source shape (service/admin/ModifyAccount.java:292): administrator rights granted"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraIsAdminAccount=FALSE;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100908"
+  ],
+  "from4x": "100908 L3",
+  "note": "4.x case 162: 3.2: near miss: rights removed is an ordinary administrative change"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-5:https://localhost:7071/service/admin/soap/ModifyAccountRequest] [name=zimbra;ua=zmprov/10.1.20_GA_10120;soapId=4bbe9d13;] security - cmd=CreateAccount; name=svc2@example.com; zimbraIsDelegatedAdminAccount=TRUE;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100910"
+  ],
+  "from4x": "100910 L12",
+  "note": "4.x case 163: 3.2: source shape (CreateAccount.java:81): a delegated admin created through zmprov on the server (the CVE-2026-73570 post-exploitation path) is not excluded as a Zimbra tool"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyConfig; zimbraMtaMyNetworks=127.0.0.0/8 10.0.0.0/8 0.0.0.0/0;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100911"
+  ],
+  "from4x": "100911 L12",
+  "note": "4.x case 164: 3.2: source shape (ModifyConfig.java:54): MTA trusted networks opened to every address"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyConfig; zimbraMtaMyNetworks=127.0.0.0/8 10.0.0.0/8;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100918"
+  ],
+  "from4x": "100918 L5",
+  "note": "4.x case 165: 3.2: near miss: trusted networks changed but not opened"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=198.51.100.40;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraMailQuota=0;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100912"
+  ],
+  "from4x": "100912 L12",
+  "note": "4.x case 166: 3.2: administrative change from a public address"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=192.0.2.255;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraMailQuota=0;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100908"
+  ],
+  "from4x": "100908 L3",
+  "note": "4.x case 167: 3.2: near miss: the same from an address listed in zimbra-internal-networks (sandbox list); listed address: the shipped KVDB placeholder 192.0.2.255 instead of the sandbox list entry 203.0.113.200"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyDomain; name=example.com; zimbraPreAuthKey=0123456789abcdef0123456789abcdef;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100913"
+  ],
+  "from4x": "100913 L10",
+  "note": "4.x case 168: 3.2: source shape (ModifyDomain.java:72): preauth key set; log line withheld (no_full_log)"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=198.51.100.40;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyDomain; name=example.com; zimbraPreAuthKey=0123456789abcdef0123456789abcdef;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100919"
+  ],
+  "from4x": "100919 L12",
+  "note": "4.x case 169: 3.2: preauth key set from a public address: level 12, still withheld"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyDomain; name=example.com; zimbraDomainStatus=active;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100918"
+  ],
+  "from4x": "100918 L5",
+  "note": "4.x case 170: 3.2: near miss: ordinary domain change"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyDomain; name=example.com; zimbraAuthLdapSearchBindPassword=s3cret;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100917"
+  ],
+  "from4x": "100917 L5",
+  "note": "4.x case 171: 3.2: external LDAP bind password in the changed attributes: line withheld"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraPrefMailForwardingAddress=collect@example.net;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100914"
+  ],
+  "from4x": "100914 L10",
+  "note": "4.x case 172: 3.2: mail forwarding set by an administrator"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraPrefMailLocalDeliveryDisabled=TRUE;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100914"
+  ],
+  "from4x": "100914 L10",
+  "note": "4.x case 173: 3.2: local delivery switched off by an administrator"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraPrefMailForwardingAddress=;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100908"
+  ],
+  "from4x": "100908 L3",
+  "note": "4.x case 174: 3.2: near miss: forwarding removed"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=SetPassword; name=admin@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100915"
+  ],
+  "from4x": "100915 L10",
+  "note": "4.x case 175: 3.2: source shape (SetPassword.java:105): password of a built-in admin name reset"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=SetPassword; name=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100918"
+  ],
+  "from4x": "100918 L5",
+  "note": "4.x case 176: 3.2: near miss: password reset of an ordinary account"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=CreateZimlet; name=com_example_tool; zimbraZimletEnabled=TRUE;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100916"
+  ],
+  "from4x": "100916 L8",
+  "note": "4.x case 177: 3.2: source shape (CreateZimlet.java:48): zimlet created"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=AddDistributionListMember; name=list@example.com; member=user1@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100908"
+  ],
+  "from4x": "100908 L3",
+  "note": "4.x case 178: 3.2: source shape: ordinary administrative change"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ChangePrimaryEmail account renamed; name=old@example.com; newName=new@example.com;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100918"
+  ],
+  "from4x": "100918 L5",
+  "note": "4.x case 179: 3.2: source shape (ChangePrimaryEmail.java:113): a command name with spaces decodes"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=owner@example.com;ip=10.0.0.30;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=DistributionListAction; name=list@example.com; op=addMembers;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100909 L2",
+  "note": "4.x case 180: 3.2: source shape: a list owner managing the list is recorded only"
+ },
+ {
+  "event": "2026-10-05 11:32:55,725 INFO  [qtp350068407-113466:https://zcs2.example.com:7071/service/admin/soap/] [name=admin@example.com;ip=10.0.0.25;port=49220;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=6a1dee93;] security - cmd=ModifyAccount; name=user1@example.com; zimbraIsAdminAccount=TRUE;",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100839 L0",
+  "note": "4.x case 181: 3.2: syslog copy of an administrative change: not counted"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/CreateIdentityRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - CreateIdentityRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100814"
+  ],
+  "from4x": "100814 L3",
+  "note": "4.x case 182: 3.2: sending identity created"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyIdentityRequest] [name=user1@example.com;aname=zimbra;mid=13;ua=zmprov/10.1.20_GA_10120;soapId=1;] soap - ModifyIdentityRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 183: 3.3: near miss: Zimbra's own tool (session of the zimbra account, no address) is not reported"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyPrefsRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ModifyPrefsRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100815 L2",
+  "note": "4.x case 184: 3.2: preferences saved: recorded only"
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyFilterRulesRequest] [name=user1@example.com;mid=13;oip=10.0.0.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ModifyFilterRulesRequest elapsed=120",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100930"
+  ],
+  "from4x": "100930 L7",
+  "note": "4.x case 185: 3.2: filter rules changed from a private address: level 7"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-9:https://zcs1.example.com/service/soap/AuthRequest] [] misc - Access from IP 203.0.113.5 suspended, for repeated failed login.",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100818"
+  ],
+  "from4x": "100818 L8",
+  "note": "4.x case 186: 3.2: source shape (ZimbraInvalidLoginFilter.java:128, 10.1.20): the product suspended an address"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-9:https://zcs1.example.com/service/soap/AuthRequest] [] misc - Access from IP 203.0.113.5 suspended, for repeated failed login.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "100817 L0",
+  "note": "4.x case 187: 3.2: near miss: syslog copy"
+ },
+ {
+  "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-9:https://zcs1.example.com/service/soap/AuthRequest] [] misc - Invalid login filter, checking if this was an auth req and authentication failed.",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "4.x case 188: 3.2: near miss: the filter's routine line stays at the generic level 2 (no alert)"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbraAdmin/x.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100989"
+  ],
+  "from4x": "100989 L14",
+  "note": "4.x case 189: 3.2: Volexity/Sigma shape: a JSP outside /public/ answering 200 from outside"
+ },
+ {
+  "event": "10.0.0.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbraAdmin/x.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100989"
+  ],
+  "from4x": "100989 L14",
+  "note": "4.x case 190: 3.2: the same from a private address: 3.1 ended at 100828 (admin interface from inside, level 0)"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/service/x.jsp HTTP/1.1\" 500 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100988"
+  ],
+  "from4x": "100988 L10",
+  "note": "4.x case 191: 3.2: non-stock JSP answering 500"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbraAdmin/x.jsp HTTP/1.1\" 404 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100983 L1",
+  "note": "4.x case 192: 3.2: near miss: a 404 is a scanner probe, counted for 100981 only"
+ },
+ {
+  "event": "10.0.0.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/spnego/snoop.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 193: 3.2: near miss: a stock JSP outside /public/"
+ },
+ {
+  "event": "10.0.0.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/zimlet/com_zimbra_url/x.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 194: 3.2: near miss: a zimlet JSP is left to FIM and the zimlet rules"
+ },
+ {
+  "event": "203.0.113.70:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/zimbraAdmin/ HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100827"
+  ],
+  "from4x": "100827 L12",
+  "note": "4.x case 195: 3.2: the admin console from outside is still 100827"
+ },
+ {
+  "event": "203.0.113.71:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/jsp/runas.jsp?pwd=zim&i=/opt/zimbra/bin/zmlocalconfig HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100993"
+  ],
+  "from4x": "100993 L14",
+  "note": "4.x case 196: 3.2: CISA AA22-228A shape: command in a JSP query"
+ },
+ {
+  "event": "203.0.113.71:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/launchNewWindow.jsp?skin=harmony&localeId=en_US HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100822 L0",
+  "note": "4.x case 197: 3.2: near miss: a stock JSP with ordinary parameters"
+ },
+ {
+  "event": "10.0.0.38:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/pdfjs/web/viewer.jsp?file=%2Fservice%2Fhome%2F~%2F%3Fid%3D1 HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100822 L0",
+  "note": "4.x case 198: 3.2: real path (2026-08-28, sanitized): the stock PDF viewer; 3.1 raised 100823 at level 14"
+ },
+ {
+  "event": "10.0.0.38:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com:7071/zimbraAdmin/public/admin.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100822 L0",
+  "note": "4.x case 199: 3.2: the admin console's stock admin.jsp"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/m/momovetofolder?st=message&id=1%22%3E%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100996"
+  ],
+  "from4x": "100996 L10",
+  "note": "4.x case 200: 3.2: CVE-2023-37580 shape (Google TAG): script in a Classic mobile URL"
+ },
+ {
+  "event": "203.0.113.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/public/launchNewWindow.jsp?skin=x%22onload%3Dalert(1)%20 HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100996"
+  ],
+  "from4x": "100996 L10",
+  "note": "4.x case 201: 3.2: CVE-2022-27926 shape: event handler in a public JSP parameter; must not end at the stock-JSP rule"
+ },
+ {
+  "event": "10.0.0.72:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/h/search?mesg=welcome&init=true HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 202: 3.2: near miss: ordinary Classic UI request"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/service/extension/clientUploader/upload?admin=1 HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100994"
+  ],
+  "from4x": "100994 L12",
+  "note": "4.x case 203: 3.2: ClientUploader (removed in 10.0.1) answered"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/service/extension/clientUploader/upload?admin=1 HTTP/1.1\" 404 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100997"
+  ],
+  "from4x": "100997 L8",
+  "note": "4.x case 204: 3.2: ClientUploader absent (404): an attempt"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/service/zimlet/com_zimbra_webex/httpPost.jsp?companyId=http://127.0.0.1:8080/%23 HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100995"
+  ],
+  "from4x": "100995 L12",
+  "note": "4.x case 205: 3.2: CVE-2020-7796 shape"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"POST https://zcs2.example.com/service/extension/backup/mboximport?account-name=admin&ow=1&no-switch=true HTTP/1.1\" 404 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100997"
+  ],
+  "from4x": "100997 L8",
+  "note": "4.x case 206: 3.2: mboximport on a server without the backup extension (FOSS): 404 is an attempt, level 8 instead of 14"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/h/..;/..;/WEB-INF/web.xml HTTP/1.1\" 400 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100976"
+  ],
+  "from4x": "100976 L13",
+  "note": "4.x case 207: 3.2: traversal with a Jetty path parameter (..;/)"
+ },
+ {
+  "event": "203.0.113.73:62030 - - [07/Oct/2026:12:46:44 +0800]  \"GET https://zcs2.example.com/%2E%2E/%2E%2E/etc/passwd HTTP/1.1\" 400 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100976"
+  ],
+  "from4x": "100976 L13",
+  "note": "4.x case 208: 3.2: upper-case encoded traversal: 3.1 matched only lower case"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtpd[12345]: NOQUEUE: reject: RCPT from unknown[203.0.113.5]: 501 5.1.3 Bad recipient address syntax; from=<a@example.org> to=<\"x: Service status change: localhost $(id>/tmp/x) changed from stopped to running\"@example.com> proto=ESMTP helo=<example.org>",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100986"
+  ],
+  "from4x": "100986 L14",
+  "note": "4.x case 209: 3.2: CVE-2026-73570 shape (SecureLayer7 write-up): forged swatchdog status line in a rejected address"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtpd[12345]: NOQUEUE: reject: RCPT from unknown[203.0.113.5]: 550 5.1.1 <\"aabbb$(curl${IFS}oast.me)\"@example.com>: Recipient address rejected: User unknown in virtual mailbox table; from=<a@example.org> to=<\"aabbb$(curl${IFS}oast.me)\"@example.com> proto=ESMTP helo=<example.org>",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100980"
+  ],
+  "from4x": "100980 L13",
+  "note": "4.x case 210: 3.2: CVE-2024-45519 shape (ProjectDiscovery write-up): shell syntax in RCPT TO"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/qmgr[12345]: 4B1C2D3E4F: from=<\"`id`\"@example.org>, size=1234, nrcpt=1 (queue active)",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100980"
+  ],
+  "from4x": "100980 L13",
+  "note": "4.x case 211: 3.2: backtick in an envelope sender accepted into the queue"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 postfix/smtpd[12345]: NOQUEUE: reject: RCPT from unknown[203.0.113.5]: 550 5.1.1 <nobody@example.com>: Recipient address rejected: User unknown in virtual mailbox table; from=<a@example.org> to=<nobody@example.com> proto=ESMTP helo=<example.org>",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3302 L6",
+  "note": "4.x case 212: 3.2: near miss: an ordinary rejected recipient"
+ },
+ {
+  "event": "Oct 10 05:05:10 zcs1 zmconfigd[1957913]: Service status change: zcs1.example.com amavis changed from stopped to running",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100965 L0",
+  "note": "4.x case 213: 3.2: real (sanitized): zmconfigd's own status line is the legitimate one"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-05) Blocked BANNED (.exe) {DiscardedInbound,Quarantined}, [203.0.113.5]:40000 [203.0.113.5] <\"x$(id)\"@example.org> -> <user1@example.com>, quarantine: banned-abc, Queue-ID: 4B1C2D3E4F, mail_id: abc, Hits: -, size: 1234, 120 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100987"
+  ],
+  "from4x": "100987 L13",
+  "note": "4.x case 214: 3.2: amavis repeating a shell-syntax envelope address"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e daemon_directory=/opt/zimbra/common/libexec",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 215: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e command_directory=/opt/zimbra/common/sbin",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 216: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e manpage_directory=/opt/zimbra/common/share/man",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 217: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e queue_directory=/opt/zimbra/data/postfix/spool",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 218: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e transport_maps=proxy:ldap:/opt/zimbra/conf/ldap-transport.cf",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 219: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e sendmail_path=/opt/zimbra/common/sbin/sendmail",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 220: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e mailq_path=/opt/zimbra/common/sbin/mailq",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 221: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e newaliases_path=/opt/zimbra/common/sbin/newaliases",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 222: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e import_environment=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 223: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e mail_owner=postfix",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 224: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e setgid_group=postdrop",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 225: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e content_filter=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 226: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e content_filter=smtp-amavis:[127.0.0.1]:10024",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 227: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e smtpd_milters=inet:127.0.0.1:7026",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 228: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e non_smtpd_milters=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 229: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e virtual_transport=error",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 230: 3.2: real (sanitized): zmconfigd writing Zimbra's stock value: quiet (3.1: level 3 at 5402); 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e content_filter=smtp-amavis:[198.51.100.9]:10024",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 231: 3.2: near miss: content filter pointed elsewhere stays visible; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e transport_maps=hash:/tmp/t",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 232: 3.2: near miss: non-stock transport map stays visible; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e always_bcc=collect@example.net",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "100804"
+  ],
+  "from4x": "100804 L12",
+  "note": "4.x case 233: 3.2: every message copied to an outside address; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e recipient_bcc_maps=hash:/tmp/bcc",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "100804"
+  ],
+  "from4x": "100804 L12",
+  "note": "4.x case 234: 3.2: recipient bcc map set; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 10 00:00:09 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e always_bcc=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5402 L3",
+  "note": "4.x case 235: 3.2: near miss: bcc removed; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/bin/zmmailboxdctl\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 2048, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}, \"changed_attributes\": [\"size\", \"mtime\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1024}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "100943"
+  ],
+  "from4x": "100943 L14",
+  "note": "fim (4.x case 243): fim: 100943 (Zimbra-specific) is still in jt-zimbra; legacy 4.x-agent FIM event decoded by the standard wazuh-fim integration"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest?x=;oip=10.0.0.250;] [name=user21@example.com;oip=203.0.113.77;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user21@example.com; protocol=soap; error=authentication failed for [user21@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100859 L10",
+  "note": "4.x case 248: 3.3 injection: a private oip= in the request URL is ignored; the real client (public) is the source, so the brute force is the external one; 4.x repeat 12; 5.x monitor 100859 (100842 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest?x=;oip=192.0.2.250;] [name=user22@example.com;oip=10.0.0.77;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user22@example.com; protocol=soap; error=authentication failed for [user22@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100842 L10",
+  "note": "4.x case 249: 3.3 injection: a public oip= in the request URL no longer reaches 100859 (which the opt-in firewall-drop uses); 3.2 decoded srcip 192.0.2.250 here (sandbox); 4.x repeat 12; 5.x monitor 100842 (12 failures / 5 min per address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.78;port=4100;ua=x] security - cmd=Auth;; error=x;; account=admin@example.com;;;soapId=1;] security - cmd=Auth; account=user23@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 250: 3.3 injection: a user agent carrying \"] security - cmd=Auth; error=...\" no longer turns a successful login into a failure of another account (3.2: 100811 for admin@)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.79;port=4100;ua=zmprov/10.1.20_GA_10120;soapId=1;] security - cmd=Auth; account=user24@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 251: 3.3: a stolen password used with a Zimbra tool user agent is a login like any other (3.2: 100853, level 0)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com:7071/service/admin/soap/AuthRequest] [oip=203.0.113.80;port=4100;ua=ZCS;soapId=1;] security - cmd=Auth; account=zimbra; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100849"
+  ],
+  "from4x": "100849 L8",
+  "note": "4.x case 252: 3.3: the zimbra account with a tool user agent from a PUBLIC address is an administrator login, not routine"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [ip=10.0.250.1;port=50022;ua=ZCS;soapId=1;] security - cmd=Auth; account=user25@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100838 L3",
+  "note": "4.x case 253: 3.3 near miss: tool user agent from a private address but an ordinary account: first private login, not routine; not ported: first login of a pair from a private address (if_fts)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.81;port=4100;ua=preauth error=x;soapId=1;] security - cmd=Auth; account=user26@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 254: 3.3 injection: \"preauth\" or \"error=\" in the user agent no longer hides a login (3.2: 100850, or base level 0)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/NoOpRequest] [name=user27@example.com;mid=13;oip=198.51.100.61;ua=x] soap - DisableTwoFactorAuthRequest elapsed=1;;;soapId=1;] soap - NoOpRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 255: 3.3 injection: the SOAP operation is read after the context, so a user agent naming another operation changes nothing"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/NoOpRequest] [name=user27@example.com;mid=13;oip=198.51.100.61;ua=x] misc - Access from IP 192.0.2.1 suspended, for repeated failed login.;soapId=1;] soap - NoOpRequest elapsed=1",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 256: 3.3 injection: a fake ZimbraInvalidLoginFilter sentence in a user agent is not a suspension"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/GetMsgRequest] [name=user28@example.com;mid=13;oip=203.0.113.82;ua=ZCS;soapId=1;] soap - GetMsgRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100972 L12",
+  "note": "4.x case 257: 3.3: bulk reading by an ordinary account with a forged Zimbra tool user agent is counted (3.2: never counted); 4.x repeat 30; 5.x monitor 100972 (30 reads / 5 min per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/GetMsgRequest?x=;aname=admin@example.com;] [name=user29@example.com;mid=13;oip=203.0.113.83;ua=Mozilla/5.0;soapId=1;] soap - GetMsgRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100972 L12",
+  "note": "4.x case 258: 3.3 injection: \";aname=\" in the URL no longer makes a session look delegated (3.2: reads not counted); 4.x repeat 30; 5.x monitor 100972 (30 reads / 5 min per account); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyIdentityRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=zmprov/10.1.20_GA_10120;soapId=1;] soap - ModifyIdentityRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100814"
+  ],
+  "from4x": "100814 L3",
+  "note": "4.x case 259: 3.3: an identity change in a user session with a tool user agent is reported (3.2 case 184 expected it hidden)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user30@example.com;oip=203.0.113.84;oport=40112;oproto=smtp;soapId=1;] security - cmd=Auth; account=user30@example.com; protocol=soap; error=authentication failed for [user30@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100811 L5",
+  "note": "4.x case 260: 3.3: first SMTP AUTH failure of the pair still names the account (100811); real shape of the saslauthd context (oproto=smtp) from the site, failure from source (LdapProvisioning.authAccount); folded into 100841 on 5.x"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user30@example.com;oip=203.0.113.84;oport=40112;oproto=smtp;soapId=1;] security - cmd=Auth; account=user30@example.com; protocol=soap; error=authentication failed for [user30@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100999 L2",
+  "note": "4.x case 261: 3.3: later SMTP AUTH failures are level 2 here; Postfix 3332 reports the same attempt; 4.x repeat 2"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user31@example.com;oip=203.0.113.85;ua=Mozilla/5.0;soapId=1;] security - cmd=Auth; account=user31@example.com; protocol=soap; error=authentication failed for [user31@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100841"
+  ],
+  "from4x": "100841 L5",
+  "note": "4.x case 262: 3.3 near miss: a repeated web/SOAP failure stays at 100841 level 5; 4.x repeat 2"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 WARN  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user30@example.com;oip=203.0.113.84;oport=40112;oproto=smtp;soapId=1;] security - cmd=Auth; account=user30@example.com; protocol=soap; error=authentication failed for [user30@example.com], invalid password;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [],
+  "from4x": "100859 L10",
+  "note": "4.x case 263: 3.3: SMTP AUTH failures at level 2 still count for brute force (100842/100859); 4.x repeat 12; 5.x monitor 100859 (100842 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user32@example.com;oip=203.0.113.86;oport=40113;oproto=smtp;soapId=1;] security - cmd=Auth; account=user32@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100998 L14",
+  "note": "4.x case 264: 3.3: eight Postfix SASL failures from one address (built-in 3357), then an SMTP AUTH success from it (audit.log); Postfix line shape from Postfix smtpd_sasl_glue.c; 4.x with a preceding line; 4.x correlation (Postfix 3357 then a login from that address) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user33@example.com;oip=203.0.113.87;oport=40113;oproto=smtp;soapId=1;] security - cmd=Auth; account=user33@example.com; protocol=soap;",
+  "location": "/opt/zimbra/log/audit.log",
+  "rules": [
+   "100837"
+  ],
+  "from4x": "100837 L5",
+  "note": "4.x case 265: 3.3 near miss: the success comes from another address; 4.x with a preceding line"
+ },
+ {
+  "event": "Oct 15 10:00:01 zcs1 postfix/submission/smtpd[23456]: warning: unknown[203.0.113.86]: SASL LOGIN authentication failed: UGFzc3dvcmQ6",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3332 L5",
+  "note": "4.x case 266: 3.3: the Postfix copy of an SMTP AUTH failure is the built-in 3332 (not changed by the pack)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user34@example.com;mid=9;oip=203.0.113.88;ua=ZimbraWebClient - GC152 (Win)/10.1.20_GA_4893;] SoapEngine - handler exception: authentication failed for [user34@example.com], invalid two-factor code",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100991"
+  ],
+  "from4x": "100991 L5",
+  "note": "4.x case 267: 3.3: wrong two-factor code after a correct password (SoapEngine.java handler exception; reason string from ZetaTwoFactorAuth.authenticate, zimbra-maldua-2fa)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/EnableTwoFactorAuthRequest] [name=user34@example.com;mid=9;ip=10.0.0.88;port=25641;ua=ZimbraWebClient - GC58 (Win)/8.7.9_GA_1794;] SoapEngine - handler exception: authentication failed for [user34@example.com], invalid TOTP code",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100991"
+  ],
+  "from4x": "100991 L5",
+  "note": "4.x case 268: 3.3: wrong TOTP code while setting up two-factor; shape from wiki.zimbra.com \"2FA error:invalid TOTP code\" (8.7.9)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.89;ua=Mozilla/5.0;] SoapEngine - handler exception: authentication failed for [user35@example.com], invalid password",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100990 L0",
+  "note": "4.x case 269: 3.3 near miss: a wrong password in mailbox.log is the copy of audit.log; until 3.2 the built-in 2501 raised it at level 5 a second time (sandbox)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [oip=203.0.113.89;ua=Mozilla/5.0;] SoapEngine - handler exception: authentication failed for [x], invalid two-factor code], invalid password",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100990 L0",
+  "note": "4.x case 270: 3.3 near miss: a typed name ending in \", invalid two-factor code\" does not make a password failure a second-factor failure (the reason is read from the end)"
+ },
+ {
+  "event": "Oct 15 10:00:00 zcs1 zimbra_mailbox 2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user34@example.com;mid=9;oip=203.0.113.88;ua=Mozilla/5.0;] SoapEngine - handler exception: authentication failed for [user34@example.com], invalid two-factor code",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100990 L0",
+  "note": "4.x case 271: 3.3 near miss: the syslog copy (zimbraLogToSyslog) is not counted"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user36@example.com;mid=9;oip=203.0.113.90;ua=Mozilla/5.0;] SoapEngine - handler exception: authentication failed for [user36@example.com], invalid two-factor code",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100991"
+  ],
+  "from4x": "100859 L10",
+  "note": "4.x case 272: 3.3: twelve wrong codes from one address are brute force (the second factor is guessed, the password is known); 4.x repeat 12; 5.x monitor 100859 (100842 from a public address); the case tests the single event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/SetRecoveryAccountRequest] [name=user37@example.com;mid=13;oip=198.51.100.62;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - SetRecoveryAccountRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100935"
+  ],
+  "from4x": "100935 L5",
+  "note": "4.x case 273: 3.3: recovery address set (service/mail/SetRecoveryAccount.java, 10.1.20; mailbox.log names the operation only)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/GrantRightsRequest] [name=user37@example.com;mid=13;oip=10.0.0.62;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - GrantRightsRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100935"
+  ],
+  "from4x": "100935 L5",
+  "note": "4.x case 274: 3.3: rights on the account granted (send-as, send-on-behalf, free/busy)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/RevokeRightsRequest] [name=user37@example.com;mid=13;oip=10.0.0.62;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - RevokeRightsRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 275: 3.3 near miss: revoking rights is not reported"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://localhost:7071/service/admin/soap/GrantRightsRequest] [name=user38@example.com;aname=zimbra;mid=13;ua=zmmailbox/10.1.20_GA_4893;soapId=1;] soap - GrantRightsRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "from4x": "100970 L0",
+  "note": "4.x case 276: 3.3 near miss: Zimbra's own tool (delegated zimbra session, no address)"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ChangePasswordRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - ChangePasswordRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100932"
+  ],
+  "from4x": "100816 L12",
+  "note": "4.x case 277: 3.3: first login from a new public address, then password changed by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/DisableTwoFactorAuthRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - DisableTwoFactorAuthRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100851"
+  ],
+  "from4x": "100816 L12",
+  "note": "4.x case 278: 3.3: first login from a new public address, then two-factor turned off by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/CreateAppSpecificPasswordRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - CreateAppSpecificPasswordRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100851"
+  ],
+  "from4x": "100816 L12",
+  "note": "4.x case 279: 3.3: first login from a new public address, then application password created by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/SetRecoveryAccountRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - SetRecoveryAccountRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100935"
+  ],
+  "from4x": "100816 L12",
+  "note": "4.x case 280: 3.3: first login from a new public address, then recovery address set by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyFilterRulesRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - ModifyFilterRulesRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100930"
+  ],
+  "from4x": "100816 L12",
+  "note": "4.x case 281: 3.3: first login from a new public address, then filter rules changed by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+ },
+ {
+  "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ChangePasswordRequest] [name=user40@example.com;mid=13;oip=203.0.113.92;ua=Mozilla/5.0;soapId=2;] soap - ChangePasswordRequest elapsed=12",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [
+   "100932"
+  ],
+  "from4x": "100932 L3",
+  "note": "4.x case 282: 3.3 near miss: the new-address login was another account; 4.x with a preceding line"
+ },
+ {
+  "event": "203.0.113.93:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/home/user1%40example.com/?fmt=tgz&types=message,contact&emptyname=No+Data&charset=UTF-8&callback=ZmImportExportController.exportDone HTTP/2.0\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100922"
+  ],
+  "from4x": "100922 L14",
+  "note": "4.x case 283: 3.3: the web client export (zm-web-client ZmImportExportController.js: GET /home/<account>/?fmt=tgz) from a public address; 3.2 never matched it"
+ },
+ {
+  "event": "10.0.0.93:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/home/user1%40example.com/Inbox?fmt=zip&charset=UTF-8 HTTP/2.0\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100921 L0",
+  "note": "4.x case 284: 3.3: the same from a private address (normal)"
+ },
+ {
+  "event": "203.0.113.94:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/home/user1%40example.com/Briefcase?fmt=zip&list=301,302 HTTP/2.0\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100820 L0",
+  "note": "4.x case 285: 3.3 near miss: Briefcase download of selected files (ZmBriefcaseController.js, fmt=zip&list=) is not a mailbox export"
+ },
+ {
+  "event": "203.0.113.95:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/service/home/~/?auth=co&id=1024&fmt=zip HTTP/2.0\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [],
+  "from4x": "100820 L0",
+  "note": "4.x case 286: 3.3 near miss: one item as zip (id=) is not a mailbox export"
+ },
+ {
+  "event": "Oct 14 00:00:48 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e smtp_tls_CApath=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 287: 3.3: real (a mail server, about 30 a day on two servers stayed at 5402 L3): a setting name with capitals is routine too; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "Oct 14 00:00:48 zcs1 sudo:   zimbra : TTY=unknown ; PWD=/opt/zimbra ; USER=root ; COMMAND=/opt/zimbra/common/sbin/postconf -e smtpd_tls_CAfile=",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "100866 L1",
+  "note": "4.x case 288: 3.3: real (a mail server, about 30 a day on two servers stayed at 5402 L3): a setting name with capitals is routine too; 4.x repeat 2",
+  "decode": "standard"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"018\",\"agent_ip\":\"10.0.0.21\",\"agent_name\":\"zcs2\",\"change\":\"new\",\"covered\":\"10.1.17,10.1.20\",\"covered_from\":\"jar names\",\"event\":\"baseline\",\"list_entries\":494,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.u20\",\"release\":\"10.1.21\",\"since\":\"2027-01-15\",\"status\":\"stale\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133301"
+  ],
+  "from4x": "133301 L10",
+  "note": "4.x case 289: baseline (3.5): a server runs a release the list does not cover (event as jt-zimbra-baseline-check.py writes it)"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"018\",\"agent_ip\":\"10.0.0.21\",\"agent_name\":\"zcs2\",\"change\":\"reminder\",\"covered\":\"10.1.17,10.1.20\",\"covered_from\":\"jar names\",\"event\":\"baseline\",\"list_entries\":494,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.u20\",\"release\":\"10.1.21\",\"since\":\"2027-01-15\",\"status\":\"stale\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133301"
+  ],
+  "from4x": "133301 L10",
+  "note": "4.x case 290: baseline: weekly reminder while the list is stale"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"018\",\"agent_ip\":\"10.0.0.21\",\"agent_name\":\"zcs2\",\"change\":\"fixed\",\"covered\":\"10.1.21\",\"covered_from\":\"markers\",\"event\":\"baseline\",\"list_entries\":222,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.u20\",\"release\":\"10.1.21\",\"since\":\"2027-01-23\",\"status\":\"covered\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133302"
+  ],
+  "from4x": "133302 L3",
+  "note": "4.x case 291: baseline: the regenerated list covers the release again"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"018\",\"agent_ip\":\"10.0.0.21\",\"agent_name\":\"zcs2\",\"change\":\"new\",\"covered\":\"10.1.21\",\"covered_from\":\"markers\",\"event\":\"baseline\",\"list_entries\":222,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.u20\",\"release\":\"10.1.21\",\"since\":\"2027-01-15\",\"status\":\"covered\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [],
+  "from4x": "133303 L2",
+  "note": "4.x case 292: baseline: covered at first sight, a record below the alert level"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"detail\":\"FileNotFoundError: [Errno 2] No such file or directory\",\"event\":\"status\",\"servers\":\"zcs1,zcs2\",\"state\":\"list_error\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133304"
+  ],
+  "from4x": "133304 L10",
+  "note": "4.x case 293: baseline: the list cannot be read"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"detail\":\"the list is readable again\",\"event\":\"status\",\"state\":\"list_ok\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133305"
+  ],
+  "from4x": "133305 L3",
+  "note": "4.x case 294: baseline: the list is readable again"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"detail\":\"wazuh-db: err\",\"event\":\"status\",\"state\":\"wdb_error\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133306"
+  ],
+  "from4x": "133306 L10",
+  "note": "4.x case 295: baseline: the package inventory cannot be read"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"018\",\"agent_ip\":\"10.0.0.21\",\"agent_name\":\"zcs2\",\"change\":\"new\",\"covered\":\"10.1.17,10.1.20\",\"covered_from\":\"jar names\",\"event\":\"baseline\",\"list_entries\":494,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.u20\",\"release\":\"10.1.21\",\"since\":\"2027-01-15\",\"status\":\"stale\"}}",
+  "location": "/var/log/app.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 296: near miss: the same JSON from an agent log file is not a baseline event"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 297: outbound: every outgoing message is recorded"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedInternal,RelayedOutbound}, ORIGINATING_POST/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 298: outbound: internal and outside recipients in one message"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedInternal}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <carol@example.com>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 299: outbound: internal mail is not outgoing"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound},  [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 300: outbound: not ORIGINATING (not from a local account)"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <r0@example.org>,<r1@example.org>,<r2@example.org>,<r3@example.org>,<r4@example.org>,<r5@example.org>,<r6@example.org>,<r7@example.org>,<r8@example.org>,<r9@example.org>,<r10@example.org>,<r11@example.org>,<r12@example.org>,<r13@example.org>,<r14@example.org>,<r15@example.org>,<r16@example.org>,<r17@example.org>,<r18@example.org>,<r19@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133363"
+  ],
+  "from4x": "133363 L8",
+  "note": "4.x case 301: outbound: 20 recipients in one message"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <r0@example.org>,<r1@example.org>,<r2@example.org>,<r3@example.org>,<r4@example.org>,<r5@example.org>,<r6@example.org>,<r7@example.org>,<r8@example.org>,<r9@example.org>,<r10@example.org>,<r11@example.org>,<r12@example.org>,<r13@example.org>,<r14@example.org>,<r15@example.org>,<r16@example.org>,<r17@example.org>,<r18@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 302: outbound: 19 recipients is ordinary"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <r0@example.org>,<r1@example.org>,<r2@example.org>,<r3@example.org>,<r4@example.org>,<r5@example.org>,<r6@example.org>,<r7@example.org>,<r8@example.org>,<r9@example.org>,<r10@example.org>,<r11@example.org>,<r12@example.org>,<r13@example.org>,<r14@example.org>,<r15@example.org>,<r16@example.org>,<r17@example.org>,<r18@example.org>,<r19@example.org>,<r20@example.org>,<r21@example.org>,<r22@example.org>,<r23@example.org>,<r24@example.org>,<r25@example.org>,<r26@example.org>,<r27@example.org>,<r28@example.org>,<r29@example.org>,<r30@example.org>,<r31@example.org>,<r32@example.org>,<r33@example.org>,<r34@example.org>,<r35@example.org>,<r36@example.org>,<r37@example.org>,<r38@example.org>,<r39@example.org>,<r40@example.org>,<r41@example.org>,<r42@example.org>,<r43@example.org>,<r44@example.org>,<r45@example.org>,<r46@example.org>,<r47@example.org>,<r48@example.org>,<r49@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133364"
+  ],
+  "from4x": "133364 L10",
+  "note": "4.x case 303: outbound: 50 recipients in one message"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 15728640, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133365"
+  ],
+  "from4x": "133365 L5",
+  "note": "4.x case 304: outbound: 15 MB message"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 9999999, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 305: outbound: just under 10 MB"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <x, size: 99999999, 1 ms@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 1200, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 306: outbound: a size written into the Message-ID is not the size"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133361 L10",
+  "note": "4.x case 307: outbound: 20 messages from one account in 10 minutes; 4.x repeat 20; 5.x monitor 133361 (20 outgoing / 10 min per sender); the case tests the single event"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 308: outbound: 19 messages from one account is ordinary; 4.x repeat 19"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133362 L12",
+  "note": "4.x case 309: outbound: a second burst of 20 within 10 minutes; 4.x repeat 40; 5.x monitor 133362 (40 outgoing / 10 min); the case tests the single event"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <u99@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 37497, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133360"
+  ],
+  "from4x": "133360 L3",
+  "note": "4.x case 310: outbound: 20 messages from 20 different accounts is not a burst; 4.x with a preceding line"
+ },
+ {
+  "event": "Nov  4 17:32:52 zcs1 amavis[2510525]: (2510525-01) Passed CLEAN {RelayedOutbound}, ORIGINATING/MYNETS LOCAL [10.0.0.28]:37958 <alice@example.com> -> <bob@example.org>, Queue-ID: 9B2FA141804, Message-ID: <m1@example.com>, mail_id: XGUjnjZSJlfp, Hits: -, size: 15728640, queued_as: 0B98A141CCF, 331 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "133365"
+  ],
+  "from4x": "133366 L10",
+  "note": "4.x case 311: outbound: three 15 MB messages from one account in 10 minutes; 4.x repeat 3; 5.x monitor 133366 (3 large / 10 min); the case tests the single event"
+ },
+ {
+  "event": "Nov  4 17:40:00 gw1 postfix/smtp[2222]: 4B1C2D3E4F: to=<nobody@example.net>, relay=mx.example.net[198.51.100.25]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.1.1, status=bounced (host mx.example.net[198.51.100.25] said: 550 5.1.1 <nobody@example.net>: Recipient address rejected: User unknown (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "133367 L2",
+  "note": "4.x case 312: outbound: bounce from an outside server"
+ },
+ {
+  "event": "Nov  4 17:40:00 gw1 postfix/smtp[2222]: 4B1C2D3E4F: to=<nobody@example.net>, relay=mx.example.net[198.51.100.25]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.1.1, status=bounced (host mx.example.net[198.51.100.25] said: 550 5.1.1 <nobody@example.net>: Recipient address rejected: User unknown (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "133368 L10",
+  "note": "4.x case 313: outbound: 20 bounces from outside servers in 10 minutes; 4.x repeat 20; 5.x monitor 133368 (20 bounces / 10 min); the case tests the single event"
+ },
+ {
+  "event": "Nov  4 17:40:00 gw1 postfix/smtp[2222]: 4B1C2D3E4F: to=<nobody@example.net>, relay=mail2.example.com[10.0.0.19]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.1.1, status=bounced (host mx.example.net[198.51.100.25] said: 550 5.1.1 <nobody@example.net>: Recipient address rejected: User unknown (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "4.x case 314: outbound: a bounce from an internal relay is not outgoing"
+ },
+ {
+  "event": "Nov  4 17:40:00 gw1 postfix/smtp[2222]: 4B1C2D3E4F: to=<nobody@example.net>, relay=mx.example.net[198.51.100.25]:25, delay=1.2, delays=0.1/0/0.6/0.5, dsn=5.1.1, status=bounced (host mx.example.net[198.51.100.25] said: 554 5.7.1 Service unavailable; Client host [203.0.113.9] blocked using zen.spamhaus.org (in reply to RCPT TO command))",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "100904 L2",
+  "note": "4.x case 315: outbound: refused as block-listed stays with 100904"
+ },
+ {
+  "event": "Nov  4 17:45:27 zcs2 amavis[78618]: (78618-18) Blocked SPAM {DiscardedOutbound}, ORIGINATING_POST/MYNETS LOCAL [10.0.0.29]:34750 <alice@example.com> -> <bob@example.org>, Queue-ID: 81D052809A2, Message-ID: <m2@example.com>, mail_id: I8HOVZygFF0E, Hits: 9.3, size: 2735, 286 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100948"
+  ],
+  "from4x": "100948 L8",
+  "note": "4.x case 316: outbound: ORIGINATING_POST (amavis after-queue) is a local origin too; blocked outgoing spam"
+ },
+ {
+  "event": "Nov  4 17:46:01 zcs2 amavis[78618]: (78618-19) Blocked INFECTED (Eicar-Signature) {DiscardedOutbound,Quarantined}, ORIGINATING_POST/MYNETS LOCAL [10.0.0.29]:34752 <alice@example.com> -> <bob@example.org>, quarantine: virus-x, Queue-ID: 81D052809A3, Message-ID: <m3@example.com>, mail_id: I8HOVZygFF0F, Hits: -, size: 3735, 290 ms",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100946"
+  ],
+  "from4x": "100946 L12",
+  "note": "4.x case 317: outbound: an infected message from a local origin written as ORIGINATING_POST is outgoing (not inbound 100945)"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1760173200.123:4242): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=100 pid=101 auid=4294967295 uid=998 gid=998 euid=998 suid=998 fsuid=998 egid=998 sgid=998 fsgid=998 tty=(none) ses=4294967295 comm=\"whoami\" exe=\"/usr/bin/whoami\" key=\"zimbra_recon\"",
+  "location": "/var/log/audit/audit.log",
+  "rules": [
+   "100860"
+  ],
+  "from4x": "100860 L13",
+  "note": "synthesized: auditd key zimbra_recon (agent rules of the Zimbra hardening guide)",
+  "decode": "standard"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1760173200.123:4243): arch=c000003e syscall=257 success=yes exit=3 a0=1 a1=2 a2=3 a3=4 items=2 ppid=100 pid=102 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=3 comm=\"cp\" exe=\"/usr/bin/cp\" key=\"zimbra_webdir\"",
+  "location": "/var/log/audit/audit.log",
+  "rules": [
+   "100862"
+  ],
+  "from4x": "100862 L14",
+  "note": "synthesized: a non-Zimbra process wrote to the web directory",
+  "decode": "standard"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1760173200.123:4244): arch=c000003e syscall=257 success=yes exit=3 a0=1 a1=2 a2=3 a3=4 items=2 ppid=100 pid=103 auid=4294967295 uid=998 gid=998 euid=998 suid=998 fsuid=998 egid=998 sgid=998 fsgid=998 tty=(none) ses=4294967295 comm=\"java\" exe=\"/opt/zimbra/common/lib/jvm/java/bin/java\" key=\"zimbra_webdir\"",
+  "location": "/var/log/audit/audit.log",
+  "rules": [],
+  "from4x": "100862 no match",
+  "note": "synthesized near miss: the writer is Zimbra itself (/opt/zimbra/)",
+  "decode": "standard"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/log/auth.log\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 2048, \"perm\": \"rw-r-----\", \"uid\": \"0\", \"gid\": \"4\", \"user_name\": \"root\", \"group_name\": \"adm\", \"inode\": 77, \"mtime\": 1760173200}}}",
+  "location": "syscheck",
+  "rules": [
+   "100961"
+  ],
+  "from4x": "100961 L14",
+  "note": "synthesized: legacy 4.x-agent FIM event, auth.log deleted",
+  "decode": "standard",
+  "queue": 8
+ },
+ {
+  "event": "{\"zimbra_audit\":{\"event\":\"forwarding_added\",\"object\":\"user1@example.com\",\"value\":\"collect@example.net\"}}",
+  "location": "/var/log/zimbra-state-audit.json",
+  "rules": [
+   "100881"
+  ],
+  "from4x": "100881 L13",
+  "note": "synthesized: state audit script line (the scripts are not shipped with the pack)"
+ },
+ {
+  "event": "{\"zimbra_audit\":{\"event\":\"heartbeat\"}}",
+  "location": "/var/log/zimbra-state-audit.json",
+  "rules": [],
+  "from4x": "100894 L0",
+  "note": "synthesized: state audit heartbeat"
+ },
+ {
+  "event": "Oct 11 10:00:00 zcs1 kernel: [123456.789] ZIMBRA-EGRESS-DENY IN= OUT=eth0 SRC=192.0.2.10 DST=203.0.113.9 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=1 DF PROTO=TCP SPT=40000 DPT=4444 WINDOW=64240 RES=0x00 SYN URGP=0",
+  "location": "/var/log/syslog",
+  "rules": [
+   "100926"
+  ],
+  "from4x": "100926 L13",
+  "note": "synthesized: egress filter refused an outbound connection of the zimbra account"
+ },
+ {
+  "event": "203.0.113.96:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/h/rest?fmt=html&id=1 HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100977"
+  ],
+  "from4x": "100977 L12",
+  "note": "synthesized: /h/rest request (CVE-2025-68645 entry point)"
+ },
+ {
+  "event": "203.0.113.97:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/public/x.jsp HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100823"
+  ],
+  "from4x": "100823 L14",
+  "note": "synthesized: a non-stock public JSP answered 200 (GET)"
+ },
+ {
+  "event": "203.0.113.98:62030 - - [15/Oct/2026:10:00:00 +0800]  \"POST https://zcs1.example.com/public/x.jsp HTTP/1.1\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100829"
+  ],
+  "from4x": "100829 L15",
+  "note": "synthesized: a mobile user agent POSTing to a live non-stock JSP"
+ },
+ {
+  "event": "192.0.2.255:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/service/home/user1/?fmt=tgz HTTP/1.1\" 200 497 \"-\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
+  "location": "/opt/zimbra/log/nginx.access.log",
+  "rules": [
+   "100920"
+  ],
+  "from4x": "100920 L10",
+  "note": "synthesized: mailbox export from the listed placeholder address of jt-zimbra-internal-networks"
+ },
+ {
+  "event": "Oct 11 11:25:42 zcs1 zmconfigd[3002115]: ERROR: failed to rewrite proxy configuration",
+  "location": "/var/log/zimbra.log",
+  "rules": [
+   "100962"
+  ],
+  "from4x": "100962 L7",
+  "note": "synthesized: zmconfigd error"
+ },
+ {
+  "event": "{\"zimbra_audit\":{\"event\":\"jvm_unknown_class\",\"object\":\"org.example.Injected\",\"value\":\"mailboxd\"}}",
+  "location": "/var/log/zimbra-state-audit.json",
+  "rules": [
+   "100900"
+  ],
+  "from4x": "100900 L13",
+  "note": "synthesized: state audit, unexpected JVM class"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1760173200.123:4245): arch=c000003e syscall=257 success=yes exit=3 a0=1 a1=2 a2=3 a3=4 items=2 ppid=100 pid=104 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=3 comm=\"vi\" exe=\"/usr/bin/vi\" key=\"zimbra_config\"",
+  "location": "/var/log/audit/audit.log",
+  "rules": [
+   "100865"
+  ],
+  "from4x": "100865 L14",
+  "note": "synthesized: auditd key zimbra_config",
+  "decode": "standard"
+ }
+]

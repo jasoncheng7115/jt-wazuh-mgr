@@ -1,0 +1,375 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 4: the proxy access log (web shells, CVE exploitation, mailbox export). Sigma rules evaluated
+# by the indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it
+# replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). Sigma
+# rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case so one event gives one finding. The
+# decoders classify the events into event.action and zimbra.* tags (see decoders/), because Sigma
+# matching is case-sensitive and |re does not work on 5.0. Frequency rules are monitors
+# (monitors/jt-zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 ->
+# high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: JSP called with a system path or command in its query, web shell use - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "The shape of the shells CISA listed for CVE-2022-27925 (AA22-228A): /public/jsp/runas.jsp?pwd=...&i=/opt/zimbra/bin/zmlocalconfig. Any status: the query is the evidence."
+    references: ["Migrated from jt-zimbra 4.x rule 100993 (level 14)"]
+  sigma_id: jt-zimbra-100993
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "jsp-command"}
+  mitre:
+    tactic: {id: [TA0003, TA0002], name: [Persistence, Execution]}
+    technique: {id: [T1505, T1059], name: [Server Software Component, Command and Scripting Interpreter]}
+    subtechnique: {id: [T1505.003, T1059.004], name: [Web Shell, Unix Shell]}
+  tags: [jt.rule.100993, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: mboximport endpoint accessed (CVE-2022-27925 / CVE-2022-37042) - {{url.original}} status {{http.response.status_code}} from {{source.ip}}"
+    author: Jason Tools
+    description: "Volexity saw the exploit request return 401 and still write the shell, so any status but 404 counts. A 404 (backup extension not installed) is 100997."
+    references: ["Migrated from jt-zimbra 4.x rule 100975 (level 14)"]
+  sigma_id: jt-zimbra-100975
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not nf
+    sel: {event.dataset: "zimbra.proxy", event.action: "mboximport"}
+    nf: {http.response.status_code: 404}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.100975, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: path traversal attempt - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "../, ..;/, ..%2f, %2e./, .%2e, a backslash, double encoding (%252e) or overlong UTF-8 (%c0%ae) in the request."
+    references: ["Migrated from jt-zimbra 4.x rule 100976 (level 13)"]
+  sigma_id: jt-zimbra-100976
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "path-traversal"}
+  mitre:
+    tactic: {id: [TA0001, TA0007], name: [Initial Access, Discovery]}
+    technique: {id: [T1190, T1083], name: [Exploit Public-Facing Application, File and Directory Discovery]}
+  tags: [jt.rule.100976, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: proxy servlet SSRF aimed at an internal target (CVE-2019-9621) - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "/service/proxy?target= pointing at the server itself, an internal port or a private or link-local address (cloud metadata)."
+    references: ["Migrated from jt-zimbra 4.x rule 100978 (level 13)"]
+  sigma_id: jt-zimbra-100978
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "proxy-ssrf"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.100978, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: admin interface accessed from public address {{source.ip}} - {{url.original}}"
+    author: Jason Tools
+    description: "/zimbraAdmin, /service/admin or port 7071 (not a JSP) from a public address not listed in jt-zimbra-internal-networks."
+    references: ["Migrated from jt-zimbra 4.x rule 100827 (level 12)"]
+  sigma_id: jt-zimbra-100827
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and external
+    sel: {event.dataset: "zimbra.proxy", event.action: "admin-access"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.100827, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: /h/rest endpoint accessed (CVE-2025-68645, CVE-2024-54663, CVE-2025-27914) - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "Unauthenticated file inclusion through RestFilter (CVE-2025-68645, CISA KEV, fixed in 10.1.13)."
+    references: ["Migrated from jt-zimbra 4.x rule 100977 (level 12)"]
+  sigma_id: jt-zimbra-100977
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "h-rest"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.100977, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: request to the ClientUploader upload endpoint - {{url.original}} status {{http.response.status_code}} from {{source.ip}}"
+    author: Jason Tools
+    description: "The file-planting step after CVE-2019-9670 and CVE-2019-9621. The extension was removed in 10.0.1; a 404 is 100997."
+    references: ["Migrated from jt-zimbra 4.x rule 100994 (level 12)"]
+  sigma_id: jt-zimbra-100994
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not nf
+    sel: {event.dataset: "zimbra.proxy", event.action: "client-uploader"}
+    nf: {http.response.status_code: 404}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1190, T1505], name: [Exploit Public-Facing Application, Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100994, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: request to the WebEx zimlet's httpPost.jsp (CVE-2020-7796) - {{url.original}} status {{http.response.status_code}} from {{source.ip}}"
+    author: Jason Tools
+    description: "Server-side request forgery entry point (CISA KEV). A 404 (zimlet not deployed) is 100997."
+    references: ["Migrated from jt-zimbra 4.x rule 100995 (level 12)"]
+  sigma_id: jt-zimbra-100995
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not nf
+    sel: {event.dataset: "zimbra.proxy", event.action: "webex-httppost"}
+    nf: {http.response.status_code: 404}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.100995, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: exploit attempt against an endpoint this server does not have (HTTP 404) - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "mboximport, ClientUploader or the WebEx httpPost.jsp answered 404: an attempt, not a compromise."
+    references: ["Migrated from jt-zimbra 4.x rule 100997 (level 8)"]
+  sigma_id: jt-zimbra-100997
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and nf
+    sel: {event.dataset: "zimbra.proxy", event.action: ["mboximport", "client-uploader", "webex-httppost"]}
+    nf: {http.response.status_code: 404}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.100997, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: script injection in a web client URL (reflected XSS) - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "The reflected cross-site scripting shape of CVE-2022-27926, CVE-2023-37580 and CVE-2018-6882 in a Classic client (/h/, /m/) or public JSP URL."
+    references: ["Migrated from jt-zimbra 4.x rule 100996 (level 10)"]
+  sigma_id: jt-zimbra-100996
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "reflected-xss"}
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1189, T1203], name: [Drive-by Compromise, Exploitation for Client Execution]}
+  tags: [jt.rule.100996, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: JSP under /public/ that Zimbra does not ship accessed - {{url.original}} status {{http.response.status_code}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A non-stock JSP under /public/ (not answered 200 or 302). Stock JSPs give no finding."
+    references: ["Migrated from jt-zimbra 4.x rule 100821 (level 10)"]
+  sigma_id: jt-zimbra-100821
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "public-jsp"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100821, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: non-stock JSP returned success, the web shell is live - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A JSP under /public/ that Zimbra does not ship answered 200 or 302."
+    references: ["Migrated from jt-zimbra 4.x rule 100823 (level 14)"]
+  sigma_id: jt-zimbra-100823
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "public-jsp-live"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100823, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: web shell interaction via POST - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A POST to a non-stock JSP under /public/ that answered 200 or 302."
+    references: ["Migrated from jt-zimbra 4.x rule 100824 (level 15)"]
+  sigma_id: jt-zimbra-100824
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not mobile and not noref
+    sel: {event.dataset: "zimbra.proxy", event.action: "public-jsp-post"}
+    mobile: {tags: "zimbra.mobile-ua"}
+    noref: {http.request.referrer: "-"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100824, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: mobile user agent POSTed to a non-stock JSP, the user agent is likely forged - {{source.ip}} ({{user_agent.original}})"
+    author: Jason Tools
+    description: "A mobile browser does not drive a web shell; the user agent contradicts the behaviour."
+    references: ["Migrated from jt-zimbra 4.x rule 100829 (level 15)"]
+  sigma_id: jt-zimbra-100829
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and mobile
+    sel: {event.dataset: "zimbra.proxy", event.action: "public-jsp-post"}
+    mobile: {tags: "zimbra.mobile-ua"}
+  mitre:
+    tactic: {id: [TA0005, TA0003], name: [Defense Evasion, Persistence]}
+    technique: {id: [T1036, T1505], name: [Masquerading, Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100829, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: JSP POST with no Referer, a tool calling the web shell directly - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A POST to a live non-stock JSP without a Referer."
+    references: ["Migrated from jt-zimbra 4.x rule 100830 (level 15)"]
+  sigma_id: jt-zimbra-100830
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and noref and not mobile
+    sel: {event.dataset: "zimbra.proxy", event.action: "public-jsp-post"}
+    mobile: {tags: "zimbra.mobile-ua"}
+    noref: {http.request.referrer: "-"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100830, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: non-stock JSP outside /public/ answered a request - {{url.original}} status {{http.response.status_code}} from {{source.ip}}"
+    author: Jason Tools
+    description: "Web shells planted through CVE-2022-27925 / CVE-2022-37042 landed under /zimbraAdmin/ and other paths (Volexity 2022-08). Zimlet JSPs and the few stock JSPs outside public/ are left out; a 404 is a scanner (counted by monitor 100981)."
+    references: ["Migrated from jt-zimbra 4.x rule 100988 (level 10)"]
+  sigma_id: jt-zimbra-100988
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "other-jsp"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100988, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: non-stock JSP outside /public/ returned success, a web shell may be live - {{url.original}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A JSP outside /public/ that Zimbra does not ship answered 200 or 302."
+    references: ["Migrated from jt-zimbra 4.x rule 100989 (level 14)"]
+  sigma_id: jt-zimbra-100989
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.proxy", event.action: "other-jsp-live"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100989, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: full mailbox export from listed address {{source.ip}} - {{url.original}}"
+    author: Jason Tools
+    description: "A REST export (fmt=tgz, zip or tar of /home/<account>/...) from an address listed in jt-zimbra-internal-networks. From a private address it gives no finding (4.x 100921), from a public one it is 100922."
+    references: ["Migrated from jt-zimbra 4.x rule 100920 (level 10)"]
+  sigma_id: jt-zimbra-100920
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and listed
+    sel: {event.dataset: "zimbra.proxy", event.action: "mailbox-export"}
+    listed: {tags: "zimbra.listed"}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.001], name: [Local Email Collection]}
+  tags: [jt.rule.100920, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: full mailbox export from public address {{source.ip}}, possible data exfiltration - {{url.original}}"
+    author: Jason Tools
+    description: "Zimbra logs no direct mail download; a whole-mailbox export from outside is the main bulk-theft channel (the web client's own export included)."
+    references: ["Migrated from jt-zimbra 4.x rule 100922 (level 14)"]
+  sigma_id: jt-zimbra-100922
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and external
+    sel: {event.dataset: "zimbra.proxy", event.action: "mailbox-export"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.001], name: [Local Email Collection]}
+  tags: [jt.rule.100922, jt.pack.jt-zimbra]

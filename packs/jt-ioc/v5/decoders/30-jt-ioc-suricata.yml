@@ -1,0 +1,47 @@
+# Suricata eve.json records (4.x: every JSON event with timestamp and event_type is taken by the
+# built-in 86600). Flow records (eve "flow" type, or netflow) and the http / tls records say who
+# started the connection, so dest_ip is the server; that is the address looked up. IDS alerts and
+# every other record type are not this pack's business and are discarded in this space.
+#   source.ip/port, destination.ip/port, network.transport (lower case), network.protocol (app_proto)
+#   _tmp.ioc_shape suricata-flow | suricata-session, _tmp.ioc_dst the server address
+name: decoder/jt-ioc-suricata/0
+enabled: true
+metadata:
+  title: jt-ioc Suricata flow and session records
+  author: Jason Tools
+  description: Suricata eve.json flow, HTTP and TLS records, for the threat list lookup of the server address.
+  references:
+    - https://docs.suricata.io/en/latest/output/eve/eve-json-format.html
+parents:
+  - decoder/jt-core/0
+check: "exists($_tmp_json.timestamp) AND exists($_tmp_json.event_type)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: suricata
+      - event.category: array_append(network)
+      - observer.vendor: OISF
+      - observer.product: Suricata
+      - observer.type: ids
+      - _tmp.ioc_et: $_tmp_json.event_type
+      - source.ip: $_tmp_json.src_ip
+      - source.port: $_tmp_json.src_port
+      - destination.ip: $_tmp_json.dest_ip
+      - destination.port: $_tmp_json.dest_port
+      - _tmp.ioc_dport: "to_string($_tmp_json.dest_port)"
+      - network.transport: lowercase($_tmp_json.proto)
+      - network.protocol: lowercase($_tmp_json.app_proto)
+      - event.dataset: "concat('suricata.', $_tmp_json.event_type)"
+  - check: "($_tmp.ioc_et == 'flow' OR $_tmp.ioc_et == 'netflow') AND exists($destination.ip)"
+    map:
+      - _tmp.ioc_shape: suricata-flow
+      - _tmp.ioc_dst: "regex_extract($_tmp_json.dest_ip, '^([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_dstf: dest_ip
+  - check: "($_tmp.ioc_et == 'http' OR $_tmp.ioc_et == 'tls') AND exists($destination.ip)"
+    map:
+      - _tmp.ioc_shape: suricata-session
+      - _tmp.ioc_dst: "regex_extract($_tmp_json.dest_ip, '^([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)$')"
+      - _tmp.ioc_dstf: dest_ip
+  - check: "NOT exists($_tmp.ioc_shape)"
+    map:
+      - wazuh.space.event_discarded: discard_event()

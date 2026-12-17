@@ -1,0 +1,638 @@
+[
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.51.100.10 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906050"
+  ],
+  "from4x": "906050 L10",
+  "note": "sshd success from an address on one feed (shape: OpenSSH auth2.c \"Accepted %s for %s from %s port %d\")"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.51.100.20 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906052"
+  ],
+  "from4x": "906052 L14",
+  "note": "sshd success from an address with two votes"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 203.0.113.77 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906052"
+  ],
+  "from4x": "906052 L14",
+  "note": "sshd success from inside a Spamhaus DROP prefix key (203.0.113.)",
+  "fields": {
+   "source.ip": "203.0.113.77",
+   "user.name": "alice",
+   "threat.indicator.ip": "203.0.113.77",
+   "threat.indicator.provider": "spamhaus_drop",
+   "tags": "jt-ioc.high"
+  }
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.51.100.30 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906050"
+  ],
+  "from4x": "906050 L10",
+  "note": "sshd success from a Tor exit: listed, never high on its own"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from ::ffff:198.51.100.10 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906050"
+  ],
+  "from4x": "906050 L10",
+  "note": "IPv4-mapped srcip matches the ::ffff: key (1.4 never matched these)",
+  "fields": {
+   "source.ip": "198.51.100.10",
+   "threat.indicator.ip": "198.51.100.10",
+   "tags": "jt-ioc.listed"
+  }
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from ::ffff:198.51.100.20 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906052"
+  ],
+  "from4x": "906052 L14",
+  "note": "IPv4-mapped srcip, high"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 192.0.2.50 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5715 L3",
+  "note": "near miss: unlisted public address stays at the built-in 5715 [5.x: built-in 5715 is the standard space's business; no jt-ioc finding]",
+  "fields": {
+   "tags": null,
+   "threat": null
+  }
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2212]: Failed password for alice from 198.51.100.20 port 50122 ssh2",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5760 L5",
+  "note": "near miss: a failure from a high address is background, not ours [5.x: built-in 5760 is the standard space's business; no jt-ioc finding]"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 10.0.0.8 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5715 L3",
+  "note": "POLICY: 50 logins from a private address never reach the pack (the updater never lists private ranges) [5.x: built-in 5715 is the standard space's business; no jt-ioc finding] [4.x repeated this 50 times; one event here]"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2213]: Accepted password for PLACEHOLDER-FILLED-BY-THE-UPDATER from 192.0.2.60 port 50122 ssh2",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5715 L3",
+  "note": "shipped lists hold only a placeholder key that no address can match [5.x: built-in 5715 is the standard space's business; no jt-ioc finding]"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"198.51.100.10\",\"dstip\":\"192.0.2.10\",\"action\":\"allow\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "906001 L2",
+  "note": "generic JSON srcip on one feed: recorded, no alert [5.x: level 2, not ported: the event is indexed in this integration without a finding]"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"198.51.100.20\",\"dstip\":\"192.0.2.10\",\"action\":\"allow\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906061"
+  ],
+  "from4x": "906061 L5",
+  "note": "generic srcip high"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"192.0.2.11\",\"dstip\":\"198.51.100.10\",\"action\":\"allow\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906011"
+  ],
+  "from4x": "906011 L6",
+  "note": "generic dstip on one feed"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"192.0.2.11\",\"dstip\":\"203.0.113.77\",\"action\":\"allow\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906071"
+  ],
+  "from4x": "906071 L12",
+  "note": "generic dstip in a DROP prefix"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"192.0.2.11\",\"dstip\":\"192.0.2.50\",\"action\":\"allow\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: nothing listed"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"src_ip\":\"198.51.100.20\",\"dst_ip\":\"192.0.2.10\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906061"
+  ],
+  "from4x": "906063 L5",
+  "note": "generic src_ip high (not Suricata: no event_type) [5.x: one rule for every field name of this lookup, tagged 906061; 4.x 906063]"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"src_ip\":\"192.0.2.11\",\"dst_ip\":\"198.51.100.20\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906071"
+  ],
+  "from4x": "906073 L12",
+  "note": "generic dst_ip high [5.x: one rule for every field name of this lookup, tagged 906071; 4.x 906073]"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"destination_ip\":\"198.51.100.10\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906011"
+  ],
+  "from4x": "906017 L6",
+  "note": "generic destination_ip on one feed [5.x: one rule for every field name of this lookup, tagged 906011; 4.x 906017]"
+ },
+ {
+  "event": "{\"event\":\"lookup\",\"ip\":\"198.51.100.10\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906021"
+  ],
+  "from4x": "906021 L3",
+  "note": "ip field, direction unknown"
+ },
+ {
+  "event": "{\"event\":\"lookup\",\"ip\":\"198.51.100.20\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906027"
+  ],
+  "from4x": "906027 L8",
+  "note": "ip field, high"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.10\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/.vscode/sftp.json\",\"request\":\"GET /.vscode/sftp.json HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":404,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.10\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906040 L2",
+  "note": "real shape (a reverse proxy JSON log, sanitised): refused, recorded only [5.x: level 2, not ported: indexed with tag jt-ioc.web-refused (counted by monitor 906043)]",
+  "fields": {
+   "tags": "jt-ioc.web-refused",
+   "threat.indicator.ip": "198.51.100.10",
+   "http.response.status_code": 404
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.20\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/assets/app.js\",\"request\":\"GET /assets/app.js HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":200,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.20\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906041 L2",
+  "note": "static content from a high address: still a crawler [5.x: level 2, not ported: indexed with tag jt-ioc.web-static]",
+  "fields": {
+   "tags": "jt-ioc.web-static"
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.10\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/admin\",\"request\":\"GET /admin HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":200,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.10\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [
+   "906023"
+  ],
+  "from4x": "906023 L3",
+  "note": "the 1.4 level 12 case: a cloud address fetching /admin from a single-page app; now level 3"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.10\",\"vhost\":\"www.example.com\",\"method\":\"POST\",\"path\":\"/api/session\",\"request\":\"POST /api/session HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":200,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.10\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [
+   "906044"
+  ],
+  "from4x": "906044 L6",
+  "note": "the server accepted a write from a listed address"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.20\",\"vhost\":\"www.example.com\",\"method\":\"POST\",\"path\":\"/api/session\",\"request\":\"POST /api/session HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":200,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.20\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [
+   "906045"
+  ],
+  "from4x": "906045 L12",
+  "note": "accepted write, high"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.20\",\"vhost\":\"www.example.com\",\"method\":\"POST\",\"path\":\"/api/session\",\"request\":\"POST /api/session HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":302,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.20\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906040 L2",
+  "note": "near miss: a redirect is not an accepted write [5.x: level 2, not ported: indexed with tag jt-ioc.web-refused (counted by monitor 906043)]"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"198.51.100.20\",\"remote_addr\":\"192.0.2.33\",\"vhost\":\"www.example.com\",\"method\":\"PUT\",\"path\":\"/upload/x.php\",\"request\":\"PUT /upload/x.php HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":201,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.20\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [
+   "906045"
+  ],
+  "from4x": "906046 L12",
+  "note": "accepted write, high, address in client_ip [5.x: one rule for every field name of this lookup, tagged 906045; 4.x 906046]",
+  "fields": {
+   "threat.indicator.ip": "198.51.100.20",
+   "tags": "jt-ioc.field.client_ip",
+   "http.request.method": "PUT"
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"192.0.2.50\",\"vhost\":\"www.example.com\",\"method\":\"POST\",\"path\":\"/api/session\",\"request\":\"POST /api/session HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":200,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"192.0.2.50\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: unlisted visitor"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.10\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/wp-login.php\",\"request\":\"GET /wp-login.php HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":404,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.10\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906043 L6",
+  "note": "thirty refusals in one session: scanning [5.x: frequency rule (30 refusals in 10 minutes) -> monitor 906043; this single event is 906040 (level 2, no finding)] [4.x repeated this 30 times; one event here]"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"198.51.100.20\",\"remote_addr\":\"192.0.2.33\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/wp-login.php\",\"request\":\"GET /wp-login.php HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":404,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.20\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906042 L6",
+  "note": "thirty refusals, address in client_ip [5.x: frequency rule (client_ip) -> merged into monitor 906043 (grouped by threat.indicator.ip); this single event is 906040] [4.x repeated this 30 times; one event here]"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-08T11:51:40+08:00\",\"client_ip\":\"172.71.114.32\",\"remote_addr\":\"198.51.100.10\",\"vhost\":\"www.example.com\",\"method\":\"GET\",\"path\":\"/wp-login.php\",\"request\":\"GET /wp-login.php HTTP/1.1\",\"http_version\":\"HTTP/1.1\",\"http_status\":404,\"bytes_sent\":1834,\"request_time\":0.004,\"referer\":\"\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\",\"http_x_forwarded_for\":\"198.51.100.10\",\"remote_user\":\"\"}",
+  "location": "/var/log/nginx/www.example.com.access.log",
+  "rules": [],
+  "from4x": "906040 L2",
+  "note": "near miss for 906043: 29 refusals stay at 906040 [5.x: level 2, not ported: indexed with tag jt-ioc.web-refused (counted by monitor 906043)] [4.x repeated this 29 times; one event here]"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.10\",\"dest_port\":443,\"proto\":\"TCP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906054"
+  ],
+  "from4x": "906054 L8",
+  "note": "Suricata flow (docs.suricata.io eve-json-format) to an address on one feed"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.20\",\"dest_port\":443,\"proto\":\"TCP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906055"
+  ],
+  "from4x": "906055 L13",
+  "note": "Suricata flow to a high address"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"203.0.113.77\",\"dest_port\":8443,\"proto\":\"TCP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906055"
+  ],
+  "from4x": "906055 L13",
+  "note": "Suricata flow into a DROP prefix"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"192.0.2.50\",\"dest_port\":443,\"proto\":\"TCP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: unlisted destination stays at 86600"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.20\",\"dest_port\":53,\"proto\":\"UDP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: a resolver querying a listed name server"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.10\",\"dest_port\":40000,\"proto\":\"UDP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "906056 L2",
+  "note": "UDP flow to one feed: peer-to-peer, recorded [5.x: level 2, not ported: indexed with tag jt-ioc.suricata-flow-udp]",
+  "fields": {
+   "tags": "jt-ioc.suricata-flow-udp"
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.20\",\"dest_port\":40000,\"proto\":\"UDP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906057"
+  ],
+  "from4x": "906057 L8",
+  "note": "UDP flow to a high address"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"flow\",\"src_ip\":\"198.51.100.20\",\"src_port\":51544,\"dest_ip\":\"10.0.0.5\",\"dest_port\":22,\"proto\":\"TCP\",\"app_proto\":\"tls\",\"flow\":{\"pkts_toserver\":9,\"pkts_toclient\":7,\"bytes_toserver\":1204,\"bytes_toclient\":5120,\"start\":\"2026-10-11T09:59:58.000000+0800\",\"end\":\"2026-10-11T10:00:00.000000+0800\",\"age\":2,\"state\":\"closed\",\"reason\":\"timeout\",\"alerted\":false}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: inbound flow started by a listed scanner"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"tls\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.20\",\"dest_port\":443,\"proto\":\"TCP\",\"tls\":{\"sni\":\"cdn.example.net\",\"version\":\"TLS 1.3\"}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906059"
+  ],
+  "from4x": "906059 L13",
+  "note": "TLS session to a high address (86604 is level 0)",
+  "fields": {
+   "destination.ip": "198.51.100.20",
+   "threat.indicator.provider": "blocklist_de,cins",
+   "tags": "jt-ioc.suricata-session"
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"http\",\"src_ip\":\"10.0.0.5\",\"src_port\":51544,\"dest_ip\":\"198.51.100.10\",\"dest_port\":80,\"proto\":\"TCP\",\"http\":{\"hostname\":\"example.net\",\"url\":\"/a.bin\",\"http_method\":\"GET\",\"status\":200}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "906058"
+  ],
+  "from4x": "906058 L8",
+  "note": "HTTP session to one feed (86602)"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T10:00:00.123456+0800\",\"flow_id\":1234567890123456,\"in_iface\":\"em0\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.20\",\"src_port\":51544,\"dest_ip\":\"10.0.0.5\",\"dest_port\":22,\"proto\":\"TCP\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2001219,\"rev\":20,\"signature\":\"ET SCAN Potential SSH Scan\",\"category\":\"Attempted Information Leak\",\"severity\":2}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "near miss: IDS alerts are left to 86601 and its graders [5.x: built-in 86601 is the standard space's business; no jt-ioc finding]"
+ },
+ {
+  "event": "198.51.100.10 - - [11/Oct/2026:10:00:00 +0800] \"POST /xmlrpc.php HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [
+   "906038"
+  ],
+  "from4x": "906038 L6",
+  "note": "combined format (web-accesslog decoder): accepted POST from one feed"
+ },
+ {
+  "event": "198.51.100.20 - - [11/Oct/2026:10:00:00 +0800] \"POST /xmlrpc.php HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [
+   "906039"
+  ],
+  "from4x": "906039 L12",
+  "note": "combined format: accepted POST, high",
+  "fields": {
+   "tags": "jt-ioc.web-access-write",
+   "url.original": "/xmlrpc.php",
+   "http.response.status_code": 200,
+   "source.ip": "198.51.100.20"
+  }
+ },
+ {
+  "event": "198.51.100.20 - - [11/Oct/2026:10:00:00 +0800] \"GET /index.html HTTP/1.1\" 200 512 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: a page view stays at 31108 (level 0)"
+ },
+ {
+  "event": "198.51.100.20 - - [11/Oct/2026:10:00:00 +0800] \"POST /xmlrpc.php HTTP/1.1\" 404 512 \"-\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "near miss: refused write keeps the built-in 31101 [5.x: built-in 31101 is the standard space's business; no jt-ioc finding]"
+ },
+ {
+  "event": "jt-ioc: ERROR failed: the new list has 1200 keys against 212502 before, a drop of more than half; refusing to replace it (check the feeds, then run with --force)",
+  "location": "jt-ioc",
+  "rules": [
+   "906090"
+  ],
+  "from4x": "906090 L5",
+  "note": "updater: shrink guard refused the list"
+ },
+ {
+  "event": "jt-ioc: ERROR stale: jason_tools_threat_ip has not been refreshed for 61 h (limit 48 h); new threat addresses are not being matched",
+  "location": "jt-ioc",
+  "rules": [
+   "906091"
+  ],
+  "from4x": "906091 L10",
+  "note": "updater or worker reload job: stale list",
+  "fields": {
+   "event.action": "list-stale"
+  }
+ },
+ {
+  "event": "jt-ioc: ERROR stale: jason_tools_threat_ip still holds the placeholder the pack ships (limit 48 h); new threat addresses are not being matched",
+  "location": "jt-ioc",
+  "rules": [
+   "906091"
+  ],
+  "from4x": "906091 L10",
+  "note": "installed but never filled"
+ },
+ {
+  "event": "jt-ioc: ERROR feed: tor_exit: <urlopen error [Errno 101] Network is unreachable>; its previous copy is used",
+  "location": "jt-ioc",
+  "rules": [
+   "906092"
+  ],
+  "from4x": "906092 L4",
+  "note": "one feed failed"
+ },
+ {
+  "event": "jt-ioc: ERROR refused: abuse.ch refused the threatfox download (HTTP 401). Set auth_key in etc/jt-packs/jt-ioc.conf; the previous copy is used",
+  "location": "jt-ioc",
+  "rules": [
+   "906093"
+  ],
+  "from4x": "906093 L10",
+  "note": "abuse.ch Auth-Key missing or wrong"
+ },
+ {
+  "event": "jt-ioc: ERROR failed: no feed has a usable copy; the installed lists are unchanged",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "near miss: the same text from a file is not the updater [5.x: built-in 1002 is the standard space's business; no jt-ioc finding]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.10</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>443</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906032"
+  ],
+  "from4x": "906032 L8",
+  "note": "Sysmon 3: browser connects out to a single-feed address [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.20</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>443</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906033"
+  ],
+  "from4x": "906033 L13",
+  "note": "Sysmon 3: out to an address on several feeds (high list) [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>203.0.113.77</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>8443</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906033"
+  ],
+  "from4x": "906033 L13",
+  "note": "Sysmon 3: out to a /24 on the curated list (prefix key) [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.10</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>443</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906032"
+  ],
+  "from4x": "906032 L8",
+  "note": "PowerShell connecting out: built-in 92101 is a parent too [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Windows\\System32\\svchost.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>udp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.10</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>53</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906035"
+  ],
+  "from4x": "906035 L3",
+  "note": "DNS to a listed address (resolvers query any server) [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\oxwu\\oxwu.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>udp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.10</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>6881</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [],
+  "from4x": "906036 L2",
+  "note": "UDP peer-to-peer to a listed address: quiet [5.x: the event XML a 5.x agent sends, built from the 4.x case data] [5.x: level 2, not ported: indexed with tag jt-ioc.sysmon-out-udp]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\oxwu\\oxwu.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>udp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>198.51.100.20</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>6881</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906037"
+  ],
+  "from4x": "906037 L8",
+  "note": "UDP to a high-list address [5.x: the event XML a 5.x agent sends, built from the 4.x case data]",
+  "fields": {
+   "network.transport": "udp",
+   "destination.port": 6881,
+   "tags": "jt-ioc.sysmon-out-udp"
+  }
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Windows\\System32\\svchost.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>false</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>198.51.100.10</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>51234</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>10.0.0.50</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>3389</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [],
+  "from4x": "906031 L2",
+  "note": "inbound from a listed address: quiet [5.x: the event XML a 5.x agent sends, built from the 4.x case data] [5.x: level 2, not ported: indexed with tag jt-ioc.sysmon-in]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Windows\\System32\\svchost.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>false</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>198.51.100.20</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>51234</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>10.0.0.50</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>3389</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906034"
+  ],
+  "from4x": "906034 L5",
+  "note": "inbound from a high-list address [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>3</EventID><Version>5</Version><Level>4</Level><Task>3</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000003}</Data><Data Name='ProcessId'>4242</Data><Data Name='Image'>C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe</Data><Data Name='User'>WIN-SANDBOX\\user</Data><Data Name='Protocol'>tcp</Data><Data Name='Initiated'>true</Data><Data Name='SourceIsIpv6'>false</Data><Data Name='SourceIp'>10.0.0.50</Data><Data Name='SourceHostname'>-</Data><Data Name='SourcePort'>50123</Data><Data Name='SourcePortName'>-</Data><Data Name='DestinationIsIpv6'>false</Data><Data Name='DestinationIp'>8.8.4.4</Data><Data Name='DestinationHostname'>-</Data><Data Name='DestinationPort'>443</Data><Data Name='DestinationPortName'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "an address on no list [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-18</Data><Data Name='SubjectUserName'>WIN-SANDBOX$</Data><Data Name='SubjectDomainName'>WORKGROUP</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='TargetUserSid'>S-1-5-21-1-2-3-1001</Data><Data Name='TargetUserName'>alice</Data><Data Name='TargetDomainName'>WIN-SANDBOX</Data><Data Name='TargetLogonId'>0x5a3f1</Data><Data Name='LogonType'>10</Data><Data Name='LogonProcessName'>User32</Data><Data Name='AuthenticationPackageName'>Negotiate</Data><Data Name='WorkstationName'>WIN-SANDBOX</Data><Data Name='IpAddress'>198.51.100.10</Data><Data Name='IpPort'>0</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906051"
+  ],
+  "from4x": "906051 L10",
+  "note": "successful RDP logon from a listed address [5.x: the event XML a 5.x agent sends, built from the 4.x case data]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>1000</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-18</Data><Data Name='SubjectUserName'>WIN-SANDBOX$</Data><Data Name='SubjectDomainName'>WORKGROUP</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='TargetUserSid'>S-1-5-21-1-2-3-1001</Data><Data Name='TargetUserName'>alice</Data><Data Name='TargetDomainName'>WIN-SANDBOX</Data><Data Name='TargetLogonId'>0x5a3f1</Data><Data Name='LogonType'>10</Data><Data Name='LogonProcessName'>User32</Data><Data Name='AuthenticationPackageName'>Negotiate</Data><Data Name='WorkstationName'>WIN-SANDBOX</Data><Data Name='IpAddress'>198.51.100.20</Data><Data Name='IpPort'>0</Data></EventData></Event>",
+  "location": "EventChannel",
+  "rules": [
+   "906053"
+  ],
+  "from4x": "906053 L14",
+  "note": "successful logon from a high-list address [5.x: the event XML a 5.x agent sends, built from the 4.x case data]",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.20",
+   "event.outcome": "success"
+  }
+ },
+ {
+  "event": "{\"event\":\"conn\",\"data\":{\"dstip\":\"198.51.100.20\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906071"
+  ],
+  "from4x": "906072 L12",
+  "fields": {
+   "tags": "jt-ioc.field.data.dstip"
+  },
+  "note": "5.x addition: a nested data.dstip, high (4.x 906072, merged into 906071)"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"198.51.100.10\",\"dstip\":\"198.51.100.20\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906071"
+  ],
+  "from4x": "906071 L12",
+  "note": "5.x addition: source and destination both listed: the destination wins, as the level 6 sibling did in 4.x"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"198.51.100.10\",\"dstip\":\"192.0.2.10\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "906001 L2",
+  "fields": {
+   "tags": "jt-ioc.source"
+  },
+  "note": "5.x addition: source on one feed is indexed with tag jt-ioc.source and no finding"
+ },
+ {
+  "event": "{\"event\":\"conn\",\"srcip\":\"192.0.2.11\",\"dstip\":\"203.0.113.7\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906071"
+  ],
+  "from4x": "906071 L12",
+  "fields": {
+   "threat.indicator.provider": "spamhaus_drop"
+  },
+  "note": "5.x addition: /24 prefix key, another address in it"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd-session[2211]: Accepted password for bob from 198.51.100.20 port 50122 ssh2",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906052"
+  ],
+  "from4x": "906052 L14",
+  "note": "5.x addition: OpenSSH 9.8+ logs logins as sshd-session"
+ }
+]

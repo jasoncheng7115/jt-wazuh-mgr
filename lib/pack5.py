@@ -15,6 +15,8 @@ written into the integration's metadata.documentation, so the indexer itself say
 
 import json
 import os
+import re
+import time
 
 import yaml
 
@@ -33,6 +35,7 @@ SETTINGS_FLOOR = {
     'plugins.content_manager.max_decoders': 1000,
     'plugins.security_analytics.max_rules_per_detector': 400,
     'plugins.security_analytics.max_detectors': 60,
+    'plugins.alerting.monitor.max_monitors': 500,     # 5.0 GA ships 10; the packs have about 130
 }
 
 
@@ -42,12 +45,16 @@ class Pack5Error(Exception):
 
 # --- reading the packs on disk ------------------------------------------------------------------
 
+# libyaml's loader when the wheel has it: the pure-Python one needs seconds for a few hundred files
+_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+
+
 def _docs(directory):
     out = []
     for name in sorted(os.listdir(directory)) if os.path.isdir(directory) else []:
         if name.endswith(('.yml', '.yaml')):
             with open(os.path.join(directory, name), encoding='utf-8') as fh:
-                for doc in yaml.safe_load_all(fh):
+                for doc in yaml.load_all(fh, Loader=_LOADER):
                     if doc:
                         out.extend(doc if isinstance(doc, list) else [doc])
     return out
@@ -56,18 +63,36 @@ def _docs(directory):
 def load(directory):
     """One integration directory (a pack's v5/ or packs5-base/)."""
     with open(os.path.join(directory, 'integration.yml'), encoding='utf-8') as fh:
-        integ = yaml.safe_load(fh)
+        integ = yaml.load(fh, Loader=_LOADER)
     det = {}
     if os.path.exists(os.path.join(directory, 'detector.yml')):
         with open(os.path.join(directory, 'detector.yml'), encoding='utf-8') as fh:
-            det = yaml.safe_load(fh) or {}
+            det = yaml.load(fh, Loader=_LOADER) or {}
     return {'integration': integ, 'decoders': _docs(os.path.join(directory, 'decoders')),
             'kvdbs': _docs(os.path.join(directory, 'kvdbs')), 'rules': _docs(os.path.join(directory, 'rules')),
             'monitors': _docs(os.path.join(directory, 'monitors')), 'detector': det}
 
 
+_CATALOG_CACHE = {}
+
+
+def _tree_stamp(path):
+    """(file count, newest mtime) of a directory tree: changes when any file is added, removed or edited."""
+    n, newest = 0, 0.0
+    for root, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                newest = max(newest, os.stat(os.path.join(root, f)).st_mtime)
+            except OSError:
+                continue
+            n += 1
+    return n, newest
+
+
 def catalog(packs_dir):
-    """Packs that have 5.x content, with what a person needs to choose them."""
+    """Packs that have 5.x content, with what a person needs to choose them.
+
+    Parsing every pack's YAML takes seconds, so each pack's counts are kept until its v5 tree changes."""
     out = []
     for pid in sorted(os.listdir(packs_dir)):
         v5 = os.path.join(packs_dir, pid, 'v5')
@@ -76,7 +101,14 @@ def catalog(packs_dir):
             continue
         with open(mf, encoding='utf-8') as fh:
             m = json.load(fh)
-        c = load(v5)
+        stamp = _tree_stamp(v5)
+        hit = _CATALOG_CACHE.get(v5)
+        if hit and hit[0] == stamp:
+            c = hit[1]
+        else:
+            full = load(v5)
+            c = {k: [None] * len(full[k]) for k in ('decoders', 'rules', 'monitors', 'kvdbs')}
+            _CATALOG_CACHE[v5] = (stamp, c)
         out.append({'id': pid, 'name': m.get('name', pid), 'name_zh': m.get('name_zh', ''),
                     'summary': m.get('summary', ''), 'summary_zh': m.get('summary_zh', ''),
                     'version': m.get('version', ''), 'beta': True,
@@ -186,6 +218,21 @@ def _delete_integration_draft(ix, title, log):
     return gone
 
 
+DELETE_SETTLE = 20      # seconds; the Content Manager keeps a deleted integration's name for a moment
+
+
+def _create_integration(ix, integ):
+    """POST an integration; right after deleting the old one, 5.0 still answers 409 for its name for a while."""
+    deadline = time.time() + DELETE_SETTLE
+    while True:
+        try:
+            return ix.call('POST', CM + '/integrations', {'resource': integ})['message']
+        except Pack5Error as e:
+            if 'HTTP 409' not in str(e) or time.time() >= deadline:
+                raise
+            time.sleep(1)
+
+
 def _create(ix, content, version, pack_id, log):
     """Create an integration with its KVDBs, decoders and rules in draft; returns (id, ids, decoder ids by name)."""
     integ = dict(content['integration'])
@@ -193,7 +240,7 @@ def _create(ix, content, version, pack_id, log):
     meta['documentation'] = '%s %s %s (Wazuh 5.x beta, jt-wazuh-mgr %s)' % (MARK, pack_id, version, __version__)
     integ['metadata'] = meta
     title = meta['title']
-    iid = ix.call('POST', CM + '/integrations', {'resource': integ})['message']
+    iid = _create_integration(ix, integ)
     ids, names = {iid}, {}
     for k in content['kvdbs']:
         ids.add(ix.call('POST', CM + '/kvdbs', {'integration': iid, 'resource': k})['message'])
@@ -211,10 +258,14 @@ def _create(ix, content, version, pack_id, log):
 
 
 def _promote(ix, space, ids, log):
-    """Promote only the changes that touch ids (and the policy) from space to the next one."""
+    """Promote a space to the next one: draft -> test in full, test -> custom only what touches ids.
+
+    The test space is the staging copy of the draft. Promoting only part of it leaves test with older
+    copies (other UUIDs, same names) and the 5.0 engine then refuses the import ("already exists",
+    "does not exist"), so draft goes to test whole. Nothing reaches custom unasked."""
     preview = ix.call('GET', CM + '/promote?space=' + space)
     changes = preview.get('changes') or (preview.get('message') or {}).get('changes') or {}
-    mine = {k: [c for c in v if k == 'policy' or c.get('id') in ids] for k, v in changes.items()}
+    mine = {k: [c for c in v if k == 'policy' or space == 'draft' or c.get('id') in ids] for k, v in changes.items()}
     if not any(mine[k] for k in mine if k != 'policy'):
         return
     ix.call('POST', CM + '/promote', {'space': space, 'changes': mine})
@@ -249,30 +300,100 @@ def _detector(ix, pack_id, content, log):
     log.append('detector %s: %d rules over %s' % (title, len(rule_ids), ', '.join(indices)))
 
 
+# Alerting bucket-level monitors from a pack's monitors/*.yml (the 4.x frequency and correlation
+# rules). Besides count / distinct a monitor may give `exclude`, `metrics` (count, distinct over one or
+# more fields, first / last time of a filtered subset) and a painless `condition` over them (needed by
+# jt-account-guard's cross-service rules); a FILTER is a match-like dict, `not <field>` keys are
+# must_not, a list means any of them.
+INDEX = {'findings': 'wazuh-findings-v5-*', 'events': 'wazuh-events-v5-*'}
+
+
+def _clause(field, val):
+    if isinstance(val, dict) and 'phrase' in val:
+        ph = val['phrase'] if isinstance(val['phrase'], list) else [val['phrase']]
+        return {'bool': {'should': [{'match_phrase': {field: p}} for p in ph], 'minimum_should_match': 1}}
+    if isinstance(val, dict) and 'exists' in val:
+        q = {'exists': {'field': field}}
+        return q if val['exists'] else {'bool': {'must_not': [q]}}
+    return {'terms': {field: val}} if isinstance(val, list) else {'term': {field: val}}
+
+
+def _filter(spec):
+    """match-like dict (or list of them: any) -> query"""
+    if isinstance(spec, list):
+        return {'bool': {'should': [_filter(s) for s in spec], 'minimum_should_match': 1}}
+    must, must_not = [], []
+    for k, v in (spec or {}).items():
+        if k.startswith('not '):
+            must_not.append(_clause(k[4:], v))
+        else:
+            must.append(_clause(k, v))
+    if not must and not must_not:
+        return {'match_all': {}}
+    return {'bool': {'filter': must, 'must_not': must_not}}
+
+
+def _combo_script(fields):
+    fields = fields if isinstance(fields, list) else [fields]
+    parts = ["(doc.containsKey('%s') && doc['%s'].size() > 0 ? doc['%s'].value.toString() : '')" % (f, f, f)
+             for f in fields]
+    return {'source': " + '|' + ".join(parts), 'lang': 'painless'}
+
+
+def _metric(name, spec):
+    """-> (aggregation name, aggregation body, buckets_path)"""
+    agg = 'm_' + name
+    if 'count' in spec:
+        return agg, {'filter': _filter(spec['count'])}, agg + '._count'
+    if 'distinct' in spec:
+        return agg, {'filter': _filter(spec.get('where', {})),
+                     'aggs': {'v': {'cardinality': {'script': _combo_script(spec['distinct'])}}}}, agg + '>v'
+    for kind, fn in (('first', 'min'), ('last', 'max')):
+        if kind in spec:
+            return agg, {'filter': _filter(spec[kind]), 'aggs': {'v': {fn: {'field': '@timestamp'}}}}, agg + '>v'
+    raise ValueError('metric %s: unknown spec %r' % (name, spec))
+
+
 def monitor_body(pack_id, m):
-    index = 'wazuh-findings-v5-*' if m['source'] == 'findings' else 'wazuh-events-v5-*'
-    filters = [{'terms': {f: v}} if isinstance(v, list) else {'term': {f: v}} for f, v in m['match'].items()]
+    """One monitors/*.yml entry -> an Alerting bucket-level monitor (format of pack5_dev.py, extended)."""
+    src = m['source'] if isinstance(m['source'], list) else [m['source']]
+    indices = [INDEX[s] for s in src]
+    filters = [_clause(f, v) for f, v in m['match'].items()]
     filters.append({'range': {'@timestamp': {'gte': '{{period_end}}||-%s' % m['window'], 'lte': '{{period_end}}',
                                              'format': 'epoch_millis'}}})
-    comp = {'composite': {'size': 1000, 'sources': [{f.replace('.', '_'): {'terms': {'field': f}}}
-                                                    for f in m['group_by']]}}
-    if 'distinct' in m:
+    must_not = [_clause(f, v) for f, v in (m.get('exclude') or {}).items() if v != []]
+    sources = [{f.replace('.', '_'): {'terms': {'field': f}}} for f in m['group_by']]
+    comp = {'composite': {'size': 1000, 'sources': sources}}
+    if 'metrics' in m:
+        comp['aggregations'], path = {}, {}
+        for name, spec in m['metrics'].items():
+            agg, body, p = _metric(name, spec)
+            comp['aggregations'][agg] = body
+            path[name] = p
+        script = re.sub(r'\b(%s)\b' % '|'.join(map(re.escape, m['metrics'])), r'params.\1', m['condition'])
+        what = m['condition']
+    elif 'distinct' in m:
         comp['aggregations'] = {'distinct': {'cardinality': {'field': m['distinct']['field']}}}
         path, script = {'distinct': 'distinct'}, 'params.distinct >= %d' % m['distinct']['gte']
         what = '%d or more different %s' % (m['distinct']['gte'], m['distinct']['field'])
     else:
         path, script = {'count': '_count'}, 'params.count >= %d' % m['count']
         what = '%d or more' % m['count']
-    return {'type': 'monitor', 'monitor_type': 'bucket_level_monitor', 'enabled': True,
-            'name': '[%s] %s %s' % (pack_id, m['id'], m['title']),
-            'schedule': {'period': {'interval': 1, 'unit': 'MINUTES'}},
-            'inputs': [{'search': {'indices': [index], 'query': {
-                'size': 0, 'query': {'bool': {'filter': filters}}, 'aggregations': {'groups': comp}}}}],
-            'triggers': [{'bucket_level_trigger': {
-                'name': '%s within %s' % (what, m['window']), 'severity': SEVERITY[m['level']],
-                'condition': {'buckets_path': path, 'parent_bucket_path': 'groups',
-                              'script': {'source': script, 'lang': 'painless'}},
-                'actions': []}}]}
+    query = {'bool': {'filter': filters}}
+    if must_not:
+        query['bool']['must_not'] = must_not
+    return {
+        'type': 'monitor', 'monitor_type': 'bucket_level_monitor', 'enabled': True,
+        'name': '[%s] %s %s' % (pack_id, m['id'], m['title']),
+        'schedule': {'period': {'interval': 1, 'unit': 'MINUTES'}},
+        'inputs': [{'search': {'indices': indices, 'query': {
+            'size': 0, 'query': query, 'aggregations': {'groups': comp}}}}],
+        'triggers': [{'bucket_level_trigger': {
+            'name': ('%s within %s' % (what, m['window']))[:200], 'severity': SEVERITY[m['level']],
+            'condition': {'buckets_path': path, 'parent_bucket_path': 'groups',
+                          'script': {'source': script, 'lang': 'painless'}},
+            'actions': []}}],
+    }
 
 
 def _monitors(ix, pack_id, content, log, remove_only=False):
@@ -307,6 +428,12 @@ def install(ix, packs_dir, base_dir, pack_id, version):
     base_integ = integration(ix, BASE_TITLE, 'draft')
     root = pol.get('root_decoder') or ''
     touched = set()
+    if not base_integ and integration(ix, BASE_TITLE, 'custom'):
+        # the draft was reset (it comes back empty) while custom still has the packs: new copies would
+        # collide with them by name when promoted, and the engine's error does not say why
+        raise Pack5Error('the draft space no longer has the jt-wazuh-mgr content that is in use (custom); '
+                         'it looks reset. Bring the draft back in step with custom first, or remove the '
+                         'jt- integrations from custom, then install again')
     if not base_integ:
         bid, bids, bnames = _create(ix, base, version, BASE_TITLE, log)
         touched |= bids
@@ -321,6 +448,13 @@ def install(ix, packs_dir, base_dir, pack_id, version):
 
     _delete_detector(ix, title)                     # promotions refuse to leave a detector without rules
     touched |= _delete_integration_draft(ix, title, log)
+    # the copy in use (custom) goes too, even when the draft no longer has it: its removal must be
+    # promoted with the new copy, or custom ends up with two integrations of the same name
+    old = integration(ix, title, 'custom')
+    if old:
+        touched.add(old['id'])
+        for key in ('rules', 'decoders', 'kvdbs'):
+            touched |= set(old.get(key) or [])
     iid, ids, _ = _create(ix, content, version, pack_id, log)
     touched |= ids
 
@@ -356,3 +490,127 @@ def remove(ix, packs_dir, pack_id):
         _promote(ix, 'test', gone, log)
     log.append('removed %s' % pack_id)
     return log
+
+
+# --- browsing the 5.x ruleset and log test (the Rules tab on a 5.x server) -------------------------
+
+BROWSE_KINDS = ('integrations', 'decoders', 'rules', 'kvdbs')
+BROWSE_SPACES = ('standard', 'custom', 'test', 'draft')
+
+
+def browse(ix, kind, space, text='', offset=0, size=100):
+    """One page of a space's content (the Content Manager keeps it in wazuh-threatintel-<kind>-a)."""
+    if kind not in BROWSE_KINDS or space not in BROWSE_SPACES:
+        raise Pack5Error('Unknown kind or space')
+    filt = [{'term': {'space.name': space}}]
+    if text:
+        filt.append({'multi_match': {'query': text, 'type': 'phrase_prefix', 'lenient': True,
+                                     'fields': ['document.metadata.title', 'document.name', 'document.sigma_id',
+                                                'document.tags', 'document.metadata.description']}})
+    body = {'size': max(1, min(int(size), 200)), 'from': max(0, int(offset)), 'track_total_hits': True,
+            'query': {'bool': {'filter': filt}}, 'sort': [{'document.metadata.title': {'order': 'asc', 'unmapped_type': 'keyword'}}]}
+    res = ix.call('POST', '/wazuh-threatintel-%s-a/_search' % kind, body, ok=(200, 404))
+    hits = (res.get('hits') or {})
+    rows = []
+    for h in hits.get('hits') or []:
+        src = h.get('_source') or {}
+        d = src.get('document') or {}
+        md = d.get('metadata') or {}
+        row = {'id': d.get('id') or h.get('_id'), 'title': md.get('title') or d.get('name') or '',
+               'description': (md.get('description') or '')[:400], 'enabled': d.get('enabled', True),
+               'author': md.get('author') or '', 'yaml': (src.get('yaml') or '')[:200000]}
+        if kind == 'decoders':
+            row.update(name=d.get('name') or '', parents=d.get('parents') or [])
+        elif kind == 'rules':
+            row.update(level=d.get('level') or '', sigma_id=d.get('sigma_id') or '', status=d.get('status') or '',
+                       tags=d.get('tags') or [], product=(d.get('logsource') or {}).get('product') or '')
+        elif kind == 'integrations':
+            row.update(category=d.get('category') or '', decoders=len(d.get('decoders') or []),
+                       rules=len(d.get('rules') or []), kvdbs=len(d.get('kvdbs') or []))
+        elif kind == 'kvdbs':
+            content = d.get('content')
+            row.update(entries=len(content) if isinstance(content, (dict, list)) else None)
+        rows.append(row)
+    total = hits.get('total') or {}
+    return {'rows': rows, 'total': total.get('value', len(rows)) if isinstance(total, dict) else total,
+            'offset': offset, 'kind': kind, 'space': space}
+
+
+def logtest(ix, event, location, space='standard', queue=1):
+    """Decode one log line with a space's decoders and run its rules (the 5.x log test)."""
+    if space not in BROWSE_SPACES:
+        raise Pack5Error('Unknown space')
+    if not event or len(event) > 64000:
+        raise Pack5Error('Enter one log line (at most 64,000 characters)')
+    body = {'space': space, 'queue': int(queue or 1), 'location': location or 'jt-wazuh-mgr',
+            'event': event, 'trace_level': 'NONE'}
+    r = ix.call('POST', CM + '/logtest', body, ok=(200, 400))
+    msg = r.get('message') if isinstance(r, dict) else None
+    if not isinstance(msg, dict):
+        raise Pack5Error('The log test answered: %s' % (str(msg or r)[:300]))
+    norm = msg.get('normalization') or {}
+    det = msg.get('detection') or {}
+    # detection runs the rules of one integration: the one whose decoder took the line
+    out = norm.get('output') if isinstance(norm, dict) else None
+    title = ((out or {}).get('wazuh') or {}).get('integration', {}).get('name') if isinstance(out, dict) else None
+    if title and isinstance(det, dict) and det.get('status') == 'skipped':
+        integ = integration(ix, title, space)
+        if integ and integ.get('id'):
+            r2 = ix.call('POST', CM + '/logtest', dict(body, integration=integ['id']), ok=(200, 400))
+            m2 = r2.get('message') if isinstance(r2, dict) else None
+            if isinstance(m2, dict):
+                det = m2.get('detection') or det
+    matches = []
+    for m in (det.get('matches') or det.get('rules') or []) if isinstance(det, dict) else []:
+        rule = m.get('rule') if isinstance(m, dict) else None
+        rule = rule or m
+        if isinstance(rule, dict):
+            matches.append({'title': rule.get('title') or (rule.get('metadata') or {}).get('title') or '',
+                            'level': rule.get('level') or '', 'sigma_id': rule.get('sigma_id') or '',
+                            'id': rule.get('id') or '', 'tags': rule.get('tags') or [],
+                            'conditions': (m.get('matched_conditions') or []) if isinstance(m, dict) else []})
+    return {'output': out, 'integration': title, 'detection': {k: v for k, v in det.items() if k != 'matches'}
+            if isinstance(det, dict) else det, 'matches': matches}
+
+
+# --- active response on 5.x (beta) ------------------------------------------------------------------
+# 5.0 removed PUT /active-response. A response is a Notifications channel of type active_response
+# (executable, location local / defined-agent / all, stateless or stateful with a timeout) that a
+# detector trigger or an Alerting monitor sends to; the indexer queues the request in the
+# wazuh-active-responses data stream and the manager hands it to the agents (checked on 5.0.0 GA).
+
+def ar_overview(ix, history=100):
+    res = ix.call('GET', '/_plugins/_notifications/configs?config_type=active_response&max_items=500', ok=(200, 404))
+    channels = []
+    for c in res.get('config_list') or []:
+        cfg = c.get('config') or {}
+        ar = cfg.get('active_response') or {}
+        channels.append({'id': c.get('config_id'), 'name': cfg.get('name') or '', 'description': cfg.get('description') or '',
+                         'enabled': cfg.get('is_enabled', False), 'executable': ar.get('executable') or '',
+                         'location': ar.get('location') or '', 'agent_id': ar.get('agent_id') or '',
+                         'type': ar.get('type') or '', 'timeout': ar.get('stateful_timeout'),
+                         'extra_args': ar.get('extra_args') or '', 'used_by': []})
+    by_id = {c['id']: c for c in channels}
+    det = ix.call('POST', SA + '/detectors/_search', {'size': 500, 'query': {'match_all': {}}}, ok=(200, 404))
+    for h in (det.get('hits') or {}).get('hits') or []:
+        d = (h.get('_source') or {}).get('detector') or h.get('_source') or {}
+        for t in d.get('triggers') or []:
+            for a in t.get('actions') or []:
+                ch = by_id.get(a.get('destination_id'))
+                if ch:
+                    ch['used_by'].append({'kind': 'detector', 'name': d.get('name') or '', 'trigger': t.get('name') or '',
+                                          'severity': t.get('severity'), 'tags': t.get('tags') or [], 'ids': t.get('ids') or []})
+    mon = ix.call('POST', ALERTING + '/monitors/_search', {'size': 500, 'query': {'match_all': {}}}, ok=(200, 404))
+    for h in (mon.get('hits') or {}).get('hits') or []:
+        m = (h.get('_source') or {}).get('monitor') or h.get('_source') or {}
+        for t in m.get('triggers') or []:
+            body = next(iter(t.values())) if isinstance(t, dict) and len(t) == 1 else t
+            for a in (body or {}).get('actions') or []:
+                ch = by_id.get(a.get('destination_id'))
+                if ch:
+                    ch['used_by'].append({'kind': 'monitor', 'name': m.get('name') or '', 'trigger': (body or {}).get('name') or ''})
+    hist = ix.call('POST', '/wazuh-active-responses*/_search',
+                   {'size': max(1, min(int(history), 500)), 'sort': [{'@timestamp': {'order': 'desc', 'unmapped_type': 'date'}}]},
+                   ok=(200, 404))
+    rows = [h.get('_source') or {} for h in (hist.get('hits') or {}).get('hits') or []]
+    return {'channels': channels, 'history': rows}

@@ -1,0 +1,258 @@
+# jt-zimbra 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 rules have no frequency / same_source_ip / same_user / if_matched_group; the replacement is a
+# monitor that counts events (wazuh-events-v5-*) or findings (wazuh-findings-v5-*) over a window and
+# raises an alert per group. tools/pack5_dev.py turns each entry into a monitor (see jt-fail2ban).
+# Windows are at least 5 minutes (detectors write findings one or two minutes late); where 4.x used
+# 60 or 120 seconds the 5.x window is longer and the count is the same.
+#
+# Events are picked by this pack's classification tags (see decoders/10-jt-zimbra-log.yml): several
+# 4.x counters included level 1-2 events (SMTP AUTH failures, content reads, sends, postscreen and
+# delivery results) that have no finding on 5.x, so those monitors count events, not findings.
+# 4.x counted through analysisd's memory (about 70 seconds on a busy manager unless memory_size was
+# raised); the monitors read the index, so their windows are real.
+
+# ---- logins ---------------------------------------------------------------------------------------
+# zimbra_login_failed: every failed attempt read from audit.log (SMTP AUTH copies included) and wrong
+# two-factor codes; not the lockout record.
+- id: '100842'
+  title: "Zimbra: repeated authentication failures from one address, possible brute force"
+  level: high
+  source: events
+  match: {event.module: zimbra, tags: zimbra.login-failed}
+  window: 5m
+  group_by: [source.ip]
+  count: 12
+
+- id: '100859'
+  title: "Zimbra: repeated authentication failures from one external address, possible brute force"
+  level: high
+  source: events
+  match: {event.module: zimbra, tags: zimbra.login-failed, network.direction: external}
+  window: 5m
+  group_by: [source.ip]
+  count: 12
+
+# 4.x counted first-seen (account, address) failure pairs (fts); a distinct count of accounts per
+# address is the same measure without first-time-seen.
+- id: '100843'
+  title: "Zimbra: one address failed to log in to eight or more different accounts, possible password spraying"
+  level: high
+  source: events
+  match: {event.module: zimbra, tags: zimbra.login-failed}
+  window: 10m
+  group_by: [source.ip]
+  distinct: {field: user.name, gte: 8}
+
+- id: '100836'
+  title: "Zimbra: one external address tried eight or more different accounts, possible password spraying"
+  level: high
+  source: events
+  match: {event.module: zimbra, tags: zimbra.login-failed, network.direction: external}
+  window: 10m
+  group_by: [source.ip]
+  distinct: {field: user.name, gte: 8}
+
+- id: '100844'
+  title: "Zimbra: one account failed to log in from ten or more different addresses, distributed password guessing"
+  level: high
+  source: events
+  match: {event.module: zimbra, tags: zimbra.login-failed}
+  window: 10m
+  group_by: [user.name]
+  distinct: {field: source.ip, gte: 10}
+
+# 4.x: three public addresses the account had never used (fts) within an hour. Without first-time-
+# seen this counts different public addresses, so a phone roaming between mobile networks counts too.
+- id: '100852'
+  title: "Zimbra: one account logged in from three or more public addresses within an hour, the credentials may have leaked"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zimbra-100837}
+  window: 60m
+  group_by: [user.name]
+  distinct: {field: source.ip, gte: 3}
+
+# ---- mailbox reads and sends (mailbox.log) -----------------------------------------------------
+# zimbra.soap-read: content reads in the account's own session, searches other than Z-Push's folder
+# listing, delegated reads from a public address; Zimbra's own tools and the optional KVDB
+# jt-zimbra-service-accounts (4.x 100974) are left out by the decoder.
+- id: '100972'
+  title: "Zimbra: an account read a large volume of message content in five minutes, suggesting automated harvesting"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.mailbox, tags: zimbra.soap-read}
+  window: 5m
+  group_by: [user.name]
+  count: 30
+
+- id: '100973'
+  title: "Zimbra: an account read an extreme volume of message content in five minutes, strongly suggesting data theft"
+  level: critical
+  source: events
+  match: {event.dataset: zimbra.mailbox, tags: zimbra.soap-read}
+  window: 5m
+  group_by: [user.name]
+  count: 90
+
+# 4.x counted first-seen (administrator, mailbox, address) triples from private addresses (fts).
+- id: '100899'
+  title: "Zimbra: one administrator read five or more different mailboxes within an hour through delegated sessions"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.mailbox, tags: zimbra.delegated-read}
+  window: 60m
+  group_by: [source.user.name]
+  distinct: {field: user.name, gte: 5}
+
+- id: '100925'
+  title: "Zimbra: one account sent a large volume of mail in five minutes, the account may be hijacked"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.mailbox, event.action: SendMsgRequest}
+  window: 5m
+  group_by: [user.name]
+  count: 50
+
+# ---- proxy access log -----------------------------------------------------------------------------
+- id: '100825'
+  title: "Zimbra: web shell interaction ongoing, the attacker is active right now"
+  level: critical
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-zimbra-100824, jt-zimbra-100829, jt-zimbra-100830]}
+  window: 5m
+  group_by: [source.ip]
+  count: 4
+
+# 4.x: four unanswered requests to a non-stock public JSP from one address and source port within
+# 60 seconds (a web shell manager holding a keep-alive connection).
+- id: '100826'
+  title: "Zimbra: repeated JSP requests from one source port, suggesting a web shell manager holding a connection"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.proxy, event.action: public-jsp}
+  window: 5m
+  group_by: [source.ip, source.port]
+  count: 4
+
+- id: '100923'
+  title: "Zimbra: repeated full mailbox exports from one external address, assessed as bulk data theft"
+  level: critical
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zimbra-100922}
+  window: 10m
+  group_by: [source.ip]
+  count: 3
+
+# 4.x: 20 within 120 seconds.
+- id: '100981'
+  title: "Zimbra: large number of 404 responses for one external address, suggesting path scanning"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.proxy, event.action: not-found, network.direction: external}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+- id: '100984'
+  title: "Zimbra: many 404 responses for one internal address, often a proxy carrying many clients or a script"
+  level: informational
+  source: events
+  match: {event.dataset: zimbra.proxy, event.action: not-found, network.direction: internal}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+# ---- MTA ------------------------------------------------------------------------------------------
+- id: '100968'
+  title: "Zimbra: an SMTP client keeps failing Postfix postscreen tests, a spam bot or a scanner"
+  level: low
+  source: events
+  match: {event.dataset: zimbra.postfix, event.action: postscreen-reject}
+  window: 10m
+  group_by: [source.ip]
+  count: 20
+
+- id: '100903'
+  title: "Zimbra: mail is not reaching the mailboxes, repeated LMTP delivery deferrals"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.postfix, event.action: lmtp-deferred}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 10
+
+- id: '100905'
+  title: "Zimbra: several remote mail servers refused this server's mail as spam or block-listed, check for a hijacked account"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.postfix, event.action: refused-as-spam}
+  window: 60m
+  group_by: [wazuh.agent.name]
+  count: 5
+
+- id: '100934'
+  title: "Zimbra: one account submitted a large volume of mail over SMTP in ten minutes, the account may be hijacked"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.postfix, event.action: smtp-submission}
+  window: 10m
+  group_by: [user.name]
+  count: 50
+
+- id: '100949'
+  title: "Zimbra: amavis keeps blocking outgoing spam from one local account, the account is probably hijacked"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zimbra-100948}
+  window: 60m
+  group_by: [email.from.address]
+  count: 5
+
+# zimbra.outbound: every {RelayedOutbound} ORIGINATING message amavis passed (133360 and its
+# children 133363-133365 alike).
+- id: '133361'
+  title: "Zimbra: one sender sent 20 outgoing messages within 10 minutes, the account may be hijacked and sending spam"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.amavis, tags: zimbra.outbound}
+  window: 10m
+  group_by: [email.from.address]
+  count: 20
+
+# 4.x: a second 133361 burst within 10 minutes; approximated as 40 outgoing messages in the window.
+- id: '133362'
+  title: "Zimbra: one sender keeps sending outgoing mail in bursts, the account is probably hijacked"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.amavis, tags: zimbra.outbound}
+  window: 10m
+  group_by: [email.from.address]
+  count: 40
+
+- id: '133366'
+  title: "Zimbra: one sender sent three outgoing messages of 10 MB or more within 10 minutes, data may be carried out by mail"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zimbra-133365}
+  window: 10m
+  group_by: [email.from.address]
+  count: 3
+
+- id: '133368'
+  title: "Zimbra: 20 outgoing messages bounced by outside servers within 10 minutes, typical of spam from a hijacked account"
+  level: high
+  source: events
+  match: {event.dataset: zimbra.postfix, event.action: outbound-bounced}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 20
+
+# ---- state audit ----------------------------------------------------------------------------------
+- id: '100901'
+  title: "Zimbra: mailboxd JVM loaded several unexpected classes in a short window, strongly suggesting an in-memory implant"
+  level: critical
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zimbra-100900}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 3

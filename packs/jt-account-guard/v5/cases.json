@@ -1,0 +1,136 @@
+[
+ {
+  "event": "Oct 22 01:56:00 srv-a sshd[25000]: Failed password for invalid user oxidized from 198.51.100.77 port 52000 ssh2",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "source.ip": "198.51.100.77",
+   "user.name": "oxidized",
+   "process.name": "sshd"
+  },
+  "from4x": "seq 42, 5710 L5 (public address: none of 132710-132717)",
+  "monitor": "none: 132710 counts internal addresses only",
+  "note": "public source; the internal monitors match source.ip in the internal ranges only",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 01:56:12 srv-a sshd[25012]: Failed password for invalid user oxidized from 10.0.5.142 port 52012 ssh2",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "source.ip": "10.0.5.142",
+   "user.name": "oxidized",
+   "process.name": "sshd"
+  },
+  "from4x": "seq 45/46, 5710 -> 132710 L11 / 132711 L12",
+  "monitor": "132710 (10 on 2+ locations), 132711 (30)",
+  "note": "counted by the phrase 'invalid user' in message",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 01:58:30 srv-b sshd[27001]: Invalid user oxidized from 10.0.5.142 port 54001",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "source.ip": "10.0.5.142",
+   "user.name": "oxidized",
+   "process.name": "sshd"
+  },
+  "from4x": "5710 shape (not in the 4.x case file; sshd writes it before 'Failed password for invalid user')",
+  "monitor": "132710, 132711",
+  "note": "4.x counted this line under 5710 too",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 01:57:00 srv-a sshd[26000]: Failed password for root from 10.0.5.170 port 53000 ssh2",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "source.ip": "10.0.5.170",
+   "user.name": "root",
+   "process.name": "sshd"
+  },
+  "from4x": "seq 47, 5760 -> 132712 L11",
+  "monitor": "132712, 132713",
+  "note": "phrase 'Failed password', not 'invalid user'",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 02:00:00 srv-a sshd[28000]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=10.0.5.160  user=root",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "source.ip": "10.0.5.160",
+   "user.name": "root"
+  },
+  "from4x": "seq 48, 5503 -> 132714 L11",
+  "monitor": "132714, 132715",
+  "note": "phrase 'authentication failure' with an rhost (source.ip)",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 01:58:30 srv-b sshd[27001]: Accepted password for admin from 10.0.5.142 port 54001 ssh2",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "logged-in",
+   "event.outcome": "success",
+   "event.category": "authentication",
+   "source.ip": "10.0.5.142",
+   "user.name": "admin",
+   "process.name": "sshd"
+  },
+  "from4x": "seq 49, 5715 (authentication_success) -> 132720 L13",
+  "monitor": "132720 (success after 10 failures on 2+ locations from the same internal address)",
+  "note": "event.category is [authentication, session]; the monitor matches the authentication value",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 01:58:31 srv-b sshd[27002]: Connection closed by authenticating user root 10.0.5.142 port 54002 [preauth]",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "connection-closed",
+   "event.category": "network",
+   "source.ip": "10.0.5.142"
+  },
+  "from4x": "4.14 matched lines like this under 5710/5760 families when the user was invalid; 5.0 decodes them as connection-closed",
+  "monitor": "none: not an authentication event, not counted (no double count per attempt)",
+  "note": "negative: the connection end of an attempt",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 02:00:05 srv-a su[28005]: pam_unix(su:auth): authentication failure; logname=bob uid=1000 euid=0 tty=pts/0 ruser=bob rhost=  user=root",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "authentication-failure",
+   "source.ip": null,
+   "user.name": "bob"
+  },
+  "from4x": "5503 shape without rhost (4.x: srcip absent, 132714 cannot match)",
+  "monitor": "none: no source.ip, nothing to group by",
+  "note": "negative: a local su failure",
+  "location": "/var/log/auth.log"
+ },
+ {
+  "event": "Oct 22 02:00:09 srv-a sshd[28009]: pam_faillock(sshd:auth): Consecutive login failures for user alice account temporarily locked",
+  "fields": {
+   "wazuh.integration.name": "system-auth",
+   "event.action": "account-locked",
+   "user.target.name": "alice",
+   "source.ip": null
+  },
+  "from4x": "not used by 4.x jt-account-guard (only jt_auth_lockout of the packs)",
+  "monitor": "none (a built-in lockout carries no jt.auth.lockout tag; see PORTING.md, open questions)",
+  "note": "documents the field a future built-in lockout input would use",
+  "location": "/var/log/auth.log"
+ }
+]

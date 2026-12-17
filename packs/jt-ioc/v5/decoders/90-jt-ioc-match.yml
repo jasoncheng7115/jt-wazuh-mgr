@@ -1,0 +1,293 @@
+# The threat list lookup and the classification, shared by every shape decoder of this pack.
+# The parent leaves the addresses to look up in up to five slots (IPv4 only, ::ffff: removed),
+# each with the name of the field it came from:
+#   _tmp.ioc_src / _srcf   a source (login client, inbound peer, JSON source field, web client)
+#   _tmp.ioc_dst / _dstf   a destination (Suricata server, outbound Sysmon peer, JSON destination)
+#   _tmp.ioc_any / _anyf   a JSON "ip" field (no direction)
+#   _tmp.ioc_wr  / _wrf    a JSON web log's remote_addr
+#   _tmp.ioc_wc  / _wcf    a JSON web log's client_ip
+# and the shape in _tmp.ioc_shape. Each slot is looked up as the address and as its /24, /16 and
+# /8 prefixes ending in a dot (the 4.x address_match_key behaviour; 4.x CDB keys never held CIDR
+# notation, and the 5.x in_cidr helper only takes literal networks, not a KVDB).
+# A slot's tier is "high" if any matching key is high, else "listed"; the feeds come from the most
+# specific matching key.
+#
+# Classification (one per event, the 4.x rule that would have fired), in tags:
+#   jt-ioc.<class>          login, windows-login, sysmon-in, sysmon-dns, sysmon-out-tcp,
+#                           sysmon-out-udp, suricata-flow-tcp, suricata-flow-udp, suricata-session,
+#                           web-access-write, destination, address, web-refused, web-static,
+#                           web-write, web-request, source
+#   jt-ioc.high | jt-ioc.listed   the tier of the address the class is about
+#   jt-ioc.field.<name>     the 4.x field name of that address (srcip, dest_ip, remote_addr, ...)
+# and threat.indicator.ip / .type / .provider (the feeds), threat.feed.name jt-ioc, related.ip.
+# JSON records follow the 4.x level order of the sibling rules under rule 1: destination (level 6)
+# before ip and the web fields (level 3) before source (level 2); remote_addr before client_ip.
+# An event without a listed address gets no class and is discarded in this space.
+name: decoder/jt-ioc-match/0
+enabled: true
+metadata:
+  title: jt-ioc threat list lookup
+  author: Jason Tools
+  description: Looks the event's addresses up in the KVDB jt-ioc-threat-ip and classifies the event by the 4.x jt-ioc rule it would have raised.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-ioc-sshd/0
+  - decoder/jt-ioc-suricata/0
+  - decoder/jt-ioc-json/0
+  - decoder/jt-ioc-access/0
+  - decoder/jt-ioc-windows/0
+check: exists($_tmp.ioc_shape)
+normalize:
+  # --- slot src ---
+  - check: exists($_tmp.ioc_src)
+    map:
+      - _tmp.srcp3: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.srcp2: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.srcp1: "regex_extract($_tmp.ioc_src, '^([0-9]+[.])')"
+      - _tmp.srck1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp1)"
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_src)"
+      - _tmp.srcv: $_tmp.srck1
+      - _tmp.srcv: $_tmp.srck2
+      - _tmp.srcv: $_tmp.srck3
+      - _tmp.srcv: $_tmp.srck0
+  - check: exists($_tmp.srcv)
+    map:
+      - _tmp.srct: listed
+  - check: "$_tmp.srck0.tier == 'high' OR $_tmp.srck1.tier == 'high' OR $_tmp.srck2.tier == 'high' OR $_tmp.srck3.tier == 'high'"
+    map:
+      - _tmp.srct: high
+  # --- slot dst ---
+  - check: exists($_tmp.ioc_dst)
+    map:
+      - _tmp.dstp3: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.dstp2: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.dstp1: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.])')"
+      - _tmp.dstk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp1)"
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_dst)"
+      - _tmp.dstv: $_tmp.dstk1
+      - _tmp.dstv: $_tmp.dstk2
+      - _tmp.dstv: $_tmp.dstk3
+      - _tmp.dstv: $_tmp.dstk0
+  - check: exists($_tmp.dstv)
+    map:
+      - _tmp.dstt: listed
+  - check: "$_tmp.dstk0.tier == 'high' OR $_tmp.dstk1.tier == 'high' OR $_tmp.dstk2.tier == 'high' OR $_tmp.dstk3.tier == 'high'"
+    map:
+      - _tmp.dstt: high
+  # --- slot any ---
+  - check: exists($_tmp.ioc_any)
+    map:
+      - _tmp.anyp3: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.anyp2: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.anyp1: "regex_extract($_tmp.ioc_any, '^([0-9]+[.])')"
+      - _tmp.anyk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp1)"
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_any)"
+      - _tmp.anyv: $_tmp.anyk1
+      - _tmp.anyv: $_tmp.anyk2
+      - _tmp.anyv: $_tmp.anyk3
+      - _tmp.anyv: $_tmp.anyk0
+  - check: exists($_tmp.anyv)
+    map:
+      - _tmp.anyt: listed
+  - check: "$_tmp.anyk0.tier == 'high' OR $_tmp.anyk1.tier == 'high' OR $_tmp.anyk2.tier == 'high' OR $_tmp.anyk3.tier == 'high'"
+    map:
+      - _tmp.anyt: high
+  # --- slot wr ---
+  - check: exists($_tmp.ioc_wr)
+    map:
+      - _tmp.wrp3: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.wrp2: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.wrp1: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.])')"
+      - _tmp.wrk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp1)"
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_wr)"
+      - _tmp.wrv: $_tmp.wrk1
+      - _tmp.wrv: $_tmp.wrk2
+      - _tmp.wrv: $_tmp.wrk3
+      - _tmp.wrv: $_tmp.wrk0
+  - check: exists($_tmp.wrv)
+    map:
+      - _tmp.wrt: listed
+  - check: "$_tmp.wrk0.tier == 'high' OR $_tmp.wrk1.tier == 'high' OR $_tmp.wrk2.tier == 'high' OR $_tmp.wrk3.tier == 'high'"
+    map:
+      - _tmp.wrt: high
+  # --- slot wc ---
+  - check: exists($_tmp.ioc_wc)
+    map:
+      - _tmp.wcp3: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.wcp2: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.wcp1: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.])')"
+      - _tmp.wck1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp1)"
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_wc)"
+      - _tmp.wcv: $_tmp.wck1
+      - _tmp.wcv: $_tmp.wck2
+      - _tmp.wcv: $_tmp.wck3
+      - _tmp.wcv: $_tmp.wck0
+  - check: exists($_tmp.wcv)
+    map:
+      - _tmp.wct: listed
+  - check: "$_tmp.wck0.tier == 'high' OR $_tmp.wck1.tier == 'high' OR $_tmp.wck2.tier == 'high' OR $_tmp.wck3.tier == 'high'"
+    map:
+      - _tmp.wct: high
+  # --- classification by shape ---
+  - check: "$_tmp.ioc_shape == 'login' AND exists($_tmp.srct)"
+    map:
+      - _tmp.ioc_class: login
+      - _tmp.ioc_hit: $_tmp.ioc_src
+      - _tmp.ioc_ht: $_tmp.srct
+      - _tmp.ioc_hv: $_tmp.srcv
+      - _tmp.ioc_hf: $_tmp.ioc_srcf
+  - check: "$_tmp.ioc_shape == 'windows-login' AND exists($_tmp.srct)"
+    map:
+      - _tmp.ioc_class: windows-login
+      - _tmp.ioc_hit: $_tmp.ioc_src
+      - _tmp.ioc_ht: $_tmp.srct
+      - _tmp.ioc_hv: $_tmp.srcv
+      - _tmp.ioc_hf: $_tmp.ioc_srcf
+  - check: "$_tmp.ioc_shape == 'sysmon-in' AND exists($_tmp.srct)"
+    map:
+      - _tmp.ioc_class: sysmon-in
+      - _tmp.ioc_hit: $_tmp.ioc_src
+      - _tmp.ioc_ht: $_tmp.srct
+      - _tmp.ioc_hv: $_tmp.srcv
+      - _tmp.ioc_hf: $_tmp.ioc_srcf
+  - check: "$_tmp.ioc_shape == 'sysmon-dns' AND exists($_tmp.dstt)"
+    map:
+      - _tmp.ioc_class: sysmon-dns
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'sysmon-out-tcp' AND exists($_tmp.dstt)"
+    map:
+      - _tmp.ioc_class: sysmon-out-tcp
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'sysmon-out-udp' AND exists($_tmp.dstt)"
+    map:
+      - _tmp.ioc_class: sysmon-out-udp
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'suricata-session' AND exists($_tmp.dstt)"
+    map:
+      - _tmp.ioc_class: suricata-session
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'suricata-flow' AND exists($_tmp.dstt) AND $network.transport == 'tcp' AND $_tmp.ioc_dport != '53'"
+    map:
+      - _tmp.ioc_class: suricata-flow-tcp
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'suricata-flow' AND exists($_tmp.dstt) AND $network.transport == 'udp' AND $_tmp.ioc_dport != '53'"
+    map:
+      - _tmp.ioc_class: suricata-flow-udp
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'web-access' AND exists($_tmp.srct) AND regex_match($http.request.method, '^(POST|PUT|PATCH|DELETE)$') AND regex_match($_tmp.ioc_status, '^2[0-9][0-9]$')"
+    map:
+      - _tmp.ioc_class: web-access-write
+      - _tmp.ioc_hit: $_tmp.ioc_src
+      - _tmp.ioc_ht: $_tmp.srct
+      - _tmp.ioc_hv: $_tmp.srcv
+      - _tmp.ioc_hf: $_tmp.ioc_srcf
+  - check: "$_tmp.ioc_shape == 'json' AND exists($_tmp.dstt)"
+    map:
+      - _tmp.ioc_class: destination
+      - _tmp.ioc_hit: $_tmp.ioc_dst
+      - _tmp.ioc_ht: $_tmp.dstt
+      - _tmp.ioc_hv: $_tmp.dstv
+      - _tmp.ioc_hf: $_tmp.ioc_dstf
+  - check: "$_tmp.ioc_shape == 'json' AND NOT exists($_tmp.ioc_class) AND exists($_tmp.anyt)"
+    map:
+      - _tmp.ioc_class: address
+      - _tmp.ioc_hit: $_tmp.ioc_any
+      - _tmp.ioc_ht: $_tmp.anyt
+      - _tmp.ioc_hv: $_tmp.anyv
+      - _tmp.ioc_hf: $_tmp.ioc_anyf
+  - check: "$_tmp.ioc_shape == 'json' AND NOT exists($_tmp.ioc_class) AND exists($_tmp.wct)"
+    map:
+      - _tmp.ioc_class: web
+      - _tmp.ioc_hit: $_tmp.ioc_wc
+      - _tmp.ioc_ht: $_tmp.wct
+      - _tmp.ioc_hv: $_tmp.wcv
+      - _tmp.ioc_hf: $_tmp.ioc_wcf
+  - check: "$_tmp.ioc_shape == 'json' AND (NOT exists($_tmp.ioc_class) OR $_tmp.ioc_class == 'web') AND exists($_tmp.wrt)"
+    map:
+      - _tmp.ioc_class: web
+      - _tmp.ioc_hit: $_tmp.ioc_wr
+      - _tmp.ioc_ht: $_tmp.wrt
+      - _tmp.ioc_hv: $_tmp.wrv
+      - _tmp.ioc_hf: $_tmp.ioc_wrf
+  - check: "$_tmp.ioc_shape == 'json' AND NOT exists($_tmp.ioc_class) AND exists($_tmp.srct)"
+    map:
+      - _tmp.ioc_class: source
+      - _tmp.ioc_hit: $_tmp.ioc_src
+      - _tmp.ioc_ht: $_tmp.srct
+      - _tmp.ioc_hv: $_tmp.srcv
+      - _tmp.ioc_hf: $_tmp.ioc_srcf
+  # web grading (4.x 906040 refused, 906041 static content, 906044 accepted write, else 906023)
+  - check: "$_tmp.ioc_class == 'web'"
+    map:
+      - _tmp.ioc_class: web-request
+  - check: "$_tmp.ioc_class == 'web-request' AND regex_match($_tmp.ioc_status, '^(30[0-8]|4[0-9][0-9])$')"
+    map:
+      - _tmp.ioc_class: web-refused
+  - check: "$_tmp.ioc_class == 'web-request' AND regex_match($_tmp.ioc_status, '^2[0-9][0-9]$') AND regex_match($http.request.method, '^(GET|HEAD)$') AND regex_match($url.path, '(?i)(^/$|[.](html?|webp|png|jpe?g|gif|svg|css|js|ico|woff2?|xml|txt)([?]|$))')"
+    map:
+      - _tmp.ioc_class: web-static
+  - check: "$_tmp.ioc_class == 'web-request' AND regex_match($_tmp.ioc_status, '^2[0-9][0-9]$') AND regex_match($http.request.method, '^(POST|PUT|PATCH|DELETE)$')"
+    map:
+      - _tmp.ioc_class: web-write
+  # an accepted write is high when either visitor field is high (4.x 906045 remote_addr, 906046 client_ip)
+  - check: "$_tmp.ioc_class == 'web-write' AND $_tmp.wct == 'high'"
+    map:
+      - _tmp.ioc_class: web-write
+      - _tmp.ioc_hit: $_tmp.ioc_wc
+      - _tmp.ioc_ht: $_tmp.wct
+      - _tmp.ioc_hv: $_tmp.wcv
+      - _tmp.ioc_hf: $_tmp.ioc_wcf
+  - check: "$_tmp.ioc_class == 'web-write' AND $_tmp.wrt == 'high'"
+    map:
+      - _tmp.ioc_class: web-write
+      - _tmp.ioc_hit: $_tmp.ioc_wr
+      - _tmp.ioc_ht: $_tmp.wrt
+      - _tmp.ioc_hv: $_tmp.wrv
+      - _tmp.ioc_hf: $_tmp.ioc_wrf
+  # --- output ---
+  - check: exists($_tmp.ioc_class)
+    map:
+      - _tmp.ioc_tag1: "concat('jt-ioc.', $_tmp.ioc_class)"
+      - _tmp.ioc_tag2: "concat('jt-ioc.', $_tmp.ioc_ht)"
+      - _tmp.ioc_tag3: "concat('jt-ioc.field.', $_tmp.ioc_hf)"
+      - tags: array_append($_tmp.ioc_tag1)
+      - tags: array_append($_tmp.ioc_tag2)
+      - tags: array_append($_tmp.ioc_tag3)
+      - event.category: array_append(threat)
+      - threat.feed.name: jt-ioc
+      - threat.indicator.type: ipv4-addr
+      - threat.indicator.ip: $_tmp.ioc_hit
+      - threat.indicator.provider: $_tmp.ioc_hv.feeds
+      - related.ip: array_append($_tmp.ioc_hit)
+  - check: NOT exists($_tmp.ioc_class)
+    map:
+      - wazuh.space.event_discarded: discard_event()

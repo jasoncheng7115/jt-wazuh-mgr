@@ -1,0 +1,129 @@
+# jt-waf-mgr (web manager for nginx + ModSecurity v3 + OWASP CRS) sends every audit row and every
+# chain anchor to syslog as one JSON object under the program name jt-waf-mgr:
+#   Nov 13 15:20:00 waf1 jt-waf-mgr: {"jt_waf_mgr":{"v":1,"action":"login.failed","actor":"mallory",
+#       "actor_type":"user","src_ip":"203.0.113.9","result":"failed",...}}
+#   Nov 13 15:20:00 waf1 jt-waf-mgr: {"jt_waf_mgr":{"v":1,"kind":"audit_anchor","id":23,...}}
+# Every value is read from the parsed JSON (a quote inside a value is \", so "src_ip": cannot be
+# forged from inside another field, e.g. the actor name).
+#
+# Field use (WCS; 5.0 refuses fields outside the schema, so jt_waf_mgr.* is mapped as follows):
+#   event.action        action (login.failed, block.add, integrity.program_failed ...); for a record
+#                       without action, its kind (audit_anchor, monitor_error)
+#   event.outcome       result: ok -> success; failed, denied, refused -> failure; else unknown
+#   user.name           actor (also the account of login records)
+#   user.roles          actor_type (user, token, system)
+#   source.ip           src_ip, when it is an address (null for system records)
+#   log.level           severity (crit for integrity alerts)
+#   event.reason        reason (block and integrity reasons), else purpose (one-time code checks)
+#   rule.version        version (CRS release of crs.* records)
+#   rule.category       kind of an alert.created record (e.g. attack)
+#   threat.indicator.ip ip (the address of a block.* record), also in related.ip
+#   event.provider      source (the caller of a block.* record, e.g. a mail host's fail2ban jail)
+#   url.domain/url.path host / path of an alert.created record
+#   destination.address channel of a notify.failed record; error.message its error
+#   process.title       task of a monitor_error notice
+#   observer.name       node_id;  event.sequence  audit_id (or the anchor's id)
+#   tags  jt-waf-mgr.alert-warning | jt-waf-mgr.alert-critical   alert_severity of alert.created
+#         jt-waf-mgr.cause-outside                                cause outside (config.changed)
+name: decoder/jt-waf-mgr/0
+enabled: true
+metadata:
+  title: jt-waf-mgr audit trail
+  author: Jason Tools
+  description: Audit rows and chain anchors of jt-waf-mgr, one JSON object per syslog message, mapped to WCS fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-waf-mgr' AND starts_with($message, '{\"jt_waf_mgr\":')"
+normalize:
+  - map:
+      - _tmp.w: parse_json($message)
+  - check: exists($_tmp.w.jt_waf_mgr)
+    map:
+      - event.kind: event
+      - event.module: jt-waf-mgr
+      - event.dataset: jt_waf_mgr.audit
+      - event.category: array_append(configuration)
+      - observer.product: jt-waf-mgr
+      - observer.type: waf
+  - check: is_string($_tmp.w.jt_waf_mgr.action)
+    map:
+      - event.action: $_tmp.w.jt_waf_mgr.action
+  - check: "NOT exists($_tmp.w.jt_waf_mgr.action) AND is_string($_tmp.w.jt_waf_mgr.kind)"
+    map:
+      - event.action: $_tmp.w.jt_waf_mgr.kind
+  - check: "is_string($_tmp.w.jt_waf_mgr.action) AND is_string($_tmp.w.jt_waf_mgr.kind)"
+    map:
+      - rule.category: $_tmp.w.jt_waf_mgr.kind
+  - check: is_string($_tmp.w.jt_waf_mgr.result)
+    map:
+      - event.outcome: unknown
+  - check: "$_tmp.w.jt_waf_mgr.result == 'ok'"
+    map:
+      - event.outcome: success
+  - check: "$_tmp.w.jt_waf_mgr.result == 'failed' OR $_tmp.w.jt_waf_mgr.result == 'denied' OR $_tmp.w.jt_waf_mgr.result == 'refused'"
+    map:
+      - event.outcome: failure
+  - check: is_string($_tmp.w.jt_waf_mgr.actor)
+    map:
+      - user.name: $_tmp.w.jt_waf_mgr.actor
+  - check: is_string($_tmp.w.jt_waf_mgr.actor_type)
+    map:
+      - user.roles: array_append($_tmp.w.jt_waf_mgr.actor_type)
+  - check: "is_string($_tmp.w.jt_waf_mgr.src_ip) AND (is_ipv4($_tmp.w.jt_waf_mgr.src_ip) OR is_ipv6($_tmp.w.jt_waf_mgr.src_ip))"
+    map:
+      - source.ip: $_tmp.w.jt_waf_mgr.src_ip
+      - related.ip: array_append($_tmp.w.jt_waf_mgr.src_ip)
+  - check: is_string($_tmp.w.jt_waf_mgr.severity)
+    map:
+      - log.level: $_tmp.w.jt_waf_mgr.severity
+  - check: is_string($_tmp.w.jt_waf_mgr.purpose)
+    map:
+      - event.reason: $_tmp.w.jt_waf_mgr.purpose
+  - check: is_string($_tmp.w.jt_waf_mgr.reason)
+    map:
+      - event.reason: $_tmp.w.jt_waf_mgr.reason
+  - check: is_string($_tmp.w.jt_waf_mgr.version)
+    map:
+      - rule.version: $_tmp.w.jt_waf_mgr.version
+  - check: "is_string($_tmp.w.jt_waf_mgr.ip) AND (is_ipv4($_tmp.w.jt_waf_mgr.ip) OR is_ipv6($_tmp.w.jt_waf_mgr.ip))"
+    map:
+      - threat.indicator.ip: $_tmp.w.jt_waf_mgr.ip
+      - related.ip: array_append($_tmp.w.jt_waf_mgr.ip)
+  - check: is_string($_tmp.w.jt_waf_mgr.source)
+    map:
+      - event.provider: $_tmp.w.jt_waf_mgr.source
+  - check: is_string($_tmp.w.jt_waf_mgr.host)
+    map:
+      - url.domain: $_tmp.w.jt_waf_mgr.host
+  - check: is_string($_tmp.w.jt_waf_mgr.path)
+    map:
+      - url.path: $_tmp.w.jt_waf_mgr.path
+  - check: is_string($_tmp.w.jt_waf_mgr.channel)
+    map:
+      - destination.address: $_tmp.w.jt_waf_mgr.channel
+  - check: is_string($_tmp.w.jt_waf_mgr.error)
+    map:
+      - error.message: $_tmp.w.jt_waf_mgr.error
+  - check: is_string($_tmp.w.jt_waf_mgr.task)
+    map:
+      - process.title: $_tmp.w.jt_waf_mgr.task
+  - check: is_string($_tmp.w.jt_waf_mgr.node_id)
+    map:
+      - observer.name: $_tmp.w.jt_waf_mgr.node_id
+  - check: is_number($_tmp.w.jt_waf_mgr.audit_id)
+    map:
+      - event.sequence: $_tmp.w.jt_waf_mgr.audit_id
+  - check: "NOT exists($_tmp.w.jt_waf_mgr.audit_id) AND is_number($_tmp.w.jt_waf_mgr.id)"
+    map:
+      - event.sequence: $_tmp.w.jt_waf_mgr.id
+  - check: "$_tmp.w.jt_waf_mgr.alert_severity == 'warning'"
+    map:
+      - tags: array_append(jt-waf-mgr.alert-warning)
+  - check: "$_tmp.w.jt_waf_mgr.alert_severity == 'critical'"
+    map:
+      - tags: array_append(jt-waf-mgr.alert-critical)
+  - check: "$_tmp.w.jt_waf_mgr.cause == 'outside'"
+    map:
+      - tags: array_append(jt-waf-mgr.cause-outside)

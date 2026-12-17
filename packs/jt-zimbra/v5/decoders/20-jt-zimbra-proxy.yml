@@ -1,0 +1,145 @@
+# /opt/zimbra/log/nginx.access.log (Zimbra proxy):
+#   198.51.100.7:51234 - - [11/Oct/2026:10:00:00 +0800]  "GET https://mail.example.com/ HTTP/1.1" 200 512 "-" "Mozilla/5.0" "127.0.0.1:8443" "192.0.2.10:8443"
+# The client address carries its port and the URL is absolute; requiring both keeps ordinary access
+# logs (an IPv6 client of another web server) out. The short template without referer and user agent
+# decodes too.
+#
+# event.action classifies the request in the 4.x order (rules 100820-100999 under the base 100820,
+# highest level first, then load order), one class per request:
+#   jsp-command        a JSP called with a system path or command in its query (100993)
+#   mboximport         /service/extension/backup/mboximport (CVE-2022-27925 / CVE-2022-37042, 100975)
+#   path-traversal     ../, ..;/, %2e./, double or overlong encoding (100976)
+#   proxy-ssrf         /service/proxy?target= aimed at the server or the internal network (100978)
+#   admin-access       /zimbraAdmin, /service/admin, :7071, not a JSP (100827)
+#   h-rest             /h/rest? (CVE-2025-68645, CVE-2024-54663, CVE-2025-27914, 100977)
+#   client-uploader    /service/extension/clientUploader/upload (CVE-2019-9670 chain, 100994)
+#   webex-httppost     the WebEx zimlet's httpPost.jsp (CVE-2020-7796, 100995)
+#   reflected-xss      a script fragment in a Classic client (/h/, /m/) or public JSP URL (100996)
+#   public-jsp         a JSP under /public/ that Zimbra does not ship (100821); public-jsp-stock a
+#                      stock one (100822, no finding); public-jsp-live answered 200/302 (100823);
+#                      public-jsp-post the same with POST (100824)
+#   other-jsp          a JSP outside /public/ that Zimbra does not ship, not answered 404 (100988);
+#                      other-jsp-live answered 200/302 (100989)
+#   mailbox-export     a REST export of a whole mailbox or folder, fmt=tgz|zip|tar (100920)
+#   not-found          any other request answered 404 (100983, counted by a monitor)
+#   request            anything else
+# tags: zimbra.mobile-ua (iPhone, Android, iPad or Mobile in the user agent, 100829).
+name: decoder/jt-zimbra-proxy/0
+enabled: true
+metadata:
+  title: Zimbra proxy access log
+  author: Jason Tools
+  description: Requests through the Zimbra nginx proxy (nginx.access.log), classified by web shell, exploit and export patterns.
+  references:
+    - https://wiki.zimbra.com/wiki/Zimbra_Releases
+    - https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-228a
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^(?:::ffff:)?[0-9a-fA-F.:]+:[0-9]+ [^ ]+ [^ ]+ [[][0-9]+/[A-Za-z]+/[0-9]+:[0-9]+:[0-9]+:[0-9]+ [+-][0-9]+[]] +\"[A-Za-z]+ https?://')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zimbra
+      - event.dataset: zimbra.proxy
+      - event.category: array_append(web)
+      - observer.vendor: Synacor
+      - observer.product: Zimbra Collaboration
+      - observer.type: mail
+      - _p.ip: "regex_extract($event.original, '^(?:::ffff:)?([0-9a-fA-F.:]+):[0-9]+ ')"
+      - _p.port: "regex_extract($event.original, '^[0-9a-fA-F.:]+:([0-9]+) ')"
+      - http.request.method: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] +\"([A-Za-z]+) ')"
+      - url.original: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] +\"[A-Za-z]+ ([^ ]+) ')"
+      - _p.st: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] +\"[A-Za-z]+ [^ ]+ [^\"]*\" ([0-9]{3}) [0-9]+')"
+      - http.request.referrer: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] +\"[A-Za-z]+ [^ ]+ [^\"]*\" [0-9]{3} [0-9]+ \"([^\"]*)\" \"')"
+      - user_agent.original: "regex_extract($event.original, '^[^ ]+ [^ ]+ [^ ]+ [[][^]]+[]] +\"[A-Za-z]+ [^ ]+ [^\"]*\" [0-9]{3} [0-9]+ \"[^\"]*\" \"([^\"]*)\"')"
+  - map:
+      - _p.path: "regex_extract($url.original, '^(?:[A-Za-z]+://[^/ ]+)?(/[^ ]*)$')"
+      - _p.query: "regex_extract($url.original, '^[^?]*[?]([^#]*)')"
+  - check: "exists($_p.st)"
+    map:
+      - http.response.status_code: parse_long($_p.st)
+  - check: "exists($_p.port)"
+    map:
+      - source.port: parse_long($_p.port)
+  - check: "exists($_p.ip) AND (is_ipv4($_p.ip) OR is_ipv6($_p.ip))"
+    map:
+      - source.ip: $_p.ip
+      - source.address: $_p.ip
+      - related.ip: array_append($_p.ip)
+      - network.direction: external
+  - check: "exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]:'))"
+    map:
+      - network.direction: internal
+  - check: "$network.direction == 'external'"
+    map:
+      - _p.p3: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _p.p2: "regex_extract($source.ip, '^([0-9]+[.][0-9]+[.])')"
+      - _p.p1: "regex_extract($source.ip, '^([0-9]+[.])')"
+  - check: "$network.direction == 'external' AND (in_kvdb($source.ip, 'jt-zimbra-internal-networks') OR in_kvdb($_p.p3, 'jt-zimbra-internal-networks') OR in_kvdb($_p.p2, 'jt-zimbra-internal-networks') OR in_kvdb($_p.p1, 'jt-zimbra-internal-networks'))"
+    map:
+      - network.direction: internal
+      - tags: array_append(zimbra.listed)
+  - check: "regex_match($user_agent.original, '(?i)iphone|android|ipad|mobile')"
+    map:
+      - tags: array_append(zimbra.mobile-ua)
+  - check: "$_p.st == '200' OR $_p.st == '302'"
+    map:
+      - _p.ok: 'yes'
+
+  # ---- classification, 4.x precedence --------------------------------------------------------
+  - check: 'regex_match($url.original, ''(?i)[.]jspx?[?][^ ]*?(?:=(?:/|%2f)(?:opt|bin|sbin|usr|etc|tmp|var|dev|proc)(?:/|%2f)|\\bzmlocalconfig\\b|\\bzmprov\\b|\\bwhoami\\b|/bin/(?:ba)?sh\\b|%2fbin%2f(?:ba)?sh\\b)'')'
+    map:
+      - _p.c: jsp-command
+  - check: "not_exists($_p.c) AND contains($url.original, '/service/extension/backup/mboximport')"
+    map:
+      - _p.c: mboximport
+  - check: 'not_exists($_p.c) AND regex_match($url.original, ''(?i)[.][.](?:/|;|%2f|%5c|\\x5c)|%2e(?:%2e|[.])|[.]%2e|%252e%252e|%c0%ae'')'
+    map:
+      - _p.c: path-traversal
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)/service/proxy[?](?:.*&)?target=(?:https?(?::|%3A)(?://|%2F%2F))?(?:[^/&%]*(?:@|%40))?(?:localhost|127[.]|0[.]0[.]0[.]0|[[]?::1|[[]?%3A%3A1|10[.]|192[.]168[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|169[.]254[.]|[^/&%?]*(?::|%3A)(?:7071|7073|7025|7110|7143|7993|7995|8080|8443|11211)(?:[^0-9]|$))')"
+    map:
+      - _p.c: proxy-ssrf
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)/zimbraAdmin|/service/admin|:7071') AND regex_not_match($url.original, '(?i)^[^? ]*[.]jspx?(?:[;?]|$)')"
+    map:
+      - _p.c: admin-access
+  - check: "not_exists($_p.c) AND contains($url.original, '/h/rest?')"
+    map:
+      - _p.c: h-rest
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)/service/extension/clientUploader/upload')"
+    map:
+      - _p.c: client-uploader
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)/service/zimlet/com_zimbra_webex/httpPost[.]jsp')"
+    map:
+      - _p.c: webex-httppost
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)(?:/[hm]/|/public/[^? ]*[.]jspx?)[^ ]*(?:%3c(?:/|%2f)?(?:script|svg|img|iframe)|<(?:/)?(?:script|svg|img|iframe)|javascript(?::|%3a)|on(?:error|load|toggle|mouseover|focus|begin)(?:=|%3d))')"
+    map:
+      - _p.c: reflected-xss
+  - check: "not_exists($_p.c) AND regex_match($url.original, '/public/[^? ]*[.]jspx?')"
+    map:
+      - _p.c: public-jsp
+  - check: "$_p.c == 'public-jsp' AND regex_match($url.original, '/public/(?:Boot|Offline|PasswordRecovery|Resources|TwoFactorSetup|addressVerification|admin|error|extuserprov|insecureResponse|launchNewWindow|launchZCS|loadImgData|login|modern|noscript|pre-cache|secureRequest|setResourceBundle)[.]jsp|/public/jsp/[A-Za-z0-9_]+[.]jsp|/public/pdfjs/web/viewer[.]jsp|/public/proto/index[.]jsp')"
+    map:
+      - _p.c: public-jsp-stock
+  - check: "$_p.c == 'public-jsp' AND exists($_p.ok)"
+    map:
+      - _p.c: public-jsp-live
+  - check: "$_p.c == 'public-jsp-live' AND $http.request.method == 'POST'"
+    map:
+      - _p.c: public-jsp-post
+  - check: "not_exists($_p.c) AND $_p.st != '404' AND regex_match($_p.path, '(?i)^/[^? ]*[.]jspx?(?:[;?]|$)') AND regex_not_match($_p.path, '(?i)^[^? ]*/public/') AND regex_not_match($_p.path, '(?i)^/service/zimlet/') AND regex_not_match($_p.path, '(?i)^/(?:service/(?:document/editor|error/(?:403|attachment_blocked)|spnego/(?:error401|snoop))|portals/example/dynamic)[.]jsp')"
+    map:
+      - _p.c: other-jsp
+  - check: "$_p.c == 'other-jsp' AND exists($_p.ok)"
+    map:
+      - _p.c: other-jsp-live
+  - check: "not_exists($_p.c) AND regex_match($url.original, '(?i)^(?:https?://[^/ ]+)?(?:/service)?/(?:home|user)/[^? ]*[?]') AND regex_match($_p.query, '(?i)(?:^|&)fmt=(?:tgz|zip|tar)(?:&|$)') AND regex_not_match($_p.query, '(?i)(?:^|&)(?:list|id)=')"
+    map:
+      - _p.c: mailbox-export
+  - check: "not_exists($_p.c) AND $_p.st == '404'"
+    map:
+      - _p.c: not-found
+  - check: "not_exists($_p.c)"
+    map:
+      - _p.c: request
+  - map:
+      - event.action: $_p.c

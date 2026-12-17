@@ -1,0 +1,258 @@
+# jt-modsecurity rules for Wazuh 5.x (Sigma, beta): ModSecurity v3 verdicts and the Core Rule Set
+# updater. Each rule carries the tag jt.rule.<id> of the 4.x rule it replaces. 4.x rules below
+# level 3 are not ported (every decoded event is indexed anyway). The decoders put the facts in tags
+# (modsecurity.*) and event.action; the rules combine them. 4.x tried the siblings under 133500 in
+# level order (133502 L6, 133504 L5, 133505 L5, 133501 L4, 133506 L4; 133503 is 133502's child) and
+# the first match won, so each rule here excludes what an earlier one took: one event, one finding.
+# The frequency rules 133510-133512 are monitors over these findings (monitors/jt-modsecurity.yml).
+# Levels: 4.x 3-4 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+# --- ModSecurity audit log: inbound verdict 949110 -------------------------------------------------
+- metadata:
+    title: "ModSecurity (detection only): internal address {{source.ip}} exceeded the anomaly threshold: {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: A request from an internal address went over the CRS inbound anomaly threshold while the engine is in DetectionOnly. Monitoring, integrations and test tools do this; a site exclusion is the fix.
+    references: ["Migrated from jt-modsecurity 4.x rule 133501"]
+  sigma_id: jt-modsecurity-133501
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: inbound and detonly and internal and not outbound
+    inbound: {tags: modsecurity.inbound-threshold}
+    detonly: {tags: modsecurity.engine-detection-only}
+    outbound: {tags: modsecurity.outbound-threshold}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "fe80::/10"]
+  tags: [jt.rule.133501, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "ModSecurity (detection only): request from {{source.ip}} exceeded the anomaly threshold and reached the application: {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: A request from a public address went over the CRS inbound anomaly threshold. The engine is in DetectionOnly, so the request reached the application.
+    references: ["Migrated from jt-modsecurity 4.x rule 133502"]
+  sigma_id: jt-modsecurity-133502
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: inbound and detonly and not internal and not codeinj
+    inbound: {tags: modsecurity.inbound-threshold}
+    detonly: {tags: modsecurity.engine-detection-only}
+    codeinj: {tags: modsecurity.code-injection}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "fe80::/10"]
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133502, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "ModSecurity (detection only): command, PHP or Java injection from {{source.ip}} reached the application: {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: A request from a public address went over the CRS inbound anomaly threshold with command injection (932), PHP injection (933) or Java (944) rules among the matches. The engine is in DetectionOnly, so the request reached the application.
+    references: ["Migrated from jt-modsecurity 4.x rule 133503"]
+  sigma_id: jt-modsecurity-133503
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: inbound and detonly and not internal and codeinj
+    inbound: {tags: modsecurity.inbound-threshold}
+    detonly: {tags: modsecurity.engine-detection-only}
+    codeinj: {tags: modsecurity.code-injection}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "fe80::/10"]
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133503, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "ModSecurity blocked a request from {{source.ip}}: {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: The engine is on and a request went over the CRS inbound anomaly threshold, so it was refused.
+    references: ["Migrated from jt-modsecurity 4.x rule 133504"]
+  sigma_id: jt-modsecurity-133504
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: inbound and engineon
+    inbound: {tags: modsecurity.inbound-threshold}
+    engineon: {tags: modsecurity.engine-on}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1190], name: [Exploit Public-Facing Application]}
+  tags: [jt.rule.133504, jt.pack.jt-modsecurity]
+
+# --- outbound verdict 959100 and request-body errors 200002-200004 ---------------------------------
+# 133505 (L5) lost to 133502/133503 (L6/L8) and 133504 (L5, loaded first) on 4.x, and won over
+# 133501 and 133506 (L4). "not (inbound and detonly and public) and not (inbound and engineon)" is
+# written without a negated group that holds another not (that never matches on 5.0).
+- metadata:
+    title: "ModSecurity: the response to {{source.ip}} exceeded the outbound anomaly threshold (error details or data leakage): {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: The response went over the CRS outbound anomaly threshold (error pages, SQL errors, directory listings, leaked source code).
+    references: ["Migrated from jt-modsecurity 4.x rule 133505"]
+  sigma_id: jt-modsecurity-133505
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: outbound and (not inbound or engother or (detonly and internal))
+    outbound: {tags: modsecurity.outbound-threshold}
+    inbound: {tags: modsecurity.inbound-threshold}
+    detonly: {tags: modsecurity.engine-detection-only}
+    engother: {tags: modsecurity.engine-other}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "fe80::/10"]
+  tags: [jt.rule.133505, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "ModSecurity: request body from {{source.ip}} could not be parsed or exceeded the inspection limit: {{http.request.method}} {{url.original}}"
+    author: Jason Tools
+    description: The request body could not be parsed or was larger than the inspection limit (CRS 200002-200004); with the engine on, the request was refused with 400.
+    references: ["Migrated from jt-modsecurity 4.x rule 133506"]
+  sigma_id: jt-modsecurity-133506
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: body and not outbound and (not inbound or engother)
+    body: {tags: modsecurity.body-error}
+    outbound: {tags: modsecurity.outbound-threshold}
+    inbound: {tags: modsecurity.inbound-threshold}
+    engother: {tags: modsecurity.engine-other}
+  tags: [jt.rule.133506, jt.pack.jt-modsecurity]
+
+# --- jt-crs-update (event.action set by decoder/jt-crs-update/0) -----------------------------------
+- metadata:
+    title: "jt-crs-update: the Core Rule Set was updated on {{host.hostname}}"
+    author: Jason Tools
+    description: A signed Core Rule Set release passed nginx -t and is now active.
+    references: ["Migrated from jt-modsecurity 4.x rule 133521"]
+  sigma_id: jt-modsecurity-133521
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: crs-updated}
+  tags: [jt.rule.133521, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: a Core Rule Set release failed the signature check on {{host.hostname}} and was not applied"
+    author: Jason Tools
+    description: The downloaded release is not signed by the pinned CRS release key. Possible tampering with the download; nothing was changed.
+    references: ["Migrated from jt-modsecurity 4.x rule 133522"]
+  sigma_id: jt-modsecurity-133522
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: signature-failed}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1195], name: [Supply Chain Compromise]}
+    subtechnique: {id: [T1195.002], name: [Compromise Software Supply Chain]}
+  tags: [jt.rule.133522, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: nginx on {{host.hostname}} did not accept a Core Rule Set update; the previous version was kept"
+    author: Jason Tools
+    description: nginx -t or the reload failed with the new Core Rule Set, and the updater went back to the previous version.
+    references: ["Migrated from jt-modsecurity 4.x rule 133523"]
+  sigma_id: jt-modsecurity-133523
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: nginx-rejected}
+  tags: [jt.rule.133523, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: the Core Rule Set on {{host.hostname}} has not been checked for updates for a long time"
+    author: Jason Tools
+    description: The updater has not completed an update check for many days; new CRS releases (and their fixes) are not being applied.
+    references: ["Migrated from jt-modsecurity 4.x rule 133524"]
+  sigma_id: jt-modsecurity-133524
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: check-stale}
+  tags: [jt.rule.133524, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: the Core Rule Set update check failed on {{host.hostname}}"
+    author: Jason Tools
+    description: One update check failed (network, download or parsing). A long run of failures is reported separately.
+    references: ["Migrated from jt-modsecurity 4.x rule 133525"]
+  sigma_id: jt-modsecurity-133525
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: check-failed}
+  tags: [jt.rule.133525, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: a new major version of the Core Rule Set is available for {{host.hostname}} (not applied automatically)"
+    author: Jason Tools
+    description: A new CRS major version was released. Major versions change rules and exclusions and are not applied automatically.
+    references: ["Migrated from jt-modsecurity 4.x rule 133526"]
+  sigma_id: jt-modsecurity-133526
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: major-available}
+  tags: [jt.rule.133526, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: libmodsecurity3 or nginx updates are pending on {{host.hostname}}"
+    author: Jason Tools
+    description: nginx is usually held on a ModSecurity host (the connector module is built for one nginx version), so this notice is how its security updates get noticed. Repeated at most once a week.
+    references: ["Migrated from jt-modsecurity 4.x rule 133527"]
+  sigma_id: jt-modsecurity-133527
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: packages-pending}
+  tags: [jt.rule.133527, jt.pack.jt-modsecurity]
+
+- metadata:
+    title: "jt-crs-update: the Core Rule Set version on {{host.hostname}} was changed by an operator"
+    author: Jason Tools
+    description: An operator rolled the Core Rule Set back or ran the updater's setup.
+    references: ["Migrated from jt-modsecurity 4.x rule 133528"]
+  sigma_id: jt-modsecurity-133528
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-modsecurity}
+  detection:
+    condition: sel
+    sel: {event.dataset: modsecurity.crs_update, event.action: operator-change}
+  tags: [jt.rule.133528, jt.pack.jt-modsecurity]

@@ -1,0 +1,39 @@
+# The 4.x updater (etc/jt-packs/bin/update-threat-ip-list.py) writes its failures to the manager's
+# event queue with location "jt-ioc":
+#   jt-ioc: ERROR failed: <why>; the installed lists are unchanged
+#   jt-ioc: ERROR stale: <list> has not been refreshed for 61 h (limit 48 h); ...
+#   jt-ioc: ERROR feed: <feed>: <error>; its previous copy is used
+#   jt-ioc: ERROR refused: abuse.ch refused the threatfox download (HTTP 401) ...
+# Only lines from that location are taken: the same text read from a file is not the updater.
+#   event.action  list-update-failed | list-stale | feed-failed | feed-refused
+#   error.message the text after "ERROR "
+name: decoder/jt-ioc-update/0
+enabled: true
+metadata:
+  title: jt-ioc updater health
+  author: Jason Tools
+  description: Failures the jt-ioc list updater reports to the manager (stale list, failed feed, refused download).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-ioc' AND starts_with($event.original, 'jt-ioc: ERROR ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ioc
+      - event.dataset: jt-ioc.update
+      - event.category: array_append(configuration)
+      - event.type: array_append(error)
+      - event.outcome: failure
+      - event.action: list-update-failed
+      - error.message: "regex_extract($event.original, '^jt-ioc: ERROR (.*)$')"
+  - check: "starts_with($event.original, 'jt-ioc: ERROR stale: ')"
+    map:
+      - event.action: list-stale
+  - check: "starts_with($event.original, 'jt-ioc: ERROR feed: ')"
+    map:
+      - event.action: feed-failed
+  - check: "starts_with($event.original, 'jt-ioc: ERROR refused: ')"
+    map:
+      - event.action: feed-refused

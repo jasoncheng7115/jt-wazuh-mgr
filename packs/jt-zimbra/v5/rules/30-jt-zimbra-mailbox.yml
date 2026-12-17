@@ -1,0 +1,142 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 3: mailbox.log SOAP operations and the invalid-login filter. Sigma rules evaluated by the
+# indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it replaces.
+# 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). Sigma rules are
+# independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level sibling was
+# tried first, the rule here excludes that case so one event gives one finding. The decoders
+# classify the events into event.action and zimbra.* tags (see decoders/), because Sigma matching is
+# case-sensitive and |re does not work on 5.0. Frequency rules are monitors (monitors/jt-
+# zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high, 14-15 ->
+# critical.
+
+- metadata:
+    title: "Zimbra: two-factor settings changed by {{user.name}} from {{source.ip}} ({{event.action}})"
+    author: Jason Tools
+    description: "Two-factor turned on or off, backup codes generated, an application password created or revoked, a trusted device revoked. An application password is a way around two-factor login."
+    references: ["Migrated from jt-zimbra 4.x rule 100851 (level 12)"]
+  sigma_id: jt-zimbra-100851
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.mailbox", event.action: ["EnableTwoFactorAuthRequest", "DisableTwoFactorAuthRequest", "GenerateScratchCodesRequest", "CreateAppSpecificPasswordRequest", "RevokeAppSpecificPasswordRequest", "RevokeTrustedDeviceRequest"]}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1556], name: [Modify Authentication Process]}
+    subtechnique: {id: [T1556.006], name: [Multi-Factor Authentication]}
+  tags: [jt.rule.100851, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: mail filter rules changed by {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "ModifyFilterRules or ModifyOutgoingFilterRules. Forwarding or deleting filters are the usual trace of a business-mail compromise (CVE-2025-27915 payloads saved one)."
+    references: ["Migrated from jt-zimbra 4.x rule 100930 (level 7)"]
+  sigma_id: jt-zimbra-100930
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.mailbox", event.action: ["ModifyFilterRulesRequest", "ModifyOutgoingFilterRulesRequest"]}
+  mitre:
+    tactic: {id: [TA0005, TA0009], name: [Defense Evasion, Collection]}
+    technique: {id: [T1564, T1114], name: [Hide Artifacts, Email Collection]}
+    subtechnique: {id: [T1564.008, T1114.003], name: [Email Hiding Rules, Email Forwarding Rule]}
+  tags: [jt.rule.100930, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: sending identity created or changed by {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "CreateIdentity or ModifyIdentity (From name, reply-to, send-as persona). Zimbra's own tools are left out."
+    references: ["Migrated from jt-zimbra 4.x rule 100814 (level 3)"]
+  sigma_id: jt-zimbra-100814
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not tool
+    sel: {event.dataset: "zimbra.mailbox", event.action: ["CreateIdentityRequest", "ModifyIdentityRequest"]}
+    tool: {tags: "zimbra.tool"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100814, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: password of {{user.name}} changed by its user from {{source.ip}}"
+    author: Jason Tools
+    description: "ChangePasswordRequest."
+    references: ["Migrated from jt-zimbra 4.x rule 100932 (level 3)"]
+  sigma_id: jt-zimbra-100932
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.mailbox", event.action: "ChangePasswordRequest"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100932, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrative change through the admin SOAP endpoint - {{event.action}} by {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "An account, rights, configuration, domain, zimlet, server or list change made in the admin console or with an admin token, not by Zimbra's own tools."
+    references: ["Migrated from jt-zimbra 4.x rule 100931 (level 8)"]
+  sigma_id: jt-zimbra-100931
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and url and not tool
+    sel: {event.dataset: "zimbra.mailbox", event.action: ["CreateAccountRequest", "DeleteAccountRequest", "RenameAccountRequest", "SetPasswordRequest", "ModifyAccountRequest", "AddAccountAliasRequest", "GrantRightRequest", "RevokeRightRequest", "ModifyConfigRequest", "ModifyCosRequest", "ModifyDomainRequest", "CreateDomainRequest", "DeployZimletRequest", "UndeployZimletRequest", "ModifyZimletRequest", "ModifyServerRequest", "CreateDistributionListRequest", "AddDistributionListMemberRequest", "ModifyDistributionListRequest"]}
+    url: {url.original|contains: "/service/admin/soap", url.original|startswith: ["http://", "https://"]}
+    tool: {tags: "zimbra.tool"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100931, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: recovery address or delegated rights changed by {{user.name}} from {{source.ip}} ({{event.action}})"
+    author: Jason Tools
+    description: "SetRecoveryAccount (whoever reads that mailbox can reset the password) or GrantRights in the account namespace (send-as, send-on-behalf-of, ...)."
+    references: ["Migrated from jt-zimbra 4.x rule 100935 (level 5)"]
+  sigma_id: jt-zimbra-100935
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not tool
+    sel: {event.dataset: "zimbra.mailbox", event.action: ["SetRecoveryAccountRequest", "GrantRightsRequest"]}
+    tool: {tags: "zimbra.tool"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100935, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: address {{source.ip}} suspended after repeated failed logins (ZimbraInvalidLoginFilter)"
+    author: Jason Tools
+    description: "ZimbraInvalidLoginFilter refuses every request from the address. 4.x raised this at most once every 30 minutes (ignore=1800) and recorded each refused request at level 2; 5.x rules have no ignore, so every refused request gives a finding."
+    references: ["Migrated from jt-zimbra 4.x rule 100818 (level 8)"]
+  sigma_id: jt-zimbra-100818
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.mailbox", event.action: "address-suspended"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.100818, jt.pack.jt-zimbra, jt.auth.lockout]

@@ -1,0 +1,24 @@
+# Threat-listed IPv4 addresses (4.x CDB lists etc/lists/jason_tools_threat_ip and
+# jason_tools_threat_ip_high, merged). A key is an address (198.51.100.20) or an octet-boundary
+# prefix ending in a dot (203.0.113. = /24, 203.0. = /16, 203. = /8), as the 4.x updater writes
+# them; the decoders strip ::ffff: from IPv4-mapped addresses, so no mapped keys are needed.
+# The value carries the tier, which 4.x had to keep in a second list (address_match_key_value is
+# inverted in 4.x):
+#   tier   high    two independent providers, or a curated list (Spamhaus DROP; ThreatFox and
+#                  Feodo when enabled)
+#          listed  everything else (one provider; Tor exits are never high on their own)
+#   feeds  the providers that list it, comma-separated
+#
+# SAMPLE ONLY. These keys are in the RFC 5737 documentation ranges and never occur in real
+# traffic; they make the pack's test cases work. The real content (about 100,000 keys) is written
+# by an updater, see PORTING.md ("A 5.x updater").
+metadata:
+  title: jt-ioc-threat-ip
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and prefixes with their tier (jt-ioc). Sample content in documentation ranges only.
+enabled: true
+content:
+  "198.51.100.10": {tier: listed, feeds: blocklist_de}
+  "198.51.100.20": {tier: high, feeds: "blocklist_de,cins"}
+  "198.51.100.30": {tier: listed, feeds: tor_exit}
+  "203.0.113.": {tier: high, feeds: spamhaus_drop}

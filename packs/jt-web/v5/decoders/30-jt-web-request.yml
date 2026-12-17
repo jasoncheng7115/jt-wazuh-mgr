@@ -1,0 +1,141 @@
+# Classifies a request decoded by decoder/jt-web-access/0 or decoder/jt-web-iis/0 with the patterns
+# of jt-web 4.x (RE2: the lookaheads became separate conditions; case-insensitive where 4.x was).
+# The pattern runs over _tmp.u: url.original for the combined format, "stem query" for IIS (the 4.x
+# url of both). Each pattern adds a tag; the rules combine tags with the status and the method:
+#   jt-web-sensitive-probe   4.x 133010 (a file that should never be on a web server; WebDAV of
+#                            Nextcloud /remote.php/, /public.php/webdav excluded)
+#   jt-web-sensitive-file    4.x 133011-133013 (the narrower list: the file itself if answered 2xx)
+#   jt-web-exploit-probe     4.x 133020;  jt-web-exploit-endpoint  4.x 133021-133023
+#   jt-web-scanner           4.x 133030 (the tool's name in the user agent)
+#   jt-web-cve-scanner       4.x 133091 / 133092 (a CVE or an IIS short-name scanner in the user agent)
+#   jt-web-code-injection    4.x 133070 / 133071;  jt-web-windows-traversal  4.x 133072 / 133073
+#   jt-web-short-name        4.x 133074 / 133076;  jt-web-data-stream  4.x 133075 (::$DATA)
+#   jt-web-webdav-script     4.x 133077 / 133078 (PUT, MOVE or COPY of a server-side script)
+#   jt-web-webdav-write      4.x 133079 (MKCOL/MOVE/COPY/PROPPATCH/LOCK answered 2xx, PUT answered 201)
+#   jt-web-upload-script     4.x 133080 / 133081;  jt-web-shell-dir  4.x 133082 (aspnet_client, App_Data)
+#   jt-web-sharepoint        4.x 133083 / 133084;  jt-web-exchange  4.x 133085 / 133086
+#   jt-web-telerik           4.x 133087;  jt-web-telerik-rau  4.x 133088 (GET or HEAD of the rau handler)
+#   jt-web-viewstate         4.x 133089
+#   jt-web-logon-failure     4.x 133094 / 133095 (IIS 401.1 with Win32 status 1326-1331 or 1909)
+#   jt-web-aspnet-error      4.x 133096 (500 on an ASP.NET page or handler; counted by a monitor)
+#   jt-web-content-file, jt-web-content-served, jt-web-content-html   the logged content type
+#                            (4.x 133012 / 133022 / 133013 and 133023); these do not keep a line alone.
+# A line with no tag other than the content type is discarded in this space (the standard space keeps
+# its own copy of combined lines).
+name: decoder/jt-web-request/0
+enabled: true
+metadata:
+  title: jt-web request classification
+  author: Jason Tools
+  description: Tags a web request with the jt-web 4.x patterns (sensitive files, exploit endpoints, scanners, IIS and ASP.NET attacks); discards untagged requests in this space.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-web-access/0
+  - decoder/jt-web-iis/0
+check: "exists($_tmp.u) AND exists($_tmp.status)"
+normalize:
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?# ]*/(?:(?:\\.git|\\.svn|\\.hg|\\.aws|\\.ssh|\\.vs|app_data)(?:/|$|[?# ])|(?:\\.env(?:\\.[\\w.-]+)?|(?:web|app|machine|applicationhost|connectionstrings)\\.config(?:\\.[\\w~-]+)?|appsettings(?:\\.[\\w-]+)?\\.json|global\\.asax|(?:trace|elmah)\\.axd|[\\w.-]+\\.(?:mdf|ldf|pfx|p12)|\\.docker/config\\.json|\\.npmrc|\\.pypirc|\\.netrc|\\.htpasswd|\\.ds_store|id_(?:rsa|dsa|ecdsa|ed25519)(?:\\.pub)?|wp-config\\.php[\\w.~-]+|(?:server|localhost|private|privkey|ssl|cert)\\.(?:key|pem)|[\\w.-]+\\.(?:sql|sql\\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\\.(?:zip|tar|tar\\.gz|tgz|rar|7z)|credentials(?:\\.json)?|proc/self/environ)(?:$|[/?# ]))'') AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php/|public\\.php/webdav)'')'
+    map:
+      - tags: array_append(jt-web-sensitive-probe)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?# ]*/(?:\\.env(?:\\.[\\w.-]+)?|(?:web|app|machine|applicationhost|connectionstrings)\\.config(?:\\.[\\w~-]+)?|appsettings(?:\\.[\\w-]+)?\\.json|(?:trace|elmah)\\.axd|app_data/[^?# ]+|[\\w.-]+\\.(?:mdf|ldf|pfx|p12)|\\.git/(?:config|HEAD|index|logs/HEAD)|\\.svn/(?:entries|wc\\.db)|\\.hg/[^?#]+|\\.aws/(?:credentials|config)|\\.ssh/[^?#]+|\\.docker/config\\.json|\\.npmrc|\\.pypirc|\\.netrc|\\.htpasswd|id_(?:rsa|dsa|ecdsa|ed25519)|wp-config\\.php[\\w.~-]+|(?:server|localhost|private|privkey|ssl)\\.(?:key|pem)|[\\w.-]+\\.(?:sql|sql\\.gz|sqlite3?|mdb)|(?:backup|backups|dump|db|database|site|www|htdocs|web)\\.(?:zip|tar|tar\\.gz|tgz|rar|7z)|proc/self/environ)(?:$|[?# ])'') AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php/|public\\.php/webdav)'')'
+    map:
+      - tags: array_append(jt-web-sensitive-file)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?# ]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\\.php|/actuator(?:/(?:env|heapdump|threaddump|gateway/routes|jolokia|loggers|mappings|configprops|beans|httptrace))?(?:$|[/? ])|/solr/admin/(?:cores|info)|/_profiler/(?:phpinfo|open)|/(?:phpinfo|info|i|test|php_info)\\.php(?:$|[?/ ])|/cgi-bin/(?:luci|\\.%2e|%2e%2e)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/HNAP1|/boaform/|/GponForm/|/setup\\.cgi|/console/login/LoginForm\\.jsp|/owa/auth/x\\.js|/autodiscover/autodiscover\\.json|/remote/fgt_lang|/vpn/\\.\\./|/mgmt/tm/util/bash|/wp-admin/(?:install|setup-config)\\.php|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\\w*\\.php)'')'
+    map:
+      - tags: array_append(jt-web-exploit-probe)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?# ]*(?:/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin\\.php|/actuator/(?:env|heapdump|threaddump|gateway/routes|jolokia|configprops)|/_profiler/(?:phpinfo|open)|/__vite_rsc_findSourceMapURL|/@fs/|/api/fs/read|/(?:wso|c99|r57|alfa|b374k|indoxploit|webshell)\\w*\\.php)'')'
+    map:
+      - tags: array_append(jt-web-exploit-endpoint)
+      - _tmp.keep: true
+  - check: 'exists($user_agent.original) AND regex_match($user_agent.original, ''(?i)sqlmap|nikto|nuclei|zgrab|masscan|wpscan|gobuster|feroxbuster|ffuf|dirbuster|dirsearch|acunetix|nessus|openvas|netsparker|wapiti|whatweb|joomscan|jaeles|xray/|commix|fuzz faster'')'
+    map:
+      - tags: array_append(jt-web-scanner)
+      - _tmp.keep: true
+  - check: 'exists($user_agent.original) AND regex_match($user_agent.original, ''(?i)cve-20\\d\\d-\\d{3,}|shortscan|iis[_-]?short[_-]?name'')'
+    map:
+      - tags: array_append(jt-web-cve-scanner)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?:(?i:#(?:If|Const|ElseIf|End(?:\\+|%20|\\s)?If))\\b|\\b(?i:End)(?:\\+|%20|\\s)(?i:Sub|Function)\\b|\\b(?i:Shared|Public|Private)(?:\\+|%20|\\s)(?i:Sub|Function)\\b|\\bResponse(?:\\.|%2[eE])(?:Write|BinaryWrite|AddHeader|Flush)\\b|\\bHttpContext(?:\\.|%2[eE])Current\\b|\\bSystem(?:\\.|%2[eE])(?:Environment|Diagnostics|Reflection|IO(?:\\.|%2[eE])File|Net(?:\\.|%2[eE])WebClient|Web(?:\\.|%2[eE])HttpContext)\\b|\\bServer(?:\\.|%2[eE])(?:CreateObject|Execute|Transfer)\\b|\\bProcess(?:\\.|%2[eE])Start\\b|\\bAssembly(?:\\.|%2[eE])Load|\\bActivator(?:\\.|%2[eE])CreateInstance|\\b(?i:WScript)(?:\\.|%2[eE])(?i:Shell)\\b|\\bScripting(?:\\.|%2[eE])FileSystemObject\\b|\\b(?i:eval|ExecuteGlobal)(?:\\(|%28)|(?i:\\bcmd(?:\\.exe)?(?:\\+|%20|\\s)+/[ck](?:\\+|%20|\\s))|(?i:\\bpowershell(?:\\.exe)?(?:\\+|%20|\\s)+-\\w))'')'
+    map:
+      - tags: array_append(jt-web-code-injection)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)(?:\\.\\.\\.?|%2e%2e|%252e%252e|\\.%2e|%2e\\.)(?:[/\\\\]|%2f|%5c|%252f|%255c|$)'') AND regex_match($_tmp.u, ''(?i)(?:[/\\\\=]|%2f|%5c|%252f|%255c)(?:windows(?:[/\\\\]|%2f|%5c|%252f|%255c)+(?:winsxs|system32|syswow64|system\\.ini|win\\.ini|microsoft\\.net|servicing|assembly|temp)\\b|winnt(?:[/\\\\]|%2f|%5c)|boot\\.ini\\b|inetpub\\b|(?:web|machine|applicationhost)\\.config\\b|global\\.asax?\\b|[a-z](?::|%3a)(?:[/\\\\]|%2f|%5c))'')'
+    map:
+      - tags: array_append(jt-web-windows-traversal)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?\\s]*(?:/[^/\\s?]*~[0-9][^/\\s?]*(?:/|$|[\\s?])|::\\$(?:data|index_allocation)\\b|%3a%3a%24(?:data|index_allocation))'')'
+    map:
+      - tags: array_append(jt-web-short-name)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)::\\$data\\b|%3a%3a%24data'')'
+    map:
+      - tags: array_append(jt-web-data-stream)
+  - check: 'regex_match($http.request.method, ''^(?:PUT|MOVE|COPY)$'') AND regex_match($_tmp.u, ''(?i)^[^?\\s]*/[^/?\\s]*\\.(?:aspx?|ashx|asmx|asax|asa|cer|cdx|cshtml|vbhtml|config|shtml?|stm|svc|soap|rem|xamlx|php\\d?|phtml|jspx?)(?:[;:][^/?\\s]*)?(?:[\\s?]|$)'') AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php|public\\.php)/'')'
+    map:
+      - tags: array_append(jt-web-webdav-script)
+      - _tmp.keep: true
+  - check: 'regex_match($http.request.method, ''^(?:MKCOL|MOVE|COPY|PROPPATCH|LOCK)$'') AND regex_match($_tmp.status, ''^2'') AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php|public\\.php)/'')'
+    map:
+      - tags: array_append(jt-web-webdav-write)
+      - _tmp.keep: true
+  - check: '$http.request.method == ''PUT'' AND $_tmp.status == ''201'' AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php|public\\.php)/'')'
+    map:
+      - tags: array_append(jt-web-webdav-write)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?\\s]*/(?:aspnet_client|app_data|uploads?|upfiles?|userfiles|user_?uploads?|attachments?|temp|tmp|images?|img|media)/(?:[^/\\s?]+/)*[^/\\s?]+\\.(?:aspx?|ashx|asmx|asa|cer|cdx|cshtml|vbhtml|soap|php\\d?|phtml|jspx?)(?:[;:][^/?\\s]*)?(?:[\\s?]|$)'') AND regex_not_match($_tmp.u, ''(?i)^/(?:remote\\.php|public\\.php)/'')'
+    map:
+      - tags: array_append(jt-web-upload-script)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)^[^?\\s]*/(?:aspnet_client|app_data)/'')'
+    map:
+      - tags: array_append(jt-web-shell-dir)
+  - check: 'regex_match($_tmp.u, ''(?i)/_layouts/1[56]/(?:ToolPane\\.aspx\\b.*\\bDisplayMode=Edit|spinstall\\w*\\.aspx)'')'
+    map:
+      - tags: array_append(jt-web-sharepoint)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)/autodiscover/autodiscover\\.json.*@.*(?:powershell|/mapi/|/owa/|/ecp/|/ews/|email=autodiscover)'')'
+    map:
+      - tags: array_append(jt-web-exchange)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)/owa/auth/(?:[^/\\s?]+/)*[^/\\s?]+\\.aspx(?:[/\\s?]|$)'') AND regex_not_match($_tmp.u, ''(?i)/owa/auth/(?:[^/\\s?]+/)*(?:logon|logoff|errorfe|expiredpassword|frowny|signout|timeoutlogout|redirsuiteserverproxy|outlookcn)\\.aspx(?:[/\\s?]|$)'')'
+    map:
+      - tags: array_append(jt-web-exchange)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)Telerik\\.Web\\.UI\\.(?:WebResource\\.axd\\b.*\\btype=rau\\b|DialogHandler\\.aspx\\b)'')'
+    map:
+      - tags: array_append(jt-web-telerik)
+      - _tmp.keep: true
+  - check: 'regex_match($http.request.method, ''^(?:GET|HEAD)$'') AND regex_match($_tmp.u, ''(?i)Telerik\\.Web\\.UI\\.WebResource\\.axd\\b.*\\btype=rau\\b'')'
+    map:
+      - tags: array_append(jt-web-telerik-rau)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)__VIEWSTATE=[^&\\s]{200,}'')'
+    map:
+      - tags: array_append(jt-web-viewstate)
+      - _tmp.keep: true
+  - check: '$_tmp.status == ''401'' AND $_tmp.sub == ''1'' AND regex_match($_tmp.win32, ''^(?:132[6-9]|133[01]|1909)$'')'
+    map:
+      - tags: array_append(jt-web-logon-failure)
+      - _tmp.keep: true
+  - check: '$_tmp.status == ''500'' AND regex_match($_tmp.u, ''(?i)^[^?\\s]*\\.(?:aspx|ashx|asmx|axd|svc)(?:[/\\s?]|$)'')'
+    map:
+      - tags: array_append(jt-web-aspnet-error)
+      - _tmp.keep: true
+  - check: 'exists($http.response.mime_type) AND regex_match($http.response.mime_type, ''^(?:text/plain|application/(?:octet-stream|x-[\\w.+-]+|json|sql|zip|gzip|x-pem-file|pkix-cert)|binary/[\\w.+-]+)'')'
+    map:
+      - tags: array_append(jt-web-content-file)
+  - check: 'exists($http.response.mime_type) AND regex_match($http.response.mime_type, ''^(?:text/|application/|image/|binary/|audio/|video/)'') AND regex_not_match($http.response.mime_type, ''^text/html'')'
+    map:
+      - tags: array_append(jt-web-content-served)
+  - check: 'exists($http.response.mime_type) AND regex_match($http.response.mime_type, ''^text/html'')'
+    map:
+      - tags: array_append(jt-web-content-html)
+  - check: "NOT exists($_tmp.keep)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _tmp: delete()

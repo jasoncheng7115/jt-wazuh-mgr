@@ -1,0 +1,210 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 2: administrative commands in audit.log (4.x 100908-100919). Sigma rules evaluated by the
+# indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule it replaces.
+# 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). Sigma rules are
+# independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level sibling was
+# tried first, the rule here excludes that case so one event gives one finding. The decoders
+# classify the events into event.action and zimbra.* tags (see decoders/), because Sigma matching is
+# case-sensitive and |re does not work on 5.0. Frequency rules are monitors (monitors/jt-
+# zimbra.yml). Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high, 14-15 ->
+# critical.
+
+- metadata:
+    title: "Zimbra: administrator rights granted - {{event.action}} {{user.name}} by {{source.user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "zimbraIsAdminAccount, zimbraIsDelegatedAdminAccount or zimbraIsDomainAdminAccount set to TRUE."
+    references: ["Migrated from jt-zimbra 4.x rule 100910 (level 12)"]
+  sigma_id: jt-zimbra-100910
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-admin-rights"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100910, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: MTA trusted networks opened to every address - {{event.action}} by {{source.user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "zimbraMtaMyNetworks (Postfix mynetworks) contains 0.0.0.0/0, ::/0 or 0/0: the server is an open relay."
+    references: ["Migrated from jt-zimbra 4.x rule 100911 (level 12)"]
+  sigma_id: jt-zimbra-100911
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-open-relay"}
+  tags: [jt.rule.100911, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrative change from public address {{source.ip}} - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "Any administrative change made from a public address not listed in jt-zimbra-internal-networks (credential-bearing lines are 100919)."
+    references: ["Migrated from jt-zimbra 4.x rule 100912 (level 12)"]
+  sigma_id: jt-zimbra-100912
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-from-public"}
+  mitre:
+    tactic: {id: [TA0003, TA0001], name: [Persistence, Initial Access]}
+    technique: {id: [T1098, T1078], name: [Account Manipulation, Valid Accounts]}
+  tags: [jt.rule.100912, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: domain preauth key set on {{user.name}} by {{source.user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "Whoever holds the preauth key can log in as any account of the domain. The 4.x rule withheld the log line (no_full_log); on 5.x the event, key included, is indexed in wazuh-events-v5-applications."
+    references: ["Migrated from jt-zimbra 4.x rule 100913 (level 10)"]
+  sigma_id: jt-zimbra-100913
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not external
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-preauth-key"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1556], name: [Modify Authentication Process]}
+  tags: [jt.rule.100913, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: mail forwarding set on {{user.name}} by administrator {{source.user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "zimbraMailForwardingAddress / zimbraPrefMailForwardingAddress set, or local delivery disabled, by an administrator."
+    references: ["Migrated from jt-zimbra 4.x rule 100914 (level 10)"]
+  sigma_id: jt-zimbra-100914
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-forwarding"}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1114], name: [Email Collection]}
+    subtechnique: {id: [T1114.003], name: [Email Forwarding Rule]}
+  tags: [jt.rule.100914, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: password of administrator-class account {{user.name}} reset by {{source.user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "SetPassword on admin@, administrator@ or root@."
+    references: ["Migrated from jt-zimbra 4.x rule 100915 (level 10)"]
+  sigma_id: jt-zimbra-100915
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-admin-password"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100915, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: zimlet or delegated-administrator constraint changed - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "CreateZimlet, DeleteZimlet or ModifyDelegatedAdminConstraints. A zimlet is code that runs in every user's web client."
+    references: ["Migrated from jt-zimbra 4.x rule 100916 (level 8)"]
+  sigma_id: jt-zimbra-100916
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-zimlet"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505, T1098], name: [Server Software Component, Account Manipulation]}
+  tags: [jt.rule.100916, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: credential attribute set - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "An external bind password, application password, token or two-factor secret in the changed attributes. 4.x withheld the log line; on 5.x the indexed event carries the value."
+    references: ["Migrated from jt-zimbra 4.x rule 100917 (level 5)"]
+  sigma_id: jt-zimbra-100917
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not external
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-credential"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100917, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: account, domain or configuration change - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "Account and domain lifecycle (create, delete, rename, alias, password set), COS, server or global configuration change."
+    references: ["Migrated from jt-zimbra 4.x rule 100918 (level 5)"]
+  sigma_id: jt-zimbra-100918
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-lifecycle"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098, T1136], name: [Account Manipulation, Create Account]}
+  tags: [jt.rule.100918, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: administrative change - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "Any other administrative command Zimbra logs in audit.log."
+    references: ["Migrated from jt-zimbra 4.x rule 100908 (level 3)"]
+  sigma_id: jt-zimbra-100908
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {event.dataset: "zimbra.audit", tags: "zimbra.change-other"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.100908, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: credential or preauth key set from public address {{source.ip}} - {{event.action}} {{user.name}} by {{source.user.name}}"
+    author: Jason Tools
+    description: "A credential attribute or the domain preauth key set from a public address not listed in jt-zimbra-internal-networks."
+    references: ["Migrated from jt-zimbra 4.x rule 100919 (level 12)"]
+  sigma_id: jt-zimbra-100919
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: (key or cred) and external
+    key: {event.dataset: "zimbra.audit", tags: "zimbra.change-preauth-key"}
+    cred: {event.dataset: "zimbra.audit", tags: "zimbra.change-credential"}
+    external: {network.direction: "external"}
+  mitre:
+    tactic: {id: [TA0003, TA0001], name: [Persistence, Initial Access]}
+    technique: {id: [T1098, T1078], name: [Account Manipulation, Valid Accounts]}
+  tags: [jt.rule.100919, jt.pack.jt-zimbra]

@@ -1,0 +1,13 @@
+# Optional tuning (4.x CDB list etc/lists/zimbra-internal-networks): addresses that are never treated
+# as external although they are public (an office NAT address, a proxy with a public address). A key
+# is an IPv4 address, or a prefix ending in a dot (192.0.2. = 192.0.2.0/24, 192.0. = /16, 192. = /8),
+# the 4.x address_match_key form. The private ranges (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10,
+# fc00::/7, fe80::/10) are written into the decoder and need no entry. Ships with a placeholder in the
+# documentation range only.
+metadata:
+  title: jt-zimbra-internal-networks
+  author: Jason Tools
+  description: Public addresses or prefixes (ending in a dot) treated as internal by the Zimbra rules (optional).
+enabled: true
+content:
+  "192.0.2.255": placeholder
