@@ -1834,6 +1834,70 @@
    },
    "expect_rule": "none",
    "note": "3.7: negative: desktop.ini (site example)"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-18 13:02:04.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "17392",
+     "User": "WIN-SANDBOX\\user",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Local\\Temp\\scoped_dir17392_755259587\\component_crx_cache\\metadata.jsonb7454d99-4997-486f-ad27-0fb7a9d6255b.tmp",
+     "Image": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+    }
+   },
+   "expect_rule": "906138",
+   "note": "3.7.1: Edge writing its component list as metadata.json<GUID>.tmp in its own scoped_dir (win11, 2026-12-18); was 92213 level 15"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-18 13:02:04.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "17392",
+     "User": "WIN-SANDBOX\\user",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Local\\Temp\\scoped_dir17392_755259587\\extensions_crx_cache\\metadata.json693dadbc-2ff3-49dc-a227-364b170dcca1.tmp",
+     "Image": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+    }
+   },
+   "expect_rule": "906138",
+   "note": "3.7.1: the extensions list, same shape"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-18 13:02:04.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "17392",
+     "User": "WIN-SANDBOX\\user",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Local\\Temp\\scoped_dir17392_755259587\\component_crx_cache\\metadata.jsonb7454d99-4997-486f-ad27-0fb7a9d6255b.tmp",
+     "Image": "C:\\Users\\user\\Downloads\\tool.exe"
+    }
+   },
+   "expect_rule": "92213",
+   "note": "3.7.1: the same path written by another program stays level 15"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-18 13:02:04.000",
+     "ProcessGuid": "{f7867fdb-0000-0000-0000-000000000002}",
+     "ProcessId": "17392",
+     "User": "WIN-SANDBOX\\user",
+     "TargetFilename": "C:\\Users\\user\\AppData\\Local\\Temp\\scoped_dir17392_755259587\\component_crx_cache\\payload.js.tmp",
+     "Image": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+    }
+   },
+   "expect_rule": "92213",
+   "note": "3.7.1: another file name in the browser's folder stays level 15"
   }
  ]
 }

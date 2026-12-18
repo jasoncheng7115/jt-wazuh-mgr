@@ -947,6 +947,22 @@
     <group>jt_portable,false_positive,</group>
   </rule>
 
+  <!--
+    906138（3.7.1，2026-12-18）：Chromium 系瀏覽器更新元件與擴充功能時，把 metadata.json 以
+    「metadata.json<GUID>.tmp」原子寫入自己產生的 scoped_dir<數字>_<數字>\(component|extensions)_crx_cache\。
+    92213 的副檔名比對沒有結尾錨點，".json" 被當成 ".js"，而 .tmp 刻意不排除（906167），
+    所以每次瀏覽器更新都是 level 15。正式機一週：92213 的 15 筆 level 15 全是這個形狀（win11 的 Edge）。
+    同時要求寫入者與路徑形狀：只有 GUID 結尾的 metadata.json 暫存檔，換成其他檔名或其他寫入者仍是 92213。
+  -->
+  <rule id="906138" level="3">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\+(msedge|chrome|brave|vivaldi)\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\+AppData\\+Local\\+Temp\\+scoped_dir\d+_\d+\\+(component|extensions)_crx_cache\\+metadata\.json[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp$</field>
+    <description>Browser updating its component or extension list (temporary metadata file) - $(win.eventdata.targetFilename)</description>
+    <options>no_full_log</options>
+    <group>jt_portable,false_positive,</group>
+  </rule>
+
   <rule id="906165" level="0">
     <if_sid>92207</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)^[A-Z]:\\+Users\\+Public\\+Desktop\\+[^\\]+\.lnk$</field>

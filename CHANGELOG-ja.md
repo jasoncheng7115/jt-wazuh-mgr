@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.61.1（2026-12-18）
+
+- **jt-portable-detect 3.7.1**：新ルール 906138（レベル 3）。Chromium 系ブラウザー（Edge、Chrome、Brave、Vivaldi）がコンポーネントと拡張機能の一覧を、自分の `Temp\scoped_dir<n>_<n>\(component|extensions)_crx_cache\` に `metadata.json<GUID>.tmp` として書き込むときのものです。Wazuh のルール 92213 は拡張子の照合に末尾のアンカーがなく「.json」を「.js」と見なし、「.tmp」も残すため、ブラウザーの更新のたびにレベル 15 でした（本番環境の 1 週間で 92213 のレベル 15 の 15 件すべて）。書き込んだプログラムとパスの形の両方が一致したときだけで、別のプログラムや別のファイル名なら 92213 のままです。Windows のケースを 4 件追加しました。
+
 ## v1.61.0（2026-12-18）
 
 **パッチ計画**（AI レスポンスタブと AI チャット）：どのホストにパッチが足りないか、何を先に更新するか、どう更新するか、更新されたか。

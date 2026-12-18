@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.61.1（2026-12-18）
+
+- **jt-portable-detect 3.7.1**：新規則 906138（等級 3），處理 Chromium 系瀏覽器（Edge、Chrome、Brave、Vivaldi）更新元件與擴充功能清單時，在自己的 `Temp\scoped_dir<數字>_<數字>\(component|extensions)_crx_cache\` 寫入 `metadata.json<GUID>.tmp`。Wazuh 的 92213 副檔名比對沒有結尾錨點，把「.json」當成「.js」，又保留「.tmp」，所以每次瀏覽器更新都是等級 15：正式環境一週內 92213 的 15 筆等級 15 全是這個。寫入者與完整路徑形狀都要符合；換成其他程式或其他檔名，仍是 92213。新增 4 個 Windows 案例。
+
 ## v1.61.0（2026-12-18）
 
 **修補計畫**（AI 應變分頁，以及 AI 問答）：哪些主機缺修補、先更新哪個、怎麼更新、更新了沒有。
