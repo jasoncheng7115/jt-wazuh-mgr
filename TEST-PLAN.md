@@ -136,7 +136,7 @@ release-time change.
 ## Layer 4 — browser journeys, automated
 
 ```bash
-tests/e2e/run.sh          # 27 journeys, 163 checks, needs docker
+tests/e2e/run.sh          # 28 journeys, 171 checks, needs docker
 ```
 
 `tests/e2e/mock_api.py` serves the real application against a mocked, stateful
@@ -368,7 +368,7 @@ Stated plainly, because a test plan that implies more coverage than exists is
 worse than a short one.
 
 - **Browser automation covers the main journeys only.** Layer 4 drives a real
-  browser through 27 journeys; everything in Layer 4b is still checked by hand.
+  browser through 28 journeys; everything in Layer 4b is still checked by hand.
 - **The success paths of destructive routes are not exercised in CI**, for the
   reason given in Layer 1.
 - **No load or concurrency testing.** Behaviour with thousands of agents, or with

@@ -64,6 +64,8 @@ DEFAULTS = {
     'escalate_min_level': 12,     # incidents at or above go straight to the second tier (0 = only doubtful ones)
     'known_benign': [],           # accepted activity: rule x agent, optional condition, reason (ai_known)
     'own_addresses': [],          # the site's own public networks, treated as internal (ai_known)
+    'patch_exposed': [],          # agent names or groups facing the internet: their patches come first (ai_patch)
+    'patch_sla': {},              # days to patch per priority 1-4 (ai_patch.DEFAULT_SLA when empty)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000

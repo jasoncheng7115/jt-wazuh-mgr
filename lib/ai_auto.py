@@ -62,10 +62,29 @@ def _loop(session_class) -> None:
         except Exception:
             log.exception('AI response verification failed')
         try:
+            patch_refresh(session_class)
+        except Exception:
+            log.exception('Patch plan refresh failed')
+        try:
             tick(session_class)
         except Exception:
             log.exception('AI automatic run failed')
         time.sleep(INTERVAL)
+
+
+def patch_refresh(session_class, max_age: float = 3600) -> dict | None:
+    """The patch plan, once an hour when the indexer connection is set up (no model involved). Groups of
+    the exposed agents come from the AI service account when there is one."""
+    from . import ai_indexer, ai_patch, ai_service
+    if not ai_indexer.load_conn() or not ai_patch.stale(max_age):
+        return None
+    st = ai_store.load_settings()
+
+    def groups():
+        api = ai_service.session(session_class)
+        return {a.get('name'): [g for g in (a.get('group') or '').split(',') if g]
+                for a in api.get_agents(limit=100000) if a.get('name')}
+    return ai_patch.refresh(st, groups_of=groups if ai_patch.exposure(st) else None, source='auto')
 
 
 def _recent(trigger: str, hours: float = 1.0) -> list:

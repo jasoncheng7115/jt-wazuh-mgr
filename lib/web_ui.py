@@ -1405,6 +1405,22 @@ HTML_TEMPLATE = '''
         .ai-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted); }
         .ai-legend-item { display: inline-flex; align-items: center; gap: 5px; }
         .ai-legend-item i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+        /* Patch plan (v1.61.0) */
+        .pp-pri { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 10px; padding: 2px 8px; color: #fff; }
+        .pp-p1 { background: #d9363e; } .pp-p2 { background: #e8590c; } .pp-p3 { background: #f2c037; color: #1b1f24; } .pp-p4 { background: var(--sunken); color: var(--text-muted); border: 1px solid var(--border); }
+        .pp-late { color: var(--danger); font-weight: 600; }
+        .pp-kev { font-size: 11px; font-weight: 700; color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+        .pp-exp { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+        .pp-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        .pp-tools input[type=text] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 240px; }
+        .pp-tools select { height: 32px; }
+        .pp-form textarea, .pp-form input[type=number] { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; font: inherit; }
+        .pp-form label span { display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 4px; }
+        .pp-cmd { white-space: pre-wrap; word-break: break-all; background: var(--sunken); padding: 10px 12px; border-radius: 6px; font-size: 12.5px; margin: 0; }
+        .pp-cves { display: flex; flex-wrap: wrap; gap: 6px; }
+        .pp-cves code.kev { color: var(--danger); font-weight: 600; }
+        .pp-note { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; }
+        .pp-sla { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 10px; }
         /* Active response tab (v1.59.0) */
         .arx-alert { margin-bottom: 10px; }
         .arx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -2394,6 +2410,7 @@ HTML_TEMPLATE = '''
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
                 <div class="rules-mode-toggle ai-views">
                     <button id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
+                    <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
                 </div>
                 <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
@@ -9750,11 +9767,12 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', patch: 'aiViewPatch', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
             });
+            if (aiView === 'patch') { renderAIPatch(); return; }
             if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
@@ -9819,6 +9837,176 @@ HTML_TEMPLATE = '''
         function aiLevelPill(lv) {
             const n = Number(lv) || 0;
             return '<span class="rule-level ' + (n >= 12 ? 'high' : n >= 8 ? 'medium' : 'low') + '">' + escapeHtml(String(lv)) + '</span>';
+        }
+
+        // ---- Patch plan (v1.61.0): fixable vulnerable packages, in order, and whether they were updated ----
+        let aiPatch = null;
+        const aiPatchFilter = { p: '', q: '' };
+        const PP_SEV = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+
+        function ppPri(p) { return '<span class="pp-pri pp-p' + p + '">P' + p + '</span>'; }
+        function ppDay(t) { return t ? aiTime(t).slice(0, 10) : ''; }
+        function ppSev(r) {
+            const cls = r.severity === 'Critical' ? 'high' : (r.severity === 'High' ? 'medium' : 'low');
+            return '<span class="rule-level ' + cls + '">' + escapeHtml(r.severity || '-') + '</span>' +
+                (r.score != null ? ' <span class="arx-muted">' + escapeHtml(String(r.score)) + '</span>' : '');
+        }
+
+        async function renderAIPatch(force) {
+            const box = document.getElementById('aiContent');
+            if (!box) return;
+            const st = document.getElementById('aiStatus');
+            if (st) st.innerHTML = '';
+            if (!aiPatch || force) box.innerHTML = '<div class="loading"><div class="spinner"></div>' + (force ? 'Reading the vulnerability state...' : 'Loading...') + '</div>';
+            const d = force ? await api('/ai/patch/refresh', 'POST', {}) : await api('/ai/patch');
+            if (!box.isConnected || aiView !== 'patch') return;
+            if (!d || d.error) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>' +
+                    '<button class="btn btn-secondary btn-sm" onclick="setAIView(' + "'settings'" + ')"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>';
+                return;
+            }
+            aiPatch = d;
+            drawAIPatch();
+        }
+
+        function ppRows() {
+            const d = aiPatch || {};
+            const q = (aiPatchFilter.q || '').trim().toLowerCase();
+            return (d.items || []).filter(r => {
+                const f = aiPatchFilter.p;
+                if (f === 'overdue' && !r.overdue) return false;
+                if (f === 'kev' && !(r.kev || []).length) return false;
+                if (f === 'exposed' && !r.exposed) return false;
+                if (f === 'esm' && !r.esm) return false;
+                if (['1', '2', '3', '4'].indexOf(f) >= 0 && String(r.priority) !== f) return false;
+                return !q || (r.agent || '').toLowerCase().indexOf(q) >= 0 || (r.package || '').toLowerCase().indexOf(q) >= 0 || r.agent_id === q;
+            });
+        }
+
+        function drawAIPatch() {
+            const box = document.getElementById('aiContent');
+            const d = aiPatch, s = d.summary || {}, m = d.meta || {}, bp = s.by_priority || {}, sla = d.sla || {};
+            const lead = '<div class="alert alert-info"><b>Patch plan.</b> <span>Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).</span></div>';
+            if (!m.refreshed) {
+                box.innerHTML = lead + '<div class="alert alert-warning">' + (d.indexer ? 'No plan yet.' : 'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.') + '</div>' +
+                    (d.indexer ? '<button class="btn btn-primary" onclick="renderAIPatch(true)"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh plan</button>' :
+                        '<button class="btn btn-secondary" onclick="setAIView(' + "'settings'" + ')"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>');
+                return;
+            }
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', bp['1'] || 0, 'Priority 1', 'KEV, or Critical on an exposed host · ' + sla['1'] + ' days', 'shield') +
+                arxKpi('k-quar', bp['2'] || 0, 'Priority 2', 'Critical, or High on an exposed host · ' + sla['2'] + ' days', 'shield') +
+                arxKpi('k-blk', (bp['3'] || 0) + (bp['4'] || 0), 'Priority 3 and 4', 'High · ' + sla['3'] + ' days; the rest · ' + sla['4'] + ' days', 'package') +
+                arxKpi('k-now', s.overdue || 0, 'Overdue', 'past the days of their priority', 'clock') +
+                arxKpi('k-ai', s.agents || 0, 'Hosts to update', (s.open || 0) + ' packages', 'server') +
+                arxKpi('k-on', s.fixed_30d || 0, 'Updated', 'in the last 30 days', 'check') + '</div>';
+            const opt = (v, t) => '<option value="' + v + '"' + (aiPatchFilter.p === v ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="ppFilter" onchange="aiPatchFilter.p=this.value;ppDrawGrid()">' + opt('', 'All priorities') + opt('1', 'Priority 1') + opt('2', 'Priority 2') +
+                opt('3', 'Priority 3') + opt('4', 'Priority 4') + opt('overdue', 'Overdue') + opt('kev', 'On CISA KEV') + opt('exposed', 'Exposed hosts') + opt('esm', 'Needs Ubuntu Pro') + '</select>' +
+                '<input type="text" id="ppSearch" placeholder="Agent or package" value="' + escapeHtml(aiPatchFilter.q) + '" oninput="aiPatchFilter.q=this.value;ppDrawGrid()">' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIPatch(true)"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh plan</button>' +
+                '<button class="btn btn-secondary btn-sm" onclick="ppSettings()"><svg class="icon"><use href="#icon-settings"/></svg>Exposed hosts and days</button>' +
+                '<button class="btn btn-secondary btn-sm" onclick="ppExport()"><svg class="icon"><use href="#icon-download"/></svg>Export CSV</button></div>';
+            const nf = m.nofix || {};
+            const note = '<div class="pp-note">Read ' + escapeHtml(aiTime(m.refreshed)) + (m.source ? ' (' + escapeHtml(m.source) + ')' : '') +
+                ' · KEV list: ' + escapeHtml(m.kev_source || 'none') + ' · Exposed hosts: ' + escapeHtml((d.exposed || []).join(', ') || 'none named') +
+                '. Not in the plan: ' + (nf.cves || 0) + ' CVEs on ' + (nf.agents || 0) + ' hosts that have no fixed version yet (the vendor or distribution has not released one).</div>';
+            box.innerHTML = lead + kpis + aiCard('To update', tools + '<div id="ppGrid"></div>' + note, 'package') +
+                aiCard('Updated in the last 30 days', '<div id="ppClosed"></div>', 'check');
+            ppDrawGrid();
+            const closed = d.closed || [];
+            document.getElementById('ppClosed').innerHTML = aiGrid('aiPatchClosed', [
+                { key: 'when', label: 'When', sort: r => r.closed_at || 0, cell: r => escapeHtml(aiTime(r.closed_at)) },
+                { key: 'agent', label: 'Agent', sort: r => r.agent, cell: r => escapeHtml(r.agent) },
+                { key: 'pkg', label: 'Package', sort: r => r.package, cell: r => escapeHtml(r.package) },
+                { key: 'state', label: 'State', sort: r => r.state, cell: r => r.state === 'fixed' ? '<span class="ai-ok">Updated</span>' : '<span class="arx-muted">Agent no longer reports</span>' },
+                { key: 'p', label: 'Priority', sort: r => r.priority, cell: r => ppPri(r.priority) },
+                { key: 'cves', label: 'CVEs', sort: r => r.cves, cell: r => String(r.cves) },
+            ], closed, 'Nothing updated in the last 30 days.');
+        }
+
+        function ppDrawGrid() {
+            const el = document.getElementById('ppGrid');
+            if (!el) return;
+            const rows = ppRows();
+            el.innerHTML = aiGrid('aiPatchGrid', [
+                { key: 'p', label: 'Priority', sort: r => r.priority * 10 + (r.overdue ? 0 : 1), cell: r => ppPri(r.priority) },
+                { key: 'due', label: 'Due', sort: r => r.due || 0, cell: r => '<span class="' + (r.overdue ? 'pp-late' : '') + '">' + ppDay(r.due) + (r.overdue ? ' · Overdue' : '') + '</span>' },
+                { key: 'agent', label: 'Agent', sort: r => r.agent, cell: r => escapeHtml(r.agent) + (r.exposed ? '<span class="pp-exp">Exposed</span>' : '') },
+                { key: 'pkg', label: 'Package', sort: r => r.package, cell: r => escapeHtml(r.package) },
+                { key: 'ver', label: 'Installed', sort: r => r.version, cell: r => '<code>' + escapeHtml(r.version) + '</code>' },
+                { key: 'fix', label: 'Fixed in', sort: r => r.target, cell: r => '<code>' + escapeHtml((r.inclusive ? '> ' : '') + r.target) + '</code>' + (r.esm ? '<span class="pp-exp" title="Published only in Ubuntu Pro (ESM)">Ubuntu Pro</span>' : '') },
+                { key: 'cves', label: 'CVEs', sort: r => r.cves, cell: r => String(r.cves) + ((r.kev || []).length ? '<span class="pp-kev">KEV</span>' : '') },
+                { key: 'sev', label: 'Severity', sort: r => (PP_SEV[r.severity] || 0) * 100 + (r.score || 0), cell: ppSev },
+                { key: 'act', label: '', cls: 'nosort', cell: r => '<button class="btn btn-secondary btn-sm" onclick="ppDetail(' + "'" + escapeHtml(r.key.replace(/'/g, '')) + "'" + ')"><svg class="icon"><use href="#icon-info"/></svg>Details</button>' },
+            ], rows.slice(0, 2000), (aiPatch.items || []).length ? 'Nothing matches the filter.' : 'Nothing to update: no vulnerable package with a fixed version.');
+            if (rows.length > 2000) el.insertAdjacentHTML('beforeend', '<div class="pp-note">Showing 2,000 of ' + rows.length + '; narrow the filter or export the CSV.</div>');
+        }
+
+        function ppDetail(key) {
+            const r = ((aiPatch && aiPatch.items) || []).find(x => x.key.replace(/'/g, '') === key);
+            if (!r) return;
+            const kev = r.kev || [];
+            const why = kev.length ? 'On CISA KEV (exploited in the wild): ' + kev.join(', ')
+                : (r.severity === 'Critical' ? (r.exposed ? 'Critical on an exposed host' : 'Critical') : (r.severity === 'High' ? (r.exposed ? 'High on an exposed host' : 'High') : 'Medium or lower'));
+            const kv = (k, v) => '<tr><td style="white-space:nowrap;color:var(--text-muted);padding-right:14px;">' + escapeHtml(k) + '</td><td>' + v + '</td></tr>';
+            const cves = (r.cve_ids || []).map(c => '<code class="' + (kev.indexOf(c) >= 0 ? 'kev' : '') + '">' + escapeHtml(c) + '</code>').join('');
+            const body = '<table class="kv-table">' +
+                kv('Agent', escapeHtml(r.agent + ' (' + r.agent_id + ')') + (r.exposed ? '<span class="pp-exp">Exposed</span>' : '')) +
+                kv('Operating system', escapeHtml(r.os || '-')) +
+                kv('Package', escapeHtml(r.package) + ' <span class="arx-muted">' + escapeHtml(r.type || '') + '</span>') +
+                kv('Installed', '<code>' + escapeHtml(r.version) + '</code>') +
+                kv('Fixed in', '<code>' + escapeHtml((r.inclusive ? '> ' : '') + r.target) + '</code>' + (r.esm ? ' <span class="arx-muted">Published only in Ubuntu Pro (ESM)</span>' : '')) +
+                kv('Priority', ppPri(r.priority) + ' ' + escapeHtml(why)) +
+                kv('First seen in the plan', escapeHtml(aiTime(r.first_seen))) +
+                kv('Due', '<span class="' + (r.overdue ? 'pp-late' : '') + '">' + ppDay(r.due) + (r.overdue ? ' · Overdue' : '') + '</span>') +
+                kv('CVEs', r.cves + (r.cves > (r.cve_ids || []).length ? ' (highest scored shown)' : '')) + '</table>' +
+                '<div class="pp-cves" style="margin:8px 0 14px;">' + cves + '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><b>How to update</b>' +
+                '<button class="btn btn-secondary btn-sm" data-copy="' + escapeHtml(r.command) + '" onclick="copyToClipboard(this)" title="Copy"><svg class="icon"><use href="#icon-copy"/></svg>Copy</button></div>' +
+                '<pre class="pp-cmd">' + escapeHtml(r.command) + '</pre>' +
+                '<div class="pp-note">A suggestion to read before running: check the services that use the package, and restart or reboot when the package needs it.</div>';
+            showModal(r.agent + ' · ' + r.package, body, '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        function ppSettings() {
+            const d = aiPatch || {}, sla = d.sla || {};
+            const num = k => '<label><span>Priority ' + k + '</span><input type="number" min="1" max="365" id="ppSla' + k + '" value="' + escapeHtml(String(sla[k] || '')) + '"></label>';
+            const body = '<div class="pp-form"><p class="pack-lead">Hosts that face the internet (the reverse proxy, mail servers, a VPN gateway) get their Critical and High updates one priority earlier. Agent names, agent IDs or agent groups, one per line.</p>' +
+                '<textarea id="ppExposed" rows="6" style="width:100%;">' + escapeHtml((d.exposed || []).join(String.fromCharCode(10))) + '</textarea>' +
+                '<p class="pack-lead" style="margin-top:14px;">Days to update after a row first appears, per priority.</p><div class="pp-sla">' + ['1', '2', '3', '4'].map(num).join('') + '</div></div>';
+            showModal('Exposed hosts and days', body,
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="ppSaveSettings()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function ppSaveSettings() {
+            const exposed = (document.getElementById('ppExposed').value || '').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean);
+            const sla = {};
+            ['1', '2', '3', '4'].forEach(k => { const v = document.getElementById('ppSla' + k).value; if (v) sla[k] = Number(v); });
+            const r = await api('/ai/patch/settings', 'POST', { exposed: exposed, sla: sla });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            closeModal();
+            aiPatch = r;
+            showToast('Saved', 'success');
+            if (aiView === 'patch') drawAIPatch();
+        }
+
+        function ppExport() {
+            const rows = ppRows();
+            if (!rows.length) { showToast('Nothing to export', 'warning'); return; }
+            const esc = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+            const head = ['priority', 'due', 'overdue', 'agent', 'agent_id', 'exposed', 'package', 'type', 'installed', 'fixed_in', 'cves', 'kev', 'severity', 'score', 'command'];
+            const lines = [head.join(',')].concat(rows.map(r => [r.priority, ppDay(r.due), r.overdue ? 'yes' : '', r.agent, r.agent_id, r.exposed ? 'yes' : '',
+                r.package, r.type, r.version, (r.inclusive ? '> ' : '') + r.target, r.cves, (r.kev || []).join(' '), r.severity, r.score, r.command].map(esc).join(',')));
+            const blob = new Blob([lines.join(String.fromCharCode(10))], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'patch-plan.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
         function renderAIIncidents() {
@@ -13279,6 +13467,53 @@ _I18N_SCRIPT = r"""
       'Light': '淺色',
       'Follow system': '跟隨系統',
       'Active response overview': '主動回應總覽',
+      'Priority': '優先等級',
+      'Due': '期限',
+      'Package': '套件',
+      'Severity': '嚴重度',
+      'When': '時間',
+      'Critical': '嚴重',
+      'KEV': 'KEV',
+      'Ubuntu Pro': 'Ubuntu Pro',
+      'Patch plan': '修補計畫',
+      'Reading the vulnerability state...': '讀取弱點狀態中…',
+      'Patch plan.': '修補計畫。',
+      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh 找到有弱點、而且已經有修正版的套件，每台主機每個套件一列，依該更新的順序排列：在 CISA「已知被利用弱點」清單上的 CVE，或對外主機上的嚴重弱點優先。每一列都有要升到的版本與要執行的指令；這裡不會安裝任何東西。更新後，該列會在下一次重新整理（每小時，代理程式送出新的套件清單後）移到「已更新」。',
+      'No plan yet.': '還沒有修補計畫。',
+      'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.': '修補計畫讀取 indexer 裡的弱點狀態：請先在「設定」設定唯讀的 indexer 連線。',
+      'Refresh plan': '重新整理計畫',
+      'Priority 1': '優先 1',
+      'Priority 2': '優先 2',
+      'Priority 3': '優先 3',
+      'Priority 4': '優先 4',
+      'Priority 3 and 4': '優先 3 與 4',
+      'Overdue': '逾期',
+      'past the days of their priority': '已超過該優先等級的天數',
+      'Hosts to update': '待更新主機',
+      'in the last 30 days': '最近 30 天',
+      'All priorities': '所有優先等級',
+      'On CISA KEV': '在 CISA KEV 清單上',
+      'Exposed hosts': '對外主機',
+      'Needs Ubuntu Pro': '需要 Ubuntu Pro',
+      'Agent or package': '代理程式或套件',
+      'Exposed hosts and days': '對外主機與天數',
+      'To update': '待更新',
+      'Updated in the last 30 days': '最近 30 天已更新',
+      'Agent no longer reports': '代理程式已不再回報',
+      'Nothing updated in the last 30 days.': '最近 30 天沒有更新任何項目。',
+      'Fixed in': '修正版本',
+      'Exposed': '對外',
+      'Published only in Ubuntu Pro (ESM)': '只發布在 Ubuntu Pro（ESM）',
+      'Nothing matches the filter.': '沒有符合篩選條件的項目。',
+      'Nothing to update: no vulnerable package with a fixed version.': '沒有需要更新的項目：沒有已有修正版的弱點套件。',
+      'First seen in the plan': '首次列入計畫',
+      'How to update': '如何更新',
+      'A suggestion to read before running: check the services that use the package, and restart or reboot when the package needs it.': '這是建議，執行前請先確認：留意使用這個套件的服務，套件需要時重新啟動服務或重開機。',
+      'Hosts that face the internet (the reverse proxy, mail servers, a VPN gateway) get their Critical and High updates one priority earlier. Agent names, agent IDs or agent groups, one per line.': '對外的主機（反向代理、郵件伺服器、VPN 閘道）的嚴重與高風險更新會提前一個優先等級。每行一個代理程式名稱、代理程式 ID 或代理程式群組。',
+      'Days to update after a row first appears, per priority.': '各優先等級從項目首次出現起，要在幾天內更新。',
+      'Critical on an exposed host': '對外主機上的嚴重弱點',
+      'High on an exposed host': '對外主機上的高風險弱點',
+      'Medium or lower': '中等或更低',
       'Wazuh 4.x packs': 'Wazuh 4.x 套件',
       'Wazuh 5.x packs (beta)': 'Wazuh 5.x 套件（beta）',
       'Wazuh 4.x packs install XML rules; 5.x packs (beta) go into the indexer': '4.x 套件安裝 XML 規則；5.x 套件（beta）安裝到 indexer',
@@ -14904,6 +15139,53 @@ _I18N_SCRIPT = r"""
       'Light': 'ライト',
       'Follow system': 'システムに合わせる',
       'Active response overview': 'アクティブレスポンスの概要',
+      'Priority': '優先度',
+      'Due': '期限',
+      'Package': 'パッケージ',
+      'Severity': '深刻度',
+      'When': '日時',
+      'Critical': '重大',
+      'KEV': 'KEV',
+      'Ubuntu Pro': 'Ubuntu Pro',
+      'Patch plan': 'パッチ計画',
+      'Reading the vulnerability state...': '脆弱性の状態を読み込み中…',
+      'Patch plan.': 'パッチ計画。',
+      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh が脆弱性を検出し、修正版がすでにあるパッケージを、エージェントとパッケージごとに 1 行で、更新すべき順に並べます。CISA の「悪用が確認された脆弱性」リストにある CVE や、インターネットに面したホストの Critical が先です。各行に到達すべきバージョンと実行するコマンドがあります。ここから何かをインストールすることはありません。更新後、次回の更新時（1 時間ごと、エージェントが新しいパッケージ一覧を送った後）にその行は「更新済み」に移ります。',
+      'No plan yet.': 'まだ計画はありません。',
+      'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.': 'パッチ計画は indexer の脆弱性の状態を読みます。先に「設定」で読み取り専用の indexer 接続を設定してください。',
+      'Refresh plan': '計画を更新',
+      'Priority 1': '優先度 1',
+      'Priority 2': '優先度 2',
+      'Priority 3': '優先度 3',
+      'Priority 4': '優先度 4',
+      'Priority 3 and 4': '優先度 3 と 4',
+      'Overdue': '期限切れ',
+      'past the days of their priority': '優先度の日数を過ぎたもの',
+      'Hosts to update': '更新が必要なホスト',
+      'in the last 30 days': '直近 30 日',
+      'All priorities': 'すべての優先度',
+      'On CISA KEV': 'CISA KEV に掲載',
+      'Exposed hosts': '公開ホスト',
+      'Needs Ubuntu Pro': 'Ubuntu Pro が必要',
+      'Agent or package': 'エージェントまたはパッケージ',
+      'Exposed hosts and days': '公開ホストと日数',
+      'To update': '更新が必要',
+      'Updated in the last 30 days': '直近 30 日に更新済み',
+      'Agent no longer reports': 'エージェントが報告しなくなりました',
+      'Nothing updated in the last 30 days.': '直近 30 日に更新されたものはありません。',
+      'Fixed in': '修正バージョン',
+      'Exposed': '公開',
+      'Published only in Ubuntu Pro (ESM)': 'Ubuntu Pro（ESM）でのみ公開',
+      'Nothing matches the filter.': '条件に一致するものはありません。',
+      'Nothing to update: no vulnerable package with a fixed version.': '更新するものはありません。修正版のある脆弱なパッケージはありません。',
+      'First seen in the plan': '計画に初めて載った日時',
+      'How to update': '更新方法',
+      'A suggestion to read before running: check the services that use the package, and restart or reboot when the package needs it.': '実行前に読む提案です。このパッケージを使うサービスを確認し、必要に応じて再起動またはリブートしてください。',
+      'Hosts that face the internet (the reverse proxy, mail servers, a VPN gateway) get their Critical and High updates one priority earlier. Agent names, agent IDs or agent groups, one per line.': 'インターネットに面したホスト（リバースプロキシ、メールサーバー、VPN ゲートウェイ）は Critical と High の更新が 1 段階早くなります。エージェント名、エージェント ID、エージェントグループを 1 行に 1 つ。',
+      'Days to update after a row first appears, per priority.': '優先度ごとに、行が初めて現れてから更新するまでの日数。',
+      'Critical on an exposed host': '公開ホストの Critical',
+      'High on an exposed host': '公開ホストの High',
+      'Medium or lower': 'Medium 以下',
       'Wazuh 4.x packs': 'Wazuh 4.x パック',
       'Wazuh 5.x packs (beta)': 'Wazuh 5.x パック（ベータ）',
       'Wazuh 4.x packs install XML rules; 5.x packs (beta) go into the indexer': '4.x パックは XML ルールを、5.x パック（ベータ）は indexer にインストールします',
@@ -15550,6 +15832,15 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV，或對外主機上的嚴重弱點 · ' + m[1] + ' 天'; }],
+      [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return '嚴重，或對外主機上的高風險弱點 · ' + m[1] + ' 天'; }],
+      [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return '高風險 · ' + m[1] + ' 天；其餘 · ' + m[2] + ' 天'; }],
+      [/^(\d+) packages$/, function (m) { return m[1] + ' 個套件'; }],
+      [/^(\d{4}-\d{2}-\d{2}) · Overdue$/, function (m) { return m[1] + ' · 逾期'; }],
+      [/^(\d+) \(highest scored shown\)$/, function (m) { return m[1] + '（只列分數最高的）'; }],
+      [/^On CISA KEV \(exploited in the wild\): (.+)$/, function (m) { return '在 CISA KEV 清單上（已被實際利用）：' + m[1]; }],
+      [/^Showing 2,000 of (\d+); narrow the filter or export the CSV\.$/, function (m) { return '只顯示 2,000 筆（共 ' + m[1] + ' 筆）；請縮小篩選範圍或匯出 CSV。'; }],
+      [/^Read (.+?) · KEV list: (.+?) · Exposed hosts: (.+?)\. Not in the plan: (\d+) CVEs on (\d+) hosts that have no fixed version yet \(the vendor or distribution has not released one\)\.$/, function (m) { return '讀取時間 ' + m[1] + ' · KEV 清單：' + m[2].replace('none', '無') + ' · 對外主機：' + m[3].replace('none named', '未指定') + '。不在計畫中的：' + m[5] + ' 台主機上的 ' + m[4] + ' 個 CVE 還沒有修正版（廠商或發行版尚未發布）。'; }],
       [/^Porting notes - (\S+)$/, function (m) { return '移植說明 - ' + m[1]; }],
       [/^Install - (\S+)$/, function (m) { return '安裝 - ' + m[1]; }],
       [/^(\d+) monitors$/, function (m) { return m[1] + ' 個 monitor'; }],
@@ -15836,6 +16127,15 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV、または公開ホストの Critical · ' + m[1] + ' 日'; }],
+      [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return 'Critical、または公開ホストの High · ' + m[1] + ' 日'; }],
+      [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return 'High · ' + m[1] + ' 日、その他 · ' + m[2] + ' 日'; }],
+      [/^(\d+) packages$/, function (m) { return m[1] + ' パッケージ'; }],
+      [/^(\d{4}-\d{2}-\d{2}) · Overdue$/, function (m) { return m[1] + ' · 期限切れ'; }],
+      [/^(\d+) \(highest scored shown\)$/, function (m) { return m[1] + '（スコアの高いものを表示）'; }],
+      [/^On CISA KEV \(exploited in the wild\): (.+)$/, function (m) { return 'CISA KEV に掲載（実際に悪用）：' + m[1]; }],
+      [/^Showing 2,000 of (\d+); narrow the filter or export the CSV\.$/, function (m) { return m[1] + ' 件中 2,000 件を表示。条件を絞るか CSV をエクスポートしてください。'; }],
+      [/^Read (.+?) · KEV list: (.+?) · Exposed hosts: (.+?)\. Not in the plan: (\d+) CVEs on (\d+) hosts that have no fixed version yet \(the vendor or distribution has not released one\)\.$/, function (m) { return '読み込み ' + m[1] + ' · KEV リスト：' + m[2].replace('none', 'なし') + ' · 公開ホスト：' + m[3].replace('none named', '未指定') + '。計画外：' + m[5] + ' ホストの ' + m[4] + ' 件の CVE はまだ修正版がありません（ベンダーまたはディストリビューションが未公開）。'; }],
       [/^Porting notes - (\S+)$/, function (m) { return '移植メモ - ' + m[1]; }],
       [/^Install - (\S+)$/, function (m) { return 'インストール - ' + m[1]; }],
       [/^(\d+) monitors$/, function (m) { return m[1] + ' 個のモニター'; }],
@@ -22176,6 +22476,98 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ai_store.audit(user, 'known_benign_' + action, detail)
         logger.info(f"AI KNOWN BENIGN: user={user} action={action} id={sanitize_for_log(rid or detail.get('id', ''))}")
         return jsonify({'rules': new.get('known_benign') or []})
+
+    # ---------- Patch plan (v1.61.0): fixable vulnerabilities, in order, with tracking ----------
+    def ai_indexer_ready():
+        from . import ai_indexer
+        return bool(ai_indexer.load_conn())
+
+    def _patch_groups(api):
+        """agent name -> groups, for the exposed agents named by group; empty when the API cannot say."""
+        if api is None:
+            return lambda: {}
+        def read():
+            return {a.get('name'): [g for g in (a.get('group') or '').split(',') if g]
+                    for a in api.get_agents(limit=100000) if a.get('name')}
+        return read
+
+    @app.route('/api/ai/patch', methods=['GET'])
+    @login_required
+    def ai_patch_get():
+        """The stored plan; the first time (nothing stored yet) it is read from the indexer."""
+        from . import ai_patch
+        try:
+            if not ai_patch.meta().get('refreshed') and ai_indexer_ready():
+                ai_patch.refresh(groups_of=_patch_groups(get_api_session()), source=get_current_user())
+            v = ai_patch.view()
+        except (ai_patch.PatchError, OSError) as e:
+            return jsonify({'error': str(e)[:400]}), 400
+        except Exception as e:
+            logger.warning('AI PATCH view failed: %s', sanitize_for_log(str(e)[:300]))
+            return jsonify({'error': 'Could not read the vulnerability state: %s' % str(e)[:300]}), 502
+        v['indexer'] = ai_indexer_ready()
+        return jsonify(v)
+
+    @app.route('/api/ai/patch/refresh', methods=['POST'])
+    @login_required
+    def ai_patch_refresh():
+        from . import ai_patch, ai_store
+        user = get_current_user()
+        try:
+            r = ai_patch.refresh(groups_of=_patch_groups(get_api_session()), source=user)
+        except ai_patch.PatchError as e:
+            return jsonify({'error': str(e)}), 400
+        except Exception as e:
+            logger.warning('AI PATCH refresh failed: %s', sanitize_for_log(str(e)[:300]))
+            return jsonify({'error': 'Could not read the vulnerability state: %s' % str(e)[:300]}), 502
+        ai_store.audit(user, 'patch_refresh', r)
+        return jsonify(dict(ai_patch.view(), result=r, indexer=True))
+
+    @app.route('/api/ai/patch/settings', methods=['POST'])
+    @login_required
+    def ai_patch_settings():
+        """The exposed agents (names or groups) and the days per priority."""
+        from . import ai_patch, ai_store
+        data = request.get_json(silent=True) or {}
+        raw = data.get('exposed')
+        if isinstance(raw, str):
+            raw = re.split(r'[\s,]+', raw)
+        if not isinstance(raw, list):
+            return jsonify({'error': 'exposed must be a list of agent names or groups'}), 400
+        exposed = []
+        for x in raw:
+            x = str(x or '').strip()
+            if not x:
+                continue
+            if not re.fullmatch(r'[A-Za-z0-9._-]{1,120}', x):
+                return jsonify({'error': 'Not an agent name, ID or group: %s' % x[:60]}), 400
+            if x not in exposed:
+                exposed.append(x)
+        if len(exposed) > 200:
+            return jsonify({'error': 'At most 200 names'}), 400
+        sla = {}
+        for k, v in (data.get('sla') or {}).items():
+            try:
+                v = int(v)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Days must be whole numbers'}), 400
+            if str(k) not in ai_patch.DEFAULT_SLA or not 1 <= v <= 365:
+                return jsonify({'error': 'Priority 1-4, 1 to 365 days'}), 400
+            sla[str(k)] = v
+        s = ai_store.load_settings()
+        new = dict(s, patch_exposed=exposed, patch_sla=sla or s.get('patch_sla') or {})
+        try:
+            ai_store.save_settings(new)
+        except OSError as e:
+            return jsonify({'error': 'Could not write the AI settings: %s' % e}), 500
+        user = get_current_user()
+        ai_store.audit(user, 'patch_settings', {'exposed': exposed, 'sla': new['patch_sla']})
+        logger.info(f"AI PATCH SETTINGS: user={user} exposed={len(exposed)}")
+        try:
+            ai_patch.refresh(new, groups_of=_patch_groups(get_api_session()), source=user)
+        except Exception:
+            pass        # the settings are saved; the next refresh applies them
+        return jsonify(dict(ai_patch.view(new), indexer=ai_indexer_ready()))
 
     @app.route('/api/ai/known/test', methods=['POST'])
     @login_required

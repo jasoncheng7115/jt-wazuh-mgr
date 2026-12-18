@@ -754,6 +754,56 @@ async function run() {
     await wait(1200);
   });
 
+  await journey('J28 the patch plan lists what to update, in every language', async () => {
+    // v1.61.0: fixable vulnerable packages in priority order, drawn from a sample plan
+    const now = Date.now() / 1000;
+    const item = (p, agent, pkg, extra) => Object.assign({ key: agent + '|' + pkg, agent_id: '001', agent, package: pkg,
+      version: '1.0', type: 'deb', os: 'Ubuntu 24.04', platform: 'ubuntu', target: '1.1', inclusive: false, cves: 3,
+      cve_ids: ['CVE-2026-0001'], kev: [], severity: 'High', score: 7.5, exposed: false, priority: p, esm: false,
+      command: "apt-get update && apt-get install --only-upgrade '" + pkg + "'  # needs 1.1 or newer",
+      first_seen: now - 86400, due: now + 86400 * 20, overdue: false, state: 'open' }, extra || {});
+    const sample = {
+      indexer: true, sla: { 1: 7, 2: 14, 3: 30, 4: 90 }, exposed: ['proxy-01'],
+      meta: { refreshed: now, source: 'auto', kev_source: 'jt-kev', nofix: { rows: 10, cves: 8, agents: 2 } },
+      summary: { open: 3, by_priority: { 1: 1, 2: 1, 3: 1, 4: 0 }, overdue: 1, agents: 2, kev: 1, fixed_30d: 1 },
+      items: [item(1, 'proxy-01', 'openssl', { kev: ['CVE-2026-0001'], severity: 'Critical', exposed: true, overdue: true, due: now - 3600 }),
+              item(2, 'mail-01', 'libsmbclient', { esm: true, severity: 'Critical' }), item(3, 'mail-01', 'curl')],
+      closed: [item(3, 'web-01', 'zlib', { state: 'fixed', closed_at: now - 7200 })],
+    };
+    const show = async lang => {
+      await page.evaluate(l => localStorage.setItem('jtwz_lang', l), lang);
+      await page.reload({ waitUntil: 'networkidle2' });
+      await wait(1200);
+      await tab('ai', 1500);
+      await page.evaluate(() => setAIView('patch'));
+      await wait(1500);
+      const first = await page.$eval('#aiContent', el => el.innerText);
+      await page.evaluate(s => { aiPatch = s; drawAIPatch(); }, sample);
+      await wait(1200);
+      return { first, text: await page.$eval('#aiContent', el => el.innerText) };
+    };
+    const en = await show('en');
+    check('en: without an indexer connection the page says what to set up', /indexer connection/.test(en.first), en.first.slice(0, 160));
+    check('en: priorities, rows and the updated list are shown',
+      /Priority 1/.test(en.text) && /openssl/.test(en.text) && /KEV/.test(en.text) && /Updated in the last 30 days/.test(en.text) && /zlib/.test(en.text));
+    check('en: a fix only in Ubuntu Pro is marked', /Ubuntu Pro/.test(en.text));
+    await page.evaluate(() => ppDetail('proxy-01|openssl'));
+    await wait(600);
+    const det = await page.$eval('#modal', el => el.innerText).catch(() => '');
+    check('en: the details show the command to run', /apt-get install --only-upgrade 'openssl'/.test(det), det.slice(0, 160));
+    await page.evaluate(() => closeModal());
+    for (const [lang, expect] of [['zh-TW', '修補計畫'], ['ja', 'パッチ計画']]) {
+      const t = (await show(lang)).text;
+      check(`${lang}: the page is translated`, t.includes(expect), t.slice(0, 120));
+      const left = ['Hosts to update', 'To update', 'Updated in the last 30 days', 'Fixed in', 'Refresh plan', 'Exposed hosts and days', 'Overdue']
+        .filter(w => t.includes(w));
+      check(`${lang}: no interface English is left`, left.length === 0, left.join(', '));
+    }
+    await page.evaluate(() => localStorage.setItem('jtwz_lang', 'en'));
+    await page.reload({ waitUntil: 'networkidle2' });
+    await wait(1200);
+  });
+
   await journey('J16 security headers are present on a real response', async () => {
     const resp = await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
     const h = resp.headers();

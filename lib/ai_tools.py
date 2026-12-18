@@ -771,6 +771,56 @@ def t_vulns(args, ctx, notes):
     return out
 
 
+def t_patch(args, ctx, notes):
+    """The patch plan (ai_patch): fixable vulnerable packages per agent, in priority order, with what to run."""
+    from . import ai_patch
+    settings = getattr(ctx, 'settings', None) or {}
+    if ai_patch.stale():
+        try:
+            ai_patch.refresh(settings, source='chat')
+        except ai_patch.PatchError as e:
+            raise ToolError(str(e))
+        except ai_indexer.IndexerError as e:
+            if not ai_patch.meta().get('refreshed'):
+                raise ToolError(str(e)[:300])
+            notes.append('could not refresh, showing the plan stored earlier: %s' % str(e)[:160])
+    v = ai_patch.view(settings)
+    rows = v['items']
+    agent = str(args.get('agent') or '').strip()
+    if agent:
+        rows = [i for i in rows if agent in (i['agent'], i['agent_id'])]
+        if not rows:
+            notes.append('no open item for agent %s (name or ID as the agent list shows it)' % agent[:60])
+    pkg = str(args.get('package') or '').strip().lower()
+    if pkg:
+        rows = [i for i in rows if i['package'].lower().startswith(pkg)]
+    pr = [int(x) for x in _list(args.get('priority')) if str(x).strip() in ('1', '2', '3', '4')]
+    if pr:
+        rows = [i for i in rows if i['priority'] in pr]
+    if args.get('kev_only') in (True, 'true', '1', 1):
+        rows = [i for i in rows if i['kev']]
+    if args.get('overdue_only') in (True, 'true', '1', 1):
+        rows = [i for i in rows if i['overdue']]
+    limit = _int(args.get('limit'), 1, 100, 30, 'limit', notes)
+    day = lambda t: time.strftime('%Y-%m-%d', time.localtime(t)) if t else ''
+    m = v['meta']
+    return {
+        'refreshed': day(m.get('refreshed')) + time.strftime(' %H:%M', time.localtime(m.get('refreshed') or 0)),
+        'summary': v['summary'], 'days_per_priority': v['sla'], 'exposed_agents': v['exposed'],
+        'kev_source': m.get('kev_source') or 'none (no KEV list on this manager and the CVE lookup is off)',
+        'no_fix_yet': m.get('nofix') or {}, 'matching': len(rows),
+        'rows': [{'priority': i['priority'], 'due': day(i['due']), 'overdue': i['overdue'], 'agent': i['agent'],
+                  'agent_id': i['agent_id'], 'package': i['package'], 'installed': i['version'],
+                  'fixed_in': i['target'], 'cves': i['cves'], 'kev': i['kev'][:10], 'severity': i['severity'],
+                  'score': i['score'], 'exposed': i['exposed'], 'os': i['os'], 'run': i['command'],
+                  'top_cves': i['cve_ids'][:5]} for i in rows[:limit]],
+        'about': ('Priority 1 = a CISA KEV CVE, or Critical on an exposed agent; 2 = Critical, or High on an '
+                  'exposed agent; 3 = High; 4 = the rest. Only CVEs with a fixed version are here; no_fix_yet '
+                  'counts the ones the distribution has not fixed. "run" is a suggestion for a person; nothing '
+                  'is installed from here. fixed_30d counts items that disappeared after an update.'),
+    }
+
+
 def t_inventory(args, ctx, notes):
     kind = str(args.get('kind') or 'packages').strip().lower().replace('_', '-')
     kind = {'package': 'packages', 'process': 'processes', 'port': 'ports', 'os': 'system', 'network': 'networks',
@@ -1121,6 +1171,15 @@ TOOLS = [
           'severity': {'type': 'string', 'description': 'Critical, High, Medium, Low (comma separated for several)'},
           'query': {'type': 'string', 'description': 'Optional Lucene query on the vulnerability fields'},
           'group_by': {'type': 'string'}, 'limit': LIM}),
+    Tool('patch_plan', t_patch, 'The patch plan: which agents have vulnerable packages that already have a fixed '
+         'version, in priority order (CISA KEV, Critical, internet-facing agents first) with the due date, the '
+         'version to reach and the command to update. Use it for "what should we patch", "software risk", '
+         '"which hosts are missing patches" and to check whether earlier items were fixed.',
+         {'agent': {'type': 'string', 'description': 'Agent name or ID'},
+          'package': {'type': 'string', 'description': 'Package name or its beginning'},
+          'priority': {'type': 'string', 'description': '1-4, comma separated for several'},
+          'kev_only': {'type': 'boolean'}, 'overdue_only': {'type': 'boolean'},
+          'limit': dict(LIM, description='1-100, default 30')}, core=True),
     Tool('inventory', t_inventory, 'The agents\' inventory (syscollector): installed packages, running processes, open '
          'ports, OS, hardware, networks, users, services, hotfixes. group_by counts by a field (e.g. package.name).',
          {'kind': {'type': 'string', 'enum': list(INVENTORY)}, 'agent': {'type': 'string'},
