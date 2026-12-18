@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.60.1（2026-12-18）
+
+- 內含的 mcp_wazuh 由 1.3.8 更新到 **1.4.0**（照 jasontools-mcp 原樣收錄，commit 2cb7b9a）：支援 Wazuh 5.0（beta），4.x 行為不變；5.x 上代理程式位址會轉成代理程式編號、純數字的規則編號也會比對 Sigma 規則編號的結尾、最常觸發規則清單加上 Sigma 規則編號。AI 問答與 `/mcp` 的 23 個工具不變。
+
 ## v1.60.0（2026-12-18）
 
 **Wazuh 5.0（beta）：「規則」、「規則套件」、「主動回應」分頁在 5.x 伺服器上可以用了**，4.x 不變。以 5.0.0 GA 單節點 manager 與一台代理程式驗證。

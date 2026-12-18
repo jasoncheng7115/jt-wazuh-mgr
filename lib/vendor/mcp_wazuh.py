@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-MCP server for Wazuh SIEM API - v1.3.8
+MCP server for Wazuh SIEM API - v1.4.0
 ===============================================================================
 Author: Jason Cheng (co-created with Claude Code)
 Created: 2025-11-23
-Last Modified: 2026-04-24
+Last Modified: 2026-12-17
 License: MIT
 Repository: https://github.com/jasoncheng7115/jasontools-mcp
 
@@ -62,6 +62,7 @@ Configuration Methods (Priority: CLI Args > Environment Variables > Defaults):
    --severity-low-max      Max rule level for Low severity label (default: 6)
    --severity-medium-max   Max rule level for Medium severity label (default: 11)
    --severity-high-max     Max rule level for High severity label (default: 13)
+   --wazuh-major           Wazuh major version: auto, 4 or 5 (default: auto = detect from API)
 
 2. Environment Variables:
    WAZUH_API_HOST          Manager hostname
@@ -80,6 +81,7 @@ Configuration Methods (Priority: CLI Args > Environment Variables > Defaults):
    WAZUH_SEVERITY_LOW_MAX     Max rule level for Low severity (default: 6)
    WAZUH_SEVERITY_MEDIUM_MAX  Max rule level for Medium severity (default: 11)
    WAZUH_SEVERITY_HIGH_MAX    Max rule level for High severity (default: 13)
+   WAZUH_MAJOR_VERSION        auto (default), 4 or 5; auto reads api_version from GET /
 
 Usage:
 chmod +x mcp_wazuh.py
@@ -102,6 +104,27 @@ Changelog:
    from release cadence and feature scope; they may drift by a few days from
    actual shipping dates.)
 
+  v1.4.0 (2026-12-17) - Wazuh 5.0 support (beta), 4.x unchanged
+    - Detects the Wazuh version from GET / (api_version) and picks the data source per
+      version; override with WAZUH_MAJOR_VERSION / --wazuh-major (auto, 4, 5)
+    - Authentication now uses POST /security/user/authenticate (5.0 rejects GET with 405;
+      4.x accepts both)
+    - 5.x data sources:
+      - alertSummary / alertStatistics / agentsWithAlerts read detection findings from
+        wazuh-findings-v5* (wazuh.rule.*, levels informational/low/medium/high/critical);
+        min_level/max_level 0-15 map to those levels via the severity thresholds
+      - rulesSummary reads the rule catalogue from wazuh-threatintel-rules
+      - agentProcesses / agentPorts / agentHardware / agentPackages / agentNetworks read
+        wazuh-states-inventory-<kind> (the manager no longer serves /syscollector)
+      - agentSCA aggregates wazuh-states-sca per policy (pass / fail / not applicable / score)
+      - vulnerabilitySummary filters wazuh-states-vulnerabilities by wazuh.agent.id
+      - searchManagerLogs uses /cluster/{node}/logs; remotedStats uses
+        /cluster/{node}/daemons/stats (wazuh-manager-remoted)
+    - logCollectorStats and weeklyStats return status "unsupported" on 5.x (the APIs were
+      removed); the response names an alternative tool instead of a raw 404
+    - clusterHealth: 5.x /cluster/status only reports "running"; enabled follows running
+    - agentsSummary: the configuration block is shown only when the API returns it
+    - healthCheck: reports the detected Wazuh version, support level and unavailable tools
   v1.3.8 (2026-04-24) - Post-v1.3.7 refinements + multi-digit agent ID verified
     - vulnerabilitySummary cve_filter: now uses wildcard (case-insensitive) so partial
       matches like "CVE-2022" work against the 4.8+ states index (keyword field)
@@ -189,10 +212,13 @@ from functools import wraps
 import logging
 import hashlib
 import urllib3
+import ipaddress
 
 import requests
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+__version__ = "1.4.0"
 
 # Suppress SSL warnings when verification is disabled
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -237,6 +263,12 @@ class WazuhConfig:
         self.severity_low_max = self._get_int_value(cli_args, 'severity_low_max', 'WAZUH_SEVERITY_LOW_MAX', 6)
         self.severity_medium_max = self._get_int_value(cli_args, 'severity_medium_max', 'WAZUH_SEVERITY_MEDIUM_MAX', 11)
         self.severity_high_max = self._get_int_value(cli_args, 'severity_high_max', 'WAZUH_SEVERITY_HIGH_MAX', 13)
+
+        # Wazuh major version: "auto" detects it from GET / (api_version); "4" or "5" forces it
+        self.wazuh_major = str(self._get_value(cli_args, 'wazuh_major', 'WAZUH_MAJOR_VERSION', 'auto') or 'auto').strip().lower()
+        if self.wazuh_major not in ('auto', '4', '5'):
+            logger.warning(f"Ignoring WAZUH_MAJOR_VERSION={self.wazuh_major!r}; expected auto, 4 or 5")
+            self.wazuh_major = 'auto'
 
         self._validate_config()
 
@@ -313,6 +345,7 @@ if len(sys.argv) > 1:  # If arguments provided, parse them
         parser.add_argument('--severity-low-max', type=int, help='Max rule level for Low severity (default: 6)')
         parser.add_argument('--severity-medium-max', type=int, help='Max rule level for Medium severity (default: 11)')
         parser.add_argument('--severity-high-max', type=int, help='Max rule level for High severity (default: 13)')
+        parser.add_argument('--wazuh-major', help='Wazuh major version: auto, 4 or 5 (default: auto)')
         args, _ = parser.parse_known_args()  # Use parse_known_args to ignore unknown arguments
         return args
     _cli_args = _parse_args()
@@ -421,7 +454,8 @@ def get_manager_jwt_token() -> str:
     encoded_auth = base64.b64encode(auth_string.encode()).decode()
 
     try:
-        response = requests.get(
+        # POST works on Wazuh 4.x and 5.x; 5.0 answers GET with 405 Method Not Allowed
+        response = requests.post(
             auth_url,
             headers={
                 "Authorization": f"Basic {encoded_auth}",
@@ -456,7 +490,7 @@ def setup_http_sessions():
     manager_http_session = requests.Session()
     manager_http_session.headers.update({
         "Content-Type": "application/json",
-        "User-Agent": "wazuh-mcp-server/1.3.8"
+        "User-Agent": f"wazuh-mcp-server/{__version__}"
     })
     manager_http_session.verify = wazuh_config.use_ssl
 
@@ -465,7 +499,7 @@ def setup_http_sessions():
     indexer_http_session.auth = (wazuh_config.indexer_user, wazuh_config.indexer_pass)
     indexer_http_session.headers.update({
         "Content-Type": "application/json",
-        "User-Agent": "wazuh-mcp-server/1.3.8"
+        "User-Agent": f"wazuh-mcp-server/{__version__}"
     })
     indexer_http_session.verify = wazuh_config.use_ssl
 
@@ -636,6 +670,741 @@ def normalize_agent_identifier(agent_id_input: str) -> str:
     #   1234 -> "1234"  (length is not truncated)
     return f"{agent_number:03d}"
 
+# ═══════════════════════ Wazuh Version Detection (4.x / 5.x) ═══════════════════════
+#
+# Wazuh 5.0 removed most manager read endpoints (/syscollector, /sca, /rules,
+# /manager/*) and moved alerts to detection findings in the indexer. The tools keep
+# their names and parameters; each one checks the detected major version and picks
+# the 4.x or the 5.x data source.
+
+_VERSION_TTL_SECONDS = 600       # re-detect so an in-place upgrade is picked up
+_VERSION_RETRY_SECONDS = 60      # after a failed detection, wait before trying again
+_version_state: Dict[str, Any] = {"api_version": None, "major": None, "checked_at": 0.0, "error": None}
+
+# Tools whose Wazuh API was removed in 5.x, with the reason and what to use instead
+_REMOVED_IN_V5: Dict[str, Dict[str, str]] = {
+    "logCollectorStats": {
+        "reason": "Wazuh 5.x removed the per-agent statistics API (GET /agents/{id}/stats/logcollector).",
+        "alternative": "Use agentDetail for the agent's connection status, or remotedStats for manager-side traffic.",
+    },
+    "weeklyStats": {
+        "reason": "Wazuh 5.x removed GET /manager/stats/weekly and has no replacement endpoint.",
+        "alternative": "Use alertStatistics with time_range_hours=168 for one week of alert volume.",
+    },
+}
+
+
+def _detect_api_version() -> str:
+    """Read api_version from GET / with a single request (no retries, no cache)."""
+    url = f"{wazuh_config.protocol}://{wazuh_config.manager_host}:{wazuh_config.manager_port}/"
+    token = get_manager_jwt_token()
+    resp = manager_http_session.get(
+        url,
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=min(wazuh_config.request_timeout, 10),
+    )
+    resp.raise_for_status()
+    return str((resp.json().get("data") or {}).get("api_version") or "")
+
+
+def wazuh_version_info(force: bool = False) -> Dict[str, Any]:
+    """Return {"api_version", "major", "source"} for the connected Wazuh.
+
+    source is "config" when WAZUH_MAJOR_VERSION forces the major version, "detected"
+    when it came from GET /, or "fallback" (assumes 4) when detection failed.
+    """
+    if wazuh_config.wazuh_major in ("4", "5"):
+        return {"api_version": _version_state.get("api_version"),
+                "major": int(wazuh_config.wazuh_major), "source": "config"}
+
+    now = time.time()
+    st = _version_state
+    if not force and st["checked_at"]:
+        ttl = _VERSION_TTL_SECONDS if st["error"] is None else _VERSION_RETRY_SECONDS
+        if now - st["checked_at"] < ttl:
+            return _version_snapshot()
+
+    try:
+        api_version = _detect_api_version()
+        major = int(api_version.lstrip("vV").split(".")[0]) if api_version else 4
+        if st["major"] is not None and st["major"] != major:
+            logger.info(f"Wazuh major version changed {st['major']} -> {major}; clearing cache")
+            memory_cache.invalidate_all()
+        st.update(api_version=api_version or None, major=major, checked_at=now, error=None)
+        logger.debug(f"Detected Wazuh API version {api_version}")
+    except Exception as e:
+        logger.warning(f"Wazuh version detection failed: {e}")
+        st.update(checked_at=now, error=str(e))
+    return _version_snapshot()
+
+
+def _version_snapshot() -> Dict[str, Any]:
+    st = _version_state
+    if st["major"] is None:
+        out = {"api_version": None, "major": 4, "source": "fallback"}
+        if st["error"]:
+            out["error"] = st["error"]
+        return out
+    return {"api_version": st["api_version"], "major": st["major"], "source": "detected"}
+
+
+def _is_v5() -> bool:
+    return wazuh_version_info()["major"] >= 5
+
+
+def _unsupported_on_v5(tool_name: str) -> str:
+    info = _REMOVED_IN_V5[tool_name]
+    ver = wazuh_version_info()
+    return _compact_json({
+        "status": "unsupported",
+        "tool": tool_name,
+        "wazuh_version": ver.get("api_version") or f"{ver['major']}.x",
+        "message": f"{tool_name} is not available on Wazuh {ver['major']}.x. {info['reason']}",
+        "alternative": info["alternative"],
+    })
+
+
+# ─────────────────── 5.x helpers ───────────────────
+
+V5_LEVELS = ["informational", "low", "medium", "high", "critical"]
+_LABEL_RANK = {"Low": 1, "Medium": 2, "High": 3, "Critical": 4}
+
+
+def _v5_rank_from_number(level: int) -> int:
+    """Map a 4.x style 0-15 level to a 5.x level rank (0=informational .. 4=critical)."""
+    if level <= 0:
+        return 0
+    return _LABEL_RANK.get(_severity_label(level), 1)
+
+
+def _v5_levels_between(min_level: int, max_level: int) -> List[str]:
+    lo = _v5_rank_from_number(min_level)
+    hi = _v5_rank_from_number(max_level) if max_level < 15 else 4
+    return V5_LEVELS[lo:hi + 1]
+
+
+def _v5_level_label(level: Any) -> str:
+    return str(level).capitalize() if level else "Unknown"
+
+
+def _v5_level_rank(level: Any) -> int:
+    try:
+        return V5_LEVELS.index(str(level).lower())
+    except ValueError:
+        return -1
+
+
+def _dig(doc: Any, path: str) -> Any:
+    """Read a dotted path from a document that may use nested or dotted keys."""
+    if not isinstance(doc, dict):
+        return None
+    if path in doc:
+        return doc[path]
+    head, _, rest = path.partition(".")
+    if not rest:
+        return doc.get(head)
+    # try the longest dotted key first (e.g. "wazuh.rule" stored flat)
+    parts = path.split(".")
+    for i in range(len(parts) - 1, 0, -1):
+        key = ".".join(parts[:i])
+        if key in doc:
+            return _dig(doc[key], ".".join(parts[i:]))
+    return None
+
+
+def _first(value: Any) -> Any:
+    if isinstance(value, list):
+        return value[0] if value else None
+    return value
+
+
+def _ip_or_error(value: str, param: str) -> str:
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        raise ValueError(f"{param} must be a single IP address, got '{value}'")
+
+
+def _ci_term(field: str, value: str) -> Dict[str, Any]:
+    return {"term": {field: {"value": value, "case_insensitive": True}}}
+
+
+def _ci_contains(field: str, value: str) -> Dict[str, Any]:
+    return {"wildcard": {field: {"value": f"*{value}*", "case_insensitive": True}}}
+
+
+def _any_of(*clauses: Dict[str, Any]) -> Dict[str, Any]:
+    return {"bool": {"should": list(clauses), "minimum_should_match": 1}}
+
+
+def _custom_field_clauses(custom_fields: str) -> List[Dict[str, Any]]:
+    """Parse "field=value,field~value" (= exact, ~ partial) into query clauses."""
+    clauses: List[Dict[str, Any]] = []
+    for pair in (custom_fields or "").split(","):
+        pair = pair.strip()
+        if not pair:
+            continue
+        if "~" in pair:
+            field, value = pair.split("~", 1)
+            clauses.append(_ci_contains(field.strip(), value.strip()))
+        elif "=" in pair:
+            field, value = pair.split("=", 1)
+            field, value = field.strip(), value.strip()
+            try:
+                clauses.append({"term": {field: int(value)}})
+            except ValueError:
+                clauses.append({"term": {field: value}})
+    return clauses
+
+
+def _hits_total(resp: Dict[str, Any]) -> int:
+    total = (resp.get("hits") or {}).get("total", 0)
+    return total.get("value", 0) if isinstance(total, dict) else (total or 0)
+
+
+V5_FINDINGS_SEARCH = "/wazuh-findings-v5*/_search"
+
+
+def _v5_findings_query(time_range_hours: int = 24, min_level: int = 0, max_level: int = 15,
+                       agent_name: str = "", agent_id: str = "", agent_ip: str = "",
+                       rule_id: str = "", rule_group: str = "", rule_description: str = "",
+                       mitre_technique: str = "", mitre_tactic: str = "",
+                       min_cvss_score: float = 0.0, cve_id: str = "",
+                       source_ip: str = "", destination_ip: str = "", user: str = "",
+                       process_name: str = "", file_path: str = "",
+                       custom_fields: str = "") -> Dict[str, Any]:
+    """Build the bool query for wazuh-findings-v5* (WCS field names)."""
+    must: List[Dict[str, Any]] = []
+    if time_range_hours:
+        must.append({"range": {"@timestamp": {"gte": f"now-{time_range_hours}h", "lte": "now"}}})
+    if min_level > 0 or max_level < 15:
+        must.append({"terms": {"wazuh.rule.level": _v5_levels_between(min_level, max_level)}})
+    if agent_name:
+        must.append(_ci_term("wazuh.agent.name", agent_name))
+    if agent_id:
+        must.append({"term": {"wazuh.agent.id": normalize_agent_identifier(agent_id)}})
+    if agent_ip:
+        # 5.0 findings do not carry the agent IP; resolve it to agent IDs via the Manager API
+        ip = _ip_or_error(agent_ip, "agent_ip")
+        resp = query_manager_api("/agents", {"ip": ip, "select": "id"})
+        ids = [a.get("id") for a in ((resp.get("data") or {}).get("affected_items") or []) if a.get("id")]
+        clauses = [{"term": {"wazuh.agent.host.ip": ip}}]
+        if ids:
+            clauses.append({"terms": {"wazuh.agent.id": ids}})
+        must.append(_any_of(*clauses))
+    if rule_id:
+        rid = rule_id.strip()
+        clauses = [{"term": {"wazuh.rule.id": rid}},
+                   {"term": {"wazuh.rule.sigma_id": rid}},
+                   {"term": {"wazuh.rule.uuid": rid}}]
+        if rid.isdigit():
+            # 4.x style numeric ID: match Sigma IDs that end with it (e.g. "pack-100200")
+            clauses.append({"wildcard": {"wazuh.rule.sigma_id": {"value": f"*-{rid}"}}})
+        must.append(_any_of(*clauses))
+    if rule_group:
+        must.append(_any_of(_ci_contains("wazuh.rule.tags", rule_group),
+                            _ci_contains("wazuh.rule.category", rule_group),
+                            _ci_contains("wazuh.rule.ruleset", rule_group)))
+    if rule_description:
+        must.append(_any_of(_ci_contains("wazuh.rule.title", rule_description),
+                            _ci_contains("wazuh.rule.description", rule_description),
+                            _ci_contains("wazuh.rule.name", rule_description)))
+    if mitre_technique:
+        must.append(_any_of(_ci_term("wazuh.rule.mitre.technique.id", mitre_technique),
+                            _ci_term("wazuh.rule.mitre.subtechnique.id", mitre_technique),
+                            _ci_contains("wazuh.rule.mitre.technique.name", mitre_technique)))
+    if mitre_tactic:
+        must.append(_any_of(_ci_term("wazuh.rule.mitre.tactic.id", mitre_tactic),
+                            _ci_contains("wazuh.rule.mitre.tactic.name", mitre_tactic)))
+    if source_ip:
+        must.append({"term": {"source.ip": _ip_or_error(source_ip, "source_ip")}})
+    if destination_ip:
+        must.append({"term": {"destination.ip": _ip_or_error(destination_ip, "destination_ip")}})
+    if user:
+        must.append(_ci_term("user.name", user))
+    if process_name:
+        must.append(_ci_term("process.name", process_name))
+    if file_path:
+        must.append(_ci_contains("file.path", file_path))
+    if cve_id:
+        must.append(_ci_term("vulnerability.id", cve_id))
+    if min_cvss_score > 0:
+        must.append({"range": {"vulnerability.score.base": {"gte": min_cvss_score}}})
+    must.extend(_custom_field_clauses(custom_fields))
+    return {"bool": {"must": must}} if must else {"match_all": {}}
+
+
+def _v5_finding_entry(hit: Dict[str, Any]) -> Dict[str, Any]:
+    """Map one wazuh-findings-v5* hit to the alertSummary alert schema."""
+    src = hit.get("_source", {}) or {}
+    level = _dig(src, "wazuh.rule.level")
+    entry: Dict[str, Any] = {
+        "alert_id": hit.get("_id", "N/A"),
+        "timestamp": src.get("@timestamp", "N/A"),
+        "agent_name": _dig(src, "wazuh.agent.name") or "N/A",
+        "agent_id": _dig(src, "wazuh.agent.id") or "N/A",
+        "severity_level": level,
+        "severity": _v5_level_label(level),
+        "rule_id": _dig(src, "wazuh.rule.id") or "N/A",
+        "sigma_id": _dig(src, "wazuh.rule.sigma_id"),
+        "rule_groups": _dig(src, "wazuh.rule.tags") or [],
+        "description": (_dig(src, "wazuh.rule.title") or _dig(src, "wazuh.rule.description")
+                        or _dig(src, "wazuh.rule.name") or "No description"),
+    }
+    ev_index, ev_id = _dig(src, "event.index"), _dig(src, "event.doc_id")
+    if ev_index or ev_id:
+        entry["source_event"] = {"index": ev_index, "doc_id": ev_id}
+
+    ioc: Dict[str, Any] = {}
+    for key, path in (("source_ip", "source.ip"), ("source_port", "source.port"),
+                      ("destination_ip", "destination.ip"), ("destination_port", "destination.port"),
+                      ("md5_hash", "file.hash.md5"), ("sha1_hash", "file.hash.sha1"),
+                      ("sha256_hash", "file.hash.sha256"), ("file_path", "file.path"),
+                      ("username", "user.name"), ("process_name", "process.name"),
+                      ("process_path", "process.executable"),
+                      ("process_cmdline", "process.command_line")):
+        value = _dig(src, path)
+        if value not in (None, "", []):
+            ioc[key] = value
+    url = _dig(src, "url.full") or _dig(src, "url.original")
+    if url:
+        ioc["url"] = url
+    domain = _dig(src, "url.domain") or _dig(src, "dns.question.name") or _dig(src, "destination.domain")
+    if domain:
+        ioc["domain"] = domain
+    mitre: Dict[str, Any] = {}
+    for key, path in (("tactics", "wazuh.rule.mitre.tactic.name"),
+                      ("techniques", "wazuh.rule.mitre.technique.name"),
+                      ("technique_ids", "wazuh.rule.mitre.technique.id")):
+        value = _dig(src, path)
+        if value:
+            mitre[key] = value
+    if mitre:
+        ioc["mitre_attack"] = mitre
+    enrichments = _dig(src, "wazuh.threat.enrichments")
+    if isinstance(enrichments, dict):
+        enrichments = [enrichments]
+    if isinstance(enrichments, list) and enrichments:
+        ioc["threat_intel"] = [{
+            "type": _dig(e, "indicator.type"),
+            "feed": _dig(e, "indicator.feed.name"),
+            "matched_field": _dig(e, "matched.field"),
+            "matched_value": _dig(e, "matched.atomic"),
+        } for e in enrichments[:5] if isinstance(e, dict)]
+    if ioc:
+        entry["ioc"] = ioc
+    return entry
+
+
+def _v5_master_node() -> str:
+    """Name of the master node, for the /cluster/{node}/... endpoints."""
+    resp = query_manager_api("/cluster/nodes")
+    nodes = (resp.get("data") or {}).get("affected_items", []) or []
+    for node in nodes:
+        if node.get("type") == "master":
+            return node.get("name")
+    if nodes:
+        return nodes[0].get("name")
+    raise Exception("No cluster node returned by /cluster/nodes")
+
+
+def _v5_inventory(kind: str, agent_id: str, size: int = 500,
+                  extra_must: Optional[List[Dict[str, Any]]] = None,
+                  sort: Optional[List[Dict[str, Any]]] = None):
+    """Search wazuh-states-inventory-<kind>* for one agent. Returns (sources, total)."""
+    body: Dict[str, Any] = {
+        "size": size,
+        "track_total_hits": True,
+        "query": {"bool": {"must": [{"term": {"wazuh.agent.id": agent_id}}] + (extra_must or [])}},
+    }
+    if sort:
+        body["sort"] = sort
+    resp = query_indexer_api(f"/wazuh-states-inventory-{kind}*/_search",
+                             http_method="POST", request_body=body)
+    hits = (resp.get("hits") or {}).get("hits", []) or []
+    return [h.get("_source", {}) or {} for h in hits], _hits_total(resp)
+
+
+def _ip_family(address: Any) -> Optional[str]:
+    if not address:
+        return None
+    return "ipv6" if ":" in str(address) else "ipv4"
+
+
+# ─────────────────── 5.x tool implementations ───────────────────
+# Each returns the same output shape as the 4.x path of the tool with the same name.
+
+def _v5_alert_summary(max_results: int, offset: int, **filters) -> str:
+    query = _v5_findings_query(**filters)
+    resp = query_indexer_api(V5_FINDINGS_SEARCH, http_method="POST", request_body={
+        "size": max_results, "from": offset, "track_total_hits": True,
+        "sort": [{"@timestamp": {"order": "desc"}}], "query": query,
+    })
+    hits = (resp.get("hits") or {}).get("hits", []) or []
+    total = _hits_total(resp)
+    alerts = [_v5_finding_entry(h) for h in hits]
+    returned = len(alerts)
+    has_more = (offset + returned) < total
+    out: Dict[str, Any] = {
+        "status": "success",
+        "source": "wazuh-findings-v5",
+        "pagination": {"offset": offset, "page_size": max_results, "returned_count": returned,
+                       "total_matches": total, "has_more": has_more,
+                       "next_offset": offset + returned if has_more else None},
+        "alerts": alerts,
+    }
+    if not alerts:
+        out["message"] = "No security alerts (detection findings) found matching the criteria"
+    return _compact_json(out)
+
+
+def _v5_alert_statistics(time_range_hours: int, agent_name: str, agent_id: str,
+                         rule_group: str, rule_id: str, rule_description: str) -> str:
+    query = _v5_findings_query(time_range_hours=time_range_hours, agent_name=agent_name,
+                               agent_id=agent_id, rule_group=rule_group, rule_id=rule_id,
+                               rule_description=rule_description)
+    resp = query_indexer_api(V5_FINDINGS_SEARCH, http_method="POST", request_body={
+        "size": 0, "track_total_hits": True, "query": query,
+        "aggs": {
+            "levels": {"terms": {"field": "wazuh.rule.level", "size": 10}},
+            "top_agents": {"terms": {"field": "wazuh.agent.name", "size": 10}},
+            "top_rules": {"terms": {"field": "wazuh.rule.id", "size": 10},
+                          "aggs": {"rule": {"top_hits": {"size": 1, "_source": [
+                              "wazuh.rule.title", "wazuh.rule.level", "wazuh.rule.sigma_id"]}}}},
+        },
+    })
+    total = _hits_total(resp)
+    aggs = resp.get("aggregations", {}) or {}
+    counts = {b.get("key"): b.get("doc_count", 0) for b in aggs.get("levels", {}).get("buckets", [])}
+    dist = {}
+    for lvl in reversed(V5_LEVELS):
+        c = counts.get(lvl, 0)
+        dist[lvl.capitalize()] = {"count": c, "percentage": round(c / total * 100, 2) if total else 0}
+    top_rules = []
+    for b in aggs.get("top_rules", {}).get("buckets", []):
+        hit = ((b.get("rule") or {}).get("hits") or {}).get("hits", [])
+        src = hit[0].get("_source", {}) if hit else {}
+        level = _dig(src, "wazuh.rule.level")
+        # 5.x titles are rendered per event (field values substituted), so this is a sample title
+        top_rules.append({"rule_id": b.get("key"), "sigma_id": _dig(src, "wazuh.rule.sigma_id"),
+                          "description": _dig(src, "wazuh.rule.title") or "N/A",
+                          "severity": _v5_level_label(level), "trigger_count": b.get("doc_count", 0)})
+    return _compact_json({
+        "status": "success",
+        "source": "wazuh-findings-v5",
+        "time_range_hours": time_range_hours,
+        "filters": {"agent_name": agent_name, "agent_id": agent_id, "rule_group": rule_group,
+                    "rule_id": rule_id, "rule_description": rule_description},
+        "total_alerts": total,
+        "severity_scale": "Wazuh 5.x rule levels: Critical > High > Medium > Low > Informational",
+        "severity_distribution": dist,
+        "top_agents": [] if (agent_name or agent_id) else [
+            {"agent_name": b.get("key"), "alert_count": b.get("doc_count", 0)}
+            for b in aggs.get("top_agents", {}).get("buckets", [])],
+        "top_rules": top_rules,
+    })
+
+
+def _v5_agents_with_alerts(min_level: int, time_range_hours: int, max_agents: int) -> str:
+    query = _v5_findings_query(time_range_hours=time_range_hours, min_level=min_level)
+    resp = query_indexer_api(V5_FINDINGS_SEARCH, http_method="POST", request_body={
+        "size": 0, "query": query,
+        "aggs": {"agents": {"terms": {"field": "wazuh.agent.name", "size": max_agents},
+                            "aggs": {"agent_id": {"terms": {"field": "wazuh.agent.id", "size": 1}},
+                                     "levels": {"terms": {"field": "wazuh.rule.level", "size": 10}},
+                                     "latest_ts": {"max": {"field": "@timestamp"}}}}},
+    })
+    buckets = (resp.get("aggregations", {}) or {}).get("agents", {}).get("buckets", [])
+    agents = []
+    for b in buckets:
+        ids = b.get("agent_id", {}).get("buckets", [])
+        levels = [x.get("key") for x in b.get("levels", {}).get("buckets", [])]
+        top = max(levels, key=_v5_level_rank) if levels else None
+        latest = b.get("latest_ts", {})
+        agents.append({
+            "agent_name": b.get("key", "Unknown"),
+            "agent_id": ids[0].get("key") if ids else "N/A",
+            "alert_count": b.get("doc_count", 0),
+            "max_severity_level": top,
+            "max_severity": _v5_level_label(top),
+            "last_alert_timestamp": latest.get("value_as_string") or latest.get("value"),
+        })
+    out: Dict[str, Any] = {
+        "status": "success",
+        "source": "wazuh-findings-v5",
+        "total_agents": len(agents),
+        "filter_criteria": {"min_level": min_level, "time_range_hours": time_range_hours,
+                            "max_agents": max_agents},
+        "agents": agents,
+    }
+    if not agents:
+        out["message"] = "No agents found with alerts matching the criteria"
+    return _compact_json(out)
+
+
+def _v5_rules_summary(max_results: int, offset: int, min_level: int,
+                      rule_group: str, rule_file: str) -> str:
+    must: List[Dict[str, Any]] = []
+    if min_level > 0:
+        must.append({"terms": {"document.level": _v5_levels_between(min_level, 15)}})
+    if rule_group:
+        must.append(_any_of(_ci_contains("document.tags", rule_group),
+                            _ci_contains("document.logsource.product", rule_group),
+                            _ci_contains("document.logsource.category", rule_group)))
+    if rule_file:
+        # 5.x rules have no file; match the log source the rule applies to instead
+        must.append(_any_of(_ci_contains("document.logsource.product", rule_file),
+                            _ci_contains("document.logsource.service", rule_file),
+                            _ci_contains("document.logsource.category", rule_file)))
+    resp = query_indexer_api("/wazuh-threatintel-rules/_search", http_method="POST", request_body={
+        "size": max_results, "from": offset, "track_total_hits": True,
+        "sort": [{"document.metadata.title": {"order": "asc"}}],
+        "query": {"bool": {"must": must}} if must else {"match_all": {}},
+        "_source": ["document.id", "document.level", "document.metadata.title", "document.tags",
+                    "document.logsource", "document.status", "document.enabled",
+                    "document.compliance", "space.name"],
+    })
+    total = _hits_total(resp)
+    rules = []
+    for h in (resp.get("hits") or {}).get("hits", []) or []:
+        doc = (h.get("_source", {}) or {}).get("document", {}) or {}
+        level = doc.get("level")
+        ls = doc.get("logsource") or {}
+        compliance = {}
+        for key in ("gdpr", "hipaa", "pci_dss", "nist_800_53"):
+            value = (doc.get("compliance") or {}).get(key)
+            if value:
+                compliance[key.upper().replace("_", " ")] = value
+        rules.append({
+            "rule_id": doc.get("id", "N/A"),
+            "severity_level": level,
+            "severity_category": _v5_level_label(level),
+            "description": _dig(doc, "metadata.title") or "No description",
+            "groups": doc.get("tags", []),
+            "log_source": "/".join(str(ls[k]) for k in ("product", "category", "service") if ls.get(k)) or None,
+            "status": doc.get("status", "unknown"),
+            "enabled": doc.get("enabled"),
+            "space": _dig(h.get("_source", {}), "space.name"),
+            "compliance": compliance or None,
+        })
+    returned = len(rules)
+    has_more = (offset + returned) < total
+    out: Dict[str, Any] = {
+        "status": "success",
+        "source": "wazuh-threatintel-rules",
+        "pagination": {"offset": offset, "page_size": max_results, "returned_count": returned,
+                       "total_matches": total, "has_more": has_more,
+                       "next_offset": offset + returned if has_more else None},
+        "rules": rules,
+    }
+    if not rules:
+        out["message"] = "No rules match the specified criteria"
+    return _compact_json(out)
+
+
+def _v5_vulnerability_summary(normalized_id: str, max_results: int, offset: int,
+                              severity_filter: str, cve_filter: str) -> str:
+    must: List[Dict[str, Any]] = [{"term": {"wazuh.agent.id": normalized_id}}]
+    if severity_filter:
+        must.append({"term": {"vulnerability.severity": severity_filter}})
+    if cve_filter:
+        must.append(_ci_contains("vulnerability.id", cve_filter))
+    resp = query_indexer_api("/wazuh-states-vulnerabilities*/_search", http_method="POST", request_body={
+        "size": max_results, "from": offset, "track_total_hits": True,
+        "query": {"bool": {"must": must}},
+        "sort": [{"vulnerability.detected_at": {"order": "desc"}}],
+        "_source": ["wazuh.agent", "package", "vulnerability"],
+    })
+    total = _hits_total(resp)
+    vulns = [_process_vuln_states_doc(h.get("_source", {}))
+             for h in (resp.get("hits") or {}).get("hits", []) or []]
+    returned = len(vulns)
+    has_more = (offset + returned) < total
+    pagination = {"offset": offset, "page_size": max_results, "returned_count": returned,
+                  "total_matches": total}
+    if vulns:
+        pagination.update(has_more=has_more, next_offset=offset + returned if has_more else None)
+    return _compact_json({"agent_id": normalized_id, "source": "states",
+                          "pagination": pagination, "vulnerabilities": vulns})
+
+
+def _v5_agent_processes(normalized_id: str, max_results: int, search_filter: str) -> str:
+    extra = [_any_of(_ci_contains("process.name", search_filter),
+                     _ci_contains("process.command_line", search_filter))] if search_filter else None
+    docs, _ = _v5_inventory("processes", normalized_id, max_results, extra,
+                            sort=[{"process.pid": {"order": "asc"}}])
+    procs = [{
+        "process_id": _dig(d, "process.pid"),
+        "process_name": _dig(d, "process.name") or "N/A",
+        "state": _dig(d, "process.state"),
+        "parent_pid": _dig(d, "process.parent.pid"),
+        "username": _dig(d, "process.user.name"),
+        "command_line": _dig(d, "process.command_line"),
+        "start_time": _dig(d, "process.start"),
+    } for d in docs]
+    return _compact_json({"agent_id": normalized_id, "total_count": len(procs), "processes": procs})
+
+
+def _v5_agent_ports(normalized_id: str, max_results: int, protocol_filter: str, state_filter: str) -> str:
+    extra = [_ci_term("network.transport", protocol_filter)] if protocol_filter else None
+    docs, _ = _v5_inventory("ports", normalized_id, max_results * 2, extra)
+    if state_filter:
+        listening = state_filter.strip().lower() == "listening"
+        kept = []
+        for d in docs:
+            state = str(_dig(d, "interface.state") or "").strip().lower()
+            if listening and state == "listening":
+                kept.append(d)
+            elif not listening and state != "listening":
+                kept.append(d)
+        docs = kept
+    docs = docs[:max_results]
+    ports = []
+    for d in docs:
+        remote_ip = _first(_dig(d, "destination.ip"))
+        remote_port = _dig(d, "destination.port")
+        ports.append({
+            "protocol": _dig(d, "network.transport") or "N/A",
+            "local_address": f"{_first(_dig(d, 'source.ip')) or 'N/A'}:{_dig(d, 'source.port')}",
+            "remote_address": f"{remote_ip}:{remote_port}" if remote_ip else None,
+            "state": _dig(d, "interface.state"),
+            "process_name": _dig(d, "process.name"),
+            "process_id": _dig(d, "process.pid"),
+            "inode": _dig(d, "file.inode"),
+            "tx_queue": _dig(d, "host.network.egress.queue"),
+            "rx_queue": _dig(d, "host.network.ingress.queue"),
+        })
+    return _compact_json({"agent_id": normalized_id, "total_count": len(ports), "ports": ports})
+
+
+def _v5_agent_hardware(normalized_id: str) -> str:
+    docs, _ = _v5_inventory("hardware", normalized_id, 1)
+    if not docs:
+        return _compact_json({"status": "error", "message": "No hardware information found",
+                              "agent_id": normalized_id})
+    d = docs[0]
+    total, free, usage = (_dig(d, "host.memory.total"), _dig(d, "host.memory.free"),
+                          _dig(d, "host.memory.usage"))
+    if isinstance(usage, (int, float)) and usage <= 1:
+        usage = round(usage * 100)
+    return _compact_json({"status": "success", "hardware": {
+        "agent_id": normalized_id,
+        "cpu": {"name": _dig(d, "host.cpu.name"), "cores": _dig(d, "host.cpu.cores"),
+                "mhz": _dig(d, "host.cpu.speed")},
+        "ram": {"total_mb": total // 1048576 if total else None,
+                "free_mb": free // 1048576 if free else None,
+                "usage_pct": usage},
+        "board_serial": _dig(d, "host.serial_number"),
+        "scan_time": _dig(d, "state.modified_at"),
+    }})
+
+
+def _v5_agent_packages(normalized_id: str, max_results: int, search_filter: str) -> str:
+    extra = [_ci_contains("package.name", search_filter)] if search_filter else None
+    docs, _ = _v5_inventory("packages", normalized_id, max_results, extra,
+                            sort=[{"package.name": {"order": "asc"}}])
+    pkgs = [{
+        "name": _dig(d, "package.name"),
+        "version": _dig(d, "package.version"),
+        "architecture": _dig(d, "package.architecture"),
+        "format": _dig(d, "package.type"),
+        "vendor": _dig(d, "package.vendor"),
+        "description": _dig(d, "package.description"),
+        "install_time": _dig(d, "package.installed"),
+    } for d in docs]
+    return _compact_json({"agent_id": normalized_id, "total_count": len(pkgs), "packages": pkgs})
+
+
+def _v5_agent_networks(normalized_id: str) -> str:
+    ifaces, _ = _v5_inventory("interfaces", normalized_id, 200)
+    addrs, _ = _v5_inventory("networks", normalized_id, 500)
+    interfaces = [{
+        "name": _dig(d, "interface.name"),
+        "mac": _first(_dig(d, "host.mac")),
+        "mtu": _dig(d, "interface.mtu"),
+        "state": _dig(d, "interface.state"),
+        "type": _dig(d, "interface.type"),
+        "tx_packets": _dig(d, "host.network.egress.packets"),
+        "tx_bytes": _dig(d, "host.network.egress.bytes"),
+        "tx_errors": _dig(d, "host.network.egress.errors"),
+        "rx_packets": _dig(d, "host.network.ingress.packets"),
+        "rx_bytes": _dig(d, "host.network.ingress.bytes"),
+        "rx_errors": _dig(d, "host.network.ingress.errors"),
+    } for d in ifaces]
+    addresses = []
+    for d in addrs:
+        address = _first(_dig(d, "network.ip"))
+        addresses.append({
+            "iface": _dig(d, "interface.name"),
+            "address": address,
+            "netmask": _first(_dig(d, "network.netmask")),
+            "broadcast": _first(_dig(d, "network.broadcast")),
+            "protocol": _ip_family(address),
+        })
+    return _compact_json({"agent_id": normalized_id, "interfaces": interfaces, "addresses": addresses})
+
+
+def _v5_agent_sca(normalized_id: str) -> str:
+    resp = query_indexer_api("/wazuh-states-sca*/_search", http_method="POST", request_body={
+        "size": 0,
+        "query": {"term": {"wazuh.agent.id": normalized_id}},
+        "aggs": {"policies": {"terms": {"field": "policy.id", "size": 50},
+                              "aggs": {"results": {"terms": {"field": "check.result", "size": 10}},
+                                       "info": {"top_hits": {"size": 1, "_source": [
+                                           "policy.name", "policy.description", "policy.references",
+                                           "policy.file"]}},
+                                       "last": {"max": {"field": "state.modified_at"}}}}},
+    })
+    policies = []
+    for b in (resp.get("aggregations", {}) or {}).get("policies", {}).get("buckets", []):
+        results = {str(x.get("key", "")).lower(): x.get("doc_count", 0)
+                   for x in b.get("results", {}).get("buckets", [])}
+        passed = results.get("passed", 0)
+        failed = results.get("failed", 0)
+        invalid = sum(v for k, v in results.items() if k not in ("passed", "failed"))
+        hit = ((b.get("info") or {}).get("hits") or {}).get("hits", [])
+        src = hit[0].get("_source", {}) if hit else {}
+        last = b.get("last", {})
+        policies.append({
+            "policy_id": b.get("key"),
+            "name": _dig(src, "policy.name"),
+            "description": _dig(src, "policy.description"),
+            "pass": passed,
+            "fail": failed,
+            "invalid": invalid,
+            "total_checks": b.get("doc_count", 0),
+            "score": round(passed * 100 / (passed + failed)) if (passed + failed) else None,
+            "references": _dig(src, "policy.references"),
+            "end_scan": last.get("value_as_string") or last.get("value"),
+        })
+    return _compact_json({"agent_id": normalized_id, "policies": policies})
+
+
+def _v5_manager_logs(api_params: Dict[str, Any]) -> Dict[str, Any]:
+    return query_manager_api(f"/cluster/{_v5_master_node()}/logs", query_params=api_params)
+
+
+def _v5_remoted_stats() -> str:
+    resp = query_manager_api(f"/cluster/{_v5_master_node()}/daemons/stats",
+                             query_params={"daemons_list": "wazuh-manager-remoted"})
+    items = (resp.get("data") or {}).get("affected_items", []) or []
+    if not items:
+        return _compact_json({"status": "error", "message": "Remoted statistics unavailable"})
+    m = items[0].get("metrics", {}) or {}
+    received = _dig(m, "messages.received_breakdown") or {}
+    return _compact_json({"status": "success", "statistics": {
+        "queue_size": _dig(m, "queues.received.usage"),
+        "total_queue_size": _dig(m, "queues.received.size"),
+        "tcp_sessions": m.get("tcp_sessions"),
+        "ctrl_msg_count": received.get("control"),
+        "discarded_count": received.get("discarded"),
+        "sent_bytes": _dig(m, "bytes.sent"),
+        "recv_bytes": _dig(m, "bytes.received"),
+        "dequeued_after_close": received.get("dequeued_after"),
+        "uptime_since": items[0].get("uptime"),
+    }})
+
+
 # ═══════════════════════ MCP Tool Implementations ═══════════════════════
 
 # ─────────────────── Alert Monitoring Tools ───────────────────
@@ -666,6 +1435,8 @@ def alertSummary(max_results: int = 50,
 
     This is a Wazuh SIEM tool, NOT Graylog. Use this to view complete alert content (timestamp, rule, agent, IoC, etc.).
     If you only need counts and distribution, use alertStatistics instead.
+    On Wazuh 5.x, alerts are detection findings: severity_level is a word (informational,
+    low, medium, high, critical) and min_level/max_level 0-15 are mapped to those words.
     Supports pagination: when has_more=true, use offset=next_offset for the next page.
 
     IMPORTANT: Keep max_results small (<=50 recommended, hard-cap 100). Each alert includes
@@ -709,6 +1480,16 @@ def alertSummary(max_results: int = 50,
                 f"time:{time_range_hours}h, agent:{agent_name or agent_id}, rule:{rule_id or rule_group}, cvss:{min_cvss_score}}})")
 
     try:
+        if _is_v5():
+            return _v5_alert_summary(
+                max_results, offset, time_range_hours=time_range_hours, min_level=min_level,
+                max_level=max_level, agent_name=agent_name, agent_id=agent_id, agent_ip=agent_ip,
+                rule_id=rule_id, rule_group=rule_group, rule_description=rule_description,
+                mitre_technique=mitre_technique, mitre_tactic=mitre_tactic,
+                min_cvss_score=min_cvss_score, cve_id=cve_id, source_ip=source_ip,
+                destination_ip=destination_ip, user=user, process_name=process_name,
+                file_path=file_path, custom_fields=custom_fields)
+
         # Build Elasticsearch query with filters
         must_clauses = []
 
@@ -1039,6 +1820,7 @@ def alertStatistics(time_range_hours: int = 24,
     """[Wazuh SIEM] Get alert statistics summary (counts and distribution only, no alert details).
 
     This is a Wazuh SIEM tool, NOT Graylog. Use this to quickly check alert volume and severity breakdown before using alertSummary for details.
+    On Wazuh 5.x, the distribution uses the rule levels Critical, High, Medium, Low, Informational.
 
     Args:
         time_range_hours: Hours to look back, default 24. Example: 72=3 days, 168=1 week.
@@ -1062,6 +1844,10 @@ def alertStatistics(time_range_hours: int = 24,
                 f"rule_group={rule_group}, rule_id={rule_id}, rule_description={rule_description})")
 
     try:
+        if _is_v5():
+            return _v5_alert_statistics(time_range_hours, agent_name, agent_id,
+                                        rule_group, rule_id, rule_description)
+
         # Build Elasticsearch aggregation query
         must_clauses = []
 
@@ -1248,6 +2034,7 @@ def agentsWithAlerts(min_level: int = 0,
     """[Wazuh SIEM] List agents ranked by alert count, with max severity and latest alert timestamp.
 
     This is a Wazuh SIEM tool, NOT Graylog. Use this to quickly find which hosts have the most alerts.
+    On Wazuh 5.x, max_severity_level is a word (informational, low, medium, high, critical).
     Returns a Top N ranking (not paginated). Default max_agents=100 is usually enough.
 
     Performance tip: for time ranges > 3 days, set min_level (e.g. min_level=8) to reduce
@@ -1276,6 +2063,9 @@ def agentsWithAlerts(min_level: int = 0,
                 f"time_range={time_range_hours}h, max_agents={max_agents})")
 
     try:
+        if _is_v5():
+            return _v5_agents_with_alerts(min_level, time_range_hours, max_agents)
+
         # Build Elasticsearch aggregation query
         must_clauses = []
 
@@ -1398,6 +2188,7 @@ def rulesSummary(max_results: int = 300,
     """[Wazuh SIEM] Search Wazuh detection rules with compliance mappings (GDPR, HIPAA, PCI-DSS, NIST).
 
     This is a Wazuh SIEM tool, NOT Graylog. Supports pagination and multiple filters.
+    On Wazuh 5.x, rules are Sigma-style (level is a word) and rule_file matches the rule's log source.
 
     Args:
         max_results: Rules per page, default 300.
@@ -1417,6 +2208,9 @@ def rulesSummary(max_results: int = 300,
     logger.info(f"Fetching rules (max={max_results}, offset={offset}, level={min_level}, group={rule_group})")
 
     try:
+        if _is_v5():
+            return _v5_rules_summary(max_results, offset, min_level, rule_group, rule_file)
+
         # Build query parameters
         api_params = {"limit": max_results, "offset": offset}
         if min_level > 0:
@@ -1581,7 +2375,7 @@ def vulnerabilitySummary(agent_identifier: str,
     Queries the modern wazuh-states-vulnerabilities-* index (Wazuh 4.8+) which holds
     the authoritative current state of vulnerabilities per agent. Falls back to the
     legacy wazuh-alerts-* data.vulnerability index for older deployments that do not
-    populate the states index yet.
+    populate the states index yet. Wazuh 5.x always uses the states index (no fallback).
 
     Use severity_filter="Critical" to see critical CVEs only.
 
@@ -1607,6 +2401,9 @@ def vulnerabilitySummary(agent_identifier: str,
 
     try:
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_vulnerability_summary(normalized_id, max_results, offset,
+                                             severity_filter, cve_filter)
 
         # ── Try modern states index first (Wazuh 4.8+) ──────────────────────
         states_must: List[Dict[str, Any]] = [{"term": {"agent.id": normalized_id}}]
@@ -1930,7 +2727,7 @@ def listAgents(max_results: int = 300, offset: int = 0,
 @mcp_server.tool()
 def agentProcesses(agent_identifier: str, max_results: int = 300,
                     search_filter: str = "") -> str:
-    """[Wazuh SIEM] Get running processes on an agent via Syscollector.
+    """[Wazuh SIEM] Get running processes on an agent via Syscollector (system inventory).
 
     This is a Wazuh SIEM tool, NOT Graylog.
 
@@ -1953,6 +2750,8 @@ def agentProcesses(agent_identifier: str, max_results: int = 300,
     try:
         # Normalize agent ID
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_processes(normalized_id, max_results, search_filter)
 
         api_params = {"limit": max_results, "offset": 0}
         if search_filter:
@@ -2033,6 +2832,8 @@ def agentPorts(agent_identifier: str, max_results: int = 300,
     try:
         # Normalize agent ID
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_ports(normalized_id, max_results, protocol_filter, state_filter)
 
         # Fetch extra results for client-side filtering
         api_params = {"limit": max_results * 2, "offset": 0}
@@ -2209,6 +3010,8 @@ def agentHardware(agent_identifier: str) -> str:
 
     try:
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_hardware(normalized_id)
 
         api_response = query_manager_api(
             f"/syscollector/{normalized_id}/hardware"
@@ -2279,6 +3082,8 @@ def agentPackages(agent_identifier: str, max_results: int = 500,
 
     try:
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_packages(normalized_id, max_results, search_filter)
 
         api_params = {"limit": max_results, "offset": 0}
         if search_filter:
@@ -2346,6 +3151,8 @@ def agentNetworks(agent_identifier: str) -> str:
 
     try:
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_networks(normalized_id)
 
         # Fetch network interfaces
         iface_response = query_manager_api(
@@ -2421,6 +3228,8 @@ def agentSCA(agent_identifier: str) -> str:
 
     try:
         normalized_id = normalize_agent_identifier(agent_identifier)
+        if _is_v5():
+            return _v5_agent_sca(normalized_id)
 
         api_response = query_manager_api(f"/sca/{normalized_id}")
 
@@ -2550,11 +3359,12 @@ def agentsSummary() -> str:
                 "never_connected": connection.get("never_connected", 0),
                 "total": connection.get("total", 0),
             },
+            # Wazuh 5.x no longer returns the configuration-sync block
             "configuration": {
                 "synced": configuration.get("synced", 0),
                 "not_synced": configuration.get("not_synced", 0),
                 "total": configuration.get("total", 0),
-            }
+            } if configuration else None
         })
 
     except Exception as error:
@@ -2600,7 +3410,10 @@ def searchManagerLogs(max_results: int = 300, skip_count: int = 0,
         if keyword_search:
             api_params["search"] = keyword_search
 
-        api_response = query_manager_api("/manager/logs", query_params=api_params)
+        if _is_v5():
+            api_response = _v5_manager_logs(api_params)
+        else:
+            api_response = query_manager_api("/manager/logs", query_params=api_params)
 
         log_items = api_response.get("data", {}).get("affected_items", [])
 
@@ -2638,6 +3451,8 @@ def searchManagerLogs(max_results: int = 300, skip_count: int = 0,
 def logCollectorStats(agent_identifier: str) -> str:
     """[Wazuh SIEM] Get log collector statistics (events, bytes, per-file metrics) for an agent.
 
+    Wazuh 4.x only: on Wazuh 5.x this returns status "unsupported" because the API was removed.
+
     This is a Wazuh SIEM tool, NOT Graylog.
 
     Args:
@@ -2653,6 +3468,8 @@ def logCollectorStats(agent_identifier: str) -> str:
     logger.info(f"Fetching log collector stats for agent {agent_identifier}")
 
     try:
+        if _is_v5():
+            return _unsupported_on_v5("logCollectorStats")
         # Normalize agent ID
         normalized_id = normalize_agent_identifier(agent_identifier)
 
@@ -2732,6 +3549,8 @@ def remotedStats() -> str:
     logger.info("Fetching remoted daemon statistics")
 
     try:
+        if _is_v5():
+            return _v5_remoted_stats()
         api_response = query_manager_api("/manager/stats/remoted")
 
         stats_items = api_response.get("data", {}).get("affected_items", [])
@@ -2771,6 +3590,8 @@ def remotedStats() -> str:
 def weeklyStats() -> str:
     """[Wazuh SIEM] Get weekly aggregated performance statistics from the Wazuh Manager.
 
+    Wazuh 4.x only: on Wazuh 5.x this returns status "unsupported" because the API was removed.
+
     This is a Wazuh SIEM tool, NOT Graylog.
 
     Returns:
@@ -2783,6 +3604,8 @@ def weeklyStats() -> str:
     logger.info("Fetching weekly statistics")
 
     try:
+        if _is_v5():
+            return _unsupported_on_v5("weeklyStats")
         api_response = query_manager_api("/manager/stats/weekly")
 
         return _compact_json({
@@ -2828,7 +3651,8 @@ def clusterHealth() -> str:
                 "message": "Unable to retrieve cluster status"
             })
 
-        cluster_enabled = str(status_info.get("enabled", "no")).lower() == "yes"
+        # Wazuh 5.x reports only "running"; the cluster is always configured there
+        cluster_enabled = str(status_info.get("enabled", status_info.get("running", "no"))).lower() == "yes"
         cluster_running = str(status_info.get("running", "no")).lower() == "yes"
 
         health_assessment = {
@@ -2991,6 +3815,17 @@ def healthCheck() -> str:
         # Get cache metrics
         cache_metrics = memory_cache.get_statistics()
 
+        ver = wazuh_version_info(force=True)
+        wazuh_info = {
+            "api_version": ver.get("api_version"),
+            "major_version": ver["major"],
+            "version_source": ver["source"],
+            "support_level": "beta" if ver["major"] >= 5 else "stable",
+        }
+        if ver["major"] >= 5:
+            wazuh_info["unavailable_tools"] = sorted(_REMOVED_IN_V5)
+            wazuh_info["alert_source"] = "wazuh-findings-v5* (detection findings)"
+
         health_report = {
             "overall_status": "healthy",
             "timestamp": datetime.now().isoformat(),
@@ -3004,6 +3839,7 @@ def healthCheck() -> str:
                 "response_time_ms": round(indexer_latency * 1000, 2),
                 "endpoint": f"{wazuh_config.protocol}://{wazuh_config.indexer_host}:{wazuh_config.indexer_port}"
             },
+            "wazuh": wazuh_info,
             "cache": cache_metrics,
             "configuration": {
                 "request_timeout": wazuh_config.request_timeout,
@@ -3170,7 +4006,7 @@ if __name__ == "__main__":
 
     # Display startup banner
     logger.info("=" * 80)
-    logger.info("Wazuh SIEM MCP Server v1.3.8")
+    logger.info(f"Wazuh SIEM MCP Server v{__version__}")
     logger.info("=" * 80)
     logger.info("Reference: Inspired by mcp-server-wazuh (Rust) by Gianluca Brigandi")
     logger.info("=" * 80)

@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.60.1 (2026-12-18)
+
+- The bundled mcp_wazuh is updated from 1.3.8 to **1.4.0** (taken unchanged from jasontools-mcp, commit 2cb7b9a): Wazuh 5.0 support (beta) with 4.x unchanged; on 5.x an agent address resolves to its agent ID, a numeric rule ID also matches the end of a Sigma rule ID, and the top rules list includes the Sigma rule ID. The 23 tools in AI chat and on `/mcp` are the same.
+
 ## v1.60.0 (2026-12-18)
 
 **Wazuh 5.0 (beta): the Rules, Rule packs and Active Response tabs work on a 5.x server**, next to 4.x, which is unchanged. Checked against a 5.0.0 GA single-node manager with an agent.
