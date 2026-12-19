@@ -4,6 +4,10 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.61.2 (2026-12-19)
+
+- The header keeps the words on the figures (agents, connected, disconnected, pending), the API state and the buttons whenever they fit. Before, any window between 761 and 1,400 px wide lost them, even a desktop at 1,230 px with room to spare. Now the bar is measured and words go one step at a time only when it does not fit: the button words first (the icons stay), then the API state becomes a dot, then the figure labels.
+
 ## v1.61.1 (2026-12-18)
 
 - **jt-portable-detect 3.7.1**: new rule 906138 (level 3) for Chromium-based browsers (Edge, Chrome, Brave, Vivaldi) writing their component and extension lists as `metadata.json<GUID>.tmp` in their own `Temp\scoped_dir<n>_<n>\(component|extensions)_crx_cache\`. Wazuh's rule 92213 reads ".json" as ".js" (its extension match has no end anchor) and keeps ".tmp", so every browser update was a level 15 alert: all 15 level-15 alerts of rule 92213 in a week on a live estate were this. Both the writer and the exact path shape must match; another program or another file name there still gives 92213. Four new Windows cases.

@@ -228,8 +228,14 @@ class TestFixes1573More(unittest.TestCase):
         self.assertNotIn('class="stats-bar"><span', t)       # .stats-bar is the header's figures
         self.assertIn('function donut(', t)
 
-    def test_header_wraps_on_tablets(self):
-        self.assertIn('@media (max-width: 1400px)', web_ui.HTML_TEMPLATE)
+    def test_header_drops_words_only_when_they_do_not_fit(self):
+        # 1.61.2: no fixed tablet width (a 1,230 px desktop lost the figure labels with room to spare)
+        t = web_ui.HTML_TEMPLATE
+        self.assertNotIn('@media (max-width: 1400px)', t)
+        self.assertIn('header.hdr-c3 .stat-item .stat-label { display: none; }', t)
+        f = _js_function(t, 'fitHeader')
+        self.assertIn("window.innerWidth <= 760", f)
+        self.assertLess(f.index('if (fits()) return;'), f.index('h.classList.add(c);'))
 
 
 class TestFixes1574(AIDirs):

@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.61.2（2026-12-19）
+
+- 頁首放得下時，統計卡片（代理端、已連線、已離線、等待中）、API 狀態與按鈕的文字都會顯示。原本只要視窗寬度在 761～1,400 px 之間就一律拿掉，連 1,230 px 還有空位的桌面也一樣。現在會實際量測，放不下才一步步精簡：先拿掉按鈕文字（圖示保留），再把 API 狀態縮成圓點，最後才拿掉卡片文字。
+
 ## v1.61.1（2026-12-18）
 
 - **jt-portable-detect 3.7.1**：新規則 906138（等級 3），處理 Chromium 系瀏覽器（Edge、Chrome、Brave、Vivaldi）更新元件與擴充功能清單時，在自己的 `Temp\scoped_dir<數字>_<數字>\(component|extensions)_crx_cache\` 寫入 `metadata.json<GUID>.tmp`。Wazuh 的 92213 副檔名比對沒有結尾錨點，把「.json」當成「.js」，又保留「.tmp」，所以每次瀏覽器更新都是等級 15：正式環境一週內 92213 的 15 筆等級 15 全是這個。寫入者與完整路徑形狀都要符合；換成其他程式或其他檔名，仍是 92213。新增 4 個 Windows 案例。

@@ -1073,23 +1073,22 @@ HTML_TEMPLATE = '''
         header { background: var(--panel); padding: 8px 16px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
         header h1 { color: var(--accent); font-size: 22px; white-space: nowrap; flex-shrink: 0; }
         .header-right { display: flex; align-items: center; gap: 14px; }
-        /* tablets (iPad ~1000-1400 px): keep the bar on one line by dropping words, not content --
-           the figures keep their colours (labels stay in the tooltip), the buttons keep their icons,
-           the API state becomes a dot. It may still wrap as a last resort rather than squeeze. */
-        @media (max-width: 1400px) and (min-width: 761px) {
-            header { gap: 10px; }
-            header h1 { font-size: 20px; }
-            header h1 a { font-size: 12px !important; }
-            .header-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
-            header .stats-bar { gap: 6px; }
-            header .stat-item { padding: 4px 10px; }
-            header .stat-item .stat-label { display: none; }
-            header .user-info .api-status { font-size: 0; width: 10px; height: 10px; padding: 0; border-radius: 50%; display: inline-block; }
-            header .user-info .api-status.connected { background: var(--success); }
-            header .user-info { padding: 0 8px; }
-            header .header-buttons .btn-settings, header .header-buttons .btn-logout { font-size: 0; gap: 0; padding: 0 10px; }
-            header #themeToggle .jtwz-lang-label { font-size: 0; }
-        }
+        /* Narrow screens (1.61.2, "the width is enough, why no words on the figures?"): the bar drops
+           words only when they do not fit, measured by fitHeader(), not from a fixed width -- first the
+           button words (the icons stay), then the API state becomes a dot, then the figure labels go
+           (labels stay in the tooltip). Wrapping is the last resort. Phones (<=760 px) have their own rules. */
+        header.hdr-c1 { gap: 10px; }
+        header.hdr-c1 h1 { font-size: 20px; }
+        header.hdr-c1 h1 a { font-size: 12px !important; }
+        header.hdr-c1 .header-buttons .btn-settings, header.hdr-c1 .header-buttons .btn-logout { font-size: 0; gap: 0; padding: 0 10px; }
+        header.hdr-c1 .header-buttons .jtwz-lang-label { font-size: 0; }
+        header.hdr-c2 .user-info .api-status { font-size: 0; width: 10px; height: 10px; padding: 0; border-radius: 50%; display: inline-block; }
+        header.hdr-c2 .user-info .api-status.connected { background: var(--success); }
+        header.hdr-c2 .user-info { padding: 0 8px; }
+        header.hdr-c3 .header-right { flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+        header.hdr-c3 .stats-bar { gap: 6px; }
+        header.hdr-c3 .stat-item { padding: 4px 10px; }
+        header.hdr-c3 .stat-item .stat-label { display: none; }
         .stat-item, .user-info, .header-buttons { flex-shrink: 0; }
         .user-info { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 10px 0 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); font-size: 12px; text-align: left; white-space: nowrap; }
         .user-info .user-meta { display: flex; flex-direction: column; justify-content: center; line-height: 1.25; }
@@ -2824,6 +2823,39 @@ HTML_TEMPLATE = '''
         function confFileName() {
             return serverInfo && serverInfo.beta ? 'wazuh-manager.conf' : 'ossec.conf';
         }
+
+        // Header words go only when they do not fit (1.61.2): try the full bar, then each compact level.
+        const HDR_LEVELS = ['hdr-c1', 'hdr-c2', 'hdr-c3'];
+        let hdrPending = false;
+        function fitHeader() {
+            hdrPending = false;
+            const h = document.querySelector('header');
+            const right = h && h.querySelector('.header-right');
+            const title = h && h.querySelector('h1');
+            if (!h || !right || !title) return;
+            h.classList.remove.apply(h.classList, HDR_LEVELS);
+            if (window.innerWidth <= 760) return;
+            const fits = () => h.scrollWidth <= h.clientWidth + 1 && right.scrollWidth <= right.clientWidth + 1 &&
+                title.getBoundingClientRect().right + 12 <= right.getBoundingClientRect().left;
+            for (const c of HDR_LEVELS) {
+                if (fits()) return;
+                h.classList.add(c);
+            }
+        }
+        function scheduleFitHeader() {
+            if (hdrPending) return;
+            hdrPending = true;
+            requestAnimationFrame(fitHeader);
+        }
+        (function () {
+            const h = document.querySelector('header');
+            if (!h) return;
+            window.addEventListener('resize', scheduleFitHeader);
+            // the words change with the language, the figures with every refresh
+            new MutationObserver(scheduleFitHeader).observe(h, { childList: true, subtree: true, characterData: true });
+            if (window.ResizeObserver) new ResizeObserver(scheduleFitHeader).observe(h);
+            scheduleFitHeader();
+        })();
 
         let serverInfo = null;
 
