@@ -1,0 +1,261 @@
+# OPNsense audit log (syslog ident "audit"), as the os-wazuh-agent plugin copies it into
+# /var/ossec/logs/opnsense_syslog.log (BSD syslog; the shared jt-syslog decoder reads the header):
+#   Oct  9 16:41:57 fw1 audit[17624]: /index.php: Successful login for user 'root' from: 192.0.2.200
+#   Oct  6 07:03:29 fw1 audit[98308]: user root@192.0.2.200 changed configuration to /conf/backup/config-1.xml in /system_general.php ...
+# 4.x hung these under the built-in Solaris BSM decoder (program "audit", rule 6100, level 0). Only
+# OPNsense shapes are taken here, so a Linux audit line copied to syslog is left to other decoders.
+# Format strings: opnsense/core src/www/authgui.inc, OPNsense/Auth/AuthenticationFactory.php,
+# OPNsense/Core/Config.php auditLogChange(), Base/ControllerRoot.php, Core/Api/FirmwareController.php.
+#
+# Forged lines (GHSA-jjm2-jg4p-3v9q, fixed in 26.7.4): a line feed in the posted user name splits the
+# record; the leftover piece is "<attacker text>' from <real address>" without the "/index.php: "
+# prefix, or (after the fix) a login line with two "' from" clauses. Such a line is classified first
+# (event.action forged-audit-line, the LAST address in source.ip, no account), and nothing else is
+# read from it.
+#
+# Fields:
+#   event.action      gui-login, gui-failure, gui-logout, auth-success, auth-failure,
+#                     auth-constraint, page-denied, no-session, session-expired, config-change,
+#                     firmware, forged-audit-line
+#   user.name         the OPNsense account (4.x dstuser); for config-change the account part of
+#                     "<account>@<address>", or the whole name when it holds an "@" of its own
+#   source.ip         the client address (::ffff: removed) when the line carries one
+#   source.user.name  the impersonated-by account of a config change
+#   process.user.name the local user of a config change saved by a script, cron or the console
+#   service.name      the service of an AuthenticationFactory line (WebGui, sshd, login, ...)
+#   url.original      the page or API path (gui lines: the script; config-change: the page)
+#   file.path         the backup file that holds the new configuration version
+#   network.direction internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10)
+#                     or external
+#   tags              opnsense.* classification read by the rules and monitors (see below)
+name: decoder/jt-opnsense-audit/0
+enabled: true
+metadata:
+  title: OPNsense audit log
+  author: Jason Tools
+  description: OPNsense web interface logins, authentication, configuration changes and firmware actions (syslog ident audit), with forged-line detection.
+  references:
+    - https://github.com/opnsense/core
+    - https://github.com/opnsense/core/security/advisories/GHSA-jjm2-jg4p-3v9q
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'audit' AND (regex_match($message, '^(?:[^ ]+: (?:Successful login|Web GUI authentication error|Session timed out|User logged out) for |user [^ ]+ |no active session, user not found |session expired [(]|uri [^ ]+ not accessible for user |[[]Firmware[]] User )')
+  OR regex_match($message, '\\x27 from:? (?:::ffff:)?[0-9A-Fa-f:.]+(?:%[A-Za-z0-9_]+)?$'))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.audit
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+
+  # ---- forged lines first --------------------------------------------------------------------
+  - check: >-
+      (regex_not_match($message, '^[^ ]+: (?:Web GUI authentication error for|Successful login for user|Session timed out for user|User logged out for user) \\x27')
+      AND regex_match($message, '\\x27 from:? (?:::ffff:)?[0-9A-Fa-f:.]+(?:%[A-Za-z0-9_]+)?$'))
+      OR regex_match($message, '^[^ ]+: (?:Web GUI authentication error for|Successful login for user) \\x27.*\\x27 from:? .*\\x27 from:? (?:::ffff:)?[0-9A-Fa-f:.]+(?:%[A-Za-z0-9_]+)?$')
+    map:
+      - _o.forged: 'yes'
+      - event.action: forged-audit-line
+      - event.category: array_append(intrusion_detection)
+      - tags: array_append(opnsense.forged-audit-line)
+      - _o.ip: "regex_extract($message, '^.*\\\\x27 from:? (?:::ffff:)?([0-9A-Fa-f:.]+)(?:%[A-Za-z0-9_]+)?$')"
+
+  # ---- web interface (authgui.inc) -----------------------------------------------------------
+  - check: >-
+      not_exists($_o.forged) AND regex_match($message, '^[^ ]+: Successful login for user \\x27')
+    map:
+      - event.action: gui-login
+      - event.outcome: success
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - tags: array_append(opnsense.gui-login)
+      - url.original: "regex_extract($message, '^([^ ]+): ')"
+      - user.name: "regex_extract($message, '^[^ ]+: Successful login for user \\\\x27(.*)\\\\x27 from: ')"
+      - _o.ip: "regex_extract($message, '^[^ ]+: Successful login for user \\\\x27.*\\\\x27 from: (?:::ffff:)?([^ ]+)')"
+  - check: >-
+      not_exists($_o.forged) AND regex_match($message, '^[^ ]+: Web GUI authentication error for \\x27')
+    map:
+      - event.action: gui-failure
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - tags: array_append(opnsense.gui-failure)
+      - url.original: "regex_extract($message, '^([^ ]+): ')"
+      - user.name: "regex_extract($message, '^[^ ]+: Web GUI authentication error for \\\\x27(.*)\\\\x27 from ')"
+      - _o.ip: "regex_extract($message, '^[^ ]+: Web GUI authentication error for \\\\x27.*\\\\x27 from (?:::ffff:)?([^ ]+)')"
+  - check: >-
+      not_exists($_o.forged) AND regex_match($message, '^[^ ]+: (?:Session timed out|User logged out) for user \\x27')
+    map:
+      - event.action: gui-logout
+      - event.category: array_append(authentication)
+      - event.type: array_append(end)
+      - event.reason: "regex_extract($message, '^[^ ]+: ((?:Session timed out|User logged out)) for user ')"
+      - url.original: "regex_extract($message, '^([^ ]+): ')"
+      - user.name: "regex_extract($message, '^[^ ]+: (?:Session timed out|User logged out) for user \\\\x27(.*)\\\\x27 from: ')"
+      - _o.ip: "regex_extract($message, '^[^ ]+: (?:Session timed out|User logged out) for user \\\\x27.*\\\\x27 from: (?:::ffff:)?([^ ]+)')"
+  # CVE-2026-34578 (GHSA-jpm7-f59c-mp54): LDAP filter characters * ( ) | & in the posted user name
+  - check: >-
+      exists($user.name) AND ($event.action == 'gui-login' OR $event.action == 'gui-failure') AND regex_match($user.name, '[*()|&]')
+    map:
+      - tags: array_append(opnsense.ldap-filter-chars)
+
+  # ---- AuthenticationFactory.php (no script prefix) -----------------------------------------
+  #   user %s authenticated successfully for %s [using %s + %s]
+  #   user %s failed authentication for %s on %s via %s
+  #   user %s could not authenticate for %s, failed constraints on %s authenticated via %s
+  - check: "regex_match($message, '^user [^ ]+ authenticated successfully for [^ ]+ [[]using ')"
+    map:
+      - event.action: auth-success
+      - event.outcome: success
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - user.name: "regex_extract($message, '^user ([^ ]+) authenticated successfully for ')"
+      - service.name: "regex_extract($message, '^user [^ ]+ authenticated successfully for ([^ ]+) ')"
+      - event.reason: "regex_extract($message, '^user [^ ]+ authenticated successfully for [^ ]+ [[]using ([^]]+)[]]')"
+  - check: "regex_match($message, '^user [^ ]+ failed authentication for [^ ]+ on ')"
+    map:
+      - event.action: auth-failure
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - user.name: "regex_extract($message, '^user ([^ ]+) failed authentication for ')"
+      - service.name: "regex_extract($message, '^user [^ ]+ failed authentication for ([^ ]+) on ')"
+      - event.reason: "regex_extract($message, '^user [^ ]+ failed authentication for [^ ]+ on ([^ ]+ via [^ ]+)')"
+  - check: "regex_match($message, '^user [^ ]+ could not authenticate for [^ ]+, failed constraints on ')"
+    map:
+      - event.action: auth-constraint
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.type: array_append(denied)
+      - user.name: "regex_extract($message, '^user ([^ ]+) could not authenticate for ')"
+      - service.name: "regex_extract($message, '^user [^ ]+ could not authenticate for ([^ ,]+),')"
+  - check: "exists($service.name) AND $service.name == 'WebGui'"
+    map:
+      - tags: array_append(opnsense.webgui-service)
+  # optional tuning: listed accounts (4.x 131508) log in quietly
+  - check: "$event.action == 'auth-success' AND in_kvdb($user.name, 'jt-opnsense-service-accounts')"
+    map:
+      - tags: array_append(opnsense.listed-account)
+
+  # ---- ControllerRoot.php ---------------------------------------------------------------------
+  - check: "regex_match($message, '^uri [^ ]+ not accessible for user ')"
+    map:
+      - event.action: page-denied
+      - event.outcome: failure
+      - event.category: array_append(web)
+      - event.type: array_append(denied)
+      - url.original: "regex_extract($message, '^uri ([^ ]+) not accessible')"
+      - user.name: "regex_extract($message, '^uri [^ ]+ not accessible for user ([^ ]+)')"
+  - check: "regex_match($message, '^no active session, user not found [(]called \"')"
+    map:
+      - event.action: no-session
+      - event.category: array_append(web)
+      - event.type: array_append(denied)
+      - tags: array_append(opnsense.no-session)
+      - url.original: "regex_extract($message, '^no active session, user not found [(]called \"(.*)\" @ ')"
+      - _o.ip: "regex_extract($message, '^no active session, user not found [(]called \".*\" @ (?:::ffff:)?([^ ]+)[)]')"
+  - check: "regex_match($message, '^session expired [(]')"
+    map:
+      - event.action: session-expired
+      - event.category: array_append(authentication)
+      - event.type: array_append(end)
+      - user.name: "regex_extract($message, '^session expired [(]([^ ]+) @ ')"
+      - _o.ip: "regex_extract($message, '^session expired [(][^ ]+ @ (?:::ffff:)?([^ ]+)[)]')"
+
+  # ---- configuration changes (Config.php auditLogChange) --------------------------------------
+  # web interface or API: "<user>@<address>"; script, cron or console: "(<whoami>)"; an account name
+  # with an "@" of its own gets no address appended (the address must look like IPv4 or hold a colon).
+  - check: "regex_match($message, '^user [(][^ ]+[)] changed configuration to ')"
+    map:
+      - event.action: config-change
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - tags: array_append(opnsense.config-local)
+      - process.user.name: "regex_extract($message, '^user [(]([^ ]+)[)] changed configuration to ')"
+      - file.path: "regex_extract($message, ' changed configuration to ([^ ]+) in ')"
+      - url.original: "regex_extract($message, ' changed configuration to [^ ]+ in ([^ ]+)')"
+  - check: "regex_match($message, '^user [^( ][^ ]* (?:[(][^)]*[)] )?changed configuration to ')"
+    map:
+      - event.action: config-change
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - tags: array_append(opnsense.config-person)
+      - user.name: "regex_extract($message, '^user ([^ ]+) ')"
+      - source.user.name: "regex_extract($message, '^user [^ ]+ [(]([^)]*)[)] changed configuration to ')"
+      - file.path: "regex_extract($message, ' changed configuration to ([^ ]+) in ')"
+      - url.original: "regex_extract($message, ' changed configuration to [^ ]+ in ([^ ]+)')"
+  - check: >-
+      regex_match($message, '^user [^ ]+?@(?:::ffff:)?(?:[0-9]{1,3}(?:[.][0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*) (?:[(][^)]*[)] )?changed configuration to ')
+    map:
+      - user.name: "regex_extract($message, '^user ([^ ]+?)@(?:::ffff:)?(?:[0-9]{1,3}(?:[.][0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*) ')"
+      - _o.ip: "regex_extract($message, '^user [^ ]+?@(?:::ffff:)?([0-9]{1,3}(?:[.][0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*) ')"
+  # what changed, by page or API path (4.x 131522-131527, 131549-131557; exclusive by path)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/usr/local/opnsense/scripts/shell/')"
+    map:
+      - tags: array_append(opnsense.config-console)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/usr/local/opnsense/scripts/shell/password[.]php$')"
+    map:
+      - tags: array_append(opnsense.config-root-reset)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/api/auth/|^/system_(?:usermanager|groupmanager|authservers)')"
+    map:
+      - tags: array_append(opnsense.config-accounts)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '(?i)^/api/auth/user/(?:add_?api_?key|add|upload)(?:[/?]|$)')"
+    map:
+      - tags: array_append(opnsense.config-account-created)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/system_advanced_admin[.]php')"
+    map:
+      - tags: array_append(opnsense.config-admin-access)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/diag_backup[.]php|^/api/core/backup/revert')"
+    map:
+      - tags: array_append(opnsense.config-restore)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '^/xmlrpc[.]php')"
+    map:
+      - tags: array_append(opnsense.config-xmlrpc)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '(?i)^/firewall_nat(?:_out|_1to1|_npt)?(?:_edit)?[.]php|^/system_advanced_firewall[.]php|^/api/firewall/(?:d_nat|source_nat|one_to_one|npt)/')"
+    map:
+      - tags: array_append(opnsense.config-nat)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '(?i)^/api/(?:syslog/settings|wazuhagent|crowdsec)/|^/api/ids/settings/set(?:[/?]|$)')"
+    map:
+      - tags: array_append(opnsense.config-logging)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '(?i)^/api/cron/settings/(?:add|set|del|toggle)_?job')"
+    map:
+      - tags: array_append(opnsense.config-cron)
+  - check: "$event.action == 'config-change' AND regex_match($url.original, '(?i)^/api/trust/ca/(?:add|set|del)|^/api/trust/crl/del|^/system_(?:camanager|crlmanager)[.]php')"
+    map:
+      - tags: array_append(opnsense.config-trust)
+
+  # ---- firmware and power from the web interface (FirmwareController.php) --------------------
+  - check: "regex_match($message, '^[[]Firmware[]] User [^ ]+ ')"
+    map:
+      - event.action: firmware
+      - event.category: array_append(package)
+      - user.name: "regex_extract($message, '^[[]Firmware[]] User ([^ ]+) ')"
+      - event.reason: "regex_extract($message, '^[[]Firmware[]] User [^ ]+ (.+)$')"
+  - check: "$event.action == 'firmware' AND regex_match($event.reason, '^executed (?:a firmware (?:update|upgrade)|an? (?:install|remove|reinstall) of package |a plugins (?:sync|resync))')"
+    map:
+      - tags: array_append(opnsense.firmware-update)
+  - check: "$event.action == 'firmware' AND regex_match($event.reason, '^executed a (?:reboot|poweroff)$')"
+    map:
+      - tags: array_append(opnsense.firmware-power)
+  - check: "$event.action == 'firmware' AND regex_match($event.reason, '^(?:executed a security audit$|locked package |unlocked package )')"
+    map:
+      - tags: array_append(opnsense.firmware-other)
+
+  # ---- client address and direction ----------------------------------------------------------
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - source.address: $_o.ip
+      - related.ip: array_append($_o.ip)
+      - network.direction: external
+  - check: "exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))"
+    map:
+      - network.direction: internal
+  - check: "exists($user.name)"
+    map:
+      - related.user: array_append($user.name)
+  - map:
+      - _o: delete()

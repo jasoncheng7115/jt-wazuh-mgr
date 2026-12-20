@@ -1,0 +1,66 @@
+# OPTIONAL SOURCE: UCS Admin Diary entries. UCS sends them through rsyslog with the tag ADMINDIARY and
+# stops them before /var/log/syslog; the setup guide adds an rsyslog rule on the Admin Diary backend
+# that also writes them to /var/log/univention/jt-admindiary.log:
+#   2026-10-07T01:01:24.000000+08:00 dc2 ADMINDIARY: {"username": "root", "event": "SERVER_PASSWORD_CHANGED", "args": {...}, ...}
+#   event.action        the diary event (UDM_USERS_USER_MODIFIED, ...)
+#   user.name           who did it (username)
+#   user.target.name    args.username, else args.name, else args.hostname; group.name args.group
+#   service.type        args.module (users/user, groups/group, ...)
+# Tags (RE2 over the args object, as 4.x matched it in the line):
+#   ucs.diary-routine            SERVER_PASSWORD_CHANGED, UDM_COMPUTERS_*_MODIFIED            (131491)
+#   ucs.diary-privileged-group   a group event naming a privileged group in args             (131492)
+#   ucs.diary-privileged-user    a user event naming Administrator, krbtgt or a join account (131493)
+name: decoder/jt-ucs-admindiary/0
+enabled: true
+metadata:
+  title: UCS Admin Diary
+  author: Jason Tools
+  description: What was changed through UDM and by whom (optional Admin Diary copy of the ucs agent group).
+  references:
+    - https://docs.software-univention.de/manual/5.0/en/central-management-umc/admin-diary.html
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'ADMINDIARY' AND starts_with($message, '{')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.admin-diary
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+      - _tmp.d: parse_json($message)
+  - check: exists($_tmp.d.event)
+    map:
+      - event.action: $_tmp.d.event
+  - check: exists($_tmp.d.username)
+    map:
+      - user.name: $_tmp.d.username
+      - related.user: array_append($_tmp.d.username)
+  - check: exists($_tmp.d.args.module)
+    map:
+      - service.type: $_tmp.d.args.module
+  - check: exists($_tmp.d.args.hostname)
+    map:
+      - user.target.name: $_tmp.d.args.hostname
+  - check: exists($_tmp.d.args.name)
+    map:
+      - user.target.name: $_tmp.d.args.name
+  - check: exists($_tmp.d.args.username)
+    map:
+      - user.target.name: $_tmp.d.args.username
+  - check: exists($_tmp.d.args.group)
+    map:
+      - group.name: $_tmp.d.args.group
+  - check: "regex_match($event.action, '^(?:SERVER_PASSWORD_CHANGED|UDM_COMPUTERS_[A-Za-z0-9_]+_MODIFIED)$')"
+    map:
+      - tags: array_append(ucs.diary-routine)
+  - check: "regex_match($event.action, '^UDM_GROUPS_GROUP_(?:MODIFIED|REMOVED|MOVED)$') AND regex_match($message, '\"args\": [{][^}]*\"(?i:Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Server Operators|Print Operators|DnsAdmins|Group Policy Creator Owners|Domain Controllers|DC Backup Hosts|DC Slave Hosts|Backup Join|Slave Join)\"')"
+    map:
+      - tags: array_append(ucs.diary-privileged-group)
+  - check: "regex_match($event.action, '^UDM_USERS_USER_(?:MODIFIED|REMOVED|MOVED)$') AND regex_match($message, '\"args\": [{][^}]*\"(?i:Administrator|krbtgt|join-backup|join-slave)\"')"
+    map:
+      - tags: array_append(ucs.diary-privileged-user)
+  - map:
+      - _tmp: delete()

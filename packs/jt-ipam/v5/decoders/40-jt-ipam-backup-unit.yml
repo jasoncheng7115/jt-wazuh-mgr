@@ -1,0 +1,29 @@
+# systemd about jt-ipam-backup.service failing (header read by decoder/jt-syslog/0):
+#   Oct  8 03:31:36 ipam-example systemd[1]: jt-ipam-backup.service: Main process exited, code=exited, status=1/FAILURE
+# Only these lines are taken (4.x 131622, a child of the built-in 40704 "status=1/FAILURE"), so other
+# packs' systemd decoders and the standard space still see every other systemd line.
+name: decoder/jt-ipam-backup-unit/0
+enabled: true
+metadata:
+  title: systemd about a failed jt-ipam backup
+  author: Jason Tools
+  description: systemd reporting that jt-ipam-backup.service exited with a failure.
+  references:
+    - https://www.freedesktop.org/software/systemd/man/systemd.service.html
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'systemd' AND contains($message, 'jt-ipam-backup.service: ') AND contains($message, 'status=1/FAILURE')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ipam
+      - event.dataset: jt-ipam.backup
+      - observer.vendor: Jason Tools
+      - observer.product: jt-ipam
+      - service.name: jt-ipam-backup.service
+      - event.action: backup-failed
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+      - event.outcome: failure
+      - tags: array_append(jt-ipam.backup-failed)

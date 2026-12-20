@@ -1,0 +1,18 @@
+# The same Odoo records through syslog or the journal (Odoo under docker with the syslog or journald
+# logging driver and tag odoo, or a service with SyslogIdentifier=odoo and no logfile):
+#   Oct 11 03:00:00 odoo1 odoo[812]: 2026-10-11 03:00:00,123 1 INFO prod odoo.addons...: ...
+# The shared syslog decoder set host, program, pid and message; the message is the whole Odoo record,
+# as in the file. The program name must start with odoo (4.x program_name ^odoo).
+name: decoder/jt-odoo-syslog/0
+enabled: true
+metadata:
+  title: Odoo through syslog or the journal
+  author: Jason Tools
+  description: Odoo records delivered by syslog or the journal; the record is decoded by decoder/jt-odoo/0.
+  references:
+    - https://www.odoo.com/documentation/18.0/administration/on_premise/deploy.html
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  exists($message) AND regex_match($process.name, '^odoo') AND
+  regex_match($message, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2},[0-9]{3} [0-9]+ (DEBUG|INFO|WARNING|ERROR|CRITICAL) [A-Za-z0-9_.?-]+ [A-Za-z0-9_.]+: ')

@@ -1,0 +1,100 @@
+# jt-opnsense rules for Wazuh 5.x (beta), part 4: Suricata alerts graded by class.
+# Sigma rules evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of
+# the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event
+# anyway). Sigma rules are independent (no if_sid): where a 4.x child replaced its parent, the parent
+# here excludes the child's case, so one event gives one finding. The decoders classify the events
+# into event.action and opnsense.* / suricata.* tags (Sigma on 5.0 is case-sensitive and |re does not
+# match). Frequency and correlation rules are monitors (monitors/jt-opnsense.yml).
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+- metadata:
+    title: 'Suricata: {{rule.name}} between {{source.ip}} and {{destination.ip}}, a sign of a compromised host ({{rule.category}}, {{event.action}})'
+    author: Jason Tools
+    description: 'A class that means a host is already compromised or its user was: trojan and command-and-control traffic, C2 domains, credentials sent to a phishing page, a successful privilege gain, exploit kit delivery, coin mining. Blocked or not.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131599 (level 10)
+  sigma_id: jt-opnsense-131599
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not wg
+    sel:
+      event.dataset: suricata.alert
+      tags: suricata.compromise
+    wg:
+      tags: suricata.wireguard-p2p
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      - TA0001
+      - TA0040
+      name:
+      - Command and Control
+      - Initial Access
+      - Impact
+    technique:
+      id:
+      - T1071
+      - T1189
+      - T1496
+      name:
+      - Application Layer Protocol
+      - Drive-by Compromise
+      - Resource Hijacking
+  tags:
+  - jt.rule.131599
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'Suricata: worm P2P signature {{rule.id}} on WireGuard traffic (UDP 51820) between {{source.ip}} and {{destination.ip}}, a known false positive'
+    author: Jason Tools
+    description: ET 2009205 / 2009206 (a P2P worm UDP ping) also match WireGuard keepalives on the default port 51820.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131574 (level 3)
+  sigma_id: jt-opnsense-131574
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: suricata.alert
+      tags: suricata.wireguard-p2p
+  tags:
+  - jt.rule.131574
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'Suricata: inside host {{source.ip}} sent an attack to {{destination.ip}}: {{rule.name}} ({{rule.category}}, {{event.action}})'
+    author: Jason Tools
+    description: 'An inside address (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7, fe80::/10) sent an attack class: exploitation, privilege gain, web attacks, default or suspicious logins, denial of service. Blocked or not, the inside host did it.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131500 (level 7)
+  sigma_id: jt-opnsense-131500
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: suricata.alert
+      tags: suricata.inside-attack
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1210
+      name:
+      - Exploitation of Remote Services
+  tags:
+  - jt.rule.131500
+  - jt.pack.jt-opnsense

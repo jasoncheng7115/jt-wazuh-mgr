@@ -1,0 +1,506 @@
+# jt-ipam's audit trail: one GELF message (JSON) per record, which the setup guide's rsyslog relay
+# writes after a syslog header with the program name jt-ipam-audit (read by decoder/jt-syslog/0):
+#   Oct 11 10:55:39 ipam-example jt-ipam-audit: {"version": "1.1", "host": "ipam-example",
+#     "short_message": "audit login_failed auth/...", "_app": "jt-ipam", "_action": "login_failed",
+#     "_object_type": "auth", "_object_id": "...", "_actor_user_id": "...", "_actor_ip": "192.0.2.10",
+#     "_request_id": "...", "_ts": "...", "_diff": "{\"username\": \"alice\", \"realm\": \"local\", ...}"}
+# The record and its _diff (an object serialised as a string) are parsed with parse_json and every
+# value is read from its own key (4.x took the first "username" etc. anywhere in the line).
+#
+# Fields (WCS):
+#   event.dataset          jt-ipam.audit
+#   event.action           _action as jt-ipam writes it (login_failed, rdp.session_open, create, ...)
+#   event.code             _object_type (auth, user, group, api_token, system, ip, ...)
+#   message                short_message ("audit <action> <type>/<id>")
+#   user.id                _actor_user_id: the acting account (jt-ipam records its id, not its name)
+#   http.request.id        _request_id
+#   source.ip              _actor_ip, ::ffff: removed; the IPv6 loopback is not taken (as in 4.x)
+#   network.direction      internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10)
+#                          or external
+#   user.name              "username" of an auth record (the account logging in, failing, locked,
+#                          created at its first directory login); user.roles admin-class for
+#                          admin / administrator / root (any case, optional @realm)
+#   user.target.name       "username" of other records (the account created, deleted, added to a role)
+#   user.target.id         _object_id of a user or auth record
+#   destination.user.name  "username" of a console session (the account on the remote host);
+#                          destination.user.roles privileged for root / administrator / admin
+#   destination.address    "host" of the record, or the RustDesk "peer_id" (the target of a session);
+#                          destination.ip when it is an address
+#   event.reason           "reason" (of a login)
+#   file.path              "path" (file transfers); file.name "part" (certificate bundle part)
+#   service.target.name    "setting" or "target" (settings), else "name" or "label" (role, token,
+#                          credential, integration)
+#   group.name             "group" (the role of a membership change)
+#   tags                   jt-ipam.<class>, one class per record in the 4.x rule order (list below),
+#                          plus jt-ipam.typed-credential ("credential_id": null: a password typed in
+#                          for the session instead of a stored credential)
+#
+# Classes (4.x rule): audit-record (131630, level 2: no other class), login (131632, level 2) /
+# login-admin (131678) / login-external (131679) / login-admin-external (131680), login-failed
+# (131633), account-locked (131634), mfa-failed (131635), recovery-code-login (131636),
+# refresh-token-reuse (131637), second-factor-removed (131638), own-password-changed (131639),
+# account-provisioned (131640), account-created (131641) / admin-account-created (131642),
+# account-deleted (131643), account-changed (131644) / admin-rights-granted (131645) / password-reset
+# (131646) / account-disabled (131647), role-membership-changed (131648), role-changed (131649),
+# permission-changed (131650), api-token-created (131651), phpipam-token-issued (131652),
+# api-token-revoked (131653), system-export-created (131654), secret-revealed (131655),
+# certificate-exported (131656), certificate-delivered (131657, level 2) /
+# certificate-delivered-external (131696), system-export-downloaded (131658), system-import (131659),
+# credential-changed (131661), data-export (131692) / bulk-export (131693), session-open (131665,
+# level 2) / session-privileged (131662) / session-privileged-typed (131690) / session-external
+# (131660) / session-privileged-external (131664), rustdesk-session (131663, level 2) /
+# rustdesk-session-external (131697), session-close (131666, level 2), file-transfer (131667),
+# elevation-request (131668), console-revoked (131669), host-key-pinned (131670), host-key-forgotten
+# (131671), settings-changed (131672) / audit-forwarding-changed (131673), audit-maintenance (131674),
+# integration-changed (131675), agent-changed (131676), ai-tool-exec (131677), ai-records-deleted
+# (131694), ai-retention-changed (131695).
+# The hash chain anchor written every few minutes (4.x 131631, level 0) and a jt-ipam-audit line that
+# is not a jt-ipam record (no "_app": "jt-ipam", or not JSON) are discarded in this space.
+name: decoder/jt-ipam-audit/0
+enabled: true
+metadata:
+  title: jt-ipam audit trail
+  author: Jason Tools
+  description: jt-ipam audit records (GELF relayed as jt-ipam-audit syslog lines) mapped to WCS fields and classified in the 4.x rule order.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'jt-ipam-audit' AND starts_with($message, '{')
+normalize:
+  - map:
+      - _ipam.o: parse_json($message)
+  - check: >-
+      is_string($_ipam.o._app) AND $_ipam.o._app == 'jt-ipam' AND is_string($_ipam.o._action)
+    map:
+      - _ipam.ok: 'yes'
+      - event.kind: event
+      - event.module: jt-ipam
+      - event.dataset: jt-ipam.audit
+      - observer.vendor: Jason Tools
+      - observer.product: jt-ipam
+      - service.name: jt-ipam
+      - event.action: $_ipam.o._action
+      - _ipam.a: $_ipam.o._action
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o.short_message)
+    map:
+      - message: $_ipam.o.short_message
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o._object_type)
+    map:
+      - event.code: $_ipam.o._object_type
+      - _ipam.t: $_ipam.o._object_type
+  - check: >-
+      exists($_ipam.t) AND regex_match($_ipam.t, '^(user|auth)$') AND is_string($_ipam.o._object_id)
+    map:
+      - user.target.id: $_ipam.o._object_id
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o._actor_user_id)
+    map:
+      - user.id: $_ipam.o._actor_user_id
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o._request_id)
+    map:
+      - http.request.id: $_ipam.o._request_id
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o._actor_ip)
+    map:
+      - _ipam.ip: >-
+          regex_extract($_ipam.o._actor_ip, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_ipam.ip) AND (is_ipv4($_ipam.ip) OR is_ipv6($_ipam.ip)) AND $_ipam.ip != '::1' AND $_ipam.ip != '0:0:0:0:0:0:0:1'
+    map:
+      - source.ip: $_ipam.ip
+      - related.ip: array_append($_ipam.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+
+  # --- _diff ---------------------------------------------------------------------------------
+  - check: >-
+      exists($_ipam.ok) AND is_string($_ipam.o._diff)
+    map:
+      - _ipam.diff: $_ipam.o._diff
+  - check: >-
+      exists($_ipam.diff) AND starts_with($_ipam.diff, '{')
+    map:
+      - _ipam.d: parse_json($_ipam.diff)
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.diff)
+    map:
+      - _ipam.diff: ''
+  - check: >-
+      is_string($_ipam.d.username) AND $_ipam.d.username != ''
+    map:
+      - _ipam.un: $_ipam.d.username
+  - check: >-
+      is_string($_ipam.d.reason)
+    map:
+      - event.reason: $_ipam.d.reason
+  - check: >-
+      is_string($_ipam.d.host)
+    map:
+      - destination.address: $_ipam.d.host
+  - check: >-
+      not_exists($destination.address) AND is_string($_ipam.d.peer_id)
+    map:
+      - destination.address: $_ipam.d.peer_id
+  - check: >-
+      exists($destination.address) AND (is_ipv4($destination.address) OR is_ipv6($destination.address))
+    map:
+      - destination.ip: $destination.address
+      - related.ip: array_append($destination.address)
+  - check: >-
+      is_string($_ipam.d.path)
+    map:
+      - file.path: $_ipam.d.path
+  - check: >-
+      is_string($_ipam.d.part)
+    map:
+      - file.name: $_ipam.d.part
+  - check: >-
+      is_string($_ipam.d.group)
+    map:
+      - group.name: $_ipam.d.group
+  - check: >-
+      is_string($_ipam.d.setting)
+    map:
+      - service.target.name: $_ipam.d.setting
+  - check: >-
+      not_exists($service.target.name) AND is_string($_ipam.d.target)
+    map:
+      - service.target.name: $_ipam.d.target
+  - check: >-
+      not_exists($service.target.name) AND is_string($_ipam.d.name)
+    map:
+      - service.target.name: $_ipam.d.name
+  - check: >-
+      not_exists($service.target.name) AND is_string($_ipam.d.label)
+    map:
+      - service.target.name: $_ipam.d.label
+
+  # --- whose name "username" is ----------------------------------------------------------------
+  - check: >-
+      exists($_ipam.ok) AND regex_match($_ipam.a, '^((ssh|rdp|vnc|novnc|bmc)[.]session_(open|close)|sftp_[a-z]+|rustdesk[.].*)$')
+    map:
+      - _ipam.remote: 'yes'
+  - check: >-
+      exists($_ipam.un) AND exists($_ipam.remote)
+    map:
+      - destination.user.name: $_ipam.un
+  - check: >-
+      exists($_ipam.un) AND not_exists($_ipam.remote) AND $_ipam.t == 'auth'
+    map:
+      - user.name: $_ipam.un
+  - check: >-
+      exists($_ipam.un) AND not_exists($_ipam.remote) AND $_ipam.t != 'auth'
+    map:
+      - user.target.name: $_ipam.un
+  - check: >-
+      exists($_ipam.un)
+    map:
+      - related.user: array_append($_ipam.un)
+  - check: >-
+      exists($user.name) AND regex_match($user.name, '(?i)^(admin|administrator|root)(@[^@ ]+)?$')
+    map:
+      - user.roles: array_append(admin-class)
+      - _ipam.admin: 'yes'
+  - check: >-
+      exists($destination.user.name) AND regex_match($destination.user.name, '(?i)^(root|administrator|admin)$')
+    map:
+      - destination.user.roles: array_append(privileged)
+      - _ipam.priv: 'yes'
+  - check: >-
+      exists($_ipam.remote) AND regex_match($_ipam.diff, '"credential_id": null')
+    map:
+      - tags: array_append(jt-ipam.typed-credential)
+      - _ipam.typed: 'yes'
+
+  # --- classes, in the 4.x order: level 0 first, then higher levels first ---------------------
+  - check: >-
+      exists($_ipam.ok) AND $_ipam.a == 'audit_anchor'
+    map:
+      - _ipam.c: anchor
+  # level 12
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'system_export_download'
+    map:
+      - _ipam.c: system-export-downloaded
+  # level 10
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'account_locked'
+    map:
+      - _ipam.c: account-locked
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'refresh_token_reuse'
+    map:
+      - _ipam.c: refresh-token-reuse
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'api_token' AND $_ipam.a == 'create'
+    map:
+      - _ipam.c: api-token-created
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'system' AND $_ipam.a == 'import'
+    map:
+      - _ipam.c: system-import
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(chain_repair|chain_selftest)$')
+    map:
+      - _ipam.c: audit-maintenance
+  # level 8
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(secret_view|view_agent_key|cert_agent_key_view)$')
+    map:
+      - _ipam.c: secret-revealed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'cert_export'
+    map:
+      - _ipam.c: certificate-exported
+  # level 7
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(totp_disabled|mfa_reset)$')
+    map:
+      - _ipam.c: second-factor-removed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'user' AND $_ipam.a == 'create'
+    map:
+      - _ipam.c: account-created
+  - check: >-
+      $_ipam.c == 'account-created' AND regex_match($_ipam.diff, '"is_admin": true')
+    map:
+      - _ipam.c: admin-account-created
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'user' AND $_ipam.a == 'delete'
+    map:
+      - _ipam.c: account-deleted
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^group_member_(add|remove)$')
+    map:
+      - _ipam.c: role-membership-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'group' AND regex_match($_ipam.a, '^(create|update|delete)$')
+    map:
+      - _ipam.c: role-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'permission'
+    map:
+      - _ipam.c: permission-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'system' AND $_ipam.a == 'export'
+    map:
+      - _ipam.c: system-export-created
+  # level 5
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'login_failed'
+    map:
+      - _ipam.c: login-failed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'mfa_failed'
+    map:
+      - _ipam.c: mfa-failed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'mfa_verified' AND regex_match($_ipam.diff, '"via": "recovery_code"')
+    map:
+      - _ipam.c: recovery-code-login
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'ldap_auto_provision'
+    map:
+      - _ipam.c: account-provisioned
+  # an account edited by an administrator; the record lists only the fields that were sent
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'user' AND $_ipam.a == 'update'
+    map:
+      - _ipam.c: account-changed
+  - check: >-
+      $_ipam.c == 'account-changed' AND regex_match($_ipam.diff, '"is_admin": true')
+    map:
+      - _ipam.c: admin-rights-granted
+  - check: >-
+      $_ipam.c == 'account-changed' AND regex_match($_ipam.diff, '"password_changed": true')
+    map:
+      - _ipam.c: password-reset
+  - check: >-
+      $_ipam.c == 'account-changed' AND regex_match($_ipam.diff, '"is_active": false')
+    map:
+      - _ipam.c: account-disabled
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'phpipam_login'
+    map:
+      - _ipam.c: phpipam-token-issued
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND exists($_ipam.t) AND ends_with($_ipam.t, '_credential')
+    map:
+      - _ipam.c: credential-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(sftp_(upload|download|delete|mkdir|rename)|rustdesk[.]file_[A-Za-z0-9_]+)$')
+    map:
+      - _ipam.c: file-transfer
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'rustdesk.elevation_request'
+    map:
+      - _ipam.c: elevation-request
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'console_revoked'
+    map:
+      - _ipam.c: console-revoked
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'cert_source_forget_host_key'
+    map:
+      - _ipam.c: host-key-forgotten
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.t, '^(system|system_setting)$') AND $_ipam.a == 'update'
+    map:
+      - _ipam.c: settings-changed
+  # where the audit trail is sent (recorded after the change is in force)
+  - check: >-
+      $_ipam.c == 'settings-changed' AND regex_match($_ipam.diff, '"setting": "audit_forward"')
+    map:
+      - _ipam.c: audit-forwarding-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(purge_chat_history|clear)$') AND regex_match($_ipam.t, '^(ai|ai_audit)$')
+    map:
+      - _ipam.c: ai-records-deleted
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.t, '^(scan_agent|cert_agent|rustdesk_server)$') AND regex_match($_ipam.a, '^[A-Za-z0-9_]+$') AND $_ipam.a != 'view_agent_key' AND $_ipam.a != 'cert_agent_key_view'
+    map:
+      - _ipam.c: agent-changed
+  # level 3
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'password_changed' AND $_ipam.t == 'user'
+    map:
+      - _ipam.c: own-password-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.t == 'api_token' AND $_ipam.a == 'revoke'
+    map:
+      - _ipam.c: api-token-revoked
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(export_csv|export_client|export_report_pdf)$')
+    map:
+      - _ipam.c: data-export
+  - check: >-
+      $_ipam.c == 'data-export' AND is_number($_ipam.d.rows) AND number_gte($_ipam.d.rows, 1000)
+    map:
+      - _ipam.c: bulk-export
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(ssh[.]hostkey_pin|cert_source_pin_host_key)$')
+    map:
+      - _ipam.c: host-key-pinned
+  # connections to other systems (firewalls, hypervisors, DNS and DHCP servers, ...)
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.t, '^([A-Za-z0-9_]+_(instance|server|firewall|target|source)|jump_host)$') AND $_ipam.t != 'rustdesk_server' AND regex_match($_ipam.a, '^(create|update|delete)$')
+    map:
+      - _ipam.c: integration-changed
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(mcp_tool_exec|ai_tool_exec)$')
+    map:
+      - _ipam.c: ai-tool-exec
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'set_chat_retention'
+    map:
+      - _ipam.c: ai-retention-changed
+  # level 2: logins, sessions, certificate agents (children with alerts below)
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^(login_success|oidc_login|saml_login)$')
+    map:
+      - _ipam.c: login
+  - check: >-
+      $_ipam.c == 'login' AND exists($_ipam.admin) AND $network.direction == 'internal'
+    map:
+      - _ipam.c: login-admin
+  - check: >-
+      $_ipam.c == 'login' AND $network.direction == 'external' AND not_exists($_ipam.admin)
+    map:
+      - _ipam.c: login-external
+  - check: >-
+      $_ipam.c == 'login' AND $network.direction == 'external' AND exists($_ipam.admin)
+    map:
+      - _ipam.c: login-admin-external
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND $_ipam.a == 'cert_bundle_download'
+    map:
+      - _ipam.c: certificate-delivered
+  - check: >-
+      $_ipam.c == 'certificate-delivered' AND $network.direction == 'external'
+    map:
+      - _ipam.c: certificate-delivered-external
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^((ssh|rdp|vnc|novnc|bmc)[.]session_open|sftp_open)$')
+    map:
+      - _ipam.c: session-open
+      - _ipam.sess: 'yes'
+  - check: >-
+      $_ipam.c == 'session-open' AND exists($_ipam.priv) AND $network.direction == 'internal' AND not_exists($_ipam.typed)
+    map:
+      - _ipam.c: session-privileged
+  - check: >-
+      $_ipam.c == 'session-open' AND exists($_ipam.priv) AND $network.direction == 'internal' AND exists($_ipam.typed)
+    map:
+      - _ipam.c: session-privileged-typed
+  - check: >-
+      $_ipam.c == 'session-open' AND $network.direction == 'external' AND not_exists($_ipam.priv)
+    map:
+      - _ipam.c: session-external
+  - check: >-
+      $_ipam.c == 'session-open' AND $network.direction == 'external' AND exists($_ipam.priv)
+    map:
+      - _ipam.c: session-privileged-external
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^rustdesk[.](web_session_open|local_client_open)$')
+    map:
+      - _ipam.c: rustdesk-session
+      - _ipam.sess: 'yes'
+  - check: >-
+      $_ipam.c == 'rustdesk-session' AND $network.direction == 'external'
+    map:
+      - _ipam.c: rustdesk-session-external
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c) AND regex_match($_ipam.a, '^((ssh|rdp|vnc|novnc|bmc)[.]session_close|rustdesk[.]web_session_close|sftp_close)$')
+    map:
+      - _ipam.c: session-close
+  - check: >-
+      exists($_ipam.ok) AND not_exists($_ipam.c)
+    map:
+      - _ipam.c: audit-record
+
+  # --- categories ------------------------------------------------------------------------------
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^login')
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^(login-failed|mfa-failed|account-locked)$')
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: >-
+      exists($_ipam.sess)
+    map:
+      - event.category: array_append(session)
+      - event.type: array_append(start)
+      - tags: array_append(jt-ipam.session-started)
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^(account-|admin-|password-reset|role-|permission-|api-token-|second-factor-|own-password)')
+    map:
+      - event.category: array_append(iam)
+
+  - check: >-
+      exists($_ipam.c)
+    map:
+      - _ipam.tag: >-
+          concat('jt-ipam.', $_ipam.c)
+  - check: >-
+      exists($_ipam.tag)
+    map:
+      - tags: array_append($_ipam.tag)
+  - check: >-
+      $_ipam.c == 'anchor' OR not_exists($_ipam.ok)
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _ipam: delete()

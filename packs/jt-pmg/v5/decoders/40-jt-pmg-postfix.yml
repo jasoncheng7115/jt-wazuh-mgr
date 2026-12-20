@@ -1,0 +1,89 @@
+# Postfix lines the pack's rules read (4.x rules hung on the built-in Postfix rules 3300/3320/3395).
+# Wazuh 5.0's standard space has no Postfix decoder, and the shared syslog header decoder does not take a
+# program name with a slash (postfix/smtpd), so the header is read here (as jt-zimbra does). Only the
+# lines below are taken, so a Postfix decoder of another pack still gets every other Postfix line:
+#   warning: connect to proxy filter 127.0.0.1:10024: ...                 filter-unreachable
+#   warning: lost connection with / timeout talking to proxy 127.0.0.1:1002x   filter-connection-lost
+#   <qid>: to=<...>, ... status=deferred (connect to 127.0.0.1[127.0.0.1]:1002x: ...   filter-deferred
+#   warning: cannot get RSA certificate from file ... / cannot load ... certificate and key data   tls-certificate-error
+#   addr 192.0.2.30 listed by domain zen.spamhaus.org as 127.255.255.254 (a refusal answer)   dnsbl-refused
+#   warning: dnsblog reply timeout 10s for bl.example.net                  dnsbl-timeout
+#   warning: process /usr/lib/postfix/sbin/smtpd pid 1234 killed by signal 11 / exit status 1
+#   warning: /usr/lib/postfix/sbin/smtpd: bad command startup -- throttling   daemon-crashed
+#   NOQUEUE: reject: DATA from unknown[192.0.2.7]: bare <LF> received; ... / ... notes=bare_lf   bare-newline
+# The filter port is PMG's (10024 inbound, 10023 outgoing); the crash and bare-newline lines apply to any
+# Postfix host, as in 4.x.
+name: decoder/jt-pmg-postfix/0
+enabled: true
+metadata:
+  title: Postfix on a mail gateway (filter path, TLS, DNS blocklists, crashes, smuggling evidence)
+  author: Jason Tools
+  description: The Postfix lines of a Proxmox Mail Gateway that the jt-pmg rules read.
+  references:
+    - https://www.postfix.org/postscreen.8.html
+    - https://pmg.proxmox.com/pmg-docs/pmg-admin-guide.html
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ postfix/[A-Za-z0-9/_.-]+(?:[[][0-9]+[]])?: (?:warning: connect to proxy filter 127[.]0[.]0[.]1:1002[34]: |warning: (?:lost connection with|timeout talking to) proxy 127[.]0[.]0[.]1:1002[34]|.*status=deferred [(]connect to 127[.]0[.]0[.]1[[]127[.]0[.]0[.]1[]]:1002[34]: |warning: cannot (?:get (?:RSA |DSA |ECDSA )?(?:private key|certificate)|load (?:RSA |DSA |ECDSA )?certificate and key data)|addr [^ ]+ listed by domain [^ ]+ as 127[.]255[.]255[.][0-9]+$|warning: dnsblog reply timeout |warning: (?:process [^ ]+ pid [0-9]+ (?:killed by signal [0-9]+|exit status [0-9]+)|[^ ]+: bad command startup -- throttling)|.*: bare <LF> received;|.* notes=bare_lf$)')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: pmg
+      - event.dataset: pmg.postfix
+      - event.category: array_append(email)
+      - host.hostname: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) ([^ ]+) postfix/')"
+      - process.name: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ (postfix/[A-Za-z0-9/_.-]+?)(?:[[][0-9]+[]])?: ')"
+      - message: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ postfix/[A-Za-z0-9/_.-]+(?:[[][0-9]+[]])?: (.*)$')"
+      - related.hosts: array_append($host.hostname)
+  - check: "regex_match($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ postfix/[A-Za-z0-9/_.-]+?[[][0-9]+[]]: ')"
+    map:
+      - _tmp.pmg_pid: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ postfix/[A-Za-z0-9/_.-]+?[[]([0-9]+)[]]: ')"
+  - check: exists($_tmp.pmg_pid)
+    map:
+      - process.pid: parse_long($_tmp.pmg_pid)
+  - check: "regex_match($message, '^warning: connect to proxy filter 127[.]0[.]0[.]1:1002[34]: ')"
+    map:
+      - event.action: filter-unreachable
+      - error.message: $message
+  - check: "regex_match($message, '^warning: (lost connection with|timeout talking to) proxy 127[.]0[.]0[.]1:1002[34]')"
+    map:
+      - event.action: filter-connection-lost
+      - error.message: $message
+  - check: "regex_match($message, 'status=deferred [(]connect to 127[.]0[.]0[.]1[[]127[.]0[.]0[.]1[]]:1002[34]: ')"
+    map:
+      - event.action: filter-deferred
+      - error.message: $message
+  - check: "regex_match($message, '^warning: cannot (get (RSA |DSA |ECDSA )?(private key|certificate)|load (RSA |DSA |ECDSA )?certificate and key data)')"
+    map:
+      - event.action: tls-certificate-error
+      - error.message: $message
+  # Spamhaus answers 127.255.255.252/254/255 when it refuses a query (public resolver, volume).
+  - check: "regex_match($message, '^addr [^ ]+ listed by domain [^ ]+ as 127[.]255[.]255[.][0-9]+$')"
+    map:
+      - event.action: dnsbl-refused
+      - _tmp.pmg_ip: "regex_extract($message, '^addr ([^ ]+) listed')"
+      - dns.question.name: "regex_extract($message, ' listed by domain ([^ ]+) as ')"
+      - event.reason: "regex_extract($message, ' (as [^ ]+)$')"
+  - check: "regex_match($message, '^warning: dnsblog reply timeout ')"
+    map:
+      - event.action: dnsbl-timeout
+      - _tmp.pmg_dom: "regex_extract($message, ' for ([^ ]+)$')"
+  - check: exists($_tmp.pmg_dom)
+    map:
+      - dns.question.name: $_tmp.pmg_dom
+  - check: "regex_match($message, '^warning: (process [^ ]+ pid [0-9]+ (killed by signal [0-9]+|exit status [0-9]+)|[^ ]+: bad command startup -- throttling)')"
+    map:
+      - event.action: daemon-crashed
+      - error.message: $message
+  - check: "regex_match($message, ': bare <LF> received;| notes=bare_lf$')"
+    map:
+      - event.action: bare-newline
+  - check: "$event.action == 'bare-newline' AND regex_match($message, ' from [^ []*[[][^]]+[]]')"
+    map:
+      - _tmp.pmg_ip: "regex_extract($message, ' from [^ []*[[]([^]]+)[]]')"
+  - check: "exists($_tmp.pmg_ip) AND (is_ipv4($_tmp.pmg_ip) OR is_ipv6($_tmp.pmg_ip))"
+    map:
+      - source.ip: $_tmp.pmg_ip
+      - related.ip: array_append($_tmp.pmg_ip)
+  - map:
+      - _tmp: delete()

@@ -3,6 +3,7 @@ log test and active response overview. The indexer is a fake; nothing leaves the
 import os
 import sys
 import unittest
+import unittest.mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -178,3 +179,11 @@ class TestInstallOnA50Indexer(unittest.TestCase):
 
     def test_the_monitor_limit_is_raised_with_the_others(self):
         self.assertGreaterEqual(pack5.SETTINGS_FLOOR['plugins.alerting.monitor.max_monitors'], 200)
+
+
+class TestDecoderOrder(unittest.TestCase):
+    def test_broad_packs_go_last_and_the_rest_keep_their_order(self):
+        docs = [{'id': i, 'metadata': {'title': t}} for i, t in
+                (('a', 'jt-ioc'), ('b', 'jt-web'), ('c', 'jt-docker'), ('d', 'jt-pmg'), ('e', 'site-own'))]
+        with unittest.mock.patch.object(pack5, '_space_docs', lambda ix, kind, space, q=None: docs):
+            self.assertEqual(pack5._ordered(None, ['a', 'b', 'c', 'd', 'e']), ['b', 'd', 'e', 'c', 'a'])

@@ -1,0 +1,454 @@
+# What a Keycloak log line says, from the message left by decoder/jt-keycloak-syslog/0,
+# decoder/jt-keycloak-file/0 or decoder/jt-keycloak-docker/0:
+#   2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type="LOGIN_ERROR", realmId="...", realmName="example", clientId="portal", userId="null", ipAddress="192.0.2.86", error="user_not_found", ..., username="alice"
+# Login and admin events come from the jboss-logging event listener (logger org.keycloak.events) as
+# key="value" pairs whose order changes with the event type, so every field is read on its own.
+# Values are quoted by default and a quote inside a value is written as \" (Keycloak 24-26); in the
+# quoted format a field is read only where the closing quote of the field before it stands in front
+# of it (", key="), so text inside another value (a redirect_uri, a user name) cannot supply a field.
+# Values that can contain commas (reason, redirect_uri) are read to their closing quote. Without
+# quotes (events-listener jboss-logging quotes set to none) a value ends at the next comma, as in 4.x.
+# Field use (4.x field in brackets):
+#   event.dataset       keycloak.event (user events), keycloak.admin (admin events), keycloak.server
+#                       (every other line), keycloak.docker (any line of the docker json-file log)
+#   event.action        the user event type (LOGIN, LOGIN_ERROR, ...) [keycloak.type], the admin
+#                       operation (CREATE, UPDATE, DELETE, ACTION) [keycloak.operation], or for a server
+#                       line server-started, server-stopped, uncaught-error, http-error, code-reused,
+#                       code-forged, error
+#   event.code          the admin event resource type [keycloak.resource_type]
+#   url.path            the admin event resource path [keycloak.resource_path]
+#   user.domain         realmName, or the realmId where there is no realmName (Keycloak 24) [keycloak.realm]
+#   service.target.name clientId [keycloak.client]
+#   user.id             userId (for an admin event: the administrator) [keycloak.user_id]
+#   user.name           username [dstuser]; user.target.name requested_subject; source.user.name impersonator
+#   source.ip           ipAddress, ::ffff: removed [srcip]; network.direction internal (10/8, 172.16/12,
+#                       192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10, the IPv6 loopback) or external
+#   error.code          error [keycloak.error]; event.reason reason; url.original redirect_uri
+#   log.level, log.logger, process.thread.name; service.version (server start); error.message (the
+#                       text of a server error line)
+#   tags                keycloak.admin-class (master realm, by realmName or realmId, or the client
+#                       security-admin-console), keycloak.admin-console, keycloak.second-step
+#                       (selected_credential_id: the one-time code form, so the password was right),
+#                       keycloak.service-account (user.name in the KVDB), keycloak.crafted-redirect,
+#                       keycloak.impersonation-exchange (TOKEN_EXCHANGE with requested_subject),
+#                       keycloak.routine-error, keycloak.credential.<credential_type>,
+#                       keycloak.vulnerable-cve-2026-18963, keycloak.admin.<class> (admin events, see below)
+# Stack trace lines (about 90 per cent of a quiet server's log) are dropped from this space, as 4.x
+# decoded and dropped them (rule 131301, level 0).
+name: decoder/jt-keycloak/0
+enabled: true
+metadata:
+  title: Keycloak events and server messages
+  author: Jason Tools
+  description: Decodes Keycloak login and admin events (jboss-logging event listener) and server messages into WCS fields.
+  references:
+    - https://www.keycloak.org/server/logging
+    - https://github.com/keycloak/keycloak/blob/main/services/src/main/java/org/keycloak/events/log/JBossLoggingEventListenerProvider.java
+parents:
+  - decoder/jt-keycloak-syslog/0
+  - decoder/jt-keycloak-file/0
+  - decoder/jt-keycloak-docker/0
+check: exists($message)
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: keycloak
+      - service.name: keycloak
+      - observer.vendor: Keycloak
+      - observer.product: Keycloak
+      - _kc.level: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ +([A-Z]+) +[[]')
+      - log.logger: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ +[A-Z]+ +[[]([A-Za-z0-9_.$]+)[]] [(]')
+      - process.thread.name: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ +[A-Z]+ +[[][A-Za-z0-9_.$]+[]] [(]([^)]*)[)]')
+      - _kc.msg: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ +[A-Z]+ +[[][A-Za-z0-9_.$]+[]] [(][^)]*[)] (.*)$')
+  - check: >-
+      exists($_kc.level)
+    map:
+      - log.level: lowercase($_kc.level)
+  # Stack trace lines: dropped (4.x 131301, level 0).
+  - check: >-
+      not_exists($log.logger) AND regex_match($message, '^[[:space:]]*(at [A-Za-z0-9_$.]|[.][.][.] [0-9]+ (more|common frames omitted)|(Caused by|Suppressed): [A-Za-z0-9_$.])')
+    map:
+      - event.dataset: keycloak.trace
+      - wazuh.space.event_discarded: discard_event()
+  # --- login and admin events (logger org.keycloak.events) ---
+  - check: >-
+      $log.logger == 'org.keycloak.events' AND exists($_kc.msg)
+    map:
+      - _kc.ev: 'yes'
+      - _kc.type: >-
+          regex_extract($_kc.msg, '^type="?([^",[:space:]]+)')
+      - _kc.op: >-
+          regex_extract($_kc.msg, '^operationType="?([^",[:space:]]+)')
+  - check: >-
+      exists($_kc.type)
+    map:
+      - event.action: $_kc.type
+      - event.dataset: keycloak.event
+  - check: >-
+      exists($_kc.op)
+    map:
+      - event.action: $_kc.op
+      - event.dataset: keycloak.admin
+  # quoted format (the default)
+  - check: >-
+      exists($_kc.ev) AND regex_match($_kc.msg, '^(type|operationType)="')
+    map:
+      - _kc.q: 'yes'
+  # Each field where the closing quote of the field before it stands in front: ", key="value"
+  - check: >-
+      exists($_kc.ev) AND exists($_kc.q)
+    map:
+      - _kc.realm_name: >-
+          regex_extract($_kc.msg, '", realmName="([^"]+)"')
+      - _kc.realm_id: >-
+          regex_extract($_kc.msg, '", realmId="([^"]+)"')
+      - service.target.name: >-
+          regex_extract($_kc.msg, '", clientId="([^"]+)"')
+      - user.id: >-
+          regex_extract($_kc.msg, '", userId="([^"]+)"')
+      - _kc.ip: >-
+          regex_extract($_kc.msg, '", ipAddress="(?:::ffff:)?([^",[:space:]]+)"')
+      - error.code: >-
+          regex_extract($_kc.msg, '", error="([^"]+)"')
+      - user.name: >-
+          regex_extract($_kc.msg, '", username="([^"]+)"')
+      - event.code: >-
+          regex_extract($_kc.msg, '", resourceType="([^"]+)"')
+      - url.path: >-
+          regex_extract($_kc.msg, '", resourcePath="([^"]+)"')
+      - _kc.cred: >-
+          regex_extract($_kc.msg, '", credential_type="([A-Za-z0-9_-]+)"')
+      - source.user.name: >-
+          regex_extract($_kc.msg, '", impersonator="([^"]+)"')
+      - user.target.name: >-
+          regex_extract($_kc.msg, '", requested_subject="([^"]+)"')
+      - _kc.selcred: >-
+          regex_extract($_kc.msg, '", selected_credential_id="([0-9A-Za-z-]+)"')
+      - event.reason: >-
+          regex_extract($_kc.msg, '", reason="((?:[^"\\\\]|\\\\.)*)"')
+      - url.original: >-
+          regex_extract($_kc.msg, '", redirect_uri="((?:[^"\\\\]|\\\\.)*)"')
+  # quotes set to none
+  - check: >-
+      exists($_kc.ev) AND not_exists($_kc.q)
+    map:
+      - _kc.realm_name: >-
+          regex_extract($_kc.msg, ', realmName=([^,]+)')
+      - _kc.realm_id: >-
+          regex_extract($_kc.msg, ', realmId=([^,]+)')
+      - service.target.name: >-
+          regex_extract($_kc.msg, ', clientId=([^,]+)')
+      - user.id: >-
+          regex_extract($_kc.msg, ', userId=([^,]+)')
+      - _kc.ip: >-
+          regex_extract($_kc.msg, ', ipAddress=(?:::ffff:)?([^,[:space:]]+)')
+      - error.code: >-
+          regex_extract($_kc.msg, ', error=([^,]+)')
+      - user.name: >-
+          regex_extract($_kc.msg, ', username=([^,]+)')
+      - event.code: >-
+          regex_extract($_kc.msg, ', resourceType=([^,]+)')
+      - url.path: >-
+          regex_extract($_kc.msg, ', resourcePath=([^,]+)')
+      - _kc.cred: >-
+          regex_extract($_kc.msg, ', credential_type=([A-Za-z0-9_-]+)')
+      - source.user.name: >-
+          regex_extract($_kc.msg, ', impersonator=([^,]+)')
+      - user.target.name: >-
+          regex_extract($_kc.msg, ', requested_subject=([^,]+)')
+      - _kc.selcred: >-
+          regex_extract($_kc.msg, ', selected_credential_id=([0-9A-Za-z-]+)')
+      - event.reason: >-
+          regex_extract($_kc.msg, ', reason=([^",][^,]*)')
+      - url.original: >-
+          regex_extract($_kc.msg, ', redirect_uri=([^",][^,]*)')
+  # Keycloak writes the text null for an unknown user id or client
+  - check: >-
+      $user.id == 'null'
+    map:
+      - user.id: delete()
+  - check: >-
+      $service.target.name == 'null'
+    map:
+      - service.target.name: delete()
+  - check: >-
+      exists($_kc.realm_name)
+    map:
+      - user.domain: $_kc.realm_name
+  # Keycloak 24 and older write no realmName: the realmId stands in for it
+  - check: >-
+      not_exists($_kc.realm_name) AND exists($_kc.realm_id)
+    map:
+      - user.domain: $_kc.realm_id
+  # --- the client address and its direction ---
+  - check: >-
+      exists($_kc.ip) AND (is_ipv4($_kc.ip) OR is_ipv6($_kc.ip))
+    map:
+      - source.ip: $_kc.ip
+      - source.address: $_kc.ip
+      - related.ip: array_append($_kc.ip)
+      - network.direction: external
+  # IPv6 unique-local (fc00::/7) and link-local (fe80::/10) count as private, the IPv6 loopback
+  # (Java writes 0:0:0:0:0:0:0:1) too: 4.x kept it out of the public-address rules by its text.
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:') OR regex_match($source.ip, '^(0:0:0:0:0:0:0:1|::1)$'))
+    map:
+      - network.direction: internal
+  - check: >-
+      exists($user.name)
+    map:
+      - related.user: array_append($user.name)
+  # --- classification for the rules (Sigma matching is case sensitive and |re does not work) ---
+  # Admin class: the master realm (realmName, or realmId "master" of an older installation) or an
+  # admin console (client security-admin-console, any realm): Keycloak built-in names only.
+  - check: >-
+      exists($_kc.ev) AND ($_kc.realm_name == 'master' OR $_kc.realm_id == 'master' OR $service.target.name == 'security-admin-console')
+    map:
+      - tags: array_append(keycloak.admin-class)
+  - check: >-
+      $service.target.name == 'security-admin-console'
+    map:
+      - tags: array_append(keycloak.admin-console)
+  # selected_credential_id is set by the one-time code form only (OTPFormAuthenticator.validateOTP,
+  # Keycloak 26.4.7), never by the password form: on a LOGIN_ERROR the password step had passed.
+  - check: >-
+      exists($_kc.selcred)
+    map:
+      - tags: array_append(keycloak.second-step)
+  # optional tuning list (4.x 131313)
+  - check: >-
+      exists($user.name) AND in_kvdb($user.name, 'jt-keycloak-service-accounts')
+    map:
+      - tags: array_append(keycloak.service-account)
+  # legacy token exchange (V1) with requested_subject: a token for another user (4.x 131309)
+  - check: >-
+      $event.action == 'TOKEN_EXCHANGE' AND exists($user.target.name)
+    map:
+      - tags: array_append(keycloak.impersonation-exchange)
+  # routine errors every real user produces (4.x 131345)
+  - check: >-
+      exists($error.code) AND regex_match($error.code, '^(cookie_not_found|expired_code|invalid_code|already_logged_in|session_expired|user_session_not_found|invalid_token)$')
+    map:
+      - tags: array_append(keycloak.routine-error)
+  - check: >-
+      exists($_kc.cred)
+    map:
+      - _kc.credtag: >-
+          concat('keycloak.credential.', $_kc.cred)
+      - tags: array_append($_kc.credtag)
+  # A refused redirect_uri built to fool URI validation (4.x 131357): traversal, "..;", a backslash,
+  # a user part or an encoded separator in the host, an encoded control character.
+  - check: >-
+      exists($url.original) AND $error.code == 'invalid_redirect_uri' AND regex_match($url.original, '(?i)[.][.];|(^|/)[.][.](/|\\\\|$)|%2e%2e|[.][.]%2f|[.][.]%5c|\\\\|^[a-z][a-z0-9+.-]*:/*[^/?#]*(@|%40|%2f|%5c|%23|%3f)|%00|%0a|%0d|%09')
+    map:
+      - tags: array_append(keycloak.crafted-redirect)
+  - check: >-
+      $event.action == 'LOGIN'
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: success
+      - event.type: array_append(start)
+  - check: >-
+      $event.action == 'LOGIN_ERROR'
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - event.type: array_append(start)
+  # --- admin events: one class per event, in the 4.x order (4.x rule in brackets). A resource
+  # type and operation not named here is "other" (4.x 131303, level 3).
+  # [131370]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(REALM_ROLE_MAPPING|CLIENT_ROLE_MAPPING)$') AND regex_match($event.action, '^(CREATE|UPDATE)$')
+    map:
+      - _kc.adm: role-granted
+  # [131371]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(REALM_ROLE_MAPPING|CLIENT_ROLE_MAPPING)$')
+    map:
+      - _kc.adm: role-mapping-changed
+  # [131372]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(REALM_SCOPE_MAPPING|CLIENT_SCOPE_MAPPING|CLIENT_SCOPE_CLIENT_MAPPING|REALM_ROLE|CLIENT_ROLE)$')
+    map:
+      - _kc.adm: role-or-scope-changed
+  # [131373]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'REALM' AND regex_match($event.action, '^(CREATE|UPDATE)$') AND $url.path == 'events/config'
+    map:
+      - _kc.adm: event-settings
+  # [131374]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'REALM' AND regex_match($event.action, '^(CREATE|UPDATE)$')
+    map:
+      - _kc.adm: realm-settings
+  # [131375]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'REALM' AND $event.action == 'DELETE'
+    map:
+      - _kc.adm: realm-deleted
+  # [131376]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(AUTH_FLOW|AUTH_EXECUTION_FLOW|AUTH_EXECUTION|AUTHENTICATOR_CONFIG)$')
+    map:
+      - _kc.adm: auth-flow
+  # [131377]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(REQUIRED_ACTION|REQUIRED_ACTION_CONFIG)$')
+    map:
+      - _kc.adm: required-action
+  # [131378]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(IDENTITY_PROVIDER|IDENTITY_PROVIDER_MAPPER)$')
+    map:
+      - _kc.adm: identity-provider
+  # [131379]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'CLIENT' AND regex_match($url.path, '^clients/[^/]+/client-secret')
+    map:
+      - _kc.adm: client-secret
+  # [131380]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'CLIENT' AND regex_match($event.action, '^(CREATE|DELETE)$')
+    map:
+      - _kc.adm: client-created-deleted
+  # [131381]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'CLIENT' AND $event.action == 'UPDATE'
+    map:
+      - _kc.adm: client-updated
+  # [131382]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'CLIENT_INITIAL_ACCESS_MODEL'
+    map:
+      - _kc.adm: initial-access-token
+  # [131383]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(CLIENT_SCOPE|PROTOCOL_MAPPER|USER_PROFILE|ORGANIZATION|ORGANIZATION_MEMBERSHIP|AUTHORIZATION_RESOURCE_SERVER|AUTHORIZATION_RESOURCE|AUTHORIZATION_SCOPE|AUTHORIZATION_POLICY)$')
+    map:
+      - _kc.adm: client-config
+  # [131384]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER' AND $event.action == 'CREATE' AND regex_match($url.path, '^users/[^/]+$')
+    map:
+      - _kc.adm: user-created
+  # [131385]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER' AND $event.action == 'UPDATE' AND regex_match($url.path, '^users/[^/]+$')
+    map:
+      - _kc.adm: user-updated
+  # [131386]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER' AND $event.action == 'DELETE' AND regex_match($url.path, '^users/[^/]+$')
+    map:
+      - _kc.adm: user-deleted
+  # [131387]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER' AND regex_match($url.path, '^users/[^/]+/reset-password$')
+    map:
+      - _kc.adm: password-set
+  # [131388]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER' AND regex_match($event.action, '^(ACTION|DELETE)$') AND regex_match($url.path, '^users/[^/]+/credentials/[^/]+$')
+    map:
+      - _kc.adm: credential-removed
+  # [131389]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'USER_LOGIN_FAILURE'
+    map:
+      - _kc.adm: lockout-cleared
+  # [131390]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'GROUP_MEMBERSHIP'
+    map:
+      - _kc.adm: group-membership
+  # [131391]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND $event.code == 'GROUP'
+    map:
+      - _kc.adm: group-changed
+  # [131392]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(COMPONENT|USER_FEDERATION_PROVIDER|USER_FEDERATION_MAPPER)$') AND regex_match($event.action, '^(CREATE|UPDATE)$')
+    map:
+      - _kc.adm: component-changed
+  # [131393]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm) AND regex_match($event.code, '^(COMPONENT|USER_FEDERATION_PROVIDER|USER_FEDERATION_MAPPER)$') AND $event.action == 'DELETE'
+    map:
+      - _kc.adm: component-deleted
+  # [131303]
+  - check: >-
+      exists($_kc.op) AND not_exists($_kc.adm)
+    map:
+      - _kc.adm: other
+  - check: >-
+      exists($_kc.adm)
+    map:
+      - _kc.admtag: >-
+          concat('keycloak.admin.', $_kc.adm)
+      - tags: array_append($_kc.admtag)
+  # --- every other line (server start and stop, request errors, code parser, LDAP, database) ---
+  - check: >-
+      not_exists($_kc.ev) AND exists($log.logger) AND exists($_kc.msg)
+    map:
+      - event.dataset: keycloak.server
+  - check: >-
+      $event.dataset == 'keycloak.server' AND $log.logger == 'io.quarkus' AND regex_match($_kc.msg, '^Keycloak [^ ]+ on JVM .* started in ')
+    map:
+      - event.action: server-started
+      - service.version: >-
+          regex_extract($_kc.msg, '^Keycloak ([^ ]+) on JVM ')
+      - event.category: array_append(process)
+      - event.type: array_append(start)
+  - check: >-
+      $event.dataset == 'keycloak.server' AND $log.logger == 'io.quarkus' AND regex_match($_kc.msg, '^Keycloak stopped in ')
+    map:
+      - event.action: server-stopped
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+  # An HTTP status a request handler raised on purpose (4.x 131398, level 2): routine.
+  - check: >-
+      $event.dataset == 'keycloak.server' AND $log.logger == 'org.keycloak.services.error.KeycloakErrorHandler' AND regex_match($_kc.msg, '^Uncaught server error: jakarta[.]ws[.]rs[.]WebApplicationException: HTTP [0-9]+')
+    map:
+      - event.action: http-error
+      - error.message: $_kc.msg
+  - check: >-
+      $event.dataset == 'keycloak.server' AND not_exists($event.action) AND $log.logger == 'org.keycloak.services.error.KeycloakErrorHandler' AND regex_match($_kc.msg, '^Uncaught server error')
+    map:
+      - event.action: uncaught-error
+      - error.message: $_kc.msg
+  # Authorization code replay, from the code parser (OAuth2CodeParser.parseCode, Keycloak 26.4.7).
+  - check: >-
+      $event.dataset == 'keycloak.server' AND $log.logger == 'org.keycloak.protocol.oidc.utils.OAuth2CodeParser' AND regex_match($_kc.msg, '^Code .[^ ]*. already used for userSession .')
+    map:
+      - event.action: code-reused
+      - event.reason: $_kc.msg
+  - check: >-
+      $event.dataset == 'keycloak.server' AND $log.logger == 'org.keycloak.protocol.oidc.utils.OAuth2CodeParser' AND regex_match($_kc.msg, '^Code .[^ ]*. is bound to a different session')
+    map:
+      - event.action: code-forged
+      - event.reason: $_kc.msg
+  # Other errors: LDAP, database, mail, cluster (4.x 131399).
+  - check: >-
+      $event.dataset == 'keycloak.server' AND not_exists($event.action) AND regex_match($_kc.level, '^(ERROR|FATAL)$') AND $log.logger != 'org.keycloak.services.error.KeycloakErrorHandler'
+    map:
+      - event.action: error
+      - error.message: $_kc.msg
+  # CVE-2026-18963 (GHSA-4gv3-mc9p-5wqc, critical): 26.0.0-26.4.14, 26.5.0-26.6.5, 26.7.0-26.7.1;
+  # fixed in 26.4.15, 26.6.6, 26.7.2. Plain upstream version numbers only (4.x 131369).
+  - check: >-
+      $event.action == 'server-started' AND regex_match($service.version, '^26[.]([0-35][.][0-9]+|4[.]([0-9]|1[0-4])|6[.][0-5]|7[.][01])$')
+    map:
+      - tags: array_append(keycloak.vulnerable-cve-2026-18963)
+      - vulnerability.id: CVE-2026-18963
+  # --- the docker json-file log: only the json-file rules read it (as in 4.x) ---
+  - check: >-
+      exists($_tmp_json.log)
+    map:
+      - event.dataset: keycloak.docker
+  - map:
+      - _kc: delete()

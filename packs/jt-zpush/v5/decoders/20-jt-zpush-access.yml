@@ -1,0 +1,49 @@
+# The web server access log of the Z-Push host copied to syslog by rsyslog's imfile with a tag without
+# a colon ("<syslog header> zpush_access 192.0.2.1 - jdoe [...] "POST /Microsoft-Server-ActiveSync?..."
+# 200 0 "-" "UA"", optionally with a last quoted field such as the content type). Wazuh's standard
+# apache-http integration decodes the plain access line (the agent reading the access log file) but
+# not this syslog shape, so only this shape, and only for the ActiveSync and autodiscover URLs, is
+# decoded here; the rules for 4.x 132281 / 132282 read the same fields from both (url.path, url.query,
+# http.request.method, http.response.status_code, user_agent.original, source.ip). Plain access lines
+# are left to the standard space and to jt-web.
+name: decoder/jt-zpush-access/0
+enabled: true
+metadata:
+  title: Z-Push host access log through syslog
+  author: Jason Tools
+  description: ActiveSync and autodiscover requests of a web server access log copied to syslog with a tag (rsyslog imfile).
+  references:
+    - https://nginx.org/en/docs/http/ngx_http_log_module.html
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?([0-9A-Fa-f.:]+) [^ ]+ ([^ ]+) \\[[^\\]]+\\] \\x22([A-Za-z]+) ([^ \\x22]+) HTTP/[0-9.]+\\x22 ([0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22((?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'') AND regex_match($event.original, ''\\x22[A-Za-z]+ (?i:/Microsoft-Server-ActiveSync|/autodiscover/autodiscover\\.xml)'')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zpush
+      - event.dataset: zpush.access
+      - event.category: array_append(web)
+      - event.type: array_append(access)
+      - event.action: http-request
+      - _zp.ip: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?([0-9A-Fa-f.:]+) [^ ]+ (?:[^ ]+) \\[[^\\]]+\\] \\x22(?:[A-Za-z]+) (?:[^ \\x22]+) HTTP/[0-9.]+\\x22 (?:[0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22(?:(?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+      - _zp.user: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?(?:[0-9A-Fa-f.:]+) [^ ]+ ([^ ]+) \\[[^\\]]+\\] \\x22(?:[A-Za-z]+) (?:[^ \\x22]+) HTTP/[0-9.]+\\x22 (?:[0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22(?:(?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+      - http.request.method: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?(?:[0-9A-Fa-f.:]+) [^ ]+ (?:[^ ]+) \\[[^\\]]+\\] \\x22([A-Za-z]+) (?:[^ \\x22]+) HTTP/[0-9.]+\\x22 (?:[0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22(?:(?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+      - url.original: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?(?:[0-9A-Fa-f.:]+) [^ ]+ (?:[^ ]+) \\[[^\\]]+\\] \\x22(?:[A-Za-z]+) ([^ \\x22]+) HTTP/[0-9.]+\\x22 (?:[0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22(?:(?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+      - _zp.code: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?(?:[0-9A-Fa-f.:]+) [^ ]+ (?:[^ ]+) \\[[^\\]]+\\] \\x22(?:[A-Za-z]+) (?:[^ \\x22]+) HTTP/[0-9.]+\\x22 ([0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22(?:(?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+      - user_agent.original: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ (?:message repeated [0-9]+ times: \\[)?(?:[0-9A-Fa-f.:]+) [^ ]+ (?:[^ ]+) \\[[^\\]]+\\] \\x22(?:[A-Za-z]+) (?:[^ \\x22]+) HTTP/[0-9.]+\\x22 (?:[0-9]{3}) (?:[0-9]+|-) \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22 \\x22((?:[^\\x22\\\\]|\\\\.)*)\\x22(?: \\x22(?:[^\\x22\\\\]|\\\\.)*\\x22)?\\]?\\s*$'')'
+  - map:
+      - http.response.status_code: parse_long($_zp.code)
+      - url.path: 'regex_extract($url.original, ''^([^?]*)'')'
+  - check: 'regex_match($url.original, ''\\?.'')'
+    map:
+      - url.query: 'regex_extract($url.original, ''^[^?]*\\?(.*)$'')'
+  - check: 'NOT $_zp.user == ''-'''
+    map:
+      - user.name: $_zp.user
+  - check: 'is_ipv4($_zp.ip) OR is_ipv6($_zp.ip)'
+    map:
+      - source.ip: $_zp.ip
+      - source.address: $_zp.ip
+      - related.ip: array_append($_zp.ip)
+  - map:
+      - _zp: delete()

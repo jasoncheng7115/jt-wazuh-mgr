@@ -1,0 +1,1796 @@
+# jt-pmg rules for Wazuh 5.x (Sigma, evaluated by the indexer; beta). Each carries the tag jt.rule.<id> of
+# the 4.x rule it replaces (jt-pmg 1.2.1, 132400-132499). 4.x rules below level 3 and the level 0 bases are
+# not ported (on 5.x every decoded event is indexed anyway). Sigma rules are independent (no if_sid): where a
+# 4.x child rule replaced its parent, or a higher-level sibling was tried first, the rule here excludes that
+# case, so an event gives one finding as before. The frequency and correlation rules (132405, 132496, 132490,
+# 132494, 132429, 132446, 132448, 132458, 132484, 132476, 132478) are Alerting monitors (monitors/jt-pmg.yml).
+# The detection fields are the WCS fields the pack's decoders fill (event.action names the kind of line;
+# see the decoder comments); event.dataset in every selection keeps the rules off other integrations' events.
+# Login tags for jt-account-guard: jt.auth.failure (132404, 132497, 132408), jt.auth.lockout (132495),
+# jt.auth.success (132491).
+# Generated from a spec; levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+
+- metadata:
+    title: 'PMG: login failed for {{user.name}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: A failed web or API login with the client address and the reason PMG wrote (a wrong password, an unknown
+      account). The PAM copy in auth.log is the standard space's business. Repeated failures and spraying are monitors (132405,
+      132496).
+    references:
+    - Migrated from jt-pmg 4.x rule 132404
+  sigma_id: jt-pmg-132404
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not special
+    selection:
+      event.dataset: pmg.syslog
+      event.action: authentication-failure
+    special:
+      tags:
+      - pmg-second-factor
+      - pmg-account-disabled
+      - pmg-oidc
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110.001
+      name:
+      - Password Guessing
+  tags:
+  - jt.rule.132404
+  - jt.pack.jt-pmg
+  - jt.auth.failure
+- metadata:
+    title: 'PMG: {{user.name}} gave the right password from {{source.ip}} but failed the second factor'
+    author: Jason Tools
+    description: PMG checks the second factor only after a correct password (AccessControl.pm create_or_verify_ticket), so
+      whoever is trying knows the password of the account.
+    references:
+    - Migrated from jt-pmg 4.x rule 132409
+  sigma_id: jt-pmg-132409
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: authentication-failure
+      tags: pmg-second-factor
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0006
+      name:
+      - Initial Access
+      - Credential Access
+    technique:
+      id:
+      - T1078
+      - T1110
+      name:
+      - Valid Accounts
+      - Brute Force
+  tags:
+  - jt.rule.132409
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: second factor of {{user.name}} locked after repeated wrong codes from {{source.ip}}'
+    author: Jason Tools
+    description: 'TOTP or all second factors of the account are locked after repeated wrong codes (pmg-api 8.0.2 and later,
+      the fix for CVE-2023-43320): the password is known to someone. {{event.reason}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132495
+  sigma_id: jt-pmg-132495
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: account-locked
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0006
+      name:
+      - Initial Access
+      - Credential Access
+    technique:
+      id:
+      - T1078
+      - T1110
+      name:
+      - Valid Accounts
+      - Brute Force
+  tags:
+  - jt.rule.132495
+  - jt.pack.jt-pmg
+  - jt.auth.lockout
+- metadata:
+    title: 'PMG: login attempt to the disabled or expired account {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: A disabled or expired account is checked before the password, so this says that old credentials are being
+      tried, not that they work.
+    references:
+    - Migrated from jt-pmg 4.x rule 132497
+  sigma_id: jt-pmg-132497
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not tfa
+    selection:
+      event.dataset: pmg.syslog
+      event.action: authentication-failure
+      tags: pmg-account-disabled
+    tfa:
+      tags: pmg-second-factor
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.132497
+  - jt.pack.jt-pmg
+  - jt.auth.failure
+- metadata:
+    title: 'PMG: OpenID Connect login failed from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: An OpenID Connect login failed; the identity provider checked the password, the line names no user.
+    references:
+    - Migrated from jt-pmg 4.x rule 132408
+  sigma_id: jt-pmg-132408
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not other
+    selection:
+      event.dataset: pmg.syslog
+      event.action: authentication-failure
+      tags: pmg-oidc
+    other:
+      tags:
+      - pmg-second-factor
+      - pmg-account-disabled
+  tags:
+  - jt.rule.132408
+  - jt.pack.jt-pmg
+  - jt.auth.failure
+- metadata:
+    title: 'PMG: the superuser {{user.name}} logged in to the web interface or API'
+    author: Jason Tools
+    description: root@pam, PMG's built-in superuser and the only account of the pam realm, logged in (or renewed an open session,
+      every 15 minutes). PMG writes no client address; a login from a public address is 132473 in the access log at the same
+      second. 4.x reported this at most once an hour per gateway (132492); 5.x reports every login.
+    references:
+    - Migrated from jt-pmg 4.x rule 132491
+  sigma_id: jt-pmg-132491
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not listed
+    selection:
+      event.dataset: pmg.syslog
+      event.action: logged-in
+      user.name|endswith: '@pam'
+    listed:
+      tags: pmg-service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078.003
+      name:
+      - Local Accounts
+  tags:
+  - jt.rule.132491
+  - jt.pack.jt-pmg
+  - jt.auth.success
+- metadata:
+    title: 'PMG: password of {{user.name}} changed'
+    author: Jason Tools
+    description: The password of a PMG account was changed.
+    references:
+    - Migrated from jt-pmg 4.x rule 132407
+  sigma_id: jt-pmg-132407
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: password-changed
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132407
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: root shell on {{observer.hostname}} opened from the web interface by {{user.name}}'
+    author: Jason Tools
+    description: A shell (termproxy) was opened on the node from the web interface.
+    references:
+    - Migrated from jt-pmg 4.x rule 132412
+  sigma_id: jt-pmg-132412
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-started
+      event.code: termproxy
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1059.004
+      name:
+      - Unix Shell
+  tags:
+  - jt.rule.132412
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: service {{service.target.name}} stopped from the web interface by {{user.name}}'
+    author: Jason Tools
+    description: A service of the gateway was stopped from the web interface.
+    references:
+    - Migrated from jt-pmg 4.x rule 132413
+  sigma_id: jt-pmg-132413
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-started
+      event.code: srvstop
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1489
+      name:
+      - Service Stop
+  tags:
+  - jt.rule.132413
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: cluster {{event.code}} on {{observer.hostname}} by {{user.name}}'
+    author: Jason Tools
+    description: A PMG cluster was created or a node joined a cluster.
+    references:
+    - Migrated from jt-pmg 4.x rule 132414
+  sigma_id: jt-pmg-132414
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-started
+      event.code:
+      - clustercreate
+      - clusterjoin
+  tags:
+  - jt.rule.132414
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: configuration restored from Proxmox Backup Server on {{observer.hostname}} by {{user.name}}'
+    author: Jason Tools
+    description: The gateway configuration is being restored from a Proxmox Backup Server snapshot.
+    references:
+    - Migrated from jt-pmg 4.x rule 132415
+  sigma_id: jt-pmg-132415
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-started
+      event.code: pbs_restore
+  tags:
+  - jt.rule.132415
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: task {{event.code}} failed on {{observer.hostname}}: {{event.reason}}'
+    author: Jason Tools
+    description: 'A PMG task ended in anything but OK ("WARNINGS: n" is a successful end). The end of a web shell session
+      (termproxy) is 4.x level 2 and gives no finding.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132416
+  sigma_id: jt-pmg-132416
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not shell and not acme and not upd
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-ended
+      event.outcome: failure
+    shell:
+      event.code: termproxy
+    acme:
+      event.code|startswith: acme
+    upd:
+      event.code: &id001
+      - aptupdate
+      - avupdate
+      - saupdate
+      - backup
+      - pbs_backup
+  tags:
+  - jt.rule.132416
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: certificate task {{event.code}} failed on {{observer.hostname}}: {{event.reason}}'
+    author: Jason Tools
+    description: 'An ACME certificate task failed: the certificate may expire.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132418
+  sigma_id: jt-pmg-132418
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-ended
+      event.outcome: failure
+      event.code|startswith: acme
+  tags:
+  - jt.rule.132418
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: update or backup task {{event.code}} failed on {{observer.hostname}}: {{event.reason}}'
+    author: Jason Tools
+    description: pmg-daily runs aptupdate once a day; when it fails no package (security) updates are offered any more, and
+      nothing else on the gateway says so. backup / pbs_backup are the configuration backups, avupdate / saupdate the ClamAV
+      and SpamAssassin rule updates.
+    references:
+    - Migrated from jt-pmg 4.x rule 132419
+  sigma_id: jt-pmg-132419
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: task-ended
+      event.outcome: failure
+      event.code: *id001
+  tags:
+  - jt.rule.132419
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: virus {{rule.name}} found in mail {{email.local_id}} ({{rule.ruleset}})'
+    author: Jason Tools
+    description: pmg-smtp-filter found a virus in a mail (inbound or outgoing alike); PMG applies its virus rules to it.
+    references:
+    - Migrated from jt-pmg 4.x rule 132420
+  sigma_id: jt-pmg-132420
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not heur
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-detected
+    heur:
+      rule.name|startswith: Heuristics.
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.001
+      name:
+      - Spearphishing Attachment
+  tags:
+  - jt.rule.132420
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: ClamAV heuristic {{rule.name}} in mail {{email.local_id}}: added to the spam score, not blocked as a virus'
+    author: Jason Tools
+    description: 'A ClamAV heuristic hit (limits exceeded, macros, broken media) is not treated as a virus by PMG: it only
+      adds clamav_heuristic_score to the spam score.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132421
+  sigma_id: jt-pmg-132421
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not h7 and not phish and not enc
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-detected
+      rule.name|startswith: Heuristics.
+    h7:
+      rule.name|startswith: &id002
+      - Heuristics.Broken.Executable
+      - Heuristics.Zip.OverlappingFiles
+      - Heuristics.PDF.ObfuscatedNameObject
+      - Heuristics.W32.
+      - Heuristics.Trojan.
+    phish:
+      rule.name|startswith: Heuristics.Phishing.
+    enc:
+      rule.name|startswith: Heuristics.Encrypted.
+  tags:
+  - jt.rule.132421
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: malformed executable or archive ({{rule.name}}) in mail {{email.local_id}}: not blocked as a virus'
+    author: Jason Tools
+    description: Malformed or packed content typical of droppers; PMG only adds to the spam score, so the mail is usually
+      delivered.
+    references:
+    - Migrated from jt-pmg 4.x rule 132434
+  sigma_id: jt-pmg-132434
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-detected
+      rule.name|startswith: *id002
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.001
+      name:
+      - Spearphishing Attachment
+  tags:
+  - jt.rule.132434
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: phishing heuristic {{rule.name}} in mail {{email.local_id}}: not blocked as a virus'
+    author: Jason Tools
+    description: Spoofed link targets or blocked URL domains; PMG only adds to the spam score.
+    references:
+    - Migrated from jt-pmg 4.x rule 132435
+  sigma_id: jt-pmg-132435
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-detected
+      rule.name|startswith: Heuristics.Phishing.
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.002
+      name:
+      - Spearphishing Link
+  tags:
+  - jt.rule.132435
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: encrypted attachment ({{rule.name}}) in mail {{email.local_id}} could not be scanned for viruses'
+    author: Jason Tools
+    description: 'An archive or document ClamAV could not open: an unscanned attachment.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132436
+  sigma_id: jt-pmg-132436
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-detected
+      rule.name|startswith: Heuristics.Encrypted.
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1027
+      name:
+      - Obfuscated Files or Information
+  tags:
+  - jt.rule.132436
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: outgoing mail with a virus stopped by rule {{rule.name}} (mail {{email.local_id}} to {{email.to.address}})'
+    author: Jason Tools
+    description: 'A rule that only acts on outgoing mail (KVDB jt-pmg-outbound-rules, value virus) stopped a mail: an internal
+      sender is infected. 4.x reported one a minute (ignore); 5.x reports every recipient line.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132423
+  sigma_id: jt-pmg-132423
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: &id003
+      - mail-blocked
+      - mail-quarantined
+      - mail-quarantined-attachment
+      - attachment-removed
+      tags: pmg-outbound-virus
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1534
+      name:
+      - Internal Spearphishing
+  tags:
+  - jt.rule.132423
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: outgoing spam stopped by rule {{rule.name}} (mail {{email.local_id}} to {{email.to.address}})'
+    author: Jason Tools
+    description: 'A rule that only acts on outgoing mail (KVDB jt-pmg-outbound-rules, value spam) stopped a mail: an internal
+      account or host may be compromised.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132424
+  sigma_id: jt-pmg-132424
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not virus
+    selection:
+      event.dataset: pmg.syslog
+      event.action: *id003
+      tags: pmg-outbound-spam
+    virus:
+      tags: pmg-outbound-virus
+  mitre:
+    tactic:
+      id:
+      - TA0042
+      - TA0001
+      name:
+      - Resource Development
+      - Initial Access
+    technique:
+      id:
+      - T1586.002
+      - T1078
+      name:
+      - Email Accounts
+      - Valid Accounts
+  tags:
+  - jt.rule.132424
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: rule {{rule.name}} removed an attachment or quarantined mail {{email.local_id}} for its attachments'
+    author: Jason Tools
+    description: The gateway doing its job (PMG default rule "Block Dangerous Files"); many within 10 minutes is the monitor
+      132448.
+    references:
+    - Migrated from jt-pmg 4.x rule 132447
+  sigma_id: jt-pmg-132447
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not out
+    selection:
+      event.dataset: pmg.syslog
+      event.action:
+      - attachment-removed
+      - mail-quarantined-attachment
+    out:
+      tags:
+      - pmg-outbound-virus
+      - pmg-outbound-spam
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.001
+      name:
+      - Spearphishing Attachment
+  tags:
+  - jt.rule.132447
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: virus scanning failed, mail is not being scanned'
+    author: Jason Tools
+    description: A virus scan that fails leaves the mail unscanned or deferred. When clamd is down PMG may write nothing at
+      all, so the service rules (132480) matter. {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132425
+  sigma_id: jt-pmg-132425
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: virus-scan-failed
+  tags:
+  - jt.rule.132425
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: an accepted mail could not be handed back to Postfix for delivery (mail {{email.local_id}})'
+    author: Jason Tools
+    description: pmg-smtp-filter accepted a mail but could not reinject it into Postfix.
+    references:
+    - Migrated from jt-pmg 4.x rule 132426
+  sigma_id: jt-pmg-132426
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: mail-reinject-failed
+  tags:
+  - jt.rule.132426
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail filter error'
+    author: Jason Tools
+    description: pmg-smtp-filter wrote an ERROR line ({{error.message}}). 4.x reported at most one every 30 minutes (ignore).
+    references:
+    - Migrated from jt-pmg 4.x rule 132427
+  sigma_id: jt-pmg-132427
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: filter-error
+  tags:
+  - jt.rule.132427
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail {{email.local_id}} has a broken or ambiguous MIME structure'
+    author: Jason Tools
+    description: MailQueue.pm parse_mail (since 9.0.4; PSA-2026-00005-1, duplicate Content-Type headers). By default the mail
+      is refused with a temporary error. Many within 10 minutes is the monitor 132446.
+    references:
+    - Migrated from jt-pmg 4.x rule 132439
+  sigma_id: jt-pmg-132439
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not acc
+    selection:
+      event.dataset: pmg.syslog
+      event.action: mail-mime-broken
+    acc:
+      tags: pmg-mime-accepted
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.001
+      name:
+      - Spearphishing Attachment
+  tags:
+  - jt.rule.132439
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail {{email.local_id}} with a broken MIME structure was accepted (accept-broken-mime is on)'
+    author: Jason Tools
+    description: 'With accept-broken-mime on, the mail is delivered with a warning header: content-type rules may not have
+      applied to it.'
+    references:
+    - Migrated from jt-pmg 4.x rule 132499
+  sigma_id: jt-pmg-132499
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: mail-mime-broken
+      tags: pmg-mime-accepted
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566.001
+      name:
+      - Spearphishing Attachment
+  tags:
+  - jt.rule.132499
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: BCC copy of mail {{email.local_id}} to {{email.bcc.address}} failed (rule {{rule.name}})'
+    author: Jason Tools
+    description: A BCC action could not send its copy.
+    references:
+    - Migrated from jt-pmg 4.x rule 132438
+  sigma_id: jt-pmg-132438
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: mail-bcc-failed
+  tags:
+  - jt.rule.132438
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: DKIM signing failed, outgoing mail is sent unsigned'
+    author: Jason Tools
+    description: Outgoing mail leaves unsigned and fails DMARC at the receivers. 4.x reported one an hour (ignore). {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132449
+  sigma_id: jt-pmg-132449
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: dkim-sign-failed
+  tags:
+  - jt.rule.132449
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: SpamAssassin DNS blocklist queries are refused, spam scoring runs without those lists'
+    author: Jason Tools
+    description: Spamhaus and URIBL answer "blocked" to queries from public or shared resolvers and above the free volume
+      (URIBL_BLOCKED, RCVD_IN_ZEN_BLOCKED and similar in hits=). 4.x reported one an hour.
+    references:
+    - Migrated from jt-pmg 4.x rule 132479
+  sigma_id: jt-pmg-132479
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: spam-score
+      tags: pmg-sa-dnsbl-blocked
+  tags:
+  - jt.rule.132479
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail {{email.local_id}} released from the spam quarantine, recipient: {{email.to.address}}'
+    author: Jason Tools
+    description: End users release their own spam from the spam report. The recipient is in the line only since pmg-api 8.1.7.
+    references:
+    - Migrated from jt-pmg 4.x rule 132430
+  sigma_id: jt-pmg-132430
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: quarantine-release-spam
+  tags:
+  - jt.rule.132430
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail {{email.local_id}} released from the attachment quarantine, recipient: {{email.to.address}}'
+    author: Jason Tools
+    description: The attachment quarantine is only open to administrators; the access log line just before names the account.
+    references:
+    - Migrated from jt-pmg 4.x rule 132431
+  sigma_id: jt-pmg-132431
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: quarantine-release-attachment
+  tags:
+  - jt.rule.132431
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: mail {{email.local_id}} released from the VIRUS quarantine, recipient: {{email.to.address}}'
+    author: Jason Tools
+    description: A mail with a virus was delivered from the virus quarantine (administrators only).
+    references:
+    - Migrated from jt-pmg 4.x rule 132432
+  sigma_id: jt-pmg-132432
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: quarantine-release-virus
+  tags:
+  - jt.rule.132432
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: cluster synchronisation from {{service.target.name}} failed: {{error.message}}'
+    author: Jason Tools
+    description: 'Cluster synchronisation runs every two minutes; a broken peer fails every run (4.x: at most one alert per
+      30 minutes).'
+    references:
+    - Migrated from jt-pmg 4.x rule 132440
+  sigma_id: jt-pmg-132440
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: cluster-sync-failed
+  tags:
+  - jt.rule.132440
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: cluster synchronisation failed: {{error.message}}'
+    author: Jason Tools
+    description: pmgmirror reported a sync error.
+    references:
+    - Migrated from jt-pmg 4.x rule 132441
+  sigma_id: jt-pmg-132441
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: cluster-sync-error
+  tags:
+  - jt.rule.132441
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: LDAP profile {{service.target.name}} could not be synchronised from {{server.address}}, old data kept'
+    author: Jason Tools
+    description: Recipient checks and LDAP-based rules work on a stale copy.
+    references:
+    - Migrated from jt-pmg 4.x rule 132443
+  sigma_id: jt-pmg-132443
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: ldap-sync-aborted
+  tags:
+  - jt.rule.132443
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: policy daemon (greylisting, SPF, rate limits) database error'
+    author: Jason Tools
+    description: 'pmgpolicy lost or could not open its database: {{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132444
+  sigma_id: jt-pmg-132444
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: policy-db-error
+  tags:
+  - jt.rule.132444
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: automatic renewal of a TLS certificate (ACME) failed'
+    author: Jason Tools
+    description: 'pmg-daily could not renew an ACME certificate: {{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132445
+  sigma_id: jt-pmg-132445
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.syslog
+      event.action: acme-renew-failed
+  tags:
+  - jt.rule.132445
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'ClamAV: signature update failed'
+    author: Jason Tools
+    description: The built-in rules leave freshclam failures at level 0; a gateway whose signatures stop updating keeps scanning
+      with old ones. {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132450
+  sigma_id: jt-pmg-132450
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.freshclam
+      event.action: signature-update-failed
+  tags:
+  - jt.rule.132450
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'ClamAV: signature download refused or failed (blocked, rate limited or DNS check failing)'
+    author: Jason Tools
+    description: 403 is a blocked address or an outdated freshclam, 429 a rate limit; freshclam then stops trying until the
+      cool-down ends. {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132451
+  sigma_id: jt-pmg-132451
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.freshclam
+      event.action: signature-download-refused
+  tags:
+  - jt.rule.132451
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'ClamAV: the engine is outdated, a newer ClamAV version is available'
+    author: Jason Tools
+    description: The engine's parsers are an attack surface for every mail scanned. {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132459
+  sigma_id: jt-pmg-132459
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.freshclam
+      event.action: engine-outdated
+  tags:
+  - jt.rule.132459
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'Postfix cannot reach the PMG mail filter: mail is being deferred'
+    author: Jason Tools
+    description: Postfix hands every mail to 127.0.0.1:10024 (inbound) or 10023 (outgoing); pmg-smtp-filter is not answering.
+      {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132452
+  sigma_id: jt-pmg-132452
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: filter-unreachable
+  tags:
+  - jt.rule.132452
+  - jt.pack.jt-pmg
+- metadata:
+    title: Postfix lost the connection to the PMG mail filter
+    author: Jason Tools
+    description: '{{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132453
+  sigma_id: jt-pmg-132453
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: filter-connection-lost
+  tags:
+  - jt.rule.132453
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'Postfix cannot reach the PMG mail filter: mail is queued'
+    author: Jason Tools
+    description: Delivery to the filter (LMTP, without before-queue filtering) is deferred.
+    references:
+    - Migrated from jt-pmg 4.x rule 132454
+  sigma_id: jt-pmg-132454
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: filter-deferred
+  tags:
+  - jt.rule.132454
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'Postfix cannot load its TLS certificate: STARTTLS is disabled'
+    author: Jason Tools
+    description: '{{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132455
+  sigma_id: jt-pmg-132455
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: tls-certificate-error
+  tags:
+  - jt.rule.132455
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'DNS blocklist {{dns.question.name}} refuses this server''s queries: clients may be rejected as listed'
+    author: Jason Tools
+    description: Spamhaus answers 127.255.255.252/254/255 when it refuses a query (public resolver, too many queries); a setup
+      without an answer filter then scores every client as listed. 4.x reported one an hour.
+    references:
+    - Migrated from jt-pmg 4.x rule 132456
+  sigma_id: jt-pmg-132456
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: dnsbl-refused
+  tags:
+  - jt.rule.132456
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'Postfix: a mail daemon crashed or cannot start'
+    author: Jason Tools
+    description: A crashing smtpd drops the SMTP sessions it carries (Postfix 3.10.9 fixed CVE-2026-43964); throttling means
+      the service no longer starts. Applies to any Postfix host. {{error.message}}
+    references:
+    - Migrated from jt-pmg 4.x rule 132486
+  sigma_id: jt-pmg-132486
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: daemon-crashed
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+  tags:
+  - jt.rule.132486
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'Postfix: an SMTP client sent bare newlines (SMTP smuggling technique or a broken mailer), from {{source.ip}}'
+    author: Jason Tools
+    description: SMTP smuggling (CVE-2023-51764 and later variants) relies on bare newlines; some old mailers send them too.
+    references:
+    - Migrated from jt-pmg 4.x rule 132487
+  sigma_id: jt-pmg-132487
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.postfix
+      event.action: bare-newline
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1566
+      name:
+      - Phishing
+  tags:
+  - jt.rule.132487
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: a service that carries the mail failed ({{service.name}})'
+    author: Jason Tools
+    description: 'pmg-smtp-filter, Postfix, clamd, pmgpolicy or PostgreSQL failed: {{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132480
+  sigma_id: jt-pmg-132480
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.service
+      event.action: service-failed
+      tags: pmg-mail-service
+  tags:
+  - jt.rule.132480
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: service {{service.name}} failed'
+    author: Jason Tools
+    description: 'A PMG service failed: {{error.message}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132481
+  sigma_id: jt-pmg-132481
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection and not mail
+    selection:
+      event.dataset: pmg.service
+      event.action: service-failed
+    mail:
+      tags: pmg-mail-service
+  tags:
+  - jt.rule.132481
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: users, realms or two-factor settings changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A change to users, authentication realms or second factors through the REST API, by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132460
+  sigma_id: jt-pmg-132460
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-access-change
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132460
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: a second factor was removed, disabled or unlocked ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A second factor of an account was removed or changed, or its lockout lifted, by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132461
+  sigma_id: jt-pmg-132461
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-tfa-removed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1556.006
+      name:
+      - Multi-Factor Authentication
+  tags:
+  - jt.rule.132461
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: mail filter rules changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: The mail filter rule database was changed by {{user.name}} (a rule turned off, an action or a BCC target
+      added).
+    references:
+    - Migrated from jt-pmg 4.x rule 132462
+  sigma_id: jt-pmg-132462
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-ruledb-change
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.132462
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: the mail filter rule database was reset to factory defaults, from {{source.ip}}'
+    author: Jason Tools
+    description: POST config/ruledb resets every mail filter rule, by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132463
+  sigma_id: jt-pmg-132463
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-ruledb-reset
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.132463
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: trusted networks or mail routing changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: Trusted networks may relay through the gateway; transports decide where a domain's mail goes. By {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132464
+  sigma_id: jt-pmg-132464
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-relay-change
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1114.003
+      name:
+      - Email Forwarding Rule
+  tags:
+  - jt.rule.132464
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: SMTP welcomelist changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: Listed senders skip the SMTP checks. By {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132465
+  sigma_id: jt-pmg-132465
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-welcomelist-change
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.132465
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: gateway configuration changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A section of the gateway configuration was changed by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132466
+  sigma_id: jt-pmg-132466
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-config-change
+  tags:
+  - jt.rule.132466
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: cluster membership changed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A cluster was created or joined, or its nodes or fingerprints changed, by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132467
+  sigma_id: jt-pmg-132467
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-cluster-change
+  tags:
+  - jt.rule.132467
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: configuration restore from a backup requested ({{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A restore from a local backup or a Proxmox Backup Server snapshot, by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132468
+  sigma_id: jt-pmg-132468
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-restore
+  tags:
+  - jt.rule.132468
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: mail deleted from the Postfix queue ({{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: Mail was removed from the Postfix queue by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132469
+  sigma_id: jt-pmg-132469
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-queue-delete
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1070.008
+      name:
+      - Clear Mailbox Data
+  tags:
+  - jt.rule.132469
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: TLS certificate uploaded, ordered or removed ({{http.request.method}} {{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A TLS certificate of the node was changed by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132470
+  sigma_id: jt-pmg-132470
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-certificate-change
+  tags:
+  - jt.rule.132470
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: node reboot or shutdown requested ({{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A reboot or shutdown of the node was requested by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132471
+  sigma_id: jt-pmg-132471
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-node-power
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1529
+      name:
+      - System Shutdown/Reboot
+  tags:
+  - jt.rule.132471
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: node network, DNS, time or node configuration changed ({{http.request.method}} {{url.original}}) from
+      {{source.ip}}'
+    author: Jason Tools
+    description: Node settings were changed by {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132472
+  sigma_id: jt-pmg-132472
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-node-settings
+  tags:
+  - jt.rule.132472
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: APT changelog request with an option as package name (PSA-2026-00001-1 exploit attempt) from {{source.ip}}'
+    author: Jason Tools
+    description: 'Before pmg-api 9.0.3 a package name starting with "-" became an apt-get option, and an administrator could
+      run code as www-data. A package name never starts with "-". Any status: on a fixed gateway the request is refused, the
+      attempt is still the signal. {{url.original}}'
+    references:
+    - Migrated from jt-pmg 4.x rule 132489
+  sigma_id: jt-pmg-132489
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-changelog-option
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059.004
+      name:
+      - Exploit Public-Facing Application
+      - Unix Shell
+  tags:
+  - jt.rule.132489
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG API: configuration backup downloaded ({{url.original}}) from {{source.ip}}'
+    author: Jason Tools
+    description: Backups made before pmg-api 9.1.3 contain the key that signs API tickets (whoever holds one can forge a login
+      for any account); all backups hold the user database and the filter configuration. By {{user.name}}.
+    references:
+    - Migrated from jt-pmg 4.x rule 132498
+  sigma_id: jt-pmg-132498
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: api-backup-download
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552.001
+      name:
+      - Credentials In Files
+  tags:
+  - jt.rule.132498
+  - jt.pack.jt-pmg
+- metadata:
+    title: 'PMG: web interface or API login from the public address {{source.ip}}'
+    author: Jason Tools
+    description: A login ticket request answered 2xx from an address outside the private ranges. The web interface logs in
+      through /api2/extjs/, which answers 200 even for a wrong password, so this means a login or a renewal was attempted
+      from the internet; the account is in the syslog line of the same second. 4.x lowered further requests from the address
+      within the hour (132474); 5.x reports every one.
+    references:
+    - Migrated from jt-pmg 4.x rule 132473
+  sigma_id: jt-pmg-132473
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-pmg
+  detection:
+    condition: selection
+    selection:
+      event.dataset: pmg.access
+      event.action: login-ticket
+      tags: pmg-public-source
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.132473
+  - jt.pack.jt-pmg

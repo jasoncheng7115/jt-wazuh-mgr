@@ -1,0 +1,14 @@
+# Optional tuning (4.x CDB list etc/lists/jt-zpush-trusted-addresses, address_match_key): addresses
+# that may legitimately try several accounts, a proxy or NAT that hides the clients. Spraying from such
+# an address is reported by the monitor for 4.x 132216 (no active response) instead of 132215. A key is
+# an IPv4 address, or a prefix ending in a dot (192.0.2. = 192.0.2.0/24, 192.0. = /16, 192. = /8), the
+# 4.x form. The private, loopback and shared ranges the 4.x list shipped with (10/8, 172.16/12,
+# 192.168/16, 127/8, 100.64/10), and fc00::/7, fe80::/10, ::1, are written into the decoder and need
+# no entry. Ships with a placeholder in the documentation range only.
+metadata:
+  title: jt-zpush-trusted-addresses
+  author: Jason Tools
+  description: Public addresses or prefixes (ending in a dot) that front many Z-Push clients (optional).
+enabled: true
+content:
+  "192.0.2.255": placeholder

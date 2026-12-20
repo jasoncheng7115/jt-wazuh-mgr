@@ -1,0 +1,301 @@
+# jt-ucs rules for Wazuh 5.x (Sigma, evaluated by the indexer): Management console logins (PAM and web server), SSH and file share sessions.
+# One rule per 4.x rule of level 3 or more (tag jt.rule.<4.x id>); see PORTING.md.
+# Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case, so an event gives one finding.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'UCS management console: login failed for {{user.name}} on {{host.hostname}}'
+    author: Jason Tools
+    description: pam_krb5 refused a management console login (Kerberos decides after the local password check, which
+      fails for every domain account). The client address is in the web server line (rule 131460).
+    references:
+    - Migrated from jt-ucs 4.x rule 131433
+  sigma_id: jt-ucs-131433
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.umc-pam
+      event.action: umc-login-failed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131433
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS management console: admin-class account {{user.name}} logged in on {{host.hostname}}'
+    author: Jason Tools
+    description: Administrator, admin, root or a UCS join account logged in to the management console (Kerberos).
+    references:
+    - Migrated from jt-ucs 4.x rule 131437
+  sigma_id: jt-ucs-131437
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.umc-pam
+      event.action: umc-login
+      tags: ucs.admin-class
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.002
+      name:
+      - Domain Accounts
+  tags:
+  - jt.rule.131437
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS management console: login rejected from {{source.ip}}'
+    author: Jason Tools
+    description: POST /univention/auth answered 401 by the web server of a UCS host (read from the standard apache-http
+      copy of the access log). The account is in the PAM line (rule 131433).
+    references:
+    - Migrated from jt-ucs 4.x rule 131460
+  sigma_id: jt-ucs-131460
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: apache-http
+      url.path:
+      - /univention/auth
+      - /univention/auth/
+      http.response.status_code: 401
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131460
+  - jt.pack.jt-ucs
+  - jt.auth.failure
+
+- metadata:
+    title: 'UCS management console: login accepted from external address {{source.ip}}'
+    author: Jason Tools
+    description: POST /univention/auth answered 200 for a client outside the private ranges. A login from a private
+      address is recorded only (4.x level 2, not ported).
+    references:
+    - Migrated from jt-ucs 4.x rule 131463
+  sigma_id: jt-ucs-131463
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not internal
+    selection:
+      wazuh.integration.name: apache-http
+      url.path:
+      - /univention/auth
+      - /univention/auth/
+      http.request.method: POST
+      http.response.status_code: 200
+    internal:
+      source.ip|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 100.64.0.0/10
+      - fc00::/7
+      - fe80::/10
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131463
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: 'UCS domain controller: root logged in to {{host.hostname}} over SSH with a password from {{source.ip}}'
+    author: Jason Tools
+    description: A root SSH login with a password or keyboard-interactive to a host listed in the KVDB jt-ucs-dc-hosts
+      (optional tuning; ships with a placeholder only).
+    references:
+    - Migrated from jt-ucs 4.x rule 131436
+  sigma_id: jt-ucs-131436
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.sshd
+      event.action: ssh-root-password-login
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - Local Accounts
+  tags:
+  - jt.rule.131436
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: Machine account {{user.name}} logged in over SSH from external address {{source.ip}}
+    author: Jason Tools
+    description: Domain controllers log in to each other over SSH with their machine account (sysvol replication);
+      from an address outside the private ranges that is not replication. Read from the standard system-auth copy.
+    references:
+    - Migrated from jt-ucs 4.x rule 131445
+  sigma_id: jt-ucs-131445
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and machine and not internal
+    selection:
+      wazuh.integration.name: system-auth
+      process.name:
+      - sshd
+      - sshd-session
+      event.action: logged-in
+    machine:
+      user.name|endswith: $
+    internal:
+      source.ip|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 100.64.0.0/10
+      - fc00::/7
+      - fe80::/10
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.002
+      name:
+      - Domain Accounts
+  tags:
+  - jt.rule.131445
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: 'Samba: file share session opened by admin-class account {{user.effective.name}} on {{host.hostname}}'
+    author: Jason Tools
+    description: pam_unix(samba:session) opened a session for Administrator, admin or root (standard system-auth
+      copy).
+    references:
+    - Migrated from jt-ucs 4.x rule 131448
+  sigma_id: jt-ucs-131448
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: system-auth
+      process.name: smbd
+      event.action: session-started
+      user.effective.name:
+      - administrator
+      - Administrator
+      - ADMINISTRATOR
+      - admin
+      - Admin
+      - ADMIN
+      - root
+      - Root
+      - ROOT
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1021
+      name:
+      - Remote Services
+    subtechnique:
+      id:
+      - T1021.002
+      name:
+      - SMB/Windows Admin Shares
+  tags:
+  - jt.rule.131448
+  - jt.pack.jt-ucs

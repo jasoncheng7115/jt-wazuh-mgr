@@ -1,0 +1,124 @@
+[
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure'",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133903"
+  ],
+  "from4x": "133903 L7",
+  "fields": {
+   "log.level": "error",
+   "log.logger": "zulip.send_email",
+   "event.action": "email-send-failed"
+  },
+  "note": "real (addresses changed); beats 2501"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending password_reset email to ['user@example.com'] with error code 554: b'5.7.1 Relay access denied'",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133903"
+  ],
+  "from4x": "133903 L7",
+  "fields": {
+   "event.action": "email-send-failed"
+  },
+  "note": "other template and SMTP code"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure' Traceback (most recent call last): File \"/home/zulip/deployments/current/zerver/lib/send_email.py\", line 300, in send_email smtplib.SMTPAuthenticationError: (535, b'5.7.8 Error: authentication failed: authentication failure')",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133903"
+  ],
+  "from4x": "133903 L7",
+  "fields": {
+   "event.action": "email-send-failed"
+  },
+  "note": "traceback joined by multi-line-regex (replace wspace)"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to ['Admin <service@example.com>'] with error code 535: b'5.7.8 Error: authentication failed: authentication failure'",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133903"
+  ],
+  "from4x": "133904 L10 (x5)",
+  "fields": {
+   "event.action": "email-send-failed"
+  },
+  "monitor": "133904",
+  "note": "five in ten minutes; 5.x: one finding per line, the count is monitor 133904"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [django.request] Internal Server Error: /json/messages",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133901"
+  ],
+  "from4x": "133901 L3",
+  "fields": {
+   "log.logger": "django.request"
+  },
+  "note": "other error"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [django.request] Internal Server Error: /json/messages",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133901"
+  ],
+  "from4x": "133905 L10 (x20)",
+  "monitor": "133905",
+  "note": "twenty errors in ten minutes; 5.x: one finding per line, the count is monitor 133905"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 CRIT [zulip.queue] queue worker crashed",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133902"
+  ],
+  "from4x": "133902 L7",
+  "note": "critical"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 WARN [zulip.requests] User 1 rate limited",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "warnings stay quiet"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 INFO [zr] 127.0.0.1       GET     200   5ms /api/v1/events (bot@example.com via ZulipMobile)",
+  "location": "/var/log/zulip/server.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "request lines in server.log stay quiet"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 CRIT [zulip.send_email] Error sending invitation email to ['user@example.com'] with error code 421: b'4.3.2 Service shutting down'",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133903"
+  ],
+  "from4x": "133903 L7 (4.x sibling order: 133903 before 133902)",
+  "fields": {
+   "log.level": "critical",
+   "event.action": "email-send-failed"
+  },
+  "note": "5.x extra, synthesized: a critical send_email error gives one finding (133902 excludes the case)"
+ },
+ {
+  "event": "2026-12-03 10:06:58.878 ERR  [zulip.send_email] Unable to connect to the outgoing mail server",
+  "location": "/var/log/zulip/errors.log",
+  "rules": [
+   "133901"
+  ],
+  "from4x": "133901 L3",
+  "fields": {
+   "log.logger": "zulip.send_email",
+   "event.action": null
+  },
+  "note": "5.x extra, synthesized near miss: send_email logger but not 'Error sending ' -> plain error"
+ }
+]

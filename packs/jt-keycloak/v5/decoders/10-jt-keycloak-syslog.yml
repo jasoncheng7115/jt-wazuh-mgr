@@ -1,0 +1,23 @@
+# Keycloak through the journal or syslog (the recommended collection, 4.x shape 1): a container with
+# the docker journald logging driver and tag "keycloak", Keycloak under systemd ("kc.sh", "kc" or
+# "java"), or an untagged container logged under its 12 character id. The shared syslog decoder set
+# host, process and message; the message is a Keycloak (Quarkus) log line:
+#   2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type="LOGIN_ERROR", ...
+# Stack trace lines (each a message of its own) are taken only for a program name that says Keycloak,
+# so traces of other containers are left alone. decoder/jt-keycloak/0 reads the message.
+name: decoder/jt-keycloak-syslog/0
+enabled: true
+metadata:
+  title: Keycloak through the journal or syslog
+  author: Jason Tools
+  description: Keycloak log lines delivered by the journal or syslog; the line is decoded by decoder/jt-keycloak/0.
+  references:
+    - https://www.keycloak.org/server/logging
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  exists($message) AND
+  ((regex_match($process.name, '^(keycloak[A-Za-z0-9_.-]*|kc[.]sh|kc|java|[0-9a-f]{12})$') AND
+  regex_match($message, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2},[0-9]{3} +(TRACE|DEBUG|INFO|WARN|ERROR|FATAL) +[[](org[.]keycloak|io[.]quarkus|org[.]hibernate|org[.]infinispan|org[.]jgroups|io[.]agroal|com[.]arjuna|io[.]vertx|io[.]netty|org[.]postgresql|liquibase|org[.]jboss|io[.]smallrye)[A-Za-z0-9_.$]*[]] [(]'))
+  OR (regex_match($process.name, '^(keycloak[A-Za-z0-9_.-]*|kc[.]sh|kc)$') AND
+  regex_match($message, '^[[:space:]]*(at [A-Za-z0-9_$.]|[.][.][.] [0-9]+ (more|common frames omitted)|(Caused by|Suppressed): [A-Za-z0-9_$.])')))

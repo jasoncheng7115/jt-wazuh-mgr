@@ -1,0 +1,398 @@
+# jt-zpush rules for Wazuh 5.x (beta), part 3: attack tooling: scripting user agents, document library search, injection-shaped names, and the web server access log
+# Sigma rules evaluated by the indexer; each carries the tag jt.rule.<id> of the 4.x rule it replaces
+# (and jt.auth.success / jt.auth.failure on the rules of one login attempt, for jt-account-guard).
+# The decoder (decoders/10-jt-zpush.yml) classifies every line into zpush.* tags with the 4.x
+# patterns (RE2, case-insensitive where 4.x was), because Sigma on 5.0 has no working regular
+# expression and is case-sensitive. 4.x rules below level 3 are not ported (5.x indexes every
+# decoded event anyway); frequency, correlation and first-time-seen rules are monitors
+# (monitors/jt-zpush.yml) or not ported (PORTING.md). Sigma rules are independent: where a 4.x rule
+# won over a sibling (a higher level is tried first), the other rule excludes its case, so an event
+# gives one finding. Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Z-Push: request of {{user.name}} from a scripting or attack tool (user agent {{user_agent.original}})'
+    author: Jason Tools
+    description: Phones and mail apps name themselves; tools that test passwords against ActiveSync or read mailboxes through it send their HTTP library's default (PEAS, pyActiveSync, EASSniper's PowerShell,
+      python-requests, curl, Go-http-client). Z-Push logs the user agent before every exception and for every GET. 4.x reported the first request of each account and tool (first-time-seen, and 132271 at
+      level 2 afterwards); 5.x has no first-time-seen and reports every such line, so a monitoring script with curl gives a finding each time it runs (check_http is not a tool).
+    references:
+    - Migrated from jt-zpush 4.x rule 132270 (level 6); also 132271
+  sigma_id: jt-zpush-132270
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.tool-ua
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132270
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: {{user.name}} searched the document library (network file shares) through ActiveSync, which current phones do not do'
+    author: Jason Tools
+    description: ActiveSync can list and read files on UNC shares (Search with DocumentLibrary); PEAS uses it to probe file shares through the mail gateway. Z-Push logs the unsupported search type with
+      the backends other than Zimbra.
+    references:
+    - Migrated from jt-zpush 4.x rule 132272 (level 8)
+  sigma_id: jt-zpush-132272
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.doclib-search
+  mitre:
+    tactic:
+      id:
+      - TA0007
+      - TA0009
+      name:
+      - Discovery
+      - Collection
+    technique:
+      id:
+      - T1135
+      - T1039
+      name:
+      - Network Share Discovery
+      - Data from Network Shared Drive
+  tags:
+  - jt.rule.132272
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: ActiveSync request with an account name shaped like an injection attempt failed from {{source.ip}} (HTTP {{http.response.status_code}}): {{user.target.name}}'
+    author: Jason Tools
+    description: The account of the URL (getUser) looks like an injection and the request ended with an error other than 401. A real login is an account or an e-mail address; these patterns (a quote followed
+      by SQL syntax, SQL timing functions, LDAP filter syntax, "../", "${" or "$(", a backtick, an HTML tag, a quote followed by another field of the summary) do not occur in one (an apostrophe alone, as
+      in o'brien, does not match). CVE-2025-8264 was an SQL injection through the login (IMAP backend). A rejected request (401) is left to the failed-login rule on purpose.
+    references:
+    - Migrated from jt-zpush 4.x rule 132273 (level 8)
+  sigma_id: jt-zpush-132273
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and inj
+    sel:
+      event.module: zpush
+      tags: zpush.request-error
+    inj:
+      tags: zpush.injection-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132273
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: ActiveSync request with a login name shaped like an injection attempt failed from {{source.ip}} (HTTP {{http.response.status_code}}): {{user.name}}'
+    author: Jason Tools
+    description: The login of the Authorization header looks like an injection and the request ended with an error other than 401. A real login is an account or an e-mail address; these patterns (a quote
+      followed by SQL syntax, SQL timing functions, LDAP filter syntax, "../", "${" or "$(", a backtick, an HTML tag, a quote followed by another field of the summary) do not occur in one (an apostrophe
+      alone, as in o'brien, does not match). CVE-2025-8264 was an SQL injection through the login (IMAP backend). A rejected request (401) is left to the failed-login rule on purpose.
+    references:
+    - Migrated from jt-zpush 4.x rule 132274 (level 8)
+  sigma_id: jt-zpush-132274
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and inj and not acct
+    sel:
+      event.module: zpush
+      tags: zpush.request-error
+    inj:
+      tags: zpush.injection-login
+    acct:
+      tags: zpush.injection-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132274
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: a request with an account name shaped like an injection attempt succeeded from {{source.ip}} (login {{user.name}}): {{user.target.name}}'
+    author: Jason Tools
+    description: 'The account of the URL looks like an injection and the request succeeded: the injection may have worked. A real login is an account or an e-mail address; these patterns (a quote followed
+      by SQL syntax, SQL timing functions, LDAP filter syntax, "../", "${" or "$(", a backtick, an HTML tag, a quote followed by another field of the summary) do not occur in one (an apostrophe alone, as
+      in o''brien, does not match). CVE-2025-8264 was an SQL injection through the login (IMAP backend). A rejected request (401) is left to the failed-login rule on purpose.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132275 (level 12)
+  sigma_id: jt-zpush-132275
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and inj
+    sel:
+      event.module: zpush
+      tags: zpush.success
+    inj:
+      tags: zpush.injection-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      - T1078
+      name:
+      - Exploit Public-Facing Application
+      - Valid Accounts
+  tags:
+  - jt.rule.132275
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: a request with a login name shaped like an injection attempt succeeded from {{source.ip}} (account {{user.target.name}}): {{user.name}}'
+    author: Jason Tools
+    description: 'The login looks like an injection and the request succeeded: the injection may have worked. A real login is an account or an e-mail address; these patterns (a quote followed by SQL syntax,
+      SQL timing functions, LDAP filter syntax, "../", "${" or "$(", a backtick, an HTML tag, a quote followed by another field of the summary) do not occur in one (an apostrophe alone, as in o''brien,
+      does not match). CVE-2025-8264 was an SQL injection through the login (IMAP backend). A rejected request (401) is left to the failed-login rule on purpose.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132276 (level 12)
+  sigma_id: jt-zpush-132276
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and inj and not acct
+    sel:
+      event.module: zpush
+      tags: zpush.success
+    inj:
+      tags: zpush.injection-login
+    acct:
+      tags: zpush.injection-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      - T1078
+      name:
+      - Exploit Public-Facing Application
+      - Valid Accounts
+  tags:
+  - jt.rule.132276
+  - jt.pack.jt-zpush
+- metadata:
+    title: ActiveSync or autodiscover request from a scripting or attack tool from {{source.ip}} (HTTP {{http.response.status_code}}, user agent {{user_agent.original}})
+    author: Jason Tools
+    description: A POST to the ActiveSync or autodiscover URL whose user agent is a scripting or attack tool, from the web server access log (also for the successful requests Z-Push does not log a user
+      agent for). Read from the access line decoded by the standard apache-http integration, or by this pack when the access log arrives through syslog with a tag. 4.x matched the user agent case-insensitively;
+      here the usual spellings are listed.
+    references:
+    - Migrated from jt-zpush 4.x rule 132281 (level 8)
+  sigma_id: jt-zpush-132281
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: web and path and (tool_start or tool_any)
+    web:
+      wazuh.integration.name: &id001
+      - apache-http
+      - jt-zpush
+      http.request.method: POST
+    path:
+      url.path|startswith:
+      - /Microsoft-Server-ActiveSync
+      - /microsoft-server-activesync
+      - /Microsoft-Server-Activesync
+      - /MICROSOFT-SERVER-ACTIVESYNC
+      - /autodiscover/autodiscover.xml
+      - /Autodiscover/Autodiscover.xml
+      - /AutoDiscover/AutoDiscover.xml
+      - /Autodiscover/autodiscover.xml
+      - /AUTODISCOVER/AUTODISCOVER.XML
+    tool_start:
+      user_agent.original|startswith: &id002
+      - python
+      - Python
+      - PYTHON
+      - curl/
+      - Curl/
+      - CURL/
+      - wget/
+      - Wget/
+      - go-http-client/
+      - Go-http-client/
+      - Go-Http-Client/
+      - libwww-perl/
+      - lwp-
+      - LWP-
+      - ruby
+      - Ruby
+      - axios/
+      - node-fetch/
+      - sqlmap/
+      - nikto
+      - Nikto
+      - masscan/
+      - zgrab
+      - nuclei
+      - Nuclei
+      - hydra
+      - Hydra
+      - medusa
+      - Medusa
+      - ncrack
+      - Ncrack
+    tool_any:
+      user_agent.original|contains: &id003
+      - WindowsPowerShell/
+      - windowspowershell/
+      - PowerShell/
+      - powershell/
+      - Nmap Scripting Engine
+      - nmap scripting engine
+      - (hydra)
+      - (Hydra)
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      - TA0006
+      name:
+      - Collection
+      - Credential Access
+    technique:
+      id:
+      - T1114
+      - T1110
+      name:
+      - Email Collection
+      - Brute Force
+    subtechnique:
+      id:
+      - T1114.002
+      name:
+      - 'Email Collection: Remote Email Collection'
+  tags:
+  - jt.rule.132281
+  - jt.pack.jt-zpush
+- metadata:
+    title: ActiveSync request claiming to be an Apple device without an Apple user agent from {{source.ip}} (spoofed device type, HTTP {{http.response.status_code}})
+    author: Jason Tools
+    description: PEAS sends DeviceType=iPhone by default; the iOS mail app names itself Apple-<model> (iOS/, iPadOS/ for newer clients). A POST to ActiveSync with DeviceType iPhone, iPad or iPod and another
+      user agent. The scripting tools themselves are 4.x 132281.
+    references:
+    - Migrated from jt-zpush 4.x rule 132282 (level 7)
+  sigma_id: jt-zpush-132282
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: web and path and (dt_mid or dt_start or dt_end or dt_only) and not apple and not tool_start and not tool_any
+    web:
+      wazuh.integration.name: *id001
+      http.request.method: POST
+    path:
+      url.path|startswith:
+      - /Microsoft-Server-ActiveSync
+      - /microsoft-server-activesync
+      - /Microsoft-Server-Activesync
+      - /MICROSOFT-SERVER-ACTIVESYNC
+    dt_mid:
+      url.query|contains:
+      - '&DeviceType=iPhone&'
+      - '&DeviceType=iPad&'
+      - '&DeviceType=iPod&'
+    dt_start:
+      url.query|startswith:
+      - DeviceType=iPhone&
+      - DeviceType=iPad&
+      - DeviceType=iPod&
+    dt_end:
+      url.query|endswith:
+      - '&DeviceType=iPhone'
+      - '&DeviceType=iPad'
+      - '&DeviceType=iPod'
+    dt_only:
+      url.query:
+      - DeviceType=iPhone
+      - DeviceType=iPad
+      - DeviceType=iPod
+    apple:
+      user_agent.original|startswith:
+      - Apple-
+      - iOS/
+      - iPadOS/
+    tool_start:
+      user_agent.original|startswith: *id002
+    tool_any:
+      user_agent.original|contains: *id003
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1114
+      name:
+      - Email Collection
+    subtechnique:
+      id:
+      - T1114.002
+      name:
+      - 'Email Collection: Remote Email Collection'
+  tags:
+  - jt.rule.132282
+  - jt.pack.jt-zpush

@@ -1,0 +1,1254 @@
+# jt-sharetech rules for Wazuh 5.x (Sigma, evaluated by the indexer; beta). Each carries the tag
+# jt.rule.<id> of the 4.x rule it replaces; login rules carry jt.auth.success / jt.auth.failure for
+# jt-account-guard. 4.x rules below level 3 and the level 0 bases are not ported (on 5.x every decoded
+# event is indexed anyway). Sigma rules are independent (no if_sid): 4.x tried the children of a family
+# in level order and the first match won, so every rule here excludes what a 4.x rule tried before it
+# (one finding per event). The classification the 4.x rules did with case-insensitive pcre2 is done by
+# the decoder into tags sharetech.* (see decoders/10-jt-sharetech.yml). The frequency and correlation
+# rules (100573, 100578, 100581, 100582, 100584, 100590, 100591, 100592, 100594, 100595) are Alerting
+# monitors (monitors/jt-sharetech.yml).
+# Generated from a spec; levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'ShareTech: {{event.provider}} record carries a key twice ({{error.message}}), possible log injection; its fields are not trusted'
+    author: Jason Tools
+    description: A security-relevant key (src, dst, suser, outcome, act, cs2, cs3, SharetechAction, cat) appears twice in one record. The account name is written before src= and outcome=, and on a failed login it is whatever the client typed, so a name such as "x outcome=Success" or "x src=<an internal address>" would turn a failure into a success or move the source inside. No other rule of the pack reports such a record (in 4.x an IPS error-response or malware signature still took precedence; so here).
+    references:
+    - Migrated from jt-sharetech 4.x rule 100505 (level 10)
+  sigma_id: jt-sharetech-100505
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and dup and not err and not comp
+    sel:
+      event.module: sharetech
+      event.dataset:
+      - sharetech.protect
+      - sharetech.ips
+      - sharetech.waf
+      - sharetech.anomaly
+      - sharetech.config
+      - sharetech.login
+      - sharetech.vpn
+    dup:
+      tags: sharetech.duplicate-key
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+  tags:
+  - jt.rule.100505
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: firewall protection {{rule.category}} blocked {{source.ip}} to {{destination.ip}}:{{destination.port}}'
+    author: Jason Tools
+    description: 'A block by firewall protection (reputation lists such as SANDSTORM_IP, floods, malformed packets) from a source outside RFC 1918: what an Internet-facing firewall sees all day (level 6, low-relevance attack, in 4.x). Many from one source: monitor 100590.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100510 (level 6)
+  sigma_id: jt-sharetech-100510
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and not internal and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.protect
+    dup:
+      tags: sharetech.duplicate-key
+    internal:
+      tags: sharetech.internal-source
+  mitre:
+    tactic:
+      id:
+      - TA0043
+      name:
+      - Reconnaissance
+    technique:
+      id:
+      - T1595
+      name:
+      - Active Scanning
+  tags:
+  - jt.rule.100510
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: internal host {{source.ip}} blocked by firewall protection {{rule.category}} toward {{destination.ip}}:{{destination.port}}'
+    author: Jason Tools
+    description: 'The same block from an internal (RFC 1918) source: an internal host contacting a blocked or reputation-listed address can mean an infected host.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100512 (level 10)
+  sigma_id: jt-sharetech-100512
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and internal and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.protect
+    dup:
+      tags: sharetech.duplicate-key
+    internal:
+      tags: sharetech.internal-source
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.100512
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech IPS: {{rule.category}} {{rule.name}} from {{source.ip}} to {{destination.ip}}:{{destination.port}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'An IPS signature of a set without a rule of its own, or an intrusion set from the Internet (scans and the like). EventLevel is 20 on every record measured, scans and policy notices included, so the level comes from the signature set. Ten from one source in a minute: monitor 100591.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100520 (level 6)
+  sigma_id: jt-sharetech-100520
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and not err and not comp and not dup and not intint and not cve and not notice
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.ips
+    dup:
+      tags: sharetech.duplicate-key
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+    intint:
+      tags: sharetech.ips-internal-intrusion
+    cve:
+      tags: sharetech.ips-cve
+    notice:
+      tags: sharetech.ips-notice
+  tags:
+  - jt.rule.100520
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech IPS: {{rule.category}} {{rule.name}} between {{source.ip}} and {{destination.ip}}:{{destination.port}} [{{event.action}}] (a signature set that matches an infected or compromised host)'
+    author: Jason Tools
+    description: Signatures of the sets MALWARE, TROJAN, CNC, BOTCC, ATTACK_RESPONSE, MOBILE_MALWARE, WORM, EXPLOIT_KIT, COINMINING and PHISHING match an infected or compromised host, blocked or not, whatever the direction.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100528 (level 12)
+  sigma_id: jt-sharetech-100528
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and comp and not err
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.ips
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1071
+      name:
+      - Application Layer Protocol
+  tags:
+  - jt.rule.100528
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech IPS: internal host {{source.ip}} matched {{rule.category}} {{rule.name}} toward {{destination.ip}}:{{destination.port}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'An intrusion signature set (EXPLOIT, SHELLCODE, SQL, WEB_SERVER, DOS, SCAN and the like) matched traffic whose source is an internal (RFC 1918) host: an internal host doing what the Internet does all day.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100527 (level 10)
+  sigma_id: jt-sharetech-100527
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and intint and not err and not comp and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.ips
+    dup:
+      tags: sharetech.duplicate-key
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+    intint:
+      tags: sharetech.ips-internal-intrusion
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1210
+      name:
+      - Exploitation of Remote Services
+  tags:
+  - jt.rule.100527
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech IPS: exploit attempt for {{vulnerability.id}} ({{rule.name}}) from {{source.ip}} to {{destination.ip}}:{{destination.port}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'The IPS signature names a CVE: an attempt to exploit a known vulnerability. Check whether the target runs the affected product and version.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100524 (level 8)
+  sigma_id: jt-sharetech-100524
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cve and not err and not comp and not dup and not intint
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.ips
+    dup:
+      tags: sharetech.duplicate-key
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+    intint:
+      tags: sharetech.ips-internal-intrusion
+    cve:
+      tags: sharetech.ips-cve
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.100524
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech IPS notice: {{rule.category}} {{rule.name}} from {{source.ip}} to {{destination.ip}}:{{destination.port}}'
+    author: Jason Tools
+    description: 'A POLICY, INFO, HUNTING, GAMES, P2P, CHAT, INAPPROPRIATE, USER_AGENTS or TOR signature: a policy notice (for example an internal server presenting a self-signed certificate), not an attack.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100525 (level 3)
+  sigma_id: jt-sharetech-100525
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and notice and not err and not comp and not dup and not intint and not cve
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.ips
+    dup:
+      tags: sharetech.duplicate-key
+    err:
+      tags: sharetech.ips-error-response
+    comp:
+      tags: sharetech.ips-compromise
+    intint:
+      tags: sharetech.ips-internal-intrusion
+    cve:
+      tags: sharetech.ips-cve
+    notice:
+      tags: sharetech.ips-notice
+  tags:
+  - jt.rule.100525
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: {{rule.category}} [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'A WAF record of a category without a rule of its own. SharetechAction Log means the request was recorded and passed to the server. Ten WAF records from one source in five minutes: monitor 100595.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100530 (level 6)
+  sigma_id: jt-sharetech-100530
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and other and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    other:
+      tags: sharetech.waf-other
+  tags:
+  - jt.rule.100530
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: SQL injection [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: The WAF matched an SQL injection rule.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100531 (level 7)
+  sigma_id: jt-sharetech-100531
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-sqli
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.100531
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: cross-site scripting [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: The WAF matched a cross-site scripting rule.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100532 (level 7)
+  sigma_id: jt-sharetech-100532
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-xss
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.100532
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: command injection [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'The WAF blocked a command injection attempt. Only logged (detection mode): 100546. Five command execution or upload attempts from one source: monitor 100594.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100533 (level 8)
+  sigma_id: jt-sharetech-100533
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-command-injection
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059
+      name:
+      - Exploit Public-Facing Application
+      - Command and Scripting Interpreter
+  tags:
+  - jt.rule.100533
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: remote command execution [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'The WAF blocked a remote command or code execution attempt. Only logged (detection mode): 100547. Five command execution or upload attempts from one source: monitor 100594.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100534 (level 8)
+  sigma_id: jt-sharetech-100534
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-rce
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059
+      name:
+      - Exploit Public-Facing Application
+      - Command and Scripting Interpreter
+  tags:
+  - jt.rule.100534
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: file inclusion or restricted file [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: The WAF matched a local or remote file inclusion rule (also restricted files such as .git/config).
+    references:
+    - Migrated from jt-sharetech 4.x rule 100535 (level 7)
+  sigma_id: jt-sharetech-100535
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-file-inclusion
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0007
+      name:
+      - Initial Access
+      - Discovery
+    technique:
+      id:
+      - T1190
+      - T1083
+      name:
+      - Exploit Public-Facing Application
+      - File and Directory Discovery
+  tags:
+  - jt.rule.100535
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: path traversal [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: The WAF matched a path or directory traversal rule.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100536 (level 7)
+  sigma_id: jt-sharetech-100536
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-path-traversal
+  mitre:
+    tactic:
+      id:
+      - TA0007
+      name:
+      - Discovery
+    technique:
+      id:
+      - T1083
+      name:
+      - File and Directory Discovery
+  tags:
+  - jt.rule.100536
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: request to a numeric IP address instead of a host name from {{source.ip}} to {{destination.address}} (typical of scanners)'
+    author: Jason Tools
+    description: 'The Host header is a numeric IP address: scanners walk address ranges, browsers use the site name.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100537 (level 4)
+  sigma_id: jt-sharetech-100537
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-numeric-ip
+  mitre:
+    tactic:
+      id:
+      - TA0043
+      name:
+      - Reconnaissance
+    technique:
+      id:
+      - T1595
+      name:
+      - Active Scanning
+  tags:
+  - jt.rule.100537
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: cross-site request forgery [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: The WAF matched a cross-site request forgery rule.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100538 (level 7)
+  sigma_id: jt-sharetech-100538
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    cls:
+      tags: sharetech.waf-csrf
+  tags:
+  - jt.rule.100538
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: malicious file upload [{{rule.id}}] {{rule.description}} from {{source.ip}} to {{destination.address}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'The WAF blocked a malicious file upload. Only logged (detection mode): 100548.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100539 (level 8)
+  sigma_id: jt-sharetech-100539
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and not logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-upload
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - 'Server Software Component: Web Shell'
+  tags:
+  - jt.rule.100539
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: command injection from {{source.ip}} was only logged and reached {{destination.address}}: [{{rule.id}}] {{rule.description}}'
+    author: Jason Tools
+    description: 'A command injection attempt that the WAF only logged (detection mode for this rule): the request reached the server.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100546 (level 10)
+  sigma_id: jt-sharetech-100546
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-command-injection
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059
+      name:
+      - Exploit Public-Facing Application
+      - Command and Scripting Interpreter
+  tags:
+  - jt.rule.100546
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: remote command execution from {{source.ip}} was only logged and reached {{destination.address}}: [{{rule.id}}] {{rule.description}}'
+    author: Jason Tools
+    description: 'A remote command execution attempt that the WAF only logged (detection mode for this rule): the request reached the server.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100547 (level 10)
+  sigma_id: jt-sharetech-100547
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-rce
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059
+      name:
+      - Exploit Public-Facing Application
+      - Command and Scripting Interpreter
+  tags:
+  - jt.rule.100547
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech WAF: malicious upload from {{source.ip}} was only logged and reached {{destination.address}}: [{{rule.id}}] {{rule.description}}'
+    author: Jason Tools
+    description: 'A malicious upload that the WAF only logged (detection mode for this rule): the file reached the server.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100548 (level 10)
+  sigma_id: jt-sharetech-100548
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and cls and logged and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.waf
+    dup:
+      tags: sharetech.duplicate-key
+    logged:
+      tags: sharetech.waf-logged
+    cls:
+      tags: sharetech.waf-upload
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0002
+      name:
+      - Initial Access
+      - Execution
+    technique:
+      id:
+      - T1190
+      - T1059
+      name:
+      - Exploit Public-Facing Application
+      - Command and Scripting Interpreter
+  tags:
+  - jt.rule.100548
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: limit exceeded by {{source.ip}}: {{event.reason}} [{{event.action}}]'
+    author: Jason Tools
+    description: An advanced protection threshold (connections, packets per second and the like) was exceeded by one source.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100540 (level 6)
+  sigma_id: jt-sharetech-100540
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and not session and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.anomaly
+    dup:
+      tags: sharetech.duplicate-key
+    session:
+      tags: sharetech.anomaly-session
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+  tags:
+  - jt.rule.100540
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: session limit exceeded by {{source.ip}}: {{event.reason}} [{{event.action}}]'
+    author: Jason Tools
+    description: 'One source opened more sessions than the limit within the period (Session: actual over limit in period seconds).'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100541 (level 6)
+  sigma_id: jt-sharetech-100541
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and session and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.anomaly
+    dup:
+      tags: sharetech.duplicate-key
+    session:
+      tags: sharetech.anomaly-session
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+  tags:
+  - jt.rule.100541
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: application control dropped {{rule.category}} {{network.application}} from {{source.ip}} to {{destination.ip}}:{{destination.port}}'
+    author: Jason Tools
+    description: Application control dropped a connection by policy. Records that were allowed raise nothing.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100551 (level 3)
+  sigma_id: jt-sharetech-100551
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and dropped
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.appctl
+    dropped:
+      tags: sharetech.app-dropped
+  tags:
+  - jt.rule.100551
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: administrator {{user.name}} logged in from {{source.ip}}'
+    author: Jason Tools
+    description: An administrator logged in to the management interface from an internal (RFC 1918) address.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100571 (level 3)
+  sigma_id: jt-sharetech-100571
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and success and internal and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.login
+    dup:
+      tags: sharetech.duplicate-key
+    internal:
+      tags: sharetech.internal-source
+    success:
+      event.outcome: success
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.100571
+  - jt.pack.jt-sharetech
+  - jt.auth.success
+- metadata:
+    title: 'ShareTech: administrator {{user.name}} logged in from public address {{source.ip}} (the management interface is reachable from outside)'
+    author: Jason Tools
+    description: 'An administrator login from an address outside RFC 1918 and 127/8: the management interface is reachable from outside. A login right after a run of failures from the same address: monitor 100581.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100580 (level 8)
+  sigma_id: jt-sharetech-100580
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and success and public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.login
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+    success:
+      event.outcome: success
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.100580
+  - jt.pack.jt-sharetech
+  - jt.auth.success
+- metadata:
+    title: 'ShareTech: administrator login failed for {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A failed login to the management interface; the account is whatever the client typed. Five from one address in five minutes: monitor 100573.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100572 (level 5)
+  sigma_id: jt-sharetech-100572
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and failure and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.login
+    dup:
+      tags: sharetech.duplicate-key
+    failure:
+      event.outcome: failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.100572
+  - jt.pack.jt-sharetech
+  - jt.auth.failure
+- metadata:
+    title: 'ShareTech: {{user.name}} from {{source.ip}}: {{event.action}} address object {{service.target.name}} ({{event.reason}})'
+    author: Jason Tools
+    description: An address object was added, edited or removed.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100561 (level 5)
+  sigma_id: jt-sharetech-100561
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and kind and not public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.config
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+    kind:
+      event.provider: SYSTEM_EVENT_IPADDRESS
+  tags:
+  - jt.rule.100561
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: {{user.name}} from {{source.ip}}: {{event.action}} security policy {{service.target.name}} ({{event.reason}})'
+    author: Jason Tools
+    description: A security policy was added, edited or removed.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100562 (level 7)
+  sigma_id: jt-sharetech-100562
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and kind and not public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.config
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+    kind:
+      event.provider: SYSTEM_EVENT_POLICY
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - 'Impair Defenses: Disable or Modify System Firewall'
+  tags:
+  - jt.rule.100562
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: {{user.name}} from {{source.ip}}: {{event.action}} administrator account {{service.target.name}} ({{event.reason}})'
+    author: Jason Tools
+    description: An administrator account of the firewall was added, edited or removed.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100563 (level 9)
+  sigma_id: jt-sharetech-100563
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and kind and not public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.config
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+    kind:
+      event.provider: SYSTEM_EVENT_ADMIN
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.100563
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: {{user.name}} from {{source.ip}}: {{event.action}} {{service.target.type}} {{service.target.name}} ({{event.provider}}, {{event.reason}})'
+    author: Jason Tools
+    description: 'Another kind of configuration change, reported with its event name. Five changes by one account in five minutes: monitor 100592.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100566 (level 5)
+  sigma_id: jt-sharetech-100566
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and not kind and not public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.config
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+    kind:
+      event.provider:
+      - SYSTEM_EVENT_IPADDRESS
+      - SYSTEM_EVENT_POLICY
+      - SYSTEM_EVENT_ADMIN
+  tags:
+  - jt.rule.100566
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: configuration changed from public address {{source.ip}} by {{user.name}}: {{event.action}} {{event.reason}} {{service.target.name}}'
+    author: Jason Tools
+    description: A configuration change made from an address outside RFC 1918 and 127/8.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100567 (level 10)
+  sigma_id: jt-sharetech-100567
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and public and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.config
+    dup:
+      tags: sharetech.duplicate-key
+    public:
+      tags: sharetech.public-source
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0005
+      name:
+      - Initial Access
+      - Defense Evasion
+    technique:
+      id:
+      - T1133
+      - T1562
+      name:
+      - External Remote Services
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - 'Impair Defenses: Disable or Modify System Firewall'
+  tags:
+  - jt.rule.100567
+  - jt.pack.jt-sharetech
+- metadata:
+    title: 'ShareTech: {{service.name}} VPN login by {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A VPN login. A login right after a run of refused logins from the same address: monitor 100582.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100576 (level 3)
+  sigma_id: jt-sharetech-100576
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and vpnlogin and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.vpn
+    dup:
+      tags: sharetech.duplicate-key
+    vpnlogin:
+      tags: sharetech.vpn-login
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1133
+      name:
+      - External Remote Services
+  tags:
+  - jt.rule.100576
+  - jt.pack.jt-sharetech
+  - jt.auth.success
+- metadata:
+    title: 'ShareTech: {{service.name}} VPN login refused for {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A refused VPN login. Five from one address in five minutes: monitor 100578; one account from changing addresses: monitor 100584.'
+    references:
+    - Migrated from jt-sharetech 4.x rule 100577 (level 5)
+  sigma_id: jt-sharetech-100577
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel and vpnrefused and not dup
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.vpn
+    dup:
+      tags: sharetech.duplicate-key
+    vpnrefused:
+      tags: sharetech.vpn-refused
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.100577
+  - jt.pack.jt-sharetech
+  - jt.auth.failure
+- metadata:
+    title: 'ShareTech: {{event.provider}} event (no specific rule yet)'
+    author: Jason Tools
+    description: A CEF event type that this pack has no rule for (other NU models, firmware or modules, for example sandbox results). Reported at a low level with its name, so nothing new is dropped silently.
+    references:
+    - Migrated from jt-sharetech 4.x rule 100506 (level 3)
+  sigma_id: jt-sharetech-100506
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-sharetech
+  detection:
+    condition: sel
+    sel:
+      event.module: sharetech
+      event.dataset: sharetech.other
+  tags:
+  - jt.rule.100506
+  - jt.pack.jt-sharetech

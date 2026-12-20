@@ -1,0 +1,1068 @@
+# jt-jitsi rules for Wazuh 5.x (beta), part 1: Prosody, Jicofo, the videobridge and Jibri. Each rule
+# carries the tag jt.rule.<id> of the 4.x rule it replaces. The 4.x patterns run in the decoder
+# (decoder/jt-jitsi/0, RE2), which writes one event.action per 4.x rule; a rule here selects that
+# action. Where a 4.x child rule replaced its parent (132506 / 132505, the JWT reasons / 132510,
+# 132529 / 132527, 132538 / 132537, 132576-132577 / 132578) the decoder writes the child's action
+# instead of the parent's, so an event gives one finding, as before.
+# Not ported: 4.x level 0-2 (bases 132500-132504, starts 132505 / 132508 / 132558, logins 132527 /
+# 132528, 132541, 132552, 132567, 132569, 132596); frequency rules are monitors (monitors/jt-jitsi.yml).
+# The 4.x login rules carried authentication_success / authentication_failed only, no jt_auth_* group
+# (the lines name no client address), so no jt.auth.* tag either.
+# Levels: 4.x 3-4 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Jitsi Meet: Prosody {{service.version}} started, older than 13.0.5 or 0.12.6 (CVE-2026-43504 to 43507)'
+    author: Jason Tools
+    description: 'Prosody before 13.0.5 / 0.12.6 can be exhausted by unauthenticated connections and relays traffic
+      through mod_proxy65 without authentication (advisory 2026-04-29). A distribution package that backports the
+      fix keeps its old version number: check its changelog. The advisory also asks for libexpat 2.7.2, which the
+      banner does not show.'
+    references: [Migrated from jt-jitsi 4.x rule 132506]
+  sigma_id: jt-jitsi-132506
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: prosody-started-vulnerable}
+  mitre:
+    tactic:
+      id: [TA0001, TA0040]
+      name: [Initial Access, Impact]
+    technique:
+      id: [T1190, T1499]
+      name: [Exploit Public-Facing Application, Endpoint Denial of Service]
+  tags: [jt.rule.132506, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT verification failed'
+    author: Jason Tools
+    description: Prosody rejected a JSON web token for a reason the pack does not classify further.
+    references: [Migrated from jt-jitsi 4.x rule 132510]
+  sigma_id: jt-jitsi-132510
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-failed}
+  tags: [jt.rule.132510, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: expired JWT presented'
+    author: Jason Tools
+    description: 'An expired token: usually a tab left open past the token lifetime, or an old invitation link.'
+    references: [Migrated from jt-jitsi 4.x rule 132511]
+  sigma_id: jt-jitsi-132511
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-expired}
+  tags: [jt.rule.132511, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT rejected as not signed by this server or malformed'
+    author: Jason Tools
+    description: 'A token with a bad signature, algorithm, issuer, audience or structure: a forgery attempt, or
+      a token issuer whose signing secret no longer matches Prosody''s (then every join fails).'
+    references: [Migrated from jt-jitsi 4.x rule 132512]
+  sigma_id: jt-jitsi-132512
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-forged}
+  mitre:
+    tactic:
+      id: [TA0006]
+      name: [Credential Access]
+    technique:
+      id: [T1606]
+      name: [Forge Web Credentials]
+  tags: [jt.rule.132512, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: connection without a JWT refused'
+    author: Jason Tools
+    description: 'A connection without a token: the meeting was opened without going through the application that
+      issues the tokens.'
+    references: [Migrated from jt-jitsi 4.x rule 132513]
+  sigma_id: jt-jitsi-132513
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-missing}
+  tags: [jt.rule.132513, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT verification key unavailable, every join fails'
+    author: Jason Tools
+    description: Prosody could not obtain the public key (ASAP key server) or the verification secret is missing.
+    references: [Migrated from jt-jitsi 4.x rule 132514]
+  sigma_id: jt-jitsi-132514
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-key-unavailable}
+  tags: [jt.rule.132514, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT not yet valid or without its context claim'
+    author: Jason Tools
+    description: 'A token whose nbf lies in the future or that lacks the context claim: often clock skew between
+      the token issuer and the server.'
+    references: [Migrated from jt-jitsi 4.x rule 132519]
+  sigma_id: jt-jitsi-132519
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-not-yet-valid}
+  tags: [jt.rule.132519, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT not valid for the room it tried to create or join'
+    author: Jason Tools
+    description: 'mod_token_verification refused a token for this room. The log line carries the whole token: treat
+      the finding as sensitive.'
+    references: [Migrated from jt-jitsi 4.x rule 132515]
+  sigma_id: jt-jitsi-132515
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-wrong-room}
+  mitre:
+    tactic:
+      id: [TA0005, TA0008]
+      name: [Defense Evasion, Lateral Movement]
+    technique:
+      id: [T1550.001]
+      name: [Application Access Token]
+  tags: [jt.rule.132515, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT rejected by a pre or post authentication check'
+    author: Jason Tools
+    description: A token rejected at the pre or post authentication stage of mod_auth_token.
+    references: [Migrated from jt-jitsi 4.x rule 132516]
+  sigma_id: jt-jitsi-132516
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jwt-stage-rejected}
+  tags: [jt.rule.132516, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: banned user refused'
+    author: Jason Tools
+    description: A banned user tried to join.
+    references: [Migrated from jt-jitsi 4.x rule 132517]
+  sigma_id: jt-jitsi-132517
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: banned-user-refused}
+  tags: [jt.rule.132517, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording or live stream refused, participant not allowed'
+    author: Jason Tools
+    description: 'A participant without the right asked to record or live stream. The web client does not offer
+      this to such a participant: a modified client or the API.'
+    references: [Migrated from jt-jitsi 4.x rule 132520]
+  sigma_id: jt-jitsi-132520
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-refused}
+  mitre:
+    tactic:
+      id: [TA0009]
+      name: [Collection]
+    technique:
+      id: [T1125]
+      name: [Video Capture]
+  tags: [jt.rule.132520, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording or live stream requests from {{source.ip}} over the rate limit'
+    author: Jason Tools
+    description: mod_filter_iq_jibri limited recording requests from this address (the address Prosody sees).
+    references: [Migrated from jt-jitsi 4.x rule 132521]
+  sigma_id: jt-jitsi-132521
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-rate-limited}
+  tags: [jt.rule.132521, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: moderator-only action refused'
+    author: Jason Tools
+    description: A participant without moderator role tried to end the meeting for everyone, manage breakout rooms,
+      audio and video moderation or room metadata.
+    references: [Migrated from jt-jitsi 4.x rule 132522]
+  sigma_id: jt-jitsi-132522
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: moderator-action-refused}
+  tags: [jt.rule.132522, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: dial-out refused, participant not allowed'
+    author: Jason Tools
+    description: A participant without the right asked to dial out.
+    references: [Migrated from jt-jitsi 4.x rule 132523]
+  sigma_id: jt-jitsi-132523
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: dial-out-refused}
+  tags: [jt.rule.132523, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: join with a crafted MUC resource refused'
+    author: Jason Tools
+    description: A join with an invalid MUC resource (for example a path or the focus name).
+    references: [Migrated from jt-jitsi 4.x rule 132524]
+  sigma_id: jt-jitsi-132524
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: invalid-muc-resource}
+  tags: [jt.rule.132524, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{source.ip}} over the XMPP login or join rate limit'
+    author: Jason Tools
+    description: mod_rate_limit limited an address. On docker-jitsi-meet with default settings this is the web container,
+      not the client.
+    references: [Migrated from jt-jitsi 4.x rule 132525]
+  sigma_id: jt-jitsi-132525
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: rate-limited}
+  mitre:
+    tactic:
+      id: [TA0006]
+      name: [Credential Access]
+    technique:
+      id: [T1110]
+      name: [Brute Force]
+  tags: [jt.rule.132525, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: XMPP account or server administration'
+    author: Jason Tools
+    description: An account was created, changed, deleted or disabled, a module was (un)loaded or the server was
+      shut down through XMPP admin commands or in-band registration. A Jitsi server with token authentication has
+      accounts only for its own components.
+    references: [Migrated from jt-jitsi 4.x rule 132526]
+  sigma_id: jt-jitsi-132526
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: xmpp-administration}
+  mitre:
+    tactic:
+      id: [TA0003]
+      name: [Persistence]
+    technique:
+      id: [T1098, T1136]
+      name: [Account Manipulation, Create Account]
+  tags: [jt.rule.132526, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: XMPP login of {{user.name}}, an account with an administrative role'
+    author: Jason Tools
+    description: Prosody 13 logs the role of a login; this account is prosody:admin or prosody:operator and is not
+      one of the components' built-in accounts (focus, jvb, jibri, jigasi on the auth domain).
+    references: [Migrated from jt-jitsi 4.x rule 132529]
+  sigma_id: jt-jitsi-132529
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: xmpp-admin-login}
+  mitre:
+    tactic:
+      id: [TA0001, TA0003]
+      name: [Initial Access, Persistence]
+    technique:
+      id: [T1078]
+      name: [Valid Accounts]
+  tags: [jt.rule.132529, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody authentication is misconfigured, logins fail'
+    author: Jason Tools
+    description: 'No usable SASL mechanism or token configuration: participants cannot log in.'
+    references: [Migrated from jt-jitsi 4.x rule 132530]
+  sigma_id: jt-jitsi-132530
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: auth-misconfigured}
+  tags: [jt.rule.132530, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: token authentication accepts connections without a token'
+    author: Jason Tools
+    description: mod_auth_token warns that empty tokens are allowed (allow_empty_token).
+    references: [Migrated from jt-jitsi 4.x rule 132531]
+  sigma_id: jt-jitsi-132531
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: empty-tokens-allowed}
+  tags: [jt.rule.132531, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: external XMPP component failed to authenticate'
+    author: Jason Tools
+    description: A component (focus, a videobridge, Jigasi) presented a wrong component secret.
+    references: [Migrated from jt-jitsi 4.x rule 132532]
+  sigma_id: jt-jitsi-132532
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: component-auth-failed}
+  tags: [jt.rule.132532, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: login accepted by the auth module with an invalid user name'
+    author: Jason Tools
+    description: SASL succeeded but the resulting user name was invalid.
+    references: [Migrated from jt-jitsi 4.x rule 132533]
+  sigma_id: jt-jitsi-132533
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: sasl-invalid-username}
+  tags: [jt.rule.132533, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody TLS certificate or key error'
+    author: Jason Tools
+    description: Prosody could not load or use a certificate or key.
+    references: [Migrated from jt-jitsi 4.x rule 132534]
+  sigma_id: jt-jitsi-132534
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: tls-error}
+  tags: [jt.rule.132534, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody could not open a listening port'
+    author: Jason Tools
+    description: A port is already in use or a service could not be activated.
+    references: [Migrated from jt-jitsi 4.x rule 132535]
+  sigma_id: jt-jitsi-132535
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: port-error}
+  tags: [jt.rule.132535, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: room or participant limit reached'
+    author: Jason Tools
+    description: The room limit or the participant limit of a room was reached.
+    references: [Migrated from jt-jitsi 4.x rule 132536]
+  sigma_id: jt-jitsi-132536
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: room-limit}
+  tags: [jt.rule.132536, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody module failed to load'
+    author: Jason Tools
+    description: Prosody keeps running without the module.
+    references: [Migrated from jt-jitsi 4.x rule 132537]
+  sigma_id: jt-jitsi-132537
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: module-load-failed}
+  tags: [jt.rule.132537, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody security module failed to load'
+    author: Jason Tools
+    description: 'A module that enforces something did not load (token checks, lobby, recording and dial-out filters,
+      rate limits, bans, room passwords). Prosody runs without it: the check is off.'
+    references: [Migrated from jt-jitsi 4.x rule 132538]
+  sigma_id: jt-jitsi-132538
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: security-module-load-failed}
+  mitre:
+    tactic:
+      id: [TA0005]
+      name: [Defense Evasion]
+    technique:
+      id: [T1562.001]
+      name: [Disable or Modify Tools]
+  tags: [jt.rule.132538, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody telnet admin console enabled (no authentication)'
+    author: Jason Tools
+    description: 'mod_admin_telnet listens (default 127.0.0.1:5582): an admin shell without authentication for anyone
+      who can reach the port.'
+    references: [Migrated from jt-jitsi 4.x rule 132539]
+  sigma_id: jt-jitsi-132539
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: telnet-console-enabled}
+  tags: [jt.rule.132539, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{service.name}} lost its XMPP connection'
+    author: Jason Tools
+    description: Jicofo, a videobridge or Jibri lost its connection to Prosody.
+    references: [Migrated from jt-jitsi 4.x rule 132540]
+  sigma_id: jt-jitsi-132540
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: xmpp-connection-lost}
+  tags: [jt.rule.132540, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{service.name}} XMPP login refused (wrong or changed account password)'
+    author: Jason Tools
+    description: A component could not log in to Prosody and disconnects to retry.
+    references: [Migrated from jt-jitsi 4.x rule 132543]
+  sigma_id: jt-jitsi-132543
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: xmpp-login-refused}
+  tags: [jt.rule.132543, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{service.name}} connects to XMPP without verifying the server certificate'
+    author: Jason Tools
+    description: The component disabled certificate verification for its XMPP connection.
+    references: [Migrated from jt-jitsi 4.x rule 132544]
+  sigma_id: jt-jitsi-132544
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: tls-verification-disabled}
+  mitre:
+    tactic:
+      id: [TA0006, TA0009]
+      name: [Credential Access, Collection]
+    technique:
+      id: [T1557]
+      name: [Adversary-in-the-Middle]
+  tags: [jt.rule.132544, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jicofo lost a videobridge'
+    author: Jason Tools
+    description: Jicofo removed a videobridge.
+    references: [Migrated from jt-jitsi 4.x rule 132545]
+  sigma_id: jt-jitsi-132545
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: bridge-lost}
+  tags: [jt.rule.132545, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: no operational videobridge, meetings have no audio or video'
+    author: Jason Tools
+    description: Jicofo has no videobridge to send participants to.
+    references: [Migrated from jt-jitsi 4.x rule 132546]
+  sigma_id: jt-jitsi-132546
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: no-operational-bridge}
+  tags: [jt.rule.132546, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: every videobridge is shutting down'
+    author: Jason Tools
+    description: All operational videobridges are in SHUTTING_DOWN state.
+    references: [Migrated from jt-jitsi 4.x rule 132547]
+  sigma_id: jt-jitsi-132547
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: bridges-shutting-down}
+  tags: [jt.rule.132547, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: no videobridge could be selected for a participant'
+    author: Jason Tools
+    description: Jicofo failed to select a bridge for a participant.
+    references: [Migrated from jt-jitsi 4.x rule 132548]
+  sigma_id: jt-jitsi-132548
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: bridge-selection-failed}
+  tags: [jt.rule.132548, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jicofo marked a videobridge as failing ICE'
+    author: Jason Tools
+    description: A videobridge was detected in an ICE failing state.
+    references: [Migrated from jt-jitsi 4.x rule 132549]
+  sigma_id: jt-jitsi-132549
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: bridge-ice-failing}
+  tags: [jt.rule.132549, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{service.name}} health check failed'
+    author: Jason Tools
+    description: The jicoco health checker of a videobridge or Jicofo reported a failure.
+    references: [Migrated from jt-jitsi 4.x rule 132550]
+  sigma_id: jt-jitsi-132550
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: health-check-failed}
+  tags: [jt.rule.132550, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: videobridge shutdown requested'
+    author: Jason Tools
+    description: The videobridge received a shutdown request.
+    references: [Migrated from jt-jitsi 4.x rule 132554]
+  sigma_id: jt-jitsi-132554
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jvb-shutdown-requested}
+  tags: [jt.rule.132554, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: participant kicked from a meeting'
+    author: Jason Tools
+    description: A moderator removed a participant. Several in a few minutes usually mean intruders are being cleared
+      out.
+    references: [Migrated from jt-jitsi 4.x rule 132555]
+  sigma_id: jt-jitsi-132555
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: member-kicked}
+  tags: [jt.rule.132555, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording started'
+    author: Jason Tools
+    description: Jibri started a file recording.
+    references: [Migrated from jt-jitsi 4.x rule 132560]
+  sigma_id: jt-jitsi-132560
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-started}
+  tags: [jt.rule.132560, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: live stream started'
+    author: Jason Tools
+    description: 'Jibri started a live stream: the meeting is sent to an outside service.'
+    references: [Migrated from jt-jitsi 4.x rule 132561]
+  sigma_id: jt-jitsi-132561
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: stream-started}
+  mitre:
+    tactic:
+      id: [TA0009, TA0010]
+      name: [Collection, Exfiltration]
+    technique:
+      id: [T1125, T1567]
+      name: [Video Capture, Exfiltration Over Web Service]
+  tags: [jt.rule.132561, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri SIP gateway started'
+    author: Jason Tools
+    description: Jibri started a SIP gateway session.
+    references: [Migrated from jt-jitsi 4.x rule 132562]
+  sigma_id: jt-jitsi-132562
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: sip-gateway-started}
+  tags: [jt.rule.132562, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording or stream stopped'
+    author: Jason Tools
+    description: Jibri stopped the current service.
+    references: [Migrated from jt-jitsi 4.x rule 132563]
+  sigma_id: jt-jitsi-132563
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-stopped}
+  tags: [jt.rule.132563, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording or stream failed'
+    author: Jason Tools
+    description: The Jibri service went to the Error state.
+    references: [Migrated from jt-jitsi 4.x rule 132564]
+  sigma_id: jt-jitsi-132564
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-failed}
+  tags: [jt.rule.132564, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri reports itself unhealthy'
+    author: Jason Tools
+    description: Jibri's health status changed to UNHEALTHY.
+    references: [Migrated from jt-jitsi 4.x rule 132565]
+  sigma_id: jt-jitsi-132565
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jibri-unhealthy}
+  tags: [jt.rule.132565, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri cannot write to the recordings directory'
+    author: Jason Tools
+    description: Jibri could not write a recording or its metadata.
+    references: [Migrated from jt-jitsi 4.x rule 132566]
+  sigma_id: jt-jitsi-132566
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: recording-write-failed}
+  tags: [jt.rule.132566, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri could not run the recording finalize script'
+    author: Jason Tools
+    description: The finalize script after a recording could not be run. 4.x lowered this when the line before named
+      the unconfigured placeholder /path/to/finalize; 5.x cannot relate the two lines (see PORTING.md).
+    references: [Migrated from jt-jitsi 4.x rule 132568]
+  sigma_id: jt-jitsi-132568
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: finalize-failed}
+  tags: [jt.rule.132568, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri finalize script failed'
+    author: Jason Tools
+    description: The finalize script finished with a non-zero exit value.
+    references: [Migrated from jt-jitsi 4.x rule 132570]
+  sigma_id: jt-jitsi-132570
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: finalize-script-failed}
+  tags: [jt.rule.132570, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording requested but no Jibri could start it'
+    author: Jason Tools
+    description: Jicofo found no Jibri, or the start request failed or timed out.
+    references: [Migrated from jt-jitsi 4.x rule 132571]
+  sigma_id: jt-jitsi-132571
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jibri-unavailable}
+  tags: [jt.rule.132571, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording requested while every Jibri was busy'
+    author: Jason Tools
+    description: Jicofo could not start a recording because all Jibris were busy.
+    references: [Migrated from jt-jitsi 4.x rule 132572]
+  sigma_id: jt-jitsi-132572
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jibri-busy}
+  tags: [jt.rule.132572, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: recording request from a participant without moderator role ignored'
+    author: Jason Tools
+    description: Jicofo ignored a Jibri request from a non-moderator.
+    references: [Migrated from jt-jitsi 4.x rule 132573]
+  sigma_id: jt-jitsi-132573
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: non-moderator-jibri-request}
+  mitre:
+    tactic:
+      id: [TA0009]
+      name: [Collection]
+    technique:
+      id: [T1125]
+      name: [Video Capture]
+  tags: [jt.rule.132573, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: lobby turned off in a meeting'
+    author: Jason Tools
+    description: A moderator disabled the lobby of a meeting.
+    references: [Migrated from jt-jitsi 4.x rule 132574]
+  sigma_id: jt-jitsi-132574
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: lobby-disabled}
+  tags: [jt.rule.132574, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri reported a recording or stream failure to Jicofo'
+    author: Jason Tools
+    description: Jicofo's side of a failed recording, for sites whose Jibri hosts have no agent.
+    references: [Migrated from jt-jitsi 4.x rule 132575]
+  sigma_id: jt-jitsi-132575
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jibri-reported-failure}
+  tags: [jt.rule.132575, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: live stream to a destination outside the RTMP allow-list refused'
+    author: Jason Tools
+    description: Someone tried to send a meeting to a streaming service the site did not approve (jibri.streaming.rtmp-allow-list).
+    references: [Migrated from jt-jitsi 4.x rule 132576]
+  sigma_id: jt-jitsi-132576
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: rtmp-not-allowed}
+  mitre:
+    tactic:
+      id: [TA0010, TA0009]
+      name: [Exfiltration, Collection]
+    technique:
+      id: [T1567, T1125]
+      name: [Exfiltration Over Web Service, Video Capture]
+  tags: [jt.rule.132576, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: live stream request with a non-RTMP URL refused'
+    author: Jason Tools
+    description: 'A stream URL that is not rtmp or rtmps: a crafted request aimed at Jibri''s ffmpeg, not a typing
+      error of the web client.'
+    references: [Migrated from jt-jitsi 4.x rule 132577]
+  sigma_id: jt-jitsi-132577
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: rtmp-bad-scheme}
+  tags: [jt.rule.132577, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Jibri refused an invalid recording or stream request'
+    author: Jason Tools
+    description: Jibri rejected a request (for example a stream key in an invalid format).
+    references: [Migrated from jt-jitsi 4.x rule 132578]
+  sigma_id: jt-jitsi-132578
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: jibri-request-invalid}
+  tags: [jt.rule.132578, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: attempt to kick or demote the meeting focus (Jicofo) refused'
+    author: Jason Tools
+    description: A role or affiliation change aimed at the focus, which is how a participant would take a meeting
+      over.
+    references: [Migrated from jt-jitsi 4.x rule 132590]
+  sigma_id: jt-jitsi-132590
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: focus-modify-blocked}
+  tags: [jt.rule.132590, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: forged visitor or recording metadata message refused'
+    author: Jason Tools
+    description: mod_visitors_component received a forged message.
+    references: [Migrated from jt-jitsi 4.x rule 132591]
+  sigma_id: jt-jitsi-132591
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: forged-message}
+  tags: [jt.rule.132591, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: chat message moderation or correction by a participant without the right refused'
+    author: Jason Tools
+    description: A non-moderator tried to moderate a chat message, or a participant tried to correct another participant's
+      message.
+    references: [Migrated from jt-jitsi 4.x rule 132592]
+  sigma_id: jt-jitsi-132592
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: message-moderation-refused}
+  tags: [jt.rule.132592, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: {{source.ip}} put on Prosody''s registration blocklist (account creation flood)'
+    author: Jason Tools
+    description: mod_register_limits blocked an address that registered too many accounts.
+    references: [Migrated from jt-jitsi 4.x rule 132593]
+  sigma_id: jt-jitsi-132593
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: registration-blocklist}
+  mitre:
+    tactic:
+      id: [TA0003]
+      name: [Persistence]
+    technique:
+      id: [T1136]
+      name: [Create Account]
+  tags: [jt.rule.132593, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: connection from {{source.ip}} over Prosody''s per-address limit refused'
+    author: Jason Tools
+    description: 'mod_limits (max_connections_per_ip, Prosody 13.0.5 and later) refused a stream. The address is
+      the socket peer: the client for direct XMPP, the web container or proxy for BOSH and websocket.'
+    references: [Migrated from jt-jitsi 4.x rule 132594]
+  sigma_id: jt-jitsi-132594
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: connection-limit}
+  mitre:
+    tactic:
+      id: [TA0040]
+      name: [Impact]
+    technique:
+      id: [T1499]
+      name: [Endpoint Denial of Service]
+  tags: [jt.rule.132594, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: Prosody SOCKS5 file transfer proxy (proxy65) enabled'
+    author: Jason Tools
+    description: Jitsi does not use mod_proxy65; before 0.12.6 and 13.0.5 it relays traffic without authentication
+      (CVE-2026-43504/43505).
+    references: [Migrated from jt-jitsi 4.x rule 132598]
+  sigma_id: jt-jitsi-132598
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: selection
+    selection: {event.module: jitsi, event.action: proxy65-enabled}
+  mitre:
+    tactic:
+      id: [TA0011]
+      name: [Command and Control]
+    technique:
+      id: [T1090]
+      name: [Proxy]
+  tags: [jt.rule.132598, jt.pack.jt-jitsi]

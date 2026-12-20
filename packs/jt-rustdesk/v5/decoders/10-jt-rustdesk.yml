@@ -1,0 +1,151 @@
+# RustDesk server (hbbs rendezvous / ID server, hbbr relay) log files, read as they are (no syslog
+# header, no agent-side prefix):
+#   [2026-10-25 22:51:34.916066 +08:00] WARN [src/relay_server.rs:431] Relay authentication failed from [::ffff:192.0.2.10]:64763 - invalid key
+#   [2026-11-01 09:02:48.349048 +08:00] INFO [src/relay_server.rs:443] Both are raw
+#   [2026-11-01 09:02:48.401731 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:198.51.100.7]:56535 b"<uuid>" b"<key>"
+#   [2026-11-01 09:02:48.401731 +08:00] INFO [src/rendezvous_server.rs:597] IP change of 123456789 from [::ffff:192.0.2.1]:56535 to [::ffff:198.51.100.7]:56535
+# The check is the 4.x prematch: the timestamp, the level and RustDesk's own source paths, so another
+# program with the same line shape (src/app.rs) is not taken. The pack's log relay (jt-rustdesk 1.1,
+# agent side, unchanged) appends " jt_host=<name>" to an hbbs line whose ID is in its names table;
+# only the very end of the line is read for it (a client can shape its key bytes, but they are
+# quoted, and the relay's suffix always comes after them).
+#
+# Every pattern is anchored at the start of the message: the ID and the address come from fixed
+# positions right after the header, so text inside the client's UUID or key bytes (which a client
+# controls) cannot supply them. Field use:
+#   event.action          relay-session-started, relay-auth-failed, client-registered,
+#                         client-address-changed, service-started, service-stopped, id-generation-failed
+#   log.level             trace / debug / info / warn / error
+#   log.origin.file.*     RustDesk's source file and line (4.x rustdesk.src)
+#   service.name          hbbr (relay_server.rs) or hbbs (rendezvous_server.rs, peer.rs)
+#   device.id             the client's RustDesk ID (4.x rustdesk.id)
+#   source.ip / .port     the client (::ffff: of IPv4-mapped addresses removed; for "IP change" the new
+#                         address); a real IPv6 address too (4.x rustdesk.ip6), network.type says which
+#   source.geo, source.as the engine's GeoIP and ASN lookup of a public client address; the rules use
+#                         source.geo.country_iso_code in place of the 4.x CDB list jt-rustdesk-home
+#   source.domain         the host name the relay appended (4.x rustdesk.hostname)
+#   event.reason          why the relay refused a client ("invalid key")
+#   error.message         the text of an ERROR line
+name: decoder/jt-rustdesk/0
+enabled: true
+metadata:
+  title: RustDesk server log
+  author: Jason Tools
+  description: Lines of the RustDesk server's hbbs.log and hbbr.log (relay key failures, client registrations and address changes, relayed sessions, service life cycle, warnings and errors).
+  references:
+    - https://github.com/rustdesk/rustdesk-server/blob/master/src/relay_server.rs
+    - https://github.com/rustdesk/rustdesk-server/blob/master/src/rendezvous_server.rs
+    - https://github.com/rustdesk/rustdesk-server/blob/master/src/peer.rs
+parents:
+  - decoder/jt-core/0
+check: >-
+  regex_match($event.original, '^[[][0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)? [+-][0-9]{2}:?[0-9]{2}[]] (TRACE|DEBUG|INFO|WARN|ERROR) [[](src/(relay_server|rendezvous_server|peer|common|database|main|hbbr|hbbs)[.]rs|libs/hbb_common/src/[a-z_/]+[.]rs):[0-9]+[]] ')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: rustdesk
+      - event.dataset: rustdesk.server
+      - observer.vendor: RustDesk
+      - observer.product: RustDesk Server
+      - observer.type: remote-access
+      - _tmp.rd_level: "regex_extract($event.original, '^[^]]+[]] ([A-Z]+) ')"
+      - log.origin.file.name: "regex_extract($event.original, '^[^]]+[]] [A-Z]+ [[]([^]:]+):[0-9]+[]] ')"
+      - _tmp.rd_line: "regex_extract($event.original, '^[^]]+[]] [A-Z]+ [[][^]:]+:([0-9]+)[]] ')"
+      - message: "regex_extract($event.original, '^[^]]+[]] [A-Z]+ [[][^]]+[]] (.*)$')"
+  - check: exists($_tmp.rd_level)
+    map:
+      - log.level: lowercase($_tmp.rd_level)
+  - check: exists($_tmp.rd_line)
+    map:
+      - log.origin.file.line: parse_long($_tmp.rd_line)
+  - check: "string_eq($log.origin.file.name, 'src/relay_server.rs')"
+    map:
+      - service.name: hbbr
+  - check: "string_eq($log.origin.file.name, 'src/rendezvous_server.rs') OR string_eq($log.origin.file.name, 'src/peer.rs')"
+    map:
+      - service.name: hbbs
+
+  # --- relay (hbbr) -------------------------------------------------------------------------------
+  - check: "regex_match($message, '^Both are raw$')"
+    map:
+      - event.action: relay-session-started
+      - event.category: array_append(network)
+      - event.type: array_append(start)
+  - check: "regex_match($message, '^Relay authentication failed from [[][^]]+[]]:[0-9]+ - ')"
+    map:
+      - event.action: relay-auth-failed
+      - event.outcome: failure
+      - event.category: array_append(network)
+      - event.type: array_append(denied)
+      - _tmp.rd_ip: "regex_extract($message, '^Relay authentication failed from [[](?:::ffff:)?([^]]+)[]]:[0-9]+ - ')"
+      - _tmp.rd_port: "regex_extract($message, '^Relay authentication failed from [[][^]]+[]]:([0-9]+) - ')"
+      - event.reason: "regex_extract($message, '^Relay authentication failed from [[][^]]+[]]:[0-9]+ - (.+)$')"
+
+  # --- registrations and address changes (hbbs) ---------------------------------------------------
+  - check: "regex_match($message, '^update_pk [^ ]+ [[][^]]+[]]:[0-9]+')"
+    map:
+      - event.action: client-registered
+      - event.category: array_append(host)
+      - event.type: array_append(info)
+      - device.id: "regex_extract($message, '^update_pk ([^ ]+) ')"
+      - _tmp.rd_ip: "regex_extract($message, '^update_pk [^ ]+ [[](?:::ffff:)?([^]]+)[]]:[0-9]+')"
+      - _tmp.rd_port: "regex_extract($message, '^update_pk [^ ]+ [[][^]]+[]]:([0-9]+)')"
+  - check: "regex_match($message, '^IP change of [^ ]+ from [^ ]+ to [[][^]]+[]]:[0-9]+')"
+    map:
+      - event.action: client-address-changed
+      - event.category: array_append(host)
+      - event.type: array_append(change)
+      - device.id: "regex_extract($message, '^IP change of ([^ ]+) from ')"
+      - _tmp.rd_ip: "regex_extract($message, '^IP change of [^ ]+ from [^ ]+ to [[](?:::ffff:)?([^]]+)[]]:[0-9]+')"
+      - _tmp.rd_port: "regex_extract($message, '^IP change of [^ ]+ from [^ ]+ to [[][^]]+[]]:([0-9]+)')"
+
+  # --- service life cycle, errors -----------------------------------------------------------------
+  - check: "regex_match($message, '^Start$')"
+    map:
+      - event.action: service-started
+      - event.category: array_append(process)
+      - event.type: array_append(start)
+  - check: "regex_match($message, '^signal terminate$')"
+    map:
+      - event.action: service-stopped
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+  - check: "string_eq($_tmp.rd_level, 'ERROR')"
+    map:
+      - error.message: $message
+  - check: "string_eq($_tmp.rd_level, 'ERROR') AND regex_match($message, '^Failed to generate new id')"
+    map:
+      - event.action: id-generation-failed
+
+  # --- the client address -------------------------------------------------------------------------
+  - check: "exists($_tmp.rd_ip) AND is_ipv4($_tmp.rd_ip)"
+    map:
+      - source.ip: $_tmp.rd_ip
+      - network.type: ipv4
+  - check: "exists($_tmp.rd_ip) AND is_ipv6($_tmp.rd_ip)"
+    map:
+      - source.ip: $_tmp.rd_ip
+      - network.type: ipv6
+  - check: exists($source.ip)
+    map:
+      - source.address: $source.ip
+      - related.ip: array_append($source.ip)
+  - check: "exists($source.ip) AND exists($_tmp.rd_port)"
+    map:
+      - source.port: parse_long($_tmp.rd_port)
+  - check: "exists($source.ip) AND is_public_ip($source.ip)"
+    map:
+      - source.geo: geoip($source.ip)
+  - check: "exists($source.ip) AND is_public_ip($source.ip)"
+    map:
+      - source.as: asn($source.ip)
+
+  # --- the host name appended by the pack's log relay (only at the very end of the line) ----------
+  - check: "regex_match($event.original, ' jt_host=[A-Za-z0-9._-]{1,63}$')"
+    map:
+      - source.domain: "regex_extract($event.original, ' jt_host=([A-Za-z0-9._-]{1,63})$')"
+  - check: exists($source.domain)
+    map:
+      - related.hosts: array_append($source.domain)
+  - map:
+      - _tmp: delete()

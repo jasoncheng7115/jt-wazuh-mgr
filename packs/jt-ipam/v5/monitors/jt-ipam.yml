@@ -1,0 +1,124 @@
+# jt-ipam 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: tools/pack5_dev.py / lib/pack5.py monitor_body (source, match, exclude, window, group_by,
+# count | distinct | metrics + condition, level). Findings carry wazuh.rule.sigma_id; events of this
+# pack carry wazuh.integration.name jt-ipam and event.module jt-ipam. 4.x counted "the current event
+# plus N earlier ones"; a monitor sees every document of its window at once. 4.x ignore= (once per
+# 10 or 30 minutes) has no equivalent: a monitor alerts on every run while a bucket is over the line.
+# Levels: 4.x 7-9 -> medium, 10-13 -> high.
+
+# 4.x 131605 (L10, trigger of the 4.x active response): five failed phpIPAM-compatible API logins
+# from one address in 5 minutes. Each endpoint is counted on its own, as in 4.x.
+- id: '131605'
+  title: "jt-ipam: 5 failed phpIPAM-compatible API logins in 5 minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ipam-131604}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x 131606 (L10, trigger of the 4.x active response): five failed logins from one address.
+- id: '131606'
+  title: "jt-ipam: 5 failed logins in 5 minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ipam-131602}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x 131609 (L10, trigger of the 4.x active response): five wrong second-factor codes.
+- id: '131609'
+  title: "jt-ipam: 5 second-factor codes rejected in 5 minutes for logins from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ipam-131603}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x 131623 (L12): a password accepted from an address that had just tripped 131606 (5 failures in
+# 5 minutes, then a success within 10 minutes). A monitor cannot read another monitor's alerts, so
+# it re-counts the failures: at least 5 failures and a later success from the address in 10 minutes.
+# Read from the events: a success from a private address gives no finding (4.x level 2).
+- id: '131623'
+  title: "jt-ipam: a login from an address succeeded after a burst of failed logins from it"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-ipam, event.dataset: jt-ipam.backend}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: login-failed}}
+    first_fail: {first: {event.action: login-failed}}
+    logins: {count: {event.action: [password-accepted, password-accepted-external]}}
+    last_login: {last: {event.action: [password-accepted, password-accepted-external]}}
+  condition: "fails >= 5 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 131626 (L8): ten requests refused for lack of permission (403) within a minute from one
+# address: someone walking the API for what the account may not use. One 403 gives no finding
+# (4.x level 2), so the events are counted.
+- id: '131626'
+  title: "jt-ipam: 10 requests refused for lack of permission within a minute from one address"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-ipam, event.action: forbidden}
+  window: 1m
+  group_by: [source.ip]
+  count: 10
+
+# 4.x 131681 (L12): the same account logged in within 30 minutes of being locked for repeated
+# failures (the lock lasts 15): the guessing may have worked, from whatever address it came.
+# Read from the events: an ordinary login from a private address gives no finding (4.x level 2).
+- id: '131681'
+  title: "jt-ipam: an account logged in shortly after it was locked for repeated failures"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-ipam, event.dataset: jt-ipam.audit}
+  window: 30m
+  group_by: [user.name]
+  metrics:
+    locks: {count: {event.action: account_locked}}
+    first_lock: {first: {event.action: account_locked}}
+    logins: {count: {event.action: [login_success, oidc_login, saml_login]}}
+    last_login: {last: {event.action: [login_success, oidc_login, saml_login]}}
+  condition: "locks >= 1 && logins >= 1 && last_login >= first_lock"
+
+# 4.x 131685 (L7): nginx could not reach the backend 40 times within 5 minutes on one host and log
+# (longer than a restart: 30 to 45 seconds, about 26 failed requests).
+- id: '131685'
+  title: "jt-ipam: nginx could not reach the backend 40 times within 5 minutes (backend down for longer than a restart)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-ipam, event.action: backend-unreachable}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 40
+
+# 4.x 131689 (L10): five failed database logins within 5 minutes on one host and log.
+- id: '131689'
+  title: "PostgreSQL on the jt-ipam host: 5 failed database logins within 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ipam-131688}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 5
+
+# 4.x 131691 (L10): one jt-ipam account (by its id) opening 8 console sessions within 10 minutes,
+# 7 of them to other targets than the last: lateral movement through the console, or a stolen
+# session working through the host list. Every session that connected counts (SSH, RDP, VNC, noVNC,
+# BMC, SFTP, RustDesk; tag jt-ipam.session-started, findings or not). Approximation: "7 to other
+# targets than the last" became "at least 3 different targets"; sessions alternating between two
+# hosts never add up, as in 4.x (where 14 alternating sessions within 10 minutes would have fired).
+- id: '131691'
+  title: "jt-ipam: one account opened 8 console sessions to several targets within 10 minutes"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-ipam, tags: jt-ipam.session-started}
+  window: 10m
+  group_by: [user.id]
+  metrics:
+    sessions: {count: {}}
+    targets: {distinct: destination.address}
+  condition: "sessions >= 8 && targets >= 3"

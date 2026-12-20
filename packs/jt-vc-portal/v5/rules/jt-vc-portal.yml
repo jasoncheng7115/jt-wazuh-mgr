@@ -1,0 +1,725 @@
+# jt-vc-portal rules for Wazuh 5.x (Sigma, beta). Each rule carries the tag jt.rule.<id> of the 4.x rule
+# it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). The
+# decoder (decoders/40-jt-vc-portal.yml) gives every record exactly one event.action, named after the
+# 4.x rule that reported it, in the order of the 4.x rule tree (a child overrides its parent), so the
+# rules below are mutually exclusive: one event, one finding. Frequency and correlation rules are
+# monitors (monitors/jt-vc-portal.yml); first-time-seen does not exist on 5.x (see PORTING.md).
+# The 4.x sign-in rules are in the pack's own groups (jtvc_login_*), not in jt_auth_*, so as in 4.x no
+# rule here carries a jt.auth.* tag.
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+
+
+# --- Export test, unknown actions and shapes (132103, 132104, 132106) ---
+- metadata:
+    title: "jt-vc-portal: export test event received ({{event.dataset}})"
+    author: Jason Tools
+    description: "The \"send test\" button of the portal's security event export. Not an audit record: it only proves that the export reaches this manager (syslog or CEF)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132103 (level 3)"]
+  sigma_id: jt-vc-portal-132103
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "export-test"}
+  tags: [jt.rule.132103, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: unclassified audit action {{event.code}} by {{user.name}}"
+    author: Jason Tools
+    description: "A newer portal version may log actions this pack does not know; they are shown rather than dropped. The decoder's list is every action the other classes handle, so this cannot compete with them."
+    references: ["Migrated from jt-vc-portal 4.x rule 132104 (level 3)"]
+  sigma_id: jt-vc-portal-132104
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "unclassified-action"}
+  tags: [jt.rule.132104, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: audit line in a shape this pack does not know (new portal version or a damaged line)"
+    author: Jason Tools
+    description: "A prefixed audit line that is not a portal record in the key order of jt-vc-portal 1.0 to 1.19 with a known result: a future version that reorders its keys, or a line cut short when the portal's retention clean-up rewrites the file under the agent. Sample data (\"demo\":true) gives no finding."
+    references: ["Migrated from jt-vc-portal 4.x rule 132106 (level 3)"]
+  sigma_id: jt-vc-portal-132106
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "unknown-shape"}
+  tags: [jt.rule.132106, jt.pack.jt-vc-portal]
+
+# --- Sign-in (132112, 132115, 132116, 132118) ---
+- metadata:
+    title: "jt-vc-portal: administrator {{user.name}} signed in from {{source.ip}}"
+    author: Jason Tools
+    description: "An administrator (the portal's own role field, which also covers the built-in jtvc-admin) signed in from a private address. 4.x also had a first-seen rule (132117) at the same level; 5.x has no first-time-seen, so an ordinary account's sign-in from a private address gives no finding (4.x level 2 apart from the first of each pair). Listed accounts (KVDB jt-vc-portal-quiet-accounts) are left out."
+    references: ["Migrated from jt-vc-portal 4.x rule 132112 (level 3)"]
+  sigma_id: jt-vc-portal-132112
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "admin-sign-in"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: ["Initial Access", "Persistence"]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.132112, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} signed in from the public address {{source.ip}}"
+    author: Jason Tools
+    description: "Any sign-in (password or single sign-on) from a public address. 4.x recorded the first one of each account and address pair as 132107 at the same level; here every one is this rule. Brute force followed by a sign-in is a monitor (132152, 132153, 132156)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132115 (level 5)"]
+  sigma_id: jt-vc-portal-132115
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "public-sign-in"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: ["Initial Access", "Persistence"]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.132115, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: administrator {{user.name}} signed in from the public address {{source.ip}}"
+    author: Jason Tools
+    description: "An administrator signed in from a public address; administration is normally done from the inside. 4.x recorded the first one of each pair as 132108 at the same level. Listed accounts are not quieted from a public address."
+    references: ["Migrated from jt-vc-portal 4.x rule 132116 (level 8)"]
+  sigma_id: jt-vc-portal-132116
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "admin-public-sign-in"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: ["Initial Access", "Persistence"]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.132116, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: built-in administrator {{user.name}} signed in (syslog export)"
+    author: Jason Tools
+    description: "The syslog export has neither role nor address: the portal's built-in administrator account (JTVC_ADMIN_USERNAME, jtvc-admin unless changed) is the only administrator it can recognise."
+    references: ["Migrated from jt-vc-portal 4.x rule 132118 (level 3)"]
+  sigma_id: jt-vc-portal-132118
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "builtin-admin-sign-in"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: ["Initial Access", "Persistence"]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.132118, jt.pack.jt-vc-portal]
+
+# --- Failed sign-in (132120-132124); brute force, spraying and stuffing are monitors ---
+- metadata:
+    title: "jt-vc-portal: failed sign-in for {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A failed password sign-in. The portal locks an address after 5 failures in 10 minutes and an account after 10 in 15 minutes; the counts are monitors 132150, 132151, 132154 and 132155."
+    references: ["Migrated from jt-vc-portal 4.x rule 132120 (level 5)"]
+  sigma_id: jt-vc-portal-132120
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "login-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.132120, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: correct password but wrong second factor for {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "A wrong code is only asked for after a correct password: whoever tries knows the password. Three for one account in 15 minutes are monitor 132125."
+    references: ["Migrated from jt-vc-portal 4.x rule 132121 (level 7)"]
+  sigma_id: jt-vc-portal-132121
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "second-factor-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1110, T1111], name: ["Brute Force", "Multi-Factor Authentication Interception"]}
+  tags: [jt.rule.132121, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: sign-in attempt for {{user.name}} from {{source.ip}} while the portal has the address or account locked"
+    author: Jason Tools
+    description: "An attempt during the portal's own lock; not counted again by the brute-force monitors."
+    references: ["Migrated from jt-vc-portal 4.x rule 132122 (level 6)"]
+  sigma_id: jt-vc-portal-132122
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "login-while-locked"}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.132122, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: single sign-on failed for {{user.name}}: {{message}}"
+    author: Jason Tools
+    description: "Single sign-on failures are not counted as password guessing: the password is checked by the identity provider, and the reasons seen are configuration (a user name that clashes with a local account) or an identity provider that is down."
+    references: ["Migrated from jt-vc-portal 4.x rule 132123 (level 5)"]
+  sigma_id: jt-vc-portal-132123
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "sso-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.132123, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: identity provider connection test failed on the settings page: {{message}}"
+    author: Jason Tools
+    description: "The connection test button on the single sign-on settings page."
+    references: ["Migrated from jt-vc-portal 4.x rule 132124 (level 3)"]
+  sigma_id: jt-vc-portal-132124
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "sso-test-failed"}
+  tags: [jt.rule.132124, jt.pack.jt-vc-portal]
+
+# --- Accounts and second factor (132130-132136) ---
+- metadata:
+    title: "jt-vc-portal: {{user.name}} created an account: {{message}}"
+    author: Jason Tools
+    description: "An account was created."
+    references: ["Migrated from jt-vc-portal 4.x rule 132130 (level 6)"]
+  sigma_id: jt-vc-portal-132130
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "account-created"}
+  mitre:
+    tactic: {id: [TA0003], name: ["Persistence"]}
+    technique: {id: [T1136], name: ["Create Account"]}
+  tags: [jt.rule.132130, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} created an administrator account: {{message}}"
+    author: Jason Tools
+    description: "\"Account NAME (MAIL, admin)\" in Chinese, English or Japanese."
+    references: ["Migrated from jt-vc-portal 4.x rule 132131 (level 8)"]
+  sigma_id: jt-vc-portal-132131
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "admin-account-created"}
+  mitre:
+    tactic: {id: [TA0003], name: ["Persistence"]}
+    technique: {id: [T1136, T1098], name: ["Create Account", "Account Manipulation"]}
+  tags: [jt.rule.132131, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed an account: {{message}}"
+    author: Jason Tools
+    description: "An account was changed (name, mail, role, password reset)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132132 (level 6)"]
+  sigma_id: jt-vc-portal-132132
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "account-changed"}
+  mitre:
+    tactic: {id: [TA0003], name: ["Persistence"]}
+    technique: {id: [T1098], name: ["Account Manipulation"]}
+  tags: [jt.rule.132132, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} granted the administrator role: {{message}}"
+    author: Jason Tools
+    description: "\"Role, arrow, admin\" in the list of changes, in Chinese, English or Japanese."
+    references: ["Migrated from jt-vc-portal 4.x rule 132133 (level 8)"]
+  sigma_id: jt-vc-portal-132133
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "admin-role-granted"}
+  mitre:
+    tactic: {id: [TA0003], name: ["Persistence"]}
+    technique: {id: [T1098], name: ["Account Manipulation"]}
+  tags: [jt.rule.132133, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} deleted an account: {{message}}"
+    author: Jason Tools
+    description: "An account was deleted."
+    references: ["Migrated from jt-vc-portal 4.x rule 132134 (level 6)"]
+  sigma_id: jt-vc-portal-132134
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "account-deleted"}
+  mitre:
+    tactic: {id: [TA0040], name: ["Impact"]}
+    technique: {id: [T1531], name: ["Account Access Removal"]}
+  tags: [jt.rule.132134, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed their own password or turned on the second factor"
+    author: Jason Tools
+    description: "A user changed their own password or turned on the second factor."
+    references: ["Migrated from jt-vc-portal 4.x rule 132135 (level 3)"]
+  sigma_id: jt-vc-portal-132135
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "own-credential-changed"}
+  tags: [jt.rule.132135, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} turned off their second factor"
+    author: Jason Tools
+    description: "A user turned off their own second factor."
+    references: ["Migrated from jt-vc-portal 4.x rule 132136 (level 6)"]
+  sigma_id: jt-vc-portal-132136
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "second-factor-disabled"}
+  mitre:
+    tactic: {id: [TA0006, TA0005], name: ["Credential Access", "Defense Evasion"]}
+    technique: {id: [T1556.006], name: ["Modify Authentication Process: Multi-Factor Authentication"]}
+  tags: [jt.rule.132136, jt.pack.jt-vc-portal]
+
+# --- Sensitive administration from a public address (132138, 132139) ---
+- metadata:
+    title: "jt-vc-portal: {{user.name}} made a sensitive administrative change from the public address {{source.ip}}: {{event.code}} {{message}}"
+    author: Jason Tools
+    description: "Creating an administrator, granting the role, single sign-on, the sign-in path, importing or exporting the settings (every secret in clear text) or exporting the audit log, from a public address. Administration is done from the inside: in 144 days of one installation every one of these came from a private address."
+    references: ["Migrated from jt-vc-portal 4.x rule 132138 (level 10)"]
+  sigma_id: jt-vc-portal-132138
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "sensitive-change-from-public"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: ["Initial Access", "Persistence"]}
+    technique: {id: [T1078, T1098], name: ["Valid Accounts", "Account Manipulation"]}
+  tags: [jt.rule.132138, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed the security event export from the public address {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "The security event export was saved from a public address (turning it off stays 132145)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132139 (level 12)"]
+  sigma_id: jt-vc-portal-132139
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "export-changed-from-public"}
+  mitre:
+    tactic: {id: [TA0005, TA0001, TA0003], name: ["Defense Evasion", "Initial Access", "Persistence"]}
+    technique: {id: [T1562.006, T1078], name: ["Impair Defenses: Indicator Blocking", "Valid Accounts"]}
+  tags: [jt.rule.132139, jt.pack.jt-vc-portal]
+
+# --- Settings (132140-132149) ---
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed settings: {{message}}"
+    author: Jason Tools
+    description: "Other settings. settings_change is not written by the portal itself; an operator may use it for a record added by hand for a change made outside the web interface."
+    references: ["Migrated from jt-vc-portal 4.x rule 132140 (level 3)"]
+  sigma_id: jt-vc-portal-132140
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "settings-changed"}
+  tags: [jt.rule.132140, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed the single sign-on settings: {{message}}"
+    author: Jason Tools
+    description: "Identity provider, client secret, \"single sign-on only\"; also the emergency command line tool sso-cli.php, which turns single sign-on off to restore password sign-in."
+    references: ["Migrated from jt-vc-portal 4.x rule 132141 (level 8)"]
+  sigma_id: jt-vc-portal-132141
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "sso-settings-changed"}
+  mitre:
+    tactic: {id: [TA0006, TA0005], name: ["Credential Access", "Defense Evasion"]}
+    technique: {id: [T1556], name: ["Modify Authentication Process"]}
+  tags: [jt.rule.132141, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed the sign-in path"
+    author: Jason Tools
+    description: "The secret sign-in path (the portal answers 404 on any other)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132142 (level 7)"]
+  sigma_id: jt-vc-portal-132142
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "sign-in-path-changed"}
+  mitre:
+    tactic: {id: [TA0006, TA0005], name: ["Credential Access", "Defense Evasion"]}
+    technique: {id: [T1556], name: ["Modify Authentication Process"]}
+  tags: [jt.rule.132142, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed the mail server settings: {{message}}"
+    author: Jason Tools
+    description: "The invitations and cancellations the portal sends go wherever this points."
+    references: ["Migrated from jt-vc-portal 4.x rule 132143 (level 6)"]
+  sigma_id: jt-vc-portal-132143
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "mail-server-changed"}
+  tags: [jt.rule.132143, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed the security event export (the destination is not recorded): {{message}}"
+    author: Jason Tools
+    description: "The security event export (SIEM). Its record names only the format and protocol, not the destination, so any save may have redirected it."
+    references: ["Migrated from jt-vc-portal 4.x rule 132144 (level 10)"]
+  sigma_id: jt-vc-portal-132144
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "export-changed"}
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1562.006], name: ["Impair Defenses: Indicator Blocking"]}
+  tags: [jt.rule.132144, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} turned off the security event export"
+    author: Jason Tools
+    description: "When it is turned off the portal applies the change before writing the record, so the record itself is no longer exported: only the audit file shows it."
+    references: ["Migrated from jt-vc-portal 4.x rule 132145 (level 12)"]
+  sigma_id: jt-vc-portal-132145
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "export-disabled"}
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1562.006], name: ["Impair Defenses: Indicator Blocking"]}
+  tags: [jt.rule.132145, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} changed where meetings, recordings or transcripts are sent: {{message}}"
+    author: Jason Tools
+    description: "Connection mode (8x8 JaaS or which Jitsi server), the Jibri recording service, the speech service that receives recordings for transcripts, and its webhook."
+    references: ["Migrated from jt-vc-portal 4.x rule 132146 (level 6)"]
+  sigma_id: jt-vc-portal-132146
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "media-destination-changed"}
+  tags: [jt.rule.132146, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} imported a complete settings file"
+    author: Jason Tools
+    description: "Import replaces single sign-on, the export, mail, the sign-in path and every secret in one step, and is logged as one record."
+    references: ["Migrated from jt-vc-portal 4.x rule 132147 (level 8)"]
+  sigma_id: jt-vc-portal-132147
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "settings-imported"}
+  mitre:
+    tactic: {id: [TA0006, TA0005], name: ["Credential Access", "Defense Evasion"]}
+    technique: {id: [T1556, T1562.006], name: ["Modify Authentication Process", "Impair Defenses: Indicator Blocking"]}
+  tags: [jt.rule.132147, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} exported the settings, including every stored secret"
+    author: Jason Tools
+    description: "The exported file holds the identity provider client secret, mail credentials, the JaaS and recording service tokens and the webhook secret, in clear text."
+    references: ["Migrated from jt-vc-portal 4.x rule 132148 (level 7)"]
+  sigma_id: jt-vc-portal-132148
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "settings-exported"}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1552], name: ["Unsecured Credentials"]}
+  tags: [jt.rule.132148, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} corrected the usage counter: {{message}}"
+    author: Jason Tools
+    description: "The usage counter of the billing period was corrected by hand."
+    references: ["Migrated from jt-vc-portal 4.x rule 132149 (level 3)"]
+  sigma_id: jt-vc-portal-132149
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "usage-counter-corrected"}
+  tags: [jt.rule.132149, jt.pack.jt-vc-portal]
+
+# --- Recordings, transcripts, audit export (132160-132168); bulk activity is a monitor ---
+- metadata:
+    title: "jt-vc-portal: {{user.name}} downloaded a meeting recording"
+    author: Jason Tools
+    description: "An explicit download (watching a recording in the browser is not recorded). Ten by one account in an hour are monitor 132174."
+    references: ["Migrated from jt-vc-portal 4.x rule 132160 (level 5)"]
+  sigma_id: jt-vc-portal-132160
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "recording-downloaded"}
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1213], name: ["Data from Information Repositories"]}
+  tags: [jt.rule.132160, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} deleted meeting recordings: {{message}}"
+    author: Jason Tools
+    description: "Five deletions by one account in an hour are monitor 132176."
+    references: ["Migrated from jt-vc-portal 4.x rule 132161 (level 5)"]
+  sigma_id: jt-vc-portal-132161
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "recordings-deleted"}
+  mitre:
+    tactic: {id: [TA0040], name: ["Impact"]}
+    technique: {id: [T1485], name: ["Data Destruction"]}
+  tags: [jt.rule.132161, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} downloaded a meeting transcript or summary"
+    author: Jason Tools
+    description: "Ten by one account in an hour are monitor 132175. Listed accounts give no finding."
+    references: ["Migrated from jt-vc-portal 4.x rule 132162 (level 5)"]
+  sigma_id: jt-vc-portal-132162
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "transcript-downloaded"}
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1213], name: ["Data from Information Repositories"]}
+  tags: [jt.rule.132162, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} deleted a meeting transcript: {{message}}"
+    author: Jason Tools
+    description: "Five by one account in an hour are monitor 132177."
+    references: ["Migrated from jt-vc-portal 4.x rule 132163 (level 5)"]
+  sigma_id: jt-vc-portal-132163
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "transcript-deleted"}
+  mitre:
+    tactic: {id: [TA0040], name: ["Impact"]}
+    technique: {id: [T1485], name: ["Data Destruction"]}
+  tags: [jt.rule.132163, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: transcript removed together with its recording"
+    author: Jason Tools
+    description: "The portal removes a transcript by itself when its recording is gone."
+    references: ["Migrated from jt-vc-portal 4.x rule 132164 (level 3)"]
+  sigma_id: jt-vc-portal-132164
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "transcript-removed-with-recording"}
+  tags: [jt.rule.132164, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} renamed the speakers of a meeting transcript"
+    author: Jason Tools
+    description: "Listed accounts give no finding."
+    references: ["Migrated from jt-vc-portal 4.x rule 132165 (level 3)"]
+  sigma_id: jt-vc-portal-132165
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "transcript-speakers-renamed"}
+  tags: [jt.rule.132165, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: transcript generation failed: {{message}}"
+    author: Jason Tools
+    description: "The speech service could not produce a transcript."
+    references: ["Migrated from jt-vc-portal 4.x rule 132167 (level 3)"]
+  sigma_id: jt-vc-portal-132167
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "transcript-failed"}
+  tags: [jt.rule.132167, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: {{user.name}} exported the audit log: {{message}}"
+    author: Jason Tools
+    description: "The audit log was exported as CSV."
+    references: ["Migrated from jt-vc-portal 4.x rule 132168 (level 5)"]
+  sigma_id: jt-vc-portal-132168
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "audit-log-exported"}
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1213], name: ["Data from Information Repositories"]}
+  tags: [jt.rule.132168, jt.pack.jt-vc-portal]
+
+# --- Docker exec events of the portal container (132191, 132192) ---
+- metadata:
+    title: "jt-vc-portal: emergency command for the sign-in path or single sign-on run in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "login-path.php reset / set (the secret sign-in path; this tool writes no audit record at all, so this event is its only trace) and sso-cli.php disable / disable-sso-only. Meant for an administrator who is locked out; anyone with docker access can use them to reopen password sign-in or move the sign-in page. Needs the docker-listener wodle on the docker host."
+    references: ["Migrated from jt-vc-portal 4.x rule 132191 (level 8)"]
+  sigma_id: jt-vc-portal-132191
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "emergency-command"}
+  mitre:
+    tactic: {id: [TA0002, TA0006, TA0005], name: ["Execution", "Credential Access", "Defense Evasion"]}
+    technique: {id: [T1609, T1556], name: ["Container Administration Command", "Modify Authentication Process"]}
+  tags: [jt.rule.132191, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: command touching the portal's data directory run in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "users.json holds the password hashes and second-factor secrets, settings.json every stored secret. The portal itself never needs a command for this; an operator reading or repairing data does, and so does someone collecting the secrets."
+    references: ["Migrated from jt-vc-portal 4.x rule 132192 (level 6)"]
+  sigma_id: jt-vc-portal-132192
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel
+    sel: {event.module: jt-vc-portal, event.action: "data-directory-command"}
+  mitre:
+    tactic: {id: [TA0002, TA0006], name: ["Execution", "Credential Access"]}
+    technique: {id: [T1609, T1552.001], name: ["Container Administration Command", "Unsecured Credentials: Credentials In Files"]}
+  tags: [jt.rule.132192, jt.pack.jt-vc-portal]
+
+# --- File integrity, standard wazuh-fim events (132195, 132196) ---
+- metadata:
+    title: "jt-vc-portal: the meeting token signing key directory changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Any file added, changed or deleted in the JaaS private key directory (keys/) of a directory whose name contains jt-vc-portal or jaas-auth. Whoever holds the key can sign meeting tokens for every room with moderator rights; a change is either a planned key rotation or a swapped signing key. Needs the jt-vc-portal agent group (file integrity); decoded by the standard wazuh-fim integration."
+    references: ["Migrated from jt-vc-portal 4.x rule 132195 (level 10)"]
+  sigma_id: jt-vc-portal-132195
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel and keys
+    sel: {wazuh.integration.name: "wazuh-fim", event.action: ["created", "modified", "deleted"]}
+    keys: {file.path|contains: ["jt-vc-portal*/keys/", "jaas-auth*/keys/"]}
+  mitre:
+    tactic: {id: [TA0006], name: ["Credential Access"]}
+    technique: {id: [T1552.004, T1606], name: ["Unsecured Credentials: Private Keys", "Forge Web Credentials"]}
+  tags: [jt.rule.132195, jt.pack.jt-vc-portal]
+- metadata:
+    title: "jt-vc-portal: the portal's settings file changed (compare with its settings record in the audit log): {{file.path}}"
+    author: Jason Tools
+    description: "Every save on the settings pages changes settings.json and is also in the audit log (132140 and the classes after it), so this is low. Its value is a change with no audit record next to it: the file edited on the host, or by login-path.php. users.json is not watched (it changes at every single sign-on)."
+    references: ["Migrated from jt-vc-portal 4.x rule 132196 (level 5)"]
+  sigma_id: jt-vc-portal-132196
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-vc-portal}
+  detection:
+    condition: sel and settings
+    sel: {wazuh.integration.name: "wazuh-fim", event.action: ["created", "modified", "deleted"]}
+    settings: {file.path|endswith: ["jt-vc-portal*/settings.json", "jaas*/settings.json"]}
+  mitre:
+    tactic: {id: [TA0006, TA0005], name: ["Credential Access", "Defense Evasion"]}
+    technique: {id: [T1556, T1562], name: ["Modify Authentication Process", "Impair Defenses"]}
+  tags: [jt.rule.132196, jt.pack.jt-vc-portal]

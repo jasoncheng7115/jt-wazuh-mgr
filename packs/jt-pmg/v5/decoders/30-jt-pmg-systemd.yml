@@ -1,0 +1,30 @@
+# systemd about the services that carry PMG's mail and PMG's own services:
+#   pmg-smtp-filter.service: Failed with result 'exit-code'.
+# Only "Failed with result" of these units is taken (one line per failure; "Main process exited" is
+# 4.x level 2 and not ported), so other packs' systemd decoders still see everything else.
+# tags: pmg-mail-service for pmg-smtp-filter, Postfix, clamd, pmgpolicy and PostgreSQL (4.x 132480).
+name: decoder/jt-pmg-systemd/0
+enabled: true
+metadata:
+  title: systemd about Proxmox Mail Gateway services
+  author: Jason Tools
+  description: A PMG, Postfix, ClamAV or PostgreSQL service of a mail gateway failed.
+  references:
+    - https://www.freedesktop.org/software/systemd/man/systemd.service.html
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'systemd' AND regex_match($message, '^(pmg-smtp-filter|postfix@-|postfix|clamav-daemon|pmgpolicy|postgresql@[A-Za-z0-9_.-]+|pmgproxy|pmgdaemon|pmgmirror|pmgtunnel|pmg-daily|pmg-hourly|pmgspamreport|pmgreport|pmgbanner|clamav-freshclam)[.]service: Failed with result .')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: pmg
+      - event.dataset: pmg.service
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+      - event.action: service-failed
+      - event.outcome: failure
+      - service.name: "regex_extract($message, '^([^ ]+[.]service): ')"
+      - error.message: "regex_extract($message, 'Failed with result (.*)$')"
+  - check: "regex_match($message, '^(pmg-smtp-filter|postfix@-|postfix|clamav-daemon|pmgpolicy|postgresql@[A-Za-z0-9_.-]+)[.]service: ')"
+    map:
+      - tags: array_append(pmg-mail-service)

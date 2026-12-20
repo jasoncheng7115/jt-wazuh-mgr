@@ -1,0 +1,17 @@
+# The Jicofo, Videobridge or Jibri log file read by the agent directly (4.x shape 2:
+# /var/log/jitsi/*.log, Jibri's log.0.txt). The Java format does not start with a timestamp:
+#   Jibri 2026-09-30 22:21:03.411 INFO: [60] JibriManager.startFileRecording#128: Starting a file recording, ...
+name: decoder/jt-jitsi-file/0
+enabled: true
+metadata:
+  title: Jitsi Meet Java component log file
+  author: Jason Tools
+  description: Jicofo, Videobridge, Jibri or Jigasi log file lines (java.util.logging, no syslog header); classified by decoder/jt-jitsi/0.
+  references:
+    - https://github.com/jitsi/docker-jitsi-meet
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^(?:Jicofo|JVB|Jibri|Jigasi) [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3} (?:SEVERE|WARNING|INFO|CONFIG|FINE|FINER|FINEST): \\[[0-9]+\\] '')'
+normalize:
+  - map:
+      - _tmp.jline: $event.original

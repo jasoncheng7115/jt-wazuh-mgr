@@ -1,0 +1,101 @@
+# dockerd / containerd log lines (logrus text format) through syslog or the journal copy in syslog:
+#   Oct 10 07:58:15 host1 dockerd[2692]: time="2026-10-10T07:58:15.45+08:00" level=warning msg="..." host="tcp://..."
+# Any time zone (4.x: the built-in decoder took UTC only; the pack added the offset). The text after
+# the syslog header stays in _dk.line for the classification; message becomes the msg text.
+# Fields: log.level, message, error.message (error-response= or error=), url.original (the
+# tcp:// address of an insecure listener), service.version (the "Docker daemon" start line).
+# Classes (exclusive, 4.x order: 132640/132643/132644 level 12, 132641 level 8, 132642/132645
+# level 5, built-in 86005/86006 level 4, 86003/86004 level 3):
+#   jt-docker.api-tcp-insecure 132640, jt-docker.runc-breakout 132643, jt-docker.runc-devnull 132644,
+#   jt-docker.api-tcp-insecure-loopback 132641, jt-docker.api-listen-tcp 132642,
+#   jt-docker.engine-outdated 132645, jt-docker.daemon-unauthorized 86005,
+#   jt-docker.daemon-denied 86006, jt-docker.daemon-error 86003, jt-docker.daemon-fatal 86004.
+name: decoder/jt-docker-daemon/0
+enabled: true
+metadata:
+  title: "dockerd and containerd log"
+  author: Jason Tools
+  description: "dockerd / containerd logrus lines from syslog (any time zone): insecure TCP API, runc escape refusals, outdated engine, errors."
+  references:
+    - https://github.com/moby/moby/blob/master/daemon/command/daemon.go
+    - https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv
+    - https://github.com/opencontainers/runc/security/advisories/GHSA-9493-h29p-rfm2
+parents:
+  - decoder/jt-syslog/0
+check: '($process.name == ''dockerd'' OR $process.name == ''containerd'') AND regex_match($message, ''^time="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:?[0-9]{2})" level=\\w+ msg="'')'
+normalize:
+  - map:
+      - _dk.line: '$message'
+      - event.kind: event
+      - event.module: docker
+      - event.dataset: jt-docker.daemon
+      - observer.vendor: Docker
+      - observer.product: 'Docker Engine'
+      - _dk.lvl: 'regex_extract($_dk.line, ''^time="[^"]+" level=(\\w+) msg='')'
+      - message: 'regex_extract($_dk.line, ''^time="[^"]+" level=\\w+ msg="((?:[^"\\\\]|\\\\.)*)"'')'
+  - check: 'exists($_dk.lvl)'
+    map:
+      - log.level: 'lowercase($_dk.lvl)'
+  - check: 'regex_match($_dk.line, ''\\serror-response="[^"]*"'')'
+    map:
+      - error.message: 'regex_extract($_dk.line, ''\\serror-response="([^"]*)"'')'
+  - check: 'not_exists($error.message) AND regex_match($_dk.line, ''\\serror="[^"]*"'')'
+    map:
+      - error.message: 'regex_extract($_dk.line, ''\\serror="([^"]*)"'')'
+  # the host= field at the very end of the line: the address of a listener without --tlsverify
+  - check: 'regex_match($_dk.line, ''\\shost="tcp://([^"]+)"\\s*$'')'
+    map:
+      - _dk.host: 'regex_extract($_dk.line, ''\\shost="tcp://([^"]+)"\\s*$'')'
+      - url.original: 'concat(''tcp://'', $_dk.host)'
+  - check: '$message == ''Docker daemon'' AND regex_match($_dk.line, ''\\sversion=(\\S+)\\s*$'')'
+    map:
+      - service.version: 'regex_extract($_dk.line, ''\\sversion=(\\S+)\\s*$'')'
+      - service.name: dockerd
+  # --- classification (exclusive, 4.x order) ---
+  # 132640 the API on a TCP address other than loopback, without TLS client verification
+  - check: 'not_exists($_dk.c) AND (contains($_dk.line, ''Binding to IP address without --tlsverify is insecure'') AND exists($_dk.host) AND NOT regex_match($_dk.host, ''^(?:127\\.\\d+\\.\\d+\\.\\d+|localhost|\\[::1\\])(?::\\d+)?$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.api-tcp-insecure)'
+  # 132643 runc refused a working directory outside the container (CVE-2024-21626 technique)
+  - check: 'not_exists($_dk.c) AND (contains($_dk.line, ''possible container breakout detected''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.runc-breakout)'
+  # 132644 runc refused a replaced /dev/null (CVE-2025-31133 technique)
+  - check: 'not_exists($_dk.c) AND (regex_match($_dk.line, ''container\\x27s /dev/null is invalid''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.runc-devnull)'
+  # 132641 the same on a loopback address
+  - check: 'not_exists($_dk.c) AND (contains($_dk.line, ''Binding to IP address without --tlsverify is insecure'') AND exists($_dk.host))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.api-tcp-insecure-loopback)'
+  # 132642 "API listen on <address>" that is not a Unix socket path
+  - check: 'not_exists($_dk.c) AND (exists($message) AND regex_match($message, ''^API listen on [^/\\s]\\S*$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.api-listen-tcp)'
+  # 132645 Docker Engine older than 29.8.2 (update this pattern with the rule when Docker publishes a fix)
+  - check: 'not_exists($_dk.c) AND ($message == ''Docker daemon'' AND regex_match($_dk.line, ''\\sversion=(?:[0-9]|1[0-9]|2[0-8])\\.\\d+\\.\\d+\\S*\\s*$|\\sversion=29\\.[0-7]\\.\\d+\\S*\\s*$|\\sversion=29\\.8\\.[01](?:[^0-9\\s]\\S*)?\\s*$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.engine-outdated)'
+  # 4.x built-in 86005 / 86006 / 86003 / 86004 (dockerd errors and fatal messages)
+  - check: 'not_exists($_dk.c) AND ($log.level == ''error'' AND contains($_dk.line, ''unauthorized''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.daemon-unauthorized)'
+  - check: 'not_exists($_dk.c) AND ($log.level == ''error'' AND contains($_dk.line, ''denied: User''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.daemon-denied)'
+  - check: 'not_exists($_dk.c) AND ($log.level == ''error'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.daemon-error)'
+  - check: 'not_exists($_dk.c) AND ($log.level == ''fatal'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.daemon-fatal)'

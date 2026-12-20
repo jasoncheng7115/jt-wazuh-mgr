@@ -1,0 +1,2293 @@
+# jt-odoo rules for Wazuh 5.x (beta; Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every
+# decoded event anyway). Sigma rules are independent (no if_sid): where a 4.x child rule or a
+# higher-level sibling won, the rule here excludes that case, so one event gives one finding. The
+# decoder classifies the records (event.action, network.direction, odoo.* tags), because Sigma matching
+# is case sensitive and |re does not work on 5.0. Frequency and correlation rules (132316-132319,
+# 132323, 132326-132328, 132331, 132339, 132342, 132357, 132371, 132381, 132388, 132391) are monitors
+# (monitors/jt-odoo.yml). Login rules carry jt.auth.success / jt.auth.failure / jt.auth.lockout for
+# jt-account-guard (4.x groups jt_auth_*). 132395-132399 read the web server's access log as the
+# standard apache-http integration decodes it.
+# Levels: 4.x 3-4 -> informational, 5-6 -> low, 7-9 -> medium, 10-12 -> high, 13 -> critical.
+# Written from a table by a one-off script; edit this YAML directly.
+- metadata:
+    title: 'Odoo: login of {{user.name}} from the public address {{source.ip}} to database {{service.target.name}}'
+    author: Jason Tools
+    description: A successful Odoo login from a public address. Ordinary accounts from private addresses give no
+      finding (4.x level 2); a listed service account (KVDB jt-odoo-service-accounts) neither.
+    references:
+    - Migrated from jt-odoo 4.x rule 132313 (level 5)
+  sigma_id: jt-odoo-132313
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc and not cls
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction: external
+    svc:
+      tags: odoo.service-account
+    cls:
+      tags:
+      - odoo.admin
+      - odoo.builtin-account
+      - odoo.listed-admin
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.132313
+  - jt.pack.jt-odoo
+  - jt.auth.success
+- metadata:
+    title: 'Odoo: administrator login of {{user.name}} from {{source.ip}} to database {{service.target.name}}'
+    author: Jason Tools
+    description: A login of the built-in administrator login "admin" (base.user_admin) from a private address.
+    references:
+    - Migrated from jt-odoo 4.x rule 132314 (level 3)
+  sigma_id: jt-odoo-132314
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction: internal
+      tags: odoo.admin
+    svc:
+      tags: odoo.service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078.001
+      name:
+      - Default Accounts
+  tags:
+  - jt.rule.132314
+  - jt.pack.jt-odoo
+  - jt.auth.success
+- metadata:
+    title: 'Odoo: administrator login of {{user.name}} from the public address {{source.ip}} to database {{service.target.name}}'
+    author: Jason Tools
+    description: A login of the built-in administrator login "admin" from a public address.
+    references:
+    - Migrated from jt-odoo 4.x rule 132308 (level 8)
+  sigma_id: jt-odoo-132308
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction: external
+      tags: odoo.admin
+    svc:
+      tags: odoo.service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078.001
+      name:
+      - Default Accounts
+  tags:
+  - jt.rule.132308
+  - jt.pack.jt-odoo
+  - jt.auth.success
+- metadata:
+    title: 'Odoo: login of the built-in account {{user.name}} from {{source.ip}}: a system or template account or
+      a demo data account'
+    author: Jason Tools
+    description: __system__, public, default and portaltemplate are created inactive and without a password; demo
+      and portal are created by demo data with the published passwords demo and portal. A successful login means
+      someone activated the account and set a password, or demo data is installed.
+    references:
+    - Migrated from jt-odoo 4.x rule 132307 (level 10)
+  sigma_id: jt-odoo-132307
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction:
+      - internal
+      - external
+      tags: odoo.builtin-account
+    svc:
+      tags: odoo.service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      name:
+      - Initial Access
+      - Persistence
+    technique:
+      id:
+      - T1078.001
+      - T1098
+      name:
+      - Default Accounts
+      - Account Manipulation
+  tags:
+  - jt.rule.132307
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: login of the listed administrator {{user.name}} from {{source.ip}} to database {{service.target.name}}'
+    author: Jason Tools
+    description: A login listed in the KVDB jt-odoo-admin-accounts (optional tuning), from a private address.
+    references:
+    - Migrated from jt-odoo 4.x rule 132305 (level 3)
+  sigma_id: jt-odoo-132305
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction: internal
+      tags: odoo.listed-admin
+    svc:
+      tags: odoo.service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.132305
+  - jt.pack.jt-odoo
+  - jt.auth.success
+- metadata:
+    title: 'Odoo: login of the listed administrator {{user.name}} from the public address {{source.ip}} to database
+      {{service.target.name}}'
+    author: Jason Tools
+    description: A login listed in the KVDB jt-odoo-admin-accounts (optional tuning), from a public address.
+    references:
+    - Migrated from jt-odoo 4.x rule 132309 (level 8)
+  sigma_id: jt-odoo-132309
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not svc
+    sel:
+      event.dataset: odoo.log
+      event.action: logged-in
+      network.direction: external
+      tags: odoo.listed-admin
+    svc:
+      tags: odoo.service-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.132309
+  - jt.pack.jt-odoo
+  - jt.auth.success
+- metadata:
+    title: 'Odoo: failed login for {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: A failed Odoo login. Odoo also writes this line for an attempt its throttle ignored, so a flood
+      keeps counting (monitors 132316, 132317, 132326).
+    references:
+    - Migrated from jt-odoo 4.x rule 132315 (level 5)
+  sigma_id: jt-odoo-132315
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: authentication-failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132315
+  - jt.pack.jt-odoo
+  - jt.auth.failure
+- metadata:
+    title: 'Odoo: login throttle engaged for {{source.ip}} after {{event.sequence}} failures (last account {{user.name}})'
+    author: Jason Tools
+    description: Odoo's own throttle (base.login_cooldown_after failures, default 5) ignores further attempts from
+      the address for base.login_cooldown_duration seconds.
+    references:
+    - Migrated from jt-odoo 4.x rule 132320 (level 7)
+  sigma_id: jt-odoo-132320
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: login-throttled
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132320
+  - jt.pack.jt-odoo
+  - jt.auth.lockout
+- metadata:
+    title: 'Odoo: login throttle hit the private address {{source.ip}}, probably the reverse proxy: check proxy_mode'
+    author: Jason Tools
+    description: 'Odoo throttled a private address: almost always the reverse proxy, which means proxy_mode is off
+      or the proxy does not send X-Forwarded-Host, and every client shares one address.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132321 (level 7)
+  sigma_id: jt-odoo-132321
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: throttle-private-address
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132321
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: JSON-2 API call from {{source.ip}} refused for a missing or wrong API key: {{url.original}}'
+    author: Jason Tools
+    description: A JSON-2 call (19.0, bearer API key) answered 401. One refused call is a broken integration as
+      often as a guess (monitor 132339 counts them).
+    references:
+    - Migrated from jt-odoo 4.x rule 132329 (level 3)
+  sigma_id: jt-odoo-132329
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      url.path|startswith: /json/2/
+      http.response.status_code: 401
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110.001
+      name:
+      - Password Guessing
+  tags:
+  - jt.rule.132329
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: password reset mail sent to {{user.name}}'
+    author: Jason Tools
+    description: auth_signup sent a password reset mail (monitor 132323 reports bursts).
+    references:
+    - Migrated from jt-odoo 4.x rule 132322 (level 3)
+  sigma_id: jt-odoo-132322
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: password-reset-mail
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132322
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: wrong two-factor code for {{user.name}}'
+    author: Jason Tools
+    description: The password was accepted (the 2FA step comes after it) but the code was wrong. One is a typing
+      mistake (monitor 132331 reports repeats).
+    references:
+    - Migrated from jt-odoo 4.x rule 132330 (level 5)
+  sigma_id: jt-odoo-132330
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: 2fa-failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132330
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: two-factor code reused for {{user.name}}'
+    author: Jason Tools
+    description: '19.0: a code that was already used (a replayed code).'
+    references:
+    - Migrated from jt-odoo 4.x rule 132332 (level 5)
+  sigma_id: jt-odoo-132332
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: 2fa-reuse
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1111
+      name:
+      - Multi-Factor Authentication Interception
+  tags:
+  - jt.rule.132332
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: two-factor authentication disabled for {{user.target.name}} by user #{{user.id}}'
+    author: Jason Tools
+    description: Two-factor authentication of an account was turned off.
+    references:
+    - Migrated from jt-odoo 4.x rule 132333 (level 8)
+  sigma_id: jt-odoo-132333
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: 2fa-disabled
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1556.006
+      name:
+      - Multi-Factor Authentication
+  tags:
+  - jt.rule.132333
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: refused to disable two-factor authentication of {{user.target.name}} for user #{{user.id}}'
+    author: Jason Tools
+    description: Odoo refused a request to turn off two-factor authentication.
+    references:
+    - Migrated from jt-odoo 4.x rule 132334 (level 5)
+  sigma_id: jt-odoo-132334
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: 2fa-disable-refused
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1556.006
+      name:
+      - Multi-Factor Authentication
+  tags:
+  - jt.rule.132334
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: two-factor authentication enabled for {{user.name}}'
+    author: Jason Tools
+    description: Two-factor authentication was turned on for an account.
+    references:
+    - Migrated from jt-odoo 4.x rule 132335 (level 3)
+  sigma_id: jt-odoo-132335
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: 2fa-enabled
+  tags:
+  - jt.rule.132335
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: API key created for {{user.name}} from {{source.ip}} (scope {{event.reason}})'
+    author: Jason Tools
+    description: A new API key works for XML-RPC and JSON-RPC without the second factor. A browser remembered for
+      2FA ("Authentication Device") is not reported.
+    references:
+    - Migrated from jt-odoo 4.x rule 132336 (level 8)
+  sigma_id: jt-odoo-132336
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: api-key-created
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098.001
+      name:
+      - Additional Cloud Credentials
+  tags:
+  - jt.rule.132336
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: API key removed by {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: An API key was removed.
+    references:
+    - Migrated from jt-odoo 4.x rule 132337 (level 3)
+  sigma_id: jt-odoo-132337
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: api-key-removed
+  tags:
+  - jt.rule.132337
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: RPC login with a password refused, the account requires an API key'
+    author: Jason Tools
+    description: 'An RPC login with a password (or a wrong key) for an account that may only use API keys, which
+      is every account with two-factor authentication: a stolen password tried where 2FA is not asked.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132338 (level 6)
+  sigma_id: jt-odoo-132338
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: rpc-password-refused
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.132338
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager requested from {{source.ip}}: {{http.request.method}} {{url.original}}'
+    author: Jason Tools
+    description: A request to /web/database/. The database manager can download, drop, restore and create whole
+      databases; production servers should run with list_db = False and the proxy should refuse /web/database.
+    references:
+    - Migrated from jt-odoo 4.x rule 132340 (level 8)
+  sigma_id: jt-odoo-132340
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not act and not backup and not selector
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      url.path|startswith: /web/database/
+    act:
+      http.request.method: POST
+      url.path:
+      - /web/database/drop
+      - /web/database/restore
+      - /web/database/duplicate
+      - /web/database/create
+      - /web/database/change_password
+    backup:
+      http.request.method: POST
+      url.path: /web/database/backup
+      network.direction:
+      - internal
+      - external
+    selector:
+      http.request.method: GET
+      url.path: /web/database/selector
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132340
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager action {{url.path}} requested from {{source.ip}} (HTTP {{http.response.status_code}}:
+      303 means it was carried out, 200 that Odoo showed an error)'
+    author: Jason Tools
+    description: drop, restore, duplicate, create and change_password answer 303 when they were carried out and
+      200 (the manager page with an error) when Odoo refused them (monitor 132342 reports repeats).
+    references:
+    - Migrated from jt-odoo 4.x rule 132341 (level 12)
+  sigma_id: jt-odoo-132341
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path:
+      - /web/database/drop
+      - /web/database/restore
+      - /web/database/duplicate
+      - /web/database/create
+      - /web/database/change_password
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0040
+      name:
+      - Initial Access
+      - Impact
+    technique:
+      id:
+      - T1190
+      - T1485
+      name:
+      - Exploit Public-Facing Application
+      - Data Destruction
+  tags:
+  - jt.rule.132341
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database backup requested through the database manager from {{source.ip}} (HTTP {{http.response.status_code}})'
+    author: Jason Tools
+    description: Many sites back up nightly with curl from the Odoo host or a backup server, so a backup from a
+      private address is medium. 4.x raised the first backup from each address (first-time-seen); 5.x has no first-time-seen.
+    references:
+    - Migrated from jt-odoo 4.x rule 132353 (level 7)
+  sigma_id: jt-odoo-132353
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path: /web/database/backup
+      network.direction: internal
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1005
+      name:
+      - Data from Local System
+  tags:
+  - jt.rule.132353
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database backup requested through the database manager from the public address {{source.ip}} (HTTP
+      {{http.response.status_code}})'
+    author: Jason Tools
+    description: The whole database leaving through the internet. Odoo answers 200 whether the master password was
+      right or not; a wrong one is also rule 132351. CVE-2026-25137 (NixOS packaging) names requests to /web/database
+      in the access log as its indicator.
+    references:
+    - Migrated from jt-odoo 4.x rule 132355 (level 12)
+  sigma_id: jt-odoo-132355
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path: /web/database/backup
+      network.direction: external
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0009
+      name:
+      - Initial Access
+      - Collection
+    technique:
+      id:
+      - T1190
+      - T1005
+      name:
+      - Exploit Public-Facing Application
+      - Data from Local System
+  tags:
+  - jt.rule.132355
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database selector requested from {{source.ip}}'
+    author: Jason Tools
+    description: 'The database selector: Odoo''s deployment guide allows it when the rest of /web/database is blocked.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132356 (level 3)
+  sigma_id: jt-odoo-132356
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: GET
+      url.path: /web/database/selector
+  tags:
+  - jt.rule.132356
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: XML-RPC call to the database service from {{source.ip}}'
+    author: Jason Tools
+    description: 'The database service over XML-RPC (/xmlrpc/db, /xmlrpc/2/db): the same functions as the manager,
+      and db.list and server_version, which client libraries call (monitor 132357 reports bursts).'
+    references:
+    - Migrated from jt-odoo 4.x rule 132343 (level 6)
+  sigma_id: jt-odoo-132343
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path:
+      - /xmlrpc/db
+      - /xmlrpc/2/db
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132343
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database {{service.target.name}} dropped'
+    author: Jason Tools
+    description: odoo.service.db dropped a database.
+    references:
+    - Migrated from jt-odoo 4.x rule 132344 (level 12)
+  sigma_id: jt-odoo-132344
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-dropped
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      name:
+      - Data Destruction
+  tags:
+  - jt.rule.132344
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database {{service.target.name}} dumped (backup downloaded or written)'
+    author: Jason Tools
+    description: 'A dump has no address: the backup request line before it (132353, 132355) says where it went.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132345 (level 7)
+  sigma_id: jt-odoo-132345
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-dumped
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1005
+      name:
+      - Data from Local System
+  tags:
+  - jt.rule.132345
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database {{service.target.name}} restored from an uploaded backup'
+    author: Jason Tools
+    description: A database was restored.
+    references:
+    - Migrated from jt-odoo 4.x rule 132346 (level 12)
+  sigma_id: jt-odoo-132346
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-restored
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1565.001
+      name:
+      - Stored Data Manipulation
+  tags:
+  - jt.rule.132346
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database {{service.target.name}} duplicated'
+    author: Jason Tools
+    description: A database was duplicated.
+    references:
+    - Migrated from jt-odoo 4.x rule 132347 (level 12)
+  sigma_id: jt-odoo-132347
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-duplicated
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1005
+      name:
+      - Data from Local System
+  tags:
+  - jt.rule.132347
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database {{service.target.name}} created or renamed'
+    author: Jason Tools
+    description: A database was created or renamed.
+    references:
+    - Migrated from jt-odoo 4.x rule 132348 (level 10)
+  sigma_id: jt-odoo-132348
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action:
+      - db-created
+      - db-renamed
+  tags:
+  - jt.rule.132348
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database drop or rename of {{service.target.name}} failed'
+    author: Jason Tools
+    description: A database drop or rename failed.
+    references:
+    - Migrated from jt-odoo 4.x rule 132349 (level 8)
+  sigma_id: jt-odoo-132349
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-change-failed
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      name:
+      - Data Destruction
+  tags:
+  - jt.rule.132349
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager function refused, the manager is disabled (list_db = False)'
+    author: Jason Tools
+    description: With list_db = False every manager function is refused and logged.
+    references:
+    - Migrated from jt-odoo 4.x rule 132350 (level 10)
+  sigma_id: jt-odoo-132350
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-manager-blocked
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132350
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager action refused: wrong master password'
+    author: Jason Tools
+    description: 'The database controller error with the traceback joined: AccessDenied is the master password check
+      (or the disabled manager).'
+    references:
+    - Migrated from jt-odoo 4.x rule 132351 (level 10)
+  sigma_id: jt-odoo-132351
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: db-manager-access-denied
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110.001
+      name:
+      - Password Guessing
+  tags:
+  - jt.rule.132351
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager action failed (not a password problem, see the full log)'
+    author: Jason Tools
+    description: The database controller failed for another reason than the master password.
+    references:
+    - Migrated from jt-odoo 4.x rule 132352 (level 7)
+  sigma_id: jt-odoo-132352
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not sandbox
+    sel:
+      event.dataset: odoo.log
+      event.action: db-manager-error
+    sandbox:
+      tags: odoo.sandbox-import
+  tags:
+  - jt.rule.132352
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module install {{package.name}} by {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: An administrator installed a module.
+    references:
+    - Migrated from jt-odoo 4.x rule 132360 (level 5)
+  sigma_id: jt-odoo-132360
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: module-access-allowed
+      event.reason:
+      - button_install
+      - button_immediate_install
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+  tags:
+  - jt.rule.132360
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module upgrade {{package.name}} by {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: An administrator upgraded a module.
+    references:
+    - Migrated from jt-odoo 4.x rule 132361 (level 5)
+  sigma_id: jt-odoo-132361
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: module-access-allowed
+      event.reason:
+      - button_upgrade
+      - button_immediate_upgrade
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+  tags:
+  - jt.rule.132361
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module uninstall {{package.name}} by {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: An administrator uninstalled a module (for example two-factor authentication).
+    references:
+    - Migrated from jt-odoo 4.x rule 132362 (level 7)
+  sigma_id: jt-odoo-132362
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: module-access-allowed
+      event.reason:
+      - button_uninstall
+      - button_immediate_uninstall
+      - module_uninstall
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.132362
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: {{user.name}}, not an administrator, tried {{event.reason}} on {{package.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: Odoo refused a module operation to a user who is not an administrator.
+    references:
+    - Migrated from jt-odoo 4.x rule 132363 (level 8)
+  sigma_id: jt-odoo-132363
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: module-access-denied
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1068
+      name:
+      - Exploitation for Privilege Escalation
+  tags:
+  - jt.rule.132363
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module uploaded and imported over HTTP from {{source.ip}} (/base_import_module/login_upload)'
+    author: Jason Tools
+    description: /base_import_module/login_upload (auth none, no CSRF token, takes a login, a password and a zip
+      file) installs a data module in one request; the 2017 mass compromise (ODOO-SA-2017-01-27-1) used it. 200
+      means the module was imported.
+    references:
+    - Migrated from jt-odoo 4.x rule 132364 (level 12)
+  sigma_id: jt-odoo-132364
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path: /base_import_module/login_upload
+      http.response.status_code: 200
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0001
+      name:
+      - Persistence
+      - Initial Access
+    technique:
+      id:
+      - T1505
+      - T1190
+      name:
+      - Server Software Component
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132364
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module upload over HTTP from {{source.ip}} refused (HTTP {{http.response.status_code}})'
+    author: Jason Tools
+    description: 'The controller answers every error with 500: wrong password, not an administrator, or two-factor
+      authentication.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132365 (level 8)
+  sigma_id: jt-odoo-132365
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not ok
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.path: /base_import_module/login_upload
+    ok:
+      http.response.status_code: 200
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0001
+      name:
+      - Persistence
+      - Initial Access
+    technique:
+      id:
+      - T1505
+      - T1190
+      name:
+      - Server Software Component
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132365
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: module code imported from a file or downloaded, database {{service.target.name}}: {{message}}'
+    author: Jason Tools
+    description: 'An imported module can carry views, server actions and scheduled jobs: code that runs inside Odoo.
+      4.x reported once per 10 minutes (ignore); 5.x reports every line.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132366 (level 10)
+  sigma_id: jt-odoo-132366
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: module-imported
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+  tags:
+  - jt.rule.132366
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: demo data loaded into database {{service.target.name}} ({{message}}): it creates accounts with
+      published passwords'
+    author: Jason Tools
+    description: Demo data creates the accounts demo/demo and portal/portal; "Do not install demo data on internet-facing
+      servers" (Odoo deployment guide). 4.x reported once an hour (ignore).
+    references:
+    - Migrated from jt-odoo 4.x rule 132367 (level 8)
+  sigma_id: jt-odoo-132367
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: demo-data-loaded
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      name:
+      - Initial Access
+      - Persistence
+    technique:
+      id:
+      - T1078.001
+      - T1136
+      name:
+      - Default Accounts
+      - Create Account
+  tags:
+  - jt.rule.132367
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: {{event.reason}} on {{event.code}} from {{source.ip}}: code, a scheduled job or access rights
+      changed'
+    author: Jason Tools
+    description: Server actions, automation rules and scheduled jobs run Python in the safe_eval sandbox, views
+      are QWeb templates, access rights, record rules and groups decide who sees what. 2xx/3xx answers only.
+    references:
+    - Migrated from jt-odoo 4.x rule 132368 (level 7)
+  sigma_id: jt-odoo-132368
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      event.code:
+      - ir.actions.server
+      - base.automation
+      - ir.cron
+      - ir.ui.view
+      - ir.model.access
+      - ir.rule
+      - res.groups
+      event.reason:
+      - create
+      - write
+      - web_save
+      - web_save_multi
+      - unlink
+      - copy
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      - TA0003
+      name:
+      - Execution
+      - Persistence
+    technique:
+      id:
+      - T1059.006
+      - T1053
+      - T1098
+      name:
+      - Python
+      - Scheduled Task/Job
+      - Account Manipulation
+  tags:
+  - jt.rule.132368
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: {{event.reason}} on {{event.code}} from {{source.ip}}: system parameters, mail servers, OAuth
+      providers or mail templates changed'
+    author: Jason Tools
+    description: Settings that hold credentials or redirect mail and logins. 2xx/3xx answers only.
+    references:
+    - Migrated from jt-odoo 4.x rule 132369 (level 5)
+  sigma_id: jt-odoo-132369
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      event.code:
+      - ir.config_parameter
+      - ir.mail_server
+      - fetchmail.server
+      - auth.oauth.provider
+      - mail.template
+      event.reason:
+      - create
+      - write
+      - web_save
+      - web_save_multi
+      - unlink
+      - copy
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0009
+      name:
+      - Defense Evasion
+      - Collection
+    technique:
+      id:
+      - T1562.001
+      - T1114.003
+      name:
+      - Disable or Modify Tools
+      - Email Forwarding Rule
+  tags:
+  - jt.rule.132369
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: bank account changed from {{source.ip}} ({{event.reason}} on res.partner.bank): where a partner
+      is paid'
+    author: Jason Tools
+    description: Bank accounts edited on their own or through an API call. A bank account added inside a contact
+      form is saved with the contact and is not visible here.
+    references:
+    - Migrated from jt-odoo 4.x rule 132358 (level 5)
+  sigma_id: jt-odoo-132358
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi
+    sel:
+      event.dataset: odoo.log
+      event.action: http-request
+      event.code:
+      - res.partner.bank
+      event.reason:
+      - create
+      - write
+      - web_save
+      - web_save_multi
+      - unlink
+      - copy
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1565.001
+      name:
+      - Stored Data Manipulation
+  tags:
+  - jt.rule.132358
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} deleted {{event.code}} records (users, groups, access rules or system parameters)'
+    author: Jason Tools
+    description: odoo.models.unlink logs every deletion; these models hold accounts and access control.
+    references:
+    - Migrated from jt-odoo 4.x rule 132373 (level 5)
+  sigma_id: jt-odoo-132373
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and (system or not big)
+    sel:
+      event.dataset: odoo.log
+      event.action: records-deleted
+      event.code:
+      - res.users
+      - res.groups
+      - ir.rule
+      - ir.model.access
+      - ir.config_parameter
+    big:
+      tags: odoo.delete-100
+    system:
+      user.id: '1'
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1531
+      name:
+      - Account Access Removal
+  tags:
+  - jt.rule.132373
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} deleted 100 or more {{event.code}} records at once'
+    author: Jason Tools
+    description: 'One call that deletes a hundred records or more, by a user other than the system user: a list
+      view selection or a script.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132374 (level 7)
+  sigma_id: jt-odoo-132374
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not system
+    sel:
+      event.dataset: odoo.log
+      event.action: records-deleted
+      tags: odoo.delete-100
+    system:
+      user.id: '1'
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      name:
+      - Data Destruction
+  tags:
+  - jt.rule.132374
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} exported credential columns of {{event.code}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: 'Columns that hold secrets: passwords, *_token (OAuth access, signup and portal access tokens),
+      *secret*, *api_key*. CVE-2024-12368 (15.0 and older) leaked OAuth tokens through exports.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132378 (level 12)
+  sigma_id: jt-odoo-132378
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: data-export
+      tags: odoo.export-credentials
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      - TA0009
+      name:
+      - Credential Access
+      - Collection
+    technique:
+      id:
+      - T1552
+      - T1213
+      name:
+      - Unsecured Credentials
+      - Data from Information Repositories
+  tags:
+  - jt.rule.132378
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} exported {{event.sequence}} {{event.code}} records from {{source.ip}} (10,000
+      or more)'
+    author: Jason Tools
+    description: A large export from the web client.
+    references:
+    - Migrated from jt-odoo 4.x rule 132377 (level 8)
+  sigma_id: jt-odoo-132377
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not cred
+    sel:
+      event.dataset: odoo.log
+      event.action: data-export
+      event.sequence|gte: 10000
+    cred:
+      tags: odoo.export-credentials
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1213
+      - T1005
+      name:
+      - Data from Information Repositories
+      - Data from Local System
+  tags:
+  - jt.rule.132377
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} exported {{event.sequence}} {{event.code}} records from {{source.ip}} (1,000
+      or more)'
+    author: Jason Tools
+    description: An export of 1,000 to 9,999 records.
+    references:
+    - Migrated from jt-odoo 4.x rule 132376 (level 6)
+  sigma_id: jt-odoo-132376
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not big and not cred
+    sel:
+      event.dataset: odoo.log
+      event.action: data-export
+      event.sequence|gte: 1000
+    big:
+      event.sequence|gte: 10000
+    cred:
+      tags: odoo.export-credentials
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1213
+      name:
+      - Data from Information Repositories
+  tags:
+  - jt.rule.132376
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: user #{{user.id}} exported {{event.sequence}} {{event.code}} records from {{source.ip}}: accounts
+      or system configuration'
+    author: Jason Tools
+    description: An export of accounts, API keys or system configuration.
+    references:
+    - Migrated from jt-odoo 4.x rule 132379 (level 6)
+  sigma_id: jt-odoo-132379
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not big and not cred
+    sel:
+      event.dataset: odoo.log
+      event.action: data-export
+      event.code:
+      - res.users
+      - res.users.apikeys
+      - ir.config_parameter
+      - ir.mail_server
+      - fetchmail.server
+      - auth.oauth.provider
+    big:
+      event.sequence|gte: 1000
+    cred:
+      tags: odoo.export-credentials
+  mitre:
+    tactic:
+      id:
+      - TA0007
+      - TA0009
+      name:
+      - Discovery
+      - Collection
+    technique:
+      id:
+      - T1087
+      - T1213
+      name:
+      - Account Discovery
+      - Data from Information Repositories
+  tags:
+  - jt.rule.132379
+  - jt.pack.jt-odoo
+- metadata:
+    title: Odoo critical error from {{log.logger}}
+    author: Jason Tools
+    description: A CRITICAL record.
+    references:
+    - Migrated from jt-odoo 4.x rule 132380 (level 7)
+  sigma_id: jt-odoo-132380
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not dbm and not sandbox
+    sel:
+      event.dataset: odoo.log
+      log.level: critical
+    dbm:
+      event.action:
+      - db-manager-blocked
+      - db-manager-access-denied
+      - db-manager-error
+    sandbox:
+      tags: odoo.sandbox-import
+  tags:
+  - jt.rule.132380
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: scheduled job {{event.reason}} failed'
+    author: Jason Tools
+    description: A scheduled job or its server action failed or timed out.
+    references:
+    - Migrated from jt-odoo 4.x rule 132382 (level 4)
+  sigma_id: jt-odoo-132382
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not sandbox
+    sel:
+      event.dataset: odoo.log
+      event.action: cron-failed
+    sandbox:
+      tags:
+      - odoo.sandbox-import
+      - odoo.sandbox-opcode
+  tags:
+  - jt.rule.132382
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: server started, version {{service.version}}'
+    author: Jason Tools
+    description: The Odoo server started.
+    references:
+    - Migrated from jt-odoo 4.x rule 132383 (level 3)
+  sigma_id: jt-odoo-132383
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: server-started
+  tags:
+  - jt.rule.132383
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: code with an import or a forbidden name refused by the sandbox, database {{service.target.name}}'
+    author: Jason Tools
+    description: 'Saving or evaluating a server action, automation rule, scheduled job or template with an import,
+      a dunder name or a frame attribute: how the 2021 sandbox escapes (CVE-2021-44547, -23186, -23166, -44476)
+      started. The res_users loggers are left out: a login name is free text.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132384 (level 10)
+  sigma_id: jt-odoo-132384
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not dbm
+    sel:
+      event.dataset: odoo.log
+      tags: odoo.sandbox-import
+    dbm:
+      event.action:
+      - db-manager-blocked
+      - db-manager-access-denied
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      - TA0004
+      name:
+      - Execution
+      - Privilege Escalation
+    technique:
+      id:
+      - T1059.006
+      - T1068
+      name:
+      - Python
+      - Exploitation for Privilege Escalation
+  tags:
+  - jt.rule.132384
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: code refused by the sandbox (forbidden opcode), database {{service.target.name}}'
+    author: Jason Tools
+    description: safe_eval refused code with a forbidden opcode other than an import.
+    references:
+    - Migrated from jt-odoo 4.x rule 132385 (level 5)
+  sigma_id: jt-odoo-132385
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and not crit and not dbm
+    sel:
+      event.dataset: odoo.log
+      tags: odoo.sandbox-opcode
+    crit:
+      log.level: critical
+    dbm:
+      event.action:
+      - db-manager-blocked
+      - db-manager-access-denied
+      - db-manager-error
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1059.006
+      name:
+      - Python
+  tags:
+  - jt.rule.132385
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: scheduled job started by hand: {{event.reason}}{{url.original}}'
+    author: Jason Tools
+    description: 'A scheduled job run by hand ("Run Manually"): its code runs at once as the job user. 19.0 writes
+      no job line; its request line ends in #ir.cron.method_direct_trigger.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132386 (level 5)
+  sigma_id: jt-odoo-132386
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: job or req
+    job:
+      event.dataset: odoo.log
+      event.action: cron-run-manually
+    req:
+      event.dataset: odoo.log
+      event.action: http-request
+      http.request.method: POST
+      url.original|startswith: /web/dataset/call_button/ir.cron/method_direct_trigger#
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1053
+      name:
+      - Scheduled Task/Job
+  tags:
+  - jt.rule.132386
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: {{user.name}} ran the server action {{event.reason}} without write access to {{event.code}}'
+    author: Jason Tools
+    description: Someone ran a server action on a model or records they may not write.
+    references:
+    - Migrated from jt-odoo 4.x rule 132387 (level 7)
+  sigma_id: jt-odoo-132387
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel
+    sel:
+      event.dataset: odoo.log
+      event.action: server-action-forbidden
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1068
+      name:
+      - Exploitation for Privilege Escalation
+  tags:
+  - jt.rule.132387
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo 19: an integration at {{source.ip}} uses XML-RPC or JSON-RPC ({{url.original}}), deprecated and
+      scheduled for removal in Odoo 22: move it to JSON-2'
+    author: Jason Tools
+    description: '19.0 appends #<model>.<method> to XML-RPC and JSON-RPC request lines. 4.x reported this once a
+      day (ignore); 5.x reports every request.'
+    references:
+    - Migrated from jt-odoo 4.x rule 132394 (level 3)
+  sigma_id: jt-odoo-132394
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: (xml or json) and frag and not other and not dbsvc
+    xml:
+      event.dataset: odoo.log
+      event.action: http-request
+      url.path|startswith: /xmlrpc/
+    json:
+      event.dataset: odoo.log
+      event.action: http-request
+      url.path: /jsonrpc
+    frag:
+      url.original|contains: '#'
+    other:
+      event.code:
+      - ir.actions.server
+      - base.automation
+      - ir.cron
+      - ir.ui.view
+      - ir.model.access
+      - ir.rule
+      - res.groups
+      - ir.config_parameter
+      - ir.mail_server
+      - fetchmail.server
+      - auth.oauth.provider
+      - mail.template
+      - res.partner.bank
+      event.reason:
+      - create
+      - write
+      - web_save
+      - web_save_multi
+      - unlink
+      - copy
+    dbsvc:
+      http.request.method: POST
+      url.path:
+      - /xmlrpc/db
+      - /xmlrpc/2/db
+  tags:
+  - jt.rule.132394
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager reached through the web server from {{source.ip}}: {{url.original}}'
+    author: Jason Tools
+    description: 'The web server in front of Odoo answered a database manager page with 2xx or 3xx: Odoo answered.
+      Reads the access log as the standard apache-http integration decodes it (combined format, nginx or Apache).'
+    references:
+    - Migrated from jt-odoo 4.x rule 132395 (level 8)
+  sigma_id: jt-odoo-132395
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi and not act and not backup
+    sel:
+      wazuh.integration.name: apache-http
+      url.path:
+      - /web/database/manager
+      - /web/database/list
+      - /web/database/backup
+      - /web/database/drop
+      - /web/database/restore
+      - /web/database/duplicate
+      - /web/database/create
+      - /web/database/change_password
+    act:
+      http.request.method: POST
+      url.path:
+      - /web/database/drop
+      - /web/database/restore
+      - /web/database/duplicate
+      - /web/database/create
+      - /web/database/change_password
+    backup:
+      http.request.method: POST
+      url.path: /web/database/backup
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132395
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database manager action {{url.path}} through the web server from {{source.ip}} (HTTP {{http.response.status_code}}:
+      303 means it was carried out)'
+    author: Jason Tools
+    description: drop, restore, duplicate, create or change_password answered through the web server.
+    references:
+    - Migrated from jt-odoo 4.x rule 132396 (level 12)
+  sigma_id: jt-odoo-132396
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi
+    sel:
+      wazuh.integration.name: apache-http
+      http.request.method: POST
+      url.path:
+      - /web/database/drop
+      - /web/database/restore
+      - /web/database/duplicate
+      - /web/database/create
+      - /web/database/change_password
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0040
+      name:
+      - Initial Access
+      - Impact
+    technique:
+      id:
+      - T1190
+      - T1485
+      name:
+      - Exploit Public-Facing Application
+      - Data Destruction
+  tags:
+  - jt.rule.132396
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database backup through the web server from {{source.ip}} (HTTP {{http.response.status_code}})'
+    author: Jason Tools
+    description: A database backup through the web server from a private address (the loopback included).
+    references:
+    - Migrated from jt-odoo 4.x rule 132397 (level 7)
+  sigma_id: jt-odoo-132397
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi and private
+    sel:
+      wazuh.integration.name: apache-http
+      http.request.method: POST
+      url.path: /web/database/backup
+    private:
+      source.ip|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 100.64.0.0/10
+      - fc00::/7
+      - fe80::/10
+      - ::1/128
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1005
+      name:
+      - Data from Local System
+  tags:
+  - jt.rule.132397
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database backup through the web server from the public address {{source.ip}} (HTTP {{http.response.status_code}})'
+    author: Jason Tools
+    description: The whole database leaving through the internet, through the web server in front of Odoo.
+    references:
+    - Migrated from jt-odoo 4.x rule 132398 (level 12)
+  sigma_id: jt-odoo-132398
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi and not private
+    sel:
+      wazuh.integration.name: apache-http
+      http.request.method: POST
+      url.path: /web/database/backup
+    private:
+      source.ip|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 100.64.0.0/10
+      - fc00::/7
+      - fe80::/10
+      - ::1/128
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0009
+      name:
+      - Initial Access
+      - Collection
+    technique:
+      id:
+      - T1190
+      - T1005
+      name:
+      - Exploit Public-Facing Application
+      - Data from Local System
+  tags:
+  - jt.rule.132398
+  - jt.pack.jt-odoo
+- metadata:
+    title: 'Odoo: database selector reached through the web server from {{source.ip}}'
+    author: Jason Tools
+    description: The database selector answered through the web server.
+    references:
+    - Migrated from jt-odoo 4.x rule 132399 (level 3)
+  sigma_id: jt-odoo-132399
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-odoo
+  detection:
+    condition: sel and st_lo and st_hi
+    sel:
+      wazuh.integration.name: apache-http
+      url.path: /web/database/selector
+    st_lo:
+      http.response.status_code|gte: 200
+    st_hi:
+      http.response.status_code|lt: 400
+  tags:
+  - jt.rule.132399
+  - jt.pack.jt-odoo

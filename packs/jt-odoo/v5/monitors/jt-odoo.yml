@@ -1,0 +1,201 @@
+# jt-odoo 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: tools/pack5_dev.py / lib/pack5.py monitor_body (source, match, exclude, window, group_by,
+# count | distinct | metrics + condition, level). 4.x counted "the current event plus N earlier ones";
+# a monitor sees every document of the window at once, so a 4.x different_* option becomes "at least
+# two different values" (as in jt-account-guard). Findings carry wazuh.rule.sigma_id; events of this
+# pack carry wazuh.integration.name jt-odoo and event.dataset odoo.log. Windows over findings are at
+# least 5 minutes (detectors write findings a minute or two late). A 4.x rule without any same_*
+# option counted per manager; here it counts per host (wazuh.agent.name).
+
+# ===== password guessing (4.x 132316, 132317, 132326) =====
+# 132316 (L10): eight failed logins from one address in five minutes, whatever the account.
+- id: '132316'
+  title: "Odoo: repeated failed logins from one address (password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132315}
+  window: 5m
+  group_by: [source.ip]
+  count: 8
+
+# 132317 (L12): twelve failures in fifteen minutes from one address for different accounts.
+- id: '132317'
+  title: "Odoo: failed logins for many different accounts from one address (password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132315}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "fails >= 12 && users >= 2"
+
+# 132326 (L10): ten failures for one account in fifteen minutes from different addresses.
+- id: '132326'
+  title: "Odoo: failed logins for one account from many different addresses (distributed password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132315}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {}}
+    addrs: {distinct: source.ip}
+  condition: "fails >= 10 && addrs >= 2"
+
+# ===== a successful login right after guessing (4.x 132318, 132319, 132327) =====
+# 4.x: children of every success rule (the listed service accounts included) with if_matched_sid on the
+# guessing rule. A monitor cannot read another monitor's alerts, and a login of an ordinary account from
+# a private address gives no finding, so these read the events: the guessing condition and a login in
+# the same bucket, the latest login not older than the first failure. The window is the 4.x timeframe
+# of the login rule (15 minutes); the guessing is counted over it too.
+- id: '132318'
+  title: "Odoo: a login from an address right after repeated failed logins from that address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.dataset: odoo.log, event.action: [authentication-failure, logged-in]}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: authentication-failure}}
+    logins: {count: {event.action: logged-in}}
+    first_fail: {first: {event.action: authentication-failure}}
+    last_login: {last: {event.action: logged-in}}
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+- id: '132319'
+  title: "Odoo: a login from an address right after password spraying from that address"
+  level: critical
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.dataset: odoo.log, event.action: [authentication-failure, logged-in]}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: authentication-failure}}
+    users: {distinct: user.name, where: {event.action: authentication-failure}}
+    logins: {count: {event.action: logged-in}}
+    first_fail: {first: {event.action: authentication-failure}}
+    last_login: {last: {event.action: logged-in}}
+  condition: "fails >= 12 && users >= 2 && logins >= 1 && last_login >= first_fail"
+
+- id: '132327'
+  title: "Odoo: a login of an account right after failed logins for it from many addresses"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.dataset: odoo.log, event.action: [authentication-failure, logged-in]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {event.action: authentication-failure}}
+    addrs: {distinct: source.ip, where: {event.action: authentication-failure}}
+    logins: {count: {event.action: logged-in}}
+    first_fail: {first: {event.action: authentication-failure}}
+    last_login: {last: {event.action: logged-in}}
+  condition: "fails >= 10 && addrs >= 2 && logins >= 1 && last_login >= first_fail"
+
+# ===== mails, signups, two-factor codes, API keys =====
+# 132323 (L7): ten password reset mails in ten minutes (account enumeration or reset spam).
+- id: '132323'
+  title: "Odoo: many password reset mails in ten minutes (account enumeration or reset spam)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132322}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 10
+
+# 132328 (L7): twenty signups in ten minutes. A signup is 4.x level 2 (no finding): reads the events.
+- id: '132328'
+  title: "Odoo: many signups in ten minutes (automated account creation)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.action: signup-mail}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 20
+
+# 132331 (L10): four wrong two-factor codes for one account in ten minutes, the password accepted each time.
+- id: '132331'
+  title: "Odoo: repeated wrong two-factor codes for one account whose password was accepted each time"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132330}
+  window: 10m
+  group_by: [user.name]
+  count: 4
+
+# 132339 (L10): ten JSON-2 calls refused for the API key from one address in five minutes.
+- id: '132339'
+  title: "Odoo: repeated JSON-2 API calls with a missing or wrong API key from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132329}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+# ===== database manager =====
+# 132342 (L12): five database manager actions from one address in ten minutes (master password guessing).
+- id: '132342'
+  title: "Odoo: repeated database manager actions from one address (master password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132341}
+  window: 10m
+  group_by: [source.ip]
+  count: 5
+
+# 132357 (L10): ten XML-RPC calls to the database service from one address in five minutes.
+- id: '132357'
+  title: "Odoo: repeated XML-RPC calls to the database service from one address (database enumeration or master password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-odoo-132343}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+# ===== access denials, exports, errors, scanning (4.x level 1-2 events: read the events) =====
+# 132371 (L6): fifteen access denials for one user in two minutes (probing for data). The uid is per
+# database, so the bucket is host, database and uid.
+- id: '132371'
+  title: "Odoo: burst of access denials for one user (probing for data)"
+  level: low
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.action: access-denied}
+  window: 2m
+  group_by: [wazuh.agent.name, service.target.name, user.id]
+  count: 15
+
+# 132388 (L7): ten exports by one user in ten minutes. 4.x counted only the exports no other export rule
+# had raised (if_matched_sid on the level 2 base); this counts every export.
+- id: '132388'
+  title: "Odoo: one user made many exports in ten minutes"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.action: data-export}
+  window: 10m
+  group_by: [wazuh.agent.name, service.target.name, user.id]
+  count: 10
+
+# 132381 (L7): thirty ERROR / CRITICAL records in five minutes.
+- id: '132381'
+  title: "Odoo: 30 errors in five minutes"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.dataset: odoo.log, log.level: [error, critical]}
+  window: 5m
+  group_by: [wazuh.agent.name]
+  count: 30
+
+# 132391 (L6): twenty requests for missing pages from one address in a minute (scanner or content
+# discovery). 4.x left /web/database/ 404s out of the count (they are 132340 already); they count here.
+- id: '132391'
+  title: "Odoo: many requests for missing pages from one address (scanner or content discovery)"
+  level: low
+  source: events
+  match: {wazuh.integration.name: jt-odoo, event.action: http-request, http.response.status_code: 404}
+  window: 1m
+  group_by: [source.ip]
+  count: 20

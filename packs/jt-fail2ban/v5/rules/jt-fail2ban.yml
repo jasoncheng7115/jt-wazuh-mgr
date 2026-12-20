@@ -100,7 +100,8 @@
   level: informational
   logsource: {product: jt-fail2ban}
   detection:
-    condition: unban and internal
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (unban and internal) and jtint
     unban: {event.action: unban}
     internal:
       source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10"]
@@ -141,7 +142,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       event.action: action-failed
       message|contains: 'Failed to execute ban jail '
@@ -162,7 +164,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       event.action: action-failed
       message|contains: 'Failed to start jail '
@@ -183,7 +186,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains:
         - "Failed to execute unban jail '"
@@ -204,7 +208,8 @@
   level: medium
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: 'Invariant check failed. Trying to restore a sane environment'
   mitre:
@@ -224,7 +229,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: 'Unable to restore environment'
   mitre:
@@ -244,7 +250,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: '-- timed out after'
   tags: [jt.rule.131030, jt.pack.jt-fail2ban]
@@ -260,7 +267,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection: {event.action: jail-skipped}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -279,7 +287,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains:
         - 'Failed during configuration: '
@@ -305,7 +314,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: (idle_a and idle_b) or dropped
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: ((idle_a and idle_b) or dropped) and jtint
     idle_a:
       message|contains: 'Too many errors at once ('
     idle_b:
@@ -329,7 +339,8 @@
   level: medium
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: ['Unable to open /', 'Error opening /']
   mitre:
@@ -349,7 +360,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains:
         - 'Error connecting to fail2ban persistent database'
@@ -370,7 +382,8 @@
   level: informational
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection: {event.action: jail-stopped}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -389,7 +402,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection: {event.action: fail2ban-exiting}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -408,7 +422,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: "' seems to be down:"
   tags: [jt.rule.131040, jt.pack.jt-fail2ban]
@@ -424,7 +439,8 @@
   level: informational
   logsource: {product: jt-fail2ban}
   detection:
-    condition: (deviation_a and deviation_b) or simulate
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: ((deviation_a and deviation_b) or simulate) and jtint
     deviation_a:
       message|contains: 'Detected a log entry '
     deviation_b:
@@ -444,7 +460,8 @@
   level: medium
   logsource: {product: jt-fail2ban}
   detection:
-    condition: match_a and match_b
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (match_a and match_b) and jtint
     match_a:
       message|contains: 'Found a match '
     match_b:
@@ -466,7 +483,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       message|contains: 'Determined IP using DNS Lookup:'
   tags: [jt.rule.131044, jt.pack.jt-fail2ban]
@@ -483,7 +501,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: error and not 1 of known_*
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (error and not 1 of known_*) and jtint
     error:
       log.level: [error, critical]
     known_action:
@@ -526,7 +545,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       process.name: systemd
       message|contains:
@@ -549,7 +569,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection and how and not status255
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection and how and not status255) and jtint
     selection:
       process.name: systemd
       message|contains:
@@ -576,7 +597,8 @@
   level: high
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       process.name: systemd
       message|contains:
@@ -601,7 +623,8 @@
   level: low
   logsource: {product: jt-fail2ban}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-fail2ban}
+    condition: (selection) and jtint
     selection:
       process.name: systemd
       message|startswith: ['Stopped fail2ban.service', 'Stopped Fail2Ban Service.']

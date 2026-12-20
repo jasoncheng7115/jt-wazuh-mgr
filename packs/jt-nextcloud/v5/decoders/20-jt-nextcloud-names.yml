@@ -1,0 +1,33 @@
+# Account names for notifications (4.x rules 131780, 131783, 131784): etc/jt-packs/bin/jt-nextcloud-names.py
+# on each manager node writes one JSON event per run status, as the manager's own event with location
+# jt-nextcloud-names:
+#   {"jt_nextcloud_names":{"age_days":1,"detail":"cloud.example.com: HTTP 503: Service Unavailable","event":"failed","file":"...","last_success":"2026-10-30 04:17"}}
+# event.action names-failed | names-stale | names-<other event>; event.reason the detail; file.path
+# the names file. The script is a 4.x manager script (it writes to the 4.x queue socket and feeds
+# jt-alert-digest's names map); it has not been adapted to 5.x, so on 5.x these rules only apply where
+# a site sends the same events.
+name: decoder/jt-nextcloud-names/0
+enabled: true
+metadata:
+  title: jt-nextcloud account names
+  author: Jason Tools
+  description: Status events of the jt-nextcloud account names script (names of Nextcloud accounts for the alert digest).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-nextcloud-names' AND is_string($_tmp_json.jt_nextcloud_names.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: nextcloud
+      - event.dataset: nextcloud.names
+      - event.provider: jt-nextcloud-names
+      - _nn.ev: $_tmp_json.jt_nextcloud_names.event
+      - event.action: "concat('names-', $_tmp_json.jt_nextcloud_names.event)"
+      - event.reason: $_tmp_json.jt_nextcloud_names.detail
+      - _nn.last: $_tmp_json.jt_nextcloud_names.last_success
+      - file.path: $_tmp_json.jt_nextcloud_names.file
+  - check: "exists($event.reason) AND exists($_nn.last)"
+    map:
+      - event.reason: "concat($event.reason, ' (last success ', $_nn.last, ')')"

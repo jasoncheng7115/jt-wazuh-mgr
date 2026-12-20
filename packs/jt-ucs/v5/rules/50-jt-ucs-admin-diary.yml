@@ -1,0 +1,100 @@
+# jt-ucs rules for Wazuh 5.x (Sigma, evaluated by the indexer): OPTIONAL UCS Admin Diary.
+# One rule per 4.x rule of level 3 or more (tag jt.rule.<4.x id>); see PORTING.md.
+# Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case, so an event gives one finding.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'UCS Admin Diary: {{event.action}} {{user.target.name}}{{group.name}} by {{user.name}}'
+    author: Jason Tools
+    description: What was changed through UDM (management console, udm, REST API), and by whom (optional Admin Diary
+      copy).
+    references:
+    - Migrated from jt-ucs 4.x rule 131490
+  sigma_id: jt-ucs-131490
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not routine and not group and not account
+    selection:
+      event.dataset: ucs.admin-diary
+    routine:
+      tags: ucs.diary-routine
+    group:
+      tags: ucs.diary-privileged-group
+    account:
+      tags: ucs.diary-privileged-user
+  tags:
+  - jt.rule.131490
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS Admin Diary: privileged group {{group.name}}{{user.target.name}} changed ({{event.action}}) by {{user.name}}'
+    author: Jason Tools
+    description: A group that grants control over the domain was modified, removed or moved through UDM.
+    references:
+    - Migrated from jt-ucs 4.x rule 131492
+  sigma_id: jt-ucs-131492
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and group
+    selection:
+      event.dataset: ucs.admin-diary
+    group:
+      tags: ucs.diary-privileged-group
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131492
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS Admin Diary: privileged account {{user.target.name}} changed ({{event.action}}) by {{user.name}}'
+    author: Jason Tools
+    description: Administrator, krbtgt or a join account was modified, removed or moved through UDM.
+    references:
+    - Migrated from jt-ucs 4.x rule 131493
+  sigma_id: jt-ucs-131493
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and account and not group
+    selection:
+      event.dataset: ucs.admin-diary
+    account:
+      tags: ucs.diary-privileged-user
+    group:
+      tags: ucs.diary-privileged-group
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131493
+  - jt.pack.jt-ucs

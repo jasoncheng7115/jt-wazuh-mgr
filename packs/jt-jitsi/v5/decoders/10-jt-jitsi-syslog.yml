@@ -1,0 +1,28 @@
+# Jitsi Meet lines behind a syslog or journald header (4.x shape 1): a container with the docker
+# journald logging driver (tag jitsi-prosody etc., or the default tag, the 12 character container id)
+# or the Debian packages. decoder/jt-syslog/0 has already read the header; the program decides which
+# line shapes are taken, as in 4.x:
+#   Prosody console sink  jitsi-*|docker-jitsi-meet*|prosody*|<container id>
+#                         "2026-10-11 03:00:00 meet.jitsi:auth_token  warn<TAB or #011>message"
+#   Prosody syslog sink   prosody   "meet.jitsi:auth_token: message"
+#   Java components       jitsi-*|docker-jitsi-meet*|jicofo|jvb|jibri|jigasi|jitsi-videobridge|<id>
+#                         "Jicofo 2026-10-11 03:00:00.000 INFO: [42] [ctx] Class.method#12: message"
+# Stack trace and browser output lines are not taken (4.x decoded them only to stop them at a level 0
+# rule; on 5.x the standard syslog integration keeps its own copy).
+name: decoder/jt-jitsi-syslog/0
+enabled: true
+metadata:
+  title: Jitsi Meet through syslog or the journal
+  author: Jason Tools
+  description: Prosody (console or syslog sink) and Jicofo, Videobridge, Jibri or Jigasi lines behind a syslog or journald header; classified by decoder/jt-jitsi/0.
+  references:
+    - https://github.com/jitsi/docker-jitsi-meet
+parents:
+  - decoder/jt-syslog/0
+check: '(regex_match($process.name, ''^(?:jitsi[\\w.-]*|docker-jitsi-meet[\\w.-]*|prosody[\\w.-]*|[0-9a-f]{12})$'') AND regex_match($message, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +[^ \\t]+ +(?:debug|info|warn|error)(?:\\t|#011)'')) OR ($process.name == ''prosody'' AND regex_match($message, ''^[\\w.@-]+(?::[\\w.-]+)?: [^ \\t]'')) OR (regex_match($process.name, ''^(?:jitsi[\\w.-]*|docker-jitsi-meet[\\w.-]*|jicofo|jvb|jibri|jigasi|jitsi-videobridge2?|[0-9a-f]{12})$'') AND regex_match($message, ''^(?:Jicofo|JVB|Jibri|Jigasi) [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3} (?:SEVERE|WARNING|INFO|CONFIG|FINE|FINER|FINEST): \\[[0-9]+\\] ''))'
+normalize:
+  - map:
+      - _tmp.jline: $message
+  - check: '$process.name == ''prosody'' AND regex_match($message, ''^[\\w.@-]+(?::[\\w.-]+)?: [^ \\t]'') AND regex_not_match($message, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +[^ \\t]+ +(?:debug|info|warn|error)(?:\\t|#011)'')'
+    map:
+      - _tmp.jsink: true

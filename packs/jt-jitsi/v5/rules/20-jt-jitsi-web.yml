@@ -1,0 +1,60 @@
+# jt-jitsi rules for Wazuh 5.x (beta), part 2: the web server in front of Jitsi. Its access log is
+# decoded by Wazuh's standard apache-http integration (nginx and Apache combined format) into
+# url.path, url.query and http.response.status_code; this pack has no access-log decoder (detector.yml).
+# 4.x hung these on the built-in access log rules (132580 on 31120 / 31123, 5xx; 132582 on 31100 /
+# 31108, so an error answer stayed at the built-in 4xx / 5xx rule): here the status is checked directly.
+# "^/(tenant/)?http-bind" became a wildcard pair: '/*/http-bind' and not '/*/*/http-bind'.
+
+- metadata:
+    title: 'Jitsi Meet: signalling endpoint {{url.path}} answered {{http.response.status_code}}'
+    author: Jason Tools
+    description: 'The web server in front of Jitsi answered a gateway error on /http-bind, /xmpp-websocket (proxied
+      to Prosody) or /colibri-ws (the videobridge): the backend is down or overloaded.'
+    references: [Migrated from jt-jitsi 4.x rule 132580]
+  sigma_id: jt-jitsi-132580
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: status and (signalling or colibri) and not deep
+    status:
+      http.response.status_code: [502, 503, 504]
+    signalling:
+      url.path: [/http-bind, /xmpp-websocket, /*/http-bind, /*/xmpp-websocket]
+    deep:
+      url.path: [/*/*/http-bind, /*/*/xmpp-websocket]
+    colibri:
+      url.path|startswith: [/colibri-ws/, /colibri-relay-ws/]
+  tags: [jt.rule.132580, jt.pack.jt-jitsi]
+
+- metadata:
+    title: 'Jitsi Meet: JWT written to the web server access log (redact the token parameter)'
+    author: Jason Tools
+    description: 'The Jitsi client sends its token in the query string of /http-bind and /xmpp-websocket; this web
+      server logs the full request URI, so every participant''s credential is written to disk and shipped to the
+      manager. The finding carries the token too: treat it as sensitive. docker-jitsi-meet''s own nginx logs [params_redacted]
+      instead.'
+    references: [Migrated from jt-jitsi 4.x rule 132582]
+  sigma_id: jt-jitsi-132582
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-jitsi}
+  detection:
+    condition: ok and signalling and not deep and (token_first or token_more)
+    ok: {http.response.status_code|lt: 400}
+    signalling:
+      url.path: [/http-bind, /xmpp-websocket, /*/http-bind, /*/xmpp-websocket]
+    deep:
+      url.path: [/*/*/http-bind, /*/*/xmpp-websocket]
+    token_first: {url.query|startswith: token=eyJ}
+    token_more: {url.query|contains: '&token=eyJ'}
+  mitre:
+    tactic:
+      id: [TA0006]
+      name: [Credential Access]
+    technique:
+      id: [T1552.001]
+      name: [Credentials In Files]
+  tags: [jt.rule.132582, jt.pack.jt-jitsi]

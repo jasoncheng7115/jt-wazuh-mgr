@@ -1,0 +1,52 @@
+# OPTIONAL SOURCE: the UCS configuration registry's change log
+# (/var/log/univention/config-registry.replog, written when ucr/replog/enabled is yes). The pack's
+# agent group sends it with the program name ucr-replog (out_format):
+#   Oct 11 10:00:00 dc1 ucr-replog: 2026-07-19 00:00:06: set updater/statistics=U:13b,R:M old:U:13b,R:M
+#   Oct 11 10:00:00 dc1 ucr-replog: 2026-10-11 10:00:00: unset 'sshd/permitroot' old:without-password
+#   Oct 11 10:00:00 dc1 ucr-replog: 2026-10-11 10:00:00: set --force security/packetfilter/disabled=true old:[Previously undefined]
+# (a key may contain spaces; the value is shell-quoted, the old value is not)
+#   event.action         ucr-set | ucr-unset
+#   registry.key         the variable; registry.data.strings its new value; registry.hive the layer
+#                        option (ldap-policy, force, schedule) when given; event.reason "old: <value>"
+# Tags: ucs.ucr-security - a key that weakens authentication or switches off the logging this pack
+# depends on (the 4.x 131467 list, RE2: the sshd/ keys case-insensitive as in 4.x).
+name: decoder/jt-ucs-ucr/0
+enabled: true
+metadata:
+  title: UCS configuration registry change log
+  author: Jason Tools
+  description: ucr set and unset, from config-registry.replog sent by the ucs agent group.
+  references:
+    - https://docs.software-univention.de/manual/5.0/en/computers/ucs-configuration-registry.html
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'ucr-replog' AND regex_match($message, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}: (?:set|unset) ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.ucr
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - _tmp.act: "regex_extract($message, '^[0-9-]+ [0-9:]+: (set|unset) ')"
+      - registry.hive: "regex_extract($message, '^[0-9-]+ [0-9:]+: (?:set|unset) --(ldap-policy|force|schedule) ')"
+      - _tmp.rest: "regex_extract($message, '^[0-9-]+ [0-9:]+: (?:set|unset) (?:--(?:ldap-policy|force|schedule) )?(.*?) old:')"
+      - registry.key: "regex_extract($_tmp.rest, '^[^a-zA-Z0-9]*([^=]*[a-zA-Z0-9_./-])')"
+      - _tmp.old: "regex_extract($message, ' old:(.*)$')"
+      - event.action: "concat('ucr-', $_tmp.act)"
+  - check: "$_tmp.act == 'set' AND regex_match($_tmp.rest, '=')"
+    map:
+      - _tmp.val: "regex_extract($_tmp.rest, '^[^=]*=(.*)$')"
+  - check: exists($_tmp.val)
+    map:
+      - registry.data.strings: array_append($_tmp.val)
+  - check: exists($_tmp.old)
+    map:
+      - event.reason: "concat('old: ', $_tmp.old)"
+  - check: "exists($registry.key) AND regex_match($registry.key, '^(?:ucr/replog/enabled|ldap/debug/level|ldap/logging(?:/.+)?|samba/debug/level|samba/global/options/.+|samba/ntlm/auth|samba/ldap/server/require/strong/auth|samba/server/signing|samba/min/protocol|kerberos/allow/weak/crypto|kerberos/defaults/enctypes/.+|(?i:sshd/(?:permitroot|passwordauthentication|permitemptypasswords|authorizedkeysfile|authorizedkeyscommand))|security/packetfilter/(?:disabled|defaultpolicy)|auth/methods|auth/sudo|auth/faillog(?:/.+)?|auth/[^/]+/(?:restrict|accessfile|user/.+|group/.+)|ldap/acl/.+|password/quality/.+)$')"
+    map:
+      - tags: array_append(ucs.ucr-security)
+  - map:
+      - _tmp: delete()

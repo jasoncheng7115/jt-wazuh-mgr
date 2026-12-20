@@ -21,7 +21,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: login and private and builtin and not service
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (login and private and builtin and not service) and jtint
     login: {event.action: [signed-in, logged-in]}
     builtin: {user.roles: builtin-administrator}
     service: {user.roles: service-account}
@@ -43,7 +44,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: login and private and listed and not builtin and not service
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (login and private and listed and not builtin and not service) and jtint
     login: {event.action: [signed-in, logged-in]}
     listed: {user.roles: administrator}
     builtin: {user.roles: builtin-administrator}
@@ -66,7 +68,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: login and not private and not builtin and not listed
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (login and not private and not builtin and not listed) and jtint
     login: {event.action: [signed-in, logged-in, share-accessed]}
     listed: {user.roles: administrator}
     builtin: {user.roles: builtin-administrator}
@@ -87,7 +90,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: login and builtin and not private
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (login and builtin and not private) and jtint
     login: {event.action: [signed-in, logged-in, share-accessed]}
     builtin: {user.roles: builtin-administrator}
     private: {source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10"]}
@@ -108,7 +112,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: login and listed and not builtin and not private
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (login and listed and not builtin and not private) and jtint
     login: {event.action: [signed-in, logged-in, share-accessed]}
     listed: {user.roles: administrator}
     builtin: {user.roles: builtin-administrator}
@@ -130,7 +135,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: shell and private
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (shell and private) and jtint
     shell: {event.action: shell-logged-in}
     private: {source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10"]}
   mitre:
@@ -150,7 +156,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: shell and not private
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (shell and not private) and jtint
     shell: {event.action: shell-logged-in}
     private: {source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10"]}
   mitre:
@@ -172,7 +179,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: login-failed}
   mitre:
     tactic: {id: [TA0006], name: [Credential Access]}
@@ -191,7 +199,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: connect-refused}
   tags: [jt.rule.132021, jt.pack.jt-synology]
 
@@ -206,7 +215,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: ntlmv1-refused}
   tags: [jt.rule.132022, jt.pack.jt-synology]
 
@@ -221,7 +231,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: second-factor-failed}
   mitre:
     tactic: {id: [TA0006], name: [Credential Access]}
@@ -239,7 +250,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: blocked and internal
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (blocked and internal) and jtint
     blocked: {event.action: host-blocked}
     internal: {source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "fc00::/7", "fe80::/10"]}
   mitre:
@@ -258,7 +270,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: blocked and not internal
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (blocked and not internal) and jtint
     blocked: {event.action: host-blocked}
     internal: {source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "fc00::/7", "fe80::/10"]}
   mitre:
@@ -277,7 +290,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: account-blocked}
   mitre:
     tactic: {id: [TA0006], name: [Credential Access]}
@@ -297,7 +311,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: backup-failed}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -315,7 +330,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: backup-partial}
   tags: [jt.rule.132043, jt.pack.jt-synology]
 
@@ -330,7 +346,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: backup-cancelled}
   tags: [jt.rule.132044, jt.pack.jt-synology]
 
@@ -345,7 +362,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: backup-deleted}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -363,7 +381,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: backup-data-corrupt}
   tags: [jt.rule.132048, jt.pack.jt-synology]
 
@@ -378,7 +397,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: data-restored}
   tags: [jt.rule.132049, jt.pack.jt-synology]
 
@@ -393,7 +413,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: snapshot-deleted}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -411,7 +432,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: replication-deleted}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -429,7 +451,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: snapshot-failed}
   tags: [jt.rule.132057, jt.pack.jt-synology]
 
@@ -444,7 +467,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: recycle-bin-emptied}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -464,7 +488,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: account-changed}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -482,7 +507,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: password-changed}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -500,7 +526,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: group-membership-changed}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -518,7 +545,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: added-to-administrators}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -536,7 +564,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: app-privilege-changed}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -554,7 +583,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: autoblock-disabled}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -573,7 +603,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: log-cleared}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -592,7 +623,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: autoblock-list-changed}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -611,7 +643,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: admin-password-reset-button}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -629,7 +662,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: key-vault-reset}
   tags: [jt.rule.132069, jt.pack.jt-synology]
 
@@ -644,7 +678,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: upnp-port-opened}
   mitre:
     tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
@@ -662,7 +697,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: clock-changed}
   tags: [jt.rule.132009, jt.pack.jt-synology]
 
@@ -677,7 +713,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: startup-script-malware}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -698,7 +735,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: storage-degraded}
   tags: [jt.rule.132070, jt.pack.jt-synology]
 
@@ -713,7 +751,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: storage-crashed}
   tags: [jt.rule.132071, jt.pack.jt-synology]
 
@@ -728,7 +767,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: storage-repaired}
   tags: [jt.rule.132072, jt.pack.jt-synology]
 
@@ -743,7 +783,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: hardware-failing}
   tags: [jt.rule.132073, jt.pack.jt-synology]
 
@@ -758,7 +799,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: low-space}
   tags: [jt.rule.132075, jt.pack.jt-synology]
 
@@ -773,7 +815,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: volume-deleted}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -791,7 +834,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: protective-shutdown}
   tags: [jt.rule.132077, jt.pack.jt-synology]
 
@@ -806,7 +850,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: on-battery}
   tags: [jt.rule.132080, jt.pack.jt-synology]
 
@@ -821,7 +866,8 @@
   level: high
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: ups-low-battery}
   tags: [jt.rule.132081, jt.pack.jt-synology]
 
@@ -836,7 +882,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: power-restored}
   tags: [jt.rule.132082, jt.pack.jt-synology]
 
@@ -851,7 +898,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: ups-abnormal}
   tags: [jt.rule.132083, jt.pack.jt-synology]
 
@@ -866,7 +914,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: unclean-shutdown}
   tags: [jt.rule.132084, jt.pack.jt-synology]
 
@@ -881,7 +930,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: restarting}
   tags: [jt.rule.132085, jt.pack.jt-synology]
 
@@ -898,7 +948,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: package-installed-or-removed}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -917,7 +968,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: package-updated}
   tags: [jt.rule.132087, jt.pack.jt-synology]
 
@@ -932,7 +984,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: package-failed}
   tags: [jt.rule.132088, jt.pack.jt-synology]
 
@@ -947,7 +1000,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: dsm-update-failed}
   tags: [jt.rule.132079, jt.pack.jt-synology]
 
@@ -962,7 +1016,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: ssh-started}
   mitre:
     tactic: {id: [TA0008], name: [Lateral Movement]}
@@ -981,7 +1036,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: telnet-started}
   mitre:
     tactic: {id: [TA0008], name: [Lateral Movement]}
@@ -999,7 +1055,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: certificate-or-autoblock-changed}
   tags: [jt.rule.132091, jt.pack.jt-synology]
 
@@ -1014,7 +1071,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: shared-folder-changed}
   mitre:
     tactic: {id: [TA0005], name: [Defense Evasion]}
@@ -1032,7 +1090,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: shared-folder-deleted}
   mitre:
     tactic: {id: [TA0040], name: [Impact]}
@@ -1050,7 +1109,8 @@
   level: low
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: scheduled-task-created}
   mitre:
     tactic: {id: [TA0002, TA0003, TA0004], name: [Execution, Persistence, Privilege Escalation]}
@@ -1069,7 +1129,8 @@
   level: medium
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: triggered-task-created}
   mitre:
     tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
@@ -1087,7 +1148,8 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: task-changed}
   mitre:
     tactic: {id: [TA0002, TA0003, TA0004], name: [Execution, Persistence, Privilege Escalation]}
@@ -1106,6 +1168,7 @@
   level: informational
   logsource: {product: jt-synology}
   detection:
-    condition: selection
+    jtint: {wazuh.integration.name: jt-synology}
+    condition: (selection) and jtint
     selection: {event.action: log-center-test}
   tags: [jt.rule.132096, jt.pack.jt-synology]

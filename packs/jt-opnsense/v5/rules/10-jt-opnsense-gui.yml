@@ -1,0 +1,505 @@
+# jt-opnsense rules for Wazuh 5.x (beta), part 1: web interface and OPNsense authentication, API keys, login protection.
+# Sigma rules evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of
+# the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event
+# anyway). Sigma rules are independent (no if_sid): where a 4.x child replaced its parent, the parent
+# here excludes the child's case, so one event gives one finding. The decoders classify the events
+# into event.action and opnsense.* / suricata.* tags (Sigma on 5.0 is case-sensitive and |re does not
+# match). Frequency and correlation rules are monitors (monitors/jt-opnsense.yml).
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+- metadata:
+    title: 'OPNsense: web interface login of the superuser root from {{source.ip}}'
+    author: Jason Tools
+    description: The built-in superuser root logged in to the web interface from a private address. Ordinary accounts from private addresses give no finding (4.x level 2).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131533 (level 3)
+  sigma_id: jt-opnsense-131533
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: login and root and internal and not ldap
+    login:
+      event.dataset: opnsense.audit
+      event.action: gui-login
+    root:
+      user.name: root
+    internal:
+      network.direction: internal
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - Local Accounts
+  tags:
+  - jt.rule.131533
+  - jt.pack.jt-opnsense
+  - jt.auth.success
+- metadata:
+    title: 'OPNsense: web interface login of {{user.name}} from the outside address {{source.ip}}'
+    author: Jason Tools
+    description: A web interface login from an address outside the private ranges.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131534 (level 5)
+  sigma_id: jt-opnsense-131534
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: login and external and not root and not ldap
+    login:
+      event.dataset: opnsense.audit
+      event.action: gui-login
+    root:
+      user.name: root
+    external:
+      network.direction: external
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+  tags:
+  - jt.rule.131534
+  - jt.pack.jt-opnsense
+  - jt.auth.success
+- metadata:
+    title: 'OPNsense: web interface login of the superuser root from the outside address {{source.ip}}'
+    author: Jason Tools
+    description: The built-in superuser root logged in to the web interface from an address outside the private ranges.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131535 (level 8)
+  sigma_id: jt-opnsense-131535
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: login and root and external and not ldap
+    login:
+      event.dataset: opnsense.audit
+      event.action: gui-login
+    root:
+      user.name: root
+    external:
+      network.direction: external
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      - T1133
+      name:
+      - Valid Accounts
+      - External Remote Services
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - Local Accounts
+  tags:
+  - jt.rule.131535
+  - jt.pack.jt-opnsense
+  - jt.auth.success
+- metadata:
+    title: 'OPNsense: web interface login with LDAP filter characters in the user name ({{user.name}}) from {{source.ip}}, CVE-2026-34578 authentication bypass'
+    author: Jason Tools
+    description: A successful login whose user name holds * ( ) | or &. Local and directory account names do not contain them; only the LDAP filter injection of CVE-2026-34578 (GHSA-jpm7-f59c-mp54, fixed in 26.1.6) explains it.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131548 (level 12)
+  sigma_id: jt-opnsense-131548
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: login and ldap
+    login:
+      event.dataset: opnsense.audit
+      event.action: gui-login
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      - T1078
+      name:
+      - Exploit Public-Facing Application
+      - Valid Accounts
+  tags:
+  - jt.rule.131548
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: failed web interface login for {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: Web GUI authentication error (src/www/authgui.inc). Six from one address in two minutes is monitor 131503.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131502 (level 5)
+  sigma_id: jt-opnsense-131502
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: fail and not ldap
+    fail:
+      event.dataset: opnsense.audit
+      event.action: gui-failure
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131502
+  - jt.pack.jt-opnsense
+  - jt.auth.failure
+- metadata:
+    title: 'OPNsense: failed web interface login with LDAP filter characters in the user name ({{user.name}}) from {{source.ip}}'
+    author: Jason Tools
+    description: 'CVE-2026-34578 probing, or a password typed into the user name field: the posted name holds * ( ) | or &.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131547 (level 8)
+  sigma_id: jt-opnsense-131547
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: fail and ldap
+    fail:
+      event.dataset: opnsense.audit
+      event.action: gui-failure
+    ldap:
+      tags: opnsense.ldap-filter-chars
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0006
+      name:
+      - Initial Access
+      - Credential Access
+    technique:
+      id:
+      - T1190
+      - T1110
+      name:
+      - Exploit Public-Facing Application
+      - Brute Force
+  tags:
+  - jt.rule.131547
+  - jt.pack.jt-opnsense
+  - jt.auth.failure
+- metadata:
+    title: 'OPNsense: forged audit log line, a web interface user name carried a line break (GHSA-jjm2-jg4p-3v9q), sent from {{source.ip}}'
+    author: Jason Tools
+    description: The leftover piece a forged audit record always leaves (no script prefix, or a login line with two "from" clauses). The address is the real sender, added by the web server. Fixed in OPNsense 26.7.4 and 26.4.2p1.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131539 (level 10)
+  sigma_id: jt-opnsense-131539
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: forged-audit-line
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0001
+      name:
+      - Defense Evasion
+      - Initial Access
+    technique:
+      id:
+      - T1562
+      - T1190
+      name:
+      - Impair Defenses
+      - Exploit Public-Facing Application
+    subtechnique:
+      id:
+      - T1562.006
+      name:
+      - Indicator Blocking
+  tags:
+  - jt.rule.131539
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: the superuser root logged in (service {{service.name}})'
+    author: Jason Tools
+    description: root logged in through OPNsense authentication for a service other than the web interface (SSH with a password, the console, IPsec). These lines carry no address. Other accounts give no finding (4.x level 2; the first-login rule 131529 needs first-time-seen, which 5.x lacks). Accounts in the KVDB jt-opnsense-service-accounts are quiet.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131528 (level 3)
+  sigma_id: jt-opnsense-131528
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: ok and root and not webgui and not listed
+    ok:
+      event.dataset: opnsense.audit
+      event.action: auth-success
+    root:
+      user.name: root
+    webgui:
+      tags: opnsense.webgui-service
+    listed:
+      tags: opnsense.listed-account
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - Local Accounts
+  tags:
+  - jt.rule.131528
+  - jt.pack.jt-opnsense
+  - jt.auth.success
+- metadata:
+    title: 'OPNsense: {{user.name}} failed authentication for {{service.name}}'
+    author: Jason Tools
+    description: A failed login through OPNsense authentication for SSH, the console or IPsec (no address in the line). Eight for one account in two minutes is monitor 131556.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131510 (level 5)
+  sigma_id: jt-opnsense-131510
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: fail and not webgui
+    fail:
+      event.dataset: opnsense.audit
+      event.action: auth-failure
+    webgui:
+      tags: opnsense.webgui-service
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131510
+  - jt.pack.jt-opnsense
+  - jt.auth.failure
+- metadata:
+    title: 'OPNsense: {{user.name}} gave a valid password for {{service.name}} but is not allowed to log in'
+    author: Jason Tools
+    description: The password was right but the account failed its constraints (disabled, expired, not in an allowed group).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131511 (level 5)
+  sigma_id: jt-opnsense-131511
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: auth-constraint
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131511
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{user.name}} was refused {{url.original}}, outside the account privileges'
+    author: Jason Tools
+    description: A logged-in user opened a page outside their privileges (ControllerRoot.php).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131512 (level 5)
+  sigma_id: jt-opnsense-131512
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: page-denied
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131512
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: API request to {{url.original}} with an unknown or wrong API key'
+    author: Jason Tools
+    description: The API refused a key (ApiControllerBase.php). The source address is not logged. Ten in two minutes is monitor 131518. Reaches Wazuh only when the firewall sends syslog to the manager (the plugin cannot select the program api).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131517 (level 5)
+  sigma_id: jt-opnsense-131517
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.api
+      event.action: api-key-failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131517
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: API key of {{user.name}} was refused {{url.original}}, outside its privileges'
+    author: Jason Tools
+    description: An API key was used for a path its account may not use.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131519 (level 5)
+  sigma_id: jt-opnsense-131519
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.api
+      event.action: api-denied
+  tags:
+  - jt.rule.131519
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: login protection locked out {{source.ip}} after {{event.sequence}} failed attempts'
+    author: Jason Tools
+    description: OPNsense login protection (lockout_handler) added the address to the sshlockout table. Reaches Wazuh only when the firewall sends syslog to the manager.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131555 (level 8)
+  sigma_id: jt-opnsense-131555
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.lockout
+      event.action: lockout
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131555
+  - jt.pack.jt-opnsense
+  - jt.auth.lockout

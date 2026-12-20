@@ -1,0 +1,53 @@
+# Docker exec events of the portal's container, from Wazuh's docker-listener wodle on the docker host
+# (4.x: children of the built-in 87907, "a command started in a container", level 3):
+#   {"integration":"docker","docker":{"Type":"container","Action":"exec_start: php /var/www/html/login-path.php reset",
+#    "Actor":{"ID":"...","Attributes":{"execID":"...","image":"jt-vc-portal:latest","name":"jt-vc-portal"}},...}}
+# The 5.0 standard space has no docker integration (such an event is "unclassified" there), so this pack
+# decodes only the docker exec events it reports and leaves every other docker event alone (an other
+# pack, or a later standard integration, may take them). The paths are fixed by the portal's image
+# (php:apache, the portal in /var/www/html, its data volume on /var/jaas-data); the container's name
+# is not.
+#   emergency-command        login-path.php reset / set, sso-cli.php disable / disable-sso-only (132191)
+#   data-directory-command   any other command naming /var/jaas-data (password hashes, second-factor
+#                            secrets, every stored secret) (132192)
+# The every-minute transcript worker (4.x 132190, level 0) and "login-path.php show" match neither and
+# are not taken.
+# Fields: container.name / .id / .image.name, process.command_line (the command after "exec_start: ").
+name: decoder/jt-vc-portal-docker/0
+enabled: true
+metadata:
+  title: jt-vc-portal container commands
+  author: Jason Tools
+  description: Docker exec events (docker-listener wodle) that run the jt-vc-portal emergency tools or name its data directory.
+  references:
+    - https://documentation.wazuh.com/current/user-manual/capabilities/container-security/monitoring-docker.html
+parents:
+  - decoder/jt-core/0
+check: >-
+  is_string($_tmp_json.docker.Action) AND $_tmp_json.integration == 'docker'
+  AND $_tmp_json.docker.Type == 'container' AND starts_with($_tmp_json.docker.Action, 'exec_start: ')
+  AND (regex_match($_tmp_json.docker.Action, '[[:space:]/](?:login-path|sso-cli)[.]php +(?:reset|set|disable)(?:[^A-Za-z0-9_]|$)')
+       OR regex_match($_tmp_json.docker.Action, '/var/jaas-data(?:[^A-Za-z0-9_.-]|$)'))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-vc-portal
+      - event.dataset: jt-vc-portal.docker
+      - observer.vendor: Jason Tools
+      - observer.product: jt-vc-portal
+      - event.category: array_append(process)
+      - event.type: array_append(start)
+      - process.command_line: "regex_extract($_tmp_json.docker.Action, '^exec_start: (.*)$')"
+      - event.action: data-directory-command
+  - check: "is_string($_tmp_json.docker.Actor.Attributes.name)"
+    map:
+      - container.name: $_tmp_json.docker.Actor.Attributes.name
+  - check: "is_string($_tmp_json.docker.Actor.Attributes.image)"
+    map:
+      - container.image.name: $_tmp_json.docker.Actor.Attributes.image
+  - check: "is_string($_tmp_json.docker.Actor.ID)"
+    map:
+      - container.id: $_tmp_json.docker.Actor.ID
+  - check: "regex_match($_tmp_json.docker.Action, '[[:space:]/](?:login-path|sso-cli)[.]php +(?:reset|set|disable)(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: emergency-command

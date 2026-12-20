@@ -1,0 +1,517 @@
+# What an Odoo record says, from the message left by decoder/jt-odoo-file/0 or decoder/jt-odoo-syslog/0
+# (the whole record: "YYYY-MM-DD HH:MM:SS,mmm PID LEVEL DBNAME LOGGER: MESSAGE"). Every message text
+# is the one in the Odoo source, 16.0 to 19.0 (see the 4.x rule file for the source files). After this
+# decoder, message holds the MESSAGE part only (trailing spaces removed).
+#
+# Field use (4.x field in brackets):
+#   log.level            debug, info, warning, error, critical [odoo.level]
+#   log.logger           the Python logger, e.g. odoo.addons.base.models.res_users [odoo.logger]
+#   service.target.name  the database of the record (DBNAME, absent when it is "?") [odoo.db]; for the
+#                        database service lines (DROP DB ...) the database acted on [odoo.target_db]
+#   user.name            the login of a login line, throttle, 2FA check, mail, API key, module access
+#                        or forbidden server action [dstuser]
+#   user.id              the Odoo uid (ACL / record rule denial, deletion, export, 2FA, API key, module
+#                        access; for "2FA disable" the uid that did it) [odoo.uid]
+#   user.target.id/name  the account whose two-factor authentication was disabled [odoo.target_uid, dstuser]
+#   source.ip            client address, "::ffff:" removed; absent for "n/a" or a name [srcip].
+#                        network.direction internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10,
+#                        fc00::/7, fe80::/10, ::1) or external. 4.x had to leave ::1 out (a rule srcip
+#                        of ::1 matched every IPv4 address); here the IPv6 loopback is internal.
+#   http.request.method, url.original, url.path, url.query, url.fragment, http.response.status_code
+#                        werkzeug request lines [protocol, url, id]
+#   event.code           the Odoo model: of a request line (/web/dataset/call_kw|call_button/<model>/<method>,
+#                        /json/2/<model>/<method>, the "#<model>.<method>" 19.0 appends) [odoo.rpc_model],
+#                        of an access denial or deletion [odoo.model], of an export [odoo.model], the
+#                        target of a forbidden server action [odoo.target]
+#   event.reason         the model method of a request line [odoo.rpc_method], the operation of an access
+#                        denial [odoo.operation], the module method (button_install ...) [odoo.method],
+#                        the exported columns [odoo.fields], the API key scope [odoo.scope], the server
+#                        action [odoo.action], the scheduled job [odoo.job]
+#   package.name         the modules of a module access line, as Odoo writes them (['Sales']) [odoo.modules]
+#   event.sequence       records exported [odoo.count], failures counted by Odoo's throttle [odoo.failures]
+#   service.version      Odoo version at server start [odoo.version]
+#   event.action         logged-in, authentication-failure, login-throttled, throttle-private-address,
+#                        http-request, password-reset-mail, signup-mail, new-device-mail, 2fa-failure,
+#                        2fa-reuse, 2fa-success, 2fa-enabled, 2fa-disabled, 2fa-disable-refused,
+#                        api-key-created, api-key-removed, device-trusted, rpc-password-refused,
+#                        module-access-allowed, module-access-denied, module-imported, demo-data-loaded,
+#                        access-denied, records-deleted, data-export, server-action-forbidden,
+#                        db-dropped, db-dumped, db-restored, db-duplicated, db-created, db-renamed,
+#                        db-change-failed, db-manager-blocked, db-manager-access-denied, db-manager-error,
+#                        cron-failed, cron-run-manually, server-started, error (any other ERROR/CRITICAL)
+#   tags                 odoo.service-account, odoo.admin (the built-in login admin), odoo.builtin-account
+#                        (__system__, public, default, portaltemplate, demo, portal), odoo.listed-admin,
+#                        odoo.export-credentials (password / token / secret / API key columns),
+#                        odoo.delete-100 (100 or more record ids in one deletion), odoo.sandbox-import
+#                        (an import or a forbidden name refused by safe_eval), odoo.sandbox-opcode
+#                        (another forbidden opcode)
+# Sigma matching is case sensitive and |re does not match on 5.0, so the 4.x regexes run here (RE2).
+# RE2 has no lookahead: the 4.x negative lookaheads are separate checks. A quote around a value is read
+# as "any character" (the helper strings are single quoted).
+name: decoder/jt-odoo/0
+enabled: true
+metadata:
+  title: Odoo server records
+  author: Jason Tools
+  description: Decodes Odoo logins, requests, database manager, module, export, 2FA, API key and error records into WCS fields.
+  references:
+    - https://github.com/odoo/odoo/blob/18.0/odoo/addons/base/models/res_users.py
+    - https://github.com/odoo/odoo/blob/18.0/odoo/service/db.py
+    - https://github.com/odoo/odoo/blob/18.0/addons/web/controllers/export.py
+parents:
+  - decoder/jt-odoo-file/0
+  - decoder/jt-odoo-syslog/0
+check: exists($message)
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: odoo
+      - event.dataset: odoo.log
+      - service.name: odoo
+      - observer.vendor: Odoo
+      - observer.product: Odoo
+      - _o.lvl: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ [0-9]+ ([A-Z]+) ')
+      - _o.db: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ [0-9]+ [A-Z]+ ([A-Za-z0-9_.?-]+) ')
+      - log.logger: >-
+          regex_extract($message, '^[0-9-]+ [0-9:,]+ [0-9]+ [A-Z]+ [A-Za-z0-9_.?-]+ ([A-Za-z0-9_.]+): ')
+      - _o.msg: >-
+          regex_extract($message, '(?s)^[0-9-]+ [0-9:,]+ [0-9]+ [A-Z]+ [A-Za-z0-9_.?-]+ [A-Za-z0-9_.]+: (.*?)[[:space:]]*$')
+  - check: exists($_o.lvl)
+    map:
+      - log.level: lowercase($_o.lvl)
+  - check: exists($_o.db) AND $_o.db != '?'
+    map:
+      - service.target.name: $_o.db
+  - check: exists($_o.msg)
+    map:
+      - message: $_o.msg
+  # 4.x bases: 132302 werkzeug (DEBUG/INFO/WARNING), 132303 ERROR/CRITICAL (any logger),
+  # 132304 any other logger (DEBUG/INFO/WARNING).
+  - check: >-
+      regex_match($_o.lvl, '^(ERROR|CRITICAL)$')
+    map:
+      - _o.err: 'yes'
+  - check: >-
+      not_exists($_o.err) AND $log.logger == 'werkzeug'
+    map:
+      - _o.req: 'yes'
+  - check: >-
+      not_exists($_o.err) AND $log.logger != 'werkzeug'
+    map:
+      - _o.oth: 'yes'
+
+  # ---------- logins (res_users._login, INFO): "Login successful|failed for [db:x ]login:y from z" ----------
+  - check: >-
+      $_o.lvl == 'INFO' AND regex_match($message, '^Login (successful|failed) for (db:[^ ]* )?login:.* from [^ ]+$')
+    map:
+      - _o.login: 'yes'
+      - user.name: >-
+          regex_extract($message, '^Login [a-z]+ for (?:db:[^ ]* )?login:(.*) from [^ ]+$')
+      - _o.addr: >-
+          regex_extract($message, ' from (?:::ffff:)?([^ ]+)$')
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+  - check: >-
+      exists($_o.login) AND regex_match($message, '^Login successful ')
+    map:
+      - event.action: logged-in
+      - event.outcome: success
+  - check: >-
+      exists($_o.login) AND regex_match($message, '^Login failed ')
+    map:
+      - event.action: authentication-failure
+      - event.outcome: failure
+  - check: >-
+      exists($_o.login) AND exists($user.name) AND in_kvdb($user.name, 'jt-odoo-service-accounts')
+    map:
+      - tags: array_append(odoo.service-account)
+  - check: >-
+      exists($_o.login) AND $user.name == 'admin'
+    map:
+      - tags: array_append(odoo.admin)
+  - check: >-
+      exists($_o.login) AND regex_match($user.name, '^(__system__|public|default|portaltemplate|demo|portal)$')
+    map:
+      - tags: array_append(odoo.builtin-account)
+  - check: >-
+      exists($_o.login) AND exists($user.name) AND regex_not_match($user.name, '^(admin|__system__|public|default|portaltemplate|demo|portal)$') AND in_kvdb($user.name, 'jt-odoo-admin-accounts')
+    map:
+      - tags: array_append(odoo.listed-admin)
+
+  # ---------- Odoo's own login throttle (res_users._assert_can_auth) ----------
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Login attempt ignored for [^ ]+ [(]user .*[)] on [^ ]+: [0-9]+ failures since last success')
+    map:
+      - event.action: login-throttled
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - _o.addr: >-
+          regex_extract($message, '^Login attempt ignored for (?:::ffff:)?([^ ]+) ')
+      - _o.u: >-
+          regex_extract($message, '^Login attempt ignored for [^ ]+ [(]user (.*?)[)] on [^ ]+: [0-9]+ failures')
+      - _o.n: >-
+          regex_extract($message, ': ([0-9]+) failures since last success')
+  - check: exists($_o.u)
+    map:
+      - user.name: >-
+          regex_extract($_o.u, '^[^A-Za-z0-9_@.+-]?(.*?)[^A-Za-z0-9_@.+-]?$')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^The rate-limited IP address [^ ]+ is classified as private')
+    map:
+      - event.action: throttle-private-address
+      - _o.addr: >-
+          regex_extract($message, '^The rate-limited IP address (?:::ffff:)?([^ ]+) ')
+
+  # ---------- werkzeug request lines: client - - [time] "METHOD url HTTP/x" status ... ----------
+  - check: >-
+      exists($_o.req) AND regex_match($message, '^[^ ]+ - - [[][^]]*[]] "[A-Z]+ [^ ]+ [^"]*" [0-9]{3}')
+    map:
+      - event.action: http-request
+      - event.category: array_append(web)
+      - event.type: array_append(access)
+      - _o.addr: >-
+          regex_extract($message, '^(?:::ffff:)?([^ ]+) - - [[]')
+      - http.request.method: >-
+          regex_extract($message, '^[^ ]+ - - [[][^]]*[]] "([A-Z]+) ')
+      - url.original: >-
+          regex_extract($message, '^[^ ]+ - - [[][^]]*[]] "[A-Z]+ ([^ ]+) ')
+      - _o.st: >-
+          regex_extract($message, '^[^ ]+ - - [[][^]]*[]] "[A-Z]+ [^ ]+ [^"]*" ([0-9]{3})')
+  - check: exists($_o.st)
+    map:
+      - http.response.status_code: parse_long($_o.st)
+  - check: exists($url.original)
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+      - url.query: >-
+          regex_extract($url.original, '^[^?#]*[?]([^#]*)')
+      - url.fragment: >-
+          regex_extract($url.original, '#(.*)$')
+  # the model and method the request calls
+  - check: >-
+      exists($url.original) AND regex_match($url.original, '^/web/dataset/call_(kw|button)/[A-Za-z0-9_.]+/[A-Za-z0-9_]+([#?]|$)')
+    map:
+      - event.code: >-
+          regex_extract($url.original, '^/web/dataset/call_(?:kw|button)/([A-Za-z0-9_.]+)/')
+      - event.reason: >-
+          regex_extract($url.original, '^/web/dataset/call_(?:kw|button)/[A-Za-z0-9_.]+/([A-Za-z0-9_]+)')
+  - check: >-
+      exists($url.original) AND not_exists($event.code) AND regex_match($url.original, '^/json/2/[A-Za-z0-9_.]+/[A-Za-z0-9_]+([#?]|$)')
+    map:
+      - event.code: >-
+          regex_extract($url.original, '^/json/2/([A-Za-z0-9_.]+)/')
+      - event.reason: >-
+          regex_extract($url.original, '^/json/2/[A-Za-z0-9_.]+/([A-Za-z0-9_]+)')
+  - check: >-
+      exists($url.original) AND not_exists($event.code) AND regex_match($url.original, '#[A-Za-z0-9_.]+[.][A-Za-z0-9_]+$')
+    map:
+      - event.code: >-
+          regex_extract($url.original, '#([A-Za-z0-9_.]+)[.][A-Za-z0-9_]+$')
+      - event.reason: >-
+          regex_extract($url.original, '#[A-Za-z0-9_.]+[.]([A-Za-z0-9_]+)$')
+
+  # ---------- password reset, signup and new device mails (auth_signup, auth_totp) ----------
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^(Password reset|Signup|New device alert) email sent for user <.*?> to <')
+    map:
+      - user.name: >-
+          regex_extract($message, '^[A-Za-z ]+ email sent for user <(.*?)> to <')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Password reset email sent for user ')
+    map:
+      - event.action: password-reset-mail
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Signup email sent for user ')
+    map:
+      - event.action: signup-mail
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^New device alert email sent for user ')
+    map:
+      - event.action: new-device-mail
+
+  # ---------- two-factor authentication (auth_totp, auth_totp_mail) ----------
+  # "2FA check: FAIL for res.users(7,) 'jdoe'", "2FA check (mail): ...", "2FA enable: SUCCESS for ..."
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA (check|enable) ?([(]mail[)])?: [A-Z ]+ for res[.]users[(][0-9]+,?[)] .*.$')
+    map:
+      - user.id: >-
+          regex_extract($message, ' for res[.]users[(]([0-9]+),?[)] ')
+      - user.name: >-
+          regex_extract($message, ' for res[.]users[(][0-9]+,?[)] .(.*).$')
+      - event.category: array_append(authentication)
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA check ?([(]mail[)])?: FAIL for ')
+    map:
+      - event.action: 2fa-failure
+      - event.outcome: failure
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA check: REUSE for ')
+    map:
+      - event.action: 2fa-reuse
+      - event.outcome: failure
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA check ?([(]mail[)])?: SUCCESS for ')
+    map:
+      - event.action: 2fa-success
+      - event.outcome: success
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA enable: SUCCESS for ')
+    map:
+      - event.action: 2fa-enabled
+  # "2FA disable: SUCCESS for res.users(7,) ('jdoe') by uid #2"
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA disable: [A-Z]+ for res[.]users[(][0-9]+[0-9, ]*[)] [(].*[)] by uid #[0-9]+')
+    map:
+      - user.target.id: >-
+          regex_extract($message, ' for res[.]users[(]([0-9]+)')
+      - _o.u: >-
+          regex_extract($message, ' for res[.]users[(][0-9]+[0-9, ]*[)] [(](.*)[)] by uid #[0-9]+')
+      - user.id: >-
+          regex_extract($message, ' by uid #([0-9]+)')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA disable: [A-Z]+ ') AND exists($_o.u)
+    map:
+      - user.target.name: >-
+          regex_extract($_o.u, '^[^A-Za-z0-9_@.+-]?(.*?)[^A-Za-z0-9_@.+-]?$')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA disable: SUCCESS for ')
+    map:
+      - event.action: 2fa-disabled
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^2FA disable: REJECT for ')
+    map:
+      - event.action: 2fa-disable-refused
+
+  # ---------- API keys: "Users API Keys generated: scope: <None> for 'jdoe' (#7) from 203.0.113.5" ----------
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^[^ ].*? generated: scope: <.*?> for .*? [(]#[0-9]+[)] from [^ ]+')
+    map:
+      - event.action: api-key-created
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Authentication Device generated: scope: ')
+    map:
+      - event.action: device-trusted
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^API key[(]s[)] removed: scope: <.*?> for .*? [(]#[0-9]+[)] from [^ ]+')
+    map:
+      - event.action: api-key-removed
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^(.+? generated|API key[(]s[)] removed): scope: <')
+    map:
+      - event.reason: >-
+          regex_extract($message, ': scope: <(.*?)> for ')
+      - user.name: >-
+          regex_extract($message, ': scope: <.*?> for .(.*?). [(]#[0-9]+[)] from ')
+      - user.id: >-
+          regex_extract($message, ' [(]#([0-9]+)[)] from ')
+      - _o.addr: >-
+          regex_extract($message, ' [(]#[0-9]+[)] from (?:::ffff:)?([^ ]+)')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Invalid API key or password-based authentication attempted for a non-interactive')
+    map:
+      - event.action: rpc-password-refused
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+
+  # ---------- modules (ir_module.assert_log_admin_access) ----------
+  # "ALLOW access to module.button_immediate_install on ['Sales'] to user admin #2 via 203.0.113.5"
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^(ALLOW|DENY) access to module[.][A-Za-z0-9_]+ on [[].*[]] to user .*? (ID )?#[0-9]+ via [^ ]+$')
+    map:
+      - event.reason: >-
+          regex_extract($message, '^[A-Z]+ access to module[.]([A-Za-z0-9_]+) ')
+      - package.name: >-
+          regex_extract($message, ' on ([[].*[]]) to user ')
+      - user.name: >-
+          regex_extract($message, '[]] to user (.*?) (?:ID )?#[0-9]+ via [^ ]+$')
+      - user.id: >-
+          regex_extract($message, ' #([0-9]+) via [^ ]+$')
+      - _o.addr: >-
+          regex_extract($message, ' via (?:::ffff:)?([^ ]+)$')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^ALLOW access to module[.]')
+    map:
+      - event.action: module-access-allowed
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^DENY access to module[.]')
+    map:
+      - event.action: module-access-denied
+  # a module imported from a file or downloaded (base_import_module, ir_module.install_from_urls)
+  - check: >-
+      exists($_o.oth) AND regex_match($log.logger, '^odoo[.]addons[.]base(_import_module)?[.]models[.]ir_module$') AND regex_match($message, '^(Successfully imported module .|module [^ ]+: loading |Downloading module `[^ ]+` from OpenERP Apps)')
+    map:
+      - event.action: module-imported
+  - check: >-
+      exists($_o.oth) AND $log.logger == 'odoo.modules.loading' AND regex_match($message, '^Module [^ ]+: loading demo$')
+    map:
+      - event.action: demo-data-loaded
+
+  # ---------- access denials, deletions, exports ----------
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Access Denied by (ACLs|record rules) for operation: [A-Za-z0-9_]+( on record ids: [[][^]]*[]])?, uid: [0-9]+, model: [A-Za-z0-9_.]+')
+    map:
+      - event.action: access-denied
+      - event.reason: >-
+          regex_extract($message, ' for operation: ([A-Za-z0-9_]+)')
+      - user.id: >-
+          regex_extract($message, ', uid: ([0-9]+), model: ')
+      - event.code: >-
+          regex_extract($message, ', model: ([A-Za-z0-9_.]+)')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^User #[0-9]+ deleted [A-Za-z0-9_.]+ records with IDs: ')
+    map:
+      - event.action: records-deleted
+      - user.id: >-
+          regex_extract($message, '^User #([0-9]+) ')
+      - event.code: >-
+          regex_extract($message, '^User #[0-9]+ deleted ([A-Za-z0-9_.]+) ')
+  - check: >-
+      $event.action == 'records-deleted' AND regex_match($message, 'records with IDs: [[]([0-9]+, ){99}')
+    map:
+      - tags: array_append(odoo.delete-100)
+  # "User 7 exported 15234 'res.partner' records from 203.0.113.5. Fields: name,email. Domain: []"
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^User [0-9]+ exported [0-9]+ .[A-Za-z0-9_.]+. records from [^ ]+[.] Fields: .*?[.] (Domain|IDs sample): ')
+    map:
+      - event.action: data-export
+      - user.id: >-
+          regex_extract($message, '^User ([0-9]+) exported ')
+      - _o.n: >-
+          regex_extract($message, '^User [0-9]+ exported ([0-9]+) ')
+      - event.code: >-
+          regex_extract($message, '^User [0-9]+ exported [0-9]+ .([A-Za-z0-9_.]+). records ')
+      - _o.addr: >-
+          regex_extract($message, ' records from (?:::ffff:)?([^ ]+)[.] Fields: ')
+      - event.reason: >-
+          regex_extract($message, '[.] Fields: (.*?)[.] (?:Domain|IDs sample): ')
+  - check: >-
+      $event.action == 'data-export' AND exists($event.reason) AND regex_match($event.reason, '(^|[,/])[A-Za-z0-9_]*(password|passwd|_pass|secret|secret_key|api_?key|_token)(,|/|$)')
+    map:
+      - tags: array_append(odoo.export-credentials)
+  # "Forbidden server action 'Mark done' executed while the user jdoe does not have access to sale.order."
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Forbidden server action .+ executed while the user .* does not have access to .+[.]$')
+    map:
+      - event.action: server-action-forbidden
+      - event.reason: >-
+          regex_extract($message, '^Forbidden server action (.+?) executed while the user ')
+      - user.name: >-
+          regex_extract($message, ' executed while the user (.*?) does not have access to ')
+      - event.code: >-
+          regex_extract($message, ' does not have access to (.+)[.]$')
+
+  # ---------- the database service (odoo.service.db) and the database manager ----------
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^((DROP|DUMP|RESTORE|RENAME) DB: |(Create|Duplicate) database `)')
+    map:
+      - service.target.name: >-
+          regex_extract($message, '^(?:(?:DROP|DUMP|RESTORE|RENAME) DB: |(?:Create|Duplicate) database `)([^` ]+)')
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^DROP DB: [^ ]+$')
+    map:
+      - event.action: db-dropped
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^(DROP|RENAME) DB: .* failed:')
+    map:
+      - event.action: db-change-failed
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^DUMP DB: ')
+    map:
+      - event.action: db-dumped
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^RESTORE DB: [^ ]+$')
+    map:
+      - event.action: db-restored
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Duplicate database `')
+    map:
+      - event.action: db-duplicated
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^Create database `')
+    map:
+      - event.action: db-created
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^RENAME DB: [^ ]+ -> [^ ]+$')
+    map:
+      - event.action: db-renamed
+  - check: >-
+      exists($_o.err) AND regex_match($message, '^Database management functions blocked, admin disabled database listing')
+    map:
+      - event.action: db-manager-blocked
+  - check: >-
+      exists($_o.err) AND $log.logger == 'odoo.addons.web.controllers.database' AND regex_match($message, '^(Database (deletion|duplication|creation) error[.]|Database[.]backup)') AND regex_match($message, 'AccessDenied')
+    map:
+      - event.action: db-manager-access-denied
+  - check: >-
+      exists($_o.err) AND $log.logger == 'odoo.addons.web.controllers.database' AND regex_match($message, '^(Database (deletion|duplication|creation) error[.]|Database[.]backup)') AND regex_not_match($message, 'AccessDenied')
+    map:
+      - event.action: db-manager-error
+
+  # ---------- scheduled jobs, server start ----------
+  - check: >-
+      $_o.lvl == 'ERROR' AND regex_match($message, '^(Job .*? [(][0-9]+[)] (server action #[0-9]+ failed|timed out)|Call from cron .*? for server action #[0-9]+ failed in Job #[0-9]+)')
+    map:
+      - event.action: cron-failed
+  - check: >-
+      exists($_o.oth) AND regex_match($message, '^(Manually starting job `.+?`[.]|Job .+ [(][0-9]+[)] started manually$)')
+    map:
+      - event.action: cron-run-manually
+  - check: >-
+      regex_match($message, '^Job .(.+?). [(][0-9]+[)] (server action|timed out|started manually)')
+    map:
+      - event.reason: >-
+          regex_extract($message, '^Job .(.+?). [(][0-9]+[)] ')
+  - check: >-
+      regex_match($message, '^Call from cron .+? for server action #')
+    map:
+      - event.reason: >-
+          regex_extract($message, '^Call from cron (.+?) for server action #')
+  - check: >-
+      regex_match($message, '^Manually starting job `.+?`[.]')
+    map:
+      - event.reason: >-
+          regex_extract($message, '^Manually starting job `(.+?)`[.]')
+  - check: >-
+      exists($_o.oth) AND $log.logger == 'odoo' AND regex_match($message, '^Odoo version [^ ]+')
+    map:
+      - event.action: server-started
+      - service.version: >-
+          regex_extract($message, '^Odoo version ([^ ]+)')
+  - check: >-
+      exists($_o.err) AND not_exists($event.action)
+    map:
+      - event.action: error
+
+  # ---------- code refused by the sandbox (odoo/tools/safe_eval.py), not on the login loggers ----------
+  - check: >-
+      (exists($_o.err) OR exists($_o.oth)) AND regex_not_match($log.logger, '^odoo[.]addons[.][A-Za-z0-9_]+[.]models[.]res_users$') AND regex_match($message, '(?s)forbidden opcode[(]s[)] in .*[^A-Za-z0-9_]IMPORT_(NAME|FROM|STAR)([^A-Za-z0-9_]|$)|Access to forbidden name .')
+    map:
+      - tags: array_append(odoo.sandbox-import)
+  - check: >-
+      (exists($_o.err) OR exists($_o.oth)) AND regex_not_match($log.logger, '^odoo[.]addons[.][A-Za-z0-9_]+[.]models[.]res_users$') AND regex_match($message, 'forbidden opcode[(]s[)] in ') AND regex_not_match($message, '(?s)forbidden opcode[(]s[)] in .*[^A-Za-z0-9_]IMPORT_(NAME|FROM|STAR)([^A-Za-z0-9_]|$)|Access to forbidden name .')
+    map:
+      - tags: array_append(odoo.sandbox-opcode)
+
+  # ---------- counts, the client address and its direction ----------
+  - check: exists($_o.n)
+    map:
+      - event.sequence: parse_long($_o.n)
+  - check: >-
+      exists($_o.addr) AND (is_ipv4($_o.addr) OR is_ipv6($_o.addr))
+    map:
+      - source.ip: $_o.addr
+      - source.address: $_o.addr
+      - related.ip: array_append($_o.addr)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:') OR $source.ip == '::1')
+    map:
+      - network.direction: internal
+  - check: exists($user.name)
+    map:
+      - related.user: array_append($user.name)
+  - map:
+      - _o: delete()

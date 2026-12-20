@@ -1,0 +1,328 @@
+# jt-ucs rules for Wazuh 5.x (Sigma, evaluated by the indexer): Domain controller services, UCS files (FIM) and configuration registry changes.
+# One rule per 4.x rule of level 3 or more (tag jt.rule.<4.x id>); see PORTING.md.
+# Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case, so an event gives one finding.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: Samba AD DC stopped on {{host.hostname}}
+    author: Jason Tools
+    description: The Samba AD DC init script stopped the server. It stops for the machine password change (every
+      21 days by default, at 01:00) and for updates; at other times Kerberos, Samba LDAP and SMB are gone for that
+      DC's clients.
+    references:
+    - Migrated from jt-ucs 4.x rule 131451
+  sigma_id: jt-ucs-131451
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.samba-init
+      event.action: samba-ad-dc-stopping
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1489
+      name:
+      - Service Stop
+  tags:
+  - jt.rule.131451
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: Samba AD DC started on {{host.hostname}}
+    author: Jason Tools
+    description: The Samba AD DC init script started the server.
+    references:
+    - Migrated from jt-ucs 4.x rule 131452
+  sigma_id: jt-ucs-131452
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.samba-init
+      event.action: samba-ad-dc-starting
+  tags:
+  - jt.rule.131452
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: Samba AD DC service failed on {{host.hostname}}
+    author: Jason Tools
+    description: 'systemd: samba-ad-dc.service failed (standard linux integration copy).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131453
+  sigma_id: jt-ucs-131453
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: linux
+      process.name: systemd
+      event.reason|startswith: service failed with result
+      service.name: samba-ad-dc
+  tags:
+  - jt.rule.131453
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: OpenLDAP (UCS directory) service failed on {{host.hostname}}
+    author: Jason Tools
+    description: 'systemd: slapd.service failed (standard linux integration copy).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131454
+  sigma_id: jt-ucs-131454
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: linux
+      process.name: systemd
+      event.reason|startswith: service failed with result
+      service.name: slapd
+  tags:
+  - jt.rule.131454
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS replication service {{service.name}} failed on {{host.hostname}}: directory changes stop flowing'
+    author: Jason Tools
+    description: 'systemd: the directory listener, the directory notifier or the S4 connector failed (standard linux
+      integration copy).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131455
+  sigma_id: jt-ucs-131455
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: linux
+      process.name: systemd
+      event.reason|startswith: service failed with result
+      service.name:
+      - univention-directory-listener
+      - univention-directory-notifier
+      - univention-s4-connector
+  tags:
+  - jt.rule.131455
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: UCS management console server failed on {{host.hostname}}
+    author: Jason Tools
+    description: 'systemd: univention-management-console-server.service failed (standard linux integration copy).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131456
+  sigma_id: jt-ucs-131456
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: linux
+      process.name: systemd
+      event.reason|startswith: service failed with result
+      service.name: univention-management-console-server
+  tags:
+  - jt.rule.131456
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS: software repository components changed: {{file.path}}'
+    author: Jason Tools
+    description: The online component repository list is rewritten with the same content every few hours; a change
+      of content means a repository was added or removed (App Center apps and components bring their own). Standard
+      wazuh-fim copy.
+    references:
+    - Migrated from jt-ucs 4.x rule 131458
+  sigma_id: jt-ucs-131458
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and content
+    selection:
+      wazuh.integration.name: wazuh-fim
+      event.action: modified
+      file.path|startswith: /etc/apt/sources.list.d/
+      file.path|endswith: _ucs-online-component.list
+    content:
+      event.changed_fields:
+      - file.hash.md5
+      - file.hash.sha1
+      - file.hash.sha256
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1195
+      name:
+      - Supply Chain Compromise
+    subtechnique:
+      id:
+      - T1195.002
+      name:
+      - Compromise Software Supply Chain
+  tags:
+  - jt.rule.131458
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS: domain credential or certificate authority file {{file.path}} {{event.action}}'
+    author: Jason Tools
+    description: The directory's administrative password (/etc/ldap.secret, cn=admin, root-equivalent on every UCS
+      host), its backup copy, or the domain certificate authority key or certificate was changed, added or deleted.
+      None of them changes in normal operation. Standard wazuh-fim copy.
+    references:
+    - Migrated from jt-ucs 4.x rule 131459
+  sigma_id: jt-ucs-131459
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: wazuh-fim
+      event.action:
+      - created
+      - modified
+      - deleted
+      file.path:
+      - /etc/ldap.secret
+      - /etc/ldap-backup.secret
+      - /etc/univention/ssl/ucsCA/CAcert.pem
+      - /etc/univention/ssl/ucsCA/private/CAkey.pem
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      - TA0003
+      name:
+      - Credential Access
+      - Persistence
+    technique:
+      id:
+      - T1552
+      - T1098
+      name:
+      - Unsecured Credentials
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1552.004
+      name:
+      - Private Keys
+  tags:
+  - jt.rule.131459
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS: LDAP replication to {{host.hostname}} stopped ({{file.path}} appeared)'
+    author: Jason Tools
+    description: 'On a Backup or Replica Directory Node, failed.ldif means the replication listener could not apply
+      a change and stopped: the node no longer receives directory changes until an administrator resolves it (Univention
+      help article 6432). Standard wazuh-fim copy.'
+    references:
+    - Migrated from jt-ucs 4.x rule 131468
+  sigma_id: jt-ucs-131468
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: wazuh-fim
+      event.action: created
+      file.path: /var/lib/univention-directory-replication/failed.ldif
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1489
+      name:
+      - Service Stop
+  tags:
+  - jt.rule.131468
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'UCS configuration registry: security or audit setting {{registry.key}} changed ({{event.action}})'
+    author: Jason Tools
+    description: A ucr set or unset of a key that weakens authentication or switches off the logging this pack depends
+      on (LDAP stats level, the directory logger, the replog itself, Samba log level and global options, NTLM, LDAP
+      and SMB signing, weak Kerberos crypto, SSH root and password login, the firewall, PAM access lists, account
+      lockout, LDAP ACLs, the password policy). App installation can set PAM access keys too.
+    references:
+    - Migrated from jt-ucs 4.x rule 131467
+  sigma_id: jt-ucs-131467
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.ucr
+      tags: ucs.ucr-security
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.131467
+  - jt.pack.jt-ucs

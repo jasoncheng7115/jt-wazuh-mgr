@@ -1,0 +1,229 @@
+# Docker Engine API events sent by the agent's docker-listener wodle:
+#   {"integration": "docker", "docker": {"Type": "container", "Action": "exec_start: sh -c ...",
+#    "Actor": {"ID": "...", "Attributes": {"image": "...", "name": "..."}}, "time": ...}}
+# The shared root decoder parsed the JSON into _tmp_json. The standard space has its own docker
+# integration (decoder/docker/0, disabled by default) with a rule that gives a medium finding for
+# EVERY docker exec, the daemon's own healthchecks included; this pack decodes the events itself so
+# that healthchecks stay quiet (4.x 132601). The fields are those the standard decoder writes
+# (event.code = the Action, orchestrator.resource.type, container.id/name/image.name,
+# network.name, process.exit_code), plus process.command_line for an exec, event.reason for a
+# kill signal or a daemon reload, and the classification in tags (jt-docker.*).
+#
+# Classification (one exclusive class per event, in the order the 4.x rules were tried: higher
+# level first, then load order). Patterns are RE2 rewrites of the 4.x pcre2 ones (no lookahead);
+# inside a helper string a backslash is doubled and a single quote is written \\x27.
+#   jt-docker.miner-image        container event of a miner image            (4.x 132627)
+#   jt-docker.listener-*         docker-listener status (disconnected 132623, daemon-down 132624,
+#                                connected: no rule)
+#   jt-docker.exec-download-run  132607   jt-docker.exec-reverse-shell 132608
+#   jt-docker.exec-escape        132609   jt-docker.exec-miner         132610
+#   jt-docker.exec-package-install 132605 jt-docker.exec-secrets       132604
+#   jt-docker.exec-network-tool  132606   jt-docker.exec-shell-builtin 87908 (4.x built-in shapes)
+#   jt-docker.exec-shell         132603   jt-docker.exec-healthcheck   132601 (no rule: 4.x level 1)
+#   jt-docker.exec               any other exec (4.x built-in 87907)
+#   jt-docker.clean-exit 132625, jt-docker.stop-signal 132626, jt-docker.kill-die 87924
+#   jt-docker.daemon-reload 132621, jt-docker.insecure-registry 132622
+#   jt-docker.host-network 132620, jt-docker.network-connect 87928
+#   jt-docker.miner-pull 132628, jt-docker.pull 87932
+#   jt-docker.image-create 132629, jt-docker.create 87901
+name: decoder/jt-docker-events/0
+enabled: true
+metadata:
+  title: "Docker Engine events (docker-listener)"
+  author: Jason Tools
+  description: "Docker API events read by the docker-listener wodle; classifies docker exec commands (healthchecks, shells, secrets, download-and-run, reverse shells, escapes, miners) and other events into tags."
+  references:
+    - https://docs.docker.com/reference/api/engine/version/v1.47/#tag/System/operation/SystemEvents
+    - https://github.com/moby/moby/blob/master/daemon/events.go
+parents:
+  - decoder/jt-core/0
+check: '$_tmp_json.integration == ''docker'' AND exists($_tmp_json.docker)'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: docker
+      - event.dataset: jt-docker.events
+      - observer.vendor: Docker
+      - observer.product: 'Docker Engine'
+  # the Action, without the trailing space Docker adds to an exec without arguments
+  - check: 'is_string($_tmp_json.docker.Action)'
+    map:
+      - _dk.act: '$_tmp_json.docker.Action'
+      - _dk.act: 'trim_end('' '')'
+      - event.code: '$_dk.act'
+  - check: 'is_string($_tmp_json.docker.Type)'
+    map:
+      - orchestrator.resource.type: '$_tmp_json.docker.Type'
+  - check: '$_tmp_json.docker.Type == ''container'' AND is_string($_tmp_json.docker.Actor.ID)'
+    map:
+      - container.id: '$_tmp_json.docker.Actor.ID'
+  - check: '$_tmp_json.docker.Type == ''container'' AND is_string($_tmp_json.docker.Actor.Attributes.name)'
+    map:
+      - container.name: '$_tmp_json.docker.Actor.Attributes.name'
+  - check: '$_tmp_json.docker.Type == ''container'' AND is_string($_tmp_json.docker.Actor.Attributes.image)'
+    map:
+      - container.image.name: '$_tmp_json.docker.Actor.Attributes.image'
+  # image events: the image reference (a pull) or its sha256 id (a build, commit or import)
+  - check: '$_tmp_json.docker.Type == ''image'' AND is_string($_tmp_json.docker.Actor.ID)'
+    map:
+      - container.image.name: '$_tmp_json.docker.Actor.ID'
+  - check: '$_tmp_json.docker.Type == ''network'' AND is_string($_tmp_json.docker.Actor.Attributes.name)'
+    map:
+      - network.name: '$_tmp_json.docker.Actor.Attributes.name'
+  - check: '$_tmp_json.docker.Type == ''network'' AND is_string($_tmp_json.docker.Actor.Attributes.container)'
+    map:
+      - container.id: '$_tmp_json.docker.Actor.Attributes.container'
+  - check: '$_dk.act == ''die'' AND is_string($_tmp_json.docker.Actor.Attributes.exitCode)'
+    map:
+      - process.exit_code: 'parse_long($_tmp_json.docker.Actor.Attributes.exitCode)'
+  - check: '$_dk.act == ''kill'' AND is_string($_tmp_json.docker.Actor.Attributes.signal)'
+    map:
+      - event.reason: 'concat(''signal '', $_tmp_json.docker.Actor.Attributes.signal)'
+  - check: '$_tmp_json.docker.Type == ''daemon'' AND is_string($_tmp_json.docker.Actor.Attributes.name)'
+    map:
+      - host.name: '$_tmp_json.docker.Actor.Attributes.name'
+  # a reload carries the reloaded settings (moby daemon/reload.go)
+  - check: '$_tmp_json.docker.Type == ''daemon'' AND $_dk.act == ''reload'' AND is_string($_tmp_json.docker.Actor.Attributes.insecure-registries)'
+    map:
+      - event.reason: 'concat(''insecure registries '', $_tmp_json.docker.Actor.Attributes.insecure-registries)'
+  # docker exec: "exec_start: " + program + " " + arguments (moby daemon/exec.go)
+  - check: 'starts_with($_dk.act, ''exec_start: '')'
+    map:
+      - process.command_line: 'regex_extract($_dk.act, ''^exec_start: (.*)$'')'
+      - event.action: exec-start
+      - event.category: 'array_append(process)'
+      - event.type: 'array_append(start)'
+  # --- classification (exclusive, 4.x order) ---
+  # 132627: any container event of a miner image (level 12, tried before every other child of 87900)
+  - check: 'not_exists($_dk.c) AND ($_tmp_json.docker.Type == ''container'' AND is_string($_tmp_json.docker.Actor.Attributes.image) AND regex_match($_tmp_json.docker.Actor.Attributes.image, ''(?i)xmrig|xmr-stak|cpuminer|minerd|nbminer|lolminer|srbminer|cryptonight|monero-?miner|nicehash''))'
+    map:
+      - _dk.c: miner-image
+      - tags: 'array_append(jt-docker.miner-image)'
+  # docker-listener status messages (wodles/docker/DockerListener.py); the key has a space,
+  # so the line is read (only when the docker object has no Type and no Action)
+  - check: 'not_exists($_dk.c) AND (not_exists($_tmp_json.docker.Type) AND not_exists($_tmp_json.docker.Action) AND regex_match($event.original, ''"Wodle event": *"Disconnected from the Docker service"''))'
+    map:
+      - _dk.c: listener
+      - tags: 'array_append(jt-docker.listener-disconnected)'
+      - message: 'Disconnected from the Docker service'
+  - check: 'not_exists($_dk.c) AND (not_exists($_tmp_json.docker.Type) AND not_exists($_tmp_json.docker.Action) AND regex_match($event.original, ''"Wodle event": *"Docker service is not running"''))'
+    map:
+      - _dk.c: listener
+      - tags: 'array_append(jt-docker.listener-daemon-down)'
+      - message: 'Docker service is not running'
+  - check: 'not_exists($_dk.c) AND (not_exists($_tmp_json.docker.Type) AND not_exists($_tmp_json.docker.Action) AND regex_match($event.original, ''"Wodle event": *"Connected to Docker service"''))'
+    map:
+      - _dk.c: listener
+      - tags: 'array_append(jt-docker.listener-connected)'
+      - message: 'Connected to Docker service'
+  # 132607 download-and-run or decode-and-run
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''\\b(?:curl|wget|fetch)\\b[^|]*\\|\\s*(?:sudo\\s+)?(?:\\S*/)?(?:ba|da|z|k|a)?sh\\b|\\bbase64\\s+(?:-d|--decode|-di)\\b[^|]*\\|\\s*(?:\\S*/)?(?:ba|da|z|k|a)?sh\\b|\\b(?:curl|wget)\\b[^;|]*\\s(?:-o|-O|--output|--output-document)\\s*[\\x27"]?/(?:tmp|var/tmp|dev/shm)/\\S+.*\\bchmod\\s+(?:[0-7]*[1357][0-7]*|[ugoa]*\\+[rw]*x)\\b|\\b(?:sh|bash)\\s+-c\\s+[\\x27"]?\\$\\((?:curl|wget)\\b''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-download-run)'
+  # 132608 reverse shell
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''/dev/(?:tcp|udp)/[^/\\s]+/\\d+|\\b(?:nc|ncat|netcat)(?:\\.\\w+)?\\s(?:[^|;]*\\s)?(?:-e|-c|--exec|--sh-exec)\\s|\\bsocat\\b[^|;]*\\b(?:exec|system):|\\b(?:ba)?sh\\s+-i\\s*[0-9]?\\x3e\\x26|\\bmkfifo\\b.*\\b(?:nc|ncat|netcat|telnet)\\b|\\bpython[23]?\\s+-c\\s.*\\bsocket\\b.*\\b(?:subprocess|pty\\.spawn|os\\.dup2)\\b|\\bperl\\s+-e\\s.*\\bSocket\\b|\\bphp\\s+-r\\s.*\\bfsockopen\\b|\\bruby\\s+-rsocket\\b''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-reverse-shell)'
+  # 132609 container escape techniques
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''\\bnsenter\\b.*(?:\\s-t\\s*1\\b|--target[= ]1\\b|/proc/1/ns/)|\\bchroot\\s+/(?:host|hostfs|rootfs|mnt|media/host)\\b|\\bmount\\s+(?:-\\S+\\s+)*(?:-t\\s+\\S+\\s+)?/dev/(?:sd[a-z]|nvme\\d|vd[a-z]|xvd[a-z]|hd[a-z]|mapper/|dm-\\d)|\\brelease_agent\\b|\\bnotify_on_release\\b|/proc/sys/kernel/core_pattern|/sys/kernel/uevent_helper|/proc/sys/fs/binfmt_misc/register|/proc/1/root/|\\bdebugfs\\s+(?:-\\S+\\s+)*/dev/|\\b(?:docker|containerd|crio|podman)\\.sock\\b|\\bdocker\\s+-H\\s+(?:unix|tcp)://''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-escape)'
+  # 132610 cryptominer command line
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''(?i)\\b(?:xmrig|xmr-stak|cpuminer|minerd|ccminer|nbminer|lolminer|srbminer\\S*|cgminer|bfgminer|t-rex)\\b|stratum\\+(?:tcp|ssl|tls)://|--donate-level\\b|\\bnicehash\\b''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-miner)'
+  # 132605 package manager (container drift)
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''\\b(?:apt-get|apt|aptitude)\\s+(?:-\\S+\\s+)*install\\b|\\bapk\\s+(?:--?\\S+\\s+)*add\\b|\\b(?:yum|dnf|microdnf|tdnf)\\s+(?:-\\S+\\s+)*install\\b|\\bzypper\\s+(?:--?\\S+\\s+)*(?:in|install)\\b|\\bpacman\\s+-S''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-package-install)'
+  # 132604 environment or secret dump
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''^exec_start: (?:(?:/usr)?/bin/(?:ba|a|da)?sh\\s+-c\\s+)?(?:\\S*/)?(?:env|printenv|set|export\\s+-p)\\s*$|/proc/(?:\\d+|self|1)/environ\\b|/run/secrets/|/var/run/secrets/|\\.aws/credentials\\b|\\.docker/config\\.json\\b|\\.kube/config\\b|\\.git-credentials\\b|\\.pgpass\\b|\\bid_(?:rsa|dsa|ecdsa|ed25519)\\b|BEGIN [A-Z ]*PRIVATE KEY|/etc/shadow\\b''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-secrets)'
+  # 132606 scanner, sniffer or listener
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''^exec_start: (?:(?:/usr)?/bin/(?:ba|a|da)?sh\\s+-c\\s+)?(?:\\S*/)?(?:nmap|masscan|zmap|zgrab2?|tcpdump|tshark|ngrep|mitmproxy|hping3|socat)\\b|\\b(?:nc|ncat|netcat)(?:\\.\\w+)?\\s+(?:-\\S+\\s+)*-[a-zA-Z]*l''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-network-tool)'
+  # 4.x built-in 87908: bash, /bin/bash, sh, dash, /bin/dash
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''^exec_start: (?:bash|/bin/bash|sh|dash|/bin/dash)\\s*$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-shell-builtin)'
+  # 132603 other interactive shells, su
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''^exec_start: (?:(?:/usr)?(?:/local)?/s?bin/)?(?:(?:busybox|toybox)\\s+)?(?:ba|da|z|k|mk|a|c|tc|fi|y|r)?sh(?:\\s+(?:-[ilsx]+|--login|--norc|--noprofile))*\\s*$|^exec_start: (?:(?:/usr)?/s?bin/)?su(?:\\s+(?:-|-l|--login))?(?:\\s+[\\w.-]+)?\\s*$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-shell)'
+  # 132601 healthcheck shapes (4.x level 1: tagged, no rule). The curl/wget branch allows "://" only
+  # right before the loopback host (4.x: a lookahead; here the X0 automaton, see pats.py in the notes)
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: '') AND regex_match($_dk.act, ''^exec_start: (?:(?:/usr)?/bin/(?:ba|a|da)?sh\\s+(?:-o\\s+pipefail\\s+)?-c\\s+)?[\\x27"]?(?:(?:\\S*/)?(?:curl|wget)\\s(?:(?:(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)|/|:(?::|/:)*(?:(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)|/(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)))*(?::(?::|/:)*/?)?\\s)?(?:https?://)?(?:localhost|127(?:\\.\\d{1,3}){3}|\\[::1\\]|0\\.0\\.0\\.0)(?:[:/\\x27"\\s](?:(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)|/|:(?::|/:)*(?:(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)|/(?:[^:/|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)))*(?::(?::|/:)*/?)?)?|(?:(?:\\S*/)?(?:python3?|node|php|ruby|perl|bash|sh)\\s+)?(?:\\S*/)?[\\w.-]*health[\\w.-]*(?:\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*)?|(?:\\S*/)?pg_isready(?:\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*)?|(?:\\S*/)?(?:mysqladmin|mariadb-admin)\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*\\bping\\b(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*|(?:\\S*/)?(?:redis|valkey|keydb)-cli\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*?\\bping\\b(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*|(?:\\S*/)?rabbitmq-diagnostics\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*|(?:\\S*/)?(?:nc|ncat)\\s+-z\\w*\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*)(?:(?:\\s*\\|\\s*(?:jq|grep|egrep|fgrep|awk|cut|head|tail|wc|tr)\\s(?:[^|;\\x26`$\\n]|\\$\\{?\\w+(?::-[^}|;\\x26`]*)?\\}?)*)|(?:\\s*(?:[12]?\\x3e\\s*/dev/null|2\\x3e\\x261)))*(?:\\s*\\|\\|\\s*exit\\s+1)?[\\x27"]?\\s*$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec-healthcheck)'
+  # any other exec: 4.x built-in 87907
+  - check: 'not_exists($_dk.c) AND (starts_with($_dk.act, ''exec_start: ''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.exec)'
+  # 132625 clean exit (0, or 143 after SIGTERM)
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''die'' AND is_string($_tmp_json.docker.Actor.Attributes.exitCode) AND regex_match($_tmp_json.docker.Actor.Attributes.exitCode, ''^(?:0|143)$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.clean-exit)'
+  # 132626 an ordinary stop signal (SIGINT, SIGQUIT, SIGTERM, SIGWINCH)
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''kill'' AND is_string($_tmp_json.docker.Actor.Attributes.signal) AND regex_match($_tmp_json.docker.Actor.Attributes.signal, ''^(?:2|3|15|28|SIG(?:INT|QUIT|TERM|WINCH))$''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.stop-signal)'
+  # 4.x built-in 87924 (level 7): SIGKILL, exit 137 (killed or out of memory) and other codes
+  - check: 'not_exists($_dk.c) AND (($_dk.act == ''kill'' OR $_dk.act == ''die''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.kill-die)'
+  # 132622: an insecure registry that is not loopback (4.x lookahead rewritten as a prefix trie)
+  - check: 'not_exists($_dk.c) AND ($_tmp_json.docker.Type == ''daemon'' AND $_dk.act == ''reload'' AND is_string($_tmp_json.docker.Actor.Attributes.insecure-registries) AND regex_match($_tmp_json.docker.Actor.Attributes.insecure-registries, ''(?:\\[|,)\\s*"(?:1(?:2(?:7(?:[^"\\.][^"]*"|")|[^"7][^"]*"|")|[^"2][^"]*"|")|:(?::(?:1(?:\\](?:[^":/][^"]*")|[^":/\\]][^"]*")|[^"1][^"]*"|")|[^":][^"]*"|")|\\[(?::(?::(?:1(?:\\](?:[^":/][^"]*")|[^":/\\]][^"]*")|[^"1][^"]*"|")|[^":][^"]*"|")|[^":][^"]*"|")|l(?:o(?:c(?:a(?:l(?:h(?:o(?:s(?:t(?:[^":/][^"]*")|[^"t][^"]*"|")|[^"s][^"]*"|")|[^"o][^"]*"|")|[^"h][^"]*"|")|[^"l][^"]*"|")|[^"a][^"]*"|")|[^"c][^"]*"|")|[^"o][^"]*"|")|[^"1l:\\[][^"]*")''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.insecure-registry)'
+  # 132621 daemon configuration reloaded
+  - check: 'not_exists($_dk.c) AND ($_tmp_json.docker.Type == ''daemon'' AND $_dk.act == ''reload'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.daemon-reload)'
+  # 132620 container joins the host network (driver type host)
+  - check: 'not_exists($_dk.c) AND ($_tmp_json.docker.Type == ''network'' AND $_dk.act == ''connect'' AND $_tmp_json.docker.Actor.Attributes.type == ''host'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.host-network)'
+  # 4.x built-in 87928
+  - check: 'not_exists($_dk.c) AND ($_tmp_json.docker.Type == ''network'' AND $_dk.act == ''connect'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.network-connect)'
+  # 132628 miner image pulled
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''pull'' AND is_string($_tmp_json.docker.Actor.ID) AND regex_match($_tmp_json.docker.Actor.ID, ''(?i)xmrig|xmr-stak|cpuminer|minerd|nbminer|lolminer|srbminer|cryptonight|monero-?miner|nicehash''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.miner-pull)'
+  # 4.x built-in 87932
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''pull'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.pull)'
+  # 132629 image created by build, commit or import
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''create'' AND $_tmp_json.docker.Type == ''image'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.image-create)'
+  # 4.x built-in 87901
+  - check: 'not_exists($_dk.c) AND ($_dk.act == ''create'')'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.create)'

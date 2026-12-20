@@ -1,0 +1,304 @@
+# jt-ipam service messages from the journal (or /var/log/syslog); the header was read by
+# decoder/jt-syslog/0. Three programs:
+#   jt-ipam-backend  JSON, one request per line or one event:
+#     {"method": "POST", "path": "/api/v1/auth/login", "status": 401, ..., "client_ip": "192.0.2.10", "event": "request", ...}
+#     {"event": "rdp: guacd 連線失敗 host=198.51.100.5 code=guacd_unauthorized reason=...", "level": "info", ...}
+#     uvicorn also prints its own access line ("INFO:     192.0.2.10:0 - ..."): it carries nothing more.
+#   jt-ipam-sync     2026-10-09 02:01:17,301 [INFO] asyncssh: [conn=0] Auth for user root succeeded
+#   jt-ipam-backup   pg_dump and the backup script
+# On 4.x these lines needed decoders under the built-in FreeIPA decoder (it claims every program whose
+# name contains "ipa"); 5.x has no such decoder in this space, the program name is enough.
+#
+# Fields (WCS):
+#   event.dataset          jt-ipam.backend | jt-ipam.sync | jt-ipam.backup
+#   event.action           the kind of line, one per 4.x rule (list below); also added to tags as
+#                          jt-ipam.<event.action>
+#   http.request.method, url.original, url.path, http.response.status_code
+#                          a backend request; or an outgoing request of an integration (httpx
+#                          "HTTP Request: GET https://... "HTTP/1.1 200 OK"", url.original is the full URL)
+#   source.ip              client_ip of a request (the address nginx saw), ::ffff: removed. The IPv6
+#                          loopback is not taken as a source (as in 4.x: it is no outside address)
+#   network.direction      internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10)
+#                          or external
+#   message                the backend event text, or the sync line after its time and level
+#   log.level, log.logger  level and logger of a sync line; level of a backend event
+#   destination.address    the remote host (host=, "on host ", "Opening SSH connection to ") or the
+#                          RustDesk peer ID (peer=) of a console message
+#   destination.ip         the same when it is an address
+#   destination.user.name  the account on the remote host (asyncssh "Auth for user X succeeded",
+#                          "Permission denied for user X on host")
+#   user.id                the jt-ipam account (user=<uuid>) of a console message
+#   error.code             code= of a console failure
+#
+# event.action (4.x rule):
+#   login-failed (131602), mfa-failed (131603), phpipam-login-failed (131604), login-throttled (131607),
+#   password-accepted (131608, level 2) / password-accepted-external (131624), forbidden (131625, level 2),
+#   console-requested (131610, level 2), console-failed (131611) / console-credentials-rejected (131612),
+#   rustdesk-auth-failed (131613), rustdesk-throttled (131614), ssh-login-refused (131615),
+#   ssh-login (131616, level 2) / ssh-login-root (131617), udm-write (131618), udm-refused (131619),
+#   audit-chain-broken (131620), audit-anchor-failed (131621).
+# A line with no event.action (other API requests, uvicorn's access lines, page-load diagnostics,
+# the anchor heartbeat, integration errors; level 0 in 4.x, about 180,000 a day on one installation)
+# is discarded in this space.
+#
+# The regular expressions are RE2 without backslashes ([.] for a dot, [0-9] for a digit).
+name: decoder/jt-ipam-service/0
+enabled: true
+metadata:
+  title: jt-ipam service messages
+  author: Jason Tools
+  description: jt-ipam-backend, jt-ipam-sync and jt-ipam-backup lines from the journal or syslog, classified into event.action; unclassified lines are discarded in this space.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  regex_match($process.name, '^jt-ipam-(backend|sync|backup)$')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ipam
+      - observer.vendor: Jason Tools
+      - observer.product: jt-ipam
+      - service.name: $process.name
+      - _ipam.prog: >-
+          regex_extract($process.name, '^jt-ipam-([a-z]+)$')
+  - map:
+      - event.dataset: >-
+          concat('jt-ipam.', $_ipam.prog)
+
+  # --- backend JSON lines ----------------------------------------------------------------------
+  - check: >-
+      starts_with($message, '{')
+    map:
+      - _ipam.j: parse_json($message)
+  # one request handled by the backend (4.x 131601: path starting with /, a three digit status)
+  - check: >-
+      is_string($_ipam.j.method) AND is_string($_ipam.j.path) AND is_number($_ipam.j.status) AND starts_with($_ipam.j.path, '/')
+    map:
+      - _ipam.req: 'yes'
+      - http.request.method: $_ipam.j.method
+      - url.original: $_ipam.j.path
+      - http.response.status_code: $_ipam.j.status
+      - event.category: array_append(web)
+      - url.path: >-
+          regex_extract($_ipam.j.path, '^([^?#]*)')
+  - check: >-
+      exists($_ipam.req) AND is_string($_ipam.j.client_ip)
+    map:
+      - _ipam.ipraw: $_ipam.j.client_ip
+  # an event of the backend: its text is the message
+  - check: >-
+      not_exists($_ipam.req) AND is_string($_ipam.j.event)
+    map:
+      - _ipam.ev: 'yes'
+      - message: $_ipam.j.event
+  - check: >-
+      exists($_ipam.ev) AND is_string($_ipam.j.level)
+    map:
+      - log.level: lowercase($_ipam.j.level)
+
+  # --- sync and backup lines: 2026-10-09 02:01:17,350 [INFO] asyncssh: message ------------------
+  - check: >-
+      regex_match($message, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:,]+ [[][A-Z]+[]] ')
+    map:
+      - _ipam.lvl: >-
+          regex_extract($message, '^[^ ]+ [^ ]+ [[]([A-Z]+)[]] ')
+      - message: >-
+          regex_extract($message, '^[^ ]+ [^ ]+ [[][A-Z]+[]] (.*)$')
+  - check: >-
+      exists($_ipam.lvl)
+    map:
+      - log.level: lowercase($_ipam.lvl)
+  - check: >-
+      exists($_ipam.lvl) AND regex_match($message, '^[A-Za-z0-9_.-]+: ')
+    map:
+      - log.logger: >-
+          regex_extract($message, '^([A-Za-z0-9_.-]+): ')
+
+  # --- fields of console, SSH and integration messages (anywhere in the message, as in 4.x) ------
+  - check: >-
+      not_exists($_ipam.req) AND regex_match($message, '(host=|on host |Opening SSH connection to )[^ ",]')
+    map:
+      - destination.address: >-
+          regex_extract($message, '(?:host=|on host |Opening SSH connection to )([^ ",]+)')
+  - check: >-
+      not_exists($_ipam.req) AND not_exists($destination.address) AND regex_match($message, 'peer=[0-9]')
+    map:
+      - destination.address: >-
+          regex_extract($message, 'peer=([0-9]+)')
+  - check: >-
+      not_exists($_ipam.req) AND regex_match($message, '(Auth for user |Permission denied for user )[^ ]*( succeeded| on host)')
+    map:
+      - destination.user.name: >-
+          regex_extract($message, '(?:Auth for user |Permission denied for user )([^ ]*?)(?: succeeded| on host)')
+  - check: >-
+      not_exists($_ipam.req) AND regex_match($message, 'user=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+    map:
+      - user.id: >-
+          regex_extract($message, 'user=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})')
+  - check: >-
+      not_exists($_ipam.req) AND regex_match($message, 'code=[A-Za-z0-9_.-]')
+    map:
+      - error.code: >-
+          regex_extract($message, 'code=([A-Za-z0-9_.-]+)')
+  - check: >-
+      exists($destination.address) AND (is_ipv4($destination.address) OR is_ipv6($destination.address))
+    map:
+      - destination.ip: $destination.address
+      - related.ip: array_append($destination.address)
+  - check: >-
+      exists($destination.user.name)
+    map:
+      - related.user: array_append($destination.user.name)
+  # outgoing HTTP requests of the integrations (httpx); in the backend's JSON the quotes were escaped
+  - check: >-
+      not_exists($_ipam.req) AND regex_match($message, 'HTTP Request: [A-Z]+ [^ ]+ "HTTP/[0-9.]+ [0-9]+')
+    map:
+      - _ipam.httpx: 'yes'
+      - http.request.method: >-
+          regex_extract($message, 'HTTP Request: ([A-Z]+) ')
+      - url.original: >-
+          regex_extract($message, 'HTTP Request: [A-Z]+ ([^ ]+) "HTTP/')
+      - _ipam.hs: >-
+          regex_extract($message, 'HTTP Request: [A-Z]+ [^ ]+ "HTTP/[0-9.]+ ([0-9]+)')
+  - check: >-
+      exists($_ipam.hs)
+    map:
+      - http.response.status_code: parse_long($_ipam.hs)
+
+  # --- the client address ----------------------------------------------------------------------
+  - check: >-
+      exists($_ipam.ipraw)
+    map:
+      - _ipam.ip: >-
+          regex_extract($_ipam.ipraw, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_ipam.ip) AND (is_ipv4($_ipam.ip) OR is_ipv6($_ipam.ip)) AND $_ipam.ip != '::1' AND $_ipam.ip != '0:0:0:0:0:0:0:1'
+    map:
+      - source.ip: $_ipam.ip
+      - related.ip: array_append($_ipam.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+
+  # --- requests (4.x 131602-131608, 131624, 131625) ----------------------------------------------
+  - check: >-
+      exists($_ipam.req) AND $http.request.method == 'POST' AND $url.original == '/api/v1/auth/login' AND number_eq($http.response.status_code, 401)
+    map:
+      - _ipam.c: login-failed
+  - check: >-
+      exists($_ipam.req) AND $http.request.method == 'POST' AND $url.original == '/api/v1/auth/mfa/verify' AND number_eq($http.response.status_code, 401)
+    map:
+      - _ipam.c: mfa-failed
+  # the phpIPAM-compatible API logs in on POST /api/phpipam/<app id>/user/
+  - check: >-
+      exists($_ipam.req) AND $http.request.method == 'POST' AND regex_match($url.original, '^/api/phpipam/[^/]+/user/?$') AND number_eq($http.response.status_code, 401)
+    map:
+      - _ipam.c: phpipam-login-failed
+  - check: >-
+      exists($_ipam.req) AND regex_match($url.original, '^/api/(v1/auth/(login|mfa/verify)|phpipam/[^/]+/user/?)$') AND number_eq($http.response.status_code, 429)
+    map:
+      - _ipam.c: login-throttled
+  - check: >-
+      exists($_ipam.req) AND $http.request.method == 'POST' AND $url.original == '/api/v1/auth/login' AND number_eq($http.response.status_code, 200)
+    map:
+      - _ipam.c: password-accepted
+  - check: >-
+      $_ipam.c == 'password-accepted' AND $network.direction == 'external'
+    map:
+      - _ipam.c: password-accepted-external
+  - check: >-
+      exists($_ipam.req) AND number_eq($http.response.status_code, 403)
+    map:
+      - _ipam.c: forbidden
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^(login-failed|mfa-failed|phpipam-login-failed|login-throttled)$')
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^password-accepted')
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: success
+
+  # --- events (4.x 131610-131621), in the 4.x order: higher level first -----------------------
+  - check: >-
+      not_exists($_ipam.c) AND $process.name == 'jt-ipam-sync' AND contains($message, 'audit chain verification FAILED')
+    map:
+      - _ipam.c: audit-chain-broken
+  - check: >-
+      not_exists($_ipam.c) AND $process.name == 'jt-ipam-sync' AND regex_match($message, 'audit anchor (forward )?failed')
+    map:
+      - _ipam.c: audit-anchor-failed
+  # The console messages below are the backend's JSON events only (4.x: the line starts with {"event": ")
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.ev) AND starts_with($message, 'rustdesk-web: 限流 ')
+    map:
+      - _ipam.c: rustdesk-throttled
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.ev) AND starts_with($message, 'rustdesk-web: 身分驗證失敗 ')
+    map:
+      - _ipam.c: rustdesk-auth-failed
+  - check: >-
+      not_exists($_ipam.c) AND $process.name != 'jt-ipam-backup' AND contains($message, 'Connection failure: Permission denied for user ')
+    map:
+      - _ipam.c: ssh-login-refused
+  # the UCS directory through the UDM REST API: writes and refused credentials (reading is routine)
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.httpx) AND regex_match($url.original, '^https?://[^/]+/univention/udm/') AND regex_match($http.request.method, '^(POST|PUT|PATCH|DELETE)$') AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)
+    map:
+      - _ipam.c: udm-write
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.httpx) AND regex_match($url.original, '^https?://[^/]+/univention/udm/') AND (number_eq($http.response.status_code, 401) OR number_eq($http.response.status_code, 403))
+    map:
+      - _ipam.c: udm-refused
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.ev) AND regex_match($message, '^rdp: (guacd )?連線失敗 ')
+    map:
+      - _ipam.c: console-failed
+  - check: >-
+      $_ipam.c == 'console-failed' AND exists($error.code) AND regex_match($error.code, '^guacd_(unauthorized|forbidden|auth_required)$')
+    map:
+      - _ipam.c: console-credentials-rejected
+  - check: >-
+      not_exists($_ipam.c) AND $process.name != 'jt-ipam-backup' AND regex_match($message, '[[]conn=[0-9]+[]] Auth for user [^ ]+ succeeded')
+    map:
+      - _ipam.c: ssh-login
+  - check: >-
+      $_ipam.c == 'ssh-login' AND $process.name == 'jt-ipam-sync' AND $destination.user.name == 'root'
+    map:
+      - _ipam.c: ssh-login-root
+  - check: >-
+      not_exists($_ipam.c) AND exists($_ipam.ev) AND (starts_with($message, 'rdp: ws 已接受 ') OR starts_with($message, 'rustdesk-web: 開始 '))
+    map:
+      - _ipam.c: console-requested
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^(ssh-login-refused|ssh-login|ssh-login-root|rustdesk-auth-failed|rustdesk-throttled|console-credentials-rejected)$')
+    map:
+      - event.category: array_append(authentication)
+  - check: >-
+      exists($_ipam.c) AND regex_match($_ipam.c, '^(ssh-login-refused|rustdesk-auth-failed|rustdesk-throttled|console-credentials-rejected|console-failed|udm-refused|audit-chain-broken|audit-anchor-failed)$')
+    map:
+      - event.outcome: failure
+
+  # --- the class; everything without one is not this pack's business ---------------------------
+  - check: >-
+      exists($_ipam.c)
+    map:
+      - event.action: $_ipam.c
+      - _ipam.tag: >-
+          concat('jt-ipam.', $_ipam.c)
+  - check: >-
+      exists($_ipam.tag)
+    map:
+      - tags: array_append($_ipam.tag)
+  - check: >-
+      not_exists($_ipam.c)
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _ipam: delete()

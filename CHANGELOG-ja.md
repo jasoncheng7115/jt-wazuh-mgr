@@ -4,6 +4,15 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.62.0（2026-12-20）
+
+**Wazuh 5.0（ベータ）：38 のルールパックのうち 26 が 5.x の内容を持つようになりました。** 今回追加：jt-keycloak、jt-nextcloud、jt-zpush、jt-ucs、jt-opnsense、jt-pmg、jt-jitsi、jt-odoo、jt-ipam、jt-vc-portal、jt-rustdesk、jt-zulip、jt-sharetech、jt-docker（ログテスト 2,242 件、5.0.0 GA ですべて通過）。26 パック合計で 3,955 件が通過します。
+
+- ログインのルールに jt.auth.success／failure／lockout タグを付けたので、jt-account-guard の 5.x モニターがこれらのサービスをまたいでログインを関連付けます。
+- **26 パックを同時にインストール**：jt-wazuh-mgr 自身のインストーラーで全部をインストールし、各パックのケースを再生しました。5.0 エンジンはポリシーの統合の順にデコーダーを試し、1 行は 1 つのデコーダーだけが受け取るため、インストーラーは汎用パック（jt-docker、jt-ioc）を常に最後に置きます。jt-ioc の Suricata デコーダーは flow、netflow、http、tls のみ受け取ります。jt-synology、jt-fail2ban、jt-rustdesk、jt-adguard の共通フィールドだけで照合していた 95 ルールは、自パックがデコードしたイベントだけに一致します（他ホストの SSH ログインが Synology のルールに一致しなくなりました）。
+- 既知の制限は各パックの PORTING.md に記載：5.x には初回検出と ignore の時間枠がないため、一部の初回ログインは報告されず、一部の繰り返しは毎回報告されます。製品パックがデコードした行は jt-ioc では照合されません。jt-pmg と jt-zimbra を両方入れると、PMG ホストの一部の Postfix 行に Zimbra のタグが付きます。jt-rustdesk は自国の判定に APNIC リストではなくエンジン内蔵の GeoIP を使います。
+- 5.x 未対応：Windows とファイル整合性のパック（jt-portable-detect、jt-win-attack、jt-file-access、jt-linux-integrity、jt-yara）と、manager 側スクリプトが中心のパック（jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-container-vuln、jt-ai-agent、jt-malware-hash）。
+
 ## v1.61.2（2026-12-19）
 
 - ヘッダーは、収まる限り数値カード（エージェント、接続中、切断、保留中）、API の状態、ボタンの文字を表示します。以前は幅 761～1,400 px のウィンドウでは常に省いており、余裕のある 1,230 px のデスクトップでも同じでした。現在は実際に測り、収まらないときだけ段階的に省きます：まずボタンの文字（アイコンは残す）、次に API の状態を点に、最後にカードのラベル。

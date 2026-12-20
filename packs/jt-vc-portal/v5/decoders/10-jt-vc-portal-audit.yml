@@ -1,0 +1,89 @@
+# jt-vc-portal audit file (audit-log.jsonl in the portal's data directory): one JSON object per action.
+# The pack's agent group (packs/jt-vc-portal/agent/agent.conf, unchanged from 4.x) sends every line with
+# the prefix "jt-vc-portal: " (localfile out_format):
+#   jt-vc-portal: {"ts":1779367868,"time":"2026-05-21T20:51:08+08:00","action":"login","detail":"...",
+#                  "actor":"jdoe","actor_name":"J. Doe","role":"host","result":"ok","ip":"192.0.2.10",
+#                  "user_agent":"Mozilla/5.0 ..."}
+# A line collected without the prefix (log_format json, 4.x base 132105) is taken too, but only when it
+# starts the way the portal writes every record; any other JSON line is left to other decoders. On 4.x the prefix was needed for srcip and the first-seen key; here
+# the whole object is parsed and every value read from its own key, so a detail, a guest name or a user
+# agent cannot add or replace a key.
+#
+# This decoder only reads the shape; decoder/jt-vc-portal/0 (40-jt-vc-portal.yml) classifies it.
+# It leaves:
+#   _vc.shape     audit
+#   _vc.known     yes: a portal record in the shape the rules expect (4.x 132100 / 132105):
+#                   prefixed: starts {"ts":<n>,"time":"...","action":"<a-z0-9_>", and has
+#                   ,"role":"<a-z>","result":"ok|fail|warn","ip":"<address chars>","user_agent":" in
+#                   this order (the key order of jt-vc-portal 1.0 to 1.19; 4.x read the fields with
+#                   regexes anchored on these neighbours) and parses as JSON
+#                   without the prefix: the same start, parses, and result is ok, fail or warn
+#   _vc.demo      yes: the line ends with ,"demo":true} (sample data of the portal's demo generator;
+#                 a quote inside a value is always escaped, so no value can imitate the ending)
+#   _vc.unknown   yes: a prefixed line that is neither (a future key order, a line cut short by the
+#                 retention clean-up rewriting the file), 4.x 132106
+#   _vc.code, _vc.detail, _vc.actor, _vc.actor_name, _vc.role, _vc.result, _vc.ip, _vc.ua   the values
+name: decoder/jt-vc-portal-audit/0
+enabled: true
+metadata:
+  title: jt-vc-portal audit file
+  author: Jason Tools
+  description: Reads the jt-vc-portal audit file (audit-log.jsonl, prefixed by the agent group or bare JSON) into temporary fields for the jt-vc-portal classifier.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, 'jt-vc-portal: ') OR regex_match($event.original, '^[{]\"ts\":[0-9]+,\"time\":\"[^\"]*\",\"action\":\"[a-z0-9_]+\",')"
+normalize:
+  - map:
+      - _vc.shape: audit
+      - event.dataset: jt-vc-portal.audit
+  - check: "starts_with($event.original, 'jt-vc-portal: ')"
+    map:
+      - _vc.pfx: "yes"
+      - _vc.raw: "regex_extract($event.original, '^jt-vc-portal: (.*)$')"
+  - check: "not_exists($_vc.pfx)"
+    map:
+      - _vc.raw: $event.original
+  - check: "exists($_vc.raw) AND regex_match($_vc.raw, ',\"demo\":true[}]$')"
+    map:
+      - _vc.demo: "yes"
+  - check: "exists($_vc.raw) AND regex_match($_vc.raw, '^[{]\"ts\":[0-9]+,\"time\":\"[^\"]*\",\"action\":\"[a-z0-9_]+\",')"
+    map:
+      - _vc.start: "yes"
+      - _vc.o: parse_json($_vc.raw)
+  - check: "exists($_vc.pfx) AND exists($_vc.start) AND is_string($_vc.o.action) AND regex_match($_vc.raw, ',\"role\":\"[a-z]*\",\"result\":\"(?:ok|fail|warn)\",\"ip\":\"[0-9A-Fa-f.:]*\",\"user_agent\":\"')"
+    map:
+      - _vc.known: "yes"
+  - check: "not_exists($_vc.pfx) AND exists($_vc.start) AND is_string($_vc.o.action) AND is_string($_vc.o.result) AND regex_match($_vc.o.result, '^(?:ok|fail|warn)$')"
+    map:
+      - _vc.known: "yes"
+  - check: "exists($_vc.pfx) AND not_exists($_vc.known)"
+    map:
+      - _vc.unknown: "yes"
+
+  # the values of a known record
+  - check: "exists($_vc.known)"
+    map:
+      - _vc.code: $_vc.o.action
+  - check: "exists($_vc.known) AND is_string($_vc.o.detail)"
+    map:
+      - _vc.detail: $_vc.o.detail
+  - check: "exists($_vc.known) AND is_string($_vc.o.actor)"
+    map:
+      - _vc.actor: $_vc.o.actor
+  - check: "exists($_vc.known) AND is_string($_vc.o.actor_name)"
+    map:
+      - _vc.actor_name: $_vc.o.actor_name
+  - check: "exists($_vc.known) AND is_string($_vc.o.role)"
+    map:
+      - _vc.role: $_vc.o.role
+  - check: "exists($_vc.known) AND is_string($_vc.o.result)"
+    map:
+      - _vc.result: $_vc.o.result
+  - check: "exists($_vc.known) AND is_string($_vc.o.ip)"
+    map:
+      - _vc.ip: $_vc.o.ip
+  - check: "exists($_vc.known) AND is_string($_vc.o.user_agent)"
+    map:
+      - _vc.ua: $_vc.o.user_agent

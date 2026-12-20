@@ -4,6 +4,15 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.62.0 (2026-12-20)
+
+**Wazuh 5.0 (beta): 26 of the 38 rule packs now have 5.x content.** New in this release: jt-keycloak, jt-nextcloud, jt-zpush, jt-ucs, jt-opnsense, jt-pmg, jt-jitsi, jt-odoo, jt-ipam, jt-vc-portal, jt-rustdesk, jt-zulip, jt-sharetech and jt-docker (2,242 log-test cases, all passing on 5.0.0 GA). Across the 26 packs, 3,955 cases pass.
+
+- Login rules carry the jt.auth.success / failure / lockout tags, so jt-account-guard's 5.x monitors correlate logins across these services too.
+- **All 26 installed together**: every pack's cases were replayed with all of them installed through jt-wazuh-mgr's own installer. The 5.0 engine tries decoders in the order of the policy's integrations and one decoder takes a line, so the installer now always puts the broad packs (jt-docker, jt-ioc) last; jt-ioc's Suricata decoder takes only flow, netflow, http and tls records; 95 rules of jt-synology, jt-fail2ban, jt-rustdesk and jt-adguard that matched only common fields now match only events their own pack decoded (an SSH login on another host no longer matched a Synology rule).
+- Known limits, in each pack's PORTING.md: 5.x has no first-time-seen and no ignore= windows, so some first logins are no longer reported and some repeats are reported each time; a line a product pack decodes is not looked up by jt-ioc; with jt-pmg and jt-zimbra both installed, some Postfix lines on a PMG host are tagged as Zimbra's. jt-rustdesk uses the engine's GeoIP for the home country instead of the APNIC list.
+- Not yet on 5.x: the Windows and file-integrity packs (jt-portable-detect, jt-win-attack, jt-file-access, jt-linux-integrity, jt-yara) and the packs built on manager-side scripts (jt-alert-digest, jt-wazuh-health, jt-php, jt-runtime-vuln, jt-container-vuln, jt-ai-agent, jt-malware-hash).
+
 ## v1.61.2 (2026-12-19)
 
 - The header keeps the words on the figures (agents, connected, disconnected, pending), the API state and the buttons whenever they fit. Before, any window between 761 and 1,400 px wide lost them, even a desktop at 1,230 px with room to spare. Now the bar is measured and words go one step at a time only when it does not fit: the button words first (the icons stay), then the API state becomes a dot, then the figure labels.

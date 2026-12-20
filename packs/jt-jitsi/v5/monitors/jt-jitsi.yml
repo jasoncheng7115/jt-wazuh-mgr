@@ -1,0 +1,131 @@
+# jt-jitsi 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 has no frequency / if_matched_sid / if_matched_group in rules; a monitor counts findings (or
+# events) over a window and raises an alert per group (format: see packs/jt-fail2ban/v5/monitors/).
+# 4.x <same_location /> is wazuh.agent.name plus wazuh.protocol.location (the log file or the journal
+# of one agent), so a restart of the whole stack, which the syslog shape writes to one file, still
+# counts each component on its own: the monitors match one event.action each, as the 4.x rules
+# counted one rule each.
+# Windows: as 4.x, but at least 5 minutes (detectors write findings a minute or two late), so the
+# two-minute rules (132518, 132542, 132581, 132595, 132597) are a little more sensitive.
+# 4.x ignore= (one alert per 10 / 30 minutes) has no equivalent: a monitor fires on every run while a
+# bucket is over its threshold; throttle in the notification channel.
+# Levels: 4.x 7-8 -> medium, 10 -> high, 5 -> low.
+
+# Crash loops: three starts of one component in ten minutes. The starts are 4.x level 2 (no finding),
+# so these read the events. A Prosody start older than 13.0.5 / 0.12.6 has its own action
+# (prosody-started-vulnerable, 132506) and is not counted, as in 4.x. Jibri is left out (it restarts
+# after every recording in single-use mode).
+- id: '132507'
+  title: "Jitsi Meet: Prosody started three times in ten minutes (crash loop)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: prosody-started}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '132509'
+  title: "Jitsi Meet: Jicofo started three times in ten minutes (crash loop)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: jicofo-started}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '132559'
+  title: "Jitsi Meet: videobridge started three times in ten minutes (crash loop)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: jvb-started}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+# Repeated JWT failures: forgery attempts, or a token issuer whose secret no longer matches. 4.x
+# counted the group jitsi_token_failure (132512-132516, 132519; expired tokens and the generic 132510
+# are not counted); its if_matched_group counted every event twice, so frequency="15" fired on the
+# eighth failure: here 8.
+- id: '132518'
+  title: "Jitsi Meet: repeated JWT failures (forgery attempts, or a token issuer secret that no longer matches)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-jitsi-132512, jt-jitsi-132513, jt-jitsi-132514, jt-jitsi-132515,
+                                jt-jitsi-132516, jt-jitsi-132519]}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 8
+
+# Availability of the XMPP connections, the videobridges and the web server in front.
+- id: '132542'
+  title: "Jitsi Meet: component has not reached its XMPP server for minutes"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: xmpp-connect-retry}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10
+
+- id: '132557'
+  title: "Jitsi Meet: component lost its XMPP connection three times in ten minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-jitsi-132540}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '132551'
+  title: "Jitsi Meet: health checks keep failing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-jitsi-132550}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '132553'
+  title: "Jitsi Meet: several participants failed ICE (media port or TURN unreachable)"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: ice-failed}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 5
+
+- id: '132581'
+  title: "Jitsi Meet: Prosody or videobridge unreachable behind the web server"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-jitsi-132580}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10
+
+# Moderation and Prosody abuse.
+- id: '132556'
+  title: "Jitsi Meet: three participants kicked within five minutes (intruders being removed?)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-jitsi-132555}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 3
+
+- id: '132595'
+  title: "Jitsi Meet: connection flood against Prosody (ten refusals in two minutes)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-jitsi-132594}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10
+
+- id: '132597'
+  title: "Jitsi Meet: many stanzas with invalid addresses (crafted client?)"
+  level: low
+  source: events
+  match: {wazuh.integration.name: jt-jitsi, event.action: invalid-jid}
+  window: 5m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10

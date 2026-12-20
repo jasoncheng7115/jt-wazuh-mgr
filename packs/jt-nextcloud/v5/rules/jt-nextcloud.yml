@@ -1,0 +1,906 @@
+# jt-nextcloud rules for Wazuh 5.x (Sigma, beta). Each rule carries the tag jt.rule.<id> of the 4.x rule
+# it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event anyway). The
+# decoder (decoders/10-jt-nextcloud.yml) gives every event exactly one event.action, named after the
+# 4.x rule that reported it, in the order of the 4.x rule tree (a child overrides its parent), so the
+# rules below are mutually exclusive: one event, one finding. Account and address dimensions are
+# user.roles (builtin-administrator) and network.direction. Frequency, correlation and first-time-seen
+# rules are monitors (monitors/jt-nextcloud.yml). Login rules carry jt.auth.success / failure /
+# lockout for jt-account-guard.
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+
+# --- Nextcloud log levels and operational errors (131703-131705, 131718, 131789) --------------------
+- metadata:
+    title: "Nextcloud warning ({{event.provider}}): {{message}}"
+    author: Jason Tools
+    description: "A Nextcloud warning that no more specific rule takes. Calendar subscriptions that cannot be refreshed and deprecation notices of apps are classified apart and give no finding (4.x 131706 and 131785, level 2)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131703 (level 3)"]
+  sigma_id: jt-nextcloud-131703
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "log-warning"}
+  tags: [jt.rule.131703, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud error ({{event.provider}}): {{message}}"
+    author: Jason Tools
+    description: "A Nextcloud error that no more specific rule takes. Preview generation errors and requests refused during maintenance mode give no finding (4.x 131707 and 131708, level 2)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131704 (level 5)"]
+  sigma_id: jt-nextcloud-131704
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "log-error"}
+  tags: [jt.rule.131704, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud fatal error ({{event.provider}}): {{message}}"
+    author: Jason Tools
+    description: "A fatal error that no more specific rule takes (for example an app that cannot boot after an upgrade)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131705 (level 8)"]
+  sigma_id: jt-nextcloud-131705
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "log-fatal"}
+  tags: [jt.rule.131705, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud refuses every request: {{message}}. The code and the installed version differ; reload PHP-FPM (opcache) or finish the upgrade"
+    author: Jason Tools
+    description: "After an upgrade the code and the installed version must match; when they do not (a PHP opcache still serving the old code, an interrupted or rolled-back upgrade), Nextcloud answers every request with an error and logs \"Detected downgrade attempt\" for each. 4.x reported it at most every 10 minutes (ignore); here every line gives a finding."
+    references: ["Migrated from jt-nextcloud 4.x rule 131789 (level 12)"]
+  sigma_id: jt-nextcloud-131789
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "downgrade-detected"}
+  tags: [jt.rule.131789, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud log relay stopped: {{file.path}} is {{event.reason}} {{file.target_path}}, no Nextcloud log is received"
+    author: Jason Tools
+    description: "The rsyslog relay copies Nextcloud's logs to /var/log/jt-nextcloud/ (see the agent group); when it stops, nothing arrives. Its check script then appends {\"jt_relay\":\"stale\",...} to the copy itself, which the agent still reads. Every other Nextcloud rule is blind until it is fixed."
+    references: ["Migrated from jt-nextcloud 4.x rule 131786 (level 10)"]
+  sigma_id: jt-nextcloud-131786
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "relay-stale"}
+  tags: [jt.rule.131786, jt.pack.jt-nextcloud]
+
+# --- Failed logins, second factor, tokens (131710, 131713, 131715, 131718) --------------------------
+- metadata:
+    title: "Nextcloud: failed login from {{source.ip}} with {{user_agent.original}}: {{message}}"
+    author: Jason Tools
+    description: "A failed login as Nextcloud core writes it to nextcloud.log (login page and, before Nextcloud 35, clients and WebDAV), or on Nextcloud 35 and later the admin_audit copy of a client failure outside the login page (35 writes that one to nextcloud.log at debug level only). Each failure gives one finding in every version: the other audit copies are classified apart (login-failed-audit-copy). The brute-force counts are monitors 131711 and 131712."
+    references: ["Migrated from jt-nextcloud 4.x rule 131710 (level 5)"]
+  sigma_id: jt-nextcloud-131710
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "login-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110.001], name: ["Brute Force: Password Guessing"]}
+  tags: [jt.rule.131710, jt.pack.jt-nextcloud, jt.auth.failure]
+- metadata:
+    title: "Nextcloud: wrong second factor for {{user.name}} from {{source.ip}}, after a correct password"
+    author: Jason Tools
+    description: "The second factor is asked for only after a correct password: whoever tries knows the password. Four from one address are monitor 131714."
+    references: ["Migrated from jt-nextcloud 4.x rule 131713 (level 7)"]
+  sigma_id: jt-nextcloud-131713
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "second-factor-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.131713, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: invalid or expired password reset link opened from {{source.ip}}"
+    author: Jason Tools
+    description: "Password reset token check failed: an old link, or someone guessing reset tokens."
+    references: ["Migrated from jt-nextcloud 4.x rule 131715 (level 5)"]
+  sigma_id: jt-nextcloud-131715
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "password-reset-token-failed"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.131715, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: token used for another account from {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "A session or app token presented for a different account (App token login name does not match, or a session token belonging to another user renewed)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131718 (level 8)"]
+  sigma_id: jt-nextcloud-131718
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "token-of-another-account"}
+  mitre:
+    tactic: {id: [TA0008, TA0005], name: [Lateral Movement, Defense Evasion]}
+    technique: {id: [T1550], name: ["Use Alternate Authentication Material"]}
+  tags: [jt.rule.131718, jt.pack.jt-nextcloud]
+
+# --- Successful logins at the login page (131770-131772); client requests are monitors 131774-131776 
+- metadata:
+    title: "Nextcloud: administrator account {{user.name}} logged in from {{source.ip}}"
+    author: Jason Tools
+    description: "The built-in administrator (admin, administrator, root, ncadmin or ncp, any case) logged in at the login page or through single sign-on from a private address. Other members of the admin group count as ordinary accounts: group membership is not in the log line."
+    references: ["Migrated from jt-nextcloud 4.x rule 131770 (level 3)"]
+  sigma_id: jt-nextcloud-131770
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and admin and internal
+    sel: {event.module: nextcloud, event.action: "logged-in"}
+    admin: {user.roles: builtin-administrator}
+    internal: {network.direction: internal}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078.003], name: ["Valid Accounts: Local Accounts"]}
+  tags: [jt.rule.131770, jt.pack.jt-nextcloud, jt.auth.success]
+- metadata:
+    title: "Nextcloud: administrator account {{user.name}} logged in from public address {{source.ip}}"
+    author: Jason Tools
+    description: "The built-in administrator logged in at the login page or through single sign-on from a public address."
+    references: ["Migrated from jt-nextcloud 4.x rule 131771 (level 8)"]
+  sigma_id: jt-nextcloud-131771
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and admin and external
+    sel: {event.module: nextcloud, event.action: "logged-in"}
+    admin: {user.roles: builtin-administrator}
+    external: {network.direction: external}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078.003], name: ["Valid Accounts: Local Accounts"]}
+  tags: [jt.rule.131771, jt.pack.jt-nextcloud, jt.auth.success]
+- metadata:
+    title: "Nextcloud: {{user.name}} logged in from public address {{source.ip}}"
+    author: Jason Tools
+    description: "An account logged in at the login page or through single sign-on from a public address. From a private address an ordinary account's login gives no finding (4.x level 2; the first login of the pair was 131773, now a monitor)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131772 (level 5)"]
+  sigma_id: jt-nextcloud-131772
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and external and not admin
+    sel: {event.module: nextcloud, event.action: "logged-in"}
+    admin: {user.roles: builtin-administrator}
+    external: {network.direction: external}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.131772, jt.pack.jt-nextcloud, jt.auth.success]
+
+# --- Brute-force protection, impersonation, suspicious logins (131722, 131723, 131725, 131728, 131729, 131739) 
+- metadata:
+    title: "Nextcloud refuses {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "Nextcloud's brute-force protection blocks an address that reached the maximum failed attempts. An info message: Nextcloud writes it only with loglevel 1 or a log.condition match (see the setup). While the address is refused every request writes it again; 4.x reported it at most every 2 minutes (ignore), here every line gives a finding."
+    references: ["Migrated from jt-nextcloud 4.x rule 131722 (level 10)"]
+  sigma_id: jt-nextcloud-131722
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "address-blocked"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.131722, jt.pack.jt-nextcloud, jt.auth.lockout]
+- metadata:
+    title: "Nextcloud slows down requests from {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "The brute-force protection throttles an address that reached the attempts limit. 4.x reported it at most every 10 minutes (ignore)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131723 (level 4)"]
+  sigma_id: jt-nextcloud-131723
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "address-throttled"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.131723, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: failed attempt from {{source.ip}} registered by the brute-force protection: {{message}}"
+    author: Jason Tools
+    description: "A failed attempt other than a login (for example a wrong public link password, action publicLinkAuth). The login attempts are copies of 131710 and give no finding."
+    references: ["Migrated from jt-nextcloud 4.x rule 131725 (level 4)"]
+  sigma_id: jt-nextcloud-131725
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "bruteforce-attempt"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: ["Brute Force"]}
+  tags: [jt.rule.131725, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: impersonation requested by {{user.name}} from {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "The impersonate app lets administrators (and group administrators for their groups) act as another account without its password; it writes this for every attempt, including refused ones."
+    references: ["Migrated from jt-nextcloud 4.x rule 131728 (level 4)"]
+  sigma_id: jt-nextcloud-131728
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: impersonation-requested, event.provider: impersonate}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.131728, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: {{user.name}} now acts as another account (impersonate app) from {{source.ip}}: {{message}}"
+    author: Jason Tools
+    description: "The impersonate app switched the session to another account."
+    references: ["Migrated from jt-nextcloud 4.x rule 131729 (level 8)"]
+  sigma_id: jt-nextcloud-131729
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: impersonation-started, event.provider: impersonate}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.131729, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud suspicious_login app flagged a login: {{message}}"
+    author: Jason Tools
+    description: "The suspicious_login app compares each login with what it learned about the account's addresses and flags the unusual ones. An info message: it needs loglevel 1 or the log.condition entry of the setup."
+    references: ["Migrated from jt-nextcloud 4.x rule 131739 (level 8)"]
+  sigma_id: jt-nextcloud-131739
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "suspicious-login"}
+  mitre:
+    tactic: {id: [TA0001, TA0003], name: [Initial Access, Persistence]}
+    technique: {id: [T1078], name: ["Valid Accounts"]}
+  tags: [jt.rule.131739, jt.pack.jt-nextcloud]
+
+# --- Users and groups (131730-131738, 131787, 131788) -----------------------------------------------
+- metadata:
+    title: "Nextcloud account created: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A user account was created (admin_audit). Without an acting account the change came from occ or a background job."
+    references: ["Migrated from jt-nextcloud 4.x rule 131730 (level 5)"]
+  sigma_id: jt-nextcloud-131730
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "user-created"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1136], name: ["Create Account"]}
+  tags: [jt.rule.131730, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud account deleted: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A user account was deleted (admin_audit)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131732 (level 6)"]
+  sigma_id: jt-nextcloud-131732
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "user-deleted"}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1531], name: ["Account Access Removal"]}
+  tags: [jt.rule.131732, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud account enabled or disabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A user account was enabled or disabled by an administrator (admin_audit). A disabling without an administrator is 131788."
+    references: ["Migrated from jt-nextcloud 4.x rule 131733 (level 4)"]
+  sigma_id: jt-nextcloud-131733
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: ["user-enabled", "user-disabled"]}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1531], name: ["Account Access Removal"]}
+  tags: [jt.rule.131733, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud disabled account {{user.target.id}} after too many failed logins from {{source.ip}} with {{user_agent.original}} (password policy); a client with an old password or an attack"
+    author: Jason Tools
+    description: "Nextcloud's password policy app disables an account after maximumLoginAttempts consecutive failures (off by default). A site that sets 5 can lose an account to one client with an old password: a desktop Talk client failed 14 times in one second. The account is context.uid, the client the user agent."
+    references: ["Migrated from jt-nextcloud 4.x rule 131787 (level 10)"]
+  sigma_id: jt-nextcloud-131787
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: account-locked-by-password-policy, event.provider: password_policy}
+  mitre:
+    tactic: {id: [TA0006, TA0040], name: [Credential Access, Impact]}
+    technique: {id: [T1110, T1531], name: ["Brute Force", "Account Access Removal"]}
+  tags: [jt.rule.131787, jt.pack.jt-nextcloud, jt.auth.lockout]
+- metadata:
+    title: "Nextcloud account disabled automatically, not by an administrator: {{message}}, during a request from {{source.ip}} with {{user_agent.original}}"
+    author: Jason Tools
+    description: "The admin_audit line \"User disabled\" with no acting administrator (the user field is a double dash): the password policy or another app disabled the account during a request."
+    references: ["Migrated from jt-nextcloud 4.x rule 131788 (level 10)"]
+  sigma_id: jt-nextcloud-131788
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "user-disabled-automatically"}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1531], name: ["Account Access Removal"]}
+  tags: [jt.rule.131788, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud password or email address changed: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A password or an email address was changed (written only for accounts in Nextcloud's own database, not LDAP)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131734 (level 5)"]
+  sigma_id: jt-nextcloud-131734
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "user-credentials-changed"}
+  mitre:
+    tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
+    technique: {id: [T1098], name: ["Account Manipulation"]}
+  tags: [jt.rule.131734, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud group created or deleted: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A group was created or deleted."
+    references: ["Migrated from jt-nextcloud 4.x rule 131735 (level 3)"]
+  sigma_id: jt-nextcloud-131735
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "group-changed"}
+  tags: [jt.rule.131735, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: administrator rights granted: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An account was added to the group admin (Nextcloud's administrators group)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131736 (level 12)"]
+  sigma_id: jt-nextcloud-131736
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "admin-granted"}
+  mitre:
+    tactic: {id: [TA0003, TA0004], name: [Persistence, Privilege Escalation]}
+    technique: {id: [T1098], name: ["Account Manipulation"]}
+  tags: [jt.rule.131736, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: administrator rights removed: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An account was removed from the group admin."
+    references: ["Migrated from jt-nextcloud 4.x rule 131737 (level 5)"]
+  sigma_id: jt-nextcloud-131737
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "admin-removed"}
+  tags: [jt.rule.131737, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud group membership changed: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An account was added to or removed from a group other than admin."
+    references: ["Migrated from jt-nextcloud 4.x rule 131738 (level 3)"]
+  sigma_id: jt-nextcloud-131738
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "group-membership-changed"}
+  tags: [jt.rule.131738, jt.pack.jt-nextcloud]
+
+# --- Apps (131740-131743, 131757-131759) ------------------------------------------------------------
+- metadata:
+    title: "Nextcloud app enabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An app was enabled; enabling an app runs its code on the server, and installing one from the app store enables it."
+    references: ["Migrated from jt-nextcloud 4.x rule 131740 (level 6)"]
+  sigma_id: jt-nextcloud-131740
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "app-enabled"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: ["Server Software Component"]}
+  tags: [jt.rule.131740, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: an app that can run commands or switch accounts was enabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "workflow_script (\"Run script\" flows) lets an administrator run commands on the server; impersonate lets an administrator act as any account without its password."
+    references: ["Migrated from jt-nextcloud 4.x rule 131758 (level 10)"]
+  sigma_id: jt-nextcloud-131758
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "risky-app-enabled"}
+  mitre:
+    tactic: {id: [TA0003, TA0001], name: [Persistence, Initial Access]}
+    technique: {id: [T1505, T1078], name: ["Server Software Component", "Valid Accounts"]}
+  tags: [jt.rule.131758, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: authentication backend or external storage app enabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An app that adds a way to authenticate (LDAP, SAML, OpenID Connect) or mounts other storage, including the server's own file system (files_external)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131759 (level 7)"]
+  sigma_id: jt-nextcloud-131759
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "auth-or-storage-app-enabled"}
+  mitre:
+    tactic: {id: [TA0006, TA0005, TA0003], name: [Credential Access, Defense Evasion, Persistence]}
+    technique: {id: [T1556], name: ["Modify Authentication Process"]}
+  tags: [jt.rule.131759, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud app disabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "An app was disabled (security apps are 131757, the audit app 131742)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131741 (level 4)"]
+  sigma_id: jt-nextcloud-131741
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "app-disabled"}
+  tags: [jt.rule.131741, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: a security app was disabled: {{message}}, by {{user.name}}"
+    author: Jason Tools
+    description: "A protection switched off for every account at once: a second-factor provider (twofactor_*), suspicious login detection, the antivirus scanner, the password policy, server-side encryption or the file access control rules."
+    references: ["Migrated from jt-nextcloud 4.x rule 131757 (level 10)"]
+  sigma_id: jt-nextcloud-131757
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "security-app-disabled"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.131757, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: the audit log app was disabled, by {{user.name}}"
+    author: Jason Tools
+    description: "The last line the audit log writes before it stops."
+    references: ["Migrated from jt-nextcloud 4.x rule 131742 (level 10)"]
+  sigma_id: jt-nextcloud-131742
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "audit-app-disabled"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562.008], name: ["Impair Defenses: Disable or Modify Cloud Logs"]}
+  tags: [jt.rule.131742, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud app updated: {{message}}"
+    author: Jason Tools
+    description: "An app was updated."
+    references: ["Migrated from jt-nextcloud 4.x rule 131743 (level 3)"]
+  sigma_id: jt-nextcloud-131743
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "app-updated"}
+  tags: [jt.rule.131743, jt.pack.jt-nextcloud]
+
+# --- occ commands (131744, 131746-131749, 131781, 131782) -------------------------------------------
+- metadata:
+    title: "Nextcloud occ command: {{message}}"
+    author: Jason Tools
+    description: "An occ command that is neither routine nor one of the changes below (commands that change users, groups or apps also write their own audit line). Routine and read-only commands (background workers, scans, status, reads of the configuration) give no finding (4.x 131745, level 2)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131744 (level 3)"]
+  sigma_id: jt-nextcloud-131744
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-command"}
+  tags: [jt.rule.131744, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: two-factor authentication removed or no longer enforced: {{message}}"
+    author: Jason Tools
+    description: "occ twofactorauth:disable, twofactorauth:cleanup or twofactorauth:enforce --off."
+    references: ["Migrated from jt-nextcloud 4.x rule 131746 (level 10)"]
+  sigma_id: jt-nextcloud-131746
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-2fa-removed"}
+  mitre:
+    tactic: {id: [TA0006, TA0005, TA0003], name: [Credential Access, Defense Evasion, Persistence]}
+    technique: {id: [T1556.006], name: ["Modify Authentication Process: Multi-Factor Authentication"]}
+  tags: [jt.rule.131746, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud setting changed with occ: {{message}}"
+    author: Jason Tools
+    description: "An occ command that changes settings without an audit line of its own (system and app configuration, security, encryption, maintenance mode, ownership transfer, app passwords, password resets, LDAP, SAML, OpenID Connect, external storage, logging, upgrade)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131747 (level 5)"]
+  sigma_id: jt-nextcloud-131747
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-change"}
+  tags: [jt.rule.131747, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: brute-force protection or audit log setting changed: {{message}}"
+    author: Jason Tools
+    description: "occ config:system:set or delete of auth.bruteforce.protection.enabled, auth.bruteforce.max-attempts, log_type_audit or logfile_audit."
+    references: ["Migrated from jt-nextcloud 4.x rule 131748 (level 10)"]
+  sigma_id: jt-nextcloud-131748
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-audit-or-bruteforce-setting"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: ["Impair Defenses"]}
+  tags: [jt.rule.131748, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: logging or client address setting changed: {{message}}"
+    author: Jason Tools
+    description: "occ changes of loglevel, log_type, logfile, log.condition, trusted_proxies or forwarded_for_headers, or occ log:manage / log:file with options."
+    references: ["Migrated from jt-nextcloud 4.x rule 131749 (level 7)"]
+  sigma_id: jt-nextcloud-131749
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-logging-setting"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: ["Impair Defenses"]}
+  tags: [jt.rule.131749, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: protection weakened or app source changed with occ: {{message}}"
+    author: Jason Tools
+    description: "An address added to the brute-force protection's allow list (app config bruteForce, keys whitelist_N), the protection's test mode, the app store URL or app paths, or server-side encryption switched off or all files decrypted."
+    references: ["Migrated from jt-nextcloud 4.x rule 131781 (level 10)"]
+  sigma_id: jt-nextcloud-131781
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-protection-weakened"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.131781, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: setting that widens access changed with occ: {{message}}"
+    author: Jason Tools
+    description: "A trusted root certificate added, an external storage mount, the sharing policy (core shareapi_ settings), debug mode, requests to local addresses, local external storage, an app password made for an account, or the configuration of LDAP, SAML and OpenID Connect login."
+    references: ["Migrated from jt-nextcloud 4.x rule 131782 (level 7)"]
+  sigma_id: jt-nextcloud-131782
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "occ-access-widened"}
+  mitre:
+    tactic: {id: [TA0006, TA0005, TA0003], name: [Credential Access, Defense Evasion, Persistence]}
+    technique: {id: [T1556], name: ["Modify Authentication Process"]}
+  tags: [jt.rule.131782, jt.pack.jt-nextcloud]
+
+# --- Sharing (131750, 131751, 131753, 131755) -------------------------------------------------------
+- metadata:
+    title: "Nextcloud: public link created by {{user.name}}: {{message}}"
+    author: Jason Tools
+    description: "A public link without update or delete rights (read only, or file drop). Ten by one account in 10 minutes are monitor 131756."
+    references: ["Migrated from jt-nextcloud 4.x rule 131750 (level 5)"]
+  sigma_id: jt-nextcloud-131750
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "link-shared"}
+  mitre:
+    tactic: {id: [TA0010], name: [Exfiltration]}
+    technique: {id: [T1567], name: ["Exfiltration Over Web Service"]}
+  tags: [jt.rule.131750, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: public link that lets anyone change or delete files, created by {{user.name}}: {{message}}"
+    author: Jason Tools
+    description: "A public link whose permissions include update or delete (bit mask 1 read, 2 update, 4 create, 8 delete, 16 share)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131755 (level 6)"]
+  sigma_id: jt-nextcloud-131755
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "link-shared-editable"}
+  mitre:
+    tactic: {id: [TA0010, TA0008], name: [Exfiltration, Lateral Movement]}
+    technique: {id: [T1567, T1080], name: ["Exfiltration Over Web Service", "Taint Shared Content"]}
+  tags: [jt.rule.131755, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: shared outside the server by {{user.name}}: {{message}}"
+    author: Jason Tools
+    description: "A share to an email recipient or to a remote (federated) user or group. Shares between users of the server give no finding (4.x 131752, level 2)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131751 (level 5)"]
+  sigma_id: jt-nextcloud-131751
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "shared-outside"}
+  mitre:
+    tactic: {id: [TA0010], name: [Exfiltration]}
+    technique: {id: [T1567], name: ["Exfiltration Over Web Service"]}
+  tags: [jt.rule.131751, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud: a public link no longer expires, by {{user.name}}: {{message}}"
+    author: Jason Tools
+    description: "The expiration date of a public link was removed."
+    references: ["Migrated from jt-nextcloud 4.x rule 131753 (level 4)"]
+  sigma_id: jt-nextcloud-131753
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "link-expiry-removed"}
+  mitre:
+    tactic: {id: [TA0010], name: [Exfiltration]}
+    technique: {id: [T1567], name: ["Exfiltration Over Web Service"]}
+  tags: [jt.rule.131753, jt.pack.jt-nextcloud]
+
+# --- Antivirus (131765, 131766) ---------------------------------------------------------------------
+- metadata:
+    title: "Nextcloud antivirus found an infected file that is still stored: {{message}}"
+    author: Jason Tools
+    description: "files_antivirus (ClamAV) background scan with the action \"only log\": the file stays."
+    references: ["Migrated from jt-nextcloud 4.x rule 131765 (level 10)"]
+  sigma_id: jt-nextcloud-131765
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "infected-file-found"}
+  mitre:
+    tactic: {id: [TA0008], name: [Lateral Movement]}
+    technique: {id: [T1080], name: ["Taint Shared Content"]}
+  tags: [jt.rule.131765, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud antivirus removed an infected file: {{message}}"
+    author: Jason Tools
+    description: "files_antivirus removed an infected file (upload refused, or the background scan deleted it). The warning copy of the same upload gives no finding (4.x 131767, level 2)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131766 (level 8)"]
+  sigma_id: jt-nextcloud-131766
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "infected-file-deleted"}
+  mitre:
+    tactic: {id: [TA0008], name: [Lateral Movement]}
+    technique: {id: [T1080], name: ["Taint Shared Content"]}
+  tags: [jt.rule.131766, jt.pack.jt-nextcloud]
+
+# --- Account names for notifications (131783, 131784; manager script, see the decoder) --------------
+- metadata:
+    title: "Nextcloud account names for notifications could not be updated, the previous names stay in use: {{event.reason}}"
+    author: Jason Tools
+    description: "A daily run of jt-nextcloud-names.py failed; the previous names stay in use."
+    references: ["Migrated from jt-nextcloud 4.x rule 131783 (level 5)"]
+  sigma_id: jt-nextcloud-131783
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "names-failed"}
+  tags: [jt.rule.131783, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud account names for notifications have not been updated for days: {{event.reason}}"
+    author: Jason Tools
+    description: "Three days without a successful run of jt-nextcloud-names.py: staff and address changes in the directory are no longer reflected."
+    references: ["Migrated from jt-nextcloud 4.x rule 131784 (level 7)"]
+  sigma_id: jt-nextcloud-131784
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel
+    sel: {event.module: nextcloud, event.action: "names-stale"}
+  tags: [jt.rule.131784, jt.pack.jt-nextcloud]
+
+# --- File integrity of the config directory and the entry points (131768, 131769, 131779), standard wazuh-fim events 
+- metadata:
+    title: "Nextcloud: new configuration file {{file.path}}, loaded on every request"
+    author: Jason Tools
+    description: "Nextcloud reads every *.config.php in its config directory on every request, after config.php, so a new one can switch off the brute-force protection, change the log file or point apps_paths elsewhere without occ and without an audit line. Needs the nextcloud agent group (real-time FIM of the config directory); decoded by the standard wazuh-fim integration."
+    references: ["Migrated from jt-nextcloud 4.x rule 131768 (level 10)"]
+  sigma_id: jt-nextcloud-131768
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and cfg
+    sel: {wazuh.integration.name: wazuh-fim, event.action: created}
+    cfg: {file.directory|endswith: "/config", file.name|endswith: ".config.php"}
+  mitre:
+    tactic: {id: [TA0003, TA0005], name: [Persistence, Defense Evasion]}
+    technique: {id: [T1505, T1562.001], name: ["Server Software Component", "Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.131768, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud configuration changed: {{file.path}}"
+    author: Jason Tools
+    description: "config.php or an existing *.config.php in a config directory changed: occ config:system:set, maintenance mode and upgrades rewrite config.php, so this is often routine."
+    references: ["Migrated from jt-nextcloud 4.x rule 131769 (level 7)"]
+  sigma_id: jt-nextcloud-131769
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and dir and (main or extra)
+    sel: {wazuh.integration.name: wazuh-fim, event.action: modified}
+    dir: {file.directory|endswith: "/config"}
+    main: {file.name: config.php}
+    extra: {file.name|endswith: ".config.php"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.131769, jt.pack.jt-nextcloud]
+- metadata:
+    title: "Nextcloud entry point changed (upgrade or backdoor): {{file.path}}"
+    author: Jason Tools
+    description: "One of the web root entry points (index.php, remote.php, public.php, status.php, cron.php, console.php, occ, ocs/v1.php, ocs/v2.php, .htaccess, .user.ini) directly in a directory whose name starts with nextcloud changed. They change only with an upgrade; .user.ini can make PHP run another file before every request (auto_prepend_file)."
+    references: ["Migrated from jt-nextcloud 4.x rule 131779 (level 7)"]
+  sigma_id: jt-nextcloud-131779
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-nextcloud}
+  detection:
+    condition: sel and ((top and not deeper and entry) or (ocs and not ocsdeeper and ocsentry))
+    sel: {wazuh.integration.name: wazuh-fim, event.action: modified}
+    top: {file.directory: ["*/nextcloud*", "*/Nextcloud*", "*/NextCloud*", "*/NEXTCLOUD*"]}
+    deeper: {file.directory: ["*/nextcloud*/*", "*/Nextcloud*/*", "*/NextCloud*/*", "*/NEXTCLOUD*/*"]}
+    entry: {file.name: [".user.ini", ".htaccess", index.php, remote.php, public.php, status.php, cron.php, console.php, occ]}
+    ocs: {file.directory: ["*/nextcloud*/ocs", "*/Nextcloud*/ocs", "*/NextCloud*/ocs", "*/NEXTCLOUD*/ocs"]}
+    ocsdeeper: {file.directory: ["*/nextcloud*/*/ocs", "*/Nextcloud*/*/ocs", "*/NextCloud*/*/ocs", "*/NEXTCLOUD*/*/ocs"]}
+    ocsentry: {file.name: [v1.php, v2.php]}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505.003], name: ["Server Software Component: Web Shell"]}
+  tags: [jt.rule.131779, jt.pack.jt-nextcloud]

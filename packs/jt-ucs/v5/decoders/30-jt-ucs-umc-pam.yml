@@ -1,0 +1,66 @@
+# Management console (UMC) logins through PAM, in /var/log/auth.log. The syslog tag contains a space
+#   2026-09-24T06:57:07.729093+08:00 dc1 python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user alice authenticated as alice@EXAMPLE.COM
+# so the shared syslog header decoder does not take the line, and the header is read here. pam_unix is
+# tried first and fails for every domain account; pam_krb5 then decides. These lines carry the account
+# but no address (the web server's line has the address: rules 131460 / 131463 on the standard
+# apache-http copy).
+#   event.action  umc-login                          pam_krb5 success (user.name, user.email = the principal)
+#                 umc-login-failed                   pam_krb5 authentication failure
+#                 umc-local-password-check-failed    pam_unix authentication failure (normal before Kerberos)
+#                 umc-pam                            any other PAM line of the console
+# Tags: ucs.admin-class (Administrator, admin, root or a UCS join account, any case; 4.x 131437).
+name: decoder/jt-ucs-umc-pam/0
+enabled: true
+metadata:
+  title: UCS management console PAM
+  author: Jason Tools
+  description: PAM lines of the UCS management console server (logins through Kerberos).
+  references:
+    - https://docs.software-univention.de/manual/5.0/en/central-management-umc/login.html
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^:]*univention-management-console[^:]*: pam_[a-z0-9_]+[(]univention-management-console:[a-z]+[)]: ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.umc-pam
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - service.name: univention-management-console
+      - host.hostname: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) ([^ ]+) ')"
+      - process.name: "regex_extract($event.original, '^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9:]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ ([^:]*univention-management-console[a-z-]*)')"
+      - message: "regex_extract($event.original, ': (pam_[a-z0-9_]+[(]univention-management-console:[a-z]+[)]: .*)$')"
+      - related.hosts: array_append($host.hostname)
+      - event.category: array_append(authentication)
+      - event.action: umc-pam
+  - check: "regex_match($message, '^pam_krb5[(]univention-management-console:auth[)]: user [^ ]+ authenticated as [^ ]+')"
+    map:
+      - event.action: umc-login
+      - event.outcome: success
+      - event.type: array_append(start)
+      - user.name: "regex_extract($message, ': user ([^ ]+) authenticated as ')"
+      - user.email: "regex_extract($message, ' authenticated as ([^ ]+)')"
+  - check: "regex_match($message, '^pam_krb5[(]univention-management-console:auth[)]: authentication failure')"
+    map:
+      - event.action: umc-login-failed
+      - event.outcome: failure
+      - event.type: array_append(info)
+  - check: "regex_match($message, '^pam_unix[(]univention-management-console:auth[)]: authentication failure')"
+    map:
+      - event.action: umc-local-password-check-failed
+      - event.outcome: failure
+      - event.type: array_append(info)
+  # the account of a failure line: user=, then logname= (4.x jt-ucs-umc-pam-fields)
+  - check: "NOT exists($user.name) AND regex_match($message, '[ ;]user=[^ (]+')"
+    map:
+      - user.name: "regex_extract($message, '[ ;]user=([^ (]+)')"
+  - check: "NOT exists($user.name) AND regex_match($message, 'authentication failure; logname=[^ (]+')"
+    map:
+      - user.name: "regex_extract($message, 'authentication failure; logname=([^ (]+)')"
+  - check: "exists($user.name)"
+    map:
+      - related.user: array_append($user.name)
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:administrator|admin|root|join-backup|join-slave)$')"
+    map:
+      - tags: array_append(ucs.admin-class)

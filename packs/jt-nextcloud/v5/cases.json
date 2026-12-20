@@ -1,0 +1,2217 @@
+[
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: alice@example.com (Remote IP: 203.0.113.50)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "login-failed",
+   "source.ip": "203.0.113.50",
+   "network.direction": "external",
+   "user.name": "alice@example.com",
+   "log.level": "warning",
+   "event.provider": "no app in context"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; login page failure"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.51\",\"user\":\"--\",\"app\":\"core\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Login failed: 'alice' (Remote IP: '203.0.113.51')\",\"userAgent\":\"Mozilla/5.0 (Linux) mirall/3.9.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "login-failed",
+   "user.name": "alice",
+   "source.ip": "203.0.113.51"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5",
+  "note": "synthesized from Nextcloud 33 source (lib/private/User/Session.php handleLoginFailed, the quoted form from clients and WebDAV)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: \\\"alice@example.com\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy",
+   "user.name": null
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; the audit copy of the same failure is not counted; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: alice@example.com (Remote IP: 203.0.113.50)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "login-failed"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131711 L10 x8",
+  "note": "synthesized: real line 1 eight times from one address; 4.x x8 -> monitor 131711 (8 failures from one address in 10 min); one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: alice@example.com (Remote IP: 203.0.113.50)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "login-failed"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5 x7",
+  "note": "near miss: seven failures stay single alerts (real: one user mistyped 4 times in 44 s); 4.x replayed it 7 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Meb2byrszwF4agE0j3Tz\",\"level\":2,\"time\":\"2026-09-02T23:34:30+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"core\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Two-factor challenge failed: admin (Remote IP: 192.0.2.200)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "second-factor-failed"
+  },
+  "rules": [
+   "131713"
+  ],
+  "from4x": "131713 L7",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Meb2byrszwF4agE0j3Tz\",\"level\":2,\"time\":\"2026-09-02T23:34:30+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"core\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Two-factor challenge failed: admin (Remote IP: 192.0.2.200)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "second-factor-failed"
+  },
+  "rules": [
+   "131713"
+  ],
+  "from4x": "131714 L10 x4",
+  "note": "synthesized: real line four times from one address; 4.x x4 -> monitor 131714 (4 wrong second factors from one address in 10 min); one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Meb2byrszwF4agE0j3Tz\",\"level\":2,\"time\":\"2026-09-02T23:34:30+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"core\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Two-factor challenge failed: admin (Remote IP: 192.0.2.200)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "second-factor-failed"
+  },
+  "rules": [
+   "131713"
+  ],
+  "from4x": "131713 L7 x3",
+  "note": "near miss: three wrong codes stay single alerts; 4.x replayed it 3 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Failed two factor attempt by user admin (admin) with provider TOTP (Authenticator app)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "synthesized from Nextcloud 33 source (apps/admin_audit SecurityEventListener; audit copy of the 2FA failure); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"027060ac27fa32de832a392a2b0d75bbc77fa5eb13a764e15be4efde4d84fabb\",\"app\":\"core\",\"method\":\"GET\",\"url\":\"/lostpassword/reset/form/p76fC0ld3bV50oZBqWXya/027060ac27fa32de832a392a2b0d75bbc77fa5eb13a764e15be4efde4d84fabb\",\"scriptName\":\"/index.php\",\"message\":\"Password reset token check failed\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"OCP\\\\Security\\\\VerificationToken\\\\InvalidTokenException\",\"Message\":\"\",\"Code\":2}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "password-reset-token-failed",
+   "error.type": "OCP\\Security\\VerificationToken\\InvalidTokenException"
+  },
+  "rules": [
+   "131715"
+  ],
+  "from4x": "131715 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.60\",\"user\":\"--\",\"app\":\"core\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/bob/\",\"scriptName\":\"/remote.php\",\"message\":\"App token login name does not match\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "token-of-another-account"
+  },
+  "rules": [
+   "131718"
+  ],
+  "from4x": "131718 L8",
+  "note": "synthesized from Nextcloud 33 source (lib/private/User/Session.php validateToken)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.68\",\"user\":\"monitor\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/serverinfo/api/v1/info\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Login successful: \\\"monitor\\\"\",\"userAgent\":\"Python-urllib/3.10\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated",
+   "user.full_name": null,
+   "user.name": "monitor"
+  },
+  "rules": [],
+  "from4x": "131774 L3",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; monitoring account, 88 per cent of all logins on that server: first request from this address; monitor 131774 (first request of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.68\",\"user\":\"monitor\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/serverinfo/api/v1/info\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Login successful: \\\"monitor\\\"\",\"userAgent\":\"Python-urllib/3.10\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131777 L2 x50",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; the same check 50 times: below the alert level after the first; 4.x level 2, not ported (below 3); 4.x replayed it 50 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.180\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/remote.php/dav/files/bob/Joplin/info.json\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Joplin/1.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131774 L3",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; WebDAV sync client, first request from this address; monitor 131774 (first request of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.180\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/remote.php/dav/files/bob/Joplin/info.json\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Joplin/1.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131777 L2 x50",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; WebDAV sync client, 50 requests; 4.x level 2, not ported (below 3); 4.x replayed it 50 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131777 L2 x2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; browser session resumed from its remember-me cookie, second request; 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131775 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; phone app on mobile data: first request from a public address; monitor 131775 (first request of the pair from a public address in 7 days)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131777 L2 x2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; near miss for 131775: the same phone and address again; 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"198.51.100.20\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/serverinfo/api/v1/info\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Login successful: \\\"admin\\\"\",\"userAgent\":\"curl/8.5.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131776 L8",
+  "note": "synthesized; the admin account calling the API from a public address for the first time; monitor 131776 (administrator account, first request of the pair from a public address in 7 days)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/notifications/api/v2/notifications\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Login successful: \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131774 L3",
+  "note": "synthesized; near miss for 131776: the admin account from a private address; monitor 131774 (first request of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.50\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [],
+  "from4x": "131773 L3",
+  "note": "synthesized from the real login page line; first login of this account from this address; monitor 131773 (first login page login of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.50\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [],
+  "from4x": "131778 L2 x50",
+  "note": "synthesized; the same account and address 50 times: below the alert level; 4.x level 2, not ported (below 3); 4.x replayed it 50 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; login page from a public address (an office)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5 x3",
+  "note": "synthesized; every login from a public address alerts; 4.x replayed it 3 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.52\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/apps/user_saml/saml/acs\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5",
+  "note": "synthesized from Nextcloud 33 source (user_saml assertion consumer URL)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131770"
+  ],
+  "from4x": "131770 L3",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; the built-in admin account at the login page from a private address"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131770"
+  ],
+  "from4x": "131770 L3 x3",
+  "note": "synthesized; it alerts every time, not only the first; 4.x replayed it 3 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.201\",\"user\":\"Administrator\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"Administrator\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "user.roles": "builtin-administrator"
+  },
+  "rules": [
+   "131770"
+  ],
+  "from4x": "131770 L3",
+  "note": "synthesized; the name is matched without case"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"198.51.100.21\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131771"
+  ],
+  "from4x": "131771 L8",
+  "note": "synthesized; the admin account from a public address"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.202\",\"user\":\"sysadmin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"sysadmin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "user.roles": null
+  },
+  "rules": [],
+  "from4x": "131778 L2 x2",
+  "note": "synthesized; near miss for 131770: a name that only contains admin is an ordinary account (second login); 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"::ffff:198.51.100.22\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "source.ip": "198.51.100.22",
+   "network.direction": "external",
+   "user.name": "dave"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5",
+  "note": "synthesized; IPv4 address in its IPv6 form loses the ::ffff: prefix and is public"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"::ffff:10.0.0.22\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "source.ip": "10.0.0.22",
+   "network.direction": "internal"
+  },
+  "rules": [],
+  "from4x": "131778 L2 x2",
+  "note": "synthesized; near miss: the same form with a private address (second login); 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"fd12:3456:789a::22\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "network.direction": "internal"
+  },
+  "rules": [],
+  "from4x": "131778 L2 x2",
+  "note": "synthesized; IPv6 unique local address is private (second login); 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"2001:db8::22\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "network.direction": "external"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5",
+  "note": "synthesized; global IPv6 address is public"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"100.64.0.22\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in",
+   "network.direction": "internal"
+  },
+  "rules": [],
+  "from4x": "131778 L2 x2",
+  "note": "synthesized; carrier-grade NAT range counts as private (second login); 4.x level 2, not ported (below 3); 4.x replayed it 2 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"erin\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"erin\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated",
+   "source.ip": null
+  },
+  "rules": [],
+  "from4x": "131777 L2",
+  "note": "synthesized; a login line without an address: JSON decoder, no srcip, no first-seen check, below the alert level; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/logout?requesttoken=abc%3D\",\"scriptName\":\"/index.php\",\"message\":\"Logout occurred\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "audit-session"
+  },
+  "rules": [],
+  "from4x": "131717 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login attempt: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "audit-session"
+  },
+  "rules": [],
+  "from4x": "131717 L2",
+  "note": "synthesized from Nextcloud 33 source (admin_audit AuthEventListener; the agent group drops it before sending); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.66\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"IP address blocked because it reached the maximum failed attempts in the last 30 minutes [action: login, attempts: 11, ip: 203.0.113.66]\",\"userAgent\":\"python-requests/2.31\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "address-blocked"
+  },
+  "rules": [
+   "131722"
+  ],
+  "from4x": "131722 L10",
+  "note": "synthesized from Nextcloud 33 source (lib/private/Security/Bruteforce/Throttler.php sleepDelayOrThrowOnMax)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.66\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"IP address throttled because it reached the attempts limit in the last 12 hours [action: login, attempts: 12, ip: 203.0.113.66]\",\"userAgent\":\"python-requests/2.31\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "address-throttled"
+  },
+  "rules": [
+   "131723"
+  ],
+  "from4x": "131723 L4",
+  "note": "synthesized from Nextcloud 33 source (Throttler.php; near miss for 131722)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.66\",\"user\":\"--\",\"app\":\"core\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Bruteforce attempt from \\\"203.0.113.66\\\" detected for action \\\"login\\\".\",\"userAgent\":\"python-requests/2.31\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "bruteforce-attempt-login"
+  },
+  "rules": [],
+  "from4x": "131724 L2",
+  "note": "synthesized from Nextcloud 33 source (Throttler.php registerAttempt; a copy of the failed login); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.67\",\"user\":\"--\",\"app\":\"core\",\"method\":\"POST\",\"url\":\"/s/AbCdEfGhIjKlMnO/authenticate/showShare\",\"scriptName\":\"/index.php\",\"message\":\"Bruteforce attempt from \\\"203.0.113.67\\\" detected for action \\\"publicLinkAuth\\\".\",\"userAgent\":\"python-requests/2.31\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"core\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "bruteforce-attempt"
+  },
+  "rules": [
+   "131725"
+  ],
+  "from4x": "131725 L4",
+  "note": "synthesized from Nextcloud 33 source (Throttler.php registerAttempt; wrong password for a public share)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: user:add --display-name=Bob bob\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"user:add\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-command"
+  },
+  "rules": [
+   "131744"
+  ],
+  "from4x": "131744 L3",
+  "note": "synthesized from Nextcloud 33 source (admin_audit ConsoleEventListener; the change itself is the next line)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"User created: \\\"bob\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"user:add\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-created"
+  },
+  "rules": [
+   "131730"
+  ],
+  "from4x": "131730 L5",
+  "note": "synthesized from Nextcloud 33 source (admin_audit UserManagementEventListener; created with occ, no acting user)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/cloud/users\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User created: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-created"
+  },
+  "rules": [
+   "131730"
+  ],
+  "from4x": "131730 L5",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener; created in the web interface)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/cron.php\",\"message\":\"UserID assigned: \\\"eve\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-mapped"
+  },
+  "rules": [],
+  "from4x": "131731 L2",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener; near miss for 131730, an LDAP mapping); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/ocs/v2.php/cloud/users/dave\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User deleted: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-deleted"
+  },
+  "rules": [
+   "131732"
+  ],
+  "from4x": "131732 L6",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"PUT\",\"url\":\"/ocs/v2.php/cloud/users/dave/disable\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User disabled: \\\"dave\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-disabled"
+  },
+  "rules": [
+   "131733"
+  ],
+  "from4x": "131733 L4",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"PUT\",\"url\":\"/ocs/v2.php/cloud/users/dave\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Password of user \\\"dave\\\" has been changed\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-credentials-changed"
+  },
+  "rules": [
+   "131734"
+  ],
+  "from4x": "131734 L5",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.70\",\"user\":\"dave\",\"app\":\"admin_audit\",\"method\":\"PUT\",\"url\":\"/ocs/v2.php/cloud/users/dave\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Email address changed for user dave\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-credentials-changed"
+  },
+  "rules": [
+   "131734"
+  ],
+  "from4x": "131734 L5",
+  "note": "synthesized from Nextcloud 33 source (UserManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/cloud/groups\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Group created: \\\"finance\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "group-changed"
+  },
+  "rules": [
+   "131735"
+  ],
+  "from4x": "131735 L3",
+  "note": "synthesized from Nextcloud 33 source (GroupManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/cloud/users/dave/groups\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User \\\"dave\\\" added to group \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "admin-granted"
+  },
+  "rules": [
+   "131736"
+  ],
+  "from4x": "131736 L12",
+  "note": "synthesized from Nextcloud 33 source (GroupManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"User \\\"dave\\\" added to group \\\"admin\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"group:adduser\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "admin-granted"
+  },
+  "rules": [
+   "131736"
+  ],
+  "from4x": "131736 L12",
+  "note": "synthesized from Nextcloud 33 source (GroupManagementEventListener; with occ group:adduser admin dave)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/cloud/users/dave/groups\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User \\\"dave\\\" added to group \\\"administrators\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "group-membership-changed"
+  },
+  "rules": [
+   "131738"
+  ],
+  "from4x": "131738 L3",
+  "note": "synthesized from Nextcloud 33 source (GroupManagementEventListener; near miss: a group that only looks like admin)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/ocs/v2.php/cloud/users/dave/groups\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"User \\\"dave\\\" removed from group \\\"admin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "admin-removed"
+  },
+  "rules": [
+   "131737"
+  ],
+  "from4x": "131737 L5",
+  "note": "synthesized from Nextcloud 33 source (GroupManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/enable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"calendar\\\" enabled\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-enabled"
+  },
+  "rules": [
+   "131740"
+  ],
+  "from4x": "131740 L6",
+  "note": "synthesized from Nextcloud 33 source (AppManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/enable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"files_external\\\" enabled for groups: admin, finance\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "auth-or-storage-app-enabled"
+  },
+  "rules": [
+   "131759"
+  ],
+  "from4x": "131759 L7",
+  "note": "synthesized from Nextcloud 33 source (AppManagementEventListener) (1.2: external storage app, 131759)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"calendar\\\" disabled\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-disabled"
+  },
+  "rules": [
+   "131741"
+  ],
+  "from4x": "131741 L4",
+  "note": "synthesized from Nextcloud 33 source (AppManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"App \\\"admin_audit\\\" disabled\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"app:disable\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "audit-app-disabled"
+  },
+  "rules": [
+   "131742"
+  ],
+  "from4x": "131742 L10",
+  "note": "synthesized from Nextcloud 33 source (AppManagementEventListener; occ app:disable admin_audit)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"App \\\"calendar\\\" updated\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"app:update\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-updated"
+  },
+  "rules": [
+   "131743"
+  ],
+  "from4x": "131743 L3",
+  "note": "synthesized from Nextcloud 33 source (AppManagementEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: preview:pre-generate\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"preview:pre-generate\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener; routine command from cron); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:get loglevel\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"config:system:get\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener; near miss for 131749, a read); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: twofactorauth:disable dave totp\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"twofactorauth:disable\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-2fa-removed"
+  },
+  "rules": [
+   "131746"
+  ],
+  "from4x": "131746 L10",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: twofactorauth:enforce --off\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"twofactorauth:enforce\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-2fa-removed"
+  },
+  "rules": [
+   "131746"
+  ],
+  "from4x": "131746 L10",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: twofactorauth:enforce --on\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"twofactorauth:enforce\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-change"
+  },
+  "rules": [
+   "131747"
+  ],
+  "from4x": "131747 L5",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener; near miss for 131746)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set auth.bruteforce.protection.enabled --value=false --type=boolean\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"config:system:set\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-audit-or-bruteforce-setting"
+  },
+  "rules": [
+   "131748"
+  ],
+  "from4x": "131748 L10",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set loglevel --value=3 --type=integer\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"config:system:set\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-logging-setting"
+  },
+  "rules": [
+   "131749"
+  ],
+  "from4x": "131749 L7",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set log_type_audit --value=errorlog\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"config:system:set\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-audit-or-bruteforce-setting"
+  },
+  "rules": [
+   "131748"
+  ],
+  "from4x": "131748 L10",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener; near miss for 131749 (log_type is a prefix of log_type_audit))"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set trusted_domains 2 --value=cloud.example.com\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"config:system:set\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-change"
+  },
+  "rules": [
+   "131747"
+  ],
+  "from4x": "131747 L5",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: user:auth-tokens:add dave\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"occ\",\"user:auth-tokens:add\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from Nextcloud 33 source (ConsoleEventListener; an app password made for another user) (1.2: an app password made for an account, 131782)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The file \\\"/bob/files/Reports/q3.xlsx\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"1\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared"
+  },
+  "rules": [
+   "131750"
+  ],
+  "from4x": "131750 L5",
+  "note": "synthesized from Nextcloud 33 source (SharingEventListener shareCreated TYPE_LINK)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The folder \\\"/bob/files/Reports\\\" with ID \\\"4700\\\" has been shared to the email recipient \\\"partner@example.com\\\" with permissions \\\"1\\\" (Share ID: 43)\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "shared-outside"
+  },
+  "rules": [
+   "131751"
+  ],
+  "from4x": "131751 L5",
+  "note": "synthesized from Nextcloud 33 source (SharingEventListener TYPE_EMAIL)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The folder \\\"/bob/files/Reports\\\" with ID \\\"4700\\\" has been shared to the user \\\"carol\\\" with permissions \\\"31\\\"  (Share ID: 44)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "shared-inside"
+  },
+  "rules": [],
+  "from4x": "131752 L2",
+  "note": "synthesized from Nextcloud 33 source (SharingEventListener TYPE_USER; near miss for 131750); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"PUT\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares/42\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The expiration date of the publicly shared file with ID \\\"4711\\\" has been removed\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-expiry-removed"
+  },
+  "rules": [
+   "131753"
+  ],
+  "from4x": "131753 L4",
+  "note": "synthesized from Nextcloud 33 source (apps/admin_audit Actions/Sharing.php updateExpirationDate)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.90\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/s/AbCdEfGhIjKlMnO\",\"scriptName\":\"/index.php\",\"message\":\"The shared file with the token \\\"AbCdEfGhIjKlMnO\\\" by \\\"bob\\\" has been accessed.\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "share-changed"
+  },
+  "rules": [],
+  "from4x": "131754 L2",
+  "note": "synthesized from Nextcloud 33 source (Actions/Sharing.php shareAccessed); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File with id \\\"4711\\\" deleted: \\\"/bob/files/Reports/q3.xlsx\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-deleted"
+  },
+  "rules": [],
+  "from4x": "131760 L2",
+  "note": "synthesized from Nextcloud 33 source (apps/admin_audit Actions/Files.php delete); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File with id \\\"4711\\\" deleted: \\\"/bob/files/Reports/q3.xlsx\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-deleted"
+  },
+  "rules": [],
+  "from4x": "131761 L10 x100",
+  "note": "synthesized: the line above 100 times; 4.x x100 -> monitor 131761 (100 deletions by one account in 5 min) counts these events; one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File with id \\\"4711\\\" deleted: \\\"/bob/files/Reports/q3.xlsx\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-deleted"
+  },
+  "rules": [],
+  "from4x": "131760 L2 x99",
+  "note": "near miss: 99 deletions; 4.x level 2, not ported (below 3); 4.x replayed it 99 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/cron.php\",\"message\":\"File with id \\\"4712\\\" deleted: \\\"/bob/files/old.txt\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"/var/www/nextcloud/cron.php\"],\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "synthesized from Nextcloud 33 source (Files.php delete; a deletion without a user is not counted); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"FeAsVBKBhQMggA0ZZLgl\",\"level\":2,\"time\":\"2026-10-01T00:05:03+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"dav\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/cron.php\",\"message\":\"Subscription 16 could not be refreshed due to a network error\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"/var/www/nextcloud/cron.php\"],\"exception\":{\"Exception\":\"GuzzleHttp\\\\Exception\\\\ClientException\",\"Message\":\"Client error: `GET https://mail.example.com/home/bob/calendar?fmt=ics` resulted in a `401 Unauthorized` response\",\"Code\":401}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "calendar-subscription-failed"
+  },
+  "rules": [],
+  "from4x": "131706 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; 1,512 of 1,524 warnings in 10 days; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.68\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"GET\",\"url\":\"/index.php/login\",\"scriptName\":\"/index.php\",\"message\":\"Capabilities of OCA\\\\Talk\\\\Capabilities took 0.48 seconds to generate.\",\"userAgent\":\"check_http/v2.3.1 (monitoring-plugins 2.3.1)\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-warning"
+  },
+  "rules": [
+   "131703"
+  ],
+  "from4x": "131703 L3",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; near miss for 131706, any other warning"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"core\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/cron.php\",\"message\":\"Error while running background job OCA\\\\PreviewGenerator\\\\BackgroundJob\\\\PreviewJob (id: 658050, arguments: null)\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"occ_command\":[\"/var/www/nextcloud/cron.php\"],\"exception\":{\"Exception\":\"OC\\\\DB\\\\Exceptions\\\\DbalException\",\"Message\":\"An exception occurred while executing a query\",\"Code\":1052}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "preview-error"
+  },
+  "rules": [],
+  "from4x": "131707 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.166\",\"user\":\"bob\",\"app\":\"index\",\"method\":\"GET\",\"url\":\"/index.php/core/preview?fileId=1548533&x=1024&y=1024\",\"scriptName\":\"/index.php\",\"message\":\"Unable to open preview stream at /var/www/nextcloud/data/appdata_0123456789ab/preview/7/8/f/b/b/8/8/1548533/1273-1024.png\",\"userAgent\":\"Mozilla/5.0 (iOS) Nextcloud-iOS/35.0.0\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"OCP\\\\Files\\\\NotFoundException\",\"Message\":\"Unable to open preview stream\",\"Code\":0}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "preview-error"
+  },
+  "rules": [],
+  "from4x": "131707 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"GET\",\"url\":\"/remote.php/dav/files/bob/Joplin/info.json\",\"scriptName\":\"/remote.php\",\"message\":\"Uncaught exception\",\"userAgent\":\"Joplin/1.0\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"OCA\\\\DAV\\\\Exception\\\\ServerMaintenanceMode\",\"Message\":\"System is in maintenance mode.\",\"Code\":0}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "maintenance-mode-refused"
+  },
+  "rules": [],
+  "from4x": "131708 L2",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"webdav\",\"method\":\"PUT\",\"url\":\"/remote.php/dav/files/bob/scripts/site/html/.htaccess\",\"scriptName\":\"/remote.php\",\"message\":\"Invalid path: files/scripts/site/html/.htaccess\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.0\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"OCP\\\\Files\\\\ForbiddenException\",\"Message\":\"Invalid path\",\"Code\":0}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-error"
+  },
+  "rules": [
+   "131704"
+  ],
+  "from4x": "131704 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; near miss for 131707 and 131708, any other error"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":3,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.68\",\"user\":\"monitor\",\"app\":\"no app in context\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/serverinfo/api/v1/info\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"An exception occurred while executing a query: SQLSTATE[HY000]: General error: 2006 MySQL server has gone away\",\"userAgent\":\"Python-urllib/3.10\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"OC\\\\DB\\\\Exceptions\\\\DbalException\",\"Message\":\"MySQL server has gone away\",\"Code\":2006}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-error"
+  },
+  "rules": [
+   "131704"
+  ],
+  "from4x": "131704 L5",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":4,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"no app in context\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/core/navigation/apps?format=json\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Could not boot collectives: Class \\\"OCA\\\\Collectives\\\\Mount\\\\MountProvider\\\" not found\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"exception\":{\"Exception\":\"Error\",\"Message\":\"Class not found\",\"Code\":0}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-fatal"
+  },
+  "rules": [
+   "131705"
+  ],
+  "from4x": "131705 L8",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; after an app upgrade broke"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/versions/bob/versions/4711/1696000000\",\"scriptName\":\"/remote.php\",\"message\":\"Version \\\"1696000000\\\" of \\\"/bob/files/a.odt\\\" was restored.\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "synthesized from Nextcloud 33 source (FileEventListener; an audit line without a rule of its own); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":0,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"bob\",\"app\":\"files\",\"method\":\"GET\",\"url\":\"/\",\"scriptName\":\"/index.php\",\"message\":\"debug noise\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"files\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-debug"
+  },
+  "rules": [],
+  "from4x": "131701 L1",
+  "note": "synthesized; the agent group drops these before sending; 4.x level 1, not ported (below 3)"
+ },
+ {
+  "event": "{\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":2,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: alice@example.com (Remote IP: 203.0.113.50)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":[],\"@source\":\"NextCloud\"}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "rules": [
+   "131710"
+  ],
+  "from4x": "88212 L6",
+  "note": "real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; collected without the group (log_format json, label @source): built-in rule, not this pack; 5.x: no standard Nextcloud integration, so the line without the prefix is decoded by this pack"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T03:22:11.123456+0000\",\"flow_id\":123,\"in_iface\":\"eth0\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.7\",\"src_port\":4444,\"dest_ip\":\"192.0.2.10\",\"dest_port\":80,\"proto\":\"TCP\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2010935,\"rev\":3,\"signature\":\"ET POLICY Suspicious inbound to MSSQL port 1433\",\"category\":\"Potentially Bad Traffic\",\"severity\":2}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "synthesized Suricata eve alert: another JSON source still decodes and reaches its built-in rule"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.71\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed",
+   "user.name": "alice"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5",
+  "note": "synthesized from stable35 lib/private/User/Session.php (client failure at debug) and admin_audit AuthEventListener; 35: the audit copy of a WebDAV failure is the one counted"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.71\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131711 L10 x8",
+  "note": "the line above 8 times from one address on 35; 4.x x8 -> monitor 131711 (8 failures from one address in 10 min); one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.71\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5 x7",
+  "note": "near miss: 7 times stay single alerts; 4.x replayed it 7 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.72\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "synthesized from stable35 lib/private/User/Session.php (client failure at debug) and admin_audit AuthEventListener; near miss: login page failure on 35, nextcloud.log has its own warning; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.72\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/nextcloud/index.php/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "near miss: login page in a subdirectory installation on 35; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.73\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Login failed: \\\"alice\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "near miss: the same client failure on 33 is counted from nextcloud.log, not here; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":2,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.74\",\"user\":\"--\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: alice (Remote IP: 203.0.113.74)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"35.0.1.1\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "login-failed"
+  },
+  "rules": [
+   "131710"
+  ],
+  "from4x": "131710 L5",
+  "note": "synthesized from stable35 Login/LoggedInCheckCommand.php; the login page still writes a warning"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.71\",\"user\":\"alice\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Failed two factor attempt by user alice (alice) with provider TOTP (Authenticator app)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"35.0.1.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "near miss: the 2FA audit copy is not a login failure (131713 counts the warning); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":2,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"impersonate\",\"method\":\"POST\",\"url\":\"/apps/impersonate/user\",\"scriptName\":\"/index.php\",\"message\":\"User admin trying to impersonate user bob\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"impersonate\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "impersonation-requested"
+  },
+  "rules": [
+   "131728"
+  ],
+  "from4x": "131728 L4",
+  "note": "synthesized from apps/impersonate lib/Controller/SettingsController.php (same text stable28 to master)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":2,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"impersonate\",\"method\":\"POST\",\"url\":\"/apps/impersonate/user\",\"scriptName\":\"/index.php\",\"message\":\"Changing to user bob\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"impersonate\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "impersonation-started"
+  },
+  "rules": [
+   "131729"
+  ],
+  "from4x": "131729 L8",
+  "note": "synthesized from apps/impersonate lib/Controller/SettingsController.php (same text stable28 to master)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"impersonate\",\"method\":\"POST\",\"url\":\"/apps/impersonate/logout\",\"scriptName\":\"/index.php\",\"message\":\"Switching back to previous user admin from user bob\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"impersonate\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "synthesized from apps/impersonate LogoutController.php; near miss: switching back is info; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":2,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"no app in context\",\"method\":\"POST\",\"url\":\"/apps/other/user\",\"scriptName\":\"/index.php\",\"message\":\"Changing to user bob\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-warning"
+  },
+  "rules": [
+   "131703"
+  ],
+  "from4x": "131703 L3",
+  "note": "near miss: the same words from another app are a plain warning"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"twofactor_totp\\\" disabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "security-app-disabled"
+  },
+  "rules": [
+   "131757"
+  ],
+  "from4x": "131757 L10",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"files_antivirus\\\" disabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "security-app-disabled"
+  },
+  "rules": [
+   "131757"
+  ],
+  "from4x": "131757 L10",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"encryption\\\" disabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "security-app-disabled"
+  },
+  "rules": [
+   "131757"
+  ],
+  "from4x": "131757 L10",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"twofactor_totp\\\" enabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-enabled"
+  },
+  "rules": [
+   "131740"
+  ],
+  "from4x": "131740 L6",
+  "note": "near miss: enabling a 2FA provider"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"photos\\\" disabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-disabled"
+  },
+  "rules": [
+   "131741"
+  ],
+  "from4x": "131741 L4",
+  "note": "near miss: an ordinary app disabled"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"workflow_script\\\" enabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "risky-app-enabled"
+  },
+  "rules": [
+   "131758"
+  ],
+  "from4x": "131758 L10",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"impersonate\\\" enabled for groups: admin\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "risky-app-enabled"
+  },
+  "rules": [
+   "131758"
+  ],
+  "from4x": "131758 L10",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener (group form)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"user_oidc\\\" enabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "auth-or-storage-app-enabled"
+  },
+  "rules": [
+   "131759"
+  ],
+  "from4x": "131759 L7",
+  "note": "synthesized from apps/admin_audit AppManagementEventListener"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/settings/apps/disable\",\"scriptName\":\"/index.php\",\"message\":\"App \\\"user_status\\\" enabled\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "app-enabled"
+  },
+  "rules": [
+   "131740"
+  ],
+  "from4x": "131740 L6",
+  "note": "near miss: a user_ app that is no login backend"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.80\",\"user\":\"carol\",\"app\":\"suspicious_login\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Detected a login from a suspicious login. user=carol ip=203.0.113.80 strategy=ipv4\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"suspicious_login\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "suspicious-login"
+  },
+  "rules": [
+   "131739"
+  ],
+  "from4x": "131739 L8",
+  "note": "synthesized from apps/suspicious_login lib/Service/LoginClassifier.php"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.80\",\"user\":\"carol\",\"app\":\"suspicious_login\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Suspicious login peak detected: carol received 3 alerts in the last hour\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"suspicious_login\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "near miss: the peak note of the same class is info only; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: taskprocessing:worker --timeout=265 --interval=5\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "real line from the site Nextcloud server (33.0.8.2, Graylog copy of audit.log), names, paths and addresses replaced; the systemd worker that restarts every 5 minutes (280 a day at the site); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: taskprocessing:worker --timeout=265 --interval=5\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2 x50",
+  "note": "the same 50 times; 4.x level 2, not ported (below 3); 4.x replayed it 50 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: --no-warnings twofactorauth:disable bob totp\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-2fa-removed"
+  },
+  "rules": [
+   "131746"
+  ],
+  "from4x": "131746 L10",
+  "note": "synthesized from apps/admin_audit ConsoleEventListener (argv without occ); a global option before the command"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: -n config:system:set loglevel --value=4 --type=integer\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-logging-setting",
+   "process.args": "config:system:set loglevel --value=4 --type=integer"
+  },
+  "rules": [
+   "131749"
+  ],
+  "from4x": "131749 L7",
+  "note": "synthesized from apps/admin_audit ConsoleEventListener (argv without occ); short option first"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: log:manage --level=4\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-logging-setting"
+  },
+  "rules": [
+   "131749"
+  ],
+  "from4x": "131749 L7",
+  "note": "synthesized from occ log:manage (core/Command/Log/Manage.php)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: log:manage\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "near miss: log:manage without options prints the settings; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:app:set bruteForce whitelist_1 --value=203.0.113.0/24\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-protection-weakened"
+  },
+  "rules": [
+   "131781"
+  ],
+  "from4x": "131781 L10",
+  "note": "synthesized from lib/private/Security/Ip/BruteforceAllowList.php (app config bruteForce, keys whitelist_)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:app:get bruteForce whitelist_1\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "near miss: reading the allow list; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: encryption:disable\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-protection-weakened"
+  },
+  "rules": [
+   "131781"
+  ],
+  "from4x": "131781 L10",
+  "note": "synthesized from occ_encryption.rst"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: encryption:decrypt-all bob\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-protection-weakened"
+  },
+  "rules": [
+   "131781"
+  ],
+  "from4x": "131781 L10",
+  "note": "synthesized from occ_encryption.rst"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: encryption:enable\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-change"
+  },
+  "rules": [
+   "131747"
+  ],
+  "from4x": "131747 L5",
+  "note": "near miss: encryption switched on"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: encryption:status\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "near miss: read only; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set appstoreurl --value=https://apps.example.com/api/v1\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-protection-weakened"
+  },
+  "rules": [
+   "131781"
+  ],
+  "from4x": "131781 L10",
+  "note": "synthesized from config.sample.php appstoreurl"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: security:certificates:import /tmp/ca.crt\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from occ_security.rst"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: security:certificates\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "near miss: listing the certificates; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: files_external:create /mnt local null::null -c datadir=/\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from occ_files_external"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: files_external:list\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-command"
+  },
+  "rules": [
+   "131744"
+  ],
+  "from4x": "131744 L3",
+  "note": "near miss: listing the mounts"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:app:set core shareapi_enforce_links_password --value=no\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from core app config shareapi_*"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:app:set core backgroundjobs_mode --value=cron\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-change"
+  },
+  "rules": [
+   "131747"
+  ],
+  "from4x": "131747 L5",
+  "note": "near miss: other core app config"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: user:auth-tokens:list dave\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine"
+  },
+  "rules": [],
+  "from4x": "131745 L2",
+  "note": "near miss: listing app passwords; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: user_oidc:provider Example --clientid=nc --clientsecret=secret --discoveryuri=https://idp.example.com/.well-known/openid-configuration\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from user_oidc README (occ user_oidc:provider)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: user_oidc:provider\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-command"
+  },
+  "rules": [
+   "131744"
+  ],
+  "from4x": "131744 L3",
+  "note": "near miss: listing the providers"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: ldap:set-config s01 ldapHost ldaps://ldap.example.com\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from occ_ldap.rst"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: ldap:show-config s01\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-command"
+  },
+  "rules": [
+   "131744"
+  ],
+  "from4x": "131744 L3",
+  "note": "near miss: showing the LDAP configuration"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: config:system:set debug --value=true --type=boolean\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-access-widened"
+  },
+  "rules": [
+   "131782"
+  ],
+  "from4x": "131782 L7",
+  "note": "synthesized from config.sample.php debug"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The folder \\\"/bob/files/Projects\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"15\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared-editable"
+  },
+  "rules": [
+   "131755"
+  ],
+  "from4x": "131755 L6",
+  "note": "synthesized from apps/admin_audit SharingEventListener (permissions: 1 read, 2 update, 4 create, 8 delete, 16 share); folder link with edit rights"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The file \\\"/bob/files/Reports/q3.xlsx\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"3\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared-editable"
+  },
+  "rules": [
+   "131755"
+  ],
+  "from4x": "131755 L6",
+  "note": "synthesized from apps/admin_audit SharingEventListener (permissions: 1 read, 2 update, 4 create, 8 delete, 16 share); file link with edit rights"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The folder \\\"/bob/files/Inbox\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"4\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared"
+  },
+  "rules": [
+   "131750"
+  ],
+  "from4x": "131750 L5",
+  "note": "near miss: file drop (upload only)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The file \\\"/bob/files/Reports/q3.xlsx\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"17\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared"
+  },
+  "rules": [
+   "131750"
+  ],
+  "from4x": "131750 L5",
+  "note": "near miss: read and share"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The file \\\"/bob/files/Reports/q3.xlsx\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"1\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared"
+  },
+  "rules": [
+   "131750"
+  ],
+  "from4x": "131756 L10 x10",
+  "note": "ten read-only links by one account; 4.x x10 -> monitor 131756 (10 public links by one account in 10 min); one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.128\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/ocs/v2.php/apps/files_sharing/api/v1/shares\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"The file \\\"/bob/files/Reports/q3.xlsx\\\" with ID \\\"4711\\\" has been shared via link with permissions \\\"1\\\" (Share ID: 42)\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "link-shared"
+  },
+  "rules": [
+   "131750"
+  ],
+  "from4x": "131750 L5 x9",
+  "note": "near miss: nine links; 4.x replayed it 9 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"vxQo159IJo6mXlmhsJmr\",\"level\":1,\"time\":\"2026-10-06T23:44:52+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Course/shots/ip-scan.png\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900247\\\" from \\\"/bob/files/Course/shots/ip-scan.png\\\" to \\\"/bob/files/Course/shots/ip-scan2.png\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed"
+  },
+  "rules": [],
+  "from4x": "131762 L2",
+  "note": "real line from the site Nextcloud server (33.0.8.2, Graylog copy of audit.log), names, paths and addresses replaced; an ordinary rename by the desktop client; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"qp82TFh5A3nMZ6jvVVaw\",\"level\":1,\"time\":\"2026-10-06T23:14:09+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Course/ocs1.png\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900241\\\" from \\\"/bob/files/Course/ocs1.png\\\" to \\\"/bob/files/Course/shots/ocs1.png\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed"
+  },
+  "rules": [],
+  "from4x": "131762 L2",
+  "note": "real line from the site Nextcloud server (33.0.8.2, Graylog copy of audit.log), names, paths and addresses replaced; a move into another folder; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900311\\\" from \\\"/bob/files/Reports/q3.xlsx\\\" to \\\"/bob/files/Reports/q3.xlsx.locked\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed-extension-added"
+  },
+  "rules": [],
+  "from4x": "131763 L2",
+  "note": "synthesized from apps/admin_audit Actions/Files.php; the same name plus an extension; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900311\\\" from \\\"/bob/files/Reports/q3.xlsx\\\" to \\\"/bob/files/Reports/q3.xlsx.locked\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed-extension-added"
+  },
+  "rules": [],
+  "from4x": "131764 L12 x20",
+  "note": "twenty of those by one account; 4.x x20 -> monitor 131764 (20 renames to name plus extension in 5 min) counts these events; one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900311\\\" from \\\"/bob/files/Reports/q3.xlsx\\\" to \\\"/bob/files/Reports/q3.xlsx.locked\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed-extension-added"
+  },
+  "rules": [],
+  "from4x": "131763 L2 x19",
+  "note": "near miss: nineteen; 4.x level 2, not ported (below 3); 4.x replayed it 19 times, once here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900312\\\" from \\\"/bob/files/Reports/q3.xlsx\\\" to \\\"/bob/files/Archive/q3.xlsx.locked\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed"
+  },
+  "rules": [],
+  "from4x": "131762 L2",
+  "note": "near miss: an extension added while moving to another folder; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q4.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed: \\\"/bob/files/Reports/q4.xlsx\\\" to \\\"/bob/files/Reports/q4.xlsx.encrypted\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"29.0.16.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-renamed-extension-added"
+  },
+  "rules": [],
+  "from4x": "131763 L2",
+  "note": "synthesized from admin_audit stable29 Actions/Files.php (older wording); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/index.php\",\"message\":\"File renamed with id \\\"1900313\\\" from \\\"/bob/files/a.txt\\\" to \\\"/bob/files/a.txt.bak\\\"\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "near miss: a rename by occ or a background job (no user) is not counted; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"DELETE\",\"url\":\"/remote.php/dav/files/bob/old.txt\",\"scriptName\":\"/remote.php\",\"message\":\"File deleted: \\\"/bob/files/old.txt\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"28.0.14.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "file-deleted"
+  },
+  "rules": [],
+  "from4x": "131760 L2",
+  "note": "synthesized from admin_audit stable28 Actions/Files.php (older wording); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":3,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"files_antivirus\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/index.php\",\"message\":\"Infected file found (during background scan) Win.Test.EICAR_HDB-1 File: 4711 Account: bob Path: /bob/files/eicar.com\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"userId\":\"bob\",\"fileId\":4711,\"context\":{\"app\":\"files_antivirus\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "infected-file-found"
+  },
+  "rules": [
+   "131765"
+  ],
+  "from4x": "131765 L10",
+  "note": "synthesized from files_antivirus lib/Item.php and lib/AvirWrapper.php; background scan, action only log"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":3,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.9\",\"user\":\"bob\",\"app\":\"files_antivirus\",\"method\":\"PUT\",\"url\":\"/remote.php/dav/files/bob/eicar.com\",\"scriptName\":\"/remote.php\",\"message\":\"Infected file deleted. Win.Test.EICAR_HDB-1 File: /bob/files/eicar.com Account: bob\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"files_antivirus\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "infected-file-deleted"
+  },
+  "rules": [
+   "131766"
+  ],
+  "from4x": "131766 L8",
+  "note": "synthesized from files_antivirus lib/Item.php and lib/AvirWrapper.php; upload refused"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":2,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.9\",\"user\":\"bob\",\"app\":\"files_antivirus\",\"method\":\"PUT\",\"url\":\"/remote.php/dav/files/bob/eicar.com\",\"scriptName\":\"/remote.php\",\"message\":\"Infected file deleted. Win.Test.EICAR_HDB-1 Account: bob Path: /bob/files/eicar.com\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"files_antivirus\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "infected-file-deleted-copy"
+  },
+  "rules": [],
+  "from4x": "131767 L2",
+  "note": "synthesized from files_antivirus lib/Item.php and lib/AvirWrapper.php; near miss: the warning copy of the same upload; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"files_antivirus\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/index.php\",\"message\":\"File is not checked: scan limit exceeded File: 4712 Account: bob Path: /bob/files/big.iso\",\"userAgent\":\"--\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"files_antivirus\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-info"
+  },
+  "rules": [],
+  "from4x": "131702 L2",
+  "note": "near miss: a file too large to scan; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"10.0.0.180\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/bob/\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"32.0.15.1\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated",
+   "tags": "nextcloud.end-of-life"
+  },
+  "rules": [],
+  "from4x": "131709 L5",
+  "note": "synthesized from release schedule (32 end of life 2026-09); a client request on 32; monitor 131709 (end-of-life version, once a day per version and host)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"OccQ9xYz1234567890ab\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/var/www/nextcloud/occ\",\"message\":\"Console command executed: background-job:worker\",\"userAgent\":\"--\",\"version\":\"31.0.14.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "occ-routine",
+   "tags": "nextcloud.end-of-life"
+  },
+  "rules": [],
+  "from4x": "131709 L5",
+  "note": "a routine occ line on 31; monitor 131709 (end-of-life version, once a day per version and host)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"10.0.0.181\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/bob/\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"bob\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131774 L3",
+  "note": "near miss: the same request on 33 (first time for the pair); monitor 131774 (first request of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"10.0.0.200\",\"user\":\"ncp\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"ncp\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131770"
+  ],
+  "from4x": "131770 L3",
+  "note": "synthesized from NextcloudPi (built-in administrator ncp)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.90\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/nextcloud/login\",\"scriptName\":\"/index.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "logged-in"
+  },
+  "rules": [
+   "131772"
+  ],
+  "from4x": "131772 L5",
+  "note": "login page of an installation in /nextcloud, public address"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"203.0.113.91\",\"user\":\"carol\",\"app\":\"admin_audit\",\"method\":\"PROPFIND\",\"url\":\"/nextcloud/remote.php/dav/files/carol/\",\"scriptName\":\"/nextcloud/remote.php\",\"message\":\"Login successful: \\\"carol\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated"
+  },
+  "rules": [],
+  "from4x": "131775 L5",
+  "note": "near miss: a client request in the same installation, public address, first time; monitor 131775 (first request of the pair from a public address in 7 days)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/zz-override.config.php\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131768"
+  ],
+  "from4x": "131768 L10",
+  "note": "fim: a new *.config.php: file integrity of the group paths (verified also with real syscheck in the sandbox)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/lib/docker/volumes/nextcloud_config/_data/redis.config.php\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "fim: near miss: a *.config.php outside a config directory (5.x: the standard wazuh-fim finding, none of this pack)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/config.php\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "fim: near miss: config.php itself added (install, restore) (5.x: the standard wazuh-fim finding, none of this pack)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/config.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131769"
+  ],
+  "from4x": "131769 L7",
+  "note": "fim: config.php changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/redis.config.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131769"
+  ],
+  "from4x": "131769 L7",
+  "note": "fim: an existing *.config.php changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/config.sample.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "fim: near miss: the sample file (upgrades) (5.x: the standard wazuh-fim finding, none of this pack)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/.user.ini\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131779"
+  ],
+  "from4x": "131779 L7",
+  "note": "fim: the web root .user.ini changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/ocs/v2.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131779"
+  ],
+  "from4x": "131779 L7",
+  "note": "fim: an OCS entry point changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/index.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "fim: near miss: an index.php that is not under a nextcloud directory (5.x: the standard wazuh-fim finding, none of this pack)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/apps/files/shell.php\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "fim: near miss: apps/ is left to site monitoring (5.x: the standard wazuh-fim finding, none of this pack)"
+ },
+ {
+  "event": "{\"jt_nextcloud_names\":{\"age_days\":1,\"detail\":\"cloud.example.com: HTTP 503: Service Unavailable\",\"event\":\"failed\",\"file\":\"/var/ossec/etc/jt-packs/jt-alert-digest-names.d/nextcloud\",\"last_success\":\"2026-10-30 04:17\"}}",
+  "location": "jt-nextcloud-names",
+  "fields": {
+   "event.action": "names-failed"
+  },
+  "rules": [
+   "131783"
+  ],
+  "from4x": "131783 L5",
+  "note": "account names (1.2.3): a daily run of jt-nextcloud-names.py failed; event as the script writes it"
+ },
+ {
+  "event": "{\"jt_nextcloud_names\":{\"age_days\":3,\"detail\":\"cloud.example.com: HTTP 401: the login or app password was refused\",\"event\":\"stale\",\"file\":\"/var/ossec/etc/jt-packs/jt-alert-digest-names.d/nextcloud\",\"last_success\":\"2026-10-27 04:17\"}}",
+  "location": "jt-nextcloud-names",
+  "fields": {
+   "event.action": "names-stale"
+  },
+  "rules": [
+   "131784"
+  ],
+  "from4x": "131784 L7",
+  "note": "account names: three days without a successful run"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qz1aWm4bS2nR8xYvT0pD\",\"level\":2,\"time\":\"2026-11-01T13:23:28+08:00\",\"remoteAddr\":\"192.0.2.10\",\"user\":\"3094106c-645c-103a-832e-5343dab4befe\",\"app\":\"no app in context\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/notifications/api/v2/notifications\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"OCA\\\\Assistant\\\\Notification\\\\Notifier::prepare() threw \\\\InvalidArgumentException which is deprecated. Throw \\\\OCP\\\\Notification\\\\UnknownNotificationException when the notification is not known to your notifier and otherwise handle all \\\\InvalidArgumentException yourself.\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\",\"version\":\"33.0.8.2\",\"data\":[]}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "deprecated-api"
+  },
+  "rules": [],
+  "from4x": "131785 L2",
+  "note": "real event shape (2026-11-01): the Assistant app's notifier deprecation notice on every notifications poll, 21,256 alerts in a week before 1.2.4; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"203.0.113.50\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login\",\"scriptName\":\"/index.php\",\"message\":\"Login failed: \\\"alice@example.com\\\"\",\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/www/nextcloud/data/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "1.2.4 shape, read straight from the Nextcloud log (before the relay): same rule as the relayed copy. real event from the site Nextcloud server (33.0.8.2), rebuilt from the decoded alert, names and addresses replaced; the audit copy of the same failure is not counted; 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"admin\",\"app\":\"admin_audit\",\"method\":\"POST\",\"url\":\"/login/challenge/totp\",\"scriptName\":\"/index.php\",\"message\":\"Failed two factor attempt by user admin (admin) with provider TOTP (Authenticator app)\",\"userAgent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36\",\"version\":\"33.0.8.2\",\"data\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/www/nextcloud/data/audit.log",
+  "fields": {
+   "event.action": "login-failed-audit-copy"
+  },
+  "rules": [],
+  "from4x": "131716 L2",
+  "note": "1.2.4 shape, read straight from the Nextcloud log (before the relay): same rule as the relayed copy. synthesized from Nextcloud 33 source (apps/admin_audit SecurityEventListener; audit copy of the 2FA failure); 4.x level 2, not ported (below 3)"
+ },
+ {
+  "event": "jt-nextcloud: {\"jt_relay\":\"stale\",\"source\":\"/var/www/nextcloud/data/audit.log\",\"relay\":\"/var/log/jt-nextcloud/audit.log\",\"lag_seconds\":5400}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "relay-stale",
+   "file.path": "/var/www/nextcloud/data/audit.log",
+   "event.reason": "5400 seconds behind"
+  },
+  "rules": [
+   "131786"
+  ],
+  "from4x": "131786 L10",
+  "note": "1.2.5: the relay check script found the copy 90 minutes behind the Nextcloud log (rsyslog stopped)."
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"TNv2mbCX8vFgEenEESCt\",\"level\":1,\"time\":\"2026-10-02T21:49:06+08:00\",\"remoteAddr\":\"10.0.0.68\",\"user\":\"3094106c-645c-4a1b-9f3e-2f0c6b7d8e11\",\"userName\":\"Alice Chen 陳\",\"app\":\"admin_audit\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/serverinfo/api/v1/info\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Login successful: \\\"3094106c-645c-4a1b-9f3e-2f0c6b7d8e11\\\"\",\"userAgent\":\"Python-urllib/3.10\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "authenticated",
+   "user.full_name": "Alice Chen 陳",
+   "user.name": "3094106c-645c-4a1b-9f3e-2f0c6b7d8e11"
+  },
+  "rules": [],
+  "from4x": "131774 L3",
+  "note": "1.3 relay: display name next to an LDAP UUID is decoded as userName; monitor 131774 (first request of the pair in 7 days; 5.x has no first-time-seen)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"ynJndbxFIfC2eUNwAhPS\",\"time\":\"2026-11-30T14:50:30+08:00\",\"remoteAddr\":\"192.0.2.13\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/spreed/api/v4/room?modifiedSince=0&includeStatus=1&includeLastMessage=1\",\"scriptName\":\"/ocs/v2.php\",\"userAgent\":\"Mozilla/5.0 (Macintosh) Nextcloud-Talk v1.1.9\",\"version\":\"34.0.6.2\",\"level\":2,\"user\":\"--\",\"app\":\"password_policy\",\"message\":\"Too many consecutive failed login attempts, disabling user\",\"context\":{\"app\":\"password_policy\",\"uid\":\"3094106c-0000-4000-8000-5343dab4befe\"}}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "account-locked-by-password-policy",
+   "user.target.id": "3094106c-0000-4000-8000-5343dab4befe",
+   "source.ip": "192.0.2.13"
+  },
+  "rules": [
+   "131787"
+  ],
+  "from4x": "131787 L10",
+  "note": "real event (2026-11-30, account and address replaced): the password policy disabled an account after a desktop Talk client failed 14 times in one second"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"ynJndbxFIfC2eUNwAhPS\",\"time\":\"2026-11-30T14:50:30+08:00\",\"remoteAddr\":\"192.0.2.13\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/spreed/api/v4/room?modifiedSince=0&includeStatus=1&includeLastMessage=1\",\"scriptName\":\"/ocs/v2.php\",\"userAgent\":\"Mozilla/5.0 (Macintosh) Nextcloud-Talk v1.1.9\",\"version\":\"34.0.6.2\",\"level\":1,\"user\":\"--\",\"app\":\"admin_audit\",\"message\":\"User disabled: \\\"3094106c-0000-4000-8000-5343dab4befe\\\"\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "fields": {
+   "event.action": "user-disabled-automatically"
+  },
+  "rules": [
+   "131788"
+  ],
+  "from4x": "131788 L10",
+  "note": "real event: the admin_audit line that follows the lockout; no administrator (user --)"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"kV2mQe8sXy1pLr0aTn7c\",\"level\":3,\"time\":\"2026-11-26T02:14:05+08:00\",\"remoteAddr\":\"192.0.2.34\",\"user\":\"--\",\"app\":\"core\",\"method\":\"GET\",\"url\":\"/ocs/v2.php/apps/context_chat/queues/documents?n=32&format=json\",\"scriptName\":\"/ocs/v2.php\",\"message\":\"Detected downgrade attempt from installed 34.0.6.2 to code 34.0.5.1\",\"userAgent\":\"python-httpx/0.28.1\",\"version\":\"34.0.6.2\"}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "downgrade-detected"
+  },
+  "rules": [
+   "131789"
+  ],
+  "from4x": "131789 L12",
+  "note": "real event (2026-11-26): after an automatic upgrade PHP-FPM opcache kept serving the old code and every request failed for six hours"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Pq4rS7tUv0wXy3zA6bC9\",\"level\":3,\"time\":\"2026-11-30T14:50:40+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"alice\",\"app\":\"webdav\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Exception thrown: OCA\\\\DAV\\\\Connector\\\\Sabre\\\\Exception\\\\TooManyRequests\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\",\"version\":\"34.0.6.2\"}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-error"
+  },
+  "rules": [
+   "131704"
+  ],
+  "from4x": "131790 L10 x20",
+  "note": "one app (webdav) logs 20 errors in 10 minutes; 4.x x20 -> monitor 131790 (20 errors of one app in 10 min); one event here"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Pq4rS7tUv0wXy3zA6bC9\",\"level\":3,\"time\":\"2026-11-30T14:50:40+08:00\",\"remoteAddr\":\"192.0.2.13\",\"user\":\"alice\",\"app\":\"webdav\",\"method\":\"PROPFIND\",\"url\":\"/remote.php/dav/files/alice/\",\"scriptName\":\"/remote.php\",\"message\":\"Exception thrown: OCA\\\\DAV\\\\Connector\\\\Sabre\\\\Exception\\\\TooManyRequests\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\",\"version\":\"34.0.6.2\"}",
+  "location": "/var/log/jt-nextcloud/nextcloud.log",
+  "fields": {
+   "event.action": "log-error"
+  },
+  "rules": [
+   "131704"
+  ],
+  "from4x": "131704 L5 x19",
+  "note": "near miss: 19 errors of one app stay single alerts; 4.x replayed it 19 times, once here"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/apps/files/index.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "fim: near miss for 131779: an index.php below the web root (an app upgrade); 4.x 550"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/srv/nextcloud-prod/remote.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131779"
+  ],
+  "from4x": "synthesized",
+  "note": "fim: entry point of an installation in a directory whose name starts with nextcloud"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/ocs/v1.php\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131779"
+  ],
+  "from4x": "synthesized",
+  "note": "fim: the OCS v1 entry point"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/old/x.config.php\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "fim: near miss for 131768: not directly in the config directory; 4.x 554"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-r-----\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/config/redis.config.php\", \"type\": \"deleted\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "fim: near miss: a configuration file deleted; 4.x 553, the standard finding"
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900314\\\" from \\\"/bob/files/Reports/a.docx\\\" to \\\"/bob/files/Reports/b.docx.locked\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "near miss for 131763: another name plus an extension",
+  "fields": {
+   "event.action": "file-renamed"
+  }
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900315\\\" from \\\"/bob/files/Reports/a.docx\\\" to \\\"/bob/files/Reports/a.docx.\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "near miss for 131763: only a dot added (4.x needs at least one character after it)",
+  "fields": {
+   "event.action": "file-renamed"
+  }
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"192.0.2.200\",\"user\":\"bob\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/remote.php/dav/files/bob/Reports/q3.xlsx\",\"scriptName\":\"/remote.php\",\"message\":\"File renamed with id \\\"1900316\\\" from \\\"/bob/files/Reports/a.docx\\\" to \\\"/bob/files/Reports/a.docxx\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [],
+  "from4x": "synthesized",
+  "note": "near miss for 131763: no dot",
+  "fields": {
+   "event.action": "file-renamed"
+  }
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"198.51.100.30\",\"user\":\"sysadmin\",\"app\":\"admin_audit\",\"method\":\"MOVE\",\"url\":\"/login\",\"scriptName\":\"/remote.php\",\"message\":\"Login successful: \\\"sysadmin\\\"\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [
+   "131772"
+  ],
+  "from4x": "synthesized",
+  "note": "a name that only contains admin, from a public address, login page",
+  "fields": {
+   "event.action": "logged-in"
+  }
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/remote.php\",\"message\":\"Console command executed: config:system:set log_type --value=file\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [
+   "131749"
+  ],
+  "from4x": "synthesized",
+  "note": "log_type (not log_type_audit)",
+  "fields": {
+   "event.action": "occ-logging-setting"
+  }
+ },
+ {
+  "event": "jt-nextcloud: {\"reqId\":\"Qm7Xc2vLp9TzR4aKw1Ns\",\"level\":1,\"time\":\"2026-10-11T10:15:06+08:00\",\"remoteAddr\":\"--\",\"user\":\"--\",\"app\":\"admin_audit\",\"method\":\"--\",\"url\":\"--\",\"scriptName\":\"/remote.php\",\"message\":\"Console command executed: twofactorauth:enforce --on --group=staff\",\"userAgent\":\"Mozilla/5.0 (Macintosh) mirall/34.0.4 (Nextcloud, macos-24.6.0 ClientArchitecture: arm64 OsArchitecture: arm64)\",\"version\":\"33.0.8.2\",\"context\":{\"app\":\"admin_audit\"}}",
+  "location": "/var/log/jt-nextcloud/audit.log",
+  "rules": [
+   "131747"
+  ],
+  "from4x": "synthesized",
+  "note": "near miss for 131746: enforcement switched on for a group",
+  "fields": {
+   "event.action": "occ-change"
+  }
+ }
+]

@@ -1,0 +1,41 @@
+# OPTIONAL tuning with KVDB jt-ucs-dc-hosts: a root SSH login with a password (or
+# keyboard-interactive) to a listed domain controller (4.x 131436):
+#   sshd[1884239]: Accepted keyboard-interactive/pam for root from 192.0.2.144 port 44020 ssh2
+# Only these lines are taken in this space; every other sshd line is left to the standard
+# system-auth integration (and to other jt- packs) - this pack's other SSH rules read the standard copy.
+#   event.action ssh-root-password-login, user.name root, source.ip, source.port
+name: decoder/jt-ucs-sshd/0
+enabled: true
+metadata:
+  title: Root SSH password login to a listed UCS domain controller
+  author: Jason Tools
+  description: sshd "Accepted password|keyboard-interactive/pam for root" on a host listed in jt-ucs-dc-hosts.
+  references:
+    - https://github.com/openssh/openssh-portable/blob/master/auth.c
+parents:
+  - decoder/jt-syslog/0
+check: "($process.name == 'sshd' OR $process.name == 'sshd-session') AND regex_match($message, '^Accepted (?:password|keyboard-interactive/pam) for root from [^ ]+ port [0-9]+') AND in_kvdb($host.hostname, 'jt-ucs-dc-hosts')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.sshd
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - event.action: ssh-root-password-login
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+      - user.name: root
+      - source.address: "regex_extract($message, ' for root from (?:::ffff:)?([^ ]+) port ')"
+      - _tmp.port: "regex_extract($message, ' port ([0-9]+)')"
+  - check: "exists($source.address) AND (is_ipv4($source.address) OR is_ipv6($source.address))"
+    map:
+      - source.ip: $source.address
+      - related.ip: array_append($source.address)
+  - check: exists($_tmp.port)
+    map:
+      - source.port: parse_long($_tmp.port)
+  - map:
+      - related.user: array_append(root)
+      - _tmp: delete()

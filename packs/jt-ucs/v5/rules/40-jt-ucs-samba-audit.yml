@@ -1,0 +1,670 @@
+# jt-ucs rules for Wazuh 5.x (Sigma, evaluated by the indexer): OPTIONAL Samba JSON audit: logons, passwords, groups, directory changes.
+# One rule per 4.x rule of level 3 or more (tag jt.rule.<4.x id>); see PORTING.md.
+# Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent, or a higher-level
+# sibling was tried first, the rule here excludes that case, so an event gives one finding.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Samba AD: admin-class account {{user.name}} logged on ({{service.name}}) from {{source.ip}}'
+    author: Jason Tools
+    description: A successful logon of Administrator, admin or root (any case, with a domain prefix or realm) from
+      a private address. Successful logons appear only at auth_json_audit:3.
+    references:
+    - Migrated from jt-ucs 4.x rule 131487
+  sigma_id: jt-ucs-131487
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and admin and not external
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: logged-in
+    admin:
+      tags: ucs.admin-class
+    external:
+      tags: ucs.external-address
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.002
+      name:
+      - Domain Accounts
+  tags:
+  - jt.rule.131487
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: 'Samba AD: {{user.name}} logged on ({{service.name}}) from external address {{source.ip}}'
+    author: Jason Tools
+    description: A successful logon from an address outside the private ranges.
+    references:
+    - Migrated from jt-ucs 4.x rule 131488
+  sigma_id: jt-ucs-131488
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and external and not admin
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: logged-in
+    external:
+      tags: ucs.external-address
+    admin:
+      tags: ucs.admin-class
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131488
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: 'Samba AD: admin-class account {{user.name}} logged on ({{service.name}}) from external address {{source.ip}}'
+    author: Jason Tools
+    description: A successful logon of Administrator, admin or root from an address outside the private ranges.
+    references:
+    - Migrated from jt-ucs 4.x rule 131489
+  sigma_id: jt-ucs-131489
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and external and admin
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: logged-in
+    external:
+      tags: ucs.external-address
+    admin:
+      tags: ucs.admin-class
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.002
+      name:
+      - Domain Accounts
+  tags:
+  - jt.rule.131489
+  - jt.pack.jt-ucs
+  - jt.auth.success
+
+- metadata:
+    title: 'Samba AD: {{service.name}} authentication failed for {{user.name}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: A failed Kerberos, NTLM or Netlogon logon (event.reason is Samba's NTSTATUS name). Monitors 131469,
+      131471 and 131477 count these per address.
+    references:
+    - Migrated from jt-ucs 4.x rule 131473
+  sigma_id: jt-ucs-131473
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not disabled and not locked and not privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: authentication-failure
+    disabled:
+      event.reason:
+      - NT_STATUS_ACCOUNT_DISABLED
+      - NT_STATUS_ACCOUNT_EXPIRED
+      - NT_STATUS_ACCOUNT_RESTRICTION
+      - NT_STATUS_INVALID_LOGON_HOURS
+      - NT_STATUS_INVALID_WORKSTATION
+    locked:
+      event.reason: NT_STATUS_ACCOUNT_LOCKED_OUT
+    privileged:
+      tags: ucs.privileged-account
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131473
+  - jt.pack.jt-ucs
+  - jt.auth.failure
+
+- metadata:
+    title: 'Samba AD: logon attempt with a disabled, expired or restricted account {{user.name}} from {{source.ip}}:
+      {{event.reason}}'
+    author: Jason Tools
+    description: The account exists but may not log on (disabled, expired, logon hours or workstation restriction).
+    references:
+    - Migrated from jt-ucs 4.x rule 131474
+  sigma_id: jt-ucs-131474
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and disabled
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: authentication-failure
+    disabled:
+      event.reason:
+      - NT_STATUS_ACCOUNT_DISABLED
+      - NT_STATUS_ACCOUNT_EXPIRED
+      - NT_STATUS_ACCOUNT_RESTRICTION
+      - NT_STATUS_INVALID_LOGON_HOURS
+      - NT_STATUS_INVALID_WORKSTATION
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.002
+      name:
+      - Domain Accounts
+  tags:
+  - jt.rule.131474
+  - jt.pack.jt-ucs
+  - jt.auth.failure
+
+- metadata:
+    title: 'Samba AD: account {{user.name}} is locked out (attempt from {{source.ip}})'
+    author: Jason Tools
+    description: Samba refused a logon because the account is locked out by the lockout policy.
+    references:
+    - Migrated from jt-ucs 4.x rule 131475
+  sigma_id: jt-ucs-131475
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and locked
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: authentication-failure
+    locked:
+      event.reason: NT_STATUS_ACCOUNT_LOCKED_OUT
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131475
+  - jt.pack.jt-ucs
+  - jt.auth.lockout
+
+- metadata:
+    title: 'Samba AD: authentication failed for privileged account {{user.name}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: A failed logon of Administrator, krbtgt or a join account.
+    references:
+    - Migrated from jt-ucs 4.x rule 131476
+  sigma_id: jt-ucs-131476
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and privileged and not disabled and not locked
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: authentication-failure
+    privileged:
+      tags: ucs.privileged-account
+    disabled:
+      event.reason:
+      - NT_STATUS_ACCOUNT_DISABLED
+      - NT_STATUS_ACCOUNT_EXPIRED
+      - NT_STATUS_ACCOUNT_RESTRICTION
+      - NT_STATUS_INVALID_LOGON_HOURS
+      - NT_STATUS_INVALID_WORKSTATION
+    locked:
+      event.reason: NT_STATUS_ACCOUNT_LOCKED_OUT
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131476
+  - jt.pack.jt-ucs
+  - jt.auth.failure
+
+- metadata:
+    title: 'Samba AD: password changed by its owner: {{user.target.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'dsdb_password_json_audit: a user changed their own password.'
+    references:
+    - Migrated from jt-ucs 4.x rule 131480
+  sigma_id: jt-ucs-131480
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not machine and not privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: password-change
+      error.code: '0'
+    machine:
+      tags: ucs.dn-computer
+    privileged:
+      tags: ucs.dn-privileged-user
+  tags:
+  - jt.rule.131480
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: password reset: {{user.target.id}} by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'dsdb_password_json_audit: another account reset this account''s password.'
+    references:
+    - Migrated from jt-ucs 4.x rule 131481
+  sigma_id: jt-ucs-131481
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not machine and not privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action: password-reset
+      error.code: '0'
+    machine:
+      tags: ucs.dn-computer
+    privileged:
+      tags: ucs.dn-privileged-user
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131481
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: password of privileged account {{user.target.id}} changed or reset by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: The password of Administrator, krbtgt or a join account was changed or reset.
+    references:
+    - Migrated from jt-ucs 4.x rule 131483
+  sigma_id: jt-ucs-131483
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action:
+      - password-change
+      - password-reset
+      error.code: '0'
+    privileged:
+      tags: ucs.dn-privileged-user
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131483
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: password change rejected for {{user.target.id}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: A password change or reset was refused (for example by the password policy).
+    references:
+    - Migrated from jt-ucs 4.x rule 131484
+  sigma_id: jt-ucs-131484
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not ok
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action|startswith: password-
+    ok:
+      error.code: '0'
+  tags:
+  - jt.rule.131484
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: {{user.target.id}} {{event.action}} group {{group.id}} (by {{user.id}} from {{source.ip}})'
+    author: Jason Tools
+    description: 'dsdb_group_json_audit: a group membership change (changes replicated from another DC are logged
+      there too).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131485
+  sigma_id: jt-ucs-131485
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action|startswith: group-member-
+      error.code: '0'
+    privileged:
+      tags: ucs.dn-privileged-group
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131485
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: {{user.target.id}} {{event.action}} privileged group {{group.id}} (by {{user.id}} from {{source.ip}})'
+    author: Jason Tools
+    description: A member was added to or removed from a group that grants control over the domain.
+    references:
+    - Migrated from jt-ucs 4.x rule 131486
+  sigma_id: jt-ucs-131486
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and privileged
+    selection:
+      event.dataset: ucs.samba-audit
+      event.action|startswith: group-member-
+      error.code: '0'
+    privileged:
+      tags: ucs.dn-privileged-group
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131486
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: access control list of {{user.target.id}} changed by {{user.id}} from {{source.ip}} (DCSync
+      rights or AdminSDHolder persistence?)'
+    author: Jason Tools
+    description: 'The nTSecurityDescriptor of the domain root or of AdminSDHolder was replaced or added to: the
+      usual way to grant an account DCSync rights or a persistent admin ACE. Rare in normal operation (samba-tool
+      domain functionalprep and schema upgrades change the domain root''s ACL too).'
+    references:
+    - Migrated from jt-ucs 4.x rule 131496
+  sigma_id: jt-ucs-131496
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.samba-audit
+      tags: ucs.dsdb-acl
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0006
+      name:
+      - Defense Evasion
+      - Credential Access
+    technique:
+      id:
+      - T1222
+      - T1003
+      name:
+      - File and Directory Permissions Modification
+      - OS Credential Dumping
+    subtechnique:
+      id:
+      - T1222.001
+      - T1003.006
+      name:
+      - Windows File and Directory Permissions Modification
+      - DCSync
+  tags:
+  - jt.rule.131496
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: domain controller registration ({{event.action}} {{user.target.id}}, by {{user.id}} from {{source.ip}}):
+      a new DC or a rogue one (DCShadow)'
+    author: Jason Tools
+    description: 'A new NTDS Settings object registers a domain controller; DCShadow adds one for a few seconds
+      and puts the global catalog or directory replication SPN on its own computer object. A real DC join is level
+      12 too: it is rare and worth a confirmation.'
+    references:
+    - Migrated from jt-ucs 4.x rule 131498
+  sigma_id: jt-ucs-131498
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not above
+    selection:
+      event.dataset: ucs.samba-audit
+      tags: ucs.dsdb-dc-registration
+    above:
+      tags: ucs.dsdb-acl
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1207
+      name:
+      - Rogue Domain Controller
+  tags:
+  - jt.rule.131498
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: service principal name or Kerberos delegation set on {{user.target.id}} by {{user.id}} from
+      {{source.ip}}'
+    author: Jason Tools
+    description: A service principal name put on an account that is not a computer makes its password hash crackable
+      offline through a service ticket (targeted Kerberoasting); a delegation attribute lets another account impersonate
+      users to it (resource-based constrained delegation). The dns-<host> account Samba creates for each DC is left
+      out.
+    references:
+    - Migrated from jt-ucs 4.x rule 131497
+  sigma_id: jt-ucs-131497
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not above
+    selection:
+      event.dataset: ucs.samba-audit
+      tags: ucs.dsdb-spn-delegation
+    above:
+      tags:
+      - ucs.dsdb-acl
+      - ucs.dsdb-dc-registration
+      - ucs.dns-spoof-name
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      - TA0003
+      name:
+      - Credential Access
+      - Persistence
+    technique:
+      id:
+      - T1558
+      - T1098
+      name:
+      - Steal or Forge Kerberos Tickets
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1558.003
+      name:
+      - Kerberoasting
+  tags:
+  - jt.rule.131497
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'Samba AD: Group Policy changed ({{event.action}} {{user.target.id}}, by {{user.id}} from {{source.ip}})'
+    author: Jason Tools
+    description: A policy container under CN=Policies,CN=System was written, or a policy was linked to a domain
+      or OU (gPLink). A GPO can run code on every computer it applies to.
+    references:
+    - Migrated from jt-ucs 4.x rule 131499
+  sigma_id: jt-ucs-131499
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection and not above
+    selection:
+      event.dataset: ucs.samba-audit
+      tags: ucs.dsdb-gpo
+    above:
+      tags:
+      - ucs.dsdb-acl
+      - ucs.dsdb-dc-registration
+      - ucs.dns-spoof-name
+      - ucs.dsdb-spn-delegation
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0004
+      name:
+      - Defense Evasion
+      - Privilege Escalation
+    technique:
+      id:
+      - T1484
+      name:
+      - Domain or Tenant Policy Modification
+    subtechnique:
+      id:
+      - T1484.001
+      name:
+      - Group Policy Modification
+  tags:
+  - jt.rule.131499
+  - jt.pack.jt-ucs

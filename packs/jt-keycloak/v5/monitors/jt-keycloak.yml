@@ -1,0 +1,110 @@
+# jt-keycloak 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: tools/pack5_dev.py / lib/pack5.py monitor_body (source, match, exclude, window, group_by,
+# count | distinct | metrics + condition, level). 4.x counted "the current event plus N earlier ones";
+# a monitor sees every document of the window at once, so a 4.x different_* option becomes "at least
+# two different values" (as in jt-account-guard). Findings carry wazuh.rule.sigma_id; events of this
+# pack carry wazuh.integration.name jt-keycloak.
+
+# 4.x 131360 (L10, also the trigger of the 4.x active response block-keycloak-bruteforce): eight
+# failures from one address in 5 minutes. The 4.x group keycloak_auth_failure: wrong password, unknown
+# user, wrong one-time code, attempt on a locked account, wrong client secret.
+- id: '131360'
+  title: "Keycloak: brute force, repeated failed logins from one address in 5 minutes"
+  level: high
+  source: findings
+  match:
+    wazuh.rule.sigma_id: [jt-keycloak-131341, jt-keycloak-131342, jt-keycloak-131348, jt-keycloak-131355,
+                          jt-keycloak-131349, jt-keycloak-131353, jt-keycloak-131343, jt-keycloak-131351]
+  window: 5m
+  group_by: [source.ip]
+  count: 8
+
+# 4.x 131361 (L12): five failures, then a success from the same address within 10 minutes. A login
+# from a private address gives no finding, so this reads the events (any login counts, as in 4.x where
+# the rule hung below every login rule).
+- id: '131361'
+  title: "Keycloak: a login from an address right after repeated failed logins from that address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-keycloak, event.dataset: keycloak.event}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails:
+      count:
+        - {event.action: LOGIN_ERROR, error.code: [invalid_user_credentials, user_not_found, user_temporarily_disabled]}
+        - {error.code: [invalid_client_credentials, unauthorized_client]}
+    first_fail:
+      first:
+        - {event.action: LOGIN_ERROR, error.code: [invalid_user_credentials, user_not_found, user_temporarily_disabled]}
+        - {error.code: [invalid_client_credentials, unauthorized_client]}
+    logins: {count: {event.action: LOGIN}}
+    last_login: {last: {event.action: LOGIN}}
+  condition: "fails >= 5 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 131362 (L10): five failures for an account from other addresses, then a success of that account.
+# Approximation: the bucket is the account; it needs at least two addresses in the window (4.x: the
+# five failures each from another address than the success).
+- id: '131362'
+  title: "Keycloak: a login of an account right after repeated failed logins for it from other addresses"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-keycloak, event.dataset: keycloak.event}
+  window: 10m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {event.action: LOGIN_ERROR, error.code: [invalid_user_credentials, user_not_found, user_temporarily_disabled]}}
+    first_fail: {first: {event.action: LOGIN_ERROR, error.code: [invalid_user_credentials, user_not_found, user_temporarily_disabled]}}
+    logins: {count: {event.action: LOGIN}}
+    last_login: {last: {event.action: LOGIN}}
+    addresses: {distinct: source.ip}
+  condition: "fails >= 5 && logins >= 1 && addresses >= 2 && last_login >= first_fail"
+
+# 4.x 131364 (L10): three wrong one-time codes after the correct password for one account in 10 minutes.
+- id: '131364'
+  title: "Keycloak: repeated wrong one-time codes after the correct password for one account (the password is probably known to someone else)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-keycloak-131348, jt-keycloak-131355]}
+  window: 10m
+  group_by: [user.id]
+  count: 3
+
+# 4.x 131365 (L12, also an active response trigger): brute-force protection locked several accounts
+# from one address in 10 minutes (password spraying, or lockouts used as denial of service).
+- id: '131365'
+  title: "Keycloak: brute-force protection locked several accounts from one address in 10 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-keycloak-131318}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    locks: {count: {}}
+    accounts: {distinct: user.id}
+  condition: "locks >= 3 && accounts >= 2"
+
+# 4.x 131366 (L8): six unknown user names from one address in 10 minutes, not all the same (account
+# enumeration; a user who mistypes the own name repeats the same wrong name).
+- id: '131366'
+  title: "Keycloak: many different unknown user names tried from one address in 10 minutes (account enumeration)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-keycloak-131342, jt-keycloak-131353]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    names: {distinct: user.name}
+  condition: "fails >= 6 && names >= 2"
+
+# 4.x 131339 (L10): twelve failed logins in 5 minutes in the docker json-file log. 4.x had no address
+# for that shape and counted over all sources; here per agent.
+- id: '131339'
+  title: "Keycloak: many failed logins in 5 minutes, from the docker log"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-keycloak-131331}
+  window: 5m
+  group_by: [wazuh.agent.name]
+  count: 12

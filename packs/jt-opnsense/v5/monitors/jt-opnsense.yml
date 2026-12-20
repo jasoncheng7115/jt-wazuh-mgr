@@ -1,0 +1,132 @@
+# jt-opnsense 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 rules have no frequency / same_source_ip / same_user / if_matched_sid; the replacement is a
+# monitor that counts events (wazuh-events-v5-*) or findings (wazuh-findings-v5-*) over a window and
+# raises an alert per group (format: packs/jt-fail2ban/v5/monitors/, extension with metrics and
+# condition: packs/jt-account-guard/v5/PORTING.md). Windows are at least 5 minutes (detectors write
+# findings one or two minutes late); where 4.x used 60 or 120 seconds, the window is longer and the
+# count is the same. Several 4.x counters fed on level 2 events (private logins, TLS timeouts, pages
+# without a session, unknown IKE peers) that have no finding on 5.x: those monitors count this pack's
+# events by tag. 4.x ignore= has no equivalent: a bucket-level monitor keeps one active alert per
+# bucket while it keeps matching.
+# Levels: 4.x 5-6 -> low, 8 -> medium, 10-12 -> high.
+
+# ---- web interface -----------------------------------------------------------------------------
+# 4.x: six failures from one address in two minutes (group jt_opnsense_gui_failure on 131502). The
+# LDAP-character failures (131547) are counted too: 4.x left them out only because a child rule's
+# event leaves the parent's group.
+- id: '131503'
+  title: "OPNsense: repeated failed web interface logins from one address, password guessing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-opnsense-131502, jt-opnsense-131547]}
+  window: 5m
+  group_by: [source.ip]
+  count: 6
+
+# 4.x: a successful login from an address that had just been guessing (131503, ten minutes). Private
+# logins of ordinary accounts have no finding, so this reads the events: at least six failures and
+# a login from the same address, the login not older than the first failure.
+- id: '131504'
+  title: "OPNsense: web interface login from an address right after repeated failed logins from that address"
+  level: high
+  source: events
+  match: {event.module: opnsense, event.action: [gui-failure, gui-login]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: gui-failure}}
+    logins: {count: {event.action: gui-login}}
+    first_fail: {first: {event.action: gui-failure}}
+    last_login: {last: {event.action: gui-login}}
+  condition: "fails >= 6 && logins >= 1 && last_login >= first_fail"
+
+# 4.x: twenty page requests without a session from one address in a minute (131513, level 2).
+- id: '131514'
+  title: "OPNsense: one address is requesting many web interface pages without logging in, a scan"
+  level: low
+  source: events
+  match: {event.module: opnsense, tags: opnsense.no-session}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+# ---- API keys and OPNsense authentication -------------------------------------------------------
+# 4.x: ten wrong API keys in two minutes, on any firewall (no grouping; per firewall here).
+- id: '131518'
+  title: "OPNsense: many API requests with wrong keys, guessing or a broken integration"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-opnsense-131517}
+  window: 5m
+  group_by: [wazuh.agent.name]
+  count: 10
+
+# 4.x: eight failures for one account in two minutes (SSH with a password, the console, IPsec users;
+# the lines carry no address). Per account, as 4.x same_user.
+- id: '131556'
+  title: "OPNsense: repeated failed logins for one account (SSH, console or IPsec), password guessing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-opnsense-131510}
+  window: 5m
+  group_by: [user.name]
+  count: 8
+
+# 4.x: a login right after 131556 for the same account (ten minutes). Ordinary logins have no
+# finding, so this reads the events.
+- id: '131538'
+  title: "OPNsense: an account logged in (SSH, console or IPsec) right after repeated failed logins for that account"
+  level: high
+  source: events
+  match: {event.module: opnsense, event.dataset: opnsense.audit, event.action: [auth-failure, auth-success]}
+  exclude: {tags: opnsense.webgui-service}
+  window: 10m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {event.action: auth-failure}}
+    logins: {count: {event.action: auth-success}}
+    first_fail: {first: {event.action: auth-failure}}
+    last_login: {last: {event.action: auth-success}}
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+# ---- OpenVPN -----------------------------------------------------------------------------------
+# 4.x: thirty handshake timeouts from one address in half an hour (131560 / 131561, level 2).
+- id: '131562'
+  title: "OPNsense: one address keeps opening OpenVPN handshakes that never complete"
+  level: low
+  source: events
+  match: {event.module: opnsense, tags: opnsense.vpn-tls-timeout}
+  window: 30m
+  group_by: [source.ip]
+  count: 30
+
+# 4.x: six wrong user names or passwords from one address in five minutes.
+- id: '131565'
+  title: "OPNsense: repeated failed OpenVPN logins from one address, password guessing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-opnsense-131563}
+  window: 5m
+  group_by: [source.ip]
+  count: 6
+
+# ---- IPsec -------------------------------------------------------------------------------------
+# 4.x: eight authentication failures on one connection in five minutes (same_field ipsec_conn).
+- id: '131584'
+  title: "IPsec: repeated authentication failures on one connection"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-opnsense-131583}
+  window: 5m
+  group_by: [wazuh.agent.name, network.name]
+  count: 8
+
+# 4.x: ten IKE requests from one address that is not a configured peer in ten minutes (131587, level 2).
+- id: '131588'
+  title: "IPsec: one address keeps sending IKE requests without being a configured peer, a scan"
+  level: low
+  source: events
+  match: {event.module: opnsense, tags: opnsense.ipsec-unknown-peer}
+  window: 10m
+  group_by: [source.ip]
+  count: 10

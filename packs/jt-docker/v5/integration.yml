@@ -1,0 +1,16 @@
+# jt-docker for Wazuh 5.x (beta): the integration that groups the pack's decoders and Sigma rules.
+# metadata.title is the integration's name in the engine and the logsource.product of every rule.
+# Category system-activity, like Wazuh's own (disabled) docker integration; the file integrity
+# events the rules 132660-132663 read land in the same index.
+category: system-activity
+enabled: true
+metadata:
+  title: jt-docker
+  author: Jason Tools
+  description: >-
+    Docker Engine: docker exec without the healthcheck flood (shells, secret dumps, download-and-run,
+    reverse shells, escape techniques and miners visible), host network, daemon reloads, the dockerd
+    log in any time zone (insecure TCP API, runc breakout refusals, outdated engine), daemon
+    configuration file integrity and the optional posture check (jt-wazuh-mgr pack jt-docker, 5.x edition).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

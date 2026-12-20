@@ -1,0 +1,254 @@
+# OpenVPN, the FreeBSD kernel (CARP, crashes) and strongSwan, as OPNsense logs them.
+#
+# ---- OpenVPN -----------------------------------------------------------------------------------
+# OPNsense's instances log as openvpn_server<N> / openvpn_client<N>; per-client lines start with
+# "<proto>:<address>:<port> " (OpenVPN 2.6 / 2.7):
+#   udp6:198.51.100.128:11445 TLS Error: TLS key negotiation failed to occur within 60 seconds (...)
+#   udp4:203.0.113.176:26822 TLS Auth Error: Auth Username/Password verification failed for peer
+# OPNsense's password and certificate scripts (scripts/openvpn/user_pass_verify.php, tls_verify.php)
+# log as "openvpn":
+#   user 'alice' could not authenticate.        user 'alice' authenticated using 'Local Database'
+# Only these shapes are taken (4.x 131560-131569); other OpenVPN servers and status lines are left
+# to other decoders (the 4.x built-in 81800-81804 behaviour belongs to the standard space).
+#   event.action  vpn-tls-timeout, vpn-auth-failure, vpn-password-refused, vpn-login,
+#                 vpn-certificate-error
+#   source.ip / source.port  the client (OPNsense instances); user.name the account of the scripts
+name: decoder/jt-opnsense-openvpn/0
+enabled: true
+metadata:
+  title: OpenVPN on OPNsense
+  author: Jason Tools
+  description: OpenVPN handshake timeouts, failed and refused logins and certificate errors on OPNsense instances and its password scripts.
+  references:
+    - https://github.com/opnsense/core/tree/master/src/opnsense/scripts/openvpn
+    - https://github.com/OpenVPN/openvpn/blob/master/src/openvpn/ssl_verify.c
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  (regex_match($process.name, '^openvpn_(?:server|client)[0-9]+$')
+  AND regex_match($message, 'TLS Error: TLS key negotiation failed to occur within [0-9]+ seconds|TLS Error: TLS handshake failed|TLS Auth Error: Auth Username/Password verification failed for peer|VERIFY ERROR: depth='))
+  OR (regex_match($process.name, '^openvpn')
+  AND regex_match($message, '^user \\x27[^\\x27]*\\x27 could not authenticate[.]|Denying authentication for user |^Username does not match certificate common name|^authentication failed for user \\x27[^\\x27]*\\x27[.] No tunnel network|^tls-verify : |^user \\x27[^\\x27]*\\x27 authenticated using \\x27|VERIFY ERROR: depth='))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.openvpn
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - network.protocol: openvpn
+  - check: "regex_match($process.name, '^openvpn_(?:server|client)[0-9]+$')"
+    map:
+      - tags: array_append(opnsense.openvpn-instance)
+  - check: "regex_match($message, '^(?:udp|tcp)[46]?(?:-server|-client)?:[^ ]+:[0-9]+ ')"
+    map:
+      - _o.ip: "regex_extract($message, '^(?:udp|tcp)[46]?(?:-server|-client)?:(?:[[]AF_INET6?[]])?([^ ]+):[0-9]+ ')"
+      - _o.port: "regex_extract($message, '^(?:udp|tcp)[46]?(?:-server|-client)?:[^ ]+:([0-9]+) ')"
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - source.address: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - check: "exists($source.ip) AND exists($_o.port)"
+    map:
+      - source.port: parse_long($_o.port)
+  - check: "regex_match($process.name, '^openvpn_(?:server|client)[0-9]+$') AND regex_match($message, 'TLS Error: TLS key negotiation failed to occur within [0-9]+ seconds|TLS Error: TLS handshake failed')"
+    map:
+      - event.action: vpn-tls-timeout
+      - event.category: array_append(network)
+      - tags: array_append(opnsense.vpn-tls-timeout)
+  - check: "regex_match($process.name, '^openvpn_(?:server|client)[0-9]+$') AND regex_match($message, 'TLS Auth Error: Auth Username/Password verification failed for peer')"
+    map:
+      - event.action: vpn-auth-failure
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: failure
+      - tags: array_append(opnsense.vpn-auth-failure)
+  - check: "regex_match($message, '^user \\\\x27[^\\\\x27]*\\\\x27 could not authenticate[.]|Denying authentication for user |^Username does not match certificate common name|^authentication failed for user \\\\x27[^\\\\x27]*\\\\x27[.] No tunnel network|^tls-verify : ')"
+    map:
+      - event.action: vpn-password-refused
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - tags: array_append(opnsense.vpn-password-refused)
+      - user.name: "regex_extract($message, '^(?:user|authentication failed for user) \\\\x27([^\\\\x27]*)\\\\x27')"
+  - check: "regex_match($message, '^user \\\\x27[^\\\\x27]*\\\\x27 authenticated using \\\\x27')"
+    map:
+      - event.action: vpn-login
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+      - user.name: "regex_extract($message, '^user \\\\x27([^\\\\x27]*)\\\\x27 authenticated using ')"
+  - check: "regex_match($message, 'VERIFY ERROR: depth=')"
+    map:
+      - event.action: vpn-certificate-error
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - tags: array_append(opnsense.vpn-certificate-error)
+      - event.reason: "regex_extract($message, 'VERIFY ERROR: (depth=.*)$')"
+  - check: "regex_match($message, 'VERIFY ERROR: depth=[0-9]+, error=certificate revoked')"
+    map:
+      - tags: array_append(opnsense.vpn-certificate-revoked)
+  - check: "exists($user.name)"
+    map:
+      - related.user: array_append($user.name)
+  - map:
+      - _o: delete()
+---
+# ---- FreeBSD kernel: CARP state, CARP demotion, a process killed by a signal that dumps core -----
+#   carp: 1@igb1: BACKUP -> MASTER (master timed out)                 (sys/netinet/ip_carp.c)
+#   carp: demoted by 240 to 240 (pfsync bulk start)
+#   pid 1234 (dhclient), jid 0, uid 0: exited on signal 11 (core dumped) (sys/kern/kern_sig.c)
+# FreeBSD 14 puts "<6>[sequence] " in front of kernel lines. Only these lines are taken.
+#   event.action  carp-state, carp-demotion, process-crash
+#   service.id (vhid), interface.name, service.previous.state / service.state, event.reason;
+#   process.name / process.pid / process.user.id / process.exit_code (the signal) for a crash
+name: decoder/jt-opnsense-kernel/0
+enabled: true
+metadata:
+  title: FreeBSD kernel CARP and crash lines
+  author: Jason Tools
+  description: CARP state changes and demotions, and processes killed by a core-dumping signal, from the FreeBSD kernel of an OPNsense firewall.
+  references:
+    - https://github.com/freebsd/freebsd-src/blob/main/sys/netinet/ip_carp.c
+    - https://github.com/freebsd/freebsd-src/blob/main/sys/kern/kern_sig.c
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'kernel' AND regex_match($message, '^(?:<[0-9]+>)?(?:[[][0-9]+[]] )?(?:carp: [0-9]+@[^ ]+: [^ ]+ -> |carp: demoted by |pid [0-9]+ [(].*[)], (?:jid [0-9]+, )?uid [0-9]+: exited on signal [0-9]+)')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.kernel
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+  - check: "regex_match($message, 'carp: [0-9]+@[^ ]+: [^ ]+ -> ')"
+    map:
+      - event.action: carp-state
+      - event.category: array_append(host)
+      - service.id: "regex_extract($message, 'carp: ([0-9]+)@')"
+      - interface.name: "regex_extract($message, 'carp: [0-9]+@([^ ]+): ')"
+      - service.previous.state: "regex_extract($message, 'carp: [0-9]+@[^ ]+: ([^ ]+) -> ')"
+      - service.state: "regex_extract($message, 'carp: [0-9]+@[^ ]+: [^ ]+ -> ([^ ]+)')"
+      - event.reason: "regex_extract($message, 'carp: [0-9]+@[^ ]+: [^ ]+ -> [^ ]+ [(](.*)[)]')"
+  - check: "regex_match($message, 'carp: demoted by -?[0-9]+ to -?[0-9]+ ')"
+    map:
+      - event.action: carp-demotion
+      - event.category: array_append(host)
+      - event.reason: "regex_extract($message, 'carp: demoted by -?[0-9]+ to -?[0-9]+ [(](.*)[)]')"
+      - _o.total: "regex_extract($message, 'carp: demoted by -?[0-9]+ to (-?[0-9]+) ')"
+  - check: "exists($_o.total)"
+    map:
+      - event.severity: parse_long($_o.total)
+  - check: "regex_match($message, 'pid [0-9]+ [(].*[)], (?:jid [0-9]+, )?uid [0-9]+: exited on signal [0-9]+')"
+    map:
+      - event.action: process-crash
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+      - _o.pid: "regex_extract($message, 'pid ([0-9]+) [(]')"
+      - process.name: "regex_extract($message, 'pid [0-9]+ [(](.*)[)], (?:jid [0-9]+, )?uid ')"
+      - process.user.id: "regex_extract($message, ', uid ([0-9]+): exited on signal ')"
+      - _o.sig: "regex_extract($message, 'exited on signal ([0-9]+)')"
+      - event.reason: "regex_extract($message, ': (exited on signal .*)$')"
+  - check: "exists($_o.pid)"
+    map:
+      - process.pid: parse_long($_o.pid)
+  - check: "exists($_o.sig)"
+    map:
+      - process.exit_code: parse_long($_o.sig)
+  - map:
+      - _o: delete()
+---
+# ---- strongSwan charon (IPsec) ---------------------------------------------------------------
+# "<thread>[<group>] <<conn>|<id>> <message>" (src/libcharon/bus/listeners/sys_logger.c):
+#   10[IKE] <con1|3> IKE_SA con1[3] established between 192.0.2.1[fw1]...198.51.100.8[peer]
+#   07[IKE] <con1|3> tried 1 shared key for 'fw1' - '198.51.100.8', but MAC mismatched
+#   07[IKE] <rw|9> XAuth authentication of 'alice' successful
+#   07[CFG] no IKE config found for 192.0.2.1...203.0.113.66, sending NO_PROPOSAL_CHOSEN
+# Only the lines the rules and monitors read are kept in this space; other charon lines are discarded.
+#   event.action  ipsec-sa-up, ipsec-sa-down, ipsec-auth-failure, ipsec-user-login,
+#                 ipsec-peer-lost, ipsec-unknown-peer
+#   network.name the connection (or the IKE_SA name), source.ip the peer, destination.address the
+#   local end, source.address the peer's identity, user.name the XAuth / RADIUS account
+name: decoder/jt-opnsense-strongswan/0
+enabled: true
+metadata:
+  title: strongSwan charon (IPsec)
+  author: Jason Tools
+  description: IPsec tunnels up and down, authentication failures, remote access logins, lost peers and IKE requests from unknown peers.
+  references:
+    - https://github.com/strongswan/strongswan/tree/master/src/libcharon
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'charon' AND regex_match($message, '^[0-9]+[[][A-Za-z0-9_]+[]] ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.ipsec
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - network.protocol: ipsec
+      - network.name: "regex_extract($message, '^[0-9]+[[][A-Za-z0-9_]+[]] <([^|>]+)[|]?[0-9]*> ')"
+  - check: "regex_match($message, '(?:IKE_SA [^ ]+ established between|deleting IKE_SA [^ ]+ between) ')"
+    map:
+      - _o.sa: "regex_extract($message, 'IKE_SA ([^ ]+?)[[][0-9]+[]] ')"
+      - destination.address: "regex_extract($message, 'IKE_SA [^ ]+ (?:established )?between ([^ ]+?)[[]')"
+      - _o.ip: "regex_extract($message, 'IKE_SA [^ ]+ (?:established )?between [^ ]+?[[].*?[]][.][.][.]([^ ]+?)[[]')"
+      - source.address: "regex_extract($message, 'IKE_SA [^ ]+ (?:established )?between [^ ]+?[[].*?[]][.][.][.][^ ]+?[[](.*?)[]]')"
+  - check: "regex_match($message, 'IKE_SA [^ ]+ established between ')"
+    map:
+      - event.action: ipsec-sa-up
+      - event.category: array_append(network)
+      - event.type: array_append(connection)
+      - tags: array_append(opnsense.ipsec-sa-up)
+  - check: "regex_match($message, 'deleting IKE_SA [^ ]+ between ')"
+    map:
+      - event.action: ipsec-sa-down
+      - event.category: array_append(network)
+      - event.type: array_append(end)
+  - check: "not_exists($network.name) AND exists($_o.sa)"
+    map:
+      - network.name: $_o.sa
+  - check: "regex_match($message, 'tried [0-9]+ shared keys? for .*but MAC mismatched|received AUTHENTICATION_FAILED notify error|(?:XAuth|RADIUS) authentication of \\\\x27[^\\\\x27]*\\\\x27 (?:[(]myself[)] )?failed|EAP method [^ ]+ failed for peer|no trusted [^ ]+ public key found for|constraint check failed|no matching peer config found')"
+    map:
+      - event.action: ipsec-auth-failure
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - tags: array_append(opnsense.ipsec-auth-failure)
+  - check: "regex_match($message, '(?:XAuth|RADIUS) authentication of \\\\x27[^\\\\x27]*\\\\x27 (?:[(]myself[)] )?(?:successful|failed)')"
+    map:
+      - user.name: "regex_extract($message, '(?:XAuth|RADIUS) authentication of \\\\x27([^\\\\x27]*)\\\\x27 ')"
+  - check: "regex_match($message, '(?:XAuth|RADIUS) authentication of \\\\x27[^\\\\x27]*\\\\x27 (?:[(]myself[)] )?successful')"
+    map:
+      - event.action: ipsec-user-login
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+  - check: "regex_match($message, 'giving up after [0-9]+ (?:retransmits|retries|path probings)')"
+    map:
+      - event.action: ipsec-peer-lost
+      - event.category: array_append(network)
+      - tags: array_append(opnsense.ipsec-peer-lost)
+  - check: "regex_match($message, 'no IKE config found for [^ ]+?[.][.][.][^ ]+?,')"
+    map:
+      - event.action: ipsec-unknown-peer
+      - event.category: array_append(network)
+      - tags: array_append(opnsense.ipsec-unknown-peer)
+      - destination.address: "regex_extract($message, 'no IKE config found for ([^ ]+?)[.][.][.]')"
+      - _o.ip: "regex_extract($message, 'no IKE config found for [^ ]+?[.][.][.]([^ ]+?),')"
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - check: "exists($user.name)"
+    map:
+      - related.user: array_append($user.name)
+  - check: "NOT exists($event.action)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _o: delete()

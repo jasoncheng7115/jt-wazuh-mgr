@@ -1,0 +1,131 @@
+# jt-sharetech 4.x frequency / correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in
+# the jt-fail2ban format (tools/pack5_dev.py monitors|monrun turns each entry into a monitor):
+#   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
+#   match       term filters (a list value is "any of"); findings are picked by the rule's sigma_id
+#   window      look-back; at least 5m because detectors write findings one or two minutes late
+#   group_by    the composite buckets (4.x same_* options)
+#   count       alert when a bucket holds at least this many documents, or
+#   distinct    alert when a bucket holds at least gte different values of field, or
+#   metrics + condition   several counts in one bucket (lib/pack5.py monitor_body)
+#   level       informational | low | medium | high | critical
+# 4.x if_matched_sid counted only the events whose final rule was that one, if_matched_group every rule
+# of the group; here the same rules are listed by sigma_id. 4.x same_source_ip did not look at the
+# location, so neither do the monitors (group by source.ip only). Windows shorter than five minutes in
+# 4.x (100590 and 100591: one minute, 100594: two) are five minutes here with the 4.x counts, so they
+# fire a little more easily.
+
+# ===== administrator logins =====
+- id: '100573'
+  title: "ShareTech: five failed administrator logins from one address in five minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-sharetech-100572}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x: a successful login (100571 / 100580) from an address that 100573 reported within ten minutes.
+# A monitor cannot read another monitor's alerts, so the brute force is re-counted in the same bucket:
+# five failures and a success, the latest success not older than the first failure.
+- id: '100581'
+  title: "ShareTech: administrator logged in from an address right after a run of failed logins from it"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100572, jt-sharetech-100571, jt-sharetech-100580]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {wazuh.rule.sigma_id: jt-sharetech-100572}}
+    logins: {count: {wazuh.rule.sigma_id: [jt-sharetech-100571, jt-sharetech-100580]}}
+    first_fail: {first: {wazuh.rule.sigma_id: jt-sharetech-100572}}
+    last_login: {last: {wazuh.rule.sigma_id: [jt-sharetech-100571, jt-sharetech-100580]}}
+  condition: "fails >= 5 && logins >= 1 && last_login >= first_fail"
+
+# ===== VPN =====
+- id: '100578'
+  title: "ShareTech: five refused VPN logins from one address in five minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-sharetech-100577}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x: the current refusal plus seven earlier ones of the same account, each from another address than
+# the current one. A window has no "current" event: eight refusals and at least two addresses.
+- id: '100584'
+  title: "ShareTech: one VPN account refused eight times in ten minutes from changing addresses (distributed password guessing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-sharetech-100577}
+  window: 10m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {}}
+    addrs: {distinct: source.ip}
+  condition: "fails >= 8 && addrs >= 2"
+
+- id: '100582'
+  title: "ShareTech: VPN login from an address right after a run of refused logins from it"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100577, jt-sharetech-100576]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {wazuh.rule.sigma_id: jt-sharetech-100577}}
+    logins: {count: {wazuh.rule.sigma_id: jt-sharetech-100576}}
+    first_fail: {first: {wazuh.rule.sigma_id: jt-sharetech-100577}}
+    last_login: {last: {wazuh.rule.sigma_id: jt-sharetech-100576}}
+  condition: "fails >= 5 && logins >= 1 && last_login >= first_fail"
+
+# ===== configuration changes (4.x group jt_sharetech_config: 100561, 100562, 100563, 100566) =====
+- id: '100592'
+  title: "ShareTech: one administrator made five configuration changes in five minutes"
+  level: low
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100561, jt-sharetech-100562, jt-sharetech-100563, jt-sharetech-100566]}
+  window: 5m
+  group_by: [user.name]
+  count: 5
+
+# ===== repetition from one source =====
+# 4.x if_matched_sid 100510: blocks from outside RFC 1918 only (internal ones end on 100512).
+- id: '100590'
+  title: "ShareTech: firewall protection blocked one source 20 times"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-sharetech-100510}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+# 4.x group jt_sharetech_ips: 100520, 100524, 100527, 100528 (not the notices 100525).
+- id: '100591'
+  title: "ShareTech IPS: ten events from one source"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100520, jt-sharetech-100524, jt-sharetech-100527, jt-sharetech-100528]}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+# 4.x group jt_sharetech_rce: command injection, command execution and upload, blocked or only logged.
+- id: '100594'
+  title: "ShareTech WAF: five command execution or upload attempts from one source"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100533, jt-sharetech-100534, jt-sharetech-100539, jt-sharetech-100546, jt-sharetech-100547, jt-sharetech-100548]}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+# 4.x group jt_sharetech_waf: every WAF rule (100530-100539, 100546-100548).
+- id: '100595'
+  title: "ShareTech WAF: ten events from one source in five minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-sharetech-100530, jt-sharetech-100531, jt-sharetech-100532, jt-sharetech-100533, jt-sharetech-100534, jt-sharetech-100535, jt-sharetech-100536, jt-sharetech-100537, jt-sharetech-100538, jt-sharetech-100539, jt-sharetech-100546, jt-sharetech-100547, jt-sharetech-100548]}
+  window: 5m
+  group_by: [source.ip]
+  count: 10

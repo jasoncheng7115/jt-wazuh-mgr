@@ -1,0 +1,228 @@
+# OpenLDAP (slapd) on a UCS domain controller, at log level "stats" (256), from /var/log/syslog:
+#   conn=1159488 fd=25 ACCEPT from IP=198.51.100.30:34167 (IP=0.0.0.0:7389)
+#   conn=1159488 op=1 BIND dn="uid=alice,ou=Staff,dc=example,dc=com" method=128
+#   conn=1159488 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=
+#   conn=1283855 op=53 ADD dn="uid=alice,cn=users,dc=example,dc=com"
+#   conn=1252709 op=36 MOD attr=krb5KDCFlags userPassword krb5Key ...
+#   slapd stopped.
+# The standard 5.0 space decodes only the RESULT lines (decoder/openldap-slapd/0); ACCEPT, BIND and the
+# writes stay unclassified there, so this pack reads slapd itself.
+#
+# 4.x carried srcip and the bound account from the ACCEPT and BIND lines of a connection to its later
+# lines (the built-in openldap decoders accumulate per connection id). 5.x decoders keep no state
+# between events, so every line stands alone here: the connection id goes to event.id and the
+# operation number to event.sequence (the same fields the standard openldap-slapd decoder uses), and
+# the per-connection correlations of 4.x are Alerting monitors grouped by agent and event.id
+# (monitors/jt-ucs.yml). To see who failed a bind, search the events of the same agent and event.id.
+#
+# Kept in this space (everything else from slapd, mostly searches, is discarded here):
+#   event.action  ldap-connection         ACCEPT: source.ip / source.port, destination.port
+#                 ldap-bind               BIND: user.id = bind DN, user.name = its first RDN value
+#                 ldap-bind-failed        RESULT tag=97 err=49 (invalid credentials)
+#                 ldap-bind-succeeded     RESULT tag=97 err=0
+#                 ldap-bind-result        RESULT tag=97 with another error code (error.code)
+#                 ldap-add, ldap-delete, ldap-modify, ldap-modrdn   writes (the DN, see below)
+#                 ldap-password-written   MOD attr= line naming a password attribute
+#                 ldap-server-stopped     "slapd stopped."
+# Tags (RE2, case as in the 4.x rules: uid= is case sensitive, the rest is not):
+#   ucs.dn-user                the DN starts with uid=                         (4.x 131411-131414)
+#   ucs.dn-privileged-user     uid=Administrator|krbtgt|join-backup|join-slave (131415, 131416)
+#   ucs.dn-group               cn=<g>,cn=groups|builtin,                        (131417, 131418)
+#   ucs.dn-privileged-group    a group that controls the domain                 (131419)
+#   ucs.dn-computer            cn=<c>,...,cn=computers,                         (131420, 131422, 131423)
+#   ucs.dn-dc                  cn=<c>,cn=dc,cn=computers,                       (131421)
+#   ucs.dn-admin               cn=admin,dc|o|ou=                                (131424)
+#   ucs.dns-spoof-name         ADD of relativeDomainName=*|wpad|isatap in cn=dns (131429)
+#   ucs.bind-machine           a BIND as a computer account                     (131428 / 131402)
+#   ucs.bind-privileged        a BIND as admin, Administrator, root, krbtgt or a join account (131403)
+#   ucs.bind-admin-class       the same without krbtgt                          (131408)
+#   ucs.external-address       ACCEPT from an address outside the private ranges (131407, 131408)
+# The DN: user.target.id / user.target.name for users, computers and cn=admin, group.id / group.name
+# for groups, destination.domain (record.zone) for a DNS record; message keeps the whole line.
+name: decoder/jt-ucs-slapd/0
+enabled: true
+metadata:
+  title: OpenLDAP slapd on a UCS domain controller
+  author: Jason Tools
+  description: slapd stats lines (connections, binds, bind results, directory writes) of the UCS directory.
+  references:
+    - https://www.openldap.org/doc/admin26/runningslapd.html
+    - https://docs.software-univention.de/manual/5.0/en/domain-ldap/
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'slapd'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.slapd
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - service.type: openldap
+  - check: "regex_match($message, '^conn=[0-9]+ ')"
+    map:
+      - event.id: "regex_extract($message, '^conn=([0-9]+) ')"
+  - check: "regex_match($message, '^conn=[0-9]+ op=[0-9]+ ')"
+    map:
+      - _tmp.op: "regex_extract($message, '^conn=[0-9]+ op=([0-9]+) ')"
+  - check: exists($_tmp.op)
+    map:
+      - event.sequence: parse_long($_tmp.op)
+
+  # ACCEPT from IP=a.b.c.d:port (IP=listener:port); IPv6 in brackets
+  - check: "regex_match($message, '^conn=[0-9]+ fd=[0-9]+ ACCEPT from IP=')"
+    map:
+      - event.action: ldap-connection
+      - event.category: array_append(network)
+      - event.type: array_append(connection)
+      - _tmp.keep: true
+      - source.address: "regex_extract($message, ' ACCEPT from IP=[[]?(?:::ffff:)?([0-9A-Fa-f.:]+?)[]]?:[0-9]+ ')"
+      - _tmp.sport: "regex_extract($message, ' ACCEPT from IP=[^ ]*:([0-9]+) ')"
+      - _tmp.dport: "regex_extract($message, '[(]IP=[^)]*:([0-9]+)[)]')"
+  - check: "exists($source.address) AND (is_ipv4($source.address) OR is_ipv6($source.address))"
+    map:
+      - source.ip: $source.address
+      - related.ip: array_append($source.address)
+  # ucs.external-address: outside 10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10
+  # (::1 counts as external, as in 4.x); the monitors 131407 / 131408 use it
+  - check: "exists($source.ip) AND NOT regex_match($source.ip, '^(?:10[.]|127[.]|192[.]168[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|100[.](?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.])') AND NOT regex_match($source.ip, '(?i)^(?:f[cd][0-9a-f]{0,2}|fe[89ab][0-9a-f]):')"
+    map:
+      - tags: array_append(ucs.external-address)
+  - check: exists($_tmp.sport)
+    map:
+      - source.port: parse_long($_tmp.sport)
+  - check: exists($_tmp.dport)
+    map:
+      - destination.port: parse_long($_tmp.dport)
+
+  # BIND dn="..." method=128
+  - check: "regex_match($message, '^conn=[0-9]+ op=[0-9]+ BIND dn=\"')"
+    map:
+      - event.action: ldap-bind
+      - event.category: array_append(authentication)
+      - event.type: array_append(info)
+      - _tmp.keep: true
+      - _tmp.bdn: "regex_extract($message, ' BIND dn=\"([^\"]*)\"')"
+  - check: "exists($_tmp.bdn) AND regex_match($_tmp.bdn, '^[^=,]+=[^,]+')"
+    map:
+      - user.id: $_tmp.bdn
+      - user.name: "regex_extract($_tmp.bdn, '^[^=,]+=([^,]+)')"
+      - related.user: array_append($user.name)
+  - check: "exists($_tmp.bdn) AND regex_match($_tmp.bdn, '(?i)^cn=[^,]+,(?:cn=[^,]+,)*cn=computers,')"
+    map:
+      - tags: array_append(ucs.bind-machine)
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:admin|administrator|root|krbtgt|join-backup|join-slave)$')"
+    map:
+      - tags: array_append(ucs.bind-privileged)
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:admin|administrator|root|join-backup|join-slave)$')"
+    map:
+      - tags: array_append(ucs.bind-admin-class)
+
+  # RESULT of a bind (tag=97)
+  - check: "regex_match($message, '^conn=[0-9]+ op=[0-9]+ RESULT tag=97 err=[0-9]+ ')"
+    map:
+      - _tmp.keep: true
+      - error.code: "regex_extract($message, ' RESULT tag=97 err=([0-9]+) ')"
+      - event.category: array_append(authentication)
+      - event.type: array_append(info)
+  - check: "$error.code == '49'"
+    map:
+      - event.action: ldap-bind-failed
+      - event.outcome: failure
+      - event.reason: invalid credentials
+  - check: "$error.code == '0'"
+    map:
+      - event.action: ldap-bind-succeeded
+      - event.outcome: success
+      - error.code: delete()
+  - check: "exists($error.code) AND NOT exists($event.action)"
+    map:
+      - event.action: ldap-bind-result
+      - event.outcome: failure
+
+  # Writes: ADD / DEL / MOD / MODRDN dn="..."
+  - check: "regex_match($message, '^conn=[0-9]+ op=[0-9]+ (?:ADD|DEL|MOD|MODRDN) dn=\"')"
+    map:
+      - _tmp.keep: true
+      - _tmp.wop: "regex_extract($message, '^conn=[0-9]+ op=[0-9]+ (ADD|DEL|MOD|MODRDN) dn=')"
+      - _tmp.dn: "regex_extract($message, ' dn=\"([^\"]*)\"')"
+      - event.category: array_append(iam)
+  - check: "$_tmp.wop == 'ADD'"
+    map:
+      - event.action: ldap-add
+      - event.type: array_append(creation)
+  - check: "$_tmp.wop == 'DEL'"
+    map:
+      - event.action: ldap-delete
+      - event.type: array_append(deletion)
+  - check: "$_tmp.wop == 'MOD'"
+    map:
+      - event.action: ldap-modify
+      - event.type: array_append(change)
+  - check: "$_tmp.wop == 'MODRDN'"
+    map:
+      - event.action: ldap-modrdn
+      - event.type: array_append(change)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '^[^=,]+=[^,]*')"
+    map:
+      - _tmp.rdnv: "regex_extract($_tmp.dn, '^[^=,]+=([^,]*)')"
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '^uid=')"
+    map:
+      - tags: array_append(ucs.dn-user)
+      - _tmp.kind: account
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^uid=(?:Administrator|krbtgt|join-backup|join-slave),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-user)
+      - _tmp.kind: account
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=[^,]+,cn=(?:groups|builtin),')"
+    map:
+      - tags: array_append(ucs.dn-group)
+      - _tmp.kind: group
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=(?:Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Server Operators|Print Operators|DnsAdmins|Group Policy Creator Owners|Domain Controllers|Enterprise Domain Controllers|Read-only Domain Controllers|Enterprise Read-only Domain Controllers|Key Admins|Enterprise Key Admins|DC Backup Hosts|DC Slave Hosts|Backup Join|Slave Join),cn=(?:groups|builtin),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-group)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=[^,]+,(?:cn=[^,]+,)*cn=computers,')"
+    map:
+      - tags: array_append(ucs.dn-computer)
+      - _tmp.kind: account
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=[^,]+,cn=dc,cn=computers,')"
+    map:
+      - tags: array_append(ucs.dn-dc)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=admin,(?:dc|o|ou)=')"
+    map:
+      - tags: array_append(ucs.dn-admin)
+      - _tmp.kind: account
+  - check: "$_tmp.wop == 'ADD' AND regex_match($_tmp.dn, '(?i)^relativeDomainName=(?:[*]|wpad|isatap),zoneName=[^,\"]+,cn=dns,')"
+    map:
+      - tags: array_append(ucs.dns-spoof-name)
+      - _tmp.zone: "regex_extract($_tmp.dn, '(?i),zoneName=([^,\"]+),')"
+      - destination.domain: "concat($_tmp.rdnv, '.', $_tmp.zone)"
+  - check: "$_tmp.kind == 'account'"
+    map:
+      - user.target.id: $_tmp.dn
+      - user.target.name: $_tmp.rdnv
+  - check: "$_tmp.kind == 'group'"
+    map:
+      - group.id: $_tmp.dn
+      - group.name: $_tmp.rdnv
+
+  # MOD attr=<names>: only the lines that write a password attribute are kept (for 131426 / 131427)
+  - check: "regex_match($message, '^conn=[0-9]+ op=[0-9]+ MOD attr=') AND regex_match($message, ' MOD attr=(?:.* )?(?:userPassword|sambaNTPassword|krb5Key|unicodePwd)(?: |$)')"
+    map:
+      - event.action: ldap-password-written
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+      - _tmp.keep: true
+
+  - check: "regex_match($message, '^slapd stopped[.]$')"
+    map:
+      - event.action: ldap-server-stopped
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+      - _tmp.keep: true
+
+  - check: "NOT exists($_tmp.keep)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _tmp: delete()

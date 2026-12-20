@@ -1,0 +1,1819 @@
+[
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 07:50:47,628 INFO  [org.keycloak.events] (executor-thread-55) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", ipAddress=\"203.0.113.76\", auth_method=\"openid-connect\", auth_type=\"code\", selected_credential_id=\"19cf4d5c-353a-42fb-86fa-aad17b6dd6a5\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", authSessionTabId=\"p0Q7umn68tE\"",
+  "location": "journald",
+  "rules": [
+   "131327"
+  ],
+  "from4x": "131327 L5",
+  "note": "real; login from a public address (via the proxy)",
+  "fields": {
+   "source.ip": "203.0.113.76",
+   "user.name": "alice",
+   "network.direction": "external",
+   "user.domain": "example",
+   "service.target.name": "portal",
+   "event.outcome": "success"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 04:31:41,778 INFO  [org.keycloak.events] (executor-thread-48) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", consent=\"no_consent_required\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "real; first login of this user from this private address 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:44:32,728 INFO  [org.keycloak.events] (executor-thread-20) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://10.0.0.95:8443/admin/master/console/\", consent=\"no_consent_required\", code_id=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", authSessionTabId=\"WGDySan5HXo\"",
+  "location": "journald",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131311 L3",
+  "note": "real; admin console login from a private address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:19:54,458 INFO  [org.keycloak.events] (executor-thread-5) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"admin-cli\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"7d9be785-499e-6444-272e-79e466200b05\", ipAddress=\"127.0.0.1\", auth_method=\"openid-connect\", token_id=\"onltro:04845efc-5be2-64a0-046b-27cb5ec96394\", grant_type=\"password\", refresh_token_type=\"Refresh\", scope=\"profile email\", refresh_token_id=\"6621f5c4-a5e0-1fec-a934-3ab4b3fd852e\", client_auth_method=\"client-secret\", username=\"admin\", authSessionParentId=\"7d9be785-499e-6444-272e-79e466200b05\", authSessionTabId=\"HPTLEVE7jnQ\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131329 L3",
+  "note": "real; kcadm from localhost, first time this pair is seen 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:45:13,669 INFO  [org.keycloak.events] (executor-thread-26) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"account-console\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://10.0.0.95:8443/realms/master/account?referrer=security-admin-console&referrer_uri=https%3A%2F%2F10.0.0.95%3A8443%2Fadmin%2Fmaster%2Fconsole%2F%23%2Fexample%2Fclients\", consent=\"no_consent_required\", code_id=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", response_mode=\"query\", username=\"admin\", authSessionParentId=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", authSessionTabId=\"F0e8_cT8QyA\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131329 L3",
+  "note": "real; master realm account console is not the admin console (1100 characters, over the 1025 limit of rule 1003) 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", selected_credential_id=\"19cf4d5c-353a-42fb-86fa-aad17b6dd6a5\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"monitor\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131313 L2",
+  "note": "real shape; listed service account, new address stays below the alert level 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:19:54,458 INFO  [org.keycloak.events] (executor-thread-5) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"admin-cli\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"7d9be785-499e-6444-272e-79e466200b05\", ipAddress=\"127.0.0.1\", auth_method=\"openid-connect\", token_id=\"onltro:04845efc-5be2-64a0-046b-27cb5ec96394\", grant_type=\"password\", refresh_token_type=\"Refresh\", scope=\"profile email\", refresh_token_id=\"6621f5c4-a5e0-1fec-a934-3ab4b3fd852e\", client_auth_method=\"client-secret\", username=\"svc-automation\", authSessionParentId=\"7d9be785-499e-6444-272e-79e466200b05\", authSessionTabId=\"HPTLEVE7jnQ\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131313 L2",
+  "note": "real shape; listed account in the master realm 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", selected_credential_id=\"19cf4d5c-353a-42fb-86fa-aad17b6dd6a5\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"monitor\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131311 L3",
+  "note": "listed account on the admin console still alerts"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,862 INFO  [org.keycloak.events] (executor-thread-447) type=\"CODE_TO_TOKEN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.89\", token_id=\"onrtac:f43b304c-0eda-7399-b441-8ca4ee7eac9c\", grant_type=\"authorization_code\", refresh_token_type=\"Refresh\", scope=\"openid email profile\", refresh_token_id=\"7b30f876-bba5-efea-923d-295a0bc9eab2\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131317 L0",
+  "note": "real; token exchange after every login 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:47:14,934 INFO  [org.keycloak.events] (executor-thread-34) type=\"REFRESH_TOKEN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"9de4f3bb-462b-8048-1fdf-0379d5333c04\", ipAddress=\"10.0.0.200\", token_id=\"onltrt:81d07f66-c2fd-738f-7f88-87a316af99fc\", grant_type=\"refresh_token\", refresh_token_type=\"Refresh\", access_token_expiration_time=\"60\", updated_refresh_token_id=\"e08af913-618f-7a40-9c0d-83967c21e8e3\", scope=\"openid profile email\", age_of_refresh_token=\"87\", refresh_token_id=\"1c6369c1-da6b-2393-1ccf-c77b4fd17b67\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131317 L0",
+  "note": "real 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 09:22:22,021 INFO  [org.keycloak.events] (executor-thread-70) type=\"LOGOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"0815efde-4f06-3cb2-3cf1-32df020d87d6\", ipAddress=\"10.0.0.200\", redirect_uri=\"https://app.example.com/\", authSessionParentId=\"0815efde-4f06-3cb2-3cf1-32df020d87d6\", authSessionTabId=\"dB39IC6rFfw\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131316 L2",
+  "note": "real 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 04:31:41,778 INFO  [org.keycloak.events] (executor-thread-48) type=\"UPDATE_TOTP\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131322"
+  ],
+  "from4x": "131322 L5",
+  "note": "real; UPDATE_TOTP alone (Keycloak 24/25 write only this) alerts; its UPDATE_CREDENTIAL twin is 131304"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 04:31:41,778 INFO  [org.keycloak.events] (executor-thread-48) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131320"
+  ],
+  "from4x": "131320 L5",
+  "note": "real; OTP enrolment"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"REMOVE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131321"
+  ],
+  "from4x": "131321 L8",
+  "note": "synthesized from EventType and Details"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"REMOVE_TOTP\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131314"
+  ],
+  "from4x": "131314 L8",
+  "note": "synthesized; REMOVE_TOTP alone alerts (Keycloak 24/25)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 04:04:02,170 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"10.0.0.86\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"test-nogroup\"",
+  "location": "journald",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "real; unknown user",
+  "fields": {
+   "event.action": "LOGIN_ERROR",
+   "error.code": "user_not_found",
+   "event.outcome": "failure"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:58:22,202 WARN  [org.keycloak.events] (executor-thread-34) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"null\", ipAddress=\"10.0.0.86\", error=\"cookie_not_found\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131345 L2",
+  "note": "real; browser without the session cookie 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 14:09:57,967 WARN  [org.keycloak.events] (executor-thread-84) type=\"RESTART_AUTHENTICATION_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"10.0.0.200\", error=\"already_logged_in\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", redirected_to_client=\"true\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131345 L2",
+  "note": "real; back button after login 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131341 L5",
+  "note": "synthesized from the real LOGIN_ERROR shape"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"user_temporarily_disabled\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131343"
+  ],
+  "from4x": "131343 L10",
+  "note": "synthesized; attempt on a locked account"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"USER_DISABLED_BY_TEMPORARY_LOCKOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", reason=\"brute_force_attack detected\", num_failures=\"5\", not_before=\"1791720000000\"",
+  "location": "journald",
+  "rules": [
+   "131318"
+  ],
+  "from4x": "131318 L10",
+  "note": "synthesized from DefaultBruteForceProtector.sendEvent"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"USER_DISABLED_BY_PERMANENT_LOCKOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", reason=\"brute_force_attack detected\", num_failures=\"5\"",
+  "location": "journald",
+  "rules": [
+   "131319"
+  ],
+  "from4x": "131319 L12",
+  "note": "synthesized from DefaultBruteForceProtector.sendEvent"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"user_disabled\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131344"
+  ],
+  "from4x": "131344 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"null\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131356"
+  ],
+  "from4x": "131356 L5",
+  "note": "synthesized; a refused redirect URI now has its own rule"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_authentication_session\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"null\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131340"
+  ],
+  "from4x": "131340 L3",
+  "note": "synthesized; other login error stays at the base"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"expired_code\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131345 L2",
+  "note": "synthesized; routine 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_client_credentials\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131351"
+  ],
+  "from4x": "131351 L6",
+  "note": "synthesized; wrong client secret"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_code\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131350"
+  ],
+  "from4x": "131350 L5",
+  "note": "synthesized; a replayed code is not routine at the token endpoint"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CLIENT_LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"backup-job\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_client_credentials\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131351"
+  ],
+  "from4x": "131351 L6",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_token\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131345 L2",
+  "note": "synthesized; ended session 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"not_allowed\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131352"
+  ],
+  "from4x": "131352 L3",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGOUT_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_request\", grant_type=\"authorization_code\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131354"
+  ],
+  "from4x": "131354 L3",
+  "note": "synthesized; other error types"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131341 L5",
+  "note": "seven failures from one address: below the threshold 5.x: repeated 7 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "monitor": "131360",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131360 L10",
+  "note": "eighth failure from one address in 5 minutes 5.x: monitor 131360; this case tests the repeated line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"nobody\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "monitor": "131360",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131360 L10",
+  "note": "one address, unknown users 5.x: monitor 131360; this case tests the repeated line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"IMPERSONATE\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", impersonator_id=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", impersonator=\"admin\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131326"
+  ],
+  "from4x": "131326 L10",
+  "note": "synthesized from Details.IMPERSONATOR"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_EMAIL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", previous_email=\"alice@example.com\", updated_email=\"mallory@example.net\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131324"
+  ],
+  "from4x": "131324 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"SEND_RESET_PASSWORD\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", email=\"alice@example.com\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131323"
+  ],
+  "from4x": "131323 L3",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"IDENTITY_PROVIDER_FIRST_LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", identity_provider=\"github\", identity_provider_identity=\"alice\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131315"
+  ],
+  "from4x": "131315 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"GRANT_CONSENT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", username=\"alice\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131317 L0",
+  "note": "synthesized; routine 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"SOME_FUTURE_EVENT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", username=\"alice\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "unknown event type stays at the base (level 0)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=LOGIN_ERROR, realmId=eb45f842-dd14-4a5f-88c0-75635f43452e, realmName=example, clientId=portal, userId=baf25d9f-9860-4421-bdcb-96a8749be275, ipAddress=198.51.100.23, error=invalid_user_credentials, auth_method=openid-connect, username=alice",
+  "location": "journald",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131341 L5",
+  "note": "synthesized; jboss-logging quotes set to none"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 754116914fa5[6439]: 2026-09-28 04:04:02,170 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"10.0.0.86\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"test-nogroup\"",
+  "location": "journald",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "untagged container: the program name is the container id"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 kc.sh[812]: 2026-09-28 04:31:41,778 INFO  [org.keycloak.events] (executor-thread-48) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", consent=\"no_consent_required\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "Keycloak under systemd 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 web1 nginx[812]: 2026-09-28 07:50:47,628 INFO  [org.keycloak.events] (executor-thread-55) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", ipAddress=\"203.0.113.76\", auth_method=\"openid-connect\", auth_type=\"code\", selected_credential_id=\"19cf4d5c-353a-42fb-86fa-aad17b6dd6a5\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\", authSessionTabId=\"p0Q7umn68tE\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "another program printing the same text is not decoded"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:19:56,258 INFO  [org.keycloak.events] (executor-thread-5) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"null\"",
+  "location": "journald",
+  "rules": [
+   "131374"
+  ],
+  "from4x": "131374 L10",
+  "note": "real; realm settings",
+  "fields": {
+   "event.dataset": "keycloak.admin"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:08,731 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REQUIRED_ACTION\", resourcePath=\"authentication/required-actions/CONFIGURE_TOTP\"",
+  "location": "journald",
+  "rules": [
+   "131377"
+  ],
+  "from4x": "131377 L8",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:12,226 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"COMPONENT\", resourcePath=\"components/kcekuHQuTKuBiMtv2Is_iA\"",
+  "location": "journald",
+  "rules": [
+   "131392"
+  ],
+  "from4x": "131392 L8",
+  "note": "real; LDAP federation provider"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 08:13:01,468 INFO  [org.keycloak.events] (executor-thread-59) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"COMPONENT\", resourcePath=\"components/e53d064f-83b4-4dcb-9155-dd8d7cf1f196\"",
+  "location": "journald",
+  "rules": [
+   "131392"
+  ],
+  "from4x": "131392 L8",
+  "note": "real; LDAP mapper"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT\", resourcePath=\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93\"",
+  "location": "journald",
+  "rules": [
+   "131381"
+  ],
+  "from4x": "131381 L6",
+  "note": "real; client settings"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:19,158 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"PROTOCOL_MAPPER\", resourcePath=\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93/protocol-mappers/models/65c15e65-b0ed-4093-b7dc-a03852d6ce3a\"",
+  "location": "journald",
+  "rules": [
+   "131383"
+  ],
+  "from4x": "131383 L5",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 08:13:10,544 INFO  [org.keycloak.events] (executor-thread-59) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER_PROFILE\", resourcePath=\"users/profile\"",
+  "location": "journald",
+  "rules": [
+   "131383"
+  ],
+  "from4x": "131383 L5",
+  "note": "real; users/profile is not a user"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:52:03,941 INFO  [org.keycloak.events] (executor-thread-34) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"user-storage/kcekuHQuTKuBiMtv2Is_iA/sync\"",
+  "location": "journald",
+  "rules": [
+   "131303"
+  ],
+  "from4x": "131303 L3",
+  "note": "real; LDAP sync is routine"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 08:13:38,720 INFO  [org.keycloak.events] (executor-thread-59) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"clear-user-cache\"",
+  "location": "journald",
+  "rules": [
+   "131303"
+  ],
+  "from4x": "131303 L3",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM_ROLE_MAPPING\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/role-mappings/realm\"",
+  "location": "journald",
+  "rules": [
+   "131370"
+  ],
+  "from4x": "131370 L10",
+  "note": "synthesized; role granted"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT_ROLE_MAPPING\", resourcePath=\"groups/5d0a8f8e-1c1e-4c39-9a4e-2f9d1c1e0a01/role-mappings/clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93\"",
+  "location": "journald",
+  "rules": [
+   "131370"
+  ],
+  "from4x": "131370 L10",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT_ROLE_MAPPING\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/role-mappings/clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93\"",
+  "location": "journald",
+  "rules": [
+   "131371"
+  ],
+  "from4x": "131371 L5",
+  "note": "synthesized; role removed"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM_ROLE\", resourcePath=\"roles-by-id/0b3c6f0e-1d2e-4f5a-8b9c-0d1e2f3a4b5c/composites\"",
+  "location": "journald",
+  "rules": [
+   "131372"
+  ],
+  "from4x": "131372 L8",
+  "note": "synthesized; composite role"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"null\"",
+  "location": "journald",
+  "rules": [
+   "131375"
+  ],
+  "from4x": "131375 L12",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"AUTH_EXECUTION\", resourcePath=\"authentication/flows/browser/executions\"",
+  "location": "journald",
+  "rules": [
+   "131376"
+  ],
+  "from4x": "131376 L10",
+  "note": "synthesized; e.g. OTP step made optional"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"IDENTITY_PROVIDER\", resourcePath=\"identity-provider/instances\"",
+  "location": "journald",
+  "rules": [
+   "131378"
+  ],
+  "from4x": "131378 L10",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT\", resourcePath=\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93/client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131379"
+  ],
+  "from4x": "131379 L10",
+  "note": "synthesized; secret regenerated"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT\", resourcePath=\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93\"",
+  "location": "journald",
+  "rules": [
+   "131380"
+  ],
+  "from4x": "131380 L8",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT\", resourcePath=\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93/push-revocation\"",
+  "location": "journald",
+  "rules": [
+   "131303"
+  ],
+  "from4x": "131303 L3",
+  "note": "synthesized; other client action stays at the base"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"CLIENT_INITIAL_ACCESS_MODEL\", resourcePath=\"clients-initial-access/6f1c2b9e-3a4d-4e5f-8a9b-0c1d2e3f4a5b\"",
+  "location": "journald",
+  "rules": [
+   "131382"
+  ],
+  "from4x": "131382 L8",
+  "note": "synthesized; initial access token for dynamic client registration"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\"",
+  "location": "journald",
+  "rules": [
+   "131384"
+  ],
+  "from4x": "131384 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\"",
+  "location": "journald",
+  "rules": [
+   "131385"
+  ],
+  "from4x": "131385 L4",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\"",
+  "location": "journald",
+  "rules": [
+   "131386"
+  ],
+  "from4x": "131386 L8",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/reset-password\"",
+  "location": "journald",
+  "rules": [
+   "131387"
+  ],
+  "from4x": "131387 L8",
+  "note": "synthesized; admin set a password"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/credentials/9043575e-a043-496a-a82b-c63fe369ef29\"",
+  "location": "journald",
+  "rules": [
+   "131388"
+  ],
+  "from4x": "131388 L8",
+  "note": "source-derived (UserResource.removeCredential writes ACTION); 1.1 asked for DELETE and never fired"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER_LOGIN_FAILURE\", resourcePath=\"attack-detection/brute-force/users/baf25d9f-9860-4421-bdcb-96a8749be275\"",
+  "location": "journald",
+  "rules": [
+   "131389"
+  ],
+  "from4x": "131389 L5",
+  "note": "synthesized; lockout cleared"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"CREATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"GROUP_MEMBERSHIP\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/groups/5d0a8f8e-1c1e-4c39-9a4e-2f9d1c1e0a01\"",
+  "location": "journald",
+  "rules": [
+   "131390"
+  ],
+  "from4x": "131390 L8",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"GROUP\", resourcePath=\"groups/5d0a8f8e-1c1e-4c39-9a4e-2f9d1c1e0a01\"",
+  "location": "journald",
+  "rules": [
+   "131391"
+  ],
+  "from4x": "131391 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"COMPONENT\", resourcePath=\"components/kcekuHQuTKuBiMtv2Is_iA\"",
+  "location": "journald",
+  "rules": [
+   "131393"
+  ],
+  "from4x": "131393 L10",
+  "note": "synthesized; federation or key provider deleted"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER_SESSION\", resourcePath=\"sessions/13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\"",
+  "location": "journald",
+  "rules": [
+   "131303"
+  ],
+  "from4x": "131303 L3",
+  "note": "synthesized; session revoked"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.4.7 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131369"
+  ],
+  "from4x": "131369 L10",
+  "note": "real; 26.4.7 is inside the CVE-2026-18963 range",
+  "fields": {
+   "service.version": "26.4.7"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [io.quarkus] (Shutdown thread) Keycloak stopped in 0.084s",
+  "location": "journald",
+  "rules": [
+   "131396"
+  ],
+  "from4x": "131396 L3",
+  "note": "synthesized from the Quarkus shutdown message"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-06 04:52:15,998 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-317) Uncaught server error: jakarta.ws.rs.WebApplicationException: HTTP 500 Internal Server Error",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131398 L2",
+  "note": "real; welcome page asked without a Host header 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 04:04:14,125 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-46) Uncaught server error: org.keycloak.models.ModelIllegalStateException: Database operation failed",
+  "location": "journald",
+  "rules": [
+   "131397"
+  ],
+  "from4x": "131397 L5",
+  "note": "real; failed user deletion"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 ERROR [org.keycloak.services] (executor-thread-12) KC-SERVICES0055: Error when authenticating to LDAP: Connection refused: org.keycloak.models.ModelException: Could not connect to LDAP server",
+  "location": "journald",
+  "rules": [
+   "131399"
+  ],
+  "from4x": "131399 L4",
+  "note": "synthesized; other ERROR lines"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-02 00:15:17,197 WARN  [org.keycloak.storage.ldap.LDAPStorageProvider] (executor-thread-206) User 'test-admin' can't be deleted in LDAP as editMode is 'READ_ONLY'. Deleting user just from Keycloak DB, but he will be re-imported from LDAP again once searched in Keycloak",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "real; LDAP read-only warning stays at the base"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-02 00:15:17,199 INFO  [org.hibernate.event.internal.DefaultLoadEventListener] (executor-thread-206) HHH000327: Error performing load command: org.hibernate.StaleObjectStateException: No rows were returned from JDBC query for versioned entity for entity [org.keycloak.models.jpa.entities.UserEntity with id '96bebfc4-6341-4dd1-aba5-e34fe731f337']",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "real; contains \"Error\" but is INFO"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:52:03,919 INFO  [org.keycloak.storage.ldap.LDAPStorageProviderFactory] (executor-thread-34) Sync all users finished: 1 imported users, 0 updated users",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: \tat org.keycloak.services.resources.WelcomeResource.createWelcomePage(WelcomeResource.java:238)",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131301 L0",
+  "note": "real; stack trace line 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: Caused by: java.net.URISyntaxException: Expected authority at index 7: http://",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131301 L0",
+  "note": "real; stack trace line 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: \t... 19 more",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131301 L0",
+  "note": "real; stack trace line 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: Caused by: javax.naming.AuthenticationException: [LDAP: error code 49 - 80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563] authentication failure",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131301 L0",
+  "note": "synthesized; a trace line with \"authentication failure\" must not reach rule 2501 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "2026-09-28 04:04:02,170 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"10.0.0.86\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"test-nogroup\"",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "log file shape"
+ },
+ {
+  "event": "2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"null\"",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [
+   "131374"
+  ],
+  "from4x": "131374 L10",
+  "note": "log file shape"
+ },
+ {
+  "event": "2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.4.7 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [
+   "131369"
+  ],
+  "from4x": "131369 L10",
+  "note": "log file shape; vulnerable version"
+ },
+ {
+  "event": "2026-09-28 04:04:14,125 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-46) Uncaught server error: org.keycloak.models.ModelIllegalStateException: Database operation failed",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [
+   "131397"
+  ],
+  "from4x": "131397 L5",
+  "note": "log file shape"
+ },
+ {
+  "event": "2026-10-06 04:52:15,998 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-317) Uncaught server error: jakarta.ws.rs.WebApplicationException: HTTP 500 Internal Server Error",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [],
+  "from4x": "131398 L2",
+  "note": "log file shape 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "monitor": "131360",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131360 L10",
+  "note": "log file shape; brute force 5.x: monitor 131360; this case tests the repeated line alone."
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 04:04:02,170 WARN  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN_ERROR\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"null\\\", ipAddress=\\\"10.0.0.86\\\", error=\\\"user_not_found\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", code_id=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", username=\\\"test-nogroup\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131331"
+  ],
+  "from4x": "131331 L5",
+  "note": "real (docker json-file)",
+  "fields": {
+   "event.dataset": "keycloak.docker",
+   "error.code": "user_not_found"
+  }
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN_ERROR\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"baf25d9f-9860-4421-bdcb-96a8749be275\\\", ipAddress=\\\"198.51.100.23\\\", error=\\\"invalid_user_credentials\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", code_id=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", username=\\\"alice\\\", authSessionParentId=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", authSessionTabId=\\\"osJpmoSaSr4\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131331"
+  ],
+  "from4x": "131331 L5",
+  "note": "synthesized (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:58:22,202 WARN  [org.keycloak.events] (executor-thread-34) type=\\\"LOGIN_ERROR\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"null\\\", userId=\\\"null\\\", ipAddress=\\\"10.0.0.86\\\", error=\\\"cookie_not_found\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "real; routine error (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 07:50:47,628 INFO  [org.keycloak.events] (executor-thread-55) type=\\\"LOGIN\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\\\", sessionId=\\\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\\\", ipAddress=\\\"203.0.113.76\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", selected_credential_id=\\\"19cf4d5c-353a-42fb-86fa-aad17b6dd6a5\\\", response_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", consent=\\\"no_consent_required\\\", code_id=\\\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\\\", username=\\\"alice\\\", response_mode=\\\"query\\\", authSessionParentId=\\\"6d1fcf1a-afc0-d4f4-f079-ad4c685afda8\\\", authSessionTabId=\\\"p0Q7umn68tE\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131347"
+  ],
+  "from4x": "131347 L5",
+  "note": "real; public address (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:44:32,728 INFO  [org.keycloak.events] (executor-thread-20) type=\\\"LOGIN\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"security-admin-console\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", sessionId=\\\"9de4f3bb-462b-8048-1fdf-0379d5333c04\\\", ipAddress=\\\"10.0.0.200\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", response_type=\\\"code\\\", redirect_uri=\\\"https://10.0.0.95:8443/admin/master/console/\\\", consent=\\\"no_consent_required\\\", code_id=\\\"9de4f3bb-462b-8048-1fdf-0379d5333c04\\\", username=\\\"admin\\\", response_mode=\\\"query\\\", authSessionParentId=\\\"9de4f3bb-462b-8048-1fdf-0379d5333c04\\\", authSessionTabId=\\\"WGDySan5HXo\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131334"
+  ],
+  "from4x": "131334 L3",
+  "note": "real; admin console from a private address (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\\\"ACTION\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"e1870066-f9ad-4127-9949-d1dfba7a0e17\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", ipAddress=\\\"127.0.0.1\\\", resourceType=\\\"REALM\\\", resourcePath=\\\"user-storage/kcekuHQuTKuBiMtv2Is_iA/sync\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131335"
+  ],
+  "from4x": "131335 L3",
+  "note": "real (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\\\"UPDATE\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"e1870066-f9ad-4127-9949-d1dfba7a0e17\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", ipAddress=\\\"127.0.0.1\\\", resourceType=\\\"REALM\\\", resourcePath=\\\"null\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131336"
+  ],
+  "from4x": "131336 L10",
+  "note": "real (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\\\"ACTION\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"e1870066-f9ad-4127-9949-d1dfba7a0e17\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", ipAddress=\\\"127.0.0.1\\\", resourceType=\\\"CLIENT\\\", resourcePath=\\\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93/client-secret\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131336"
+  ],
+  "from4x": "131336 L10",
+  "note": "synthesized (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\\\"UPDATE\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"e1870066-f9ad-4127-9949-d1dfba7a0e17\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", ipAddress=\\\"127.0.0.1\\\", resourceType=\\\"CLIENT\\\", resourcePath=\\\"clients/aa4e9af4-6d90-444e-bd13-f71ae4e71d93\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131335"
+  ],
+  "from4x": "131335 L3",
+  "note": "real; client update is not a secret change (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-10-06 04:52:15,998 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-317) Uncaught server error: jakarta.ws.rs.WebApplicationException: HTTP 500 Internal Server Error\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "real (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 04:04:14,125 ERROR [org.keycloak.services.error.KeycloakErrorHandler] (executor-thread-46) Uncaught server error: org.keycloak.models.ModelIllegalStateException: Database operation failed\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131337"
+  ],
+  "from4x": "131337 L5",
+  "note": "real (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"\\tat org.keycloak.services.resources.WelcomeResource.createWelcomePage(WelcomeResource.java:238)\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "real stack trace line (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\\\"USER_DISABLED_BY_TEMPORARY_LOCKOUT\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"null\\\", userId=\\\"baf25d9f-9860-4421-bdcb-96a8749be275\\\", ipAddress=\\\"198.51.100.23\\\", reason=\\\"brute_force_attack detected\\\", num_failures=\\\"5\\\", not_before=\\\"1791720000000\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131332"
+  ],
+  "from4x": "131332 L10",
+  "note": "synthesized (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN_ERROR\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"baf25d9f-9860-4421-bdcb-96a8749be275\\\", ipAddress=\\\"198.51.100.23\\\", error=\\\"user_temporarily_disabled\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", code_id=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", username=\\\"alice\\\", authSessionParentId=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", authSessionTabId=\\\"osJpmoSaSr4\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131332"
+  ],
+  "from4x": "131332 L10",
+  "note": "synthesized (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.4.7 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131338"
+  ],
+  "from4x": "131338 L3",
+  "note": "real (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN_ERROR\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"baf25d9f-9860-4421-bdcb-96a8749be275\\\", ipAddress=\\\"198.51.100.23\\\", error=\\\"invalid_user_credentials\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", code_id=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", username=\\\"alice\\\", authSessionParentId=\\\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\\\", authSessionTabId=\\\"osJpmoSaSr4\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "monitor": "131339",
+  "rules": [
+   "131331"
+  ],
+  "from4x": "131339 L10",
+  "note": "many failures (docker json-file) 5.x: monitor 131339; this case tests the repeated line alone."
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21.774 UTC [1] LOG:  checkpoint complete: wrote 3 buffers\\n\",\"stream\":\"stderr\",\"time\":\"2026-10-11T00:28:21.774Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "another container (postgres) in the same wildcard"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131310 L2",
+  "note": "policy: 50 identical logins of an ordinary account from a private address end below the alert level 5.x: repeated 50 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "policy: the first of them is level 3, a new (user, address) pair 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:19:54,458 INFO  [org.keycloak.events] (executor-thread-5) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"admin-cli\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", sessionId=\"7d9be785-499e-6444-272e-79e466200b05\", ipAddress=\"127.0.0.1\", auth_method=\"openid-connect\", token_id=\"onltro:04845efc-5be2-64a0-046b-27cb5ec96394\", grant_type=\"password\", refresh_token_type=\"Refresh\", scope=\"profile email\", refresh_token_id=\"6621f5c4-a5e0-1fec-a934-3ab4b3fd852e\", client_auth_method=\"client-secret\", username=\"admin\", authSessionParentId=\"7d9be785-499e-6444-272e-79e466200b05\", authSessionTabId=\"HPTLEVE7jnQ\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131312 L2",
+  "note": "policy: kcadm automation from localhost, 50 runs, no alert after the first 5.x: repeated 50 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"203.0.113.50\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131325"
+  ],
+  "from4x": "131325 L8",
+  "note": "admin console from a public address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"admin-cli\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"2001:db8::5\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131325"
+  ],
+  "from4x": "131325 L8",
+  "note": "master realm from a public IPv6 address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"2001:db8::7\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131327"
+  ],
+  "from4x": "131327 L5",
+  "note": "ordinary account from a public IPv6 address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"0:0:0:0:0:0:0:1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131310 L2",
+  "note": "near miss: IPv6 loopback (Java form) is not public 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"fd00:0:0:0:0:0:0:5\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "IPv6 ULA is private: first-time rule, not public 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"fe80:0:0:0:0:0:0:9\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131311 L3",
+  "note": "IPv6 link-local admin console login is private"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"8.8.8.8\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131327"
+  ],
+  "from4x": "131327 L5",
+  "note": "external IPv4 source must fire (no IPv6 loopback in the negated list)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"::ffff:10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "IPv4-mapped address decoded as IPv4 5.x: no first-time-seen, so a login from a private address gives no finding.",
+  "fields": {
+   "network.direction": "internal"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"100.64.1.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131311 L3",
+  "note": "admin console of another realm from a CGNAT address (private)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"203.0.113.60\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"SERVICE-ACCOUNT-USER-NAME\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131313 L2",
+  "note": "optional list: listed service account from a public address stays recorded (5.x: the shipped KVDB placeholder SERVICE-ACCOUNT-USER-NAME instead of the 4.x sandbox list entry) 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.250.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "monitor": "131361",
+  "rules": [],
+  "from4x": "131361 L12",
+  "note": "success after five failures from the same address 5.x: monitor 131361; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.250.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "near miss: four failures, then a success 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.250.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"bob\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "monitor": "131361",
+  "rules": [],
+  "from4x": "131361 L12",
+  "note": "spraying: five accounts fail from one address, another one gets in 5.x: monitor 131361; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.77\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"carol\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "monitor": "131362",
+  "rules": [],
+  "from4x": "131362 L10",
+  "note": "success for an account after five failures from other addresses 5.x: monitor 131362; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.77\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"dave\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "near miss: the failures were for another account and another address 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.250.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "monitor": "131361",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131361 L12",
+  "note": "correlation also below the admin console rule 5.x: monitor 131361; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"203.0.113.9\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\", authSessionParentId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", authSessionTabId=\"c1V5B4Ts5a0\"",
+  "location": "journald",
+  "monitor": "131361",
+  "rules": [
+   "131327"
+  ],
+  "from4x": "131361 L12",
+  "note": "correlation also below the public-address rule 5.x: monitor 131361; this case tests the last line alone."
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"security-admin-console\\\", userId=\\\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\\\", sessionId=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", ipAddress=\\\"203.0.113.50\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", response_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", consent=\\\"no_consent_required\\\", code_id=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", username=\\\"admin\\\", response_mode=\\\"query\\\", authSessionParentId=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", authSessionTabId=\\\"c1V5B4Ts5a0\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [
+   "131346"
+  ],
+  "from4x": "131346 L8",
+  "note": "admin console from a public address (docker json-file)"
+ },
+ {
+  "event": "{\"log\":\"2026-09-28 01:19:54,458 INFO  [org.keycloak.events] (executor-thread-5) type=\\\"LOGIN\\\", realmId=\\\"517042e5-27b3-4361-a07e-b108bd9f7aaa\\\", realmName=\\\"master\\\", clientId=\\\"admin-cli\\\", userId=\\\"a7646c08-1379-4a93-a48c-8589261f9e2a\\\", sessionId=\\\"7d9be785-499e-6444-272e-79e466200b05\\\", ipAddress=\\\"127.0.0.1\\\", auth_method=\\\"openid-connect\\\", token_id=\\\"onltro:04845efc-5be2-64a0-046b-27cb5ec96394\\\", grant_type=\\\"password\\\", refresh_token_type=\\\"Refresh\\\", scope=\\\"profile email\\\", refresh_token_id=\\\"6621f5c4-a5e0-1fec-a934-3ab4b3fd852e\\\", client_auth_method=\\\"client-secret\\\", username=\\\"admin\\\", authSessionParentId=\\\"7d9be785-499e-6444-272e-79e466200b05\\\", authSessionTabId=\\\"HPTLEVE7jnQ\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "131333 L2",
+  "note": "kcadm from localhost is recorded only (docker json-file) 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "{\"log\":\"2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\\\"LOGIN\\\", realmId=\\\"eb45f842-dd14-4a5f-88c0-75635f43452e\\\", realmName=\\\"example\\\", clientId=\\\"portal\\\", userId=\\\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\\\", sessionId=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", ipAddress=\\\"10.0.0.200\\\", auth_method=\\\"openid-connect\\\", auth_type=\\\"code\\\", response_type=\\\"code\\\", redirect_uri=\\\"https://app.example.com/sso-callback\\\", consent=\\\"no_consent_required\\\", code_id=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", username=\\\"alice\\\", response_mode=\\\"query\\\", authSessionParentId=\\\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\\\", authSessionTabId=\\\"c1V5B4Ts5a0\\\"\\n\",\"stream\":\"stdout\",\"time\":\"2026-10-11T00:28:21.774050391Z\"}",
+  "location": "/var/lib/docker/containers/754116914fa5/754116914fa5-json.log",
+  "rules": [],
+  "from4x": "131333 L2",
+  "note": "ordinary private login is recorded only (docker json-file) 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"DELETE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/credentials/9043575e-a043-496a-a82b-c63fe369ef29\"",
+  "location": "journald",
+  "rules": [
+   "131388"
+  ],
+  "from4x": "131388 L8",
+  "note": "older shape with DELETE still matches"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/logout\"",
+  "location": "journald",
+  "rules": [
+   "131303"
+  ],
+  "from4x": "131303 L3",
+  "note": "near miss: another user ACTION stays at the base"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"ACTION\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"USER\", resourcePath=\"users/037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d/reset-password\"",
+  "location": "journald",
+  "rules": [
+   "131387"
+  ],
+  "from4x": "131387 L8",
+  "note": "near miss: reset-password keeps its own rule"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"203.0.113.76\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [
+   "131327"
+  ],
+  "from4x": "131327 L5",
+  "note": "Keycloak 24 shape (no realmName): public login alerts (1.1: 131310 L2, silent)",
+  "fields": {
+   "user.domain": "eb45f842-dd14-4a5f-88c0-75635f43452e"
+  }
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"alice\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131328 L3",
+  "note": "Keycloak 24 shape: first login from a private address 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", clientId=\"security-admin-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [
+   "131311"
+  ],
+  "from4x": "131311 L3",
+  "note": "Keycloak 24 shape: admin console"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"master\", clientId=\"admin-cli\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"127.0.0.1\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131329 L3",
+  "note": "Keycloak 24 shape, master realm whose id is \"master\": first kcadm login 5.x: no first-time-seen, so a login from a private address gives no finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"LOGIN\", realmId=\"master\", clientId=\"admin-cli\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"203.0.113.9\", auth_method=\"openid-connect\", auth_type=\"code\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", consent=\"no_consent_required\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", username=\"admin\", response_mode=\"query\"",
+  "location": "journald",
+  "rules": [
+   "131325"
+  ],
+  "from4x": "131325 L8",
+  "note": "Keycloak 24 shape, master realm from a public address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"master\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"admin\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131349"
+  ],
+  "from4x": "131349 L8",
+  "note": "Keycloak 24 shape: admin-class wrong password"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"nobody\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "Keycloak 24 shape: ordinary unknown user"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131320"
+  ],
+  "from4x": "131304 L2",
+  "note": "real pair (Keycloak 26): UPDATE_CREDENTIAL after its deprecated twin stays recorded 5.x: the twin is correlation (4.x keeps it at level 2); Sigma cannot see the deprecated event before it, so the last line alone gives its own finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_PASSWORD\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131322"
+  ],
+  "from4x": "131322 L5",
+  "note": "Keycloak 24/25: password set, deprecated name only"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131320"
+  ],
+  "from4x": "131304 L2",
+  "note": "password twin 5.x: the twin is correlation (4.x keeps it at level 2); Sigma cannot see the deprecated event before it, so the last line alone gives its own finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131320"
+  ],
+  "from4x": "131320 L5",
+  "note": "near miss: deprecated event of another user is not a twin 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.200\", credential_type=\"webauthn\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131320"
+  ],
+  "from4x": "131320 L5",
+  "note": "near miss: two new-style events (Keycloak 27, WebAuthn) both alert 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"REMOVE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131321"
+  ],
+  "from4x": "131305 L2",
+  "note": "removal twin (account REST API order) 5.x: the twin is correlation (4.x keeps it at level 2); Sigma cannot see the deprecated event before it, so the last line alone gives its own finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"REMOVE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", sessionId=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", ipAddress=\"10.0.0.200\", credential_type=\"otp\", credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131321"
+  ],
+  "from4x": "131321 L8",
+  "note": "near miss: removal twin of another user 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_PASSWORD\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"203.0.113.50\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131306"
+  ],
+  "from4x": "131306 L8",
+  "note": "password set from a public address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"203.0.113.50\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131307"
+  ],
+  "from4x": "131304 L2",
+  "note": "public twin: reported once (by 131306), the twin stays recorded 5.x: the twin is correlation (4.x keeps it at level 2); Sigma cannot see the deprecated event before it, so the last line alone gives its own finding."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_CREDENTIAL\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"203.0.113.50\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131307"
+  ],
+  "from4x": "131307 L8",
+  "note": "new-style event alone from a public address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_PASSWORD\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"0:0:0:0:0:0:0:1\", credential_type=\"password\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131322"
+  ],
+  "from4x": "131322 L5",
+  "note": "near miss: IPv6 loopback is not public"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"UPDATE_TOTP\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"192.168.0.5\", credential_type=\"otp\", auth_method=\"openid-connect\", custom_required_action=\"CONFIGURE_TOTP\", response_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", remember_me=\"false\", code_id=\"33e3c829-ca22-f49b-b67b-9726155146e1\", response_mode=\"query\", username=\"alice\", authSessionParentId=\"33e3c829-ca22-f49b-b67b-9726155146e1\", authSessionTabId=\"fxxnBpnfLP0\"",
+  "location": "journald",
+  "rules": [
+   "131322"
+  ],
+  "from4x": "131322 L5",
+  "note": "near miss: private address"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"CLIENT_REGISTER\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"dyn-client-1\", userId=\"null\", ipAddress=\"203.0.113.20\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131308"
+  ],
+  "from4x": "131308 L8",
+  "note": "synthesized from EventType.CLIENT_REGISTER"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"CLIENT_UPDATE\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"dyn-client-1\", userId=\"null\", ipAddress=\"203.0.113.20\"",
+  "location": "journald",
+  "rules": [
+   "131324"
+  ],
+  "from4x": "131324 L5",
+  "note": "near miss: client update stays at 131324"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"TOKEN_EXCHANGE\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"gateway\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.30\", requested_subject=\"alice\", impersonator=\"svc-gateway\", subject_token_client_id=\"gateway\", audience=\"backend\", requested_token_type=\"urn:ietf:params:oauth:token-type:access_token\"",
+  "location": "journald",
+  "rules": [
+   "131309"
+  ],
+  "from4x": "131309 L8",
+  "note": "synthesized from V1TokenExchangeProvider (requested_subject, impersonator)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"TOKEN_EXCHANGE\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"gateway\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"10.0.0.30\", subject_token_client_id=\"portal\", audience=\"backend\", requested_token_type=\"urn:ietf:params:oauth:token-type:access_token\"",
+  "location": "journald",
+  "rules": [
+   "131323"
+  ],
+  "from4x": "131323 L3",
+  "note": "near miss: standard token exchange without a subject"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", selected_credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131348"
+  ],
+  "from4x": "131348 L6",
+  "note": "source-derived (OTPFormAuthenticator.validateOTP)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=LOGIN_ERROR, realmId=eb45f842-dd14-4a5f-88c0-75635f43452e, realmName=example, clientId=portal, userId=baf25d9f-9860-4421-bdcb-96a8749be275, ipAddress=198.51.100.23, error=invalid_user_credentials, auth_method=openid-connect, auth_type=code, redirect_uri=https://app.example.com/sso-callback, code_id=3c8434b5-76b6-78fd-da21-9ee23c3f0415, selected_credential_id=9043575e-a043-496a-a82b-c63fe369ef29, authSessionParentId=3c8434b5-76b6-78fd-da21-9ee23c3f0415, authSessionTabId=osJpmoSaSr4",
+  "location": "journald",
+  "rules": [
+   "131348"
+  ],
+  "from4x": "131348 L6",
+  "note": "unquoted format (quotes none)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"x, selected_credential_id=9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131341 L5",
+  "note": "near miss: a user name carrying the key cannot fake a passed password step"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", selected_credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131355"
+  ],
+  "from4x": "131355 L8",
+  "note": "admin console: password known, code wrong"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", selected_credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "monitor": "131364",
+  "rules": [
+   "131348"
+  ],
+  "from4x": "131364 L10",
+  "note": "three wrong codes for one account in 10 minutes 5.x: monitor 131364; this case tests the repeated line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", selected_credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131348"
+  ],
+  "from4x": "131348 L6",
+  "note": "near miss: two wrong codes 5.x: repeated 2 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"33333333-3333-4333-8333-333333333333\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", selected_credential_id=\"9043575e-a043-496a-a82b-c63fe369ef29\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131348"
+  ],
+  "from4x": "131348 L6",
+  "note": "near miss: three wrong codes for three different accounts 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"admin\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131349"
+  ],
+  "from4x": "131349 L8",
+  "note": "wrong password at the admin console"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"administrator\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131353"
+  ],
+  "from4x": "131353 L8",
+  "note": "unknown user at the admin console"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"realmadmin\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131349"
+  ],
+  "from4x": "131349 L8",
+  "note": "admin console of another realm"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"account-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"alice\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131341"
+  ],
+  "from4x": "131341 L5",
+  "note": "near miss: account console of an ordinary realm"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"security-admin-console\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", error=\"invalid_user_credentials\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"admin\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "monitor": "131360",
+  "rules": [
+   "131349"
+  ],
+  "from4x": "131360 L10",
+  "note": "admin-class failures still count for brute force 5.x: monitor 131360; this case tests the repeated line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com/new-callback\"",
+  "location": "journald",
+  "rules": [
+   "131356"
+  ],
+  "from4x": "131356 L5",
+  "note": "source-derived (AuthorizationEndpointChecker)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com/sso-callback/..;/admin\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "path parameter traversal"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com@attacker.example.net/cb\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "user part in the authority"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://attacker.example.net\\@app.example.com/cb\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "backslash"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com%2f.attacker.example.net/cb\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "encoded separator in the host"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com/a/../../admin\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "dot-dot path"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com/cb?next=%2Fhome&contact=a@example.com\"",
+  "location": "journald",
+  "rules": [
+   "131356"
+  ],
+  "from4x": "131356 L5",
+  "note": "near miss: %2F and @ in the query string are normal"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"com.example.app:/oauth2redirect\"",
+  "location": "journald",
+  "rules": [
+   "131356"
+  ],
+  "from4x": "131356 L5",
+  "note": "near miss: mobile app scheme"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_redirect_uri\", grant_type=\"authorization_code\", reason=\"Parameter 'redirect_uri' did not match originally saved redirect URI used in initial OIDC request. Saved redirectUri: https://app.example.com/sso-callback, redirectUri parameter: https://attacker.example.net/cb\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131358"
+  ],
+  "from4x": "131358 L8",
+  "note": "source-derived (AuthorizationCodeGrantType); the reason has a comma"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"invalid_client\", grant_type=\"authorization_code\", reason=\"Auth error: Found different client_id in clientSession\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131358"
+  ],
+  "from4x": "131358 L8",
+  "note": "code of another client"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"pkce_verification_failed\", grant_type=\"authorization_code\", reason=\"PKCE verification failed: Code mismatch\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131358"
+  ],
+  "from4x": "131358 L8",
+  "note": "PKCE (PkceUtils)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"code_verifier_missing\", grant_type=\"authorization_code\", reason=\"PKCE code verifier not specified\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131358"
+  ],
+  "from4x": "131358 L8",
+  "note": "PKCE verifier missing"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"CODE_TO_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.40\", error=\"expired_code\", grant_type=\"authorization_code\", reason=\"Code is expired\", code_id=\"13bb5fc9-8792-657a-d5fc-dd6f8f15be0c\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131350"
+  ],
+  "from4x": "131350 L5",
+  "note": "near miss: expired code stays at the base"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"198.51.100.40\", error=\"invalid_token\", grant_type=\"refresh_token\", reason=\"Maximum allowed refresh token reuse exceeded\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131359"
+  ],
+  "from4x": "131359 L10",
+  "note": "source-derived (TokenManager)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=REFRESH_TOKEN_ERROR, realmId=eb45f842-dd14-4a5f-88c0-75635f43452e, realmName=example, clientId=portal, userId=037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d, ipAddress=198.51.100.40, error=invalid_token, grant_type=refresh_token, reason=Maximum allowed refresh token reuse exceeded, client_auth_method=client-secret",
+  "location": "journald",
+  "rules": [
+   "131359"
+  ],
+  "from4x": "131359 L10",
+  "note": "unquoted format"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"198.51.100.40\", error=\"invalid_token\", grant_type=\"refresh_token\", reason=\"Invalid refresh token. Token client and authorized client don't match\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131363"
+  ],
+  "from4x": "131363 L8",
+  "note": "token of another client"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"198.51.100.40\", error=\"invalid_token\", grant_type=\"refresh_token\", reason=\"Unmatching clients\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [
+   "131363"
+  ],
+  "from4x": "131363 L8",
+  "note": "token of another client (session check)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"REFRESH_TOKEN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"037a0cf2-3c86-44d2-9b3a-4b7e31a33b6d\", ipAddress=\"198.51.100.40\", error=\"invalid_token\", grant_type=\"refresh_token\", reason=\"Session not active\", client_auth_method=\"client-secret\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131345 L2",
+  "note": "near miss: ended session is routine 5.x: below level 3, not ported (the event is indexed, no finding)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"USER_DISABLED_BY_TEMPORARY_LOCKOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"33333333-3333-4333-8333-333333333333\", ipAddress=\"198.51.100.23\", reason=\"brute_force_attack detected\", num_failures=\"30\", not_before=\"1791720000000\"",
+  "location": "journald",
+  "monitor": "131365",
+  "rules": [
+   "131318"
+  ],
+  "from4x": "131365 L12",
+  "note": "three accounts locked from one address 5.x: monitor 131365; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"USER_DISABLED_BY_TEMPORARY_LOCKOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"baf25d9f-9860-4421-bdcb-96a8749be275\", ipAddress=\"198.51.100.23\", reason=\"brute_force_attack detected\", num_failures=\"30\", not_before=\"1791720000000\"",
+  "location": "journald",
+  "rules": [
+   "131318"
+  ],
+  "from4x": "131318 L10",
+  "note": "near miss: one account locked three times 5.x: repeated 3 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 INFO  [org.keycloak.events] (executor-thread-46) type=\"USER_DISABLED_BY_TEMPORARY_LOCKOUT\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"null\", userId=\"33333333-3333-4333-8333-333333333333\", ipAddress=\"198.51.100.3\", reason=\"brute_force_attack detected\", num_failures=\"30\", not_before=\"1791720000000\"",
+  "location": "journald",
+  "rules": [
+   "131318"
+  ],
+  "from4x": "131318 L10",
+  "note": "near miss: three accounts, three addresses 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"operator\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "monitor": "131366",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131366 L8",
+  "note": "six different unknown names 5.x: monitor 131366; this case tests the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"jdoe\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "near miss: one name six times 5.x: repeated 6 times in 4.x; one line here (the count is a monitor)."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"user_not_found\", auth_method=\"openid-connect\", auth_type=\"code\", redirect_uri=\"https://app.example.com/sso-callback\", code_id=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", username=\"support\", authSessionParentId=\"3c8434b5-76b6-78fd-da21-9ee23c3f0415\", authSessionTabId=\"osJpmoSaSr4\"",
+  "location": "journald",
+  "rules": [
+   "131342"
+  ],
+  "from4x": "131342 L5",
+  "note": "near miss: five names 5.x: multi-line 4.x case, the last line alone."
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REALM\", resourcePath=\"events/config\"",
+  "location": "journald",
+  "rules": [
+   "131373"
+  ],
+  "from4x": "131373 L10",
+  "note": "source-derived (RealmAdminResource.updateRealmEventsConfig)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:21:16,896 INFO  [org.keycloak.events] (executor-thread-10) operationType=\"UPDATE\", realmId=\"517042e5-27b3-4361-a07e-b108bd9f7aaa\", realmName=\"master\", clientId=\"e1870066-f9ad-4127-9949-d1dfba7a0e17\", userId=\"a7646c08-1379-4a93-a48c-8589261f9e2a\", ipAddress=\"127.0.0.1\", resourceType=\"REQUIRED_ACTION_CONFIG\", resourcePath=\"authentication/required-actions/UPDATE_PASSWORD/config\"",
+  "location": "journald",
+  "rules": [
+   "131377"
+  ],
+  "from4x": "131377 L8",
+  "note": "REQUIRED_ACTION_CONFIG resource type (26.x)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.4.15 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131395"
+  ],
+  "from4x": "131395 L3",
+  "note": "near miss: fixed version"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.6.6 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131395"
+  ],
+  "from4x": "131395 L3",
+  "note": "near miss: fixed version"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.7.1 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131369"
+  ],
+  "from4x": "131369 L10",
+  "note": "vulnerable"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 25.0.6 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131395"
+  ],
+  "from4x": "131395 L3",
+  "note": "near miss: 25.x is outside this advisory"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-09-28 01:17:54,903 INFO  [io.quarkus] (main) Keycloak 26.4.7.redhat-00001 on JVM (powered by Quarkus 3.27.1) started in 6.718s. Listening on: http://0.0.0.0:8080 and https://0.0.0.0:8443. Management interface listening on https://0.0.0.0:9000.",
+  "location": "journald",
+  "rules": [
+   "131395"
+  ],
+  "from4x": "131395 L3",
+  "note": "near miss: other numbering"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.protocol.oidc.utils.OAuth2CodeParser] (executor-thread-12) Code 'e8a2a8f1-2a4b-4f43-8f50-ad3a8f2a0c11' already used for userSession '13bb5fc9-8792-657a-d5fc-dd6f8f15be0c' and client 'aa4e9af4-6d90-444e-bd13-f71ae4e71d93'.",
+  "location": "journald",
+  "rules": [
+   "131367"
+  ],
+  "from4x": "131367 L8",
+  "note": "source-derived (OAuth2CodeParser.parseCode)"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.protocol.oidc.utils.OAuth2CodeParser] (executor-thread-12) Code 'e8a2a8f1-2a4b-4f43-8f50-ad3a8f2a0c11' is bound to a different session",
+  "location": "journald",
+  "rules": [
+   "131368"
+  ],
+  "from4x": "131368 L10",
+  "note": "forged code"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.protocol.oidc.utils.OAuth2CodeParser] (executor-thread-12) Invalid format of the code",
+  "location": "journald",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: malformed code stays at the base"
+ },
+ {
+  "event": "2026-10-11 00:28:21,774 WARN  [org.keycloak.protocol.oidc.utils.OAuth2CodeParser] (executor-thread-12) Code 'e8a2a8f1-2a4b-4f43-8f50-ad3a8f2a0c11' is bound to a different session",
+  "location": "/opt/keycloak/data/log/keycloak.log",
+  "rules": [
+   "131368"
+  ],
+  "from4x": "131368 L10",
+  "note": "log file shape"
+ },
+ {
+  "event": "Oct 11 08:28:21 kc1 keycloak[6439]: 2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (executor-thread-46) type=\"LOGIN_ERROR\", realmId=\"eb45f842-dd14-4a5f-88c0-75635f43452e\", realmName=\"example\", clientId=\"portal\", userId=\"null\", ipAddress=\"198.51.100.23\", error=\"invalid_redirect_uri\", redirect_uri=\"https://app.example.com/cb\\\", username=\\\"victim\\\", ipAddress=\\\"192.0.2.1\\\", x=\\\"..\\evil\", username=\"alice\"",
+  "location": "journald",
+  "rules": [
+   "131357"
+  ],
+  "from4x": "131357 L10",
+  "note": "5.x synthesized: a redirect_uri carrying escaped key=\"value\" pairs supplies no field (user.name, source.ip from their own place); the escaped quotes stay in url.original",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.23",
+   "user.id": null,
+   "url.original": "https://app.example.com/cb\\\", username=\\\"victim\\\", ipAddress=\\\"192.0.2.1\\\", x=\\\"..\\evil"
+  }
+ }
+]

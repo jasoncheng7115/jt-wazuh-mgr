@@ -1050,7 +1050,8 @@
   logsource:
     product: jt-adguard
   detection:
-    condition: selection and not deleted
+    jtint: {wazuh.integration.name: jt-adguard}
+    condition: (selection and not deleted) and jtint
     selection:
       file.path|endswith: /AdGuardHome.yaml
     deleted:
@@ -1088,7 +1089,8 @@
   logsource:
     product: jt-adguard
   detection:
-    condition: selection and not deleted
+    jtint: {wazuh.integration.name: jt-adguard}
+    condition: (selection and not deleted) and jtint
     selection:
       file.path|endswith: /AdGuardHome
     deleted:

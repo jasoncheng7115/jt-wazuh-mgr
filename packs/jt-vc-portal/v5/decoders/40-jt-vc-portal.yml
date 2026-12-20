@@ -1,0 +1,313 @@
+# jt-vc-portal classifier: one class per 4.x rule in event.action, from the temporary fields that the
+# shape decoders (10-jt-vc-portal-audit.yml, 20-jt-vc-portal-export.yml) leave. The classes are set in
+# the order of the 4.x rule tree: a later step (a 4.x child rule, or a sibling that won by level)
+# overrides an earlier one, so each record carries exactly one class and gives at most one finding.
+#
+# Fields (WCS):
+#   event.code          the portal's action, verbatim (login, login_fail, settings_update, ...); only on
+#                       known records (not on sample data or unknown shapes)
+#   event.action        the class (table below)
+#   message             the portal's detail text (written in the language of the person who acted)
+#   user.name           the acting account (4.x actor; the typed name of a failed sign-in, the guest's
+#                       display name for guest_join, system or cli for jobs)
+#   user.full_name      actor_name (audit file)
+#   user.roles          the portal's role (admin, host, guest; audit file only)
+#   source.ip           the address the portal recorded, ::ffff: removed (audit file and CEF)
+#   network.direction   internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, ::1, fc00::/7,
+#                       fe80::/10) or external (any other address except 0.0.0.0/8 and ::, as 4.x);
+#                       absent when there is no address or it is 0.0.0.0 / ::
+#   user_agent.original the browser (audit file)
+#   event.outcome       success / failure (result ok / fail; sign-ins); event.category authentication
+#   tags                vc-portal.listed-account: the account is in the KVDB jt-vc-portal-quiet-accounts
+#                       (optional tuning); vc-portal.sample-data; vc-portal.no-prefix (audit line
+#                       collected without the agent group's prefix)
+#
+# event.action -> 4.x rule (finding = a Sigma rule exists; "-" = 4.x level 0-2, indexed only):
+#   export-test 132103 | unclassified-action 132104 | unknown-shape 132106 | sample-data -
+#   sign-in 132110/132111 - | admin-sign-in 132112 | public-sign-in 132115 | admin-public-sign-in 132116
+#   builtin-admin-sign-in 132118 | listed-sign-in 132113/132119 - | sign-out 132114 -
+#   login-failed 132120 | second-factor-failed 132121 | login-while-locked 132122 | sso-failed 132123
+#   sso-test-failed 132124 | account-created 132130 | admin-account-created 132131
+#   account-changed 132132 | admin-role-granted 132133 | account-deleted 132134
+#   own-credential-changed 132135 | second-factor-disabled 132136 | cosmetic-setting 132137 -
+#   sensitive-change-from-public 132138 | export-changed-from-public 132139 | settings-changed 132140
+#   sso-settings-changed 132141 | sign-in-path-changed 132142 | mail-server-changed 132143
+#   export-changed 132144 | export-disabled 132145 | media-destination-changed 132146
+#   settings-imported 132147 | settings-exported 132148 | usage-counter-corrected 132149
+#   recording-downloaded 132160 | recordings-deleted 132161 | transcript-downloaded 132162
+#   transcript-deleted 132163 | transcript-removed-with-recording 132164
+#   transcript-speakers-renamed 132165 | transcript-job 132166 - | transcript-failed 132167
+#   audit-log-exported 132168 | transcript-opened 132169 - | meeting-activity 132170 -
+#   guest-joined 132171 - | room-deleted 132172 - | listed-account-action 132180 -
+#   record (a known JSON record with the action "test": no 4.x rule)
+#
+# Detail texts are matched in the three languages the portal ships (Chinese, English, Japanese),
+# anchored at the start as in 4.x. RE2; "[.]" is a literal dot.
+name: decoder/jt-vc-portal/0
+enabled: true
+metadata:
+  title: jt-vc-portal audit records
+  author: Jason Tools
+  description: Classifies jt-vc-portal audit records (audit file, syslog and CEF export) into event.action, one value per 4.x rule, with the account, address, role and detail in WCS fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-vc-portal-audit/0
+  - decoder/jt-vc-portal-export/0
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-vc-portal
+      - observer.vendor: Jason Tools
+      - observer.product: jt-vc-portal
+  - check: "$_vc.shape == 'audit' AND not_exists($_vc.pfx)"
+    map:
+      - tags: array_append(vc-portal.no-prefix)
+
+  # sample data and unknown shapes (4.x: demo records stop at the base; 132106)
+  - check: "exists($_vc.demo)"
+    map:
+      - event.action: sample-data
+      - tags: array_append(vc-portal.sample-data)
+  - check: "exists($_vc.unknown) AND not_exists($_vc.demo)"
+    map:
+      - event.action: unknown-shape
+
+  # ---- the values of a known record -------------------------------------------------------------
+  - check: "exists($_vc.known) AND not_exists($_vc.demo) AND exists($_vc.code)"
+    map:
+      - _vc.ok: "yes"
+      - event.code: $_vc.code
+      - event.action: record
+  - check: "exists($_vc.ok) AND exists($_vc.detail) AND $_vc.detail != ''"
+    map:
+      - message: $_vc.detail
+  - check: "exists($_vc.ok) AND exists($_vc.actor) AND $_vc.actor != ''"
+    map:
+      - user.name: $_vc.actor
+      - related.user: array_append($_vc.actor)
+  - check: "exists($_vc.ok) AND exists($_vc.actor_name) AND $_vc.actor_name != ''"
+    map:
+      - user.full_name: $_vc.actor_name
+  - check: "exists($_vc.ok) AND exists($_vc.role) AND $_vc.role != ''"
+    map:
+      - user.roles: array_append($_vc.role)
+  - check: "exists($_vc.ok) AND exists($_vc.ua) AND $_vc.ua != ''"
+    map:
+      - user_agent.original: $_vc.ua
+  - check: "exists($_vc.ok) AND exists($user.name) AND in_kvdb($user.name, 'jt-vc-portal-quiet-accounts')"
+    map:
+      - _vc.isl: "yes"
+      - tags: array_append(vc-portal.listed-account)
+
+  # the address; an IPv4 address in its IPv6 form (::ffff:a.b.c.d) loses the prefix
+  - check: "exists($_vc.ok) AND exists($_vc.ip) AND regex_match($_vc.ip, '^(?:::ffff:)?[0-9A-Fa-f.:]+$')"
+    map:
+      - _vc.addr: "regex_extract($_vc.ip, '^(?:::ffff:)?([0-9A-Fa-f.:]+)$')"
+  - check: "exists($_vc.addr) AND (is_ipv4($_vc.addr) OR is_ipv6($_vc.addr))"
+    map:
+      - source.ip: $_vc.addr
+      - related.ip: array_append($_vc.addr)
+  - check: "exists($source.ip) AND is_ipv4($source.ip) AND NOT in_cidr($source.ip, '0.0.0.0/8')"
+    map:
+      - network.direction: external
+  - check: "exists($source.ip) AND is_ipv6($source.ip) AND $source.ip != '::'"
+    map:
+      - network.direction: external
+  - check: >-
+      exists($network.direction) AND
+      ((is_ipv4($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12')
+        OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8')
+        OR in_cidr($source.ip, '100.64.0.0/10')))
+       OR (is_ipv6($source.ip) AND ($source.ip == '::1' OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:')
+        OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))))
+    map:
+      - network.direction: internal
+
+  # ---- classes ------------------------------------------------------------------------------------
+  # 132104: an action this pack does not know (a newer portal version)
+  - check: "exists($_vc.ok) AND NOT regex_match($event.code, '^(?:login|sso_login|logout|login_fail|login_2fa_fail|login_locked|sso_fail|account_create|account_update|account_delete|password_change|2fa_enable|2fa_disable|profile_update|theme_update|site_update|settings_update|settings_change|settings_import|settings_export|usage_baseline|recording_download|recording_delete|recording_cleanup|transcript_download|transcript_delete|transcript_view|transcript_speakers|transcript_request|transcript_done|transcript_cancel|transcript_failed|audit_export|room_create|room_enter|room_delete|guest_join|invite_sent|test)$')"
+    map:
+      - event.action: unclassified-action
+  # 132103: the export's "send test" button (syslog and CEF only; a JSON record "test" stays a record)
+  - check: "exists($_vc.ok) AND $event.code == 'test' AND $_vc.shape != 'audit'"
+    map:
+      - event.action: export-test
+
+  # sign-in (132110-132119)
+  - check: "exists($_vc.ok) AND ($event.code == 'login' OR $event.code == 'sso_login')"
+    map:
+      - event.action: sign-in
+      - event.category: array_append(authentication)
+      - event.outcome: success
+      - _vc.signin: "yes"
+  - check: "exists($_vc.signin) AND $_vc.role == 'admin' AND $network.direction == 'internal'"
+    map:
+      - event.action: admin-sign-in
+  - check: "exists($_vc.signin) AND $network.direction == 'external'"
+    map:
+      - event.action: public-sign-in
+  - check: "exists($_vc.signin) AND $network.direction == 'external' AND $_vc.role == 'admin'"
+    map:
+      - event.action: admin-public-sign-in
+  - check: "exists($_vc.signin) AND $_vc.shape == 'syslog' AND $user.name == 'jtvc-admin'"
+    map:
+      - event.action: builtin-admin-sign-in
+  - check: "exists($_vc.signin) AND exists($_vc.isl) AND ($network.direction == 'internal' OR $event.action == 'builtin-admin-sign-in')"
+    map:
+      - event.action: listed-sign-in
+  - check: "exists($_vc.ok) AND $event.code == 'logout'"
+    map:
+      - event.action: sign-out
+
+  # failed sign-in (132120-132124)
+  - check: "exists($_vc.ok) AND $event.code == 'login_fail'"
+    map:
+      - event.action: login-failed
+      - _vc.failed: "yes"
+  - check: "exists($_vc.ok) AND $event.code == 'login_2fa_fail'"
+    map:
+      - event.action: second-factor-failed
+      - _vc.failed: "yes"
+  - check: "exists($_vc.ok) AND $event.code == 'login_locked'"
+    map:
+      - event.action: login-while-locked
+      - _vc.failed: "yes"
+  - check: "exists($_vc.ok) AND $event.code == 'sso_fail'"
+    map:
+      - event.action: sso-failed
+      - _vc.failed: "yes"
+  - check: "exists($_vc.failed)"
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "$event.action == 'sso-failed' AND starts_with($message, 'oidc test: ')"
+    map:
+      - event.action: sso-test-failed
+
+  # accounts and second factor (132130-132137)
+  - check: "exists($_vc.ok) AND $event.code == 'account_create'"
+    map:
+      - event.action: account-created
+      - event.category: array_append(iam)
+      - event.type: array_append(creation)
+  - check: "$event.action == 'account-created' AND regex_match($message, '(?:，|, |、)admin(?:）|[)])$')"
+    map:
+      - event.action: admin-account-created
+  - check: "exists($_vc.ok) AND $event.code == 'account_update'"
+    map:
+      - event.action: account-changed
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+  - check: "$event.action == 'account-changed' AND regex_match($message, '(?:角色|Role|ロール) ?→ ?admin')"
+    map:
+      - event.action: admin-role-granted
+  - check: "exists($_vc.ok) AND $event.code == 'account_delete'"
+    map:
+      - event.action: account-deleted
+      - event.category: array_append(iam)
+      - event.type: array_append(deletion)
+  - check: "exists($_vc.ok) AND ($event.code == 'password_change' OR $event.code == '2fa_enable')"
+    map:
+      - event.action: own-credential-changed
+  - check: "exists($_vc.ok) AND $event.code == '2fa_disable'"
+    map:
+      - event.action: second-factor-disabled
+  - check: "exists($_vc.ok) AND ($event.code == 'profile_update' OR $event.code == 'theme_update' OR $event.code == 'site_update')"
+    map:
+      - event.action: cosmetic-setting
+
+  # settings (132140-132149); the detail prefixes are mutually exclusive
+  - check: "exists($_vc.ok) AND ($event.code == 'settings_update' OR $event.code == 'settings_change')"
+    map:
+      - event.action: settings-changed
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+  - check: "$event.action == 'settings-changed' AND regex_match($message, '^(?:單一登入設定|Single sign-on settings|シングルサインオン設定|CLI: sso-cli[.]php|SSO|OIDC)')"
+    map:
+      - event.action: sso-settings-changed
+  - check: "$event.action == 'settings-changed' AND regex_match($message, '^(?:登入路徑已變更|Login path changed|ログインパスを変更)')"
+    map:
+      - event.action: sign-in-path-changed
+  - check: "$event.action == 'settings-changed' AND starts_with($message, 'SMTP')"
+    map:
+      - event.action: mail-server-changed
+  - check: "$event.action == 'settings-changed' AND regex_match($message, '^(?:登入記錄外拋|Login log forwarding|ログイン記録の転送)')"
+    map:
+      - event.action: export-changed
+  - check: "$event.action == 'export-changed' AND regex_match($message, '(?:（停用）|[(]disabled[)]|（無効）)$')"
+    map:
+      - event.action: export-disabled
+  - check: "$event.action == 'settings-changed' AND regex_match($message, '^(?:連線模式設定|Connection mode settings|接続モード設定|Jibri |逐字稿與摘要設定|Transcript and summary settings|文字起こしと要約の設定|已向語音服務註冊|Registered webhook|音声サービスに webhook)')"
+    map:
+      - event.action: media-destination-changed
+  - check: "exists($_vc.ok) AND $event.code == 'settings_import'"
+    map:
+      - event.action: settings-imported
+      - event.category: array_append(configuration)
+  - check: "exists($_vc.ok) AND $event.code == 'settings_export'"
+    map:
+      - event.action: settings-exported
+  - check: "exists($_vc.ok) AND $event.code == 'usage_baseline'"
+    map:
+      - event.action: usage-counter-corrected
+
+  # recordings, transcripts, audit export (132160-132169)
+  - check: "exists($_vc.ok) AND $event.code == 'recording_download'"
+    map:
+      - event.action: recording-downloaded
+  - check: "exists($_vc.ok) AND ($event.code == 'recording_delete' OR $event.code == 'recording_cleanup')"
+    map:
+      - event.action: recordings-deleted
+  - check: "exists($_vc.ok) AND $event.code == 'transcript_download'"
+    map:
+      - event.action: transcript-downloaded
+  - check: "exists($_vc.ok) AND $event.code == 'transcript_delete'"
+    map:
+      - event.action: transcript-deleted
+  - check: "$event.action == 'transcript-deleted' AND $user.name == 'system'"
+    map:
+      - event.action: transcript-removed-with-recording
+  - check: "exists($_vc.ok) AND $event.code == 'transcript_speakers'"
+    map:
+      - event.action: transcript-speakers-renamed
+  - check: "exists($_vc.ok) AND ($event.code == 'transcript_request' OR $event.code == 'transcript_done' OR $event.code == 'transcript_cancel')"
+    map:
+      - event.action: transcript-job
+  - check: "exists($_vc.ok) AND $event.code == 'transcript_failed'"
+    map:
+      - event.action: transcript-failed
+  - check: "exists($_vc.ok) AND $event.code == 'audit_export'"
+    map:
+      - event.action: audit-log-exported
+  - check: "exists($_vc.ok) AND $event.code == 'transcript_view'"
+    map:
+      - event.action: transcript-opened
+
+  # meetings (132170-132172)
+  - check: "exists($_vc.ok) AND ($event.code == 'room_create' OR $event.code == 'room_enter' OR $event.code == 'invite_sent')"
+    map:
+      - event.action: meeting-activity
+  - check: "exists($_vc.ok) AND $event.code == 'guest_join'"
+    map:
+      - event.action: guest-joined
+  - check: "exists($_vc.ok) AND $event.code == 'room_delete'"
+    map:
+      - event.action: room-deleted
+
+  # optional tuning: transcript downloads and speaker edits of listed accounts (132180)
+  - check: "exists($_vc.isl) AND ($event.action == 'transcript-downloaded' OR $event.action == 'transcript-speakers-renamed')"
+    map:
+      - event.action: listed-account-action
+
+  # sensitive administration from a public address (132138, 132139; 132145 keeps its level 12)
+  - check: >-
+      $network.direction == 'external' AND ($event.action == 'admin-account-created'
+      OR $event.action == 'admin-role-granted' OR $event.action == 'sso-settings-changed'
+      OR $event.action == 'sign-in-path-changed' OR $event.action == 'settings-imported'
+      OR $event.action == 'settings-exported' OR $event.action == 'audit-log-exported')
+    map:
+      - event.action: sensitive-change-from-public
+  - check: "$network.direction == 'external' AND $event.action == 'export-changed'"
+    map:
+      - event.action: export-changed-from-public

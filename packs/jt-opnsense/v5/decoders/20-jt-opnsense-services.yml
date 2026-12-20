@@ -1,0 +1,231 @@
+# OPNsense services that log through syslog (the os-wazuh-agent plugin's copy, or syslog sent to the
+# manager): API keys, login protection, configd, pkg, dpinger. Each decoder takes only the shapes the
+# rules need, so other packs' decoders still see every other line of these programs.
+#
+# Fields: event.action (see each decoder), user.name, source.ip, url.original, process.command_line
+# (the configd action), process.user.name (the OS user calling configd), event.reason (the configd
+# message, the firmware text), package.name / package.version, network.name (the gateway),
+# destination.ip (the gateway's monitor address), service.previous.state / service.state (the alarm).
+
+# ---- API requests with a key (syslog ident "api", Base/ApiControllerBase.php) ------------------
+#   uri /api/core/firmware/status authentication failed for api key <key>
+#   uri /api/firewall/filter/apply not accessible for user <user> using api key <key>
+# The source address is not in either line.
+name: decoder/jt-opnsense-api/0
+enabled: true
+metadata:
+  title: OPNsense API key requests
+  author: Jason Tools
+  description: OPNsense API requests refused for a wrong key or missing privileges (syslog ident api).
+  references:
+    - https://github.com/opnsense/core/blob/master/src/opnsense/mvc/app/controllers/OPNsense/Base/ApiControllerBase.php
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'api' AND regex_match($message, '^uri [^ ]+ (?:authentication failed for api key|not accessible for user) ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.api
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - url.original: "regex_extract($message, '^uri ([^ ]+) ')"
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "regex_match($message, '^uri [^ ]+ authentication failed for api key ')"
+    map:
+      - event.action: api-key-failure
+      - event.type: array_append(start)
+      - tags: array_append(opnsense.api-key-failure)
+  - check: "regex_match($message, '^uri [^ ]+ not accessible for user [^ ]+ using api key ')"
+    map:
+      - event.action: api-denied
+      - event.type: array_append(denied)
+      - user.name: "regex_extract($message, '^uri [^ ]+ not accessible for user ([^ ]+) using api key ')"
+---
+# ---- login protection (scripts/syslog/lockout_handler, ident lockout_handler) -----------------
+#   lockout 203.0.113.9 [using table sshlockout] after 6 attempts
+name: decoder/jt-opnsense-lockout/0
+enabled: true
+metadata:
+  title: OPNsense login protection
+  author: Jason Tools
+  description: OPNsense login protection locking out an address after failed web interface or SSH logins.
+  references:
+    - https://github.com/opnsense/core/blob/master/src/opnsense/scripts/syslog/lockout_handler
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'lockout_handler' AND regex_match($message, '^lockout [^ ]+ [[]using table ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.lockout
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - event.action: lockout
+      - event.category: array_append(authentication)
+      - event.type: array_append(denied)
+      - event.outcome: failure
+      - tags: array_append(opnsense.lockout)
+      - _o.ip: "regex_extract($message, '^lockout (?:::ffff:)?([^ ]+) ')"
+      - rule.name: "regex_extract($message, ' [[]using table ([^]]+)[]]')"
+      - _o.n: "regex_extract($message, '[]] after ([0-9]+) attempts')"
+  - check: "exists($_o.n)"
+    map:
+      - event.sequence: parse_long($_o.n)
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - source.address: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - map:
+      - _o: delete()
+---
+# ---- configd, the backend every action goes through (ident configd.py) -------------------------
+#   action allowed firmware.update for user root          (processhandler.py)
+#   action get_rule_aliases_csv.reload not found for user nobody
+#   [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] delete entry from pf table ( sshlockout / 203.0.113.9 )
+# A busy firewall writes 50,000 configd lines a day, nearly all routine status queries (4.x level 0).
+# Only the lines the rules read are kept in this space; every other configd line is discarded here.
+name: decoder/jt-opnsense-configd/0
+enabled: true
+metadata:
+  title: OPNsense configd
+  author: Jason Tools
+  description: OPNsense configd actions (firmware, power, factory reset, logging or detection stopped, blocked addresses released).
+  references:
+    - https://github.com/opnsense/core/blob/master/src/opnsense/service/modules/processhandler.py
+    - https://github.com/opnsense/core/tree/master/src/opnsense/service/conf/actions.d
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'configd.py'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.configd
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+  - check: "regex_match($message, '^action allowed [^ ]+ for user ')"
+    map:
+      - event.action: configd-action
+      - process.command_line: "regex_extract($message, '^action allowed ([^ ]+) for user ')"
+      - process.user.name: "regex_extract($message, '^action allowed [^ ]+ for user ([^ ]+)')"
+  - check: "regex_match($message, '^action [^ ]+ not found for user ')"
+    map:
+      - event.action: configd-unknown-action
+      - process.command_line: "regex_extract($message, '^action ([^ ]+) not found for user ')"
+      - process.user.name: "regex_extract($message, ' not found for user ([^ ]+)')"
+      - tags: array_append(opnsense.configd-unknown)
+  - check: "regex_match($message, '^[[][0-9a-f-]{36}[]] ')"
+    map:
+      - event.action: configd-message
+      - event.id: "regex_extract($message, '^[[]([0-9a-f-]{36})[]] ')"
+      - event.reason: "regex_extract($message, '^[[][0-9a-f-]{36}[]] (.*)$')"
+  - check: "$event.action == 'configd-action' AND regex_match($process.command_line, '^firmware[.](?:update|upgrade|install|remove|reinstall|sync|resync)$')"
+    map:
+      - tags: array_append(opnsense.configd-firmware)
+      - event.category: array_append(package)
+  - check: "$event.action == 'configd-action' AND $process.command_line == 'firmware.auto-update'"
+    map:
+      - tags: array_append(opnsense.configd-auto-update)
+      - event.category: array_append(package)
+  - check: "$event.action == 'configd-action' AND regex_match($process.command_line, '^(?:system[.](?:reboot|halt)|firmware[.](?:reboot|poweroff))$')"
+    map:
+      - tags: array_append(opnsense.configd-power)
+  - check: "$event.action == 'configd-action' AND $process.command_line == 'system.reset_factory_defaults'"
+    map:
+      - tags: array_append(opnsense.configd-factory-reset)
+  - check: "$event.action == 'configd-action' AND $process.command_line == 'system.flush.config_history'"
+    map:
+      - tags: array_append(opnsense.configd-flush-history)
+  - check: "$event.action == 'configd-action' AND regex_match($process.command_line, '^(?:syslog[.](?:stop|reset)|ids[.]stop|wazuh_agent[.]stop|crowdsec[.](?:stop|decisions-delete))$')"
+    map:
+      - tags: array_append(opnsense.configd-detection-stopped)
+  # an address taken out of a table that holds blocked attackers, or the table emptied
+  - check: "$event.action == 'configd-message' AND regex_match($event.reason, '^(?:delete entry from pf table [(] |kill pf table [(] )(?:sshlockout|virusprot|__wazuh_agent_drop|crowdsec6?_blocklists) ')"
+    map:
+      - tags: array_append(opnsense.configd-block-released)
+      - event.category: array_append(network)
+  - check: "$event.action == 'configd-message' AND regex_match($event.reason, '^delete entry from pf table [(] [^ ]+ / (?:::ffff:)?[0-9A-Fa-f:.]+ [)]')"
+    map:
+      - _o.ip: "regex_extract($event.reason, '^delete entry from pf table [(] [^ ]+ / (?:::ffff:)?([0-9A-Fa-f:.]+) [)]')"
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - destination.ip: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - check: "NOT exists($tags)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _o: delete()
+---
+# ---- FreeBSD pkg (programs pkg and pkg-static), one line per package --------------------------
+#   suricata upgraded: 8.0.6 -> 8.0.7_1        os-crowdsec-1.0.12 installed       os-x-1.0 deinstalled
+name: decoder/jt-opnsense-pkg/0
+enabled: true
+metadata:
+  title: FreeBSD pkg package changes
+  author: Jason Tools
+  description: Packages upgraded, downgraded, reinstalled, installed or removed on an OPNsense firewall.
+  references:
+    - https://github.com/freebsd/pkg
+parents:
+  - decoder/jt-syslog/0
+check: "($process.name == 'pkg' OR $process.name == 'pkg-static') AND regex_match($message, '^[^ ]+ (?:(?:upgraded|downgraded|reinstalled): [^ ]+ -> [^ ]+|installed|deinstalled)$')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.pkg
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - event.category: array_append(package)
+      - package.name: "regex_extract($message, '^([^ ]+) ')"
+      - event.action: "regex_extract($message, '^[^ ]+ ([a-z]+)')"
+      - package.version: "regex_extract($message, ' -> ([^ ]+)$')"
+      - event.reason: "regex_extract($message, '^[^ ]+ [a-z]+: ([^ ]+) -> ')"
+  - check: "$event.action == 'installed' OR $event.action == 'deinstalled' OR $event.action == 'downgraded'"
+    map:
+      - tags: array_append(opnsense.package-added-removed)
+---
+# ---- dpinger, the gateway monitor ---------------------------------------------------------------
+#   ALERT: WAN_GW (Addr: 198.51.100.1 Alarm: none -> down RTT: 3.9 ms RTTd: 7.0 ms Loss: 23.0 %)
+# "exiting on signal 15" (every gateway reconfiguration) is not taken: 4.x only lowered the built-in
+# rule 1004 for it, which a pack cannot do on 5.x.
+name: decoder/jt-opnsense-dpinger/0
+enabled: true
+metadata:
+  title: OPNsense gateway monitor (dpinger)
+  author: Jason Tools
+  description: dpinger gateway alarms (down, loss, delay, recovered).
+  references:
+    - https://github.com/dennypage/dpinger
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'dpinger' AND regex_match($message, '^ALERT: [^ ]+ [(]Addr: [^ ]+ Alarm: [^ ]+ -> [^ ]+ ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.dpinger
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - event.action: gateway-alarm
+      - event.category: array_append(network)
+      - network.name: "regex_extract($message, '^ALERT: ([^ ]+) ')"
+      - _o.ip: "regex_extract($message, ' [(]Addr: ([^ ]+) Alarm: ')"
+      - service.previous.state: "regex_extract($message, ' Alarm: ([^ ]+) -> ')"
+      - service.state: "regex_extract($message, ' Alarm: [^ ]+ -> ([^ ]+) ')"
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - destination.ip: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - map:
+      - _o: delete()

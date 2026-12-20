@@ -1,0 +1,1799 @@
+[
+ {
+  "event": "jt-vc-portal: {\"ts\":1779367868,\"time\":\"2026-05-21T20:51:08+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132117 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; host from a private address, first time this pair is seen [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]",
+  "fields": {
+   "event.module": "jt-vc-portal",
+   "event.action": "sign-in",
+   "event.code": "login",
+   "user.name": "jdoe",
+   "source.ip": "10.0.0.200",
+   "network.direction": "internal",
+   "user.roles": "host",
+   "event.outcome": "success"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779367868,\"time\":\"2026-05-21T20:51:08+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; 50 identical sign-ins of a host account from a private address: the last one is below the alert level [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 50 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790568213,\"time\":\"2026-09-28T12:03:33+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（host）\",\"actor\":\"host2\",\"actor_name\":\"SSO-Smoke\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132111 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; 50 SSO sign-ins of a host account, private address [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 50 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779367868,\"time\":\"2026-05-21T20:51:08+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.201\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132117 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; same account from a second private address is a new pair [5.x: the 4.x case is 2 lines; only the last one is replayed, without correlation state] [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779251480,\"time\":\"2026-05-20T12:31:20+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132112"
+  ],
+  "from4x": "132117 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; administrator, first time from this address (first-seen wins, also level 3) [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779251480,\"time\":\"2026-05-20T12:31:20+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132112"
+  ],
+  "from4x": "132112 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; administrator from a private address, pair already seen [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790587306,\"time\":\"2026-09-28T17:21:46+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（admin）\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132112"
+  ],
+  "from4x": "132112 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; administrator via SSO, private address [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790581848,\"time\":\"2026-09-28T15:50:48+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（admin）\",\"actor\":\"jdoe\",\"actor_name\":\"Cheng\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"198.51.100.76\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "from4x": "132116 L8",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; administrator via SSO from a public address; second sign-in of the pair (1.2: the first is 132107/132108) [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.20\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132115 L5",
+  "note": "synthesized from verify.php; host from a public address; second sign-in of the pair (1.2: the first is 132107/132108) [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"::ffff:203.0.113.21\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132115 L5",
+  "note": "synthesized; IPv4-mapped public address; second sign-in of the pair (1.2: the first is 132107/132108) [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]",
+  "fields": {
+   "source.ip": "203.0.113.21",
+   "network.direction": "external"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"::ffff:10.0.0.9\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; IPv4-mapped private address is private [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"fd12:3456::5\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; IPv6 unique local address is private [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"2001:db8::5\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132115 L5",
+  "note": "synthesized; public IPv6 address; second sign-in of the pair (1.2: the first is 132107/132108) [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"0.0.0.0\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; near miss: 0.0.0.0 is neither private nor public [5.x: 4.x level 2, indexed without a finding]",
+  "fields": {
+   "source.ip": "0.0.0.0",
+   "network.direction": null,
+   "event.action": "sign-in"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"100.64.1.2\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; carrier-grade NAT range counts as private [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790383005,\"time\":\"2026-09-26T08:36:45+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"Test Admin\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"curl/8.5.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132113 L0",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; optional tuning: listed test account (sandbox_lists), administrator role [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 0, indexed without a finding]",
+  "fields": {
+   "event.action": "listed-sign-in",
+   "tags": "vc-portal.listed-account"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790383005,\"time\":\"2026-09-26T08:36:45+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"Test Admin\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"198.51.100.86\",\"user_agent\":\"curl/8.5.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "from4x": "132116 L8",
+  "note": "real from the site audit log (sanitized); a listed account from a public address is never quieted; second sign-in of the pair (1.2: the first is 132107/132108) [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790568213,\"time\":\"2026-09-28T12:03:33+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（host）\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"SSO-Smoke\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132113 L0",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; listed test account, SSO [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 0, indexed without a finding]"
+ },
+ {
+  "event": "{\"ts\":1779367868,\"time\":\"2026-05-21T20:51:08+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "real from the site audit log (sanitized); collected without the prefix (built-in json decoder): no first-seen check [5.x: 4.x level 2, indexed without a finding]",
+  "fields": {
+   "event.action": "sign-in",
+   "tags": "vc-portal.no-prefix",
+   "source.ip": "10.0.0.200"
+  }
+ },
+ {
+  "event": "{\"ts\":1779251480,\"time\":\"2026-05-20T12:31:20+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132112"
+  ],
+  "from4x": "132112 L3",
+  "note": "real from the site audit log (sanitized); administrator collected without the prefix"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790568213,\"time\":\"2026-09-28T12:03:33+08:00\",\"action\":\"logout\",\"detail\":\"\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"SSO-Smoke\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132114 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; sign-out [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790604552,\"time\":\"2026-09-28T22:09:12+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe-local\",\"actor\":\"jdoe-local\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; failed password sign-in"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe（本地登入不允許此來源）\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"dk\":\"嘗試帳號：{login}（本地登入不允許此來源）\",\"dv\":{\"login\":\"jdoe\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized from verify.php; password sign-in refused in SSO-only mode"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_2fa_fail\",\"detail\":\"帳號：jdoe（驗證碼錯誤）\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132121"
+  ],
+  "from4x": "132121 L7",
+  "note": "synthesized from twofa-verify.php"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_locked\",\"detail\":\"Attempted account: jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"warn\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"dk\":\"嘗試帳號：{login}\",\"dv\":{\"login\":\"jdoe\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132122"
+  ],
+  "from4x": "132122 L6",
+  "note": "synthesized from verify.php (English interface)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790569901,\"time\":\"2026-09-28T12:31:41+08:00\",\"action\":\"sso_fail\",\"detail\":\"oidc: username or email conflicts with an existing account\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36 Edg/152.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132123"
+  ],
+  "from4x": "132123 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; SSO failure"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790604597,\"time\":\"2026-09-28T22:09:57+08:00\",\"action\":\"sso_fail\",\"detail\":\"oidc: IdP error: temporarily_unavailable\",\"actor\":\"-\",\"actor_name\":\"J. Doe\",\"role\":\"admin\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132123"
+  ],
+  "from4x": "132123 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; identity provider down"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"sso_fail\",\"detail\":\"oidc test: discovery failed\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132124"
+  ],
+  "from4x": "132124 L3",
+  "note": "synthesized from save-settings.php; connection test button"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790604552,\"time\":\"2026-09-28T22:09:12+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe-local\",\"actor\":\"jdoe-local\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132150",
+  "from4x": "132150 L10",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; 5 failures from one address [5.x: the count is monitor 132150; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790604552,\"time\":\"2026-09-28T22:09:12+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe-local\",\"actor\":\"jdoe-local\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; 4 failures: below the threshold [5.x: the 4.x case sent 4 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "{\"ts\":1790604552,\"time\":\"2026-09-28T22:09:12+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe-local\",\"actor\":\"jdoe-local\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "real from the site audit log (sanitized); 4 failures, collected without the prefix [5.x: the 4.x case sent 4 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "{\"ts\":1790604552,\"time\":\"2026-09-28T22:09:12+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe-local\",\"actor\":\"jdoe-local\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132150",
+  "from4x": "132150 L10",
+  "note": "real from the site audit log (sanitized); 5 failures, collected without the prefix (counted on ip) [5.x: the count is monitor 132150; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_locked\",\"detail\":\"嘗試帳號：jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"warn\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132122"
+  ],
+  "from4x": "132122 L6",
+  "note": "synthesized; attempts while locked are not counted again [5.x: the 4.x case sent 6 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132151",
+  "from4x": "132151 L10",
+  "note": "synthesized; no address: 10 failures for one account [5.x: the count is monitor 132151; this case checks the finding of the last event alone] [5.x: the 4.x case sent 10 copies; one event is enough without correlation state]",
+  "fields": {
+   "source.ip": null,
+   "user.name": "jdoe",
+   "event.action": "login-failed"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized; 9 failures for one account, no address [5.x: the 4.x case sent 9 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"203.0.113.6\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized; near miss: 6 failures from 6 addresses are not the address rule [5.x: the 4.x case is 6 lines; only the last one is replayed, without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790569901,\"time\":\"2026-09-28T12:31:41+08:00\",\"action\":\"sso_fail\",\"detail\":\"oidc: username or email conflicts with an existing account\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36 Edg/152.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132123"
+  ],
+  "from4x": "132123 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; SSO failures are not counted as password guessing [5.x: the 4.x case sent 6 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "monitor": "132152",
+  "from4x": "132152 L12",
+  "note": "synthesized; 5 failures then a success from the same address [5.x: the 4.x case is 6 lines; only the last one is replayed, without correlation state] [5.x: the count is monitor 132152; this case checks the finding of the last event alone]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.77\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132112"
+  ],
+  "from4x": "132117 L3",
+  "note": "synthesized; near miss: the success comes from another address [5.x: the 4.x case is 6 lines; only the last one is replayed, without correlation state] [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132107 L5",
+  "note": "synthesized; near miss: 3 failures are no brute force (1.2: the first public sign-in of the pair is 132107, same level 5) [5.x: the 4.x case is 4 lines; only the last one is replayed, without correlation state] [5.x: no first-time-seen (4.x 132107); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.78\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "monitor": "132153",
+  "from4x": "132153 L11",
+  "note": "synthesized; 10 failures for one account from 10 addresses, then a success [5.x: the 4.x case is 11 lines; only the last one is replayed, without correlation state] [5.x: the count is monitor 132153; this case checks the finding of the last event alone]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.78\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132117 L3",
+  "note": "synthesized; near miss: 9 failures for the account [5.x: the 4.x case is 10 lines; only the last one is replayed, without correlation state] [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790383005,\"time\":\"2026-09-26T08:36:45+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"Test Admin\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"curl/8.5.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "monitor": "132152",
+  "from4x": "132152 L12",
+  "note": "synthesized; a listed account is not quieted after failures [5.x: the 4.x case is 6 lines; only the last one is replayed, without correlation state] [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: the count is monitor 132152; this case checks the finding of the last event alone]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791641429,\"time\":\"2026-10-10T22:10:29+08:00\",\"action\":\"account_create\",\"detail\":\"Account svc-test (, host)\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"\",\"user_agent\":\"\",\"dk\":\"帳號 {user}（{email}，{role}）\",\"dv\":{\"user\":\"svc-test\",\"email\":\"\",\"role\":\"host\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132130"
+  ],
+  "from4x": "132130 L6",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; host account created by a job"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_create\",\"detail\":\"帳號 ops2（ops2@example.com，admin）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"dk\":\"帳號 {user}（{email}，{role}）\",\"dv\":{\"user\":\"ops2\",\"email\":\"ops2@example.com\",\"role\":\"admin\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132131"
+  ],
+  "from4x": "132131 L8",
+  "note": "synthesized from account-save.php; administrator account (Chinese)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_create\",\"detail\":\"Account ops2 (ops2@example.com, admin)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132131"
+  ],
+  "from4x": "132131 L8",
+  "note": "synthesized; administrator account (English)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_create\",\"detail\":\"Account adminsupport (adminsupport@example.com, host)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132130"
+  ],
+  "from4x": "132130 L6",
+  "note": "synthesized; near miss: \"admin\" in the name, host role; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790570237,\"time\":\"2026-09-28T12:37:17+08:00\",\"action\":\"account_update\",\"detail\":\"本機帳號 jdoe 改名為 jdoe-local（email jdoe+local@example.com），讓 AD 帳號 jdoe 以 SSO 登入\",\"actor\":\"cli\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"0.0.0.0\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132132"
+  ],
+  "from4x": "132132 L6",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; account renamed from the command line"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_update\",\"detail\":\"帳號 ops2：角色→admin、重設密碼\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132133"
+  ],
+  "from4x": "132133 L8",
+  "note": "synthesized from account-save.php; promoted (Chinese)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_update\",\"detail\":\"Account ops2: Role → admin\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132133"
+  ],
+  "from4x": "132133 L8",
+  "note": "synthesized; promoted (English)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_update\",\"detail\":\"Account ops2: Role → host, Password reset\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132132"
+  ],
+  "from4x": "132132 L6",
+  "note": "synthesized; near miss: demoted; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_delete\",\"detail\":\"帳號 ops2（ops2@example.com）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132134"
+  ],
+  "from4x": "132134 L6",
+  "note": "synthesized from account-delete.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"password_change\",\"detail\":\"變更自己的密碼\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132135"
+  ],
+  "from4x": "132135 L3",
+  "note": "synthesized from profile-save.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"2fa_enable\",\"detail\":\"啟用自己的雙因素認證\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132135"
+  ],
+  "from4x": "132135 L3",
+  "note": "synthesized from twofa-setup.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"2fa_disable\",\"detail\":\"停用自己的雙因素認證\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132136"
+  ],
+  "from4x": "132136 L6",
+  "note": "synthesized from twofa-setup.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779268058,\"time\":\"2026-05-20T17:07:38+08:00\",\"action\":\"theme_update\",\"detail\":\"切換主題：matrix\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132137 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; colour theme; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779251849,\"time\":\"2026-05-20T12:37:29+08:00\",\"action\":\"site_update\",\"detail\":\"名稱「Example Meet 2」\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132137 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; site name; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"profile_update\",\"detail\":\"介面語言→en\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132137 L2",
+  "note": "synthesized from profile-save.php; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779341803,\"time\":\"2026-05-21T13:36:43+08:00\",\"action\":\"settings_update\",\"detail\":\"會議室自訂（自建 Jitsi Meet）\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132140"
+  ],
+  "from4x": "132140 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; meeting room customisation; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779359204,\"time\":\"2026-05-21T18:26:44+08:00\",\"action\":\"settings_update\",\"detail\":\"錄影保留政策更新：時間清理 關、容量清理 開、殘留清理 關\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132140"
+  ],
+  "from4x": "132140 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; recording retention; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"單一登入設定（啟用）（僅限單一登入）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"dk\":\"單一登入設定（{state}）\",\"dv\":{\"state\":\"啟用\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "synthesized from save-settings.php; SSO (Chinese)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Single sign-on settings (Disabled)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "synthesized; SSO (English)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"シングルサインオン設定（有効）（SSO のみ）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "synthesized; SSO (Japanese)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"CLI: sso-cli.php disable\",\"actor\":\"cli\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "synthesized from sso-cli.php; emergency SSO off"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790567316,\"time\":\"2026-09-28T11:48:36+08:00\",\"action\":\"settings_change\",\"detail\":\"SSO / OIDC 設定：啟用（Keycloak https://sso.example.com/realms/vc）\",\"actor\":\"cli\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"0.0.0.0\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; hand-written record of an SSO change"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入路徑已變更（為安全不記錄實際值）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132142"
+  ],
+  "from4x": "132142 L7",
+  "note": "synthesized from save-settings.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"SMTP email (enabled)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132143"
+  ],
+  "from4x": "132143 L6",
+  "note": "synthesized from save-settings.php (English); signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入記錄外拋（啟用 gelf/udp）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132144"
+  ],
+  "from4x": "132144 L10",
+  "note": "synthesized from save-settings.php; export saved"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Login log forwarding (enabled cef/tcp)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132144"
+  ],
+  "from4x": "132144 L10",
+  "note": "synthesized; export saved (English)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入記錄外拋（停用）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132145"
+  ],
+  "from4x": "132145 L12",
+  "note": "synthesized from save-settings.php; export turned off (Chinese)"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Login log forwarding (disabled)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132145"
+  ],
+  "from4x": "132145 L12",
+  "note": "synthesized; export turned off (English)"
+ },
+ {
+  "event": "{\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Login log forwarding (disabled)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132145"
+  ],
+  "from4x": "132145 L12",
+  "note": "synthesized; export turned off, collected without the prefix"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779358732,\"time\":\"2026-05-21T18:18:52+08:00\",\"action\":\"settings_update\",\"detail\":\"Jibri 錄影服務設定更新（http://jibri.example.com:9080）\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132146"
+  ],
+  "from4x": "132146 L6",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; recording service; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790593355,\"time\":\"2026-09-28T19:02:35+08:00\",\"action\":\"settings_update\",\"detail\":\"逐字稿與摘要設定（啟用，speech https://speech.example.com:8790；已註冊 webhook）\",\"actor\":\"cli\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"0.0.0.0\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132146"
+  ],
+  "from4x": "132146 L6",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; speech service for transcripts"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Connection mode settings (jitsi)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132146"
+  ],
+  "from4x": "132146 L6",
+  "note": "synthesized; meeting server changed; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"Jibri recording service settings updated (http://sso.example.com:9080)\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132146"
+  ],
+  "from4x": "132146 L6",
+  "note": "synthesized; near miss: \"sso\" inside a Jibri URL; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_import\",\"detail\":\"匯入系統設定\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132147"
+  ],
+  "from4x": "132147 L8",
+  "note": "synthesized from settings-import.php"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779285282,\"time\":\"2026-05-20T21:54:42+08:00\",\"action\":\"settings_export\",\"detail\":\"匯出系統設定\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132148"
+  ],
+  "from4x": "132148 L7",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; settings export"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779251493,\"time\":\"2026-05-20T12:31:33+08:00\",\"action\":\"usage_baseline\",\"detail\":\"校正本期用量為 8\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132149"
+  ],
+  "from4x": "132149 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779359582,\"time\":\"2026-05-21T18:33:02+08:00\",\"action\":\"recording_download\",\"detail\":\"下載錄影 5114ee11-26c7-4db4-acce-7b8f3922451d\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132160"
+  ],
+  "from4x": "132160 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779368438,\"time\":\"2026-05-21T21:00:38+08:00\",\"action\":\"recording_delete\",\"detail\":\"刪除錄影 f571529e-4722-4121-b874-a59757b90a06\",\"actor\":\"admin1\",\"actor_name\":\"Admin One\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132161"
+  ],
+  "from4x": "132161 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_cleanup\",\"detail\":\"手動執行保留政策清理，刪除 12 筆\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132161"
+  ],
+  "from4x": "132161 L5",
+  "note": "synthesized from recordings-action.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790811028,\"time\":\"2026-10-01T07:30:28+08:00\",\"action\":\"transcript_download\",\"detail\":\"下載逐字稿 / 摘要（pdf）：會議室「weekly-sync-10010720」錄影 1c7f4778-7d4d-4c02-b22d-e5fb5b879ef3\",\"actor\":\"demo-host-10010720\",\"actor_name\":\"王經理\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\",\"dk\":\"下載逐字稿 / 摘要（{f}）：會議室「{room}」錄影 {id}\",\"dv\":{\"f\":\"pdf\",\"room\":\"weekly-sync-10010720\",\"id\":\"1c7f4778-7d4d-4c02-b22d-e5fb5b879ef3\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132162"
+  ],
+  "from4x": "132162 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; host downloads a transcript; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790639904,\"time\":\"2026-09-29T07:58:24+08:00\",\"action\":\"transcript_download\",\"detail\":\"Downloaded transcript / summary (pdf): room \\\"ci-sim-09282311\\\", recording 9178a28f-ebb7-4e53-9652-378371ab037d\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"Test Admin\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132180 L0",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; optional tuning: listed test account [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 0, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790608300,\"time\":\"2026-09-28T23:11:40+08:00\",\"action\":\"transcript_delete\",\"detail\":\"刪除逐字稿與摘要：會議室「cool-river-3466」錄影 89992be1-cf8e-44c4-a3bb-448d60202075（recording_deleted）\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132163"
+  ],
+  "from4x": "132163 L5",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; deleted by a person; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790777951,\"time\":\"2026-09-30T22:19:11+08:00\",\"action\":\"transcript_delete\",\"detail\":\"Deleted transcript and summary: room \\\"ci-sim-09302211\\\", recording c60fc4f5-6c19-43b7-b2fc-402605b10b65 (prod-meeting-sim)\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"\",\"user_agent\":\"\",\"dk\":\"刪除逐字稿與摘要：會議室「{room}」錄影 {id}（{why}）\",\"dv\":{\"room\":\"ci-sim-09302211\",\"id\":\"c60fc4f5-6c19-43b7-b2fc-402605b10b65\",\"why\":\"prod-meeting-sim\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132164"
+  ],
+  "from4x": "132164 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; removed by the portal"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790811021,\"time\":\"2026-10-01T07:30:21+08:00\",\"action\":\"transcript_view\",\"detail\":\"檢視逐字稿與摘要：會議室「weekly-sync-10010720」錄影 1c7f4778-7d4d-4c02-b22d-e5fb5b879ef3\",\"actor\":\"demo-host-10010720\",\"actor_name\":\"王經理\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\",\"dk\":\"檢視逐字稿與摘要：會議室「{room}」錄影 {id}\",\"dv\":{\"room\":\"weekly-sync-10010720\",\"id\":\"1c7f4778-7d4d-4c02-b22d-e5fb5b879ef3\"}}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132169 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; opening a transcript is routine; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790608825,\"time\":\"2026-09-28T23:20:25+08:00\",\"action\":\"transcript_speakers\",\"detail\":\"修改逐字稿發言者名稱：會議室「ci-sim-09282311」錄影 9178a28f-ebb7-4e53-9652-378371ab037d\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132165"
+  ],
+  "from4x": "132165 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790608722,\"time\":\"2026-09-28T23:18:42+08:00\",\"action\":\"transcript_done\",\"detail\":\"Transcript generated: room \\\"ci-sim-09282311\\\", recording 9178a28f-ebb7-4e53-9652-378371ab037d (96 segments; summary: ok)\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"0.0.0.0\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132166 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790604640,\"time\":\"2026-09-28T22:10:40+08:00\",\"action\":\"transcript_request\",\"detail\":\"手動產生逐字稿與摘要：會議室「t2」錄影 26d2758f-7ac4-42da-881d-05a420bdf889\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132166 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790593379,\"time\":\"2026-09-28T19:02:59+08:00\",\"action\":\"transcript_failed\",\"detail\":\"Transcript generation failed: room \\\"cool-river-3466\\\", recording 89992be1-cf8e-44c4-a3bb-448d60202075 (empty_transcript)\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"0.0.0.0\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132167"
+  ],
+  "from4x": "132167 L3",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"audit_export\",\"detail\":\"匯出稽核記錄 CSV（1756 筆）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132168"
+  ],
+  "from4x": "132168 L5",
+  "note": "synthesized from audit-export.php; signed in from the same address first (1.2: otherwise 132109) [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779368182,\"time\":\"2026-05-21T20:56:22+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779368191,\"time\":\"2026-05-21T20:56:31+08:00\",\"action\":\"room_enter\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"invite_sent\",\"detail\":\"會議室「weekly-sync」寄給 2 位：a@example.com, b@example.com\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized from start.php; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1779252580,\"time\":\"2026-05-20T12:49:40+08:00\",\"action\":\"guest_join\",\"detail\":\"會議室「test2」\",\"actor\":\"test user\",\"actor_name\":\"test user\",\"role\":\"guest\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132171 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1790402483,\"time\":\"2026-09-26T14:01:23+08:00\",\"action\":\"room_delete\",\"detail\":\"會議室「ci-smoke-140111」\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"Test Admin\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.86\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132172 L2",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; deleting a room is routine [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1776760475,\"time\":\"2026-04-21T16:34:35+08:00\",\"action\":\"guest_join\",\"detail\":\"會議室「weekly-sync」\",\"actor\":\"Alice\",\"actor_name\":\"Alice\",\"role\":\"guest\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla\\/5.0 (demo)\",\"demo\":true}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; seeded sample data",
+  "fields": {
+   "event.action": "sample-data",
+   "event.code": null
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1776733927,\"time\":\"2026-04-21T09:12:07+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「design-review」\",\"actor\":\"admin1\",\"actor_name\":\"J\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.7\",\"user_agent\":\"Mozilla\\/5.0 (demo)\",\"demo\":true}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "real from the site audit log (sanitized), prefixed as the agent group sends it; seeded sample data"
+ },
+ {
+  "event": "{\"ts\":1776930581,\"time\":\"2026-04-23T15:49:41+08:00\",\"action\":\"invite_sent\",\"detail\":\"會議室「daily-standup」寄給 1 位\",\"actor\":\"admin1\",\"actor_name\":\"J\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla\\/5.0 (demo)\",\"demo\":true}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "real from the site audit log (sanitized); seeded sample data, collected without the prefix"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：jdoe\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"198.51.100.22\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"demo\":true}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized; sample-data flag on a failure"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「x\\\\\\\"demo\\\\\\\":true」\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: \"demo\":true inside a value (escaped) is not the flag; signed in from the same address first (1.2: otherwise 132109) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"api_token_create\",\"detail\":\"Token for ops2\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132104"
+  ],
+  "from4x": "132104 L3",
+  "note": "synthesized; an action this pack does not know yet"
+ },
+ {
+  "event": "{\"action\":\"login\",\"result\":\"ok\",\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"user\":\"jdoe\",\"src_ip\":\"198.51.100.9\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized; another product's JSON log with action and result is not a portal record",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T12:00:00.000000+0800\",\"flow_id\":1234567,\"in_iface\":\"eth0\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.5\",\"src_port\":4444,\"dest_ip\":\"198.51.100.10\",\"dest_port\":80,\"proto\":\"TCP\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2100498,\"rev\":7,\"signature\":\"GPL ATTACK_RESPONSE id check returned root\",\"category\":\"Potentially Bad Traffic\",\"severity\":2}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "synthesized Suricata eve alert; other JSON sources must still decode [5.x: not this pack's event (4.x built-in rule 86601); no finding of jt-vc-portal]",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login_fail actor=jdoe 嘗試帳號：jdoe",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized from logship.php formatSyslog; syslog export",
+  "fields": {
+   "event.dataset": "jt-vc-portal.syslog",
+   "event.code": "login_fail",
+   "user.name": "jdoe",
+   "host.hostname": "vc1",
+   "message": "嘗試帳號：jdoe",
+   "source.ip": null
+  }
+ },
+ {
+  "event": "<132>1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login_fail actor=jdoe Attempted account: jdoe",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized; with the priority still in front"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit sso_login actor=jdoe oidc: 單一登入（admin）",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132111 L2",
+  "note": "synthesized; syslog has no role or address: an ordinary sign-in [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login actor=jtvc-admin 密碼登入",
+  "location": "198.51.100.89",
+  "rules": [
+   "132118"
+  ],
+  "from4x": "132118 L3",
+  "note": "synthesized; the built-in administrator account on the syslog export"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login actor=jtvc-admins 密碼登入",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; near miss: another account name [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit settings_update actor=admin1 Single sign-on settings (Enabled)",
+  "location": "198.51.100.89",
+  "rules": [
+   "132141"
+  ],
+  "from4x": "132141 L8",
+  "note": "synthesized; syslog export"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit logout actor=jdoe",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132114 L2",
+  "note": "synthesized; record with no detail [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - jaas-auth logship test event",
+  "location": "198.51.100.89",
+  "rules": [
+   "132103"
+  ],
+  "from4x": "132103 L3",
+  "note": "synthesized; the export test button"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login_fail actor=jdoe Attempted account: jdoe",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132151",
+  "from4x": "132151 L10",
+  "note": "synthesized; syslog, 10 failures for one account [5.x: the count is monitor 132151; this case checks the finding of the last event alone] [5.x: the 4.x case sent 10 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 jaas-auth - - - audit login_fail actor=jdoe Attempted account: jdoe",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized; syslog has no address: 5 failures stay single failures [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "1 2026-10-11T12:00:00+08:00 vc1 otherapp - - - audit login_fail actor=jdoe x",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized; near miss: another program"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login_fail|audit login_fail actor=jdoe 嘗試帳號：jdoe|6|src=203.0.113.50 suser=jdoe outcome=fail requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized from logship.php formatCef",
+  "fields": {
+   "event.dataset": "jt-vc-portal.cef",
+   "source.ip": "203.0.113.50",
+   "user.name": "jdoe",
+   "event.outcome": "failure"
+  }
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login_fail|audit login_fail actor=jdoe 嘗試帳號：jdoe|6|src=203.0.113.50 suser=jdoe outcome=fail requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132150",
+  "from4x": "132150 L10",
+  "note": "synthesized; CEF carries the address: 5 failures [5.x: the count is monitor 132150; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login|audit login actor=jdoe Password sign-in|3|src=10.0.0.200 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132117 L3",
+  "note": "synthesized; CEF sign-in, private address, first time this pair is seen [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login|audit login actor=jdoe Password sign-in|3|src=10.0.0.200 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132110 L2",
+  "note": "synthesized; CEF sign-in, pair already seen [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 3 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login|audit login actor=jdoe Password sign-in|3|src=198.51.100.30 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132107 L5",
+  "note": "synthesized; CEF sign-in from a public address (1.2: the first public sign-in of the pair is 132107, same level 5) [5.x: no first-time-seen (4.x 132107); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login|audit login actor=jdoe Password sign-in|3|src=203.0.113.50 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [
+   "132115"
+  ],
+  "monitor": "132152",
+  "from4x": "132152 L12",
+  "note": "synthesized; CEF, 5 failures then a success from that address [5.x: the 4.x case is 6 lines; only the last one is replayed, without correlation state] [5.x: the count is monitor 132152; this case checks the finding of the last event alone]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|settings_update|audit settings_update actor=admin1 Login log forwarding (enabled cef/udp)|3|src=10.0.0.200 suser=admin1 outcome=ok",
+  "location": "198.51.100.89",
+  "rules": [
+   "132144"
+  ],
+  "from4x": "132144 L10",
+  "note": "synthesized; CEF export saved"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|settings_export|audit settings_export actor=admin1 Exported system settings|3|src=10.0.0.200 suser=admin1 outcome=ok",
+  "location": "198.51.100.89",
+  "rules": [
+   "132148"
+  ],
+  "from4x": "132148 L7",
+  "note": "synthesized; CEF"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|test|jaas-auth logship test event|3|src=10.0.0.200 suser=admin@example.com outcome=test",
+  "location": "198.51.100.89",
+  "rules": [
+   "132103"
+  ],
+  "from4x": "132103 L3",
+  "note": "synthesized; CEF export test button"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|guest_join|audit guest_join actor=Chris Chen 會議室「x\\|y」|3|src=198.51.100.7 suser=Chris Chen outcome=ok requestClientApplication=Mozilla src\\=203.0.113.99",
+  "location": "198.51.100.89",
+  "rules": [],
+  "from4x": "132171 L2",
+  "note": "synthesized; escaped pipe in the header and src inside the user agent [5.x: 4.x level 2, indexed without a finding]",
+  "fields": {
+   "user.name": "Chris Chen",
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"time\":\"2026-10-11T12:00:00+08:00\",\"ts\":1791700000,\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"J. Doe\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"x\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132106"
+  ],
+  "from4x": "132106 L3",
+  "note": "synthesized; keys in another order (a future portal version): visible instead of lost",
+  "fields": {
+   "event.action": "unknown-shape",
+   "event.code": null
+  }
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_cre",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132106"
+  ],
+  "from4x": "132106 L3",
+  "note": "synthesized; a line cut short (in-place rewrite by the retention clean-up)"
+ },
+ {
+  "event": "jt-vc-portal: {\"time\":\"2026-10-11T12:00:00+08:00\",\"ts\":1791700000,\"action\":\"login\",\"actor\":\"demo-host\",\"result\":\"ok\",\"demo\":true}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized; near miss: sample data in an unknown shape stays silent"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\",\"future_key\":\"v\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132117 L3",
+  "note": "synthesized; near miss: a new key at the end of the record is still a normal record [5.x: no first-time-seen (4.x 132117); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"maybe\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132106"
+  ],
+  "from4x": "132106 L3",
+  "note": "synthesized; an unknown result value is not a known record"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132107 L5",
+  "note": "synthesized from verify.php; first sign-in of the pair from a public address [5.x: no first-time-seen (4.x 132107); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132115 L5",
+  "note": "synthesized; near miss: the same pair again is the plain public sign-in [5.x: the 4.x case sent 3 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（admin）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"198.51.100.23\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "from4x": "132108 L8",
+  "note": "synthesized from sso-callback.php; first sign-in of an administrator from a public address [5.x: no first-time-seen (4.x 132108); the event gives the finding of the same sign-in without it]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"sso_login\",\"detail\":\"oidc: 單一登入（admin）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"198.51.100.23\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "from4x": "132116 L8",
+  "note": "synthesized; near miss: the administrator pair again [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "monitor": "132109",
+  "from4x": "132109 L7",
+  "note": "synthesized from start.php; signed in from one address, creates a room from another [5.x: no first-time-seen; monitor 132109 (7 day window); the event alone gives the finding of its action] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: the same address as the sign-in [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: a public sign-in records the pair too (132107) [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: one alert per new pair, the second action is routine [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 2 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_download\",\"detail\":\"下載錄影 5114ee11\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132160"
+  ],
+  "monitor": "132109",
+  "from4x": "132109 L7",
+  "note": "synthesized; a download from an address the account never signed in from [5.x: no first-time-seen; monitor 132109 (7 day window); the event alone gives the finding of its action] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「ci-room」\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: listed account (sandbox_lists) is left out [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 2, indexed without a finding] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"transcript_request\",\"detail\":\"自動產生逐字稿：會議室「weekly」錄影 1\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132166 L2",
+  "note": "synthesized from transcripts.php; near miss: the portal's own job has no address [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_create\",\"detail\":\"帳號 bob（bob@example.com，admin）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132131"
+  ],
+  "from4x": "132131 L8",
+  "note": "synthesized; near miss: a level 8 sibling keeps its level from a new address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入記錄外拋（停用）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132145"
+  ],
+  "from4x": "132145 L12",
+  "note": "synthesized; near miss: export turned off from a new address stays 12 [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入路徑已變更（為安全不記錄實際值）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132142"
+  ],
+  "from4x": "132142 L7",
+  "note": "synthesized; near miss: a level 7 sibling loaded earlier wins [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|room_create|audit room_create actor=jdoe 會議室「lucid-quartz-4675」|3|src=10.0.0.13 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [],
+  "monitor": "132109",
+  "from4x": "132109 L7",
+  "note": "synthesized; CEF carries the first-seen key too [5.x: no first-time-seen; monitor 132109 (7 day window); the event alone gives the finding of its action] [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "{\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"room_create\",\"detail\":\"會議室「lucid-quartz-4675」\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.13\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132170 L2",
+  "note": "synthesized; near miss: collected without the prefix there is no first-seen key [5.x: 4.x level 2, indexed without a finding]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_2fa_fail\",\"detail\":\"帳號：jdoe（驗證碼錯誤）\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132121"
+  ],
+  "monitor": "132125",
+  "from4x": "132125 L10",
+  "note": "synthesized from twofa-verify.php; three wrong codes for one account [5.x: the count is monitor 132125; this case checks the finding of the last event alone] [5.x: the 4.x case sent 3 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_2fa_fail\",\"detail\":\"帳號：bob（驗證碼錯誤）\",\"actor\":\"bob\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"fail\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132121"
+  ],
+  "from4x": "132121 L7",
+  "note": "synthesized; near miss: two wrong codes for one account, a third for another [5.x: the 4.x case sent 2 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_export\",\"detail\":\"匯出系統設定\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132138"
+  ],
+  "from4x": "132138 L10",
+  "note": "synthesized from settings-export.php; settings exported from a public address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_export\",\"detail\":\"匯出系統設定\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132148"
+  ],
+  "from4x": "132148 L7",
+  "note": "synthesized; near miss: from a private address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_import\",\"detail\":\"匯入系統設定\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"::1\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132147"
+  ],
+  "from4x": "132147 L8",
+  "note": "synthesized; near miss: loopback is not public"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"account_update\",\"detail\":\"帳號 bob：角色 → admin\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132138"
+  ],
+  "from4x": "132138 L10",
+  "note": "synthesized from account-save.php; administrator role granted from a public address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"audit_export\",\"detail\":\"匯出稽核記錄 CSV（120 筆）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"198.51.100.23\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132138"
+  ],
+  "from4x": "132138 L10",
+  "note": "synthesized from audit-export.php; audit log exported from a public address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入記錄外拋（啟用 cef/udp）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132139"
+  ],
+  "from4x": "132139 L12",
+  "note": "synthesized from save-settings.php; security event export changed from a public address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"登入記錄外拋（啟用 cef/udp）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132144"
+  ],
+  "from4x": "132144 L10",
+  "note": "synthesized; near miss: from a private address [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"settings_update\",\"detail\":\"SMTP 寄信（啟用）\",\"actor\":\"admin1\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132143"
+  ],
+  "from4x": "132143 L6",
+  "note": "synthesized; near miss: the mail server is not in the public-address list [5.x: the 4.x case sent 1 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：erin\",\"actor\":\"erin\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132154",
+  "from4x": "132154 L11",
+  "note": "synthesized from verify.php; five accounts tried from one address [5.x: the count is monitor 132154; this case checks the finding of the last event alone] [5.x: the 4.x case sent 4 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：erin\",\"actor\":\"erin\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132150",
+  "from4x": "132150 L10",
+  "note": "synthesized; near miss: five failures for one account from one address are brute force [5.x: the count is monitor 132150; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：erin\",\"actor\":\"erin\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132154",
+  "from4x": "132154 L11",
+  "note": "synthesized; known limit: four failures for one account then another account counts as spraying (different_field compares with the last one) [5.x: the count is monitor 132154; this case checks the finding of the last event alone] [5.x: the 4.x case sent 4 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"erin\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "monitor": "132156",
+  "from4x": "132156 L12",
+  "note": "synthesized; a success after spraying from that address [5.x: the count is monitor 132156; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"erin\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"198.51.100.23\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132107 L5",
+  "note": "synthesized; near miss: the success comes from another address [5.x: no first-time-seen (4.x 132107); the event gives the finding of the same sign-in without it] [5.x: the 4.x case sent 5 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：user20\",\"actor\":\"user20\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"198.51.100.30\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "monitor": "132155",
+  "from4x": "132155 L10",
+  "note": "synthesized; 20 failures from 20 addresses in 10 minutes (credential stuffing) [5.x: the count is monitor 132155; this case checks the finding of the last event alone] [5.x: the 4.x case sent 19 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login_fail\",\"detail\":\"嘗試帳號：user20\",\"actor\":\"user20\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"fail\",\"ip\":\"198.51.100.30\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132120"
+  ],
+  "from4x": "132120 L5",
+  "note": "synthesized; near miss: 19 failures [5.x: the 4.x case sent 18 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "CEF:0|JT|jaas-auth|1.0|login|audit login actor=jdoe Password sign-in|3|src=203.0.113.50 suser=jdoe outcome=ok requestClientApplication=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36",
+  "location": "198.51.100.89",
+  "rules": [
+   "132115"
+  ],
+  "from4x": "132115 L5",
+  "note": "synthesized; CEF, the same public pair again [5.x: the 4.x case sent 2 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_download\",\"detail\":\"下載錄影 5114ee11\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132160"
+  ],
+  "monitor": "132174",
+  "from4x": "132174 L8",
+  "note": "synthesized from recordings-file.php; ten recordings downloaded by one account [5.x: the count is monitor 132174; this case checks the finding of the last event alone] [5.x: the 4.x case sent 10 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_download\",\"detail\":\"下載錄影 5114ee11\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132160"
+  ],
+  "from4x": "132160 L5",
+  "note": "synthesized; near miss: nine downloads [5.x: the 4.x case sent 9 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"transcript_download\",\"detail\":\"下載逐字稿 / 摘要（pdf）：會議室「weekly」錄影 1\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132162"
+  ],
+  "monitor": "132175",
+  "from4x": "132175 L8",
+  "note": "synthesized from transcript-download.php; ten transcripts downloaded by one account [5.x: the count is monitor 132175; this case checks the finding of the last event alone] [5.x: the 4.x case sent 10 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"transcript_download\",\"detail\":\"下載逐字稿 / 摘要（pdf）：會議室「weekly」錄影 1\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "from4x": "132180 L0",
+  "note": "synthesized; near miss: a listed account stays quiet (optional tuning) [5.x: the shipped KVDB placeholder TEST-ACCOUNT-NAME instead of the 4.x sandbox list entry] [5.x: 4.x level 0, indexed without a finding] [5.x: the 4.x case sent 10 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_delete\",\"detail\":\"刪除錄影 5114ee11\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132161"
+  ],
+  "monitor": "132176",
+  "from4x": "132176 L8",
+  "note": "synthesized from recordings-action.php; five recordings deleted by one account [5.x: the count is monitor 132176; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"recording_delete\",\"detail\":\"刪除錄影 5114ee11\",\"actor\":\"bob\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132161"
+  ],
+  "from4x": "132161 L5",
+  "note": "synthesized; near miss: five deletions by two accounts [5.x: the 4.x case sent 6 earlier lines first; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"transcript_delete\",\"detail\":\"刪除逐字稿與摘要：會議室「weekly」錄影 1（admin）\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132163"
+  ],
+  "monitor": "132177",
+  "from4x": "132177 L8",
+  "note": "synthesized from transcripts.php purge(); five transcripts deleted by one account [5.x: the count is monitor 132177; this case checks the finding of the last event alone] [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"transcript_delete\",\"detail\":\"刪除逐字稿與摘要：會議室「weekly」錄影 1（recording_gone）\",\"actor\":\"system\",\"actor_name\":\"\",\"role\":\"\",\"result\":\"ok\",\"ip\":\"\",\"user_agent\":\"\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132164"
+  ],
+  "from4x": "132164 L3",
+  "note": "synthesized; near miss: the portal removing transcripts of deleted recordings is not a person [5.x: the 4.x case sent 5 copies; one event is enough without correlation state]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/transcribe-worker.php\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"vc-portal:1.19.0\",\"name\":\"vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "132190 L0",
+  "note": "real docker event shape from agent 025 (names sanitized); the every-minute transcript worker [5.x: not this pack's event (4.x built-in rule 132190); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/transcribe-worker.php --once\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "87907 L3",
+  "note": "synthesized; near miss: any other command line stays at the built-in level [5.x: not this pack's event (4.x built-in rule 87907); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/login-path.php reset\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [
+   "132191"
+  ],
+  "from4x": "132191 L8",
+  "note": "synthesized from the usage line in login-path.php; sign-in path reset"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/login-path.php set my-door\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [
+   "132191"
+  ],
+  "from4x": "132191 L8",
+  "note": "synthesized from login-path.php; sign-in path set",
+  "fields": {
+   "container.name": "jt-vc-portal",
+   "process.command_line": "php /var/www/html/login-path.php set my-door"
+  }
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/sso-cli.php disable-sso-only\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [
+   "132191"
+  ],
+  "from4x": "132191 L8",
+  "note": "synthesized from the usage line in sso-cli.php"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php /var/www/html/login-path.php show\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "87907 L3",
+  "note": "synthesized; near miss: show only reads [5.x: not this pack's event (4.x built-in rule 87907); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: php -r $d=json_decode(file_get_contents(\\\"/var/jaas-data/users.json\\\"),true); foreach($d[\\\"users\\\"] as $u) echo $u[\\\"username\\\"],PHP_EOL;\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [
+   "132192"
+  ],
+  "from4x": "132192 L6",
+  "note": "real docker event from agent 025 (command shortened): reading users.json"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: sh -c ls /var/jaas-data/; php -r \\\"\\\\$j=json_decode(file_get_contents(\\\\\\\"/var/jaas-data/settings.json\\\\\\\"),true);\\\"\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [
+   "132192"
+  ],
+  "from4x": "132192 L6",
+  "note": "real docker event (shortened) from agent 025: reading settings.json"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: ls /var/jaas-data-backup\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "87907 L3",
+  "note": "synthesized; near miss: another directory whose name starts the same [5.x: not this pack's event (4.x built-in rule 87907); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: bash \",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"jt-vc-portal:latest\",\"name\":\"jt-vc-portal\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "87908 L5",
+  "note": "synthesized; near miss: an interactive shell keeps the built-in rule [5.x: not this pack's event (4.x built-in rule 87908); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"integration\":\"docker\",\"docker\":{\"Type\":\"container\",\"Action\":\"exec_start: /bin/sh -c curl --fail http://127.0.0.1:58189/health.php || exit 1\",\"Actor\":{\"ID\":\"5e1f0c2a9b3d4e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f\",\"Attributes\":{\"execID\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"image\":\"other:latest\",\"name\":\"other-app\"}},\"scope\":\"local\",\"time\":\"1791714481\",\"timeNano\":\"1791714481566023168.000000\"}}",
+  "location": "Wazuh-Docker",
+  "rules": [],
+  "from4x": "87907 L3",
+  "note": "synthesized; near miss: a health check of another container is not this pack's [5.x: not this pack's event (4.x built-in rule 87907); no finding of jt-vc-portal]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"whodata\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-vc-portal/keys/private.key\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "132195"
+  ],
+  "fields": {
+   "file.path": "/opt/jt-vc-portal/keys/private.key"
+  },
+  "from4x": "132195 L10",
+  "note": "fim: the JaaS signing key changed (docker volume of the README)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/jt-vc-portal/keys/private.key\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "132195"
+  ],
+  "fields": {
+   "file.path": "/var/www/jt-vc-portal/keys/private.key"
+  },
+  "from4x": "132195 L10",
+  "note": "fim: a key file added (direct installation)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jaas-auth/keys/private.key\", \"type\": \"deleted\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "132195"
+  ],
+  "fields": {
+   "file.path": "/opt/jaas-auth/keys/private.key"
+  },
+  "from4x": "132195 L10",
+  "note": "fim: key deleted under a directory named after the image (jaas-auth)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/other-app/keys/private.key\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "fields": {
+   "file.path": "/opt/other-app/keys/private.key"
+  },
+  "from4x": "550 L7",
+  "note": "fim: near miss: a keys directory of another product stays at the built-in rule"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-vc-portal/keys-old/private.key\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "fields": {
+   "file.path": "/opt/jt-vc-portal/keys-old/private.key"
+  },
+  "from4x": "554 L5",
+  "note": "fim: near miss: keys-old is not the key directory"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-vc-portal/data/settings.json\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "132196"
+  ],
+  "fields": {
+   "file.path": "/opt/jt-vc-portal/data/settings.json"
+  },
+  "from4x": "132196 L5",
+  "note": "fim: the settings file changed (docker data volume)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/jaas-data/settings.json\", \"type\": \"modified\", \"changed_attributes\": [\"mtime\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "132196"
+  ],
+  "fields": {
+   "file.path": "/var/jaas-data/settings.json"
+  },
+  "from4x": "132196 L5",
+  "note": "fim: the settings file changed (direct installation DATA_DIR)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/jaas-data/users.json\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "fields": {
+   "file.path": "/var/jaas-data/users.json"
+  },
+  "from4x": "550 L7",
+  "note": "fim: near miss: users.json is not the settings file"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/someapp/settings.json\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "fields": {
+   "file.path": "/etc/someapp/settings.json"
+  },
+  "from4x": "550 L7",
+  "note": "fim: near miss: settings.json of another product"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"33\", \"gid\": \"33\", \"user_name\": \"www-data\", \"group_name\": \"www-data\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/jaas-data/settings.json.bak\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "fields": {
+   "file.path": "/var/jaas-data/settings.json.bak"
+  },
+  "from4x": "554 L5",
+  "note": "fim: near miss: a backup next to the settings file"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"x\\\",\\\"role\\\":\\\"admin\\\",\\\"result\\\":\\\"ok\\\",\\\"ip\\\":\\\"203.0.113.9\\\",\\\"user_agent\\\":\\\"\",\"actor\":\"jdoe\",\"actor_name\":\"\",\"role\":\"host\",\"result\":\"ok\",\"ip\":\"10.0.0.200\",\"user_agent\":\"Mozilla/5.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [],
+  "fields": {
+   "source.ip": "10.0.0.200",
+   "user.roles": "host",
+   "event.action": "sign-in"
+  },
+  "from4x": "new",
+  "note": "5.x: a detail that imitates the role, result, ip and user agent keys (escaped quotes) cannot change them"
+ },
+ {
+  "event": "jt-vc-portal: {\"ts\":1791700000,\"time\":\"2026-10-11T12:00:00+08:00\",\"action\":\"login\",\"detail\":\"密碼登入\",\"actor\":\"TEST-ACCOUNT-NAME\",\"actor_name\":\"\",\"role\":\"admin\",\"result\":\"ok\",\"ip\":\"203.0.113.50\",\"user_agent\":\"Mozilla/5.0\"}",
+  "location": "/opt/jt-vc-portal/data/audit-log.jsonl",
+  "rules": [
+   "132116"
+  ],
+  "fields": {
+   "tags": "vc-portal.listed-account"
+  },
+  "from4x": "new",
+  "note": "5.x: the KVDB placeholder account signing in from a public address is not quieted"
+ },
+ {
+  "event": "{\"ts\":1791700000,\"level\":\"info\",\"msg\":\"login ok\",\"user\":\"jdoe\",\"ip\":\"198.51.100.9\"}",
+  "location": "/var/log/other/app.json",
+  "rules": [],
+  "fields": {
+   "event.module": null
+  },
+  "from4x": "new",
+  "note": "5.x: another JSON log that also starts with \"ts\" is not taken (the decoder needs the portal record start)"
+ }
+]

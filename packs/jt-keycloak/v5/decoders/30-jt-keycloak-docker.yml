@@ -1,0 +1,25 @@
+# The docker json-file log (4.x: rules 131330-131339, 131346, 131347 on the "log" field only):
+#   {"log":"2026-10-11 00:28:21,774 WARN  [org.keycloak.events] (...) type=\"LOGIN_ERROR\", ...\n","stream":"stdout","time":"..."}
+# The shared root decoder parsed the JSON into _tmp_json. Only Keycloak and Quarkus lines are taken
+# (not stack traces, not the other containers of the same wildcard). 5.x has no reason to leave the
+# fields undecoded (4.x could not decode them: a child of the built-in json decoder breaks every other
+# JSON event), so decoder/jt-keycloak/0 decodes them as for the other shapes; the events get
+# event.dataset keycloak.docker and only the json-file rules (4.x 131331-131347) read them, as in 4.x.
+name: decoder/jt-keycloak-docker/0
+enabled: true
+metadata:
+  title: Keycloak docker json-file log
+  author: Jason Tools
+  description: Keycloak lines of the docker json-file log; the line is decoded by decoder/jt-keycloak/0.
+  references:
+    - https://docs.docker.com/engine/logging/drivers/json-file/
+parents:
+  - decoder/jt-core/0
+check: >-
+  exists($_tmp_json.log) AND exists($_tmp_json.stream) AND
+  regex_match($_tmp_json.stream, '^(stdout|stderr)$') AND
+  regex_match($_tmp_json.log, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2},[0-9]{3} +[A-Z]+ +[[](org[.]keycloak|io[.]quarkus)[A-Za-z0-9_.$]*[]] [(]')
+normalize:
+  - map:
+      - message: regex_extract($_tmp_json.log, '^(.*)')
+      - log.file.path: $wazuh.protocol.location

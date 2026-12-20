@@ -1,0 +1,181 @@
+# jt-rustdesk rules for Wazuh 5.x (Sigma, beta). Each one carries the tag jt.rule.<id> of the 4.x rule it
+# replaces. 4.x rules below level 3 are not ported (133601 relayed session, 133606 registration from an
+# internal address, 133614 the harmless "Failed to generate new id"): on 5.x every decoded event is
+# indexed anyway. Sigma rules are independent (no if_sid), so where a 4.x sibling or child won, the
+# others exclude that case here and an event gives one finding, as before. The frequency rules (133602,
+# 133605, 133609) are Alerting monitors (monitors/jt-rustdesk.yml).
+#
+# Home countries: 4.x looked the client address up in the CDB list jt-rustdesk-home (IPv4 prefixes
+# built by jt-rustdesk-geo.py from APNIC's delegated statistics). 5.x KVDBs cannot hold prefixes, so
+# the decoder asks the engine's GeoIP database (source.geo, from the GeoLite2 data the 5.0 manager
+# ships) and 133607 / 133608 compare source.geo.country_iso_code with the list below. To use other
+# countries, change the list in BOTH rules (selection "home", ISO 3166 codes, upper case: Sigma
+# matching is case sensitive). An address the database does not know counts as outside, as an address
+# outside the 4.x list did.
+# Levels: 4.x 3 -> informational, 5 -> low, 7 -> medium.
+- metadata:
+    title: "RustDesk: relay refused a client without the server key from internal address {{source.ip}}"
+    author: Jason Tools
+    description: The relay (hbbr) refused a client from an internal address because it did not present the server's key. Almost always a client set up with the wrong key.
+    references: ["Migrated from jt-rustdesk 4.x rule 133603"]
+  sigma_id: jt-rustdesk-133603
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (refused and internal) and jtint
+    refused: {event.action: relay-auth-failed}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+  tags: [jt.rule.133603, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk: relay refused a client without the server key from {{source.ip}}: {{event.reason}}"
+    author: Jason Tools
+    description: The relay (hbbr) refused a client from outside because it did not present the server's key. The relay enforces the key, so the request was refused; someone may want to use your relay.
+    references: ["Migrated from jt-rustdesk 4.x rule 133604"]
+  sigma_id: jt-rustdesk-133604
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (refused and not internal) and jtint
+    refused: {event.action: relay-auth-failed}
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.133604, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk: client {{device.id}} registered from public address {{source.ip}} (home country {{source.geo.country_iso_code}})"
+    author: Jason Tools
+    description: A client registered its ID and key, or changed its address, from a public IPv4 address in one of the home countries (by the engine's GeoIP lookup). A record of normal use from outside the office.
+    references: ["Migrated from jt-rustdesk 4.x rule 133607"]
+  sigma_id: jt-rustdesk-133607
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (registered and ipv4 and home and not internal) and jtint
+    registered: {event.action: [client-registered, client-address-changed]}
+    ipv4: {network.type: ipv4}
+    home:
+      source.geo.country_iso_code: [TW]
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+  tags: [jt.rule.133607, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk: client {{device.id}} registered from {{source.ip}}, outside the home countries"
+    author: Jason Tools
+    description: A client registered its ID and key, or changed its address, from a public IPv4 address outside the home countries (by the engine's GeoIP lookup; an address the database does not know counts as outside). Check that the device and its user are expected there.
+    references: ["Migrated from jt-rustdesk 4.x rule 133608"]
+  sigma_id: jt-rustdesk-133608
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (registered and ipv4 and not home and not internal) and jtint
+    registered: {event.action: [client-registered, client-address-changed]}
+    ipv4: {network.type: ipv4}
+    home:
+      source.geo.country_iso_code: [TW]
+    internal:
+      source.ip|cidr: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.133608, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk: client {{device.id}} registered from IPv6 address {{source.ip}}"
+    author: Jason Tools
+    description: A client registered its ID and key, or changed its address, from a real IPv6 address. As in 4.x the home-country check covers IPv4 only.
+    references: ["Migrated from jt-rustdesk 4.x rule 133610"]
+  sigma_id: jt-rustdesk-133610
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (registered and ipv6) and jtint
+    registered: {event.action: [client-registered, client-address-changed]}
+    ipv6: {network.type: ipv6}
+  tags: [jt.rule.133610, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk server: {{service.name}} started ({{log.origin.file.name}})"
+    author: Jason Tools
+    description: The RustDesk ID server (hbbs) or relay (hbbr) started.
+    references: ["Migrated from jt-rustdesk 4.x rule 133611"]
+  sigma_id: jt-rustdesk-133611
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (started) and jtint
+    started: {event.action: service-started}
+  tags: [jt.rule.133611, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk server: stopping (signal terminate)"
+    author: Jason Tools
+    description: A RustDesk server process received a termination signal and is stopping.
+    references: ["Migrated from jt-rustdesk 4.x rule 133612"]
+  sigma_id: jt-rustdesk-133612
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    jtint: {wazuh.integration.name: jt-rustdesk}
+    condition: (stopped) and jtint
+    stopped: {event.action: service-stopped}
+  tags: [jt.rule.133612, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk server error ({{log.origin.file.name}}): {{error.message}}"
+    author: Jason Tools
+    description: A RustDesk server process logged an error. "Failed to generate new id", which hbbs writes now and then without consequence, is left out (4.x 133614, level 2).
+    references: ["Migrated from jt-rustdesk 4.x rule 133613"]
+  sigma_id: jt-rustdesk-133613
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-rustdesk}
+  detection:
+    condition: error and not handled
+    error: {event.module: rustdesk, log.level: error}
+    handled:
+      event.action: [id-generation-failed, relay-auth-failed, client-registered, client-address-changed]
+  tags: [jt.rule.133613, jt.pack.jt-rustdesk]
+
+- metadata:
+    title: "RustDesk server warning ({{log.origin.file.name}}): {{message}}"
+    author: Jason Tools
+    description: A RustDesk server process logged a warning that no other rule of this pack describes.
+    references: ["Migrated from jt-rustdesk 4.x rule 133615"]
+  sigma_id: jt-rustdesk-133615
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-rustdesk}
+  detection:
+    condition: warning and not handled
+    warning: {event.module: rustdesk, log.level: warn}
+    handled:
+      event.action: [relay-session-started, relay-auth-failed, client-registered, client-address-changed, service-started, service-stopped]
+  tags: [jt.rule.133615, jt.pack.jt-rustdesk]

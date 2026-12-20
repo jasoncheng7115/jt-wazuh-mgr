@@ -1,0 +1,64 @@
+# The UCS directory logger (ldap/logging=yes): one syslog line per committed LDAP change, with the
+# account that made it:
+#   directory_logger: DN=uid=alice,cn=users,dc=example,dc=com#012ID=8965#012Modifier=cn=admin,dc=example,dc=com#012Timestamp=02.10.2026 00:14:12#012New Hash=01ab...
+# The line does not say whether the object was added, changed or deleted, and carries no values. The
+# full record goes to /var/log/univention/directory-logger.log, which contains password hashes and
+# must never be collected.
+#   event.action  directory-change
+#   event.id      the logger's transaction number (ID=)
+#   user.id / user.name    the modifier (DN / first RDN value)
+#   user.target.id / .name, group.id / .name   the changed object (as in decoder/jt-ucs-slapd/0)
+# Tags:
+#   ucs.modifier-person            the modifier is a uid= account (a person in UMC or the REST API)  (4.x 131441)
+#   ucs.dn-privileged-group        a group that controls the domain                                (131442)
+#   ucs.dn-privileged-account      uid=Administrator|krbtgt|join-backup|join-slave, or cn=admin     (131443)
+name: decoder/jt-ucs-dirlog/0
+enabled: true
+metadata:
+  title: UCS directory logger
+  author: Jason Tools
+  description: Committed changes of the UCS directory with the account that made them (ldap/logging=yes).
+  references:
+    - https://docs.software-univention.de/manual/5.0/en/domain-ldap/directory-logger.html
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'directory_logger' AND regex_match($message, '^DN=.*#012ID=[0-9]+#012Modifier=.*#012Timestamp=')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.directory-logger
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - event.action: directory-change
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+      - _tmp.dn: "regex_extract($message, '^DN=(.*?)#012ID=')"
+      - event.id: "regex_extract($message, '#012ID=([0-9]+)#012')"
+      - user.id: "regex_extract($message, '#012Modifier=(.*?)#012Timestamp=')"
+  - check: "exists($user.id) AND regex_match($user.id, '^[^=,]+=[^,]+')"
+    map:
+      - user.name: "regex_extract($user.id, '^[^=,]+=([^,]+)')"
+      - related.user: array_append($user.name)
+  - check: "exists($user.id) AND regex_match($user.id, '^uid=')"
+    map:
+      - tags: array_append(ucs.modifier-person)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '^[^=,]+=[^,]*')"
+    map:
+      - _tmp.rdnv: "regex_extract($_tmp.dn, '^[^=,]+=([^,]*)')"
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=(?:Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Server Operators|Print Operators|DnsAdmins|Group Policy Creator Owners|Domain Controllers|Enterprise Domain Controllers|Read-only Domain Controllers|Enterprise Read-only Domain Controllers|Key Admins|Enterprise Key Admins|DC Backup Hosts|DC Slave Hosts|Backup Join|Slave Join),cn=(?:groups|builtin),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-group)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^(?:uid=(?:Administrator|krbtgt|join-backup|join-slave)|cn=admin),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-account)
+  - check: "exists($_tmp.dn) AND regex_match($_tmp.dn, '(?i)^cn=[^,]+,cn=(?:groups|builtin),')"
+    map:
+      - group.id: $_tmp.dn
+      - group.name: $_tmp.rdnv
+  - check: "exists($_tmp.dn) AND NOT exists($group.id)"
+    map:
+      - user.target.id: $_tmp.dn
+      - user.target.name: $_tmp.rdnv
+  - map:
+      - _tmp: delete()

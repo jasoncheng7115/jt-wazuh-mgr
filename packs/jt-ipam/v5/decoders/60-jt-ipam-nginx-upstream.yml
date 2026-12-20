@@ -1,0 +1,62 @@
+# nginx's error log in front of jt-ipam: the backend could not be reached for one of jt-ipam's own
+# API paths (the 4.x rule 131684, a child of the built-in nginx error rule 31301):
+#   2026/10/01 20:55:50 [error] 4018803#4018803: *277512 recv() failed (104: Connection reset by peer)
+#     while reading response header from upstream, client: 192.0.2.144, server: ipam.example.com,
+#     request: "GET /api/v1/scan-agents/jobs?wait=25 HTTP/1.1", upstream: "http://127.0.0.1:8000/...", ...
+# Only these lines are taken (paths from jt-ipam's router and nginx configuration), so other
+# applications' nginx errors and the standard nginx integration are not affected. One such line is a
+# backend restart (4.x level 2, no finding); 40 within 5 minutes on one host is the monitor 131685.
+#
+# Fields (WCS): event.dataset jt-ipam.nginx, event.action backend-unreachable (tag
+# jt-ipam.backend-unreachable), log.level error, source.ip (client), destination.domain (server),
+# http.request.method, url.original, url.path, error.message (nginx's reason).
+name: decoder/jt-ipam-nginx-upstream/0
+enabled: true
+metadata:
+  title: nginx could not reach the jt-ipam backend
+  author: Jason Tools
+  description: nginx error log lines for jt-ipam's own API paths whose upstream (the jt-ipam backend) refused, reset, timed out or was not available.
+  references:
+    - https://nginx.org/en/docs/ngx_core_module.html#error_log
+parents:
+  - decoder/jt-core/0
+check: >-
+  regex_match($event.original, '^[^ ]+ [^ ]+ [[]error[]] [^ ]+ [*][0-9]+ (connect[(][)] failed [(]111: Connection refused[)] while connecting to upstream|recv[(][)] failed [(]104: Connection reset by peer[)] while reading response header from upstream|upstream prematurely closed connection while reading response header from upstream|upstream timed out [(]110: Connection timed out[)] while (connecting to|reading response header from) upstream|no live upstreams while connecting to upstream), client: [^ ]+, server: [^ ]*, request: "[A-Z]+ (/api/v1/(auth/(realms|me|login|refresh)|notifications|scan-agents/|rustdesk/|lookup/|addresses/[0-9a-fA-F-]{36}/|system/|me/|health|change-impact|racks/|client/)|/api/auth/realms|/api/phpipam/|/readyz)')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ipam
+      - event.dataset: jt-ipam.nginx
+      - observer.vendor: nginx
+      - observer.product: nginx
+      - service.name: nginx
+      - log.level: error
+      - event.action: backend-unreachable
+      - event.category: array_append(web)
+      - event.outcome: failure
+      - tags: array_append(jt-ipam.backend-unreachable)
+      - error.message: >-
+          regex_extract($event.original, '^[^ ]+ [^ ]+ [[]error[]] [^ ]+ [*][0-9]+ ([^,]+), client: ')
+      - _ipam.ip: >-
+          regex_extract($event.original, ', client: ([^ ,]+), server: ')
+      - http.request.method: >-
+          regex_extract($event.original, ', request: "([A-Z]+) ')
+      - url.original: >-
+          regex_extract($event.original, ', request: "[A-Z]+ ([^ "]+)')
+  - check: >-
+      regex_match($event.original, ', server: [^ ,]+, request: ')
+    map:
+      - destination.domain: >-
+          regex_extract($event.original, ', server: ([^ ,]+), request: ')
+  - check: >-
+      exists($url.original)
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+  - check: >-
+      exists($_ipam.ip) AND (is_ipv4($_ipam.ip) OR is_ipv6($_ipam.ip))
+    map:
+      - source.ip: $_ipam.ip
+      - related.ip: array_append($_ipam.ip)
+  - map:
+      - _ipam: delete()

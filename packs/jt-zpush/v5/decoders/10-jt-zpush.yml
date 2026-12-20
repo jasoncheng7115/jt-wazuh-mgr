@@ -1,0 +1,395 @@
+# Z-Push (the Exchange ActiveSync gateway) and its autodiscover log, written by Z-Push itself
+# (LOGBACKEND filelog, lib/log/filelog.php, unchanged from 2.4 to 2.7.6 and in grommunio-sync):
+#   11/10/2026 11:14:13 [12810] [ INFO] [jdoe@example.com] cmd='Ping' ... from='198.51.100.23' ... httpcode='200'
+# INFO and WARN are padded ("[ INFO]"); the prefix is [login#mailbox] when they differ and [#mailbox]
+# without credentials. Also taken: the same line copied to syslog by rsyslog's imfile with a tag
+# without a colon ("<syslog header> zpush 11/10/2026 ..."), with a tag starting zpush / z-push and a
+# colon, and Z-Push's own syslog backend (program z-push/core or z-push/<backend>, no Z-Push time or
+# pid in the message), each optionally in rsyslog's "message repeated N times: [...]" form.
+# The shared jt-syslog header decoder does not take a program name with a slash, so this decoder
+# reads the header itself and hangs under both jt-core and jt-syslog.
+#
+# Login names are not filtered by Z-Push (request.php: "getUser is unfiltered", "authUser &
+# authPassword are unfiltered!"): every field Z-Push does filter (address, HTTP code, device type and
+# id) is read from the end of the request summary, the login lazily up to the first "] cmd='", so a
+# name that imitates the rest of the line cannot choose the decoded address or result (4.x 1.1).
+#
+# Fields (WCS):
+#   user.name            the login of the request (4.x dstuser); for autodiscover the account named in
+#                        the failure; for a new device the account it is linked to
+#   user.target.name     the mailbox: the URL account (getUser) of a request summary, or the part after
+#                        # in the prefix
+#   source.ip            the client address (::ffff: removed); network.direction internal / external
+#   device.id, device.model.name   devId, devType of the request summary; device.id of new devices
+#                        and wipes
+#   event.code           the ActiveSync command (Sync, Ping, SendMail, ...)
+#   http.request.method, http.response.status_code   of the request summary
+#   event.action         logged-in, authentication-failure, activesync-request, device-linked,
+#                        remote-wipe, policy-changed, request-exception, user-agent, export-changes,
+#                        backend-refusal, backend-throttled, backend-unreachable, webservice-*, log
+#   error.type, error.message   the exception class and text of a fatal line
+#   user_agent.original  the User-agent line;  source.user.name  who requested a remote wipe
+#   event.reason         "Found <n> changes for folder <f>" for a bulk download (5,000 items or more)
+#   log.level, process.pid, message (the text after the prefix)
+#   tags                 zpush.* classification read by the rules and the monitors (see the steps)
+# The regexes are RE2. Inside a helper string a backslash is doubled and a quote is written \\x27
+# (or \\x22): the helper argument is itself single-quoted.
+name: decoder/jt-zpush/0
+enabled: true
+metadata:
+  title: Z-Push log
+  author: Jason Tools
+  description: Z-Push z-push.log and autodiscover.log lines (file, syslog copy, syslog backend), with login, address, device and classification tags.
+  references:
+    - https://github.com/Z-Hub/Z-Push
+parents:
+  - decoder/jt-core/0
+  - decoder/jt-syslog/0
+check: 'regex_match($event.original, ''^(?:(?:(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ )?(?:message repeated [0-9]+ times: \\[)?[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} \\[ *[0-9]+\\] |(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ (?i:z-?push)[^ :]*: (?:message repeated [0-9]+ times: \\[)?(?:[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} \\[ *[0-9]+\\] )?)\\[ ?(?:FATAL|ERROR|WARN|INFO|DEBUG|WBXML|DEVICEID|WBXMLSTACK)\\] \\['')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zpush
+      - event.dataset: zpush.log
+      - observer.vendor: Z-Hub
+      - observer.product: Z-Push
+      - observer.type: activesync-gateway
+      - _zp.b: 'regex_extract($event.original, ''^(?:(?:(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ [^ ]+ )?(?:message repeated [0-9]+ times: \\[)?[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} \\[ *[0-9]+\\] |(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ (?i:z-?push)[^ :]*: (?:message repeated [0-9]+ times: \\[)?(?:[0-9]{2}/[0-9]{2}/[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} \\[ *[0-9]+\\] )?)(\\[ ?(?:FATAL|ERROR|WARN|INFO|DEBUG|WBXML|DEVICEID|WBXMLSTACK)\\] \\[.*?)\\s*$'')'
+
+  # rsyslog's 'message repeated N times: [...]' form ends with ]: drop it.
+  - check: 'regex_match($event.original, ''message repeated [0-9]+ times: \\['') AND regex_match($_zp.b, ''\\]$'')'
+    map:
+      - _zp.b: 'regex_extract($_zp.b, ''^(.*?)\\s*\\]$'')'
+
+  # the Z-Push level; the pid of the Z-Push process (in the Z-Push line, else the syslog header)
+  - map:
+      - _zp.lvl: 'regex_extract($_zp.b, ''^\\[ ?([A-Z]+)\\]'')'
+  - check: 'regex_match($event.original, ''\\[ *[0-9]+\\] \\[ ?(?:FATAL|ERROR|WARN|INFO|DEBUG|WBXML|DEVICEID|WBXMLSTACK)\\] \\['')'
+    map:
+      - _zp.pid: 'regex_extract($event.original, ''\\[ *([0-9]+)\\] \\[ ?(?:FATAL|ERROR|WARN|INFO|DEBUG|WBXML|DEVICEID|WBXMLSTACK)\\] \\['')'
+  - check: 'not_exists($_zp.pid) AND regex_match($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ (?i:z-?push)[^ :\\[]*\\[[0-9]+\\]: '')'
+    map:
+      - _zp.pid: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ (?i:z-?push)[^ :\\[]*\\[([0-9]+)\\]: '')'
+  - check: 'exists($_zp.pid)'
+    map:
+      - process.pid: parse_long($_zp.pid)
+  - map:
+      - log.level: lowercase($_zp.lvl)
+      - process.name: z-push
+
+  # The [login#mailbox] prefix, read strictly (no ] inside), and the message after it.
+  # An empty login ("[#jdoe]", "[]") is a request without credentials.
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? '')'
+    map:
+      - message: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? (.*)$'')'
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]#]+'')'
+    map:
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[([^\\]#]+)'')'
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]#]*#[^\\]]+\\]'')'
+    map:
+      - _zp.t: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]#]*#([^\\]]+)\\]'')'
+
+  # ---- the request summary (one per request, index.php) ------------------------------------
+  # cmd, devType, devId: letters and digits (filterEvilInput); from: checked by inet_pton.
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(\\w*)\\x27 devId=\\x27(\\w*)\\x27 getUser=\\x27(.*)\\x27 from=\\x27(?:::ffff:)?([^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(\\w*)\\x27 httpcode=\\x27([0-9]*)\\x27)?$'')'
+    map:
+      - event.action: activesync-request
+      - event.category: array_append(web)
+      - _zp.req: 'yes'
+      - _zp.cmd: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)?$'')'
+      - _zp.devtype: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)?$'')'
+      - _zp.devid: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)?$'')'
+      - _zp.getuser: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)?$'')'
+      - _zp.ip: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?([^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)?$'')'
+
+  # the login: lazily up to the first "] cmd='" (it may contain ] and #)
+  - check: '$_zp.req == ''yes'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^#\\]]'')'
+    map:
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[([^#]+?)(?:#.*?)?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27'')'
+  - check: '$_zp.req == ''yes'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[#\\]]'')'
+    map:
+      - tags: array_append(zpush.no-credentials)
+      - _zp.nocred: 'yes'
+  - check: '$_zp.req == ''yes'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(\\w*)\\x27 devId=\\x27(\\w*)\\x27 getUser=\\x27(.*)\\x27 from=\\x27(?:::ffff:)?([^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(\\w*)\\x27 httpcode=\\x27([0-9]*)\\x27)$'')'
+    map:
+      - http.request.method: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(\\w*)\\x27 httpcode=\\x27(?:[0-9]*)\\x27)$'')'
+      - _zp.code: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[.*?\\](?: ?\\[[^\\]]*\\])? cmd=\\x27(?:\\w*)\\x27 memory=\\x27[^\\x27]*\\x27 time=\\x27[^\\x27]*\\x27 devType=\\x27(?:\\w*)\\x27 devId=\\x27(?:\\w*)\\x27 getUser=\\x27(?:.*)\\x27 from=\\x27(?:::ffff:)?(?:[^\\x27]*)\\x27 idle=\\x27[^\\x27]*\\x27 version=\\x27[^\\x27]*\\x27(?: method=\\x27(?:\\w*)\\x27 httpcode=\\x27([0-9]*)\\x27)$'')'
+  - check: 'exists($_zp.code) AND regex_match($_zp.code, ''^[0-9]+$'')'
+    map:
+      - http.response.status_code: parse_long($_zp.code)
+  - check: 'exists($_zp.cmd) AND regex_match($_zp.cmd, ''.'')'
+    map:
+      - event.code: $_zp.cmd
+  - check: 'exists($_zp.devtype) AND regex_match($_zp.devtype, ''.'')'
+    map:
+      - device.model.name: $_zp.devtype
+  - check: 'exists($_zp.devid) AND regex_match($_zp.devid, ''.'')'
+    map:
+      - device.id: $_zp.devid
+
+  # the account of the URL (User=, getUser): the mailbox the request is for
+  - check: 'exists($_zp.getuser) AND regex_match($_zp.getuser, ''.'')'
+    map:
+      - _zp.t: $_zp.getuser
+
+  # A device: a device id other than "webservice" (the Z-Push webservice) and not empty
+  # (OPTIONS, browsers, monitoring probes).
+  - check: '$_zp.req == ''yes'' AND exists($device.id) AND regex_not_match($device.id, ''^webservice$'')'
+    map:
+      - tags: array_append(zpush.device)
+  - check: '$_zp.req == ''yes'' AND $_zp.lvl == ''INFO'' AND exists($_zp.code) AND regex_match($_zp.code, ''^2[0-9][0-9]$'')'
+    map:
+      - event.action: logged-in
+      - event.outcome: success
+      - event.category: array_append(authentication)
+      - tags: array_append(zpush.success)
+
+  # A 401 with a login is a rejected password (4.x 132210); without one, no credentials were sent.
+  - check: '$_zp.req == ''yes'' AND $_zp.lvl == ''INFO'' AND $_zp.code == ''401'' AND not_exists($_zp.nocred)'
+    map:
+      - event.action: authentication-failure
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - tags: array_append(zpush.as-failed)
+      - tags: array_append(zpush.login-failed)
+
+  # any other result (500 when a backend breaks on the request, 503 mail server down ...)
+  - check: '$_zp.req == ''yes'' AND $_zp.lvl == ''INFO'' AND exists($_zp.code) AND regex_not_match($_zp.code, ''^(?:2[0-9][0-9]|401)$'')'
+    map:
+      - tags: array_append(zpush.request-error)
+
+  # mail sent through ActiveSync (lib/request/sendmail.php)
+  - check: 'exists($event.code) AND regex_match($event.code, ''^(?:SendMail|SmartReply|SmartForward)$'') AND array_contains_any($tags, ''zpush.success'')'
+    map:
+      - tags: array_append(zpush.mail-sent)
+
+  # names shaped like an injection (CVE-2025-8264 class): the account of the URL, the login
+  - check: '$_zp.req == ''yes'' AND exists($_zp.getuser) AND regex_match($_zp.getuser, ''(?i)[\\x27\\x22\\x60]\\s*(?:or|and|xor|union|select|having)(?:\\s|[\\x27\\x22(0-9])|[\\x27\\x22\\x60]\\s*(?:;|--|#|/\\*|\\)|\\|\\||=|\\+)|[\\x27\\x22]\\s+\\w+\\s*=|\\bunion\\b.{0,40}\\bselect\\b|\\b(?:sleep|benchmark|pg_sleep|extractvalue|updatexml)\\s*\\(|\\bwaitfor\\s+delay\\b|\\)\\s*\\(|\\*\\s*\\)|\\(\\s*[|\\x26!]|%00|\\.\\./|\\.\\.\\\\|\\$\\{|\\$\\(|\\x60|\\x3c[a-z!/?]'')'
+    map:
+      - tags: array_append(zpush.injection-account)
+  - check: '$_zp.req == ''yes'' AND exists($_zp.u) AND regex_match($_zp.u, ''(?i)[\\x27\\x22\\x60]\\s*(?:or|and|xor|union|select|having)(?:\\s|[\\x27\\x22(0-9])|[\\x27\\x22\\x60]\\s*(?:;|--|#|/\\*|\\)|\\|\\||=|\\+)|[\\x27\\x22]\\s+\\w+\\s*=|\\bunion\\b.{0,40}\\bselect\\b|\\b(?:sleep|benchmark|pg_sleep|extractvalue|updatexml)\\s*\\(|\\bwaitfor\\s+delay\\b|\\)\\s*\\(|\\*\\s*\\)|\\(\\s*[|\\x26!]|%00|\\.\\./|\\.\\.\\\\|\\$\\{|\\$\\(|\\x60|\\x3c[a-z!/?]'')'
+    map:
+      - tags: array_append(zpush.injection-login)
+
+  # ---- autodiscover login rejected (a backend whose Logon() returns false); WARN or ERROR (4.x 132211)
+  - check: '($_zp.lvl == ''WARN'' OR $_zp.lvl == ''ERROR'') AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ZPushAutodiscover->getLogin\\(\\): Login failed for user \\x27(.*)\\x27 from IP (?:::ffff:)?([0-9A-Fa-f:.]+?)\\.?$'')'
+    map:
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ZPushAutodiscover->getLogin\\(\\): Login failed for user \\x27(.*)\\x27 from IP (?:::ffff:)?[0-9A-Fa-f:.]+?\\.?$'')'
+      - _zp.ip: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ZPushAutodiscover->getLogin\\(\\): Login failed for user \\x27.*\\x27 from IP (?:::ffff:)?([0-9A-Fa-f:.]+?)\\.?$'')'
+      - event.action: authentication-failure
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.dataset: zpush.autodiscover
+      - tags: array_append(zpush.ad-failed)
+      - tags: array_append(zpush.login-failed)
+
+  # ---- autodiscover login rejected (LOGAUTHFAIL, the only line with the address with the Zimbra backend); WARN or ERROR (4.x 132211)
+  - check: '($_zp.lvl == ''WARN'' OR $_zp.lvl == ''ERROR'') AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Unable to complete autodiscover because login failed for user with email \\x27(.*)\\x27 from IP (?:::ffff:)?([0-9A-Fa-f:.]+?)\\.?$'')'
+    map:
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Unable to complete autodiscover because login failed for user with email \\x27(.*)\\x27 from IP (?:::ffff:)?[0-9A-Fa-f:.]+?\\.?$'')'
+      - _zp.ip: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Unable to complete autodiscover because login failed for user with email \\x27.*\\x27 from IP (?:::ffff:)?([0-9A-Fa-f:.]+?)\\.?$'')'
+      - event.action: authentication-failure
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+      - event.dataset: zpush.autodiscover
+      - tags: array_append(zpush.ad-failed)
+      - tags: array_append(zpush.login-failed)
+
+  # ActiveSync LOGAUTHFAIL line ("for fail2ban"): the request summary counts the failure (4.x 132212)
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? IP: (?:::ffff:)?([^ ]+) failed to authenticate user \\x27(.*)\\x27$'')'
+    map:
+      - _zp.ip: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? IP: (?:::ffff:)?([^ ]+) failed to authenticate user \\x27.*\\x27$'')'
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? IP: (?:::ffff:)?[^ ]+ failed to authenticate user \\x27(.*)\\x27$'')'
+      - event.action: authentication-failure-detail
+      - tags: array_append(zpush.logauthfail)
+
+  # ---- devices --------------------------------------------------------------------------
+  # First authenticated request of a device: Z-Push links it to the account (4.x 132240). This is
+  # Z-Push's own first-seen record of an account and device pair; the 5.x monitors use it where
+  # 4.x used first-time-seen (fts).
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Linking device ID \\x27(\\w*)\\x27 to user \\x27(.*)\\x27$'')'
+    map:
+      - device.id: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Linking device ID \\x27(\\w*)\\x27 to user \\x27.*\\x27$'')'
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Linking device ID \\x27\\w*\\x27 to user \\x27(.*)\\x27$'')'
+      - event.action: device-linked
+      - event.category: array_append(configuration)
+      - tags: array_append(zpush.new-device)
+
+  # remote wipe: sent ("requested to be") or confirmed ("sucessfully", Z-Push's spelling)
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ASDevice id \\x27([^\\x27]*)\\x27 was (requested to be|\\w+) remote wiped on .*? Action requested by user \\x27([^\\x27]*)\\x27'')'
+    map:
+      - device.id: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ASDevice id \\x27([^\\x27]*)\\x27 was (?:requested to be|\\w+) remote wiped on .*? Action requested by user \\x27[^\\x27]*\\x27'')'
+      - _zp.wipe: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ASDevice id \\x27[^\\x27]*\\x27 was (requested to be|\\w+) remote wiped on .*? Action requested by user \\x27[^\\x27]*\\x27'')'
+      - source.user.name: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ASDevice id \\x27[^\\x27]*\\x27 was (?:requested to be|\\w+) remote wiped on .*? Action requested by user \\x27([^\\x27]*)\\x27'')'
+      - event.action: remote-wipe
+  - check: '$_zp.wipe == ''requested to be'''
+    map:
+      - tags: array_append(zpush.wipe-sent)
+  - check: 'exists($_zp.wipe) AND regex_match($_zp.wipe, ''^succ?essfully$'')'
+    map:
+      - tags: array_append(zpush.wipe-done)
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? User \\x27([^\\x27]*)\\x27 has requested a remote wipe for this device'')'
+    map:
+      - source.user.name: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? User \\x27([^\\x27]*)\\x27 has requested a remote wipe for this device'')'
+      - event.action: remote-wipe
+      - tags: array_append(zpush.wipe-shared)
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''ProvisioningRequired\\(\\x27[^\\x27]*\\x27\\): YES, remote wipe requested'')'
+    map:
+      - event.action: remote-wipe
+      - tags: array_append(zpush.wipe-pending)
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''ProvisioningRequired\\(\\): saved policy hash \\x27[^\\x27]*\\x27 changed'')'
+    map:
+      - event.action: policy-changed
+      - tags: array_append(zpush.policy-changed)
+
+  # device management through the Z-Push webservice (lib/webservice, 2.7.6)
+  - check: '$_zp.lvl == ''INFO'' AND exists($message) AND regex_match($message, ''^WebserviceDevice::RemoveDevice\\(\\x27.*\\x27\\): remove device state data of user \\x27'')'
+    map:
+      - event.action: webservice-remove-device
+      - tags: array_append(zpush.ws-remove-device)
+  - check: '$_zp.lvl == ''INFO'' AND exists($message) AND regex_match($message, ''^WebserviceDevice::WipeDevice\\(\\x27.*\\x27\\): mark device of user \\x27.*\\x27 for remote wipe$'')'
+    map:
+      - event.action: webservice-wipe-device
+      - tags: array_append(zpush.ws-wipe-device)
+  - check: '$_zp.lvl == ''INFO'' AND exists($message) AND regex_match($message, ''^Webservice::HandleWebservice\\(\\x27-?[0-9]+\\x27\\): user \\x27.*\\x27 executing action for user \\x27'')'
+    map:
+      - event.action: webservice-other-account
+      - tags: array_append(zpush.ws-other-account)
+
+  # ---- the exception that ended a request (index.php, autodiscover.php) ----------------------
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Exception: \\((\\w+)\\) - (.*)$'')'
+    map:
+      - error.type: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Exception: \\((\\w+)\\) - .*$'')'
+      - error.message: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Exception: \\(\\w+\\) - (.*)$'')'
+      - event.action: request-exception
+  - check: '$_zp.lvl == ''FATAL'' AND $error.type == ''AuthenticationRequiredException'''
+    map:
+      - tags: array_append(zpush.auth-exception)
+
+  # the mail server refused for a reason other than the password (4.x 132222)
+  - check: 'array_contains_any($tags, ''zpush.auth-exception'') AND regex_match($error.message, ''^Zimbra->SoapRequest\\(\\): (?:Auth Token Expired|2FA Auth Failed|ActiveSync Disabled for user|Z-Push Server IP Address not listed in zimbraHttpThrottleSafeIPs) - Force client to reconnect\\.'')'
+    map:
+      - tags: array_append(zpush.backend-refusal)
+
+  # the webservice refused to act on another account (4.x 132249)
+  - check: 'array_contains_any($tags, ''zpush.auth-exception'') AND regex_match($error.message, ''^(?:Not enough privileges of \\x27.*\\x27 to setup for user \\x27.*\\x27: Permission denied|User \\x27.*\\x27 has no admin privileges)$'')'
+    map:
+      - tags: array_append(zpush.webservice-denied)
+      - tags: array_append(zpush.backend-refusal)
+  - check: '$_zp.lvl == ''FATAL'' AND $error.type == ''ServiceUnavailableException'''
+    map:
+      - tags: array_append(zpush.service-unavailable)
+
+  # routine fatal lines: a provisioning request, the WBXML dump after another fatal line (4.x 132253)
+  - check: '$_zp.lvl == ''FATAL'' AND (regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? Exception: \\(ProvisioningRequiredException\\)'') OR regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? WBXML [0-9]+K debug data:''))'
+    map:
+      - tags: array_append(zpush.fatal-routine)
+
+  # any other fatal error (4.x 132205)
+  - check: '$_zp.lvl == ''FATAL'' AND (not_exists($tags) OR array_contains_none($tags, ''zpush.auth-exception'', ''zpush.service-unavailable'', ''zpush.fatal-routine''))'
+    map:
+      - tags: array_append(zpush.fatal-other)
+
+  # ---- the client's user agent, logged before every exception and for every GET (index.php) --------
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[(?:[^#]*?)(?:#.*?)?\\](?: ?\\[[^\\]]*\\])? User-agent: \\x27(.*)\\x27$'')'
+    map:
+      - user_agent.original: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[(?:[^#]*?)(?:#.*?)?\\](?: ?\\[[^\\]]*\\])? User-agent: \\x27(.*)\\x27$'')'
+      - event.action: user-agent
+  - check: 'regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^#\\]]'') AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[(?:[^#]*?)(?:#.*?)?\\](?: ?\\[[^\\]]*\\])? User-agent: \\x27(.*)\\x27$'')'
+    map:
+      - _zp.u: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[([^#]+?)(?:#.*?)?\\](?: ?\\[[^\\]]*\\])? User-agent: \\x27.*\\x27$'')'
+
+  # scripting and attack tools (PEAS, pyActiveSync, EASSniper, curl, ...); check_http is not one
+  - check: '$_zp.lvl == ''INFO'' AND exists($user_agent.original) AND regex_match($user_agent.original, ''(?i)^(?:python|curl/|wget/|go-http-client/|libwww-perl/|lwp-|ruby|axios/|node-fetch/|sqlmap/|nikto|masscan/|zgrab|nuclei|hydra|medusa|ncrack)|windowspowershell/|powershell/|nmap scripting engine|\\(hydra\\)'')'
+    map:
+      - tags: array_append(zpush.tool-ua)
+
+  # ---- what a device is about to download (diff backends, exportchangesdiff.php) ---------------
+  # 5,000 or more items in one folder (not the folder list "hierarchy") is the 4.x 132290 mark.
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ExportChangesDiff->InitializeExporter\\(\\): Found \\x27([0-9]+)\\x27 changes for \\x27([^\\x27]*)\\x27$'')'
+    map:
+      - _zp.n: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ExportChangesDiff->InitializeExporter\\(\\): Found \\x27([0-9]+)\\x27 changes for \\x27[^\\x27]*\\x27$'')'
+      - _zp.folder: 'regex_extract($_zp.b, ''^\\[ ?[A-Z]+\\] \\[[^\\]]*\\](?: ?\\[[^\\]]*\\])? ExportChangesDiff->InitializeExporter\\(\\): Found \\x27[0-9]+\\x27 changes for \\x27([^\\x27]*)\\x27$'')'
+      - event.action: export-changes
+  - check: 'exists($_zp.n) AND regex_match($_zp.n, ''^(?:[5-9][0-9]{3}|[1-9][0-9]{4,})$'') AND NOT $_zp.folder == ''hierarchy'''
+    map:
+      - tags: array_append(zpush.bulk-export)
+      - event.reason: 'concat(''Found '', $_zp.n, '' changes for folder '', $_zp.folder)'
+
+  # ---- the mail backend (Zimbra backend zimbra.php SoapRequest, revision 75) ------------------
+  # four refusals that are not a wrong password (4.x 132229 and its children)
+  - check: '$_zp.lvl == ''ERROR'' AND exists($message) AND regex_match($message, ''^Zimbra->SoapRequest\\(\\): (?:zimbra Auth Token has expired|zimbra 2FA Auth Failed|zimbra ActiveSync Disabled for user|Z-Push Server IP Address not listed in zimbraHttpThrottleSafeIPs) - Throw AuthenticationRequiredException'')'
+    map:
+      - event.action: backend-refusal
+      - tags: array_append(zpush.backend-refusal)
+  - check: 'array_contains_any($tags, ''zpush.backend-refusal'') AND $_zp.lvl == ''ERROR'' AND regex_match($message, ''^Zimbra->SoapRequest\\(\\): zimbra ActiveSync Disabled for user'')'
+    map:
+      - tags: array_append(zpush.activesync-disabled)
+  - check: 'array_contains_any($tags, ''zpush.backend-refusal'') AND $_zp.lvl == ''ERROR'' AND regex_match($message, ''^Zimbra->SoapRequest\\(\\): Z-Push Server IP Address not listed in zimbraHttpThrottleSafeIPs'')'
+    map:
+      - tags: array_append(zpush.not-throttle-safe)
+  - check: 'array_contains_any($tags, ''zpush.backend-refusal'') AND $_zp.lvl == ''ERROR'' AND regex_match($message, ''^Zimbra->SoapRequest\\(\\): zimbra 2FA Auth Failed - '')'
+    map:
+      - tags: array_append(zpush.2fa-failed)
+  - check: '$_zp.lvl == ''ERROR'' AND exists($message) AND regex_match($message, ''^Zimbra->SoapRequest\\(\\): DoSFilter trap - '')'
+    map:
+      - event.action: backend-throttled
+      - tags: array_append(zpush.dosfilter)
+  - check: '$_zp.lvl == ''ERROR'' AND exists($message) AND regex_match($message, ''^Zimbra->(?:SoapRequest\\(\\): (?:ERROR: curl_exec - |SOAP FAULT: HTML Error Returned - |Connection Refused - )|Logon\\(\\): END Logon - Proxy Error)'')'
+    map:
+      - event.action: backend-unreachable
+      - tags: array_append(zpush.backend-unreachable)
+
+  # ---- loop detection, crashes, document library search ---------------------------------------
+  - check: '$_zp.lvl == ''INFO'' AND regex_match($_zp.b, ''LoopDetection->ProcessLoopDetection\\w+\\(\\): .*loop'')'
+    map:
+      - tags: array_append(zpush.loop)
+  - check: '$_zp.lvl == ''WARN'' AND regex_match($_zp.b, ''\\] Mobile loop detected! '')'
+    map:
+      - tags: array_append(zpush.loop)
+  - check: '$_zp.lvl == ''ERROR'' AND regex_match($_zp.b, ''ProcessLoopDetectionPreviousConnectionFailed\\(\\): Command \\x27[^\\x27]*\\x27 at .* terminated unexpectedly'')'
+    map:
+      - tags: array_append(zpush.previous-crash)
+  - check: '$_zp.lvl == ''WARN'' AND regex_match($_zp.b, ''\\] Searchtype \\x27DOCUMENTLIBRARY\\x27 is not supported\\.'')'
+    map:
+      - tags: array_append(zpush.doclib-search)
+
+  # ---- common: the account (4.x dstuser), the mailbox, the client address ------------------
+  - check: 'exists($_zp.u)'
+    map:
+      - user.name: $_zp.u
+      - related.user: array_append($_zp.u)
+  - check: 'exists($_zp.t)'
+    map:
+      - user.target.name: $_zp.t
+  - check: 'array_contains_any($tags, ''zpush.success'') AND exists($user.name) AND regex_match($user.name, ''(?i)^(?:admin|administrator|root|postmaster|zimbra)(?:@|$)'')'
+    map:
+      - tags: array_append(zpush.admin-account)
+  - check: 'exists($_zp.ip) AND (is_ipv4($_zp.ip) OR is_ipv6($_zp.ip))'
+    map:
+      - source.ip: $_zp.ip
+      - source.address: $_zp.ip
+      - related.ip: array_append($_zp.ip)
+      - network.direction: external
+
+  # internal: 10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10, ::1
+  - check: 'exists($source.ip) AND (in_cidr($source.ip, ''10.0.0.0/8'') OR in_cidr($source.ip, ''172.16.0.0/12'') OR in_cidr($source.ip, ''192.168.0.0/16'') OR in_cidr($source.ip, ''127.0.0.0/8'') OR in_cidr($source.ip, ''100.64.0.0/10'') OR regex_match($source.ip, ''(?i)^f[cd][0-9a-f]{0,2}:'') OR regex_match($source.ip, ''(?i)^fe[89ab][0-9a-f]?:'') OR $source.ip == ''::1'')'
+    map:
+      - network.direction: internal
+      - tags: array_append(zpush.trusted-address)
+
+  # trusted addresses listed by the site (4.x CDB jt-zpush-trusted-addresses, address_match_key):
+  # the address itself or its /24, /16, /8 prefix ending in a dot
+  - check: '$network.direction == ''external'' AND is_ipv4($source.ip)'
+    map:
+      - _zp.p3: 'regex_extract($source.ip, ''^([0-9]+\\.[0-9]+\\.[0-9]+\\.)'')'
+      - _zp.p2: 'regex_extract($source.ip, ''^([0-9]+\\.[0-9]+\\.)'')'
+      - _zp.p1: 'regex_extract($source.ip, ''^([0-9]+\\.)'')'
+  - check: '$network.direction == ''external'' AND (in_kvdb($source.ip, ''jt-zpush-trusted-addresses'') OR in_kvdb($_zp.p3, ''jt-zpush-trusted-addresses'') OR in_kvdb($_zp.p2, ''jt-zpush-trusted-addresses'') OR in_kvdb($_zp.p1, ''jt-zpush-trusted-addresses''))'
+    map:
+      - tags: array_append(zpush.trusted-address)
+  - check: 'not_exists($event.action)'
+    map:
+      - event.action: log
+  - map:
+      - _zp: delete()

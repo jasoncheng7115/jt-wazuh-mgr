@@ -1,0 +1,99 @@
+# Output of the pack's optional posture check (packs/jt-docker/agent/jt-docker-posture.sh), run by a
+# wodle command with tag jt-docker-posture (location command_jt-docker-posture; a posture-shaped
+# line from any other source is ignored, as in 4.x):
+#   jt-docker-posture: daemon <version> security_options=<list>
+#   jt-docker-posture: warning <a docker info warning>
+#   jt-docker-posture: container /<name> <image> privileged=.. pid=.. net=.. ipc=.. uts=.. userns=..
+#       cap_add=.. secopt=.. devices=.. binds=<src>:<dst>:rw|ro,...
+# The bind list is free text and comes last, so a host path cannot fake the flags before it.
+# Fields: container.name, container.image.name, message (the line without the prefix),
+# service.version (daemon line). 4.x alerted only the first time a setting was seen (fts); 5.x has
+# no first-time-seen, so every hourly run gives the finding again (see PORTING.md).
+# Classes (exclusive, 4.x order): jt-docker.posture-privileged 132684, posture-runtime-socket 132685,
+# posture-host-rw 132686, posture-host-pid-or-capability 132687, posture-unconfined 132688,
+# posture-host-ro 132690, posture-host-namespace 132689; posture-api-plaintext 132682,
+# posture-engine-outdated 132683.
+name: decoder/jt-docker-posture/0
+enabled: true
+metadata:
+  title: "Docker posture check"
+  author: Jason Tools
+  description: "Lines of the jt-docker posture check (docker inspect / docker info): privileged containers, runtime socket and host mounts, capabilities, host namespaces, plaintext API, engine version."
+  references:
+    - https://docs.docker.com/reference/cli/docker/inspect/
+    - https://github.com/docker/docker-bench-security
+parents:
+  - decoder/jt-core/0
+check: '$wazuh.protocol.location == ''command_jt-docker-posture'' AND starts_with($event.original, ''jt-docker-posture: '')'
+normalize:
+  - map:
+      - event.kind: state
+      - event.module: docker
+      - event.dataset: jt-docker.posture
+      - observer.vendor: Docker
+      - observer.product: 'Docker Engine'
+      - message: 'regex_extract($event.original, ''^jt-docker-posture: (.*)$'')'
+  # container line
+  - check: 'regex_match($event.original, ''^jt-docker-posture: container /?(\\S+) (\\S+) (privileged=\\S* pid=\\S* net=\\S* ipc=\\S* uts=\\S* userns=\\S* cap_add=\\S* secopt=\\S* devices=\\S*) binds=(.*)$'')'
+    map:
+      - container.name: 'regex_extract($event.original, ''^jt-docker-posture: container /?(\\S+) '')'
+      - container.image.name: 'regex_extract($event.original, ''^jt-docker-posture: container \\S+ (\\S+) '')'
+      - _dk.flags: 'regex_extract($event.original, ''^jt-docker-posture: container \\S+ \\S+ (privileged=\\S* pid=\\S* net=\\S* ipc=\\S* uts=\\S* userns=\\S* cap_add=\\S* secopt=\\S* devices=\\S*) binds='')'
+      - _dk.binds: 'regex_extract($event.original, ''^jt-docker-posture: container \\S+ \\S+ privileged=\\S* pid=\\S* net=\\S* ipc=\\S* uts=\\S* userns=\\S* cap_add=\\S* secopt=\\S* devices=\\S* binds=(.*)$'')'
+      - event.category: 'array_append(configuration)'
+      - event.type: 'array_append(info)'
+  # daemon and warning lines
+  - check: 'regex_match($event.original, ''^jt-docker-posture: (daemon|warning) (.+)$'')'
+    map:
+      - _dk.kind: 'regex_extract($event.original, ''^jt-docker-posture: (daemon|warning) '')'
+      - _dk.detail: 'regex_extract($event.original, ''^jt-docker-posture: (?:daemon|warning) (.+)$'')'
+  - check: '$_dk.kind == ''daemon'''
+    map:
+      - service.name: dockerd
+      - service.version: 'regex_extract($_dk.detail, ''^(\\S+)'')'
+  # --- classification (exclusive, 4.x order) ---
+  # 132684 privileged container
+  - check: 'not_exists($_dk.c) AND (exists($_dk.flags) AND regex_match($_dk.flags, ''^privileged=true\\s''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-privileged)'
+  # 132685 Docker / containerd / CRI-O / Podman socket mounted
+  - check: 'not_exists($_dk.c) AND (exists($_dk.binds) AND regex_match($_dk.binds, ''(?:^|,)(?:/var)?/run/(?:docker|containerd/containerd|crio/crio|podman/podman)\\.sock:''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-runtime-socket)'
+  # 132686 a host system directory mounted writable
+  - check: 'not_exists($_dk.c) AND (exists($_dk.binds) AND regex_match($_dk.binds, ''(?:^|,)/(?:|etc|root|boot|proc|sys|dev|usr|lib|bin|sbin|run|var/run|var/lib/docker|var/lib/containerd|var/lib/kubelet)/?:[^,]*:rw,''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-host-rw)'
+  # 132687 host PID namespace or a SYS_ADMIN-class capability
+  - check: 'not_exists($_dk.c) AND (exists($_dk.flags) AND regex_match($_dk.flags, ''\\spid=host\\s|\\scap_add=(?:\\S*,)?(?:CAP_)?(?:SYS_ADMIN|SYS_MODULE|SYS_PTRACE|SYS_RAWIO|SYS_BOOT|DAC_READ_SEARCH|BPF|ALL)(?:,|\\s)''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-host-pid-or-capability)'
+  # 132688 seccomp / AppArmor / SELinux confinement disabled
+  - check: 'not_exists($_dk.c) AND (exists($_dk.flags) AND regex_match($_dk.flags, ''\\ssecopt=\\S*(?:seccomp[=:]unconfined|apparmor[=:]unconfined|label[=:]disable|systempaths=unconfined)''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-unconfined)'
+  # 132690 a host system directory mounted read-only
+  - check: 'not_exists($_dk.c) AND (exists($_dk.binds) AND regex_match($_dk.binds, ''(?:^|,)/(?:|etc|root|boot|proc|sys|var/lib/docker)/?:[^,]*:ro,''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-host-ro)'
+  # 132689 host network, IPC, UTS or user namespace
+  - check: 'not_exists($_dk.c) AND (exists($_dk.flags) AND regex_match($_dk.flags, ''\\s(?:net|ipc|uts|userns)=host\\s''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-host-namespace)'
+  # 132682 docker info: "API is accessible on http://ADDR without encryption"
+  - check: 'not_exists($_dk.c) AND ($_dk.kind == ''warning'' AND regex_match($_dk.detail, ''API is accessible on http://\\S+ without encryption''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-api-plaintext)'
+  # 132683 Docker Engine older than 29.8.2
+  - check: 'not_exists($_dk.c) AND ($_dk.kind == ''daemon'' AND regex_match($_dk.detail, ''^(?:(?:[0-9]|1[0-9]|2[0-8])\\.\\d+\\.\\d+|29\\.[0-7]\\.\\d+|29\\.8\\.[01](?:[^0-9\\s]\\S*)?)\\S*\\s''))'
+    map:
+      - _dk.c: x
+      - tags: 'array_append(jt-docker.posture-engine-outdated)'

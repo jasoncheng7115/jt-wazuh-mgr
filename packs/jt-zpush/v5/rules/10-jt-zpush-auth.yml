@@ -1,0 +1,340 @@
+# jt-zpush rules for Wazuh 5.x (beta), part 1: logins (ActiveSync, autodiscover, built-in administrator accounts) and mail server refusals
+# Sigma rules evaluated by the indexer; each carries the tag jt.rule.<id> of the 4.x rule it replaces
+# (and jt.auth.success / jt.auth.failure on the rules of one login attempt, for jt-account-guard).
+# The decoder (decoders/10-jt-zpush.yml) classifies every line into zpush.* tags with the 4.x
+# patterns (RE2, case-insensitive where 4.x was), because Sigma on 5.0 has no working regular
+# expression and is case-sensitive. 4.x rules below level 3 are not ported (5.x indexes every
+# decoded event anyway); frequency, correlation and first-time-seen rules are monitors
+# (monitors/jt-zpush.yml) or not ported (PORTING.md). Sigma rules are independent: where a 4.x rule
+# won over a sibling (a higher level is tried first), the other rule excludes its case, so an event
+# gives one finding. Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Z-Push: ActiveSync login rejected for {{user.name}} from {{source.ip}} (device {{device.model.name}} {{device.id}})'
+    author: Jason Tools
+    description: 'The request summary of an ActiveSync request with credentials ended with HTTP 401: a wrong password (or a mail server refusal for another reason, which the monitors subtract: see monitors/jt-zpush.yml).
+      A phone with a stale saved password looks the same. The LOGAUTHFAIL line and the fatal exception of the same request are not reported again.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132210 (level 5)
+  sigma_id: jt-zpush-132210
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.as-failed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132210
+  - jt.pack.jt-zpush
+  - jt.auth.failure
+- metadata:
+    title: 'Z-Push: autodiscover login rejected for {{user.name}} from {{source.ip}}'
+    author: Jason Tools
+    description: Autodiscover refused a login (the "Login failed" error of a backend whose Logon() returns false, or the LOGAUTHFAIL warning, the only autodiscover line with the address when the backend
+      throws, as the Zimbra backend does).
+    references:
+    - Migrated from jt-zpush 4.x rule 132211 (level 5)
+  sigma_id: jt-zpush-132211
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.ad-failed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132211
+  - jt.pack.jt-zpush
+  - jt.auth.failure
+- metadata:
+    title: 'Z-Push: built-in administrator account {{user.name}} used through ActiveSync from {{source.ip}} (device {{device.id}})'
+    author: Jason Tools
+    description: A built-in administrator account (local part admin, administrator, root, postmaster or zimbra) made a successful ActiveSync request from a private address. 4.x reported it at most once
+      an hour (ignore=3600); 5.x reports every request.
+    references:
+    - Migrated from jt-zpush 4.x rule 132262 (level 3)
+  sigma_id: jt-zpush-132262
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and internal and not inj
+    sel:
+      event.module: zpush
+      tags: zpush.admin-account
+    internal:
+      network.direction: internal
+    inj:
+      tags:
+      - zpush.injection-account
+      - zpush.injection-login
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - 'Valid Accounts: Local Accounts'
+  tags:
+  - jt.rule.132262
+  - jt.pack.jt-zpush
+  - jt.auth.success
+- metadata:
+    title: 'Z-Push: built-in administrator account {{user.name}} used through ActiveSync from public address {{source.ip}} (device {{device.id}})'
+    author: Jason Tools
+    description: A built-in administrator account made a successful ActiveSync request from a public address. Administrators rarely sync a phone with these accounts; check who holds the password. 4.x reported
+      it at most once an hour; 5.x reports every request.
+    references:
+    - Migrated from jt-zpush 4.x rule 132263 (level 8)
+  sigma_id: jt-zpush-132263
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel and external and not inj
+    sel:
+      event.module: zpush
+      tags: zpush.admin-account
+    external:
+      network.direction: external
+    inj:
+      tags:
+      - zpush.injection-account
+      - zpush.injection-login
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - 'Valid Accounts: Local Accounts'
+  tags:
+  - jt.rule.132263
+  - jt.pack.jt-zpush
+  - jt.auth.success
+- metadata:
+    title: 'Z-Push: ActiveSync is disabled for {{user.name}} on the mail server, the device is refused'
+    author: Jason Tools
+    description: 'The Zimbra backend got account.ACTIVESYNC_DISABLED: the account may not use ActiveSync, every request of its device is refused with 401.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132230 (level 5)
+  sigma_id: jt-zpush-132230
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.activesync-disabled
+  tags:
+  - jt.rule.132230
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: Zimbra refuses the Z-Push server (not in zimbraHttpThrottleSafeIPs), every login fails'
+    author: Jason Tools
+    description: 'The mail server no longer trusts the Z-Push host (account.NOT_IN_ZIMBRAHTTPTHROTTLESAFEIPS): every login through ActiveSync fails and looks like a wrong password. Add the Z-Push server
+      to zimbraHttpThrottleSafeIPs. 4.x reported it at most once an hour.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132231 (level 10)
+  sigma_id: jt-zpush-132231
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.not-throttle-safe
+  tags:
+  - jt.rule.132231
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: Zimbra DoSFilter is throttling the Z-Push server (add it to zimbraHttpThrottleSafeIPs)'
+    author: Jason Tools
+    description: Zimbra's DoSFilter delayed and then failed a request of the Z-Push host, which carries every phone. 4.x reported it at most every ten minutes.
+    references:
+    - Migrated from jt-zpush 4.x rule 132232 (level 7)
+  sigma_id: jt-zpush-132232
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.dosfilter
+  tags:
+  - jt.rule.132232
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: the mail server refused the two-factor login of {{user.name}} (an ActiveSync device needs an application code as its password)'
+    author: Jason Tools
+    description: 'account.TWO_FACTOR_AUTH_FAILED: with two-factor authentication on, an ActiveSync device logs in with an application code; a device still sending the account password fails like this on
+      every request.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132237 (level 5)
+  sigma_id: jt-zpush-132237
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.2fa-failed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.132237
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: fatal error for {{user.name}}: {{error.message}}'
+    author: Jason Tools
+    description: A FATAL line of Z-Push that is none of the routine ones (a rejected login, the mail server unavailable, provisioning, the WBXML dump).
+    references:
+    - Migrated from jt-zpush 4.x rule 132205 (level 3)
+  sigma_id: jt-zpush-132205
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.fatal-other
+  tags:
+  - jt.rule.132205
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: synchronisation loop detected for {{user.name}}'
+    author: Jason Tools
+    description: 'Z-Push noticed a device repeating the same request (LoopDetection) and narrows what it sends. 4.x: at most every ten minutes.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132250 (level 3)
+  sigma_id: jt-zpush-132250
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.loop
+      log.level: info
+  tags:
+  - jt.rule.132250
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: synchronisation loop detected for {{user.name}}: {{message}}'
+    author: Jason Tools
+    description: 'Z-Push restricts what it sends to a device that keeps failing on the same item ("Mobile loop detected!"). 4.x: at most every ten minutes.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132251 (level 3)
+  sigma_id: jt-zpush-132251
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.loop
+      log.level: warn
+  tags:
+  - jt.rule.132251
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: a previous request of {{user.name}} terminated unexpectedly (PHP crash or timeout)'
+    author: Jason Tools
+    description: LoopDetection found that an earlier request of the device never finished.
+    references:
+    - Migrated from jt-zpush 4.x rule 132252 (level 3)
+  sigma_id: jt-zpush-132252
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.previous-crash
+  tags:
+  - jt.rule.132252
+  - jt.pack.jt-zpush

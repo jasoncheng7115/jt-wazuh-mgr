@@ -414,6 +414,22 @@ def _delete_detector(ix, title):
         ix.call('DELETE', '%s/detectors/%s' % (SA, did), ok=(200, 404))
 
 
+# The engine tries the decoders of a policy in the order of its integrations, and one decoder takes a
+# line: a pack that decodes broad shapes for its own purpose (every web access, sshd and JSON line for
+# the threat lists; every Docker event) would take lines a product pack needs (checked on 5.0.0 GA with
+# all 26 packs: jt-ioc first took jt-web's, jt-pmg's and jt-vc-portal's lines). These go last.
+GENERIC_LAST = ('jt-docker', 'jt-ioc')
+
+
+def _ordered(ix, ids):
+    """Integration ids with the broad packs moved to the end (others keep their order)."""
+    titles = {d.get('id'): (d.get('metadata') or {}).get('title') for d in _space_docs(ix, 'integrations', 'draft')}
+    rank = {t: n for n, t in enumerate(GENERIC_LAST)}
+    head = [i for i in ids if titles.get(i) not in rank]
+    tail = sorted((i for i in ids if titles.get(i) in rank), key=lambda i: rank[titles[i]])
+    return head + tail
+
+
 def install(ix, packs_dir, base_dir, pack_id, version):
     """Install or update one pack. Returns the list of steps taken; raises Pack5Error on the first failure."""
     v5 = os.path.join(packs_dir, pack_id, 'v5')
@@ -459,7 +475,7 @@ def install(ix, packs_dir, base_dir, pack_id, version):
     touched |= ids
 
     pol = policy(ix, 'draft')
-    order = [i for i in (pol.get('integrations') or []) if i != bid]
+    order = _ordered(ix, [i for i in (pol.get('integrations') or []) if i != bid])
     meta = dict(pol.get('metadata') or {})
     for k, v in (('author', 'jt-wazuh-mgr'), ('description', 'Custom content'), ('documentation', ''),
                  ('references', ['https://github.com/jasoncheng7115/jt-wazuh-mgr'])):

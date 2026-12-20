@@ -1,0 +1,301 @@
+[
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/relay_server.rs:443] Both are raw",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [],
+  "from4x": "133601 L2",
+  "note": "one relayed session"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/relay_server.rs:443] Both are raw",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [],
+  "from4x": "133602 L8 after 30 events",
+  "monitor": "133602",
+  "note": "30 relayed sessions in 10 minutes; 5.x: the count is the Alerting monitor 133602, one event gives no finding (L2 base not ported)"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/relay_server.rs:443] Both are raw",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [],
+  "from4x": "133601 L2",
+  "note": "29 sessions stay quiet; 4.x repeated 29 times, 5.x one event (no counting)"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] WARN [src/relay_server.rs:431] Relay authentication failed from [::ffff:10.0.0.154]:64763 - invalid key",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [
+   "133603"
+  ],
+  "from4x": "133603 L3",
+  "note": "real shape: an internal client set up with the wrong key"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] WARN [src/relay_server.rs:431] Relay authentication failed from [::ffff:203.0.113.9]:51000 - invalid key",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [
+   "133604"
+  ],
+  "from4x": "133604 L5",
+  "note": "public address without the key; srcip without ::ffff:",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "source.port": 51000,
+   "event.reason": "invalid key",
+   "service.name": "hbbr"
+  }
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] WARN [src/relay_server.rs:431] Relay authentication failed from [::ffff:203.0.113.9]:51000 - invalid key",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [
+   "133604"
+  ],
+  "from4x": "133605 L10 after 10 events",
+  "monitor": "133605",
+  "note": "10 from one public address in 10 minutes; 5.x: the count is the Alerting monitor 133605, one event gives 133604"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] WARN [src/relay_server.rs:431] Relay authentication failed from [::ffff:10.0.0.154]:64763 - invalid key",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [
+   "133603"
+  ],
+  "from4x": "133603 L3",
+  "note": "internal failures are never counted towards 133605; 4.x repeated 12 times, 5.x one event (no counting)"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:10.0.0.168]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"t\\xee\\xa2\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "note": "real shape: registration from the office"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:1.34.20.30]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"t\\xee\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133607"
+  ],
+  "from4x": "133607 L3",
+  "note": "real shape: from a Taiwanese address (HiNet), home country",
+  "fields": {
+   "source.ip": "1.34.20.30",
+   "device.id": "123456789",
+   "source.geo.country_iso_code": "TW",
+   "network.type": "ipv4"
+  }
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 987654321 [::ffff:198.51.100.7]:50310 b\"f7867fdb-20f7-4ffe-953a-538310d651da\" b\"k\\xe1\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133608"
+  ],
+  "from4x": "133608 L7",
+  "note": "from outside the home countries"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 987654321 [::ffff:198.51.100.7]:50310 b\"f7867fdb-20f7-4ffe-953a-538310d651da\" b\"k\\xe1\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133608"
+  ],
+  "from4x": "133609 L10 after 5 events",
+  "monitor": "133609",
+  "note": "5 registrations from abroad in 15 minutes; 5.x: the count is the Alerting monitor 133609, one event gives 133608"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/rendezvous_server.rs:597] IP change of 123456789 from [::ffff:10.0.0.168]:56535 to [::ffff:1.34.10.20]:56535",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133607"
+  ],
+  "from4x": "133607 L3",
+  "note": "real shape: address change, the new address (Taiwanese mobile) is judged",
+  "fields": {
+   "source.ip": "1.34.10.20",
+   "event.action": "client-address-changed"
+  }
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/rendezvous_server.rs:597] IP change of 123456789 from [::ffff:1.34.20.30]:56535 to [::ffff:203.0.113.133]:56535",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133608"
+  ],
+  "from4x": "133608 L7",
+  "note": "moved to a Japanese address, outside the default home country"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 555000111 [2001:db8::5]:40001 b\"0e7d0d39-1c2b-4a77-9d2e-6b8f1f1e0a01\" b\"z\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133610"
+  ],
+  "from4x": "133610 L3",
+  "note": "real IPv6 client: no country lookup",
+  "fields": {
+   "source.ip": "2001:db8::5",
+   "network.type": "ipv6"
+  }
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 555000111 [::ffff:10.0.0.168]:40001 b\"x] Relay authentication failed from [::ffff:198.51.100.66]:1 - invalid key\" b\"z\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "note": "injection: relay-failure text inside the client UUID is not read as a refusal from 198.51.100.66",
+  "fields": {
+   "source.ip": "10.0.0.168",
+   "event.action": "client-registered"
+  }
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 555000111 [::ffff:10.0.0.168]:40001 b\"x] update_pk 1 [::ffff:198.51.100.66]:1 b\" b\"z\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "note": "injection: a second update_pk inside the UUID does not change the address"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/rendezvous_server.rs:193] Start",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133611"
+  ],
+  "from4x": "133611 L3",
+  "note": "hbbs started"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/relay_server.rs:87] Start",
+  "location": "/var/log/rustdesk-server/hbbr.log",
+  "rules": [
+   "133611"
+  ],
+  "from4x": "133611 L3",
+  "note": "hbbr started"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/common.rs:172] signal terminate",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133612"
+  ],
+  "from4x": "133612 L3",
+  "note": "service stopping"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] ERROR [libs/hbb_common/src/config.rs:568] Failed to generate new id",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "133614 L2",
+  "note": "real shape: harmless error"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] ERROR [src/rendezvous_server.rs:900] Failed to bind tcp :21116: Address already in use",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133613"
+  ],
+  "from4x": "133613 L5",
+  "note": "other error"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] WARN [src/rendezvous_server.rs:800] something odd happened",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133615"
+  ],
+  "from4x": "133615 L3",
+  "note": "other warning"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/rendezvous_server.rs:161] ALWAYS_USE_RELAY=N",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "none (L0)",
+  "note": "startup details stay at level 0"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:130] pk updated instead of insert",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [],
+  "from4x": "none (L0)",
+  "note": "routine"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/app.rs:10] update_pk 1 [::ffff:198.51.100.7]:1",
+  "location": "/var/log/app.log",
+  "rules": [],
+  "from4x": "none (L0)",
+  "note": "another program with the same line shape (src/app.rs) is not RustDesk"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:10.0.0.168]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"t\\xee\\xa2\" jt_host=office-pc-01",
+  "location": "/var/log/jt-rustdesk/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "fields": {
+   "source.domain": "office-pc-01",
+   "device.id": "123456789",
+   "source.ip": "10.0.0.168"
+  },
+  "note": "1.1 relay: a named ID gets the host name appended at the end of the line"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/rendezvous_server.rs:597] IP change of 123456789 from [::ffff:10.0.0.168]:56535 to [::ffff:10.0.0.170]:56536 jt_host=office-pc-01",
+  "location": "/var/log/jt-rustdesk/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "fields": {
+   "source.domain": "office-pc-01",
+   "source.ip": "10.0.0.170"
+  },
+  "note": "1.1 relay: the address-change line carries the name too"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:10.0.0.168]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"x jt_host=forged-name y\" jt_host=real-name",
+  "location": "/var/log/jt-rustdesk/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "fields": {
+   "source.domain": "real-name"
+  },
+  "note": "a client shaping its key bytes into jt_host= cannot win: only the relay's suffix at the end is read"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:10.0.0.168]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"x jt_host=forged-name\"",
+  "location": "/var/log/jt-rustdesk/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "fields": {
+   "source.domain": null
+  },
+  "note": "a forged jt_host= inside the key bytes (not at the very end, the closing quote follows) is not decoded"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 123456789 [::ffff:10.0.0.168]:56535 b\"00000000-0000-4000-8000-000000000001\" b\"t\\xee\\xa2\"",
+  "location": "/var/log/jt-rustdesk/hbbs.log",
+  "rules": [],
+  "from4x": "133606 L2",
+  "fields": {
+   "source.domain": null,
+   "device.id": "123456789"
+  },
+  "note": "an ID without a name: copied unchanged, no host name field"
+ },
+ {
+  "event": "[2026-11-03 20:15:01.123456 +08:00] INFO [src/peer.rs:102] update_pk 246813579 [::ffff:8.8.8.8]:50310 b\"0e7d0d39-1c2b-4a77-9d2e-6b8f1f1e0a02\" b\"q\"",
+  "location": "/var/log/rustdesk-server/hbbs.log",
+  "rules": [
+   "133608"
+  ],
+  "from4x": "133608 L7",
+  "fields": {
+   "source.ip": "8.8.8.8",
+   "source.geo.country_iso_code": "US"
+  },
+  "note": "5.x only: a public address the GeoIP database places outside the home countries (the 4.x cases use documentation ranges, which the database does not know)"
+ }
+]

@@ -1,0 +1,195 @@
+# jt-vc-portal 4.x frequency, correlation and first-time-seen rules as Alerting bucket-level monitors
+# (Wazuh 5.x, beta). 5.0 rules evaluate one event and keep no state; the documented replacement is a
+# monitor that counts findings (or events) over a window and raises an alert per bucket.
+# Format: see packs/jt-fail2ban/v5/monitors/ and lib/pack5.py monitor_body (exclude, metrics,
+# condition). Two inputs:
+#   findings  wazuh-findings-v5-*, picked by wazuh.rule.sigma_id of this pack's rules
+#   events    wazuh-events-v5-*, this pack's events (wazuh.integration.name jt-vc-portal); needed where
+#             4.x also counted level 2 records (ordinary sign-ins from a private address give no
+#             finding on 5.x, but a sign-in after brute force must still be seen)
+# event.code is the portal's own action (login, sso_login, login_fail, ...), event.action the class
+# (decoders/40-jt-vc-portal.yml). Windows as in 4.x, at least 5 minutes. A bucket-level monitor keeps
+# one active alert per bucket while it keeps matching. Levels: 4.x 7-9 -> medium, 10-13 -> high.
+
+# ===== Second factor (4.x 132125) =====
+- id: '132125'
+  title: "jt-vc-portal: repeated wrong second-factor codes after a correct password for one account"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132121}
+  window: 15m
+  group_by: [user.name]
+  count: 3
+
+# ===== Brute force, spraying, stuffing (4.x 132150, 132151, 132154, 132155) =====
+# 132150: the portal's own address lock (5 failures in 10 minutes); attempts during the lock are
+# login-while-locked (132122) and not counted. Records without an address have no source.ip and fall
+# out of the buckets (4.x needed an explicit condition on ip for that).
+- id: '132150'
+  title: "jt-vc-portal: repeated failed sign-ins from one address (the portal has just locked it)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132120}
+  window: 10m
+  group_by: [source.ip]
+  count: 5
+
+- id: '132151'
+  title: "jt-vc-portal: repeated failed sign-ins for one account (the portal's account lock)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132120}
+  window: 15m
+  group_by: [user.name]
+  count: 10
+
+# 4.x: a child of 132150 with different_field actor (the last account differs from the four before).
+# Here: 5 failures from the address and at least two account names in the window.
+- id: '132154'
+  title: "jt-vc-portal: failed sign-ins for different accounts from one address (password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132120}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "fails >= 5 && users >= 2"
+
+# 4.x had no same_* option: 20 failures on the manager in 10 minutes. One bucket per pack (event.module
+# is the same on every record).
+- id: '132155'
+  title: "jt-vc-portal: many failed sign-ins in 10 minutes across addresses (credential stuffing)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132120}
+  window: 10m
+  group_by: [event.module]
+  count: 20
+
+# ===== A sign-in after repeated failures (4.x 132152, 132153, 132156) =====
+# 4.x: a sign-in within the hour after 132150 / 132151 / 132154 fired. A monitor cannot read another
+# monitor's alerts, so it re-counts the failures in the same bucket and requires the latest sign-in
+# to be no older than the first failure. Events, not findings: ordinary sign-ins from a private address
+# (and listed accounts, which 4.x also covered) give no finding. The failures are counted over the
+# whole window (70 / 75 minutes), not only within 10 / 15 minutes of each other.
+- id: '132152'
+  title: "jt-vc-portal: an account signed in from an address after repeated failed sign-ins from that address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-vc-portal, event.code: [login, sso_login, login_fail]}
+  window: 70m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.code: login_fail}}
+    oks: {count: {event.code: [login, sso_login]}}
+    first_fail: {first: {event.code: login_fail}}
+    last_ok: {last: {event.code: [login, sso_login]}}
+  condition: "fails >= 5 && oks >= 1 && last_ok >= first_fail"
+
+- id: '132153'
+  title: "jt-vc-portal: an account signed in after repeated failed sign-ins for that account"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-vc-portal, event.code: [login, sso_login, login_fail]}
+  window: 75m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {event.code: login_fail}}
+    oks: {count: {event.code: [login, sso_login]}}
+    first_fail: {first: {event.code: login_fail}}
+    last_ok: {last: {event.code: [login, sso_login]}}
+  condition: "fails >= 10 && oks >= 1 && last_ok >= first_fail"
+
+- id: '132156'
+  title: "jt-vc-portal: an account signed in from an address after failed sign-ins for different accounts from that address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-vc-portal, event.code: [login, sso_login, login_fail]}
+  window: 70m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.code: login_fail}}
+    fail_users: {distinct: user.name, where: {event.code: login_fail}}
+    oks: {count: {event.code: [login, sso_login]}}
+    first_fail: {first: {event.code: login_fail}}
+    last_ok: {last: {event.code: [login, sso_login]}}
+  condition: "fails >= 5 && fail_users >= 2 && oks >= 1 && last_ok >= first_fail"
+
+# ===== Bulk downloads and deletions by one account (4.x 132174-132177) =====
+# Records of the portal itself (system, cli, -) are not a person. Listed accounts' transcript
+# downloads are listed-account-action and give no finding of 132162, so they are not counted (as 4.x).
+- id: '132174'
+  title: "jt-vc-portal: one account downloaded many meeting recordings within an hour"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132160}
+  exclude: {user.name: &jobs [system, cli, "-"]}
+  window: 60m
+  group_by: [user.name]
+  count: 10
+
+- id: '132175'
+  title: "jt-vc-portal: one account downloaded many meeting transcripts or summaries within an hour"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132162}
+  exclude: {user.name: *jobs}
+  window: 60m
+  group_by: [user.name]
+  count: 10
+
+- id: '132176'
+  title: "jt-vc-portal: one account deleted many meeting recordings within an hour"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132161}
+  exclude: {user.name: *jobs}
+  window: 60m
+  group_by: [user.name]
+  count: 5
+
+- id: '132177'
+  title: "jt-vc-portal: one account deleted many meeting transcripts within an hour"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-vc-portal-132163}
+  exclude: {user.name: *jobs}
+  window: 60m
+  group_by: [user.name]
+  count: 5
+
+# ===== A session used from an address it was not opened from (4.x 132109, first-time-seen) =====
+# 4.x remembered every (account, address) pair a sign-in ever had (fts) and raised level 7 when an
+# account acted from an address it never signed in from. 5.x has no first-time-seen; here the memory
+# is the window: in the last 7 days the pair has an action and no sign-in. The alert stays active
+# while the pair keeps matching (one per pair, as 4.x), and ends 7 days after the action or at the
+# first sign-in of the pair. Actions that 4.x kept at their own higher level (an administrator
+# created, the role granted, single sign-on, sign-in path and export changes, sensitive changes from a
+# public address) are not counted, so they do not raise it a second time. Jobs of the portal itself,
+# listed accounts and records without an address are left out, as in 4.x.
+- id: '132109'
+  title: "jt-vc-portal: an account acted from an address it has not signed in from (session used elsewhere)"
+  level: medium
+  source: events
+  match:
+    wazuh.integration.name: jt-vc-portal
+    event.code: [login, sso_login, logout, account_create, account_update, account_delete,
+                 password_change, 2fa_enable, 2fa_disable, profile_update, theme_update, site_update,
+                 settings_update, settings_change, usage_baseline, recording_download, recording_delete,
+                 recording_cleanup, transcript_download, transcript_delete, transcript_speakers,
+                 transcript_request, transcript_done, transcript_cancel, audit_export, transcript_view,
+                 room_create, room_enter, invite_sent, room_delete]
+  exclude: {user.name: *jobs, tags: vc-portal.listed-account}
+  window: 7d
+  group_by: [user.name, source.ip]
+  metrics:
+    logins: {count: {event.code: [login, sso_login]}}
+    acts:
+      count:
+        not event.code: [login, sso_login]
+        not event.action: [admin-account-created, admin-role-granted, sso-settings-changed, sign-in-path-changed,
+                           export-changed, export-disabled, sensitive-change-from-public,
+                           export-changed-from-public]
+  condition: "acts >= 1 && logins == 0"

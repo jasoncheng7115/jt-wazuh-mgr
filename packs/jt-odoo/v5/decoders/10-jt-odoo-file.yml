@@ -1,0 +1,27 @@
+# The Odoo server log file (logfile = /var/log/odoo/odoo-server.log, the deb package default), read by
+# the agent without a syslog header. Odoo (odoo/netsvc.py) writes every record as
+#   YYYY-MM-DD HH:MM:SS,mmm PID LEVEL DBNAME LOGGER: MESSAGE PERF
+#   2026-10-11 03:00:00,123 1234 INFO prod odoo.addons.base.models.res_users: Login failed for db:prod login:admin from 203.0.113.5
+# The pack's agent group joins a traceback to its record (multi-line-regex, replace="wspace"), so one
+# event is one record. The whole line goes to message; decoder/jt-odoo/0 reads it.
+name: decoder/jt-odoo-file/0
+enabled: true
+metadata:
+  title: Odoo server log file
+  author: Jason Tools
+  description: Lines of the Odoo server log file; the record is decoded by decoder/jt-odoo/0.
+  references:
+    - https://github.com/odoo/odoo/blob/18.0/odoo/netsvc.py
+parents:
+  - decoder/jt-core/0
+check: >-
+  regex_match($event.original, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2},[0-9]{3} [0-9]+ (DEBUG|INFO|WARNING|ERROR|CRITICAL) [A-Za-z0-9_.?-]+ [A-Za-z0-9_.]+: ')
+normalize:
+  - map:
+      - message: $event.original
+      - _o.pid: >-
+          regex_extract($event.original, '^[0-9-]+ [0-9:,]+ ([0-9]+) ')
+  - check: exists($_o.pid)
+    map:
+      - process.pid: parse_long($_o.pid)
+      - process.name: odoo

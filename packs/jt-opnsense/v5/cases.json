@@ -1,0 +1,1689 @@
+[
+ {
+  "event": "Oct  9 16:41:57 fw1.example.com audit[17624]: /index.php: Successful login for user 'root' from: 10.0.0.200",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131533"
+  ],
+  "from4x": "131533 L3",
+  "note": "real (site firewall A, sanitized): root from a private address"
+ },
+ {
+  "event": "Oct  9 16:41:57 fw1.example.com audit[17624]: /index.php: Successful login for user 'root' from: 10.0.0.200",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131533"
+  ],
+  "from4x": "131533 L3 x50",
+  "note": "real shape; root stays visible every time; 4.x repeated it 50 times; one event here"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: 10.0.0.7",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131536 L3",
+  "note": "synthesized; first login of this account from this address (fts); first-time-seen rule 131536 not ported (5.x has no fts); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: 10.0.0.7",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131537 L2 x50",
+  "note": "synthesized; 50 identical logins of an ordinary account from a private address end below the alert level; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: ::ffff:10.0.0.7",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131537 L2 x2",
+  "note": "synthesized; IPv4-mapped address is stripped and counted as private; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: 100.64.3.4",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131537 L2 x2",
+  "note": "synthesized; CGNAT range is private; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: fd00::5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131536 L3",
+  "note": "synthesized; IPv6 ULA first seen; first-time-seen rule 131536 not ported (5.x has no fts); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131534"
+  ],
+  "from4x": "131534 L5 x3",
+  "note": "synthesized; ordinary account from an outside address; 4.x repeated it 3 times; one event here"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'alice' from: 2001:db8::5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131534"
+  ],
+  "from4x": "131534 L5",
+  "note": "synthesized; global IPv6 is outside"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'root' from: 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131535"
+  ],
+  "from4x": "131535 L8 x3",
+  "note": "synthesized; root from an outside address; 4.x repeated it 3 times; one event here"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'rooted' from: 10.0.0.7",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131537 L2 x2",
+  "note": "near miss: a name that only starts with root is an ordinary account; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'admin' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131502 L5",
+  "note": "synthesized from src/www/authgui.inc"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'admin' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131503 L10 x6",
+  "note": "synthesized; six failures from one address; 4.x repeated it 6 times for 131503; one event here, the count is monitor 131503"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'admin' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131502 L5 x5",
+  "note": "near miss: five failures stay single alerts; 4.x repeated it 5 times; one event here"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin' from: 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131534"
+  ],
+  "from4x": "131504 L12",
+  "note": "synthesized; success right after the brute force (outside address); 4.x case is 7 lines; this is the last line on its own; the correlation is monitor 131504"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin' from: 10.0.0.9",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131504 L12",
+  "note": "synthesized; success right after the brute force (private address, ordinary account); 4.x case is 7 lines; this is the last line on its own; the correlation is monitor 131504"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin' from: 203.0.113.99",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131534"
+  ],
+  "from4x": "131534 L5",
+  "note": "near miss: the success comes from another address; 4.x case is 7 lines; this is the last line on its own; the correlation is monitor 131534"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: User logged out for user 'root' from: 192.0.2.200",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131505 L2",
+  "note": "synthesized from authgui.inc; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct  9 16:41:57 fw1.example.com audit[17624]: user root authenticated successfully for WebGui [using OPNsense\\Auth\\Services\\WebGui + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131506 L2",
+  "note": "real (site firewall A); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:58:29 fw1.example.com audit[32048]: user cfgbackup authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131529 L3",
+  "note": "real shape (site firewall A, hourly config backup account, sanitized); first login is visible once; first-time-seen rule 131529 not ported (5.x has no fts); no finding"
+ },
+ {
+  "event": "Oct 11 10:58:29 fw1.example.com audit[32048]: user cfgbackup authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131507 L2 x50",
+  "note": "real shape; the hourly backup login with the shipped list: below the alert level from the second login on; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:58:29 fw1.example.com audit[32048]: user netbackup authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131508 L0",
+  "note": "optional tuning: a listed account is quiet even the first time; 4.x level 0, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[32048]: user root authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131528"
+  ],
+  "from4x": "131528 L3 x3",
+  "note": "synthesized; root over SSH stays visible; 4.x repeated it 3 times; one event here"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[32048]: user alice authenticated successfully for login [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131507 L2 x2",
+  "note": "synthesized; console login of an ordinary account, second time; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[32048]: user root authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131528"
+  ],
+  "from4x": "131538 L12",
+  "note": "synthesized; success right after eight failures for the account; 4.x case is 9 lines; this is the last line on its own; the correlation is monitor 131538"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[32048]: user alice authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131529 L3",
+  "note": "near miss: another account logs in after root's failures; 4.x case is 9 lines; this is the last line on its own; the correlation is monitor 131529"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user admin failed authentication for WebGui on OPNsense\\Auth\\Services\\WebGui via OPNsense\\Auth\\Local",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131509 L2",
+  "note": "synthesized from AuthenticationFactory.php; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root failed authentication for sshd on OPNsense\\Auth\\Services\\System via OPNsense\\Auth\\Local",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131510"
+  ],
+  "from4x": "131510 L5",
+  "note": "synthesized from AuthenticationFactory.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user netbackup failed authentication for sshd on OPNsense\\Auth\\Services\\System via OPNsense\\Auth\\Local",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131510"
+  ],
+  "from4x": "131510 L5",
+  "note": "synthesized; a listed account's failure still alerts"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root failed authentication for sshd on OPNsense\\Auth\\Services\\System via OPNsense\\Auth\\Local",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131510"
+  ],
+  "from4x": "131556 L10 x8",
+  "note": "synthesized; eight failures for one account; 4.x repeated it 8 times for 131556; one event here, the count is monitor 131556"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user bob could not authenticate for WebGui, failed constraints on OPNsense\\Auth\\Services\\WebGui authenticated via OPNsense\\Auth\\Local",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131511"
+  ],
+  "from4x": "131511 L5",
+  "note": "synthesized from AuthenticationFactory.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: uri /ui/firewall/filter not accessible for user bob",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131512"
+  ],
+  "from4x": "131512 L5",
+  "note": "synthesized from ControllerRoot.php"
+ },
+ {
+  "event": "Oct 10 22:14:30 fw1.example.com audit[50267]: no active session, user not found (called \"/index.asp\" @ 192.0.2.171)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131513 L2",
+  "note": "real (site firewall A); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:14:37 fw1.example.com audit[71329]: no active session, user not found (called \"/nice%20ports%2C/Tri%6Eity.txt%2ebak\" @ 192.0.2.144)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131513 L2",
+  "note": "real (site firewall B), nmap service probe; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 10 22:14:30 fw1.example.com audit[50267]: no active session, user not found (called \"/index.asp\" @ 203.0.113.80)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131514 L6 x20",
+  "note": "synthesized; twenty in a minute from one address; 4.x repeated it 20 times for 131514; one event here, the count is monitor 131514"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: session expired (root @ 192.0.2.200)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131515 L2",
+  "note": "synthesized from ControllerRoot.php; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com api[1234]: uri /api/core/firmware/status authentication failed for api key EXAMPLEKEY0123456789",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131517"
+  ],
+  "from4x": "131517 L5",
+  "note": "synthesized from ApiControllerBase.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com api[1234]: uri /api/core/firmware/status authentication failed for api key EXAMPLEKEY0123456789",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131517"
+  ],
+  "from4x": "131518 L8 x10",
+  "note": "synthesized; ten in two minutes; 4.x repeated it 10 times for 131518; one event here, the count is monitor 131518"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com api[1234]: uri /api/firewall/filter/apply not accessible for user automation using api key EXAMPLEKEY0123456789",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131519"
+  ],
+  "from4x": "131519 L5",
+  "note": "synthesized from ApiControllerBase.php"
+ },
+ {
+  "event": "Oct  6 07:12:38 fw1.example.com audit[78958]: user (root) changed configuration to /conf/backup/config-1791241958.381.xml in /usr/local/opnsense/mvc/script/run_migrations.php /usr/local/opnsense/mvc/script/run_migrations.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131520"
+  ],
+  "from4x": "131520 L3",
+  "note": "real (site firewall B)"
+ },
+ {
+  "event": "Oct  8 08:40:00 fw1.example.com audit[23451]: user (system) changed configuration to /conf/backup/config-1791420000.7989.xml in /usr/local/opnsense/scripts/nginx/ngx_autoblock.php /usr/local/opnsense/scripts/nginx/ngx_autoblock.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131520"
+  ],
+  "from4x": "131520 L3",
+  "note": "real (site firewall A)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user (root) changed configuration to /conf/backup/config-1791686400.1.xml in /usr/local/opnsense/scripts/shell/setaddr.php vtnet1 configuration from console menu",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131526"
+  ],
+  "from4x": "131526 L5",
+  "note": "synthesized from scripts/shell/setaddr.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user (root) changed configuration to /conf/backup/config-1791686400.1.xml in /usr/local/opnsense/scripts/shell/password.php Root user reset from console",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131527"
+  ],
+  "from4x": "131527 L7",
+  "note": "synthesized from scripts/shell/password.php"
+ },
+ {
+  "event": "Oct  6 07:03:29 fw1.example.com audit[98308]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791241409.0298.xml in /system_general.php /system_general.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "real (site firewall A)"
+ },
+ {
+  "event": "Oct  6 07:06:30 fw1.example.com audit[47447]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791241590.6684.xml in /api/kea/dhcpv4/set /api/kea/dhcpv4/set 已修改",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "real (site firewall A), description translated to zh_TW"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.2.xml in /api/auth/user/add /api/auth/user/add made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131554"
+  ],
+  "from4x": "131554 L8",
+  "note": "synthesized; MVC user manager, a new account (1.2: 131554, was 131522)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@2001:db8::5 (alice) changed configuration to /conf/backup/config-1791686400.2.xml in /api/auth/group/set /api/auth/group/set made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131522"
+  ],
+  "from4x": "131522 L7",
+  "note": "synthesized; impersonated session, IPv6"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.3.xml in /system_advanced_admin.php /system_advanced_admin.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131523"
+  ],
+  "from4x": "131523 L7",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.4.xml in /api/core/backup/revert_backup/config-1791241409.0298.xml /api/core/backup/revert_backup/config-1791241409.0298.xml made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131524"
+  ],
+  "from4x": "131524 L7",
+  "note": "synthesized from BackupController.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.5.xml in /diag_backup.php /diag_backup.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131524"
+  ],
+  "from4x": "131524 L7",
+  "note": "synthesized from diag_backup.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.1 changed configuration to /conf/backup/config-1791686400.6.xml in /xmlrpc.php /xmlrpc.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131525"
+  ],
+  "from4x": "131525 L5",
+  "note": "synthesized; HA sync on the backup node, also the CVE-2026-44193 path (1.2: level 5, was 3)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user alice@example.com changed configuration to /conf/backup/config-1791686400.7.xml in /firewall_rules_edit.php /firewall_rules_edit.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "synthesized; account name with @ gets no address"
+ },
+ {
+  "event": "Oct  6 07:09:31 fw1.example.com audit[77089]: [Firmware] User root executed a firmware update",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131530"
+  ],
+  "from4x": "131530 L5",
+  "note": "real (site firewall B)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[77089]: [Firmware] User root executed an install of package os-example",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131530"
+  ],
+  "from4x": "131530 L5",
+  "note": "synthesized from FirmwareController.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[77089]: [Firmware] User root executed a reboot",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131531"
+  ],
+  "from4x": "131531 L5",
+  "note": "synthesized from FirmwareController.php"
+ },
+ {
+  "event": "Oct  7 08:38:10 fw1.example.com audit[45287]: [Firmware] User root executed a security audit",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131532"
+  ],
+  "from4x": "131532 L3",
+  "note": "real (site firewall A)"
+ },
+ {
+  "event": "Oct  6 07:09:31 fw1.example.com configd.py[965]: action allowed firmware.update for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131541"
+  ],
+  "from4x": "131541 L3",
+  "note": "synthesized from processhandler.py; the companion line of the real firmware update"
+ },
+ {
+  "event": "Oct  6 07:09:31 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] Running firmware update",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "real (site firewall B)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed firmware.auto-update for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131542"
+  ],
+  "from4x": "131542 L5",
+  "note": "synthesized from actions_firmware.conf"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed system.reboot for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131543"
+  ],
+  "from4x": "131543 L5",
+  "note": "synthesized from actions_system.conf"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed firmware.poweroff for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131543"
+  ],
+  "from4x": "131543 L5",
+  "note": "synthesized from actions_firmware.conf"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed system.reset_factory_defaults for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131544"
+  ],
+  "from4x": "131544 L10",
+  "note": "synthesized from actions_system.conf"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed system.flush.config_history for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131545"
+  ],
+  "from4x": "131545 L5",
+  "note": "synthesized from actions_system.conf"
+ },
+ {
+  "event": "Oct  6 08:00:00 fw1.example.com configd.py[965]: action get_rule_aliases_csv.reload not found for user nobody",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131546 L2",
+  "note": "real (site firewall A); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct  6 08:00:00 fw1.example.com configd.py[965]: action allowed syslog.list.applications for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "real (site firewall B); routine query"
+ },
+ {
+  "event": "Oct  6 08:00:00 fw1.example.com configd.py[965]: action allowed firmware.changelog.cron for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "real (site firewall B); near miss for the firmware rule"
+ },
+ {
+  "event": "Oct  6 07:09:40 fw1.example.com pkg-static[1234]: suricata upgraded: 8.0.6 -> 8.0.7_1",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131550 L2",
+  "note": "real (site firewall B); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct  6 07:09:40 fw1.example.com pkg[1234]: pkg upgraded: 2.3.1_1 -> 2.8.4_1",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131550 L2",
+  "note": "real (site firewall B); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com pkg-static[1234]: os-crowdsec-1.0.12 installed",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131551"
+  ],
+  "from4x": "131551 L3",
+  "note": "synthesized from the pkg message format"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com pkg-static[1234]: os-example-1.0 deinstalled",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131551"
+  ],
+  "from4x": "131551 L3",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct  9 21:44:53 fw1.example.com openvpn_server4[21681]: udp6:198.51.100.128:11445 TLS Error: TLS key negotiation failed to occur within 60 seconds (check your network connectivity)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131560 L2",
+  "note": "real (site firewall B, flaky client); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct  9 21:44:53 fw1.example.com openvpn_server4[21681]: udp6:198.51.100.128:11445 TLS Error: TLS handshake failed",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131560 L2 x3",
+  "note": "real (site firewall B); third in a minute: 81804 used to fire, now stays at level 2; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct  9 21:44:53 fw1.example.com openvpn_server4[21681]: udp6:198.51.100.128:11445 TLS Error: TLS handshake failed",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131562 L5 x30",
+  "note": "synthesized; thirty from one address in half an hour; 4.x repeated it 30 times for 131562; one event here, the count is monitor 131562"
+ },
+ {
+  "event": "Oct  9 21:44:53 vpn1.example.com openvpn[2168]: 198.51.100.128:11445 TLS Error: TLS handshake failed",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "81803 L4",
+  "note": "near miss: a non-OPNsense OpenVPN server keeps the built-in rule; 4.x built-in rule 81803; no finding of this pack"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn_server1[49127]: udp4:203.0.113.176:26822 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131563"
+  ],
+  "from4x": "131563 L5",
+  "note": "synthesized from OpenVPN ssl_verify.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn_server1[49127]: udp4:203.0.113.176:26822 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131563"
+  ],
+  "from4x": "131565 L10 x6",
+  "note": "synthesized; six in five minutes; 4.x repeated it 6 times for 131565; one event here, the count is monitor 131565"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn[1111]: user 'alice' could not authenticate.",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131566"
+  ],
+  "from4x": "131566 L5",
+  "note": "synthesized from user_pass_verify.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn[1111]: Username does not match certificate common name (alice != bob), access denied.",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131566"
+  ],
+  "from4x": "131566 L5",
+  "note": "synthesized from user_pass_verify.php"
+ },
+ {
+  "event": "Oct  6 08:00:00 fw1.example.com openvpn[1111]: user 'alice' authenticated using 'Local Database'",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131567 L2",
+  "note": "real (site firewall B, sanitized); 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn_server1[49127]: udp4:203.0.113.176:26822 VERIFY ERROR: depth=0, error=certificate has expired: CN=alice",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131568"
+  ],
+  "from4x": "131568 L5",
+  "note": "synthesized from OpenVPN ssl_verify_openssl.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com openvpn_server1[49127]: udp4:203.0.113.176:26822 VERIFY ERROR: depth=0, error=certificate revoked: CN=alice",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131569"
+  ],
+  "from4x": "131569 L7",
+  "note": "synthesized"
+ },
+ {
+  "event": "Jul 16 06:47:43 fw1.example.com openvpn_server1[49127]: udp4:198.51.100.176:26822 [alice] Peer Connection Initiated with [AF_INET]198.51.100.176:26822",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "81801 L3",
+  "note": "real (site firewall B, sanitized); built-in login rule unchanged; 4.x built-in rule 81801; no finding of this pack"
+ },
+ {
+  "event": "Oct  9 16:40:37 fw1.example.com dpinger[17633]: exiting on signal 15",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131570 L0",
+  "note": "real (site firewall A); was 1004 level 5; 4.x level 0, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com syslogd: exiting on signal 15",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "1004 L5",
+  "note": "near miss: syslogd itself still alerts; 4.x built-in rule 1004; no finding of this pack"
+ },
+ {
+  "event": "Oct  9 16:35:00 fw1.example.com dpinger[17633]: ALERT: WAN_GW (Addr: 198.51.100.1 Alarm: none -> down RTT: 3.9 ms RTTd: 7.0 ms Loss: 23.0 %)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131571"
+  ],
+  "from4x": "131571 L5",
+  "note": "real (site firewall A, sanitized)"
+ },
+ {
+  "event": "Oct  9 16:36:00 fw1.example.com dpinger[17633]: ALERT: WAN_GW (Addr: 198.51.100.1 Alarm: loss -> none RTT: 1.7 ms RTTd: 0.5 ms Loss: 0.0 %)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131572"
+  ],
+  "from4x": "131572 L3",
+  "note": "real (site firewall A, sanitized)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: <6>[11035654] carp: 1@igb1: BACKUP -> MASTER (master timed out)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131575"
+  ],
+  "from4x": "131575 L7",
+  "note": "synthesized from ip_carp.c, kernel prefix as on FreeBSD 14"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: carp: 1@igb1: MASTER -> BACKUP (more frequent advertisement received)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131576"
+  ],
+  "from4x": "131576 L5",
+  "note": "synthesized from ip_carp.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: carp: demoted by 240 to 240 (pfsync bulk start)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131577"
+  ],
+  "from4x": "131577 L4",
+  "note": "synthesized from ip_carp.c"
+ },
+ {
+  "event": "Oct  9 16:48:07 fw1.example.com kernel: <6>[11035654] arp: 192.0.2.142 moved from bc:24:11:25:41:71 to bc:24:11:08:f8:e8 on igb0",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "real (site firewall A); near miss for the kernel children"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 10[IKE] <con1|3> IKE_SA con1[3] established between 192.0.2.1[fw1.example.com]...198.51.100.8[peer.example.net]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131581"
+  ],
+  "from4x": "131581 L3",
+  "note": "synthesized from strongSwan ike_establish.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 10[IKE] <con1|3> deleting IKE_SA con1[3] between 192.0.2.1[fw1.example.com]...198.51.100.8[peer.example.net]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131582 L2",
+  "note": "synthesized from ike_delete.c; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <con1|3> tried 1 shared key for 'fw1.example.com' - '198.51.100.8', but MAC mismatched",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131583"
+  ],
+  "from4x": "131583 L5",
+  "note": "synthesized from psk_authenticator.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <con1|3> received AUTHENTICATION_FAILED notify error",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131583"
+  ],
+  "from4x": "131583 L5",
+  "note": "synthesized from ike_auth.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <rw|9> XAuth authentication of 'alice' failed",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131583"
+  ],
+  "from4x": "131583 L5",
+  "note": "synthesized from xauth.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <con1|3> tried 1 shared key for 'fw1.example.com' - '198.51.100.8', but MAC mismatched",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131583"
+  ],
+  "from4x": "131584 L10 x8",
+  "note": "synthesized; eight on one connection; 4.x repeated it 8 times for 131584; one event here, the count is monitor 131584"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <rw|9> XAuth authentication of 'alice' successful",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131589 L3",
+  "note": "synthesized from xauth.c; first login of the account; first-time-seen rule 131589 not ported (5.x has no fts); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <rw|9> XAuth authentication of 'alice' successful",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131585 L2 x5",
+  "note": "synthesized; later logins are recorded; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <con1|3> giving up after 5 retransmits",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131586"
+  ],
+  "from4x": "131586 L5",
+  "note": "synthesized from task_manager_v2.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[CFG] no IKE config found for 192.0.2.1...203.0.113.66, sending NO_PROPOSAL_CHOSEN",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131587 L2",
+  "note": "synthesized from task_manager_v2.c; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[CFG] no IKE config found for 192.0.2.1...203.0.113.66, sending NO_PROPOSAL_CHOSEN",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131588 L6 x10",
+  "note": "synthesized; ten from one address; 4.x repeated it 10 times for 131588; one event here, the count is monitor 131588"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 07[IKE] <con1|3> signature validation failed, looking for another key",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "synthesized; near miss, another key may succeed"
+ },
+ {
+  "event": "time=\"2026-10-11T10:00:00+08:00\" level=info msg=\"(fw1/crowdsec) crowdsecurity/ssh-bf by ip 203.0.113.5 (CN/4134) : 4h ban on Ip 203.0.113.5\"",
+  "location": "/var/log/crowdsec/crowdsec.log",
+  "rules": [
+   "131591"
+  ],
+  "from4x": "131591 L5",
+  "note": "synthesized from CrowdSec pkg/models/helpers.go"
+ },
+ {
+  "event": "time=\"2026-10-11T10:00:00+08:00\" level=info msg=\"(fw1/crowdsec) crowdsecurity/http-probing by ip 203.0.113.6 (US/64500) : (simulated decision)4h ban on Ip 203.0.113.6\"",
+  "location": "/var/log/crowdsec/crowdsec.log",
+  "rules": [
+   "131592"
+  ],
+  "from4x": "131592 L3",
+  "note": "synthesized; simulation mode"
+ },
+ {
+  "event": "time=\"2026-10-11T10:00:00+08:00\" level=info msg=\"Ip 203.0.113.5 performed 'crowdsecurity/ssh-bf' (6 events over 2.5s) at 2026-10-11 02:00:00.123 +0000 UTC\"",
+  "location": "/var/log/crowdsec/crowdsec.log",
+  "rules": [],
+  "from4x": "131593 L2",
+  "note": "synthesized from pkg/leakybucket/overflows.go; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "time=\"2026-10-11T10:00:00+08:00\" level=fatal msg=\"starting outputs error : unable to connect to the local API\"",
+  "location": "/var/log/crowdsec/crowdsec.log",
+  "rules": [
+   "131594"
+  ],
+  "from4x": "131594 L7",
+  "note": "synthesized"
+ },
+ {
+  "event": "time=\"2026-10-11T10:00:00+08:00\" level=info msg=\"Starting processing data\"",
+  "location": "/var/log/crowdsec/crowdsec.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "synthesized; near miss"
+ },
+ {
+  "event": "2026/10/11 10:00:00 opnsense-fw: Active response executed (add 203.0.113.5)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "131597"
+  ],
+  "from4x": "131597 L3",
+  "note": "synthesized from scripts/wazuh/opnsense-fw"
+ },
+ {
+  "event": "2026/10/11 10:10:00 opnsense-fw: Active response executed (delete 203.0.113.5)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "131598 L2",
+  "note": "synthesized; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com lockout_handler[999]: lockout 203.0.113.9 [using table sshlockout] after 6 attempts",
+  "location": "192.0.2.1",
+  "rules": [
+   "131555"
+  ],
+  "from4x": "131555 L8",
+  "note": "synthesized from scripts/syslog/lockout_handler"
+ },
+ {
+  "event": "Oct  4 20:58:06 fw1.example.com filterlog[32351]: 107,,,214f494f-d615-4049-ba16-def48bccf661,igb2,match,block,in,4,0x0,,52,2767,0,DF,6,tcp,60,203.0.113.72,192.0.2.134,17727,443,0,S,3343643665,,42340,,mss;sackOK;TS;nop;wscale",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "87701 L5",
+  "note": "real (site firewall A, sanitized); a single block (no_log); 4.x built-in rule 87701; no finding of this pack"
+ },
+ {
+  "event": "Oct  4 20:58:06 fw1.example.com filterlog[32351]: 107,,,214f494f-d615-4049-ba16-def48bccf661,igb2,match,block,in,4,0x0,,52,2767,0,DF,6,tcp,60,203.0.113.72,192.0.2.134,17727,443,0,S,3343643665,,42340,,mss;sackOK;TS;nop;wscale",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "87702 L10 x18",
+  "note": "real shape; 18 blocks from one source in 45 s; 4.x repeated it 18 times for 87702; one event here, the count is monitor 87702"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: Aug 19 14:02:11 fw audit: Successful login for user 'admin' from: 10.0.0.5 [relay auth: user 'bob' from 192.0.2.4' from 203.0.113.118",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131539"
+  ],
+  "from4x": "131539 L10",
+  "note": "synthesized from the GHSA-jjm2-jg4p-3v9q PoC output, entry 4 (before 26.7.4): leftover piece with the real address"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'bob' from 192.0.2.4 Aug 19 14:02:11 fw audit: Successful login for user 'admin' from: 10.0.0.5 [relay auth: user 'bob' from 192.0.2.4' from 203.0.113.118",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131539"
+  ],
+  "from4x": "131539 L10",
+  "note": "synthesized from the GHSA-jjm2-jg4p-3v9q 'post-patch expected output' (26.7.4 and later): one line, two from clauses"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin' from: 10.0.0.5' from 203.0.113.118",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131539"
+  ],
+  "from4x": "131539 L10",
+  "note": "synthesized; forged success-shaped leftover keeps the genuine prefix, caught by the second from clause"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'bob' from 192.0.2.4",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131502 L5",
+  "note": "near miss / known limit: the clean forged piece (advisory entry 2) looks genuine and stays a normal failure"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'o'brien' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131502 L5",
+  "note": "near miss: a quote in a typed user name is not injection"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Session timed out for user 'root' from: 192.0.2.200",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131505 L2",
+  "note": "near miss: genuine timeout line ends with ' from: address and keeps its decoder; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'admin*' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131547"
+  ],
+  "from4x": "131547 L8",
+  "note": "synthesized from GHSA-jpm7-f59c-mp54 (payload admin*) and authgui.inc"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'x)(|(uid=x' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131547"
+  ],
+  "from4x": "131547 L8",
+  "note": "synthesized from the advisory's filter payload"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'a&b' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131547"
+  ],
+  "from4x": "131547 L8",
+  "note": "synthesized; ampersand (written as x26 in the rule)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin*' from: 10.0.0.7",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131548"
+  ],
+  "from4x": "131548 L12",
+  "note": "synthesized; login that only an LDAP filter bypass explains"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'admin*' from: 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131548"
+  ],
+  "from4x": "131548 L12",
+  "note": "synthesized; same from an outside address"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'mapadmin' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "from4x": "131502 L5",
+  "note": "near miss: letters of the old &amp; entity (a m p) no longer match"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/firewall/d_nat/set_rule/6f2a1c4e-1111-4b1a-9d1e-0123456789ab /api/firewall/d_nat/set_rule/6f2a1c4e-1111-4b1a-9d1e-0123456789ab made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131549"
+  ],
+  "from4x": "131549 L7",
+  "note": "synthesized; port forward (DNatController, 26.1 and later)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /firewall_nat_edit.php /firewall_nat_edit.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131549"
+  ],
+  "from4x": "131549 L7",
+  "note": "synthesized; legacy port forward page (until 25.7)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/firewall/source_nat/addRule /api/firewall/source_nat/addRule made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131549"
+  ],
+  "from4x": "131549 L7",
+  "note": "synthesized; outbound NAT, camelCase action name"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /system_advanced_firewall.php /system_advanced_firewall.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131549"
+  ],
+  "from4x": "131549 L7",
+  "note": "synthesized; page holding Disable Firewall"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/firewall/filter/set_rule/6f2a1c4e-1111-4b1a-9d1e-0123456789ab /api/firewall/filter/set_rule/6f2a1c4e-1111-4b1a-9d1e-0123456789ab made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "near miss: a filter rule edit stays the generic change"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/syslog/settings/add_destination/ /api/syslog/settings/add_destination/ made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131552"
+  ],
+  "from4x": "131552 L8",
+  "note": "synthesized; new remote log destination (Syslog SettingsController)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/ids/settings/set /api/ids/settings/set made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131552"
+  ],
+  "from4x": "131552 L8",
+  "note": "synthesized; IDS general settings (enable, interfaces, IPS mode)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/wazuhagent/settings/set /api/wazuhagent/settings/set made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131552"
+  ],
+  "from4x": "131552 L8",
+  "note": "synthesized; Wazuh agent plugin settings"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/crowdsec/general/set /api/crowdsec/general/set made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131552"
+  ],
+  "from4x": "131552 L8",
+  "note": "synthesized; CrowdSec plugin settings"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/ids/settings/toggle_rule/2100527/0 /api/ids/settings/toggle_rule/2100527/0 made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "near miss: IDS rule tuning stays the generic change"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/cron/settings/set_job/6f2a1c4e-1111-4b1a-9d1e-0123456789ab /api/cron/settings/set_job/6f2a1c4e-1111-4b1a-9d1e-0123456789ab made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131553"
+  ],
+  "from4x": "131553 L6",
+  "note": "synthesized; cron job changed (Cron SettingsController)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/cron/settings/addJob /api/cron/settings/addJob made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131553"
+  ],
+  "from4x": "131553 L6",
+  "note": "synthesized; camelCase form as in CVE-2023-39008"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/auth/user/add_api_key/alice /api/auth/user/add_api_key/alice made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131554"
+  ],
+  "from4x": "131554 L8",
+  "note": "synthesized; new API key (UserController addApiKeyAction)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/auth/user/upload /api/auth/user/upload made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131554"
+  ],
+  "from4x": "131554 L8",
+  "note": "synthesized; accounts imported"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/auth/user/set/6f2a1c4e-1111-4b1a-9d1e-0123456789ab /api/auth/user/set/6f2a1c4e-1111-4b1a-9d1e-0123456789ab made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131522"
+  ],
+  "from4x": "131522 L7",
+  "note": "near miss: editing an account stays 131522"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/auth/user/del_api_key/EXAMPLEKEY0123456789 /api/auth/user/del_api_key/EXAMPLEKEY0123456789 made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131522"
+  ],
+  "from4x": "131522 L7",
+  "note": "near miss: removing an API key stays 131522"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/trust/ca/add /api/trust/ca/add made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131557"
+  ],
+  "from4x": "131557 L7",
+  "note": "synthesized; new certificate authority (Trust CaController)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/trust/crl/del/6f2a1c4e11114b1a /api/trust/crl/del/6f2a1c4e11114b1a made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131557"
+  ],
+  "from4x": "131557 L7",
+  "note": "synthesized; revocation list removed"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/trust/cert/add /api/trust/cert/add made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "near miss: a certificate stays the generic change"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user root@192.0.2.200 changed configuration to /conf/backup/config-1791686400.9.xml in /api/trust/crl/set/6f2a1c4e11114b1a /api/trust/crl/set/6f2a1c4e11114b1a made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "near miss: editing a CRL (usually adding revocations) stays generic"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[1234]: user alice@example.org changed configuration to /conf/backup/config-1791686400.9.xml in /system_general.php /system_general.php made changes",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131521"
+  ],
+  "from4x": "131521 L5",
+  "note": "near miss: account with @ in its name, description shows the account as logged"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed syslog.stop for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131558"
+  ],
+  "from4x": "131558 L7",
+  "note": "synthesized from actions_syslog.conf [stop]"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed syslog.reset for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131558"
+  ],
+  "from4x": "131558 L7",
+  "note": "synthesized from actions_syslog.conf [reset] (Reset syslog files)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed ids.stop for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131558"
+  ],
+  "from4x": "131558 L7",
+  "note": "synthesized from actions_ids.conf [stop]"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed wazuh_agent.stop for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131558"
+  ],
+  "from4x": "131558 L7",
+  "note": "synthesized from the plugin actions_wazuh_agent.conf [stop]"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed crowdsec.decisions-delete for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131558"
+  ],
+  "from4x": "131558 L7",
+  "note": "synthesized from the plugin actions_crowdsec.conf"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed syslog.restart for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: a restart is not a stop (real shape, weekly on site firewall A)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: action allowed ids.reload for user root",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: rule reload"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] delete entry from pf table ( sshlockout / 203.0.113.9 )",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131559"
+  ],
+  "from4x": "131559 L8",
+  "note": "synthesized from actions_filter.conf [delete.table]"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] kill pf table ( __wazuh_agent_drop )",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131559"
+  ],
+  "from4x": "131559 L8",
+  "note": "synthesized from actions_filter.conf [kill.table]"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] delete entry from pf table ( crowdsec_blocklists / 203.0.113.9 )",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131559"
+  ],
+  "from4x": "131559 L8",
+  "note": "synthesized; CrowdSec table name from the plugin crowdsec.inc"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] delete entry from pf table ( office_hosts / 192.0.2.9 )",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: an ordinary alias"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com configd.py[965]: [c4ce4878-6866-4d58-8d1a-ccac3a5600ee] add entry to pf table ( sshlockout / 203.0.113.9 )",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: adding to the table is blocking, not releasing"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[77089]: [Firmware] User root locked package os-example",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131532"
+  ],
+  "from4x": "131532 L3",
+  "note": "synthesized from FirmwareController.php"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: pid 1234 (dhclient), jid 0, uid 0: exited on signal 11 (core dumped)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131573"
+  ],
+  "from4x": "131573 L6",
+  "note": "synthesized from FreeBSD kern_sig.c sigexit()"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: <6>[11035654] pid 4321 (php-cgi), jid 0, uid 0: exited on signal 6 (no core dump - other error)",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131573"
+  ],
+  "from4x": "131573 L6",
+  "note": "synthesized; FreeBSD 14 kernel prefix as on the site firewalls"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com kernel: [11035654] 1791686400.123456 [ 418] netmap_transmit           igb1 full hwcur 302 hwtail 300 qlen 1 len 66 m 0xfffff80012345678",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: real shape (site firewall A, netmap queue full), not a crash"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 3 problem(s) in 2 package(s) found.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "synthesized from freebsd/pkg src/audit.c (pkg 2.x) and logcollector read_command.c"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 1 problem(s) in 1 installed package(s) found.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "synthesized; pkg 1.x wording"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 0 problem(s) in 0 package(s) found.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: nothing found"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': openssl-3.0.15,1 is vulnerable:",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: detail line, recorded at the built-in 530"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 6 problem(s) in 6 package(s) found. Vulnerable: openvpn-2.7.7; openssl35-3.5.9; php85-8.5.11; lighttpd-1.4.85; strongswan-6.1.0; sqlite3-3.53.4,1. CVEs: 9.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "1.2.2: agent-side awk folds pkg audit (freebsd/pkg src/audit.c) into one line; OPNsense 26.7 package names, epoch ',1' kept"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 14 problem(s) in 8 package(s) found. Vulnerable: openvpn-2.7.5; openssl-3.0.16,1; php83-8.3.23; nginx-1.26.3_2,3; curl-8.14.1; unbound-1.23.0; strongswan-6.0.1; libxml2-2.14.4. CVEs: 21.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "1.2.2: a pfSense firewall running the same command under the same alias (site group)"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 1 problem(s) in 1 installed package(s) found. Vulnerable: python311-3.11.13. CVEs: 0.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "1.2.2: pkg 1.x wording, an issue without a CVE"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-pkg-audit': 0 problem(s) in 0 package(s) found. Vulnerable: none. CVEs: 0.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: 1.2.2 form, nothing found"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 26.1.2 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [
+   "131579"
+  ],
+  "from4x": "131579 L7",
+  "note": "synthesized from src/sbin/opnsense-version; the version of site firewall A"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 24.7.12_4 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [
+   "131579"
+  ],
+  "from4x": "131579 L7",
+  "note": "synthesized; an older series"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 26.1.8 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: the fixed version"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 26.1.10 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: two-digit patch level"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 26.7.5 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: the version of site firewall B"
+ },
+ {
+  "event": "ossec: output: 'jt-opnsense-version': OPNsense 25.10.2 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "near miss: Business Edition numbering is not judged"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":40000,\"dest_ip\":\"203.0.113.250\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2100527,\"rev\":3,\"signature\":\"GPL SCAN same SRC/DST\",\"category\":\"Potentially Bad Traffic\",\"severity\":2,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Informational\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "131596 L2",
+  "note": "real shape (site firewall A: 618 in 41 days), ET Informational; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.20\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":0,\"proto\":\"ICMP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2100485,\"rev\":3,\"signature\":\"GPL ICMP_INFO Destination Unreachable Communication Administratively Prohibited\",\"category\":\"Misc activity\",\"severity\":3,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Informational\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "131596 L2",
+  "note": "real shape (site firewall A), priority 3; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.21\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":161,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2101411,\"rev\":3,\"signature\":\"GPL SNMP public access udp\",\"category\":\"Attempted Information Leak\",\"severity\":3,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Unknown\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "131596 L2",
+  "note": "synthesized; priority 3 without ET Informational; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.171\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2012843,\"rev\":3,\"signature\":\"ET POLICY Cleartext WordPress Login\",\"category\":\"Potential Corporate Privacy Violation\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Informational\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "131596 L2",
+  "note": "real shape (site firewall A: 150 in 41 days); priority 1 but ET Informational; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.30\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":0,\"proto\":\"IPv4\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2030387,\"rev\":3,\"signature\":\"ET EXPLOIT Possible CVE-2020-11900 IP-in-IP tunnel Double-Free\",\"category\":\"Attempted Administrator Privilege Gain\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "near miss, real shape (site firewall A: 80 in 41 days): inbound attempt from the internet stays at the built-in level; 4.x built-in rule 86601; no finding of this pack"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.31\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":123,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2017919,\"rev\":3,\"signature\":\"ET DELETED Possible NTP DDoS Inbound Frequent Un-Authed MON_LIST Requests IMPL 0x03\",\"category\":\"Attempted Denial of Service\",\"severity\":2,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Unknown\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "near miss, real shape (site firewall A: 78 in 41 days); 4.x built-in rule 86601; no finding of this pack"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.25\",\"src_port\":40000,\"dest_ip\":\"198.51.100.80\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2024897,\"rev\":3,\"signature\":\"ET EXPLOIT Apache Struts RCE Attempt (Outbound)\",\"category\":\"Attempted Administrator Privilege Gain\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131500"
+  ],
+  "from4x": "131500 L7",
+  "note": "synthesized; inside host sending an exploit"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"172.31.255.5\",\"src_port\":40000,\"dest_ip\":\"10.1.2.3\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"blocked\",\"gid\":1,\"signature_id\":2019236,\"rev\":3,\"signature\":\"ET WEB_SERVER Possible CVE-2014-6271 Attempt\",\"category\":\"Web Application Attack\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131500"
+  ],
+  "from4x": "131500 L7",
+  "note": "synthesized; inside to inside, blocked by IPS"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"fd00:0000:0000:0001:0000:0000:0000:0025\",\"src_port\":40000,\"dest_ip\":\"2001:0db8:0000:0000:0000:0000:0000:0080\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":6,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2024897,\"rev\":3,\"signature\":\"ET EXPLOIT Apache Struts RCE Attempt (Outbound)\",\"category\":\"Attempted Administrator Privilege Gain\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131500"
+  ],
+  "from4x": "131500 L7",
+  "note": "synthesized; Suricata expanded IPv6 ULA source"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"0000:0000:0000:0000:0000:0000:0000:0000\",\"src_port\":40000,\"dest_ip\":\"ff02:0000:0000:0000:0000:0001:ff00:0001\",\"dest_port\":0,\"proto\":\"IPv6-ICMP\",\"ip_v\":6,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2030386,\"rev\":3,\"signature\":\"ET EXPLOIT Possible CVE-2020-11899 Multicast out-of-bound read\",\"category\":\"Attempted Administrator Privilege Gain\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "near miss, real shape (site firewall A): unspecified source is not inside; 4.x built-in rule 86601; no finding of this pack"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.26\",\"src_port\":40000,\"dest_ip\":\"198.51.100.81\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2027117,\"rev\":3,\"signature\":\"GPL SCAN nmap XMAS\",\"category\":\"Detection of a Network Scan\",\"severity\":3,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Unknown\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "131596 L2",
+  "note": "near miss for 131500: scans from inside stay low priority; 4.x level 2, not ported (below level 3 or a level 0 silencer); no finding"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.27\",\"src_port\":40000,\"dest_ip\":\"198.51.100.90\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2034567,\"rev\":3,\"signature\":\"ET MALWARE Example CnC Checkin\",\"category\":\"A Network Trojan was detected\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Critical\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "synthesized; trojan class"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.27\",\"src_port\":40000,\"dest_ip\":\"198.51.100.90\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"blocked\",\"gid\":1,\"signature_id\":2034568,\"rev\":3,\"signature\":\"ET MALWARE Example CnC Beacon\",\"category\":\"Malware Command and Control Activity Detected\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "synthesized; blocked call home is still an infected host"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.28\",\"src_port\":40000,\"dest_ip\":\"198.51.100.91\",\"dest_port\":53,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2034569,\"rev\":3,\"signature\":\"ET INFO Observed Example C2 Domain in DNS Lookup\",\"category\":\"Domain Observed Used for C2 Detected\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Informational\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "synthesized; compromise class wins over ET Informational"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"192.168.0.29\",\"src_port\":40000,\"dest_ip\":\"198.51.100.92\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2034570,\"rev\":3,\"signature\":\"ET COINMINER Example Stratum Login\",\"category\":\"Crypto Currency Mining Activity Detected\",\"severity\":2,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "synthesized; coin mining"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-01T22:10:11.123456+0800\",\"flow_id\":304222504822229,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"198.51.100.40\",\"src_port\":40000,\"dest_ip\":\"203.0.113.251\",\"dest_port\":443,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2034571,\"rev\":3,\"signature\":\"ET PHISHING Successful Example Credential Phish\",\"category\":\"Successful Credential Theft Detected\",\"severity\":1,\"metadata\":{\"created_at\":[\"2020_06_17\"],\"signature_severity\":[\"Major\"],\"updated_at\":[\"2024_03_01\"]}},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "synthesized; credential theft"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":51820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":59820,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131574"
+  ],
+  "from4x": "131574 L3",
+  "note": "WireGuard keepalive matching the worm P2P signature (source port 51820)"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":59820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":51820,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009206,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131574"
+  ],
+  "from4x": "131574 L3",
+  "note": "same, other direction and the other signature"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":40000,\"dest_ip\":\"198.51.100.143\",\"dest_port\":40001,\"proto\":\"UDP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "the same signature on another port stays a compromise sign"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-12-10T00:00:02.099663+0800\",\"flow_id\":412758985138617,\"in_iface\":\"igb2\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.250\",\"src_port\":51820,\"dest_ip\":\"198.51.100.143\",\"dest_port\":59820,\"proto\":\"TCP\",\"ip_v\":4,\"pkt_src\":\"wire/pcap\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2009205,\"rev\":5,\"signature\":\"ET MALWARE Possible P2P encrypted traffic UDP Ping Packet (bit value 1)\",\"category\":\"A Network Trojan was detected\",\"severity\":1},\"app_proto\":\"failed\",\"direction\":\"to_server\"}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [
+   "131599"
+  ],
+  "from4x": "131599 L10",
+  "note": "TCP on 51820 is not WireGuard"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[32048]: user service-account.example.invalid authenticated successfully for sshd [using OPNsense\\Auth\\Services\\System + OPNsense\\Auth\\Local]",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "fields": {
+   "tags": "opnsense.listed-account",
+   "user.name": "service-account.example.invalid"
+  },
+  "from4x": "131508 L0",
+  "note": "5.x: the shipped KVDB placeholder is tagged as a listed account (4.x 131508)"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Successful login for user 'root' from: ::ffff:203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131535"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.5",
+   "user.name": "root",
+   "network.direction": "external"
+  },
+  "from4x": "131535 L8",
+  "note": "5.x: IPv4-mapped outside address, fields for jt-account-guard"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: /index.php: Web GUI authentication error for 'admin' from 203.0.113.5",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131502"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.5",
+   "user.name": "admin",
+   "event.outcome": "failure"
+  },
+  "from4x": "131502 L5",
+  "note": "5.x: failure fields that jt-account-guard reads"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com audit[17624]: Aug 19 14:02:11 fw audit: Successful login for user 'admin' from: 10.0.0.5 [relay auth: user 'bob' from 192.0.2.4' from 203.0.113.118",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131539"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.118",
+   "user.name": null
+  },
+  "from4x": "131539 L10",
+  "note": "5.x: the forged piece carries the real sender and no account"
+ },
+ {
+  "event": "Oct 11 10:00:00 fw1.example.com lockout_handler[999]: lockout 203.0.113.9 [using table sshlockout] after 6 attempts",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [
+   "131555"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.9"
+  },
+  "from4x": "131555 L8",
+  "note": "5.x: lockout with the address (jt.auth.lockout)"
+ }
+]

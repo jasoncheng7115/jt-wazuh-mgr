@@ -1,0 +1,272 @@
+# jt-zpush rules for Wazuh 5.x (beta), part 2: devices, remote wipes and the Z-Push webservice
+# Sigma rules evaluated by the indexer; each carries the tag jt.rule.<id> of the 4.x rule it replaces
+# (and jt.auth.success / jt.auth.failure on the rules of one login attempt, for jt-account-guard).
+# The decoder (decoders/10-jt-zpush.yml) classifies every line into zpush.* tags with the 4.x
+# patterns (RE2, case-insensitive where 4.x was), because Sigma on 5.0 has no working regular
+# expression and is case-sensitive. 4.x rules below level 3 are not ported (5.x indexes every
+# decoded event anyway); frequency, correlation and first-time-seen rules are monitors
+# (monitors/jt-zpush.yml) or not ported (PORTING.md). Sigma rules are independent: where a 4.x rule
+# won over a sibling (a higher level is tried first), the other rule excludes its case, so an event
+# gives one finding. Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Z-Push: new device {{device.id}} registered for {{user.name}}'
+    author: Jason Tools
+    description: 'Z-Push linked a device id to the account on its first authenticated request: the account is now synchronised to one more phone, or to an attacker''s client with a working password. This
+      is Z-Push''s own first-seen record of an account and device pair; the account takeover monitors (4.x 132266-132269, 132291-132293) use it where 4.x used first-time-seen (fts).'
+    references:
+    - Migrated from jt-zpush 4.x rule 132240 (level 5)
+  sigma_id: jt-zpush-132240
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.new-device
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1098.005
+      name:
+      - 'Account Manipulation: Device Registration'
+  tags:
+  - jt.rule.132240
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: device of {{user.name}} with a pending remote wipe connected'
+    author: Jason Tools
+    description: The device was marked for a remote wipe and has connected; Z-Push asks it to provision, once per request until it does.
+    references:
+    - Migrated from jt-zpush 4.x rule 132241 (level 6)
+  sigma_id: jt-zpush-132241
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.wipe-pending
+  tags:
+  - jt.rule.132241
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: remote wipe sent to device {{device.id}} of {{user.name}}, requested by {{source.user.name}}'
+    author: Jason Tools
+    description: Z-Push sent the remote wipe to the device. Z-Push words an account-only wipe the same way as a full one.
+    references:
+    - Migrated from jt-zpush 4.x rule 132242 (level 8)
+  sigma_id: jt-zpush-132242
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.wipe-sent
+  tags:
+  - jt.rule.132242
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: device {{device.id}} of {{user.name}} confirmed the remote wipe requested by {{source.user.name}}'
+    author: Jason Tools
+    description: 'The device confirmed the remote wipe: its data is gone.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132243 (level 10)
+  sigma_id: jt-zpush-132243
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.wipe-done
+  tags:
+  - jt.rule.132243
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: remote wipe of a shared device requested by {{source.user.name}} applies to {{user.name}}'
+    author: Jason Tools
+    description: Another account's remote wipe request applies to this account's use of the same device.
+    references:
+    - Migrated from jt-zpush 4.x rule 132244 (level 6)
+  sigma_id: jt-zpush-132244
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.wipe-shared
+  tags:
+  - jt.rule.132244
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: the device policy changed, devices are provisioned again'
+    author: Jason Tools
+    description: 'The saved policy hash changed; every device provisions again. 4.x: at most once an hour.'
+    references:
+    - Migrated from jt-zpush 4.x rule 132245 (level 3)
+  sigma_id: jt-zpush-132245
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.policy-changed
+  tags:
+  - jt.rule.132245
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: a mobile device partnership was removed through the Z-Push webservice by {{user.name}}: {{message}}'
+    author: Jason Tools
+    description: Removing a device partnership also removes the record of a device an intruder added.
+    references:
+    - Migrated from jt-zpush 4.x rule 132246 (level 6)
+  sigma_id: jt-zpush-132246
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.ws-remove-device
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132246
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: a remote wipe of a mobile device was requested through the Z-Push webservice by {{user.name}}: {{message}}'
+    author: Jason Tools
+    description: A wipe requested from a stolen account destroys the owner's phone data.
+    references:
+    - Migrated from jt-zpush 4.x rule 132247 (level 7)
+  sigma_id: jt-zpush-132247
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.ws-wipe-device
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      name:
+      - Data Destruction
+  tags:
+  - jt.rule.132247
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: {{user.name}} is managing the mobile devices of another account ({{user.target.name}}) through the Z-Push webservice'
+    author: Jason Tools
+    description: 'Webservice::HandleWebservice: the login and the account acted on differ (written before the rights are checked).'
+    references:
+    - Migrated from jt-zpush 4.x rule 132248 (level 8)
+  sigma_id: jt-zpush-132248
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.ws-other-account
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132248
+  - jt.pack.jt-zpush
+- metadata:
+    title: 'Z-Push: {{user.name}} tried to manage another account''s mobile devices through the Z-Push webservice without the rights to: {{error.message}}'
+    author: Jason Tools
+    description: The webservice answered a missing right with the same exception as a wrong password; the login was correct. The 401 summary of that request is not counted as a wrong password by the monitors.
+    references:
+    - Migrated from jt-zpush 4.x rule 132249 (level 8)
+  sigma_id: jt-zpush-132249
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-zpush
+  detection:
+    condition: sel
+    sel:
+      event.module: zpush
+      tags: zpush.webservice-denied
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.132249
+  - jt.pack.jt-zpush

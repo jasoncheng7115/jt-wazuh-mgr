@@ -1,0 +1,53 @@
+# Zulip server logs (zproject/computed_settings.py, zerver/lib/logging_util.py):
+#   2026-12-03 10:06:58.878 ERR  [zulip.send_email] Error sending missed_message email to [...] with error code 535: ...
+# YYYY-MM-DD HH:MM:SS.mmm LEVEL [LOGGER] MESSAGE, the level shortened to four letters (DEBG, INFO, WARN,
+# ERR, CRIT). errors.log holds WARN and above; the pack's agent group (unchanged from 4.x) joins a
+# traceback to its record with multi-line-regex (replace wspace), so the exception is in message.
+# The line has no syslog header, so this decoder hangs under the jt-core root, not jt-syslog.
+# Fields
+#   log.level    debug | info | warning | error | critical (Zulip's DEBG/INFO/WARN/ERR/CRIT)
+#   log.logger   the Python logger (zulip.send_email, django.request, ...)
+#   message      the rest of the record (with the joined traceback)
+#   event.action email-send-failed for zulip.send_email "Error sending ..." (with event.outcome failure)
+name: decoder/jt-zulip/0
+enabled: true
+metadata:
+  title: Zulip server log
+  author: Jason Tools
+  description: "Records of the Zulip server logs (errors.log, server.log): level, logger and message."
+  references:
+    - https://github.com/zulip/zulip/blob/main/zerver/lib/logging_util.py
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3} (DEBG|INFO|WARN|ERR|CRIT) +[[]')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zulip
+      - event.dataset: zulip.log
+      - service.type: zulip
+      - _tmp.zl_level: "regex_extract($event.original, '^[^ ]+ [^ ]+ ([A-Z]+) ')"
+      - log.logger: "regex_extract($event.original, '^[^ ]+ [^ ]+ [A-Z]+ +[[]([^]]+)[]]')"
+      - message: "regex_extract($event.original, '^[^ ]+ [^ ]+ [A-Z]+ +[[][^]]+[]] (.*)$')"
+  - check: "$_tmp.zl_level == 'DEBG'"
+    map:
+      - log.level: debug
+  - check: "$_tmp.zl_level == 'INFO'"
+    map:
+      - log.level: info
+  - check: "$_tmp.zl_level == 'WARN'"
+    map:
+      - log.level: warning
+  - check: "$_tmp.zl_level == 'ERR'"
+    map:
+      - log.level: error
+  - check: "$_tmp.zl_level == 'CRIT'"
+    map:
+      - log.level: critical
+  - check: "$log.logger == 'zulip.send_email' AND starts_with($message, 'Error sending ')"
+    map:
+      - event.action: email-send-failed
+      - event.outcome: failure
+      - error.message: $message
+  - map:
+      - _tmp: delete()

@@ -1,0 +1,13 @@
+# Indices the jt-ucs detector reads (tools/pack5_dev.py detector).
+#   access-management  this pack's own events (slapd, directory logger, management console PAM, Samba
+#                      init script, configuration registry, Admin Diary, Samba JSON audit, the listed-DC
+#                      root SSH login)
+#   system-activity    the standard copies these rules read: system-auth (sshd machine account logins
+#                      131445, smbd sessions 131448), linux (systemd unit failures 131453-131456) and
+#                      wazuh-fim (UCS secret, CA and replication files 131458, 131459, 131468)
+#   applications       the standard apache-http copy of the web server log (management console logins
+#                      seen by the web server, 131460, 131463)
+indices:
+  - wazuh-events-v5-access-management
+  - wazuh-events-v5-system-activity
+  - wazuh-events-v5-applications

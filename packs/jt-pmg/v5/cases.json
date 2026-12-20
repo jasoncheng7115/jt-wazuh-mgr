@@ -1,0 +1,1909 @@
+[
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132491 L3",
+  "note": "real shape; superuser, first login in the hour",
+  "fields": {
+   "user.name": "root@pam",
+   "event.action": "logged-in",
+   "event.outcome": "success",
+   "host.hostname": "pmg1"
+  }
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132492 L2",
+  "note": "real pattern: an open web interface renews every 15 minutes (5 in one session) [4.x repeated this line 5 times] [5.x: 4.x lowered renewals within the hour (if_matched_sid, level 2); 5.x reports every superuser login]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'alice@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132493 L3",
+  "note": "synthesized; first login of an account on this gateway (fts) [5.x: first-time-seen (fts) has no equivalent; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'apiuser@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132401 L2",
+  "note": "real pattern: API automation every 2 minutes with the SHIPPED (empty) list: 50 logins, the last is below level 3 [4.x repeated this line 50 times] [5.x: level 2 (an ordinary login) is not ported]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'bob@corp-ldap'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132493 L3",
+  "note": "synthesized; first login of an LDAP realm account [5.x: first-time-seen (fts) has no equivalent; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful openid connect auth for user 'carol@sso'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132493 L3",
+  "note": "synthesized from OIDC.pm; first login [5.x: first-time-seen (fts) has no equivalent; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'carol@sso'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132401 L2",
+  "note": "near miss: an account's second login is quiet [4.x repeated this line 2 times] [5.x: level 2 (an ordinary login) is not ported]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'user@example.com@quarantine'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132403 L2",
+  "note": "synthesized from AccessControl.pm: end users opening the spam quarantine never alert, first time or not [5.x: level 2 (spam quarantine login) is not ported]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'tuned-svc@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132402 L0",
+  "note": "optional tuning: an account listed by the site (sandbox_lists) is level 0 even on its first login [5.x: level 0 (listed service account); an ordinary account gives no finding anyway]"
+ },
+ {
+  "event": "Oct  1 23:27:19 pmg1 pmgdaemon[1356514]: authentication failure; rhost=::ffff:192.0.2.200 user=root@pam msg=auth failed: Authentication failure",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "real (msg localised on the site, translated here)",
+  "fields": {
+   "source.ip": "192.0.2.200",
+   "user.name": "root@pam",
+   "event.outcome": "failure",
+   "event.category": "authentication",
+   "event.reason": "auth failed: Authentication failure"
+  }
+ },
+ {
+  "event": "Oct  1 23:27:19 pmg1 pmgdaemon[1356514]: authentication failure; rhost=::ffff:192.0.2.200 user=monitoring@pmg msg=invalid credentials",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "synthesized; failures of listed accounts still alert"
+ },
+ {
+  "event": "Oct  1 23:27:19 pmg1 pmgdaemon[765]: openid connect authentication failure; rhost=::ffff:192.0.2.201 msg=Failed to verify ID token",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132408"
+  ],
+  "from4x": "132408 L5",
+  "note": "synthesized from OIDC.pm",
+  "fields": {
+   "user.name": null,
+   "source.ip": "192.0.2.201",
+   "event.reason": "Failed to verify ID token"
+  }
+ },
+ {
+  "event": "Oct  1 23:27:19 pmg1 pmgdaemon[1356514]: authentication failure; rhost=::ffff:203.0.113.50 user=admin@pmg msg=invalid credentials",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132405 L10",
+  "note": "brute force: 6 failures from one address [4.x repeated this line 6 times] [5.x: the brute-force frequency rule is monitor 132405; the single line is 132404]"
+ },
+ {
+  "event": "Oct  1 23:27:19 pmg1 pmgdaemon[1356514]: authentication failure; rhost=::ffff:203.0.113.51 user=admin@pmg msg=invalid credentials",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "near miss: 5 failures stay at level 5 [4.x repeated this line 5 times]"
+ },
+ {
+  "event": "Oct  1 23:27:18 pmg1  worker: pam_unix(proxmox-mailgateway-auth:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=::ffff:192.0.2.200  user=root",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "132406 L2",
+  "note": "real (auth.log copy of the failure above, was 2501 level 5) [5.x: PAM copy in auth.log (child of the built-in 2501): the standard space decodes it, not this pack]"
+ },
+ {
+  "event": "Oct  1 23:27:18 pmg1 sshd[1000]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.0.2.200  user=root",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5503 L?",
+  "note": "near miss: other PAM services keep their built-in rule [5.x: built-in rule (standard space), not this pack]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: changed password for user 'admin@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132407"
+  ],
+  "from4x": "132407 L6",
+  "note": "synthesized from AccessControl.pm"
+ },
+ {
+  "event": "Oct 11 03:01:02 pmg1 pmg-daily[1402416]: starting task UPID:pmg1:00156633:338F2C99:6ACA8B6E:aptupdate::root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132410 L0",
+  "note": "real [5.x: level 0 base, not ported]"
+ },
+ {
+  "event": "Oct 11 03:01:05 pmg1 pmg-daily[1402416]: end task UPID:pmg1:00156633:338F2C99:6ACA8B6E:aptupdate::root@pam: command 'apt-get update' failed: exit code 100",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132419"
+  ],
+  "from4x": "132419 L7",
+  "note": "real (fails daily on the site); was 132416 level 5 in 1.1: no package updates are arriving"
+ },
+ {
+  "event": "Oct 11 03:01:05 pmg1 pmg-daily[1402416]: end task UPID:pmg1:00156633:338F2C99:6ACA8B6E:aptupdate::root@pam: OK",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132411 L0",
+  "note": "near miss: real shape, OK [5.x: level 0 base, not ported]"
+ },
+ {
+  "event": "Oct 11 03:01:05 pmg1 pmg-daily[1402416]: command 'apt-get update' failed: exit code 100",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real; the task line carries the failure"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:termproxy::root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132412"
+  ],
+  "from4x": "132412 L5",
+  "note": "synthesized from Nodes.pm fork_worker('termproxy')"
+ },
+ {
+  "event": "Oct 12 10:30:00 pmg1 pmgdaemon[1000]: end task UPID:pmg1:00001000:00002000:6ACA0000:termproxy::root@pam: command '/bin/login -f root' failed: exit code 1",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132417 L2",
+  "note": "synthesized; shell closed [5.x: level 2 (end of a web shell session), not ported]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:srvstop:postfix:root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132413"
+  ],
+  "from4x": "132413 L5",
+  "note": "synthesized from Services.pm",
+  "fields": {
+   "event.action": "task-started",
+   "event.code": "srvstop",
+   "service.target.name": "postfix",
+   "user.name": "root@pam",
+   "observer.hostname": "pmg1"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:srvrestart:postfix:root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132410 L0",
+  "note": "near miss: restart is routine [5.x: level 0 base, not ported]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: end task UPID:pmg1:00001000:00002000:6ACA0000:acmerenew::root@pam: Error: Failed to renew certificate",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132418"
+  ],
+  "from4x": "132418 L7",
+  "note": "synthesized from Certificates.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:clusterjoin::root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132414"
+  ],
+  "from4x": "132414 L6",
+  "note": "synthesized from Cluster.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:pbs_restore::root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132415"
+  ],
+  "from4x": "132415 L7",
+  "note": "synthesized from PBS/Job.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Win.Test.EICAR_HDB-1 (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132420"
+  ],
+  "from4x": "132420 L7",
+  "note": "synthesized from Utils.pm analyze_virus_clam",
+  "fields": {
+   "rule.name": "Win.Test.EICAR_HDB-1",
+   "rule.ruleset": "clamav",
+   "email.local_id": "1E03056ACAFF3C7BCD3"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Heuristics.Phishing.Email.SpoofedDomain (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132435"
+  ],
+  "from4x": "132435 L5",
+  "note": "synthesized from libclamav names; phishing heuristic, was 132421 level 3 in 1.1"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: block mail to <user@example.com> (rule: Virus Alert)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132423"
+  ],
+  "from4x": "132423 L12",
+  "note": "synthesized; PMG default outbound virus rule"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD6: block mail to <user@example.com> (rule: Outgoing: virus check)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132423 L12",
+  "note": "synthesized; a rule name with a colon, quoted in the list [5.x: the rule name comes from the 4.x sandbox list; the shipped KVDB jt-pmg-outbound-rules has only the PMG defaults, so no finding here]"
+ },
+ {
+  "event": "Oct  8 23:30:45 pmg1 pmg-smtp-filter[1070613]: 1E49706AC7B71474CE5: block mail to <admin@example.com> (rule: 阻擋外寄垃圾信)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132424 L10",
+  "note": "real shape; site's translated outbound spam rule, added via sandbox_lists [5.x: the rule name comes from the 4.x sandbox list; the shipped KVDB jt-pmg-outbound-rules has only the PMG defaults, so no finding here]"
+ },
+ {
+  "event": "Oct  8 23:30:45 pmg1 pmg-smtp-filter[1070613]: 1E49706AC7B71474CE5: block mail to <admin@example.com> (rule: Block outgoing Spam)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132424"
+  ],
+  "from4x": "132424 L10",
+  "note": "synthesized; PMG default name"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD4: moved mail for <user@example.com> to spam quarantine - 1E0CF96ACAA13BE1B34 (rule: Block outgoing Spam)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132424"
+  ],
+  "from4x": "132424 L10",
+  "note": "synthesized; outbound rule that quarantines"
+ },
+ {
+  "event": "Oct 11 09:00:41 pmg1 pmg-smtp-filter[1412877]: 1E2C936ACADFB857B24: block mail to <nobody@example.com> (rule: Reject unknown recipients)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real shape, inbound rule"
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B11: moved mail for <service@example.com> to spam quarantine - 1E0CF96ACAA13BE1B34 (rule: Quarantine/Mark Spam (Level 3))",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real shape, routine spam quarantine"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD5: moved mail for <user@example.com> to virus quarantine - 1E0CF96ACAA13BE1B35 (rule: Block Viruses)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: inbound virus quarantined (the virus line alerts)"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: accept mail to <user@example.com> (459381E0560) (rule: default-accept)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: SA score=0/5 time=1.643 bayes=undefined autolearn=disabled hits=DKIM_SIGNED(0.1),DKIM_VALID(-0.1),SPF_PASS(-0.001)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 11:16:20 pmg1 pmg-smtp-filter[1259562]: end database maintenance (57 ms)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real (720 a day)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: Maximum time (300 sec) exceeded. virus analyze (clamav) failed: ERROR",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132425"
+  ],
+  "from4x": "132425 L10",
+  "note": "synthesized from Utils.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: got undefined output from virus detector: ERROR: Could not connect to clamd : ERROR",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132425"
+  ],
+  "from4x": "132425 L10",
+  "note": "synthesized from Utils.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: reinject mail to <user@example.com> (rule: default-accept) failed",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132426"
+  ],
+  "from4x": "132426 L10",
+  "note": "synthesized from RuleDB/Accept.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1259562]: ERROR: unable to open database connection",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132427"
+  ],
+  "from4x": "132427 L7",
+  "note": "synthesized from pmg-smtp-filter run_dequeue"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: fast exit because of errors (free 123456 bytes)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132428 L2",
+  "note": "synthesized [5.x: level 2; ten of them in 10 minutes is monitor 132429]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: fast exit because of errors (free 123456 bytes)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132429 L10",
+  "note": "burst of filter failures [4.x repeated this line 10 times] [5.x: frequency rule, monitor 132429; the single line is level 2 (no finding)]"
+ },
+ {
+  "event": "Oct  5 21:23:13 pmg1 pmg-smtp-filter[570007]: WARNING: extracttext: error (1) from /usr/bin/pdftotext: Command Line Error: Incorrect password",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real, encrypted PDF"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C1R2T3' (/var/spool/pmg/spam/A1/1E0B3F6ACAA13BE1B34) to user@example.com",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132430"
+  ],
+  "from4x": "132430 L3",
+  "note": "synthesized from Quarantine.pm"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C1R2T4' (/var/spool/pmg/attachment/A1/1E0B3F6ACAA13BE1B35) to user@example.com",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132431"
+  ],
+  "from4x": "132431 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C2R7T9' (/var/spool/pmg/cluster/2/virus/A1/1E0B3F6ACAA13BE1B36) to user@example.com",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132432"
+  ],
+  "from4x": "132432 L10",
+  "note": "synthesized; cluster spool path",
+  "fields": {
+   "event.action": "quarantine-release-virus",
+   "email.local_id": "C2R7T9",
+   "email.to.address": "user@example.com",
+   "file.path": "/var/spool/pmg/cluster/2/virus/A1/1E0B3F6ACAA13BE1B36"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: marked quarantined mail 'C1R2T3' as deleted (/var/spool/pmg/virus/A1/1E0B3F6ACAA13BE1B34) for user@example.com",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: deleting is fine"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 clamd[705]: /var/spool/pmg/active/1760000000.123456.12345.0: Win.Test.EICAR_HDB-1 FOUND",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132433 L2",
+  "note": "synthesized; clamd copy of a mail virus (was 52502 level 8) [5.x: level 2 (clamd copy of a PMG virus hit), not ported]"
+ },
+ {
+  "event": "Oct  5 14:46:11 pmg1 clamd[705]: /tmp/pos2.pdf: JT.Phish.PDF.LinkToScript-1.UNOFFICIAL FOUND",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "52502 L8",
+  "note": "near miss: real, a scan outside the spool still alerts [5.x: built-in ClamAV rule (standard space clamav integration), not this pack]"
+ },
+ {
+  "event": "Oct 11 11:15:16 pmg1 pmgmirror[722]: cluster synchronization finished  (0 errors, 0.02 seconds (files 0.00, database 0.02, config 0.00))",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real (720 a day)"
+ },
+ {
+  "event": "Oct 11 11:15:16 pmg1 pmgmirror[722]: cluster synchronization finished  (1 errors, 3.02 seconds (files 0.00, database 3.02, config 0.00))",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132442 L2",
+  "note": "synthesized [5.x: level 2, not ported]"
+ },
+ {
+  "event": "Oct 11 11:15:16 pmg1 pmgmirror[722]: database sync 'pmg2' failed - DBI connect('dbname=Proxmox_ruledb;host=/run/pmgtunnel;port=2','root',...) failed: connection refused",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132440"
+  ],
+  "from4x": "132440 L7",
+  "note": "synthesized from Service/pmgmirror.pm"
+ },
+ {
+  "event": "Oct 11 11:15:16 pmg1 pmgmirror[722]: sync error: unable to get remote node status",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132441"
+  ],
+  "from4x": "132441 L7",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 11 11:15:16 pmg1 pmgmirror[722]: starting cluster synchronization",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 11:05:02 pmg1 pmg-hourly[1452560]: finished syncing ldap profile 'corp' (192.0.2.20): found 20 accounts, 25 addresses, 0 groups",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 11:05:02 pmg1 pmg-hourly[1452560]: aborted syncing ldap profile 'corp' (192.0.2.20): keep old data, 20 accounts, 25 addresses, 0 groups",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132443"
+  ],
+  "from4x": "132443 L7",
+  "note": "synthesized from LDAPSet.pm",
+  "fields": {
+   "service.target.name": "corp",
+   "server.address": "192.0.2.20"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgpolicy[724]: Database connection broken - trying to reconnect",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132444"
+  ],
+  "from4x": "132444 L7",
+  "note": "synthesized from pmgpolicy"
+ },
+ {
+  "event": "Oct 11 11:15:08 pmg1 pmgpolicy[1452580]: SPF says pass",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 11:15:08 pmg1 pmgpolicy[724]: WARNING: Pid_file created by this same process. Doing nothing.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real (on every reload)"
+ },
+ {
+  "event": "Oct 12 03:01:05 pmg1 pmg-daily[1402416]: Renewing 'api' ACME certificate failed: Error: Validation failed",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132445"
+  ],
+  "from4x": "132445 L7",
+  "note": "synthesized from pmg-daily"
+ },
+ {
+  "event": "Oct 12 03:01:05 pmg1 pmg-daily[1402416]: Custom 'api' certificate does not expire soon, skipping ACME renewal.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: ERROR: Update failed for database: daily",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132450"
+  ],
+  "from4x": "132450 L7",
+  "note": "synthesized from freshclam 1.4"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: WARNING: FreshClam received error code 429 from the ClamAV Content Delivery Network (CDN).",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132451"
+  ],
+  "from4x": "132451 L7",
+  "note": "synthesized from freshclam 1.4"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: Incremental update failed, trying to download daily.cvd",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: built-in 52509, freshclam retries"
+ },
+ {
+  "event": "Oct 11 10:00:01 pmg1 freshclam[700]: daily.cld database is up-to-date (version: 27789, sigs: 2077133, f-level: 90, builder: svc.clamav-publisher)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: warning: connect to proxy filter 127.0.0.1:10024: Connection refused",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132452"
+  ],
+  "from4x": "132452 L10",
+  "note": "synthesized from postfix smtpd_proxy.c"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: warning: timeout talking to proxy 127.0.0.1:10023",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132453"
+  ],
+  "from4x": "132453 L7",
+  "note": "synthesized from postfix smtpd_proxy.c"
+ },
+ {
+  "event": "Oct 12 10:00:00 mx1 postfix/smtpd[1000]: warning: connect to proxy filter 127.0.0.1:10030: Connection refused",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another before-queue filter"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/lmtp[1000]: 4A1B2C3D4E: to=<user@example.com>, relay=none, delay=0.5, delays=0.1/0/0.4/0, dsn=4.4.1, status=deferred (connect to 127.0.0.1[127.0.0.1]:10024: Connection refused)",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132454"
+  ],
+  "from4x": "132454 L10",
+  "note": "synthesized; after-queue filtering"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: warning: cannot get RSA certificate from file \"/etc/pmg/pmg-tls.pem\": disabling TLS support",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132455"
+  ],
+  "from4x": "132455 L7",
+  "note": "synthesized from postfix tls_certkey.c"
+ },
+ {
+  "event": "Oct 11 10:00:00 pmg1 postfix/smtpd[1000]: warning: TLS library problem: error:0A0000C1:SSL routines::no shared cipher:../ssl/statem/statem_srvr.c:2283:",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real, a client without a common cipher"
+ },
+ {
+  "event": "Oct 10 15:00:55 pmg1 postfix/dnsblog[1326819]: addr 198.51.100.126 listed by domain zen.spamhaus.org as 127.255.255.254",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132456"
+  ],
+  "from4x": "132456 L10",
+  "note": "synthesized; Spamhaus refuses public-resolver queries",
+  "fields": {
+   "source.ip": "198.51.100.126",
+   "dns.question.name": "zen.spamhaus.org",
+   "process.name": "postfix/dnsblog",
+   "host.hostname": "pmg1"
+  }
+ },
+ {
+  "event": "Oct 10 15:00:55 pmg1 postfix/dnsblog[1326819]: addr 198.51.100.126 listed by domain bl.example.net as 127.0.0.2",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real shape, a listed client"
+ },
+ {
+  "event": "Oct 10 14:23:00 pmg1 postfix/postscreen[1322838]: warning: dnsblog reply timeout 10s for bl.example.net",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "132457 L2",
+  "note": "real shape [5.x: level 2; ten timeouts in 30 minutes is monitor 132458]"
+ },
+ {
+  "event": "Oct 10 14:23:00 pmg1 postfix/postscreen[1322838]: warning: dnsblog reply timeout 10s for bl.example.net",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "132458 L7",
+  "note": "timeouts keep coming [4.x repeated this line 10 times] [5.x: frequency rule, monitor 132458; the single line is level 2 (no finding)]"
+ },
+ {
+  "event": "Oct  3 07:09:24 pmg1 postfix/postscreen[219013]: NOQUEUE: reject: RCPT from [198.51.100.239]:57754: 550 5.7.1 Service unavailable; client [198.51.100.239] blocked using bl.example.net; from=<info@example.net>, to=<ap@example.com>, proto=ESMTP, helo=<bulkmail.example.net>",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "3306 L6",
+  "note": "real shape; built-in RBL rule left as it is [5.x: built-in Postfix rule; 5.0 has no Postfix decoder and this pack takes only its own Postfix lines]"
+ },
+ {
+  "event": "::ffff:203.0.113.5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132473 L5",
+  "note": "synthesized from the access log format: login from a public IPv4 address (IPv4-mapped, as PMG writes it)",
+  "fields": {
+   "source.ip": "203.0.113.5",
+   "http.response.status_code": 200,
+   "user.name": null
+  }
+ },
+ {
+  "event": "203.0.113.5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132473 L5",
+  "note": "synthesized; plain IPv4 (behind a reverse proxy that sets the real address)"
+ },
+ {
+  "event": "2001:db8::5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132473 L5",
+  "note": "synthesized; public IPv6"
+ },
+ {
+  "event": "::ffff:203.0.113.5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132474 L2",
+  "note": "renewals every 15 minutes from the same public address [4.x repeated this line 3 times] [5.x: 4.x lowered further requests from the address within the hour (level 2); 5.x reports every one]"
+ },
+ {
+  "event": "::ffff:192.168.0.200 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: 192.168/16",
+  "fields": {
+   "source.ip": "192.168.0.200",
+   "event.action": "login-ticket",
+   "tags": null
+  }
+ },
+ {
+  "event": "::ffff:10.0.250.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: 10/8"
+ },
+ {
+  "event": "::ffff:172.31.255.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: 172.16/12 upper edge"
+ },
+ {
+  "event": "::ffff:172.32.0.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132473 L5",
+  "note": "boundary: 172.32 is public"
+ },
+ {
+  "event": "::ffff:100.64.1.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: 100.64/10 (CGNAT)"
+ },
+ {
+  "event": "::ffff:100.128.0.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132473"
+  ],
+  "from4x": "132473 L5",
+  "note": "boundary: 100.128 is public"
+ },
+ {
+  "event": "::ffff:127.0.0.1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: loopback"
+ },
+ {
+  "event": "::1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: IPv6 loopback"
+ },
+ {
+  "event": "fd12:3456::1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: fc00::/7"
+ },
+ {
+  "event": "fe80::1 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: fe80::/10",
+  "fields": {
+   "source.ip": "fe80::1",
+   "tags": null
+  }
+ },
+ {
+  "event": "::ffff:203.0.113.5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/json/access/ticket HTTP/1.1\" 401 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "failed json login: the agent group drops these (pmgdaemon reports them with the account), the built-in rule applies if collected otherwise [5.x: built-in web rule (4xx); not this pack]"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/access/users/admin2%40pmg HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132460"
+  ],
+  "from4x": "132460 L8",
+  "note": "synthesized from the access log format (pve-http-server) and Users.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/tfa/admin2%40pmg HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132460"
+  ],
+  "from4x": "132460 L8",
+  "note": "synthesized; second factor added"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"DELETE /api2/extjs/access/tfa/admin2%40pmg/totp-1a2b HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132461"
+  ],
+  "from4x": "132461 L10",
+  "note": "synthesized from TFA.pm",
+  "fields": {
+   "user.name": "root@pam",
+   "source.ip": "192.0.2.200",
+   "http.request.method": "DELETE",
+   "url.original": "/api2/extjs/access/tfa/admin2%40pmg/totp-1a2b",
+   "tags": "pmg-public-source"
+  }
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/json/access/users/admin2%40pmg/unlock-tfa HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132461"
+  ],
+  "from4x": "132461 L10",
+  "note": "synthesized from Users.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/extjs/access/users HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: reading"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/json/access/users HTTP/1.1\" 403 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "near miss: refused request stays with the built-in 4xx rule [5.x: built-in web rule (4xx); not this pack]"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/config/ruledb/rules/1234/action/5678 HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132462"
+  ],
+  "from4x": "132462 L8",
+  "note": "synthesized from RuleDB.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/config/ruledb/rules/1234?active=0 HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132462"
+  ],
+  "from4x": "132462 L8",
+  "note": "synthesized; query string goes to 31100"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/config/ruledb HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132463"
+  ],
+  "from4x": "132463 L10",
+  "note": "synthesized; reset_ruledb"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/config/mynetworks HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132464"
+  ],
+  "from4x": "132464 L8",
+  "note": "synthesized from MyNetworks.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/config/transport/example.com HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132464"
+  ],
+  "from4x": "132464 L8",
+  "note": "synthesized from Transport.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/config/welcomelist/ip HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132465"
+  ],
+  "from4x": "132465 L7",
+  "note": "synthesized from SMTPWelcomelist.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/config/spamquar HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132466"
+  ],
+  "from4x": "132466 L6",
+  "note": "synthesized from Config.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/config/mail HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132466"
+  ],
+  "from4x": "132466 L6",
+  "note": "synthesized"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/config/regextest HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: regex test changes nothing"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/json/config/cluster/join HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132467"
+  ],
+  "from4x": "132467 L8",
+  "note": "synthesized from Cluster.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/backup/pmg-backup_2026_10_11_6ACA0000.tgz HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132468"
+  ],
+  "from4x": "132468 L8",
+  "note": "synthesized from Backup.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/pbs/pbs1/snapshot/pmg1/2026-10-11T00%3A00%3A00Z HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132468"
+  ],
+  "from4x": "132468 L8",
+  "note": "synthesized from PBS/Job.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/pbs/pbs1/snapshot/pmg1/2026-10-11T00%3A00%3A00Z/verify HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: verify is not a restore"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/backup HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: taking a backup"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"DELETE /api2/extjs/nodes/pmg1/postfix/queue/deferred/4A1B2C3D4E HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132469"
+  ],
+  "from4x": "132469 L6",
+  "note": "synthesized from Postfix.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/certificates/custom/smtp HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132470"
+  ],
+  "from4x": "132470 L6",
+  "note": "synthesized from Certificates.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/nodes/pmg1/status HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132471"
+  ],
+  "from4x": "132471 L6",
+  "note": "synthesized from Nodes.pm"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/nodes/pmg1/dns HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132472"
+  ],
+  "from4x": "132472 L5",
+  "note": "synthesized"
+ },
+ {
+  "event": "::ffff:192.0.2.80 - user@example.com@quarantine [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/quarantine/content HTTP/1.1\" 200 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: quarantine action by an end user (syslog says what it was)"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"PUT /api2/extjs/access/users/admin2%40pmg HTTP/1.1\" 200 -",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another web server's log"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 systemd[1]: pmg-smtp-filter.service: Failed with result 'exit-code'.",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132480"
+  ],
+  "from4x": "132480 L10",
+  "note": "synthesized (systemd wording)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 systemd[1]: clamav-daemon.service: Failed with result 'signal'.",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132480"
+  ],
+  "from4x": "132480 L10",
+  "note": "synthesized",
+  "fields": {
+   "service.name": "clamav-daemon.service",
+   "error.message": "'signal'."
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 systemd[1]: pmgproxy.service: Failed with result 'timeout'.",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132481"
+  ],
+  "from4x": "132481 L7",
+  "note": "synthesized"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 systemd[1]: pmg-smtp-filter.service: Main process exited, code=exited, status=1/FAILURE",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132482 L2",
+  "note": "synthesized; was 40704 level 5, the Failed line alerts [5.x: level 2, not ported]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 systemd[1]: user@0.service: Main process exited, code=exited, status=1/FAILURE",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "40704 L5",
+  "note": "near miss: real, other units keep the built-in rule [5.x: built-in systemd rule; not this pack]"
+ },
+ {
+  "event": "Oct 11 11:05:02 pmg1 systemd[1]: pmg-hourly.service: Deactivated successfully.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 10:21:18 pmg1 pmgproxy[1413940]: problem with client ::ffff:192.0.2.144; Connection timed out",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real (a network scanner, 80 a month)"
+ },
+ {
+  "event": "Oct 11 10:21:13 pmg1 pmgproxy[1413940]: Header field 'Host' not found in request",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 11 05:26:04 pmg1 pmgdaemon[763]: worker 1417503 started",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "real"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=alice@pmg msg=failed 2nd factor",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132409"
+  ],
+  "from4x": "132409 L10",
+  "note": "synthesized from AccessControl.pm (pmg-api 9.1.4 L168): right password, wrong second factor"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=alice@pmg msg=failed 2nd factor: TOTP limit reached, locked",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132495"
+  ],
+  "from4x": "132495 L12",
+  "note": "synthesized from AccessControl.pm L160: TOTP locked"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=root@pam msg=failed 2nd factor: TFA limit reached, user locked out",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132495"
+  ],
+  "from4x": "132495 L12",
+  "note": "synthesized from AccessControl.pm L164: all factors locked",
+  "fields": {
+   "event.action": "account-locked",
+   "user.name": "root@pam",
+   "source.ip": "192.0.2.200"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=alice@pmg msg=invalid credentials",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "near miss: a wrong password is not a second-factor failure (UserConfig.pm L353)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=old@pmg msg=Permission check failed (user 'old@pmg' is disabled)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132497"
+  ],
+  "from4x": "132497 L6",
+  "note": "synthesized from AccessControl.pm check_user_enabled + PVE::Exception raise_perm_exc"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=bob@pmg msg=account expired",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132497"
+  ],
+  "from4x": "132497 L6",
+  "note": "synthesized from UserConfig.pm L349"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=nobody@pmg msg=no such user ('nobody@pmg')",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "near miss: an unknown account stays at 132404 (it counts for brute force and spraying)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:203.0.113.60 user=u6@pmg msg=no such user ('u6@pmg')",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132496 L10",
+  "note": "six failures for six accounts from one address: password spraying [4.x replayed 5 earlier line(s) first; 5.x: the last line alone] [5.x: password spraying is monitor 132496; the single line is 132404]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:203.0.113.60 user=u5@pmg msg=no such user ('u5@pmg')",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "near miss: five accounts [4.x replayed 4 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:203.0.113.66 user=u6@pmg msg=no such user ('u6@pmg')",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "near miss: six accounts from six addresses [4.x replayed 5 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "2026-10-11T11:16:05.123456+08:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.200 user=root@pam msg=auth failed: Authentication failure",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "RFC 3339 timestamp (PMG 8+ default): same decoding"
+ },
+ {
+  "event": "2026-10-11T11:16:05.123456+08:00 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132491 L3",
+  "note": "RFC 3339 timestamp"
+ },
+ {
+  "event": "2026-10-11T11:16:05.123456+08:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Win.Test.EICAR_HDB-1 (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132420"
+  ],
+  "from4x": "132420 L7",
+  "note": "RFC 3339 timestamp"
+ },
+ {
+  "event": "2026-10-11T11:16:05.123456+08:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C2R7T9' (/var/spool/pmg/virus/A1/1E0B3F6ACAA13BE1B36) to user@example.com",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132432"
+  ],
+  "from4x": "132432 L10",
+  "note": "RFC 3339 timestamp"
+ },
+ {
+  "event": "Oct 11 03:01:05 pmg1 pmgdaemon[1402416]: end task UPID:pmg1:00156633:338F2C99:6ACA8B6E:pbs_backup::root@pam: command 'proxmox-backup-client backup' failed: exit code 255",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132419"
+  ],
+  "from4x": "132419 L7",
+  "note": "synthesized from PBS/Job.pm (task pbs_backup)"
+ },
+ {
+  "event": "Oct 11 03:01:05 pmg1 pmgdaemon[1402416]: end task UPID:pmg1:00156633:338F2C99:6ACA8B6E:srvrestart:postfix:root@pam: command 'systemctl restart postfix' failed: exit code 1",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132416"
+  ],
+  "from4x": "132416 L5",
+  "note": "near miss: other failed tasks stay at 132416"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C1R2T3' (/var/spool/pmg/spam/A1/1E0B3F6ACAA13BE1B34)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132430"
+  ],
+  "from4x": "132430 L3",
+  "note": "pmg-api before 8.1.7 (commit db2b1f6 added \" to <receiver>\"): fixed in 1.2, 1.1 never matched"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C1R2T4' (/var/spool/pmg/attachment/A1/1E0B3F6ACAA13BE1B35)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132431"
+  ],
+  "from4x": "132431 L5",
+  "note": "pmg-api before 8.1.7",
+  "fields": {
+   "event.action": "quarantine-release-attachment",
+   "email.to.address": null
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[765]: delivered quarantined mail 'C2R7T9' (/var/spool/pmg/cluster/2/virus/A1/1E0B3F6ACAA13BE1B36)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132432"
+  ],
+  "from4x": "132432 L10",
+  "note": "pmg-api before 8.1.7, cluster spool path"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Heuristics.Broken.Executable (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132434"
+  ],
+  "from4x": "132434 L7",
+  "note": "synthesized from libclamav heuristic names (AlertBrokenExecutables is on in PMG clamd.conf)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Heuristics.Zip.OverlappingFiles (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132434"
+  ],
+  "from4x": "132434 L7",
+  "note": "synthesized from libclamav"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Heuristics.Encrypted.Zip (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132436"
+  ],
+  "from4x": "132436 L5",
+  "note": "synthesized from libclamav (AlertEncrypted follows archiveblockencrypted)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: virus detected: Heuristics.Limits.Exceeded.MaxFileSize (clamav)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132421"
+  ],
+  "from4x": "132421 L3",
+  "note": "near miss: other heuristics stay at 132421"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: removed attachment 3 ('invoice.pdf.exe', rule: Block Dangerous Files)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132447"
+  ],
+  "from4x": "132447 L3",
+  "note": "synthesized from RuleDB/Remove.pm L182",
+  "fields": {
+   "event.action": "attachment-removed",
+   "file.name": "invoice.pdf.exe",
+   "rule.name": "Block Dangerous Files"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: moved mail for <user@example.com> to attachment quarantine - 1E0CF96ACAA13BE1B37 (rule: Block Dangerous Files)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132447"
+  ],
+  "from4x": "132447 L3",
+  "note": "synthesized from RuleDB/Remove.pm L259"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: removed attachment 3 ('invoice.pdf.exe', rule: Block Dangerous Files)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132447"
+  ],
+  "from4x": "132448 L7",
+  "note": "twenty within 10 minutes: a campaign [4.x repeated this line 20 times] [5.x: frequency rule, monitor 132448; the single line is 132447]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: removed attachment 3 ('invoice.pdf.exe', rule: Block Dangerous Files)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132447"
+  ],
+  "from4x": "132447 L3",
+  "note": "near miss: nineteen [4.x repeated this line 19 times]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: unable to parse message - Multipart boundary syntax error",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132439"
+  ],
+  "from4x": "132439 L3",
+  "note": "synthesized from MailQueue.pm L420 (refused, sender retries)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: message has ambiguous content",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132439"
+  ],
+  "from4x": "132439 L3",
+  "note": "synthesized from MailQueue.pm L431"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: message caused errors during parsing: Multipart boundary syntax error adding header",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132499"
+  ],
+  "from4x": "132499 L5",
+  "note": "synthesized from MailQueue.pm L416 (accept-broken-mime on: delivered)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: message has ambiguous content - adding header",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132499"
+  ],
+  "from4x": "132499 L5",
+  "note": "synthesized from MailQueue.pm L428"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: message has ambiguous content",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132439"
+  ],
+  "from4x": "132446 L7",
+  "note": "ten within 10 minutes [4.x repeated this line 10 times] [5.x: frequency rule, monitor 132446; the single line is 132439]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: message has ambiguous content",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132439"
+  ],
+  "from4x": "132439 L3",
+  "note": "near miss: nine [4.x repeated this line 9 times]"
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B11: bcc to <archive@example.com> (rule: Copy to archive, C57921E0BDC)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132437 L8",
+  "note": "real shape (one gateway, 45 a month to one target; rule name and address sanitized): first copy to this address [5.x: first-time-seen (fts) has no equivalent; BCC copies give no finding (see PORTING.md)]",
+  "fields": {
+   "event.action": "mail-bcc",
+   "email.bcc.address": "archive@example.com",
+   "rule.name": "Copy to archive"
+  }
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B12: bcc to <archive@example.com> (rule: Copy to archive, C57921E0BDD)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the next copy to the same address is silent (first-time-seen) [4.x replayed 1 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B13: bcc to <outside@example.net> (rule: Copy to archive, C57921E0BDE)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132437 L8",
+  "note": "a new address after a known one alerts [4.x replayed 1 earlier line(s) first; 5.x: the last line alone] [5.x: first-time-seen (fts) has no equivalent; BCC copies give no finding (see PORTING.md)]"
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B12: bcc to <archive@example.com> (rule: Copy to archive) failed",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132438"
+  ],
+  "from4x": "132438 L5",
+  "note": "synthesized from RuleDB/BCC.pm L68"
+ },
+ {
+  "event": "Oct 11 04:34:03 pmg1 pmg-smtp-filter[1364522]: 1E05C56ACAA129D3B12: bcc to <> (rule: Notify sender, ignored)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: BCC.pm L120, a bounce: nothing sent"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: Could not create DKIM-Signature - disabling Signing: unable to read private key /etc/pmg/dkim/default.private",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132449"
+  ],
+  "from4x": "132449 L6",
+  "note": "synthesized from RuleDB/Accept.pm L107"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgqm[2000]: Could not DKIM-Sign local mail: unable to read private key",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132449"
+  ],
+  "from4x": "132449 L6",
+  "note": "synthesized from Utils.pm L275"
+ },
+ {
+  "event": "Oct 11 02:00:01 pmg1 pmgqm[1400000]: DKIM signing: no domain found in ''",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real, routine (spam report to a local recipient)"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: SA score=4/5 time=1.643 bayes=undefined autolearn=disabled hits=DKIM_SIGNED(0.1),DKIM_VALID(-0.1),HTML_MESSAGE(0.001),SPF_PASS(-0.001),URIBL_DBL_PHISH(2.5)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132475 L2",
+  "note": "real SA line shape (RuleDB/Spam.pm L484) with a hit from rules/25_uribl.cf: recorded, no alert [5.x: level 2 (recorded for the correlation 132476)]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: accept mail to <user@example.com> (459381E0560) (rule: default-accept)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132476 L7",
+  "note": "real accept line shape: the mail with the phishing URL was delivered [4.x replayed 1 earlier line(s) first; 5.x: the last line alone] [5.x: correlation with the SA line of the same mail, monitor 132476; the accept line alone gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD9: accept mail to <user@example.com> (459381E0560) (rule: default-accept)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another mail is delivered [4.x replayed 1 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: moved mail for <user@example.com> to spam quarantine - 1E0CF96ACAA13BE1B34 (rule: Quarantine/Mark Spam (Level 5))",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the phishing mail was quarantined [4.x replayed 1 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: SA score=4/5 time=1.643 bayes=undefined autolearn=disabled hits=DMARC_REJECT(0.1),HTML_MESSAGE(0.001),SPF_FAIL(0.919),SPF_HELO_NONE(0.001)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132477 L2",
+  "note": "SA line with DMARC_REJECT (rules/25_dmarc.cf): recorded [5.x: level 2 (recorded for the correlation 132478)]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: accept mail to <user@example.com> (459381E0560) (rule: default-accept)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132478 L6",
+  "note": "the DMARC-failing mail was delivered [4.x replayed 1 earlier line(s) first; 5.x: the last line alone] [5.x: correlation with the SA line of the same mail, monitor 132478; the accept line alone gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E05C56ACAA129D3B11: accept mail to <user@example.com> (459381E0560) (rule: default-accept)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real DMARC_NONE line, then delivery [4.x replayed 1 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: SA score=4/5 time=1.643 bayes=undefined autolearn=disabled hits=HTML_MESSAGE(0.001),RCVD_IN_ZEN_BLOCKED_OPENDNS(0.001),URIBL_DBL_BLOCKED_OPENDNS(0.001),URIBL_ZEN_BLOCKED_OPENDNS(0.001)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132479"
+  ],
+  "from4x": "132479 L7",
+  "note": "SA hits from rules/20_dnsbl_tests.cf and 25_uribl.cf when Spamhaus refuses a public resolver"
+ },
+ {
+  "event": "Oct 11 11:15:10 pmg1 pmg-smtp-filter[1413102]: 1E03056ACAFF3C7BCD3: SA score=4/5 time=1.643 bayes=undefined autolearn=disabled hits=HTML_MESSAGE(0.001),URIBL_BLOCKED(0.001)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132479"
+  ],
+  "from4x": "132479 L7",
+  "note": "URIBL refusing (rules/25_uribl.cf)"
+ },
+ {
+  "event": "Oct 10 23:30:27 pmg1 pmg-smtp-filter[1363677]: 2026/10/10-23:30:27 CONNECT TCP Peer: \"[127.0.0.1]:59336\" Local: \"[127.0.0.1]:10023\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132483 L1",
+  "note": "real: one outgoing transaction, recorded at level 1 (70 in 30 days on the site) [5.x: level 1; 250 in 10 minutes is monitor 132484]"
+ },
+ {
+  "event": "Oct 10 23:30:27 pmg1 pmg-smtp-filter[1363677]: 2026/10/10-23:30:27 CONNECT TCP Peer: \"[127.0.0.1]:59336\" Local: \"[127.0.0.1]:10023\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132484 L10",
+  "note": "250 outgoing transactions within 10 minutes [4.x repeated this line 250 times] [5.x: frequency rule, monitor 132484; the single line is level 1 (no finding)]"
+ },
+ {
+  "event": "Oct 10 23:30:27 pmg1 pmg-smtp-filter[1363677]: 2026/10/10-23:30:27 CONNECT TCP Peer: \"[127.0.0.1]:59336\" Local: \"[127.0.0.1]:10023\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132483 L1",
+  "note": "near miss: 249 [4.x repeated this line 249 times] [5.x: level 1; 250 in 10 minutes is monitor 132484]"
+ },
+ {
+  "event": "Oct 11 11:15:08 pmg1 pmg-smtp-filter[1413102]: 2026/10/11-11:15:08 CONNECT TCP Peer: \"[127.0.0.1]:36714\" Local: \"[127.0.0.1]:10024\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real, 250 INBOUND connections (port 10024) [4.x repeated this line 250 times]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: WARNING: Local version: 1.4.2 Recommended version: 1.4.3",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132459"
+  ],
+  "from4x": "132459 L5",
+  "note": "synthesized from libfreshclam.c L637 (journal copy with the prefix)",
+  "fields": {
+   "observer.version": "1.4.2",
+   "event.action": "engine-outdated"
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: Local version: 1.4.2 Recommended version: 1.4.3",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132459"
+  ],
+  "from4x": "132459 L5",
+  "note": "the syslog copy without the prefix"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: WARNING: Your ClamAV installation is OUTDATED!",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the line before carries no version (the next line alerts)"
+ },
+ {
+  "event": "Oct 11 10:37:05 pmg1 freshclam[695]: ClamAV update process started at Sun Oct 11 10:37:05 2026",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132485 L2",
+  "note": "real (hourly, twice): was built-in 52507 level 3 [5.x: level 2 (routine freshclam update check), not ported]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: WARNING: You are on cool-down until after: 2026-10-12 11:00:00",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132451"
+  ],
+  "from4x": "132451 L7",
+  "note": "synthesized from libfreshclam.c L768"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 freshclam[700]: WARNING: Can't query current.cvd.clamav.net",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132451"
+  ],
+  "from4x": "132451 L7",
+  "note": "synthesized from libfreshclam/dns.c L74"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/master[900]: warning: process /usr/lib/postfix/sbin/smtpd pid 1234 killed by signal 11",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132486"
+  ],
+  "from4x": "132486 L7",
+  "note": "synthesized from master/master_spawn.c L340"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/master[900]: warning: process /usr/lib/postfix/sbin/smtpd pid 1234 exit status 1",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132486"
+  ],
+  "from4x": "132486 L7",
+  "note": "synthesized from master_spawn.c L332"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/master[900]: warning: /usr/lib/postfix/sbin/smtpd: bad command startup -- throttling",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132486"
+  ],
+  "from4x": "132486 L7",
+  "note": "synthesized from master_spawn.c"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/master[900]: warning: master_wakeup_timer_event: service pickup(public/pickup): Connection refused",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another master warning"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: NOQUEUE: reject: DATA from unknown[198.51.100.7]: bare <LF> received; from=<a@example.org> to=<b@example.com> proto=ESMTP helo=<x.example.org>",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132487"
+  ],
+  "from4x": "132487 L5",
+  "note": "synthesized from smtpd/smtpd.c L3951 + smtpd_check.c log_whatsup (smtpd_forbid_bare_newline = reject)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: disconnect from unknown[198.51.100.7] ehlo=1 mail=1 rcpt=1 data=1 quit=1 commands=5 notes=bare_lf",
+  "location": "/var/log/mail.log",
+  "rules": [
+   "132487"
+  ],
+  "from4x": "132487 L5",
+  "note": "synthesized from smtpd.c L6394 (smtpd_forbid_bare_newline = note)",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "bare-newline",
+   "process.pid": 1000
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 postfix/smtpd[1000]: disconnect from unknown[198.51.100.7] ehlo=1 mail=1 rcpt=1 data=1 quit=1 commands=5",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: real shape, an ordinary disconnect"
+ },
+ {
+  "event": "Oct 11 17:38:14 pmg1 postfix/smtpd[1494740]: NOQUEUE: reject: RCPT from unknown[198.51.100.134]: 450 4.7.25 Client host rejected: cannot find your hostname, [198.51.100.134]; from=<root@host.example.org> to=<service@example.com> proto=ESMTP helo=<host.example.org>",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "132488 L2",
+  "note": "real (449 in 30 days on the site, most from one sender retrying): was built-in 3303 level 5 [5.x: level 2 (lowered built-in 3303), not ported]"
+ },
+ {
+  "event": "Oct 11 17:38:14 pmg1 postfix/smtpd[1494740]: NOQUEUE: reject: RCPT from unknown[192.168.0.134]: 450 4.7.25 Client host rejected: cannot find your hostname, [192.168.0.134]; from=<root@host.example.org> to=<service@example.com> proto=ESMTP helo=<host.example.org>",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "3303 L5",
+  "note": "near miss: from a private address it stays at 3303 [5.x: built-in Postfix rule; not this pack]"
+ },
+ {
+  "event": "Oct 11 17:38:14 pmg1 postfix/smtpd[1494740]: NOQUEUE: reject: RCPT from unknown[198.51.100.134]: 450 4.7.25 Client host rejected: cannot find your reverse hostname, [198.51.100.134]; from=<root@host.example.org> to=<service@example.com> proto=ESMTP helo=<host.example.org>",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "3303 L5",
+  "note": "near miss: another 450 reason from the internet stays at 3303 [5.x: built-in Postfix rule; not this pack]"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/extjs/nodes/pmg1/apt/changelog?name=-oAPT::Changelogs::Server=http://192.0.2.9/ HTTP/1.1\" 200 13",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132489"
+  ],
+  "from4x": "132489 L10",
+  "note": "synthesized from APT.pm (pmg-api before 9.0.3, PSA-2026-00001-1): option as package name"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/json/nodes/pmg1/apt/changelog?version=1&name=%2DoAPT::Get::x HTTP/1.1\" 400 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132489"
+  ],
+  "from4x": "132489 L10",
+  "note": "URL-encoded dash, refused by a fixed gateway (400): still alerts"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/extjs/nodes/pmg1/apt/changelog?name=postfix HTTP/1.1\" 200 4200",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: an ordinary changelog view"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/json/nodes/pmg1/backup/pmg-backup_2026_10_11_6ACA0000.tgz HTTP/1.1\" 200 81233",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [
+   "132498"
+  ],
+  "from4x": "132498 L8",
+  "note": "synthesized from Backup.pm (GET {filename}: download)"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/json/nodes/pmg1/backup HTTP/1.1\" 200 312",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: listing the backups"
+ },
+ {
+  "event": "::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] \"GET /api2/json/nodes/pmg1/backup/pmg-backup_2026_10_11_6ACA0000.tgz HTTP/1.1\" 403 -",
+  "location": "/var/log/pmgproxy/pmgproxy.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "near miss: a refused download stays with the built-in 4xx rule [5.x: built-in web rule (4xx); not this pack]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132490 L10",
+  "note": "three failures, then a success for the same account [4.x replayed 3 earlier line(s) first; 5.x: the last line alone] [5.x: login after failures is monitor 132490; the success line of root@pam alone is 132491]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132491 L3",
+  "note": "near miss: two failures are a typo [4.x replayed 2 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132491 L3",
+  "note": "near miss: the failures were for another account [4.x replayed 3 earlier line(s) first; 5.x: the last line alone]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132494 L12",
+  "note": "brute force (132405) on the account, then a success [4.x replayed 6 earlier line(s) first; 5.x: the last line alone] [5.x: login after a brute force is monitor 132494; the success line of root@pam alone is 132491]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132494 L12",
+  "note": "same with one more failure after the brute-force alert [4.x replayed 7 earlier line(s) first; 5.x: the last line alone] [5.x: login after a brute force is monitor 132494; the success line of root@pam alone is 132491]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'alice@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132490 L10",
+  "note": "after failures beats first login (fts) [4.x replayed 3 earlier line(s) first; 5.x: the last line alone] [5.x: login after failures is monitor 132490; the success line of an ordinary account alone gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132491"
+  ],
+  "from4x": "132490 L10",
+  "note": "after failures beats the renewal rule [4.x replayed 4 earlier line(s) first; 5.x: the last line alone] [5.x: login after failures is monitor 132490; the success line of root@pam alone is 132491]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'tuned-svc@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132490 L10",
+  "note": "a listed account still alerts after failures [4.x replayed 3 earlier line(s) first; 5.x: the last line alone] [5.x: login after failures is monitor 132490; the success line of an ordinary account alone gives no finding]"
+ },
+ {
+  "event": "Oct 11 11:16:05 pmg1 pmgdaemon[1393207]: successful auth for user 'alice@pmg'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132493 L3",
+  "note": "the next login after that alert does not repeat the level 10; the account's first-seen alert (level 3) follows once, because the level-10 rule won the first time [4.x replayed 4 earlier line(s) first; 5.x: the last line alone] [5.x: first-time-seen (fts) has no equivalent; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1393207]: authentication failure; rhost=::ffff:192.0.2.10 user=a@pmg msg=invalid credentials rhost=::ffff:203.0.113.9 user=root@pam",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132404"
+  ],
+  "from4x": "132404 L5",
+  "note": "synthesized for 5.x: text after msg= cannot set the address or the account (read from fixed positions)",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "a@pmg"
+  }
+ },
+ {
+  "event": "2026-10-11T11:16:05.123456+08:00 pmg1 pmgdaemon[1000]: starting task UPID:pmg1:00001000:00002000:6ACA0000:termproxy::root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "132412"
+  ],
+  "from4x": "132412 L5",
+  "note": "synthesized for 5.x: RFC 3339 timestamp, task without an ID",
+  "fields": {
+   "service.target.name": null
+  }
+ },
+ {
+  "event": "Oct 12 10:00:00 pmg1 pmgdaemon[1000]: end task UPID:pmg1:00001000:00002000:6ACA0000:aptupdate::root@pam: WARNINGS: 2",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "132411 L0",
+  "note": "synthesized for 5.x: \"WARNINGS: n\" is a successful end",
+  "fields": {
+   "event.outcome": "success"
+  }
+ },
+ {
+  "event": "::ffff:203.0.113.5 - - [11/10/2026:10:36:24 +0800] \"POST /api2/extjs/access/ticket HTTP/1.1\" 200 1250",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized for 5.x: the access log shape read from another file is not this pack (4.x <location>)"
+ },
+ {
+  "event": "Oct 12 10:00:00 mx1 postfix/smtpd[1000]: warning: hostname example.net does not resolve to address 192.0.2.7",
+  "location": "/var/log/mail.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "synthesized for 5.x: any other Postfix line is left to other decoders",
+  "fields": {
+   "event.dataset": null
+  }
+ }
+]

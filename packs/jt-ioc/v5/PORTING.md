@@ -166,3 +166,15 @@ source on one feed (indexed, no finding), another address inside the /24 prefix 
 - Real 5.0 agent events for Sysmon 3 and 4624 (the cases use XML built from the 4.x case data).
 - The detector for this integration indexes `wazuh-events-v5-security` (category security), 28
   rules: within the 50-rule default.
+
+## Installed next to other packs (2026-12-20, all 26 v5 packs on 5.0.0 GA)
+
+The engine tries the decoders of a policy in the order of its integrations, and one decoder takes a
+line. jt-ioc decodes broad shapes (every web access line, sshd line and JSON record) to look the
+addresses up, so placed early it took lines that jt-web, jt-pmg, jt-ucs and jt-vc-portal need.
+jt-wazuh-mgr's installer therefore always puts jt-ioc (and jt-docker) at the end of the policy.
+
+The consequence: a line that a product pack decodes is not looked up against the threat lists here.
+jt-ioc covers what no other installed pack takes. 4.x had no such limit (rules, not decoders, did the
+lookup). Doing the lookup inside each product pack's decoder would lift it; not done in this beta.
+The Suricata decoder takes only flow, netflow, http and tls records, so alerts stay for jt-opnsense.

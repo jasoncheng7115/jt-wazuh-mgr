@@ -1,0 +1,19 @@
+# The docker json-file log that docker-jitsi-meet writes by default (4.x shape 3,
+# /var/lib/docker/containers/*/*-json.log):
+#   {"log":"2026-10-11 03:00:00 meet.jitsi:auth_token  warn\tError verifying token ...\n","stream":"stdout","time":"..."}
+# decoder/jt-core/0 has parsed the JSON into _tmp_json. Only Jitsi's own line shapes are taken, so the
+# other containers in the same wildcard stay with their own decoders. The trailing newline is dropped.
+name: decoder/jt-jitsi-docker/0
+enabled: true
+metadata:
+  title: Jitsi Meet docker json-file log
+  author: Jason Tools
+  description: The docker json-file log of the docker-jitsi-meet containers (Prosody console sink and the Java components); classified by decoder/jt-jitsi/0.
+  references:
+    - https://github.com/jitsi/docker-jitsi-meet
+parents:
+  - decoder/jt-core/0
+check: 'exists($_tmp_json.log) AND is_string($_tmp_json.log) AND (regex_match($_tmp_json.log, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +[^ \\t]+ +(?:debug|info|warn|error)(?:\\t|#011)'') OR regex_match($_tmp_json.log, ''^(?:Jicofo|JVB|Jibri|Jigasi) [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3} (?:SEVERE|WARNING|INFO|CONFIG|FINE|FINER|FINEST): \\[[0-9]+\\] ''))'
+normalize:
+  - map:
+      - _tmp.jline: regex_extract($_tmp_json.log, '^([^\\n]*)')

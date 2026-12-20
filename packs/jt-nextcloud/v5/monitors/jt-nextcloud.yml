@@ -1,0 +1,185 @@
+# jt-nextcloud 4.x frequency, correlation and first-time-seen rules as Alerting bucket-level monitors
+# (Wazuh 5.x, beta). 5.0 rules evaluate one event and keep no state; a monitor counts documents over
+# a window and raises an alert per group. lib/pack5.py monitor_body builds the monitor from each
+# entry (format: packs/jt-fail2ban/v5/monitors/jt-fail2ban.yml, extended with exclude / metrics /
+# condition, see packs/jt-account-guard/v5/monitors/).
+#
+# Every monitor counts EVENTS (wazuh-events-v5-*) by the decoder's event.action, not findings: most of
+# the 4.x rules counted level 1-2 events that give no finding on 5.x (deletions, renames, client
+# requests), and counting events does not depend on the detector's delay. The decoder gives each
+# event exactly one event.action, so every failure, deletion or link is counted once.
+# 4.x windows are kept; where 4.x needed a state 5.x does not have (first-time-seen, "after the
+# brute-force alert"), the comments say what the monitor does instead.
+# Levels: 4.x 3 -> informational, 5 -> low, 8 -> medium, 10-12 -> high.
+
+# --- failed logins ------------------------------------------------------------------------------
+# 4.x 131711: 8 failures (131710) from one address in 10 minutes.
+- id: '131711'
+  title: "Nextcloud: 8 failed logins from one address in 10 minutes"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: login-failed}
+  window: 10m
+  group_by: [source.ip]
+  count: 8
+
+# 4.x 131712: 20 failures in 10 minutes across addresses (password spraying), no per-address
+# condition: one group for all of them (event.module is the same for every Nextcloud event).
+- id: '131712'
+  title: "Nextcloud: 20 failed logins in 10 minutes across addresses (password spraying?)"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: login-failed}
+  window: 10m
+  group_by: [event.module]
+  count: 20
+
+# 4.x 131714: 4 wrong second factors (131713) from one address in 10 minutes.
+- id: '131714'
+  title: "Nextcloud: 4 wrong second factors from one address in 10 minutes (whoever tries knows the password)"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: second-factor-failed}
+  window: 10m
+  group_by: [source.ip]
+  count: 4
+
+# 4.x 131726 / 131727 (level 12): a success from an address that has just raised 131711 (8 failures
+# in 10 minutes), within 30 minutes. A monitor cannot read another monitor's alerts, so it re-checks
+# the failures in the same bucket: 8 or more failures and a success from one address in 30 minutes,
+# the success not older than the first failure. 131726 is the login page or single sign-on, 131727
+# a client request with a password or app password. 4.x reported each at most every 10 / 30 minutes
+# (ignore); an active alert of a bucket monitor is not raised again while the bucket still matches.
+- id: '131726'
+  title: "Nextcloud: login from an address after repeated failed logins from that address"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: [login-failed, logged-in]}
+  window: 30m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: login-failed}}
+    logins: {count: {event.action: logged-in}}
+    first_fail: {first: {event.action: login-failed}}
+    last_login: {last: {event.action: logged-in}}
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+- id: '131727'
+  title: "Nextcloud: request authenticated from an address after repeated failed logins from that address"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: [login-failed, authenticated]}
+  window: 30m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.action: login-failed}}
+    logins: {count: {event.action: authenticated}}
+    first_fail: {first: {event.action: login-failed}}
+    last_login: {last: {event.action: authenticated}}
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+# --- first time an account authenticates from an address (4.x if_fts) ---------------------------
+# 5.x has no first-time-seen. Each of these monitors groups the logins of the last 7 days by account
+# and address; a pair raises one alert when it first appears, and a bucket-level monitor does not
+# raise an active alert again while the pair keeps appearing. The alert ends when the pair has not
+# been seen for 7 days, and comes back if the pair returns: "first time in 7 days" instead of "first
+# time ever". A sync client or monitoring check that authenticates on every request therefore gives
+# one alert per address, as on 4.x. A monitor reads the first 1,000 pairs of a run only (composite
+# page size): a very large installation needs a shorter window.
+# 4.x 131773 (level 3): an ordinary account at the login page from a private address, first time.
+# (Administrator accounts from a private address are 131770 every time; public addresses 131771 / 131772.)
+- id: '131773'
+  title: "Nextcloud: an account logged in from a private address for the first time (in 7 days)"
+  level: informational
+  source: events
+  match: {event.module: nextcloud, event.action: logged-in, network.direction: internal}
+  exclude: {user.roles: builtin-administrator}
+  window: 7d
+  group_by: [user.name, source.ip]
+  count: 1
+
+# 4.x 131774 (level 3): a client request (WebDAV, app password, API) from a private address, first time.
+- id: '131774'
+  title: "Nextcloud: an account authenticated from a private address for the first time (in 7 days)"
+  level: informational
+  source: events
+  match: {event.module: nextcloud, event.action: authenticated, network.direction: internal}
+  window: 7d
+  group_by: [user.name, source.ip]
+  count: 1
+
+# 4.x 131775 (level 5): an ordinary account, client request from a public address, first time.
+- id: '131775'
+  title: "Nextcloud: an account authenticated from a public address for the first time (in 7 days)"
+  level: low
+  source: events
+  match: {event.module: nextcloud, event.action: authenticated, network.direction: external}
+  exclude: {user.roles: builtin-administrator}
+  window: 7d
+  group_by: [user.name, source.ip]
+  count: 1
+
+# 4.x 131776 (level 8): the built-in administrator, client request from a public address, first time.
+- id: '131776'
+  title: "Nextcloud: administrator account authenticated from a public address for the first time (in 7 days)"
+  level: medium
+  source: events
+  match: {event.module: nextcloud, event.action: authenticated, network.direction: external, user.roles: builtin-administrator}
+  window: 7d
+  group_by: [user.name, source.ip]
+  count: 1
+
+# --- sharing, files, errors ---------------------------------------------------------------------
+# 4.x 131756: 10 public links (read only or file drop, 131750) by one account in 10 minutes.
+- id: '131756'
+  title: "Nextcloud: one account created 10 public links in 10 minutes"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: link-shared}
+  window: 10m
+  group_by: [user.name]
+  count: 10
+
+# 4.x 131761: 100 deletions by one account (not occ or background jobs) in 5 minutes.
+- id: '131761'
+  title: "Nextcloud: one account deleted 100 files in 5 minutes"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: file-deleted}
+  window: 5m
+  group_by: [user.name]
+  count: 100
+
+# 4.x 131764 (level 12): 20 files of one account renamed to the same name plus an extension in 5
+# minutes (ransomware on a synced computer?).
+- id: '131764'
+  title: "Nextcloud: 20 files of one account renamed to the same name plus an extension in 5 minutes (ransomware on a synced computer?)"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: file-renamed-extension-added}
+  window: 5m
+  group_by: [user.name]
+  count: 20
+
+# 4.x 131790: one app logging 20 errors in 10 minutes. 4.x counted only the errors that stayed at
+# 131704 (no more specific rule), which is event.action log-error here.
+- id: '131790'
+  title: "Nextcloud: one app logged 20 errors in 10 minutes"
+  level: high
+  source: events
+  match: {event.module: nextcloud, event.action: log-error}
+  window: 10m
+  group_by: [event.provider]
+  count: 20
+
+# 4.x 131709 (level 5, ignore 86400): an end-of-life version (32 and older), checked on the frequent
+# routine lines (client requests, routine occ commands) once a day. One active alert per host and
+# version while it keeps running.
+- id: '131709'
+  title: "Nextcloud version past its end of life, no more security fixes"
+  level: low
+  source: events
+  match: {event.module: nextcloud, event.action: [authenticated, occ-routine], tags: nextcloud.end-of-life}
+  window: 1d
+  group_by: [wazuh.agent.name, service.version]
+  count: 1

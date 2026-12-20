@@ -1,0 +1,16 @@
+# jt-zpush for Wazuh 5.x (beta): the integration that groups the pack's decoders, KVDB and Sigma rules.
+# metadata.title is the integration's name in the engine and the logsource.product of every rule.
+# Two rules (4.x 132281 / 132282) also read web server access lines decoded by Wazuh's standard
+# apache-http integration; see detector.yml.
+category: applications
+enabled: true
+metadata:
+  title: jt-zpush
+  author: Jason Tools
+  description: >-
+    Z-Push (the ActiveSync gateway): rejected logins, password spraying, account takeover traces (new
+    devices after failures, several new devices, a mailbox download by a new device), bursts of mail
+    sent, remote wipes, webservice device management, attack tools, injection-shaped login names and
+    mail server outages (jt-wazuh-mgr pack jt-zpush, 5.x edition, beta).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

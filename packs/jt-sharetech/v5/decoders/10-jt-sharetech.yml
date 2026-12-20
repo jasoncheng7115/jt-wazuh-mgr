@@ -1,0 +1,412 @@
+# ShareTech NU series firewall, CEF over syslog (the header was read by decoder/jt-syslog/0):
+#   Oct  8 15:33:38 fw1 syslog_sys[9455]: CEF:0|Sharetech|NU-8700C|9.0.3|1001|SYSTEM_EVENT_LOGIN|10|deviceExternalId=... suser=fwadmin src=192.0.2.13 ... outcome=Success
+#   Oct  8 16:44:02 fw1 waflog: CEF:0|Sharetech|NU-8700C|9.0.3|120|WAF_RECORD|10|... cs3Label=Hostname cs3=203.0.113.215 ... SharetechAction=Log cat=SQL Injection Attack cnt=1
+# Any program name: the firewall's modules (and ones not seen yet) are recognised by the CEF header.
+# Measured on NU-8700C firmware 9.0.3 (the 4.x pack's decoder, sharetech-cef, field for field).
+#
+# Values may contain spaces (cs1=System Login), so a multi-word value runs up to the next " key=";
+# every key must follow a space or the header's last "|". The FIRST occurrence of a key is read, as
+# in 4.x. The account name (suser=) comes before src= and outcome=, and a failed login's account is
+# whatever the client typed: a security-relevant key that appears twice gets the tag
+# sharetech.duplicate-key (rule 100505) and every other rule leaves the record alone. RE2 has no
+# back-references, so each key of the 4.x pattern (src|dst|suser|outcome|act|cs2|cs3|
+# SharetechAction|cat)=.*\1= is checked on its own.
+#
+# Traffic records (program conntrack, 4.x level 0, by far the largest part of the stream) are
+# discard_event() in this space; the standard space keeps its copy of the syslog line.
+#
+# Fields:
+#   event.module sharetech; event.provider the CEF event name (FIREWALL_PROTECT, IPS, WAF_RECORD,
+#   ADVANCE_PROTECT, APPLICATION_CONTROLL, VPN, SYSTEM_EVENT_*); event.code the CEF signature id
+#   event.dataset     sharetech.protect | ips | waf | anomaly | appctl | login | config | vpn |
+#                     traffic | other (an event name the pack has no rule for, 4.x 100506)
+#   observer.*        vendor ShareTech, product/version from the CEF header, serial_number
+#                     (deviceExternalId), hostname (dvchost), ip (SharetechManagementIP),
+#                     ingress.zone (deviceInboundInterface)
+#   source.ip/.port, destination.ip/.port, network.transport (proto, lower case)
+#   source.address    WAF: cs3 (labelled Hostname) as logged; it is the client, so an address
+#                     there becomes source.ip (WAF records have no src=)
+#   destination.address  WAF: cs4 (DstServer) as logged ("ip:port"), split into destination.ip/port
+#   event.action      act= as logged (Login, Edit, Drop, Log ...); WAF: SharetechAction;
+#                     VPN: the cs2 Event (Login, Logout, REFUSE ...)
+#   user.name         suser= (the account; 4.x srcuser / dstuser)
+#   event.outcome     success (outcome=Success, VPN Login) | failure (outcome=Fail*, VPN refused)
+#   rule.category     protect: AttackType; IPS: ClassName (signature set); WAF: cat (attack
+#                     category); application control: AppGroup
+#   rule.name         IPS: msg (signature name); rule.id IPS: cat (signature id), WAF: the [id] of cs6
+#   rule.description  WAF: the text of cs6
+#   vulnerability.id  IPS: CveEvent when not empty
+#   event.severity    IPS: EventLevel (20 on every record measured)
+#   url.original      WAF: cs5 (URL-encoded, as logged)
+#   network.application  application control: AppName
+#   service.name      VPN: VpnType (SSLVPN ...)
+#   event.reason      system events: cs1 Path; thresholds: "<reason>: <actual> over <limit> in <period> s"
+#   service.target.type / .name   system events: cs2 Function / cs3 Name (the object changed);
+#                     user.target.name too for SYSTEM_EVENT_ADMIN
+#   error.message     "<key>= appears twice" on a duplicate key
+#   tags              classification read by the rules (see the end of this file)
+name: decoder/jt-sharetech/0
+enabled: true
+metadata:
+  title: ShareTech firewall CEF records
+  author: Jason Tools
+  description: ShareTech NU series firewall CEF syslog (protection, IPS, WAF, thresholds, application control, logins, configuration, VPN) into WCS fields, with duplicate-key (log injection) detection.
+  references:
+    - https://www.sharetech.com.tw/
+    - https://www.microfocus.com/documentation/arcsight/arcsight-smartconnectors/pdfdoc/cef-implementation-standard/cef-implementation-standard.pdf
+parents:
+  - decoder/jt-syslog/0
+check: "starts_with($message, 'CEF:0|Sharetech|')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: sharetech
+      - observer.vendor: ShareTech
+      - observer.type: firewall
+  - check: "regex_match($message, '^CEF:[0-9]+[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][0-9]+[|]')"
+    map:
+      - observer.product: "regex_extract($message, '^CEF:[0-9]+[|][^|]*[|]([^|]*)[|]')"
+      - observer.version: "regex_extract($message, '^CEF:[0-9]+[|][^|]*[|][^|]*[|]([^|]*)[|]')"
+      - event.code: "regex_extract($message, '^CEF:[0-9]+[|][^|]*[|][^|]*[|][^|]*[|]([^|]*)[|]')"
+      - event.provider: "regex_extract($message, '^CEF:[0-9]+[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|]([^|]*)[|]')"
+
+  # ---- family ------------------------------------------------------------------------------------
+  - check: "$process.name == 'conntrack'"
+    map:
+      - event.dataset: sharetech.traffic
+  - check: "NOT exists($event.dataset) AND $event.provider == 'FIREWALL_PROTECT'"
+    map:
+      - event.dataset: sharetech.protect
+      - event.category: array_append(intrusion_detection)
+      - event.type: array_append(denied)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'IPS'"
+    map:
+      - event.dataset: sharetech.ips
+      - event.kind: alert
+      - event.category: array_append(intrusion_detection)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'WAF_RECORD'"
+    map:
+      - event.dataset: sharetech.waf
+      - event.kind: alert
+      - event.category: array_append(web)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'ADVANCE_PROTECT'"
+    map:
+      - event.dataset: sharetech.anomaly
+      - event.category: array_append(network)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'APPLICATION_CONTROLL'"
+    map:
+      - event.dataset: sharetech.appctl
+      - event.category: array_append(network)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'VPN'"
+    map:
+      - event.dataset: sharetech.vpn
+      - event.category: array_append(network)
+  - check: "NOT exists($event.dataset) AND $event.provider == 'SYSTEM_EVENT_LOGIN'"
+    map:
+      - event.dataset: sharetech.login
+      - event.category: array_append(authentication)
+  - check: "NOT exists($event.dataset) AND starts_with($event.provider, 'SYSTEM_EVENT_')"
+    map:
+      - event.dataset: sharetech.config
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+  - check: "NOT exists($event.dataset)"
+    map:
+      - event.dataset: sharetech.other
+
+  # ---- traffic: decode nothing more, keep it out of this space ---------------------------------
+  - check: "$event.dataset == 'sharetech.traffic'"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+
+  # ---- possible log injection: a security-relevant key twice -------------------------------------
+  - check: "regex_match($message, '[ |]src=.*[ |]src=')"
+    map:
+      - error.message: "src= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]dst=.*[ |]dst=')"
+    map:
+      - error.message: "dst= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]suser=.*[ |]suser=')"
+    map:
+      - error.message: "suser= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]outcome=.*[ |]outcome=')"
+    map:
+      - error.message: "outcome= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]act=.*[ |]act=')"
+    map:
+      - error.message: "act= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]cs2=.*[ |]cs2=')"
+    map:
+      - error.message: "cs2= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]cs3=.*[ |]cs3=')"
+    map:
+      - error.message: "cs3= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]SharetechAction=.*[ |]SharetechAction=')"
+    map:
+      - error.message: "SharetechAction= appears twice"
+  - check: "NOT exists($error.message) AND regex_match($message, '[ |]cat=.*[ |]cat=')"
+    map:
+      - error.message: "cat= appears twice"
+  - check: "exists($error.message)"
+    map:
+      - tags: array_append(sharetech.duplicate-key)
+
+  # ---- device ------------------------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]deviceExternalId=[^ ]+')"
+    map:
+      - observer.serial_number: "regex_extract($message, '[ |]deviceExternalId=([^ ]+)')"
+  - check: "regex_match($message, '[ |]dvchost=[^ ]+')"
+    map:
+      - observer.hostname: "regex_extract($message, '[ |]dvchost=([^ ]+)')"
+  - check: "regex_match($message, '[ |]SharetechManagementIP=[0-9A-Fa-f.:]+( |$)')"
+    map:
+      - _st.mip: "regex_extract($message, '[ |]SharetechManagementIP=([0-9A-Fa-f.:]+)(?: |$)')"
+  - check: "exists($_st.mip) AND (is_ipv4($_st.mip) OR is_ipv6($_st.mip))"
+    map:
+      - observer.ip: array_append($_st.mip)
+  - check: "regex_match($message, '[ |]deviceInboundInterface=[^ ]+')"
+    map:
+      - observer.ingress.zone: "regex_extract($message, '[ |]deviceInboundInterface=([^ ]+)')"
+
+  # ---- network -----------------------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]src=[0-9A-Fa-f.:]+( |$)')"
+    map:
+      - _st.src: "regex_extract($message, '[ |]src=([0-9A-Fa-f.:]+)(?: |$)')"
+  # WAF records have no src=: the client's address is in cs3 (labelled Hostname)
+  - check: "NOT exists($_st.src) AND regex_match($message, '[ |]cs3Label=Hostname cs3=[0-9A-Fa-f.:]+( |$)')"
+    map:
+      - _st.src: "regex_extract($message, '[ |]cs3Label=Hostname cs3=([0-9A-Fa-f.:]+)(?: |$)')"
+  - check: "exists($_st.src) AND (is_ipv4($_st.src) OR is_ipv6($_st.src))"
+    map:
+      - source.ip: $_st.src
+      - related.ip: array_append($_st.src)
+  - check: "regex_match($message, '[ |]dst=[0-9A-Fa-f.:]+( |$)')"
+    map:
+      - _st.dst: "regex_extract($message, '[ |]dst=([0-9A-Fa-f.:]+)(?: |$)')"
+  - check: "exists($_st.dst) AND (is_ipv4($_st.dst) OR is_ipv6($_st.dst))"
+    map:
+      - destination.ip: $_st.dst
+      - related.ip: array_append($_st.dst)
+  - check: "regex_match($message, '[ |]spt=[0-9]+')"
+    map:
+      - _st.spt: "regex_extract($message, '[ |]spt=([0-9]+)')"
+      - source.port: parse_long($_st.spt)
+  - check: "regex_match($message, '[ |]dpt=[0-9]+')"
+    map:
+      - _st.dpt: "regex_extract($message, '[ |]dpt=([0-9]+)')"
+      - destination.port: parse_long($_st.dpt)
+  - check: "regex_match($message, '[ |]proto=[^ ]+')"
+    map:
+      - _st.proto: "regex_extract($message, '[ |]proto=([^ ]+)')"
+      - network.transport: lowercase($_st.proto)
+
+  # ---- action, account, outcome ------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]act=[^ ]+')"
+    map:
+      - event.action: "regex_extract($message, '[ |]act=([^ ]+)')"
+  - check: "regex_match($message, '[ |]suser=[^ ]+')"
+    map:
+      - _st.user: "regex_extract($message, '[ |]suser=([^ ]+)')"
+      - user.name: $_st.user
+      - related.user: array_append($_st.user)
+  - check: "regex_match($message, '[ |]outcome=[^ ]+')"
+    map:
+      - _st.outcome: "regex_extract($message, '[ |]outcome=([^ ]+)')"
+  - check: "exists($_st.outcome) AND $_st.outcome == 'Success'"
+    map:
+      - event.outcome: success
+  - check: "exists($_st.outcome) AND starts_with($_st.outcome, 'Fail')"
+    map:
+      - event.outcome: failure
+
+  # ---- VPN ---------------------------------------------------------------------------------------
+  - check: "$event.dataset == 'sharetech.vpn' AND regex_match($message, '[ |]cs1Label=VpnType cs1=[^ ]+')"
+    map:
+      - service.name: "regex_extract($message, '[ |]cs1Label=VpnType cs1=([^ ]+)')"
+  - check: "$event.dataset == 'sharetech.vpn' AND regex_match($message, '[ |]cs2Label=Event cs2=[^ ]+')"
+    map:
+      - event.action: "regex_extract($message, '[ |]cs2Label=Event cs2=([^ ]+)')"
+  - check: "$event.dataset == 'sharetech.vpn' AND exists($event.action) AND regex_match($event.action, '(?i)^login$')"
+    map:
+      - tags: array_append(sharetech.vpn-login)
+      - event.outcome: success
+      - event.category: array_append(authentication)
+  - check: "$event.dataset == 'sharetech.vpn' AND exists($event.action) AND regex_match($event.action, '(?i)^(refuse|reject|fail)')"
+    map:
+      - tags: array_append(sharetech.vpn-refused)
+      - event.outcome: failure
+      - event.category: array_append(authentication)
+
+  # ---- application control -----------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]cs1Label=AppName cs1=[^ ]')"
+    map:
+      - network.application: "regex_extract($message, '[ |]cs1Label=AppName cs1=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "regex_match($message, '[ |]cs2Label=AppGroup cs2=[^ ]')"
+    map:
+      - rule.category: "regex_extract($message, '[ |]cs2Label=AppGroup cs2=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "$event.dataset == 'sharetech.appctl' AND exists($event.action) AND regex_match($event.action, '(?i)^(drop|deny|block|reject)$')"
+    map:
+      - tags: array_append(sharetech.app-dropped)
+
+  # ---- firewall protection -----------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]cs1Label=AttackType cs1=[^ ]')"
+    map:
+      - rule.category: "regex_extract($message, '[ |]cs1Label=AttackType cs1=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+
+  # ---- IPS: ClassName is the signature set (SCAN, POLICY, TROJAN ...), msg the signature name,
+  #      cat its numeric id
+  - check: "regex_match($message, '[ |]cs1Label=ClassName cs1=[^ ]+')"
+    map:
+      - rule.category: "regex_extract($message, '[ |]cs1Label=ClassName cs1=([^ ]+)')"
+  - check: "regex_match($message, '[ |]msg=[^ ]+')"
+    map:
+      - rule.name: "regex_extract($message, '[ |]msg=([^ ]+)')"
+  - check: "regex_match($message, '[ |]cs2Label=EventLevel cs2=[0-9]+')"
+    map:
+      - _st.sev: "regex_extract($message, '[ |]cs2Label=EventLevel cs2=([0-9]+)')"
+      - event.severity: parse_long($_st.sev)
+  - check: "regex_match($message, '[ |]cs3Label=CveEvent cs3=[^ ]')"
+    map:
+      - vulnerability.id: "regex_extract($message, '[ |]cs3Label=CveEvent cs3=([^ ]+)')"
+  - check: "$event.dataset == 'sharetech.ips' AND regex_match($message, '[ |]cat=[0-9]+$')"
+    map:
+      - rule.id: "regex_extract($message, '[ |]cat=([0-9]+)$')"
+
+  # ---- WAF ---------------------------------------------------------------------------------------
+  - check: "regex_match($message, '[ |]cs3Label=Hostname cs3=[^ ]+')"
+    map:
+      - source.address: "regex_extract($message, '[ |]cs3Label=Hostname cs3=([^ ]+)')"
+  - check: "regex_match($message, '[ |]cs4Label=DstServer cs4=[^ ]+')"
+    map:
+      - destination.address: "regex_extract($message, '[ |]cs4Label=DstServer cs4=([^ ]+)')"
+  - check: "exists($destination.address) AND regex_match($destination.address, '^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}:[0-9]+$')"
+    map:
+      - _st.dsip: "regex_extract($destination.address, '^([0-9.]+):')"
+      - _st.dsport: "regex_extract($destination.address, ':([0-9]+)$')"
+  - check: "exists($_st.dsip) AND NOT exists($destination.ip) AND is_ipv4($_st.dsip)"
+    map:
+      - destination.ip: $_st.dsip
+      - destination.port: parse_long($_st.dsport)
+  - check: "regex_match($message, '[ |]cs5Label=Url cs5=[^ ]+')"
+    map:
+      - url.original: "regex_extract($message, '[ |]cs5Label=Url cs5=([^ ]+)')"
+  - check: "regex_match($message, '[ |]cs6Label=Event cs6=[[][0-9]+[]]')"
+    map:
+      - rule.id: "regex_extract($message, '[ |]cs6Label=Event cs6=[[]([0-9]+)[]]')"
+  - check: "regex_match($message, '[ |]cs6Label=Event cs6=[[][0-9]+[]] ?[^ ]')"
+    map:
+      - rule.description: "regex_extract($message, '[ |]cs6Label=Event cs6=[[][0-9]+[]] ?(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "regex_match($message, '[ |]SharetechAction=[^ ]+')"
+    map:
+      - event.action: "regex_extract($message, '[ |]SharetechAction=([^ ]+)')"
+  - check: "$event.dataset == 'sharetech.waf' AND regex_match($message, '[ |]cat=[^ ]')"
+    map:
+      - rule.category: "regex_extract($message, '[ |]cat=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+
+  # ---- advanced protection (thresholds) ----------------------------------------------------------
+  - check: "regex_match($message, '[ |]reason=[^ ]+')"
+    map:
+      - _st.reason: "regex_extract($message, '[ |]reason=([^ ]+)')"
+  - check: "exists($_st.reason) AND regex_match($message, '[ |]cs1Label=LimitValue cs1=[0-9]+ cs2Label=ActualValue cs2=[0-9]+ cs3Label=Period cs3=[0-9]+')"
+    map:
+      - _st.limit: "regex_extract($message, '[ |]cs1Label=LimitValue cs1=([0-9]+)')"
+      - _st.actual: "regex_extract($message, '[ |]cs2Label=ActualValue cs2=([0-9]+)')"
+      - _st.period: "regex_extract($message, '[ |]cs3Label=Period cs3=([0-9]+)')"
+      - event.reason: "concat($_st.reason, ': ', $_st.actual, ' over ', $_st.limit, ' in ', $_st.period, ' s')"
+  - check: "exists($_st.reason) AND NOT exists($event.reason)"
+    map:
+      - event.reason: $_st.reason
+  - check: "$event.dataset == 'sharetech.anomaly' AND exists($_st.reason) AND $_st.reason == 'Session'"
+    map:
+      - tags: array_append(sharetech.anomaly-session)
+
+  # ---- system (management) events ----------------------------------------------------------------
+  - check: "regex_match($message, '[ |]cs1Label=Path cs1=[^ ]')"
+    map:
+      - event.reason: "regex_extract($message, '[ |]cs1Label=Path cs1=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "regex_match($message, '[ |]cs2Label=Function cs2=[^ ]')"
+    map:
+      - service.target.type: "regex_extract($message, '[ |]cs2Label=Function cs2=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "regex_match($message, '[ |]cs3Label=Name cs3=[^ ]')"
+    map:
+      - service.target.name: "regex_extract($message, '[ |]cs3Label=Name cs3=(.+?)(?: [A-Za-z][A-Za-z0-9]*=.*)?$')"
+  - check: "$event.provider == 'SYSTEM_EVENT_ADMIN' AND exists($service.target.name)"
+    map:
+      - user.target.name: $service.target.name
+
+  # ---- direction (4.x: <srcip> 10/8, 172.16/12, 192.168/16 is internal; public is outside those
+  #      and 127/8) -------------------------------------------------------------------------------
+  - check: "exists($source.ip) AND is_ipv4($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16'))"
+    map:
+      - tags: array_append(sharetech.internal-source)
+      - network.direction: internal
+  - check: "exists($source.ip) AND NOT (is_ipv4($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8')))"
+    map:
+      - tags: array_append(sharetech.public-source)
+      - network.direction: external
+
+  # ---- IPS grading (4.x tried 100526 (L0) > 100528 > 100505 > 100527 > 100524 > 100525 > 100520;
+  #      the signature set comparisons were case-insensitive) --------------------------------------
+  - check: "$event.dataset == 'sharetech.ips' AND exists($rule.name) AND regex_match($rule.name, '(?i)_40[0-9]_(Forbidden|Not_Found|Unauthorized)')"
+    map:
+      - tags: array_append(sharetech.ips-error-response)
+  - check: "$event.dataset == 'sharetech.ips' AND exists($rule.category) AND regex_match($rule.category, '(?i)^(MALWARE|TROJAN|CNC|BOTCC|ATTACK_RESPONSE|MOBILE_MALWARE|WORM|EXPLOIT_KIT|COINMINING|PHISHING)$')"
+    map:
+      - tags: array_append(sharetech.ips-compromise)
+  - check: "$event.dataset == 'sharetech.ips' AND exists($rule.category) AND exists($source.ip) AND is_ipv4($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16')) AND regex_match($rule.category, '(?i)^(EXPLOIT|SHELLCODE|SQL|WEB_SERVER|WEB_SPECIFIC_APPS|DOS|SCAN|NETBIOS|RPC|SNMP|TELNET|FTP|SMTP|IMAP|POP3|VOIP|ACTIVEX|WEB_CLIENT|CURRENT_EVENTS)$')"
+    map:
+      - tags: array_append(sharetech.ips-internal-intrusion)
+  - check: "$event.dataset == 'sharetech.ips' AND exists($vulnerability.id) AND starts_with($vulnerability.id, 'CVE-')"
+    map:
+      - tags: array_append(sharetech.ips-cve)
+  - check: "$event.dataset == 'sharetech.ips' AND exists($rule.category) AND regex_match($rule.category, '(?i)^(POLICY|INFO|HUNTING|GAMES|P2P|CHAT|INAPPROPRIATE|USER_AGENTS|TOR)$')"
+    map:
+      - tags: array_append(sharetech.ips-notice)
+
+  # ---- WAF grading: one exclusive class, in the order 4.x tried the category rules (level, then
+  #      load order): 100533, 100534, 100539 (L8), 100531, 100532, 100535, 100536, 100538 (L7),
+  #      100537 (L4); none of them: sharetech.waf-other (100530) --------------------------------------
+  - check: "$event.dataset == 'sharetech.waf' AND exists($rule.category) AND regex_match($rule.category, '(?i)Command Injection')"
+    map:
+      - _st.wafc: sharetech.waf-command-injection
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)Remote Command Execution|Remote Code Execution')"
+    map:
+      - _st.wafc: sharetech.waf-rce
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)File Upload|Upload Attack')"
+    map:
+      - _st.wafc: sharetech.waf-upload
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)SQL Injection')"
+    map:
+      - _st.wafc: sharetech.waf-sqli
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)XSS|Cross.Site.Scripting')"
+    map:
+      - _st.wafc: sharetech.waf-xss
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)(Local|Remote) File Inclusion')"
+    map:
+      - _st.wafc: sharetech.waf-file-inclusion
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)(Path|Directory) Traversal')"
+    map:
+      - _st.wafc: sharetech.waf-path-traversal
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)CSRF|Cross.Site.Request')"
+    map:
+      - _st.wafc: sharetech.waf-csrf
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc) AND exists($rule.category) AND regex_match($rule.category, '(?i)Numeric IP Address')"
+    map:
+      - _st.wafc: sharetech.waf-numeric-ip
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($_st.wafc)"
+    map:
+      - _st.wafc: sharetech.waf-other
+  - check: "exists($_st.wafc)"
+    map:
+      - tags: array_append($_st.wafc)
+  # SharetechAction Log (and the other detection-mode words) means the request reached the server
+  - check: "$event.dataset == 'sharetech.waf' AND exists($event.action) AND regex_match($event.action, '(?i)^(log|pass|allow|detect|monitor|notify)$')"
+    map:
+      - tags: array_append(sharetech.waf-logged)
+      - event.type: array_append(allowed)
+  - check: "$event.dataset == 'sharetech.waf' AND NOT exists($event.type)"
+    map:
+      - event.type: array_append(denied)
+
+  - map:
+      - _st: delete()

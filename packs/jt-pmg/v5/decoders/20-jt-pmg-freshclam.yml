@@ -1,0 +1,45 @@
+# ClamAV signature updates (freshclam in syslog), only the lines the pack's rules read:
+#   ERROR: Update failed for database: daily                                    signature-update-failed
+#   WARNING: FreshClam received error code 429 from the ClamAV Content Delivery Network (CDN).
+#   WARNING: Can't download daily.cvd from ... / You are on cool-down until after: ...
+#   WARNING: Can't query current.cvd.clamav.net                                 signature-download-refused
+#   WARNING: Local version: 1.4.2 Recommended version: 1.4.3 (with or without the prefix)  engine-outdated
+# freshclam writes each warning twice (syslog without the prefix, stderr through the journal with it).
+# Wazuh 5.0's standard space has its own clamav integration; this decoder takes only these lines into
+# the jt-pmg integration (the standard space keeps its copy). Every other freshclam line is left alone.
+name: decoder/jt-pmg-freshclam/0
+enabled: true
+metadata:
+  title: ClamAV signature update problems
+  author: Jason Tools
+  description: freshclam errors, refused or rate-limited downloads and an outdated engine, for the jt-pmg rules.
+  references:
+    - https://github.com/Cisco-Talos/clamav/blob/main/libfreshclam/libfreshclam.c
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'freshclam' AND regex_match($message, '^(ERROR: |WARNING: (FreshClam (previously )?received error code (403|429)|Can.t download [^ ]+ from |You are (still )?on cool-down until after: |Can.t query current[.]cvd[.]clamav[.]net)|(WARNING: )?Local version: [^ ]+ Recommended version: )')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: pmg
+      - event.dataset: pmg.freshclam
+      - event.category: array_append(malware)
+      - observer.product: ClamAV
+      - error.message: $message
+  - check: "regex_match($message, '^ERROR: ')"
+    map:
+      - event.action: signature-update-failed
+      - event.outcome: failure
+  - check: "regex_match($message, '^WARNING: (FreshClam|Can.t|You are)')"
+    map:
+      - event.action: signature-download-refused
+      - event.outcome: failure
+  - check: "regex_match($message, '^(WARNING: )?Local version: ')"
+    map:
+      - event.action: engine-outdated
+      - _tmp.pmg_v: "regex_extract($message, 'Local version: ([^ ]+) ')"
+  - check: exists($_tmp.pmg_v)
+    map:
+      - observer.version: $_tmp.pmg_v
+  - map:
+      - _tmp: delete()

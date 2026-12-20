@@ -1,0 +1,249 @@
+# Lines without a syslog header: CrowdSec's own log, the os-wazuh-agent plugin's active response,
+# the agent group's daily commands and Suricata's eve.json.
+
+# ---- CrowdSec (/var/log/crowdsec/crowdsec.log, logrus text format) ------------------------------
+#   time="..." level=info msg="(fw1/crowdsec) crowdsecurity/ssh-bf by ip 203.0.113.5 (CN/4134) : 4h ban on Ip 203.0.113.5"
+#   time="..." level=info msg="Ip 203.0.113.5 performed 'crowdsecurity/ssh-bf' (6 events over 2.5s) at ..."
+#   time="..." level=fatal msg="..."
+# (pkg/models/helpers.go FormatAsStrings(), pkg/leakybucket/overflows.go). Only decisions, the
+# overflows behind them and fatal errors are taken; a fatal line only from a file named crowdsec.
+#   event.action  crowdsec-decision, crowdsec-overflow, crowdsec-fatal
+#   rule.name the scenario, observer.name the machine/origin, source.address / source.ip the
+#   decision's value, event.reason "<duration> <type> on <scope>", log.level, error.message
+name: decoder/jt-opnsense-crowdsec/0
+enabled: true
+metadata:
+  title: CrowdSec decisions and errors
+  author: Jason Tools
+  description: CrowdSec decisions (bans), the scenario overflows behind them and fatal errors, from crowdsec.log.
+  references:
+    - https://github.com/crowdsecurity/crowdsec/blob/master/pkg/models/helpers.go
+parents:
+  - decoder/jt-core/0
+check: >-
+  regex_match($event.original, '^time="[^"]+" level=[a-z]+ msg="')
+  AND (regex_match($event.original, 'msg="[(][^)]*[)] [^ ]+ .* : (?:[(]simulated (?:alert|decision)[)])?[^ ]+ [^ ]+ on [^ ]+ [^" ]+"')
+  OR regex_match($event.original, 'msg="(?:Ip|Range) [^ ]+ performed \\x27')
+  OR (regex_match($event.original, '^time="[^"]+" level=(?:fatal|panic) ') AND regex_match($wazuh.protocol.location, 'crowdsec')))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.crowdsec
+      - observer.vendor: CrowdSec
+      - observer.product: CrowdSec
+      - observer.type: ips
+      - log.level: "regex_extract($event.original, '^time=\"[^\"]+\" level=([a-z]+) ')"
+  - check: "regex_match($event.original, 'msg=\"[(][^)]*[)] [^ ]+ .* : (?:[(]simulated (?:alert|decision)[)])?[^ ]+ [^ ]+ on [^ ]+ [^\" ]+\"')"
+    map:
+      - event.action: crowdsec-decision
+      - event.category: array_append(intrusion_detection)
+      - event.type: array_append(denied)
+      - tags: array_append(opnsense.crowdsec-decision)
+      - observer.name: "regex_extract($event.original, 'msg=\"[(]([^)]*)[)] ')"
+      - rule.name: "regex_extract($event.original, 'msg=\"[(][^)]*[)] ([^ ]+) ')"
+      - _o.sim: "regex_extract($event.original, ' : ([(]simulated (?:alert|decision)[)])')"
+      - _o.dur: "regex_extract($event.original, ' : (?:[(]simulated (?:alert|decision)[)])?([^ ]+) [^ ]+ on [^ ]+ [^\" ]+\"')"
+      - _o.type: "regex_extract($event.original, ' : (?:[(]simulated (?:alert|decision)[)])?[^ ]+ ([^ ]+) on [^ ]+ [^\" ]+\"')"
+      - _o.scope: "regex_extract($event.original, ' : (?:[(]simulated (?:alert|decision)[)])?[^ ]+ [^ ]+ on ([^ ]+) [^\" ]+\"')"
+      - _o.ip: "regex_extract($event.original, ' : (?:[(]simulated (?:alert|decision)[)])?[^ ]+ [^ ]+ on [^ ]+ ([^\" ]+)\"')"
+  - check: "exists($_o.dur) AND exists($_o.type) AND exists($_o.scope)"
+    map:
+      - event.reason: "concat($_o.dur, ' ', $_o.type, ' on ', $_o.scope)"
+  - check: "exists($_o.sim)"
+    map:
+      - tags: array_append(opnsense.crowdsec-simulated)
+  - check: "regex_match($event.original, 'msg=\"(?:Ip|Range) [^ ]+ performed \\\\x27')"
+    map:
+      - event.action: crowdsec-overflow
+      - event.category: array_append(intrusion_detection)
+      - _o.ip: "regex_extract($event.original, 'msg=\"(?:Ip|Range) ([^ ]+) performed ')"
+      - rule.name: "regex_extract($event.original, ' performed \\\\x27([^\\\\x27]+)\\\\x27')"
+  - check: "regex_match($event.original, '^time=\"[^\"]+\" level=(?:fatal|panic) ')"
+    map:
+      - event.action: crowdsec-fatal
+      - event.category: array_append(process)
+      - tags: array_append(opnsense.crowdsec-fatal)
+      - error.message: "regex_extract($event.original, ' msg=\"(.*)\"')"
+  - check: "exists($_o.ip)"
+    map:
+      - source.address: $_o.ip
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - map:
+      - _o: delete()
+---
+# ---- the os-wazuh-agent plugin's active response (scripts/wazuh/opnsense-fw) ------------------
+#   2026/10/11 10:00:00 opnsense-fw: Active response executed (add 203.0.113.5)
+name: decoder/jt-opnsense-fw-ar/0
+enabled: true
+metadata:
+  title: OPNsense plugin active response
+  author: Jason Tools
+  description: Addresses added to or removed from the os-wazuh-agent plugin's block list by active response.
+  references:
+    - https://github.com/opnsense/plugins/tree/master/security/wazuh-agent
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9:]{8} opnsense-fw: Active response executed [(](?:add|delete) [^ )]+[)]')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - event.dataset: opnsense.active-response
+      - observer.vendor: Deciso
+      - observer.product: OPNsense
+      - observer.type: firewall
+      - event.category: array_append(network)
+      - _o.op: "regex_extract($event.original, ' executed [(](add|delete) ')"
+      - _o.ip: "regex_extract($event.original, ' executed [(](?:add|delete) ([^ )]+)[)]')"
+  - check: "$_o.op == 'add'"
+    map:
+      - event.action: block-added
+      - event.type: array_append(denied)
+      - tags: array_append(opnsense.ar-block-added)
+  - check: "$_o.op == 'delete'"
+    map:
+      - event.action: block-removed
+      - event.type: array_append(allowed)
+  - check: "exists($_o.ip) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - source.address: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - map:
+      - _o: delete()
+---
+# ---- the agent group's daily commands (agent/agent.conf, log_format command) ------------------
+# logcollector writes each output line as "ossec: output: '<alias>': <line>" (read_command.c):
+#   ossec: output: 'jt-opnsense-pkg-audit': 6 problem(s) in 6 package(s) found. Vulnerable: openvpn-2.7.7; ... CVEs: 9.
+#   ossec: output: 'jt-opnsense-version': OPNsense 26.1.2 (amd64)
+# pkg audit summary (freebsd/pkg src/audit.c; pkg 1.x says "installed package(s)"), followed since
+# jt-opnsense 1.2.2 by what the agent's awk adds; opnsense-version's default output.
+#   event.action  pkg-audit, opnsense-version
+#   vulnerability.description  "<problems> problem(s) in <packages> package(s)", plus the list
+#   observer.product / observer.version  the product and version reported by opnsense-version
+name: decoder/jt-opnsense-command/0
+enabled: true
+metadata:
+  title: OPNsense daily pkg audit and version check
+  author: Jason Tools
+  description: The agent group's daily pkg audit summary and opnsense-version output.
+  references:
+    - https://github.com/freebsd/pkg/blob/main/src/audit.c
+    - https://github.com/opnsense/core/blob/master/src/sbin/opnsense-version
+parents:
+  - decoder/jt-core/0
+check: >-
+  regex_match($event.original, '^ossec: output: \\x27jt-opnsense-pkg-audit\\x27: [0-9]+ problem[(]s[)] in [0-9]+ ')
+  OR regex_match($event.original, '^ossec: output: \\x27jt-opnsense-version\\x27: [^ ]+ [0-9]')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: opnsense
+      - observer.vendor: Deciso
+      - observer.type: firewall
+  - check: "regex_match($event.original, '^ossec: output: \\\\x27jt-opnsense-pkg-audit\\\\x27: ')"
+    map:
+      - event.action: pkg-audit
+      - event.dataset: opnsense.pkg-audit
+      - event.category: array_append(package)
+      - observer.product: OPNsense
+      - _o.problems: "regex_extract($event.original, ': ([0-9]+) problem[(]s[)] in ')"
+      - _o.packages: "regex_extract($event.original, ' problem[(]s[)] in ([0-9]+) ')"
+      - _o.list: "regex_extract($event.original, ' found[.] Vulnerable: (.+?)[.] CVEs: [0-9]+[.]')"
+      - _o.cves: "regex_extract($event.original, ' CVEs: ([0-9]+)[.]')"
+  - check: "$event.action == 'pkg-audit' AND regex_match($_o.problems, '^[1-9][0-9]*$')"
+    map:
+      - tags: array_append(opnsense.pkg-vulnerable)
+      - event.type: array_append(info)
+      - vulnerability.description: "concat($_o.problems, ' problem(s) in ', $_o.packages, ' package(s)')"
+  - check: "$event.action == 'pkg-audit' AND exists($_o.list) AND exists($_o.cves) AND regex_match($_o.problems, '^[1-9][0-9]*$')"
+    map:
+      - vulnerability.description: "concat($_o.problems, ' problem(s) in ', $_o.packages, ' package(s): ', $_o.list, ' (', $_o.cves, ' CVEs)')"
+  - check: "regex_match($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: ')"
+    map:
+      - event.action: opnsense-version
+      - event.dataset: opnsense.version
+      - observer.product: "regex_extract($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: ([^ ]+) ')"
+      - observer.version: "regex_extract($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: [^ ]+ ([^ ]+)')"
+  # community releases (YY.1 and YY.7 series) older than 26.1.8 (CVE-2026-44193, -44194, -45158);
+  # Business Edition numbers (YY.4, YY.10) are not judged
+  - check: >-
+      $event.action == 'opnsense-version' AND $observer.product == 'OPNsense'
+      AND regex_match($observer.version, '^(?:(?:1[0-9]|2[0-5])[.][17](?:[._][^ ]*)?|26[.]1(?:[.][0-7])?(?:_[0-9]+)?)$')
+    map:
+      - tags: array_append(opnsense.version-vulnerable)
+  - map:
+      - _o: delete()
+---
+# ---- Suricata IDS alerts (eve.json, event_type alert) ------------------------------------------
+# The plugin's "Intrusion detection events" option, or any Suricata eve.json source. Graded by what
+# the alert itself says (4.x 131599 > 131500 > 131596, tried in that order):
+#   suricata.compromise     a class that means a compromised host (trojan, C2, credential theft,
+#                           successful privilege gain, exploit kit, coin mining), blocked or not
+#   suricata.wireguard-p2p  ET 2009205 / 2009206 on UDP 51820 (WireGuard keepalives; 4.x 131574)
+#   suricata.inside-attack  an attack class sent from an inside address (not a compromise class)
+#   suricata.low-priority   priority 3 or 4, or ET signature_severity Informational, otherwise
+# rule.name the signature, rule.id its id, rule.category the class, event.severity the priority,
+# event.action the action (allowed / blocked).
+name: decoder/jt-opnsense-suricata/0
+enabled: true
+metadata:
+  title: Suricata IDS alerts graded by class
+  author: Jason Tools
+  description: Suricata eve.json alerts with a grade from their class, priority, source and ET metadata.
+  references:
+    - https://docs.suricata.io/en/latest/output/eve/eve-json-format.html
+    - https://github.com/OISF/suricata/blob/master/etc/classification.config
+parents:
+  - decoder/jt-core/0
+check: "exists($_tmp_json.event_type) AND $_tmp_json.event_type == 'alert' AND exists($_tmp_json.alert.signature)"
+normalize:
+  - map:
+      - event.kind: alert
+      - event.module: opnsense
+      - event.dataset: suricata.alert
+      - observer.vendor: OISF
+      - observer.product: Suricata
+      - observer.type: ids
+      - event.category: array_append(intrusion_detection)
+      - event.category: array_append(network)
+      - source.ip: $_tmp_json.src_ip
+      - source.port: $_tmp_json.src_port
+      - destination.ip: $_tmp_json.dest_ip
+      - destination.port: $_tmp_json.dest_port
+      - network.transport: lowercase($_tmp_json.proto)
+      - rule.name: $_tmp_json.alert.signature
+      - rule.id: to_string($_tmp_json.alert.signature_id)
+      - rule.category: $_tmp_json.alert.category
+      - event.severity: $_tmp_json.alert.severity
+      - event.action: $_tmp_json.alert.action
+      - _o.src: $_tmp_json.src_ip
+  - check: >-
+      regex_match($rule.category, '^(?:A Network Trojan was detected|Malware Command and Control Activity Detected|Domain Observed Used for C2 Detected|Successful Credential Theft Detected|Successful Administrator Privilege Gain|Successful User Privilege Gain|Exploit Kit Activity Detected|Crypto Currency Mining Activity Detected)$')
+    map:
+      - _o.comp: 'yes'
+      - tags: array_append(suricata.compromise)
+  - check: >-
+      exists($_o.comp) AND ($rule.id == '2009205' OR $rule.id == '2009206') AND $network.transport == 'udp'
+      AND regex_match($event.original, '"(?:src|dest)_port"[ ]*:[ ]*"?51820[^0-9]')
+    map:
+      - tags: array_append(suricata.wireguard-p2p)
+  - check: >-
+      not_exists($_o.comp)
+      AND regex_match($rule.category, '^(?:Attempted Administrator Privilege Gain|Attempted User Privilege Gain|Unsuccessful User Privilege Gain|Web Application Attack|Executable code was detected|Targeted Malicious Activity was Detected|Attempted Denial of Service|Denial of Service|Detection of a Denial of Service Attack|Misc Attack|Attempt to login by a default username and password|An attempted login using a suspicious username was detected)$')
+      AND regex_match($_o.src, '^(?:10[.]|192[.]168[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|100[.](?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.]|f[cd][0-9a-fA-F]{0,2}:|fe[89abAB][0-9a-fA-F]?:)')
+    map:
+      - _o.inside: 'yes'
+      - tags: array_append(suricata.inside-attack)
+      - network.direction: outbound
+  - check: >-
+      not_exists($_o.comp) AND not_exists($_o.inside)
+      AND (regex_match($event.original, '"severity":[ ]*[34][ ]*[,}]') OR regex_match($event.original, '"signature_severity":[ ]*[[][ ]*"Informational"'))
+    map:
+      - tags: array_append(suricata.low-priority)
+  - map:
+      - _o: delete()

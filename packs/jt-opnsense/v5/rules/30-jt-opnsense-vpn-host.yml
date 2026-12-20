@@ -1,0 +1,533 @@
+# jt-opnsense rules for Wazuh 5.x (beta), part 3: OpenVPN, IPsec, gateways, CARP, crashes, CrowdSec, active response, daily checks.
+# Sigma rules evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of
+# the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event
+# anyway). Sigma rules are independent (no if_sid): where a 4.x child replaced its parent, the parent
+# here excludes the child's case, so one event gives one finding. The decoders classify the events
+# into event.action and opnsense.* / suricata.* tags (Sigma on 5.0 is case-sensitive and |re does not
+# match). Frequency and correlation rules are monitors (monitors/jt-opnsense.yml).
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+- metadata:
+    title: 'OPNsense: OpenVPN login failed from {{source.ip}} (wrong user name or password)'
+    author: Jason Tools
+    description: 'An OPNsense OpenVPN instance reported TLS Auth Error: Auth Username/Password verification failed for peer. Six from one address in five minutes is monitor 131565.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131563 (level 5)
+    - Also covers 4.x rule 131564 (the same line under the built-in 81804)
+  sigma_id: jt-opnsense-131563
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.openvpn
+      event.action: vpn-auth-failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131563
+  - jt.pack.jt-opnsense
+  - jt.auth.failure
+- metadata:
+    title: 'OPNsense: OpenVPN password check refused a login ({{user.name}})'
+    author: Jason Tools
+    description: OPNsense's user_pass_verify.php or tls_verify.php refused the login (wrong password, user name not matching the certificate, no tunnel network).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131566 (level 5)
+  sigma_id: jt-opnsense-131566
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.openvpn
+      event.action: vpn-password-refused
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131566
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: OpenVPN rejected a client certificate ({{event.reason}})'
+    author: Jason Tools
+    description: 'OpenVPN certificate check: VERIFY ERROR.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131568 (level 5)
+  sigma_id: jt-opnsense-131568
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not revoked
+    sel:
+      event.dataset: opnsense.openvpn
+      event.action: vpn-certificate-error
+    revoked:
+      tags: opnsense.vpn-certificate-revoked
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1133
+      name:
+      - External Remote Services
+  tags:
+  - jt.rule.131568
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: OpenVPN client presented a revoked certificate'
+    author: Jason Tools
+    description: 'OpenVPN certificate check: VERIFY ERROR, error=certificate revoked.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131569 (level 7)
+  sigma_id: jt-opnsense-131569
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.openvpn
+      tags: opnsense.vpn-certificate-revoked
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1133
+      name:
+      - External Remote Services
+  tags:
+  - jt.rule.131569
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'IPsec: tunnel {{network.name}} up with {{source.ip}} ({{source.address}})'
+    author: Jason Tools
+    description: strongSwan established an IKE_SA.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131581 (level 3)
+  sigma_id: jt-opnsense-131581
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.ipsec
+      event.action: ipsec-sa-up
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1133
+      name:
+      - External Remote Services
+  tags:
+  - jt.rule.131581
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'IPsec: authentication failed on connection {{network.name}}'
+    author: Jason Tools
+    description: Pre-shared key mismatch, the peer refused us, user name or password, certificate, EAP, constraints or an unknown identity. Eight on one connection in five minutes is monitor 131584.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131583 (level 5)
+  sigma_id: jt-opnsense-131583
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.ipsec
+      event.action: ipsec-auth-failure
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131583
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'IPsec: peer of {{network.name}} stopped responding, tunnel torn down'
+    author: Jason Tools
+    description: strongSwan gave up after its retransmits.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131586 (level 5)
+  sigma_id: jt-opnsense-131586
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.ipsec
+      event.action: ipsec-peer-lost
+  tags:
+  - jt.rule.131586
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: gateway {{network.name}} ({{destination.ip}}) is down'
+    author: Jason Tools
+    description: dpinger raised the gateway alarm down.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131571 (level 5)
+  sigma_id: jt-opnsense-131571
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.dpinger
+      service.state: down
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1498
+      name:
+      - Network Denial of Service
+  tags:
+  - jt.rule.131571
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: gateway {{network.name}} ({{destination.ip}}) alarm {{service.previous.state}} to {{service.state}}'
+    author: Jason Tools
+    description: dpinger reported loss, delay, or the alarm cleared.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131572 (level 3)
+  sigma_id: jt-opnsense-131572
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.dpinger
+      service.state:
+      - none
+      - loss
+      - delay
+      - delay+loss
+  tags:
+  - jt.rule.131572
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: CARP vhid {{service.id}} on {{interface.name}} became MASTER ({{event.reason}})'
+    author: Jason Tools
+    description: This firewall took over the CARP address.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131575 (level 7)
+  sigma_id: jt-opnsense-131575
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.kernel
+      event.action: carp-state
+      service.state: MASTER
+  tags:
+  - jt.rule.131575
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: CARP vhid {{service.id}} on {{interface.name}} went from {{service.previous.state}} to {{service.state}} ({{event.reason}})'
+    author: Jason Tools
+    description: This firewall gave up or lost the CARP address.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131576 (level 5)
+  sigma_id: jt-opnsense-131576
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.kernel
+      event.action: carp-state
+      service.state:
+      - BACKUP
+      - INIT
+  tags:
+  - jt.rule.131576
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: CARP demotion now {{event.severity}} ({{event.reason}})'
+    author: Jason Tools
+    description: The CARP demotion counter changed.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131577 (level 4)
+  sigma_id: jt-opnsense-131577
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.kernel
+      event.action: carp-demotion
+  tags:
+  - jt.rule.131577
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: process {{process.name}} (pid {{process.pid}}, uid {{process.user.id}}) crashed with signal {{process.exit_code}}'
+    author: Jason Tools
+    description: The FreeBSD kernel logs a process killed by a signal that dumps core (segmentation fault, bus error, illegal instruction, abort). On a firewall that is a bug or a memory corruption exploit against a daemon that parses network input (dhclient, ppp, the web interface).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131573 (level 6)
+  sigma_id: jt-opnsense-131573
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.kernel
+      event.action: process-crash
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0040
+      name:
+      - Initial Access
+      - Impact
+    technique:
+      id:
+      - T1190
+      - T1499
+      name:
+      - Exploit Public-Facing Application
+      - Endpoint Denial of Service
+    subtechnique:
+      id:
+      - T1499.004
+      name:
+      - Application or System Exploitation
+  tags:
+  - jt.rule.131573
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'CrowdSec: {{event.reason}} for {{source.address}} ({{rule.name}})'
+    author: Jason Tools
+    description: CrowdSec has already blocked the address through its bouncer.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131591 (level 5)
+  sigma_id: jt-opnsense-131591
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not simulated
+    sel:
+      event.dataset: opnsense.crowdsec
+      event.action: crowdsec-decision
+    simulated:
+      tags: opnsense.crowdsec-simulated
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131591
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'CrowdSec: simulated {{event.reason}} for {{source.address}} ({{rule.name}}), nothing was blocked'
+    author: Jason Tools
+    description: The scenario runs in simulation mode.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131592 (level 3)
+  sigma_id: jt-opnsense-131592
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.crowdsec
+      event.action: crowdsec-decision
+      tags: opnsense.crowdsec-simulated
+  tags:
+  - jt.rule.131592
+  - jt.pack.jt-opnsense
+- metadata:
+    title: CrowdSec stopped with a fatal error, attacks are no longer blocked
+    author: Jason Tools
+    description: CrowdSec logged a fatal or panic error.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131594 (level 7)
+  sigma_id: jt-opnsense-131594
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.crowdsec
+      event.action: crowdsec-fatal
+  tags:
+  - jt.rule.131594
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{source.ip}} added to the Wazuh blocklist alias by active response'
+    author: Jason Tools
+    description: The os-wazuh-agent plugin's active response (opnsense-fw) blocked the address.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131597 (level 3)
+  sigma_id: jt-opnsense-131597
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.active-response
+      event.action: block-added
+  tags:
+  - jt.rule.131597
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'pkg audit reports vulnerable software: {{vulnerability.description}}'
+    author: Jason Tools
+    description: 'The agent group''s daily pkg-static audit -F (FreeBSD VuXML: OpenSSL, OpenSSH, PHP, lighttpd, strongSwan, OpenVPN, Suricata, unbound ...) found vulnerable packages. Once a day per firewall while a fix is pending.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131578 (level 5)
+  sigma_id: jt-opnsense-131578
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.pkg-audit
+      tags: opnsense.pkg-vulnerable
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.131578
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: version {{observer.version}} is older than 26.1.8, with known remote code execution vulnerabilities'
+    author: Jason Tools
+    description: 'Community releases before 26.1.8: CVE-2026-44193 (XMLRPC, 26.1.7), CVE-2026-44194 and CVE-2026-45158 (26.1.8), CVE-2026-34578 (26.1.6). Business Edition numbers are not judged.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131579 (level 7)
+  sigma_id: jt-opnsense-131579
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.version
+      tags: opnsense.version-vulnerable
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.131579
+  - jt.pack.jt-opnsense

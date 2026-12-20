@@ -1,0 +1,56 @@
+# guacd (Apache Guacamole's proxy daemon), the console engine jt-ipam runs as the jt-ipam-guacd
+# service; program guacd in the journal (header read by decoder/jt-syslog/0). guacd writes each
+# message twice (guacamole-server 1.6.0, src/guacd/log.c vguacd_log): once to syslog ("Joining
+# existing connection ...") and once to stderr, which systemd also journals as
+# "guacd[<pid>]: INFO:<tab>...". Only the syslog copy (the message starts with the text itself) is
+# classified, so each event gives one finding. Format strings: src/guacd/connection.c.
+#
+# Fields (WCS):
+#   event.dataset    jt-ipam.guacd
+#   event.action     session-join ("Joining existing connection", 4.x 131628), unknown-connection
+#                    ("Connection ... does not exist", 4.x 131629); also in tags as jt-ipam.<action>
+#   transaction.id   the guacd connection ID ("$<uuid>")
+# Every other guacd line (its own connection messages, the health probe; 4.x 131627, level 0) is
+# discarded in this space.
+name: decoder/jt-ipam-guacd/0
+enabled: true
+metadata:
+  title: guacd, the jt-ipam console engine
+  author: Jason Tools
+  description: guacd messages from the journal; joins of a running connection and requests for an unknown one are classified, the rest is discarded in this space.
+  references:
+    - https://github.com/apache/guacamole-server/blob/main/src/guacd/connection.c
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'guacd'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ipam
+      - event.dataset: jt-ipam.guacd
+      - observer.vendor: Apache
+      - observer.product: guacd
+      - service.name: guacd
+  - check: >-
+      regex_match($message, '[Cc]onnection "[^"]*"')
+    map:
+      - transaction.id: >-
+          regex_extract($message, '[Cc]onnection "([^"]*)"')
+  - check: >-
+      starts_with($message, 'Joining existing connection "')
+    map:
+      - event.action: session-join
+      - event.category: array_append(session)
+      - tags: array_append(jt-ipam.session-join)
+  - check: >-
+      regex_match($message, '^Connection "[^"]*" does not exist$')
+    map:
+      - event.action: unknown-connection
+      - event.category: array_append(session)
+      - event.outcome: failure
+      - tags: array_append(jt-ipam.unknown-connection)
+  - check: >-
+      not_exists($event.action)
+    map:
+      - wazuh.space.event_discarded: discard_event()

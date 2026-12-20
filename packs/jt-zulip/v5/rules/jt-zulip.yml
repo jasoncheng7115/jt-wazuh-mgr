@@ -1,0 +1,58 @@
+# jt-zulip rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 133900 (level 0 base) is not ported: on 5.x every decoded
+# event is indexed anyway. In 4.x 133903 (e-mail not sent, level 7) won over its siblings 133902
+# (critical, level 7, loaded later) and 133901 (error, level 3), so those two exclude its case here and
+# an event gives one finding. The frequency rules 133904 and 133905 are monitors (monitors/jt-zulip.yml).
+# Levels: 4.x 3 -> informational, 7 -> medium.
+- metadata:
+    title: "Zulip could not send an e-mail: {{message}}"
+    author: Jason Tools
+    description: Zulip logs one error per e-mail it cannot send (missed-message notification, password reset, invitation, digest) and drops the mail. Check the outgoing mail server and the login Zulip uses for it.
+    references: ["Migrated from jt-zulip 4.x rule 133903"]
+  sigma_id: jt-zulip-133903
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zulip}
+  detection:
+    condition: mail
+    mail:
+      log.logger: zulip.send_email
+      message|startswith: "Error sending "
+  tags: [jt.rule.133903, jt.pack.jt-zulip]
+
+- metadata:
+    title: "Zulip critical error ({{log.logger}}): {{message}}"
+    author: Jason Tools
+    description: The Zulip server logged a critical error.
+    references: ["Migrated from jt-zulip 4.x rule 133902"]
+  sigma_id: jt-zulip-133902
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-zulip}
+  detection:
+    condition: crit and not mail
+    crit: {log.level: critical}
+    mail:
+      log.logger: zulip.send_email
+      message|startswith: "Error sending "
+  tags: [jt.rule.133902, jt.pack.jt-zulip]
+
+- metadata:
+    title: "Zulip error ({{log.logger}}): {{message}}"
+    author: Jason Tools
+    description: The Zulip server logged an error.
+    references: ["Migrated from jt-zulip 4.x rule 133901"]
+  sigma_id: jt-zulip-133901
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-zulip}
+  detection:
+    condition: err and not mail
+    err: {log.level: error}
+    mail:
+      log.logger: zulip.send_email
+      message|startswith: "Error sending "
+  tags: [jt.rule.133901, jt.pack.jt-zulip]

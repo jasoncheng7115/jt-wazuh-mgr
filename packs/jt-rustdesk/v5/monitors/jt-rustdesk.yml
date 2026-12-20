@@ -1,0 +1,31 @@
+# jt-rustdesk 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta); format as in
+# packs/jt-fail2ban/v5/monitors/ (lib/pack5.py monitor_body). 4.x counted these without a same_*
+# option, i.e. over everything the manager saw; here they are counted per agent (the RustDesk server
+# that wrote the log), which is the same thing with one server and keeps two servers apart.
+- id: '133602'
+  title: "RustDesk: 30 relayed sessions within 10 minutes (unusual relay use)"
+  level: high
+  # the base rule 133601 (level 2) has no finding on 5.x, so the monitor counts the events
+  source: events
+  match: {wazuh.integration.name: jt-rustdesk, event.action: relay-session-started}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 30
+
+- id: '133605'
+  title: "RustDesk: 10 relay requests without the server key from one public address within 10 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-rustdesk-133604}
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  count: 10
+
+- id: '133609'
+  title: "RustDesk: 5 client registrations from outside the home countries within 15 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-rustdesk-133608}
+  window: 15m
+  group_by: [wazuh.agent.name]
+  count: 5

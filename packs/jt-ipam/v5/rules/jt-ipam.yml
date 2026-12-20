@@ -1,0 +1,2405 @@
+# jt-ipam rules for Wazuh 5.x (Sigma, evaluated by the indexer; beta). Each carries the tag jt.rule.<id>
+# of the 4.x rule it replaces. 4.x rules below level 3 and the level 0 bases are not ported (on 5.x every
+# decoded event is indexed anyway). The decoders give every event one class, in the order of the 4.x rule
+# tree (a 4.x child that replaced its parent overrides the parent's class), and add it to tags as
+# jt-ipam.<class>; each rule selects one class, so one event gives at most one finding, as in 4.x.
+# The frequency and correlation rules (131605, 131606, 131609, 131623, 131626, 131681, 131685, 131689,
+# 131691) are Alerting monitors (monitors/jt-ipam.yml). The login rules of the audit trail carry
+# jt.auth.success / jt.auth.failure / jt.auth.lockout for jt-account-guard (4.x groups jt_auth_*).
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+# Generated from one table; keep the layout when editing by hand.
+
+- metadata:
+    title: 'jt-ipam: failed login from {{source.ip}}'
+    author: Jason Tools
+    description: POST /api/v1/auth/login answered 401 (wrong password or unknown account), from the backend journal. The audit trail reports the same failure with the account and the reason (131633). Five
+      from one address in 5 minutes is the monitor 131606.
+    references:
+    - Migrated from jt-ipam 4.x rule 131602 (level 3)
+  sigma_id: jt-ipam-131602
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131602
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: second-factor code rejected for a login from {{source.ip}}'
+    author: Jason Tools
+    description: 'POST /api/v1/auth/mfa/verify answered 401: the password was right, the second factor was not. Five from one address in 5 minutes is the monitor 131609.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131603 (level 3)
+  sigma_id: jt-ipam-131603
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.mfa-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131603
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: failed login to the phpIPAM-compatible API from {{source.ip}}'
+    author: Jason Tools
+    description: POST /api/phpipam/<app id>/user/ (HTTP basic authentication) answered 401. Five from one address in 5 minutes is the monitor 131605.
+    references:
+    - Migrated from jt-ipam 4.x rule 131604 (level 3)
+  sigma_id: jt-ipam-131604
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.phpipam-login-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131604
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: login attempts from {{source.ip}} throttled (more than 10 a minute)'
+    author: Jason Tools
+    description: 'A login, second-factor or phpIPAM API login request answered 429: jt-ipam throttles these endpoints at 10 requests a minute per address.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131607 (level 6)
+  sigma_id: jt-ipam-131607
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-throttled
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131607
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: password accepted for a login from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: POST /api/v1/auth/login answered 200 for a client outside 10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7 and fe80::/10. From a private address the same line gives no finding (4.x
+      level 2). A success after a burst of failures from the address is the monitor 131623.
+    references:
+    - Migrated from jt-ipam 4.x rule 131624 (level 5)
+  sigma_id: jt-ipam-131624
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.password-accepted-external
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131624
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: RDP console connection to {{destination.address}} failed ({{error.code}})'
+    author: Jason Tools
+    description: 'The backend could not open an RDP console session: target unreachable or the engine failed. A target that rejects the credentials is 131612.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131611 (level 3)
+  sigma_id: jt-ipam-131611
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.console-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  tags:
+  - jt.rule.131611
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{destination.address}} rejected the credentials of an RDP console session'
+    author: Jason Tools
+    description: guacd reported unauthorized, forbidden or authentication required for an RDP console session (code guacd_unauthorized, guacd_forbidden, guacd_auth_required).
+    references:
+    - Migrated from jt-ipam 4.x rule 131612 (level 5)
+  sigma_id: jt-ipam-131612
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.console-credentials-rejected
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1021
+      name:
+      - Remote Services
+    subtechnique:
+      id:
+      - T1021.001
+      name:
+      - 'Remote Services: Remote Desktop Protocol'
+  tags:
+  - jt.rule.131612
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: RustDesk peer {{destination.address}} rejected the password of a remote desktop session'
+    author: Jason Tools
+    description: A RustDesk peer refused the password of a remote desktop session opened in the browser.
+    references:
+    - Migrated from jt-ipam 4.x rule 131613 (level 5)
+  sigma_id: jt-ipam-131613
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.rustdesk-auth-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  tags:
+  - jt.rule.131613
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: repeated wrong passwords for RustDesk peer {{destination.address}} by user {{user.id}}'
+    author: Jason Tools
+    description: 'jt-ipam stopped a user who kept entering wrong passwords for one RustDesk peer: someone is guessing the password of a remote desktop.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131614 (level 7)
+  sigma_id: jt-ipam-131614
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.rustdesk-throttled
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131614
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{destination.address}} refused the SSH login of account {{destination.user.name}}'
+    author: Jason Tools
+    description: An SSH login from jt-ipam to a managed host (console, SFTP or an integration) was refused by that host (asyncssh "Permission denied").
+    references:
+    - Migrated from jt-ipam 4.x rule 131615 (level 5)
+  sigma_id: jt-ipam-131615
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.ssh-login-refused
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  tags:
+  - jt.rule.131615
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the sync service logged in to a managed host over SSH as root'
+    author: Jason Tools
+    description: 'The jt-ipam sync service (an integration) logged in to another server as root: the integration holds the root password or key of that server. The host is on the preceding "Opening SSH
+      connection" line of the same process. Give integrations a dedicated non-root account where possible.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131617 (level 3)
+  sigma_id: jt-ipam-131617
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.ssh-login-root
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131617
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam changed the UCS directory: {{http.request.method}} {{url.original}}'
+    author: Jason Tools
+    description: The Univention (UCS) DNS integration wrote to the directory through the UDM REST API (POST, PUT, PATCH or DELETE answered 2xx). Reading is routine and gives no finding.
+    references:
+    - Migrated from jt-ipam 4.x rule 131618 (level 5)
+  sigma_id: jt-ipam-131618
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.udm-write
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131618
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the UCS UDM REST API refused the integration credentials ({{http.response.status_code}})'
+    author: Jason Tools
+    description: 'The UDM REST API answered 401 or 403 to the integration: its account or password no longer works, or lacks the rights.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131619 (level 5)
+  sigma_id: jt-ipam-131619
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.udm-refused
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  tags:
+  - jt.rule.131619
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the audit trail hash chain is broken'
+    author: Jason Tools
+    description: The sync service re-verifies the SHA-256 hash chain of the audit trail every few minutes. A break means audit records in the database were changed or removed.
+    references:
+    - Migrated from jt-ipam 4.x rule 131620 (level 12)
+  sigma_id: jt-ipam-131620
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.audit-chain-broken
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      - TA0005
+      name:
+      - Impact
+      - Stealth
+    technique:
+      id:
+      - T1565
+      - T1070
+      name:
+      - Data Manipulation
+      - Indicator Removal
+    subtechnique:
+      id:
+      - T1565.001
+      name:
+      - 'Data Manipulation: Stored Data Manipulation'
+  tags:
+  - jt.rule.131620
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the audit trail could not be anchored outside the database'
+    author: Jason Tools
+    description: The sync service could not write or forward the hash chain anchor, so a later change of the audit trail could go unnoticed.
+    references:
+    - Migrated from jt-ipam 4.x rule 131621 (level 7)
+  sigma_id: jt-ipam-131621
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.audit-anchor-failed
+      event.dataset:
+      - jt-ipam.backend
+      - jt-ipam.sync
+  tags:
+  - jt.rule.131621
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the daily backup failed'
+    author: Jason Tools
+    description: 'systemd reported jt-ipam-backup.service exiting with status 1 (measured: 28 failures in 30 days on one installation).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131622 (level 7)
+  sigma_id: jt-ipam-131622
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.backup-failed
+      event.dataset: jt-ipam.backup
+  tags:
+  - jt.rule.131622
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'guacd: a second party joined the running console session {{transaction.id}} (session shadowing)'
+    author: Jason Tools
+    description: jt-ipam opens a new guacd connection for every console session and never joins a running one, so "Joining existing connection" means a second party attached to someone's live RDP, VNC or
+      SSH session. A manager that also receives the log of an Apache Guacamole server whose users share connections on purpose sees those shares too.
+    references:
+    - Migrated from jt-ipam 4.x rule 131628 (level 10)
+  sigma_id: jt-ipam-131628
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.session-join
+      event.dataset: jt-ipam.guacd
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1563
+      - T1021
+      name:
+      - Remote Service Session Hijacking
+      - Remote Services
+    subtechnique:
+      id:
+      - T1021.001
+      name:
+      - 'Remote Services: Remote Desktop Protocol'
+  tags:
+  - jt.rule.131628
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'guacd: request to join console session {{transaction.id}}, which does not exist'
+    author: Jason Tools
+    description: 'A join request for a guacd connection ID that does not exist: someone talking to guacd directly and guessing or replaying a connection ID.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131629 (level 7)
+  sigma_id: jt-ipam-131629
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.unknown-connection
+      event.dataset: jt-ipam.guacd
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1563
+      name:
+      - Remote Service Session Hijacking
+  tags:
+  - jt.rule.131629
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: admin-class account {{user.name}} logged in from {{source.ip}}'
+    author: Jason Tools
+    description: A login of jt-ipam's built-in admin, administrator or root account (any case, optional @realm) from a private address. An ordinary account from a private address gives no finding (4.x level
+      2).
+    references:
+    - Migrated from jt-ipam 4.x rule 131678 (level 3)
+  sigma_id: jt-ipam-131678
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-admin
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131678
+  - jt.pack.jt-ipam
+  - jt.auth.success
+
+- metadata:
+    title: 'jt-ipam: {{user.name}} logged in from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: An account logged in from an address outside the private networks.
+    references:
+    - Migrated from jt-ipam 4.x rule 131679 (level 5)
+  sigma_id: jt-ipam-131679
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131679
+  - jt.pack.jt-ipam
+  - jt.auth.success
+
+- metadata:
+    title: 'jt-ipam: admin-class account {{user.name}} logged in from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: jt-ipam's admin, administrator or root account logged in from an address outside the private networks.
+    references:
+    - Migrated from jt-ipam 4.x rule 131680 (level 8)
+  sigma_id: jt-ipam-131680
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-admin-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.131680
+  - jt.pack.jt-ipam
+  - jt.auth.success
+
+- metadata:
+    title: 'jt-ipam: failed login for {{user.name}} from {{source.ip}}: {{event.reason}}'
+    author: Jason Tools
+    description: The audit trail records a failed login with the account and the reason (invalid_password, no_user, ...).
+    references:
+    - Migrated from jt-ipam 4.x rule 131633 (level 5)
+  sigma_id: jt-ipam-131633
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.login-failed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131633
+  - jt.pack.jt-ipam
+  - jt.auth.failure
+
+- metadata:
+    title: 'jt-ipam: account {{user.name}} locked after repeated failures, last from {{source.ip}}'
+    author: Jason Tools
+    description: jt-ipam locked the account for 15 minutes after 5 failed logins. A login of the account within 30 minutes afterwards is the monitor 131681.
+    references:
+    - Migrated from jt-ipam 4.x rule 131634 (level 10)
+  sigma_id: jt-ipam-131634
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-locked
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131634
+  - jt.pack.jt-ipam
+  - jt.auth.lockout
+
+- metadata:
+    title: 'jt-ipam: second-factor code rejected for account {{user.target.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'The audit trail records a wrong second-factor code: the password was right.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131635 (level 5)
+  sigma_id: jt-ipam-131635
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.mfa-failed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131635
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.id}} logged in with a recovery code from {{source.ip}}'
+    author: Jason Tools
+    description: A second factor was passed with a recovery code instead of the authenticator.
+    references:
+    - Migrated from jt-ipam 4.x rule 131636 (level 5)
+  sigma_id: jt-ipam-131636
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.recovery-code-login
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131636
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: a used refresh token was presented again for account {{user.target.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A refresh token was presented a second time; jt-ipam revokes the session family, because a copy of the token is being used elsewhere.
+    references:
+    - Migrated from jt-ipam 4.x rule 131637 (level 10)
+  sigma_id: jt-ipam-131637
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.refresh-token-reuse
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1550
+      name:
+      - Use Alternate Authentication Material
+    subtechnique:
+      id:
+      - T1550.001
+      name:
+      - 'Use Alternate Authentication Material: Application Access Token'
+  tags:
+  - jt.rule.131637
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: second factor turned off or reset for account {{user.target.id}} by {{user.id}}'
+    author: Jason Tools
+    description: The second factor of an account was turned off (totp_disabled) or reset by an administrator (mfa_reset).
+    references:
+    - Migrated from jt-ipam 4.x rule 131638 (level 7)
+  sigma_id: jt-ipam-131638
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.second-factor-removed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      - TA0112
+      - TA0003
+      name:
+      - Credential Access
+      - Defense Impairment
+      - Persistence
+    technique:
+      id:
+      - T1556
+      name:
+      - Modify Authentication Process
+    subtechnique:
+      id:
+      - T1556.006
+      name:
+      - 'Modify Authentication Process: Multi-Factor Authentication'
+  tags:
+  - jt.rule.131638
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.id}} changed its own password from {{source.ip}}'
+    author: Jason Tools
+    description: An account changed its own password.
+    references:
+    - Migrated from jt-ipam 4.x rule 131639 (level 3)
+  sigma_id: jt-ipam-131639
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.own-password-changed
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131639
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.name}} created automatically at its first directory login from {{source.ip}}'
+    author: Jason Tools
+    description: A directory (LDAP) account logged in for the first time and jt-ipam created a local account for it.
+    references:
+    - Migrated from jt-ipam 4.x rule 131640 (level 5)
+  sigma_id: jt-ipam-131640
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-provisioned
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1136
+      name:
+      - Create Account
+  tags:
+  - jt.rule.131640
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.name}} created by {{user.id}}'
+    author: Jason Tools
+    description: An administrator created an account. An administrator account is 131642.
+    references:
+    - Migrated from jt-ipam 4.x rule 131641 (level 7)
+  sigma_id: jt-ipam-131641
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-created
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1136
+      name:
+      - Create Account
+  tags:
+  - jt.rule.131641
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: administrator account {{user.target.name}} created by {{user.id}}'
+    author: Jason Tools
+    description: 'An account with administrator rights ("is_admin": true) was created.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131642 (level 10)
+  sigma_id: jt-ipam-131642
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.admin-account-created
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1136
+      - T1098
+      name:
+      - Create Account
+      - Account Manipulation
+  tags:
+  - jt.rule.131642
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.name}} deleted by {{user.id}}'
+    author: Jason Tools
+    description: An administrator deleted an account.
+    references:
+    - Migrated from jt-ipam 4.x rule 131643 (level 7)
+  sigma_id: jt-ipam-131643
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-deleted
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1531
+      name:
+      - Account Access Removal
+  tags:
+  - jt.rule.131643
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.id}} changed by {{user.id}}'
+    author: Jason Tools
+    description: An administrator edited an account. Administrator rights given (131645), a password reset (131646) and disabling (131647) are reported apart.
+    references:
+    - Migrated from jt-ipam 4.x rule 131644 (level 5)
+  sigma_id: jt-ipam-131644
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131644
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: administrator rights given to account {{user.target.id}} by {{user.id}}'
+    author: Jason Tools
+    description: 'An account edit set "is_admin": true (the record lists only the fields that were sent).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131645 (level 10)
+  sigma_id: jt-ipam-131645
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.admin-rights-granted
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131645
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: password of account {{user.target.id}} reset by {{user.id}}'
+    author: Jason Tools
+    description: 'An administrator set a new password for an account ("password_changed": true).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131646 (level 7)
+  sigma_id: jt-ipam-131646
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.password-reset
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131646
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: account {{user.target.id}} disabled by {{user.id}}'
+    author: Jason Tools
+    description: 'An administrator disabled an account ("is_active": false).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131647 (level 7)
+  sigma_id: jt-ipam-131647
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.account-disabled
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1531
+      name:
+      - Account Access Removal
+  tags:
+  - jt.rule.131647
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} {{user.target.name}} in role {{group.name}} by {{user.id}}'
+    author: Jason Tools
+    description: 'An account was added to or removed from a role (roles are groups in jt-ipam: permissions are given to groups).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131648 (level 7)
+  sigma_id: jt-ipam-131648
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.role-membership-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131648
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: role {{event.action}}: {{service.target.name}} by {{user.id}}'
+    author: Jason Tools
+    description: A role was created, changed or deleted.
+    references:
+    - Migrated from jt-ipam 4.x rule 131649 (level 7)
+  sigma_id: jt-ipam-131649
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.role-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131649
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: permission {{event.action}} by {{user.id}}'
+    author: Jason Tools
+    description: A permission of a role was granted, changed or withdrawn.
+    references:
+    - Migrated from jt-ipam 4.x rule 131650 (level 7)
+  sigma_id: jt-ipam-131650
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.permission-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131650
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: API token {{service.target.name}} created by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A new API token can act with the rights of its account without a password or second factor.
+    references:
+    - Migrated from jt-ipam 4.x rule 131651 (level 10)
+  sigma_id: jt-ipam-131651
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.api-token-created
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1098.001
+      name:
+      - 'Account Manipulation: Additional Cloud Credentials'
+  tags:
+  - jt.rule.131651
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: phpIPAM-compatible API token issued to {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A login to the phpIPAM-compatible API issued a token.
+    references:
+    - Migrated from jt-ipam 4.x rule 131652 (level 5)
+  sigma_id: jt-ipam-131652
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.phpipam-token-issued
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131652
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: API token {{service.target.name}} revoked by {{user.id}}'
+    author: Jason Tools
+    description: An API token was revoked.
+    references:
+    - Migrated from jt-ipam 4.x rule 131653 (level 3)
+  sigma_id: jt-ipam-131653
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.api-token-revoked
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131653
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: secret revealed ({{event.action}} {{event.code}} {{service.target.name}}) by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'An administrator displayed a stored secret: an integration token, the MCP key, the rack embed token, a certificate or RustDesk agent key.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131655 (level 8)
+  sigma_id: jt-ipam-131655
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.secret-revealed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1555
+      name:
+      - Credentials from Password Stores
+    subtechnique:
+      id:
+      - T1555.005
+      name:
+      - 'Credentials from Password Stores: Password Managers'
+  tags:
+  - jt.rule.131655
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: certificate exported by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A certificate (with its private key) was exported.
+    references:
+    - Migrated from jt-ipam 4.x rule 131656 (level 8)
+  sigma_id: jt-ipam-131656
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.certificate-exported
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.004
+      name:
+      - 'Unsecured Credentials: Private Keys'
+  tags:
+  - jt.rule.131656
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: certificate {{file.name}} delivered to a certificate agent outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: 'A certificate agent fetched a bundle from outside the private networks: the private key of a certificate leaves the site, or the agent key was copied. Inside the private networks this
+      is routine machine traffic (4.x level 2).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131696 (level 5)
+  sigma_id: jt-ipam-131696
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.certificate-delivered-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.004
+      name:
+      - 'Unsecured Credentials: Private Keys'
+  tags:
+  - jt.rule.131696
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: full system export (all data and every stored secret) created by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A full system export holds every stored secret of jt-ipam in plaintext inside one file sealed with a passphrase.
+    references:
+    - Migrated from jt-ipam 4.x rule 131654 (level 7)
+  sigma_id: jt-ipam-131654
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.system-export-created
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      - TA0006
+      name:
+      - Collection
+      - Credential Access
+    technique:
+      id:
+      - T1213
+      - T1555
+      name:
+      - Data from Information Repositories
+      - Credentials from Password Stores
+    subtechnique:
+      id:
+      - T1555.005
+      name:
+      - 'Credentials from Password Stores: Password Managers'
+  tags:
+  - jt.rule.131654
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: full system export (all data and every stored secret) downloaded by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: The full system export file, with every stored secret inside, was downloaded.
+    references:
+    - Migrated from jt-ipam 4.x rule 131658 (level 12)
+  sigma_id: jt-ipam-131658
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.system-export-downloaded
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      - TA0006
+      name:
+      - Collection
+      - Credential Access
+    technique:
+      id:
+      - T1213
+      - T1555
+      name:
+      - Data from Information Repositories
+      - Credentials from Password Stores
+    subtechnique:
+      id:
+      - T1555.005
+      name:
+      - 'Credentials from Password Stores: Password Managers'
+  tags:
+  - jt.rule.131658
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: system import applied by {{user.id}} from {{source.ip}} (data restored or replaced)'
+    author: Jason Tools
+    description: A system import replaced or restored jt-ipam's data.
+    references:
+    - Migrated from jt-ipam 4.x rule 131659 (level 10)
+  sigma_id: jt-ipam-131659
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.system-import
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1565
+      name:
+      - Data Manipulation
+    subtechnique:
+      id:
+      - T1565.001
+      name:
+      - 'Data Manipulation: Stored Data Manipulation'
+  tags:
+  - jt.rule.131659
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: stored {{event.code}} {{event.action}}: {{service.target.name}} by {{user.id}}'
+    author: Jason Tools
+    description: A stored console credential (SSH, RDP, VNC, BMC, Proxmox, RustDesk) was created, changed or deleted.
+    references:
+    - Migrated from jt-ipam 4.x rule 131661 (level 5)
+  sigma_id: jt-ipam-131661
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.credential-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131661
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.code}} data exported ({{event.action}}) by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A data export: CSV of a subnet or of devices, a table built in the browser, or a PDF report. 1,000 rows or more is 131693.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131692 (level 3)
+  sigma_id: jt-ipam-131692
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.data-export
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1213
+      name:
+      - Data from Information Repositories
+  tags:
+  - jt.rule.131692
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: bulk export of 1,000 rows or more ({{event.code}}, {{event.action}}) by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A data export of 1,000 rows or more.
+    references:
+    - Migrated from jt-ipam 4.x rule 131693 (level 5)
+  sigma_id: jt-ipam-131693
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.bulk-export
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      - TA0010
+      name:
+      - Collection
+      - Exfiltration
+    technique:
+      id:
+      - T1213
+      - T1567
+      name:
+      - Data from Information Repositories
+      - Exfiltration Over Web Service
+  tags:
+  - jt.rule.131693
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} to {{destination.address}} as privileged account {{destination.user.name}} by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A console session as root, administrator or admin on the remote host, from a private address, with a credential jt-ipam stores: that credential gives full control of the host. An ordinary
+      session from a private address gives no finding (4.x level 2).'
+    references:
+    - Migrated from jt-ipam 4.x rule 131662 (level 3)
+  sigma_id: jt-ipam-131662
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.session-privileged
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Lateral Movement
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1021
+      - T1078
+      name:
+      - Remote Services
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1021.001
+      - T1021.004
+      - T1021.005
+      - T1078.003
+      name:
+      - 'Remote Services: Remote Desktop Protocol'
+      - 'Remote Services: SSH'
+      - 'Remote Services: VNC'
+      - 'Valid Accounts: Local Accounts'
+  tags:
+  - jt.rule.131662
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} to {{destination.address}} as privileged account {{destination.user.name}} with a typed-in password, not a stored credential, by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'A privileged console session whose password or key was typed in for the session ("credential_id": null) instead of taken from jt-ipam''s stored credentials: an unmanaged privileged account.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131690 (level 5)
+  sigma_id: jt-ipam-131690
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.session-privileged-typed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - 'Valid Accounts: Local Accounts'
+  tags:
+  - jt.rule.131690
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} to {{destination.address}} by {{user.id}} from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: A console session (SSH, RDP, VNC, noVNC, BMC, SFTP) opened from a browser outside the private networks.
+    references:
+    - Migrated from jt-ipam 4.x rule 131660 (level 5)
+  sigma_id: jt-ipam-131660
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.session-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1021
+      name:
+      - Remote Services
+  tags:
+  - jt.rule.131660
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} to {{destination.address}} as privileged account {{destination.user.name}} from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: A console session as root, administrator or admin opened from outside the private networks.
+    references:
+    - Migrated from jt-ipam 4.x rule 131664 (level 8)
+  sigma_id: jt-ipam-131664
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.session-privileged-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Lateral Movement
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Stealth
+    technique:
+      id:
+      - T1021
+      - T1078
+      name:
+      - Remote Services
+      - Valid Accounts
+    subtechnique:
+      id:
+      - T1078.003
+      name:
+      - 'Valid Accounts: Local Accounts'
+  tags:
+  - jt.rule.131664
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: RustDesk remote desktop ({{event.action}}) to peer {{destination.address}} by {{user.id}} from outside the private networks: {{source.ip}}'
+    author: Jason Tools
+    description: A RustDesk remote desktop in the browser, or the user's own RustDesk client opened on the peer, from outside the private networks.
+    references:
+    - Migrated from jt-ipam 4.x rule 131697 (level 5)
+  sigma_id: jt-ipam-131697
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.rustdesk-session-external
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1219
+      name:
+      - Remote Access Tools
+  tags:
+  - jt.rule.131697
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} {{file.path}} through the console by {{user.id}}'
+    author: Jason Tools
+    description: A file was uploaded, downloaded, deleted, created or renamed through SFTP or a RustDesk session.
+    references:
+    - Migrated from jt-ipam 4.x rule 131667 (level 5)
+  sigma_id: jt-ipam-131667
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.file-transfer
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1105
+      name:
+      - Ingress Tool Transfer
+  tags:
+  - jt.rule.131667
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: elevation requested in a remote desktop session by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: Elevation (administrator rights) was requested in a RustDesk remote desktop session.
+    references:
+    - Migrated from jt-ipam 4.x rule 131668 (level 5)
+  sigma_id: jt-ipam-131668
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.elevation-request
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.131668
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: a running console session was ended because its permission was withdrawn'
+    author: Jason Tools
+    description: A console session was closed by jt-ipam because the user's permission for it was withdrawn.
+    references:
+    - Migrated from jt-ipam 4.x rule 131669 (level 5)
+  sigma_id: jt-ipam-131669
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.console-revoked
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131669
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: SSH host key trusted on first use for {{event.code}} {{destination.address}}'
+    author: Jason Tools
+    description: An SSH host key was accepted on first use.
+    references:
+    - Migrated from jt-ipam 4.x rule 131670 (level 3)
+  sigma_id: jt-ipam-131670
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.host-key-pinned
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131670
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: a trusted SSH host key was forgotten by {{user.id}}'
+    author: Jason Tools
+    description: A trusted SSH host key was removed, so the next connection accepts whatever key the host presents.
+    references:
+    - Migrated from jt-ipam 4.x rule 131671 (level 5)
+  sigma_id: jt-ipam-131671
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.host-key-forgotten
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131671
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: settings changed ({{service.target.name}}) by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: A system setting was changed. Audit forwarding is 131673.
+    references:
+    - Migrated from jt-ipam 4.x rule 131672 (level 5)
+  sigma_id: jt-ipam-131672
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.settings-changed
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131672
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: audit forwarding changed by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: 'Where the audit trail is sent was changed. jt-ipam records this after the new setting is in force, so turning forwarding off is never forwarded: the stream simply stops.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131673 (level 10)
+  sigma_id: jt-ipam-131673
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.audit-forwarding-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.006
+      name:
+      - 'Impair Defenses: Indicator Blocking'
+  tags:
+  - jt.rule.131673
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: audit records repaired or re-verified by maintenance ({{event.action}})'
+    author: Jason Tools
+    description: Audit maintenance (chain repair or self-test) rewrote or re-verified audit records.
+    references:
+    - Migrated from jt-ipam 4.x rule 131674 (level 10)
+  sigma_id: jt-ipam-131674
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.audit-maintenance
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1070
+      name:
+      - Indicator Removal
+  tags:
+  - jt.rule.131674
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.code}} records deleted by hand ({{event.action}}) by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: The AI assistant's chat history or the AI auditor's findings were deleted by hand (the automatic retention job gives no finding).
+    references:
+    - Migrated from jt-ipam 4.x rule 131694 (level 5)
+  sigma_id: jt-ipam-131694
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.ai-records-deleted
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1070
+      name:
+      - Indicator Removal
+  tags:
+  - jt.rule.131694
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: retention of the AI assistant chat history changed by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: The retention period of the AI assistant's chat history was changed.
+    references:
+    - Migrated from jt-ipam 4.x rule 131695 (level 3)
+  sigma_id: jt-ipam-131695
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.ai-retention-changed
+      event.dataset: jt-ipam.audit
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Stealth
+    technique:
+      id:
+      - T1070
+      name:
+      - Indicator Removal
+  tags:
+  - jt.rule.131695
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: integration {{event.code}} {{event.action}}: {{service.target.name}} by {{user.id}}'
+    author: Jason Tools
+    description: A connection to another system (firewall, hypervisor, DNS or DHCP server, Wazuh, LibreNMS, jump host ...) was created, changed or deleted; each holds credentials for that system.
+    references:
+    - Migrated from jt-ipam 4.x rule 131675 (level 3)
+  sigma_id: jt-ipam-131675
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.integration-changed
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131675
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.code}} {{event.action}}: {{service.target.name}} by {{user.id}}'
+    author: Jason Tools
+    description: A scan agent (it can relay console connections into other networks), certificate agent or RustDesk server (they hold keys) was changed.
+    references:
+    - Migrated from jt-ipam 4.x rule 131676 (level 5)
+  sigma_id: jt-ipam-131676
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.agent-changed
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131676
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: {{event.action}} by {{user.id}} from {{source.ip}}'
+    author: Jason Tools
+    description: The AI assistant or an MCP client ran a tool, with the rights of its user.
+    references:
+    - Migrated from jt-ipam 4.x rule 131677 (level 3)
+  sigma_id: jt-ipam-131677
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.ai-tool-exec
+      event.dataset: jt-ipam.audit
+  tags:
+  - jt.rule.131677
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'jt-ipam: the database refused a change to the audit trail (by database user {{user.name}}): records were to be altered or deleted'
+    author: Jason Tools
+    description: 'jt-ipam''s audit table is append-only: its triggers refuse UPDATE, DELETE and TRUNCATE, and from jt-ipam 1.0.6 the application''s role may only read and insert. Either refusal in the PostgreSQL
+      log means someone tried to change or remove audit records. A superuser who disables the triggers first leaves no line.'
+    references:
+    - Migrated from jt-ipam 4.x rule 131687 (level 12)
+  sigma_id: jt-ipam-131687
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.audit-change-refused
+      event.dataset: jt-ipam.postgresql
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0040
+      name:
+      - Stealth
+      - Impact
+    technique:
+      id:
+      - T1070
+      - T1565
+      name:
+      - Indicator Removal
+      - Data Manipulation
+    subtechnique:
+      id:
+      - T1565.001
+      name:
+      - 'Data Manipulation: Stored Data Manipulation'
+  tags:
+  - jt.rule.131687
+  - jt.pack.jt-ipam
+
+- metadata:
+    title: 'PostgreSQL: login as database user {{user.name}} failed'
+    author: Jason Tools
+    description: A database login with a wrong password (also Peer and Ident) on the jt-ipam host. The log line has no client address. Five within 5 minutes is the monitor 131689.
+    references:
+    - Migrated from jt-ipam 4.x rule 131688 (level 5)
+  sigma_id: jt-ipam-131688
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ipam
+  detection:
+    condition: selection
+    selection:
+      event.module: jt-ipam
+      tags: jt-ipam.db-login-failed
+      event.dataset: jt-ipam.postgresql
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131688
+  - jt.pack.jt-ipam
+

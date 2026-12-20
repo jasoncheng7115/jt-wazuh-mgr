@@ -1,0 +1,287 @@
+# jt-zpush 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 rules evaluate one event and keep no state (no frequency, same_user / same_source_ip,
+# different_user / different_srcip, if_matched_group, first-time-seen); the replacement is a monitor
+# that reads the index over a window and raises an alert per group (lib/pack5.py monitor_body; the
+# metrics / condition form is the extension documented in packs/jt-account-guard/v5/PORTING.md).
+#
+# Every monitor reads this pack's events (wazuh-events-v5-*, event.module zpush) by the decoder's
+# zpush.* tags, not findings: several 4.x counters were fed by level 2 events (successful requests,
+# mail sent, the bulk-download mark, the 503 exceptions), which have no finding on 5.x.
+#   zpush.as-failed         ActiveSync request summary, 401 with credentials (4.x 132210)
+#   zpush.ad-failed         autodiscover login rejected (4.x 132211)
+#   zpush.login-failed      either of the two (4.x group jt_zpush_login_failed)
+#   zpush.success           ActiveSync request summary, 2xx (4.x 132207, a login)
+#   zpush.backend-refusal   the mail server refused for a reason other than the password; on the FATAL
+#                           line once per request (4.x 132222 / 132249, the mark 132223 looked for)
+#   zpush.new-device        "Linking device ID": Z-Push's own first-seen record of an account and
+#                           device pair, used where 4.x used first-time-seen (132260 / 132261)
+#   zpush.bulk-export       5,000 or more items pending in one folder (4.x 132290)
+#   zpush.mail-sent         SendMail / SmartReply / SmartForward succeeded (4.x 132294)
+#   zpush.service-unavailable, zpush.fatal-other   FATAL lines (4.x 132234, 132205)
+#   zpush.trusted-address   private / shared / loopback, or listed in the KVDB (4.x CDB list)
+# 4.x counted through analysisd's memory (about 70 seconds on a busy manager unless memory_size was
+# raised); the monitors read the index, so their windows are real. Windows are at least 5 minutes.
+# 4.x counted "the current event plus N earlier ones that differ from it" (different_user /
+# different_srcip); a monitor sees the whole window at once, so that becomes a distinct count.
+# Not created or dry-run on the test machine (creating monitors is outside the porting brief);
+# the bodies are built by lib/pack5.py monitor_body without error.
+
+# ---- ActiveSync logins ----------------------------------------------------------------------------
+# 132214: one account, eight rejected ActiveSync logins in five minutes, from anywhere (brute force,
+# or a phone with a stale password). 4.x 132223 re-labelled a 401 summary whose request the mail
+# server refused for another reason (expired token, 2FA, ActiveSync disabled, the Z-Push server not
+# trusted, the webservice without rights), so it never counted; here those refusals of the same
+# account are subtracted.
+- id: '132214'
+  title: "Z-Push: repeated rejected ActiveSync logins for one account (brute force, or a device with a stale password)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: [zpush.as-failed, zpush.backend-refusal]}
+  window: 5m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {tags: zpush.as-failed}}
+    refused: {count: {tags: zpush.backend-refusal, log.level: fatal}}
+  condition: "fails - refused >= 8"
+
+# 132215 / 132216: one address, rejected ActiveSync logins for several accounts in ten minutes
+# (password spraying). Eight accounts once each, or two accounts failing 14 times between them (4.x
+# fired on the 14th with two stale phones behind one carrier address). Trusted addresses (private
+# ranges and the KVDB jt-zpush-trusted-addresses) take 132216, which no active response is meant for.
+# The refusal subtraction is not possible here (the refusal lines carry no address).
+- id: '132215'
+  title: "Z-Push: rejected ActiveSync logins for several accounts from one address (password spraying)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.as-failed}
+  exclude: {tags: zpush.trusted-address}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "users >= 8 || (users >= 2 && fails >= 14)"
+
+- id: '132216'
+  title: "Z-Push: rejected ActiveSync logins for several accounts from a trusted address (password spraying, or a proxy that hides the client address)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.as-failed}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {tags: zpush.trusted-address}}
+    users: {distinct: user.name, where: {tags: zpush.trusted-address}}
+  condition: "users >= 8 || (users >= 2 && fails >= 14)"
+
+# 132225: spraying from many addresses at once (Microsoft DEV-0343: one or two attempts per address
+# from hundreds of addresses): twenty rejected logins on one host in ten minutes, for ten or more
+# accounts from ten or more addresses. One address trying many accounts is 132215; one account
+# failing again and again is 132214.
+- id: '132225'
+  title: "Z-Push: rejected ActiveSync logins for many accounts from many addresses within ten minutes (distributed password spraying)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.as-failed}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+    ips: {distinct: source.ip}
+  condition: "fails >= 20 && users >= 10 && ips >= 10"
+
+# ---- autodiscover logins --------------------------------------------------------------------------
+# The same two patterns through autodiscover. The 4.x re-label of refused autodiscover logins
+# (132224) tied the FATAL line and the failure by the process id; the FATAL line has no account and
+# no address, so it is not subtracted here.
+- id: '132217'
+  title: "Z-Push: repeated rejected autodiscover logins for one account"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.ad-failed}
+  window: 5m
+  group_by: [user.name]
+  count: 8
+
+- id: '132218'
+  title: "Z-Push: rejected autodiscover logins for several accounts from one address (password spraying)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.ad-failed}
+  exclude: {tags: zpush.trusted-address}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "users >= 8 || (users >= 2 && fails >= 14)"
+
+- id: '132219'
+  title: "Z-Push: rejected autodiscover logins for several accounts from a trusted address (password spraying, or a proxy that hides the client address)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.ad-failed}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {tags: zpush.trusted-address}}
+    users: {distinct: user.name, where: {tags: zpush.trusted-address}}
+  condition: "users >= 8 || (users >= 2 && fails >= 14)"
+
+# ---- a login that works after the failures --------------------------------------------------------
+# 132220: a successful request of an account within 15 minutes after a brute force on it (the
+# password was guessed, or the owner corrected a stale password). A monitor cannot read another
+# monitor's alerts, so the brute force (132214) is re-checked in the same bucket over 15 minutes, and
+# the latest success must not be older than the first failure.
+- id: '132220'
+  title: "Z-Push: an account logged in after repeated rejected logins (password guessed, or a stale password corrected)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: [zpush.as-failed, zpush.backend-refusal, zpush.success]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {tags: zpush.as-failed}}
+    refused: {count: {tags: zpush.backend-refusal, log.level: fatal}}
+    logins: {count: {tags: zpush.success}}
+    first_fail: {first: {tags: zpush.as-failed}}
+    last_login: {last: {tags: zpush.success}}
+  condition: "fails - refused >= 8 && logins >= 1 && last_login >= first_fail"
+
+# 132221: an account works from an address that was spraying passwords (132215 / 132216 re-checked
+# in the bucket, trusted addresses included as in 4.x).
+- id: '132221'
+  title: "Z-Push: a login succeeded from an address that was spraying passwords"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: [zpush.as-failed, zpush.success]}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {tags: zpush.as-failed}}
+    users: {distinct: user.name, where: {tags: zpush.as-failed}}
+    logins: {count: {tags: zpush.success}}
+    first_fail: {first: {tags: zpush.as-failed}}
+    last_login: {last: {tags: zpush.success}}
+  condition: "(users >= 8 || (users >= 2 && fails >= 14)) && logins >= 1 && last_login >= first_fail"
+
+# ---- account takeover through ActiveSync ----------------------------------------------------------
+# 4.x raised a device first seen by the manager (first-time-seen of account and device id) from a
+# public address. 5.x has no first-time-seen; Z-Push's own "Linking device ID" line (4.x 132240, a
+# finding of its own) marks the first authenticated request of an account and device pair. That line
+# has no client address, so these monitors cannot require a public address as 4.x did (a new phone
+# set up on the office network after three typing errors also raises 132266).
+#
+# 132266 (and 132267, a new device after a brute force, which this one covers): a new device for
+# an account within 15 minutes after three or more rejected logins for it (ActiveSync or
+# autodiscover), the device linked after the first failure.
+- id: '132266'
+  title: "Z-Push: a new device was linked to an account after three or more rejected logins for it within 15 minutes"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: [zpush.login-failed, zpush.new-device]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {tags: zpush.login-failed}}
+    devices: {count: {tags: zpush.new-device}}
+    first_fail: {first: {tags: zpush.login-failed}}
+    last_device: {last: {tags: zpush.new-device}}
+  condition: "fails >= 3 && devices >= 1 && last_device >= first_fail"
+
+# 132268 / 132269: three devices new to the account within 15 minutes: several clients have the
+# password (phones keep their device id; a new phone is one device). 4.x: level 10 when the last one
+# came from a private address, 12 from a public one; the link line has no address, so one monitor.
+- id: '132268'
+  title: "Z-Push: three new devices were linked to one account within 15 minutes (several clients have the password)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.new-device}
+  window: 15m
+  group_by: [user.name]
+  distinct: {field: device.id, gte: 3}
+
+# ---- mailbox use ----------------------------------------------------------------------------------
+# 132291 / 132292 / 132293: a client of the account starts downloading 5,000 or more items of one
+# folder (the 4.x 132290 mark) within 15 minutes after a new device was linked to the account. 4.x
+# graded it by the new device's address (132291 public, level 8; 132292 private, level 5); without an
+# address on the link line both are 132291 here. 132293 (critical) is the same after a suspicious
+# login (three or more rejected logins, or three new devices: 132266 / 132268 re-checked); 132291
+# excludes that case, as 132293 won over it in 4.x. The order of the failures and the new device is
+# not checked in 132293 (a first/last time of an empty subset would make the bucket skip the trigger). The 4.x suspicious login "from a spraying
+# address" (132221) is not part of 132293 here (it is grouped by address, the download by account).
+- id: '132291'
+  title: "Z-Push: a client of an account is downloading a large folder within 15 minutes after a new device was linked (mailbox collection, or a new phone with a large mailbox)"
+  level: medium
+  source: events
+  match: {event.module: zpush, tags: [zpush.bulk-export, zpush.new-device, zpush.login-failed]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    exports: {count: {tags: zpush.bulk-export}}
+    devices: {count: {tags: zpush.new-device}}
+    newdevs: {distinct: device.id, where: {tags: zpush.new-device}}
+    fails: {count: {tags: zpush.login-failed}}
+    first_device: {first: {tags: zpush.new-device}}
+    last_export: {last: {tags: zpush.bulk-export}}
+  condition: "exports >= 1 && devices >= 1 && last_export >= first_device && fails < 3 && newdevs < 3"
+
+- id: '132293'
+  title: "Z-Push: a client of an account is downloading a large folder within 15 minutes of a suspicious login (new device after rejected logins, or several new devices): mailbox being collected"
+  level: critical
+  source: events
+  match: {event.module: zpush, tags: [zpush.bulk-export, zpush.new-device, zpush.login-failed]}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    exports: {count: {tags: zpush.bulk-export}}
+    devices: {count: {tags: zpush.new-device}}
+    newdevs: {distinct: device.id, where: {tags: zpush.new-device}}
+    fails: {count: {tags: zpush.login-failed}}
+    first_device: {first: {tags: zpush.new-device}}
+    last_export: {last: {tags: zpush.bulk-export}}
+  condition: "exports >= 1 && devices >= 1 && last_export >= first_device && (fails >= 3 || newdevs >= 3)"
+
+# 132295: 20 messages sent through ActiveSync by one account within ten minutes (a hijacked account
+# sending spam or phishing). On two hosts in ten days no phone sent anything through ActiveSync; one
+# message every 30 seconds is faster than anyone writes on a phone.
+- id: '132295'
+  title: "Z-Push: an account sent 20 messages through ActiveSync within ten minutes (a hijacked account sending spam or phishing)"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.mail-sent}
+  window: 10m
+  group_by: [user.name]
+  count: 20
+
+# ---- availability ---------------------------------------------------------------------------------
+# Each request that cannot reach the mail server ends with a ServiceUnavailableException (503); a
+# routine restart of the mail server produces a handful (5 in two minutes measured). 4.x: at most
+# every 30 / 60 minutes (ignore=); a bucket monitor keeps one active alert while it keeps matching.
+- id: '132235'
+  title: "Z-Push: the mail server is unavailable, repeated failed requests (503)"
+  level: medium
+  source: events
+  match: {event.module: zpush, tags: zpush.service-unavailable}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10
+
+- id: '132236'
+  title: "Z-Push: the mail server has been unavailable for most of an hour"
+  level: high
+  source: events
+  match: {event.module: zpush, tags: zpush.service-unavailable}
+  window: 60m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 60
+
+- id: '132254'
+  title: "Z-Push: repeated fatal errors on this host"
+  level: medium
+  source: events
+  match: {event.module: zpush, tags: zpush.fatal-other}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 10

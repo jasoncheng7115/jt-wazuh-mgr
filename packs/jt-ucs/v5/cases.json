@@ -1,0 +1,1832 @@
+[
+ {
+  "event": "2026-10-05T08:42:09.794649+08:00 dc1-example slapd[1996]: conn=1305771 fd=25 ACCEPT from IP=198.51.100.68:34167 (IP=0.0.0.0:7389)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131400 L1 (4.x case 0)",
+  "note": "real dc1; connection open quieted (built-in 2508 was level 3, ~7,000 a day) [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159488 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131401 L5 (4.x case 1)",
+  "note": "real dc1 (user and IPs sanitized); bind failure carries srcip and dstuser through the accumulator [5.x: the last line only; one of 3 lines]"
+ },
+ {
+  "event": "2026-10-07T01:00:51.918505+08:00 dc1-example slapd[1996]: conn=1317710 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131402 L3 (4.x case 2)",
+  "note": "real dc1; machine account bind failure at password rotation, recognised from the BIND line (no list) [5.x: the last line only; one of 3 lines] [5.x: machine account failure: 5.x cannot tell it from the RESULT line alone; 4.x 131402 (L3, quieting) not ported]"
+ },
+ {
+  "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159500 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131403 L8 (4.x case 3)",
+  "note": "synthesized from the real err=49 shape; privileged identity [5.x: the last line only; one of 3 lines] [5.x: the privileged account is on the BIND line of the connection: monitor 131403]"
+ },
+ {
+  "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159600 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131406 L2 (4.x case 4)",
+  "note": "real shape (address sanitized to a private one); a successful bind is level 2, no alert (near miss for 131401) [5.x: the last line only; one of 3 lines] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159700 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131404 L10 (4.x case 5)",
+  "note": "synthesized; 8 bind failures from one address in 2 minutes [5.x: the last line only; repeated 8x in 4.x] [5.x: the burst is monitor 131404 (per DC: the RESULT line has no address)]"
+ },
+ {
+  "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159800 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131401 L5 (4.x case 6)",
+  "note": "synthesized; 7 failures stay below the burst threshold (near miss for 131404) [5.x: the last line only; repeated 7x in 4.x]"
+ },
+ {
+  "event": "2026-10-02T01:05:20.000000+08:00 dc1-example slapd[1996]: slapd stopped.",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131405"
+  ],
+  "from4x": "131405 L5 (4.x case 7)",
+  "note": "synthesized from the OpenLDAP shutdown message"
+ },
+ {
+  "event": "2026-10-02T01:05:21.000000+08:00 dc1-example slapd[1996]: slapd starting",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (4.x case 8)",
+  "note": "synthesized; start message is not an alert"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1283855 op=53 ADD dn=\"uid=smoke-test-admin,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "fields": {
+   "user.target.id": "uid=smoke-test-admin,cn=users,dc=example,dc=com",
+   "user.target.name": "smoke-test-admin",
+   "event.id": "1283855",
+   "event.sequence": 53
+  },
+  "rules": [
+   "131411"
+  ],
+  "from4x": "131411 L3 (4.x case 9)",
+  "note": "real dc1 (names sanitized); user created by the udm command (bind admin) [5.x: the last line only; one of 3 lines]"
+ },
+ {
+  "event": "2026-10-02T08:15:06.587395+08:00 dc1-example slapd[1996]: conn=1283864 op=27 DEL dn=\"uid=smoke-test-admin,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131412"
+  ],
+  "from4x": "131412 L3 (4.x case 10)",
+  "note": "real dc1; user deleted [5.x: the last line only; one of 3 lines]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1283900 op=12 MODRDN dn=\"uid=alice,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131413"
+  ],
+  "from4x": "131413 L3 (4.x case 11)",
+  "note": "synthesized; user renamed or moved"
+ },
+ {
+  "event": "2026-09-27T21:53:30.375563+08:00 dc1-example slapd[1996]: conn=1252709 op=36 MOD dn=\"uid=svc-sso,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131414 L1 (4.x case 12)",
+  "note": "real dc1; plain user modification is recorded only [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1283870 op=60 MOD dn=\"cn=Domain Admins,cn=groups,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "fields": {
+   "group.name": "Domain Admins",
+   "tags": "ucs.dn-privileged-group"
+  },
+  "rules": [
+   "131419"
+  ],
+  "from4x": "131419 L12 (4.x case 13)",
+  "note": "synthesized from the real MOD dn shape; privileged group written [5.x: the last line only; one of 3 lines]"
+ },
+ {
+  "event": "2026-09-28T09:10:59.026004+08:00 dc1-example slapd[1996]: conn=1256016 op=108 MOD dn=\"cn=administrators,cn=builtin,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131419"
+  ],
+  "from4x": "131419 L12 (4.x case 14)",
+  "note": "synthesized; lower-case builtin DN as slapd logs it"
+ },
+ {
+  "event": "2026-10-02T08:14:13.021807+08:00 dc1-example slapd[1996]: conn=1283855 op=60 MOD dn=\"cn=App-Admins,cn=groups,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131418 L1 (4.x case 15)",
+  "note": "real dc1; ordinary group membership change recorded only (near miss for 131419) [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:13.101117+08:00 dc1-example slapd[1996]: conn=1283855 op=63 MOD dn=\"cn=Domain Users,cn=groups,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131418 L1 (4.x case 16)",
+  "note": "real dc1; Domain Users changes with every new user [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-27T18:17:04.466460+08:00 dc1-example slapd[1996]: conn=1251737 op=28 ADD dn=\"cn=App-Admins,cn=groups,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131417"
+  ],
+  "from4x": "131417 L3 (4.x case 17)",
+  "note": "real dc1; group created"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300001 op=40 ADD dn=\"cn=win11-pc1,cn=computers,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131420"
+  ],
+  "from4x": "131420 L5 (4.x case 18)",
+  "note": "synthesized; Windows computer joined"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300002 op=40 ADD dn=\"cn=dc3-example,cn=dc,cn=computers,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131421"
+  ],
+  "from4x": "131421 L10 (4.x case 19)",
+  "note": "synthesized; new domain controller object"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300003 op=41 DEL dn=\"cn=win11-pc1,cn=computers,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131422"
+  ],
+  "from4x": "131422 L3 (4.x case 20)",
+  "note": "synthesized; computer removed"
+ },
+ {
+  "event": "2026-10-04T06:39:07.206917+08:00 dc1-example slapd[1996]: conn=1296575 op=5051 MOD dn=\"cn=ws01,cn=computers,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131423 L1 (4.x case 21)",
+  "note": "real dc1; machine account change recorded only [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.246038+08:00 dc1-example slapd[1996]: conn=1283855 op=24 ADD dn=\"cn=smoke-test-admin,cn=uid,cn=temporary,cn=univention,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (4.x case 22)",
+  "note": "real dc1; UDM lock object (hundreds a month) must not alert"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300004 op=12 MOD dn=\"cn=admin,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131424"
+  ],
+  "from4x": "131424 L10 (4.x case 23)",
+  "note": "synthesized; the cn=admin account written"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300005 op=13 DEL dn=\"uid=Administrator,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131416"
+  ],
+  "from4x": "131416 L10 (4.x case 24)",
+  "note": "synthesized; privileged account deleted"
+ },
+ {
+  "event": "2026-09-27T21:53:30.375866+08:00 dc1-example slapd[1996]: conn=1252709 op=36 MOD attr=krb5KDCFlags userPassword krb5Key krb5KeyVersionNumber pwhistory sambaNTPassword sambaPwdLastSet sambaAcctFlags shadowExpire",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131426 L5 (4.x case 25)",
+  "note": "real dc1 (account name sanitized); user password reset through UDM [5.x: the last line only; one of 2 lines] [5.x: MOD attr line: monitor 131426 joins it to the MOD dn= line]"
+ },
+ {
+  "event": "2026-10-04T06:39:07.207185+08:00 dc1-example slapd[1996]: conn=1296575 op=5051 MOD attr=sambaNTPassword krb5Key krb5KeyVersionNumber shadowLastChange sambaPwdLastSet",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131425 L1 (4.x case 26)",
+  "note": "real dc1; machine password change synced by the S4 connector stays quiet [5.x: the last line only; one of 2 lines] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-07T01:00:51.853240+08:00 dc1-example slapd[1996]: conn=1317707 op=19 MOD attr=krb5Key krb5KeyVersionNumber userPassword sambaNTPassword sambaPwdLastSet",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131425 L1 (4.x case 27)",
+  "note": "real dc1; DC machine password rotation stays quiet [5.x: the last line only; one of 2 lines] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716900+08:00 dc1-example slapd[1996]: conn=1300006 op=30 MOD attr=krb5Key krb5KeyVersionNumber userPassword sambaNTPassword sambaPwdLastSet pwhistory",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131427 L10 (4.x case 28)",
+  "note": "synthesized from the real shape; Administrator password set [5.x: the last line only; one of 2 lines] [5.x: MOD attr line: monitor 131427 joins it to the MOD dn= line]"
+ },
+ {
+  "event": "2026-10-02T08:14:13.025759+08:00 dc1-example slapd[1996]: conn=1283855 op=60 MOD attr=memberUid uniqueMember",
+  "location": "/var/log/syslog",
+  "fields": {
+   "wazuh.space.event_discarded": true
+  },
+  "rules": [],
+  "from4x": "none (4.x case 29)",
+  "note": "real dc1; membership attribute line alone does not alert"
+ },
+ {
+  "event": "2026-09-24T06:57:07.456742+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_unix(univention-management-console:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=administrator",
+  "location": "/var/log/auth.log",
+  "fields": {
+   "user.name": "administrator",
+   "event.action": "umc-local-password-check-failed",
+   "host.hostname": "dc1-example"
+  },
+  "rules": [],
+  "from4x": "131432 L2 (4.x case 30)",
+  "note": "real dc1; first PAM step of every UMC login (was 2501 level 5) [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user administrator authenticated as administrator@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "fields": {
+   "user.name": "administrator",
+   "user.email": "administrator@EXAMPLE.COM",
+   "tags": "ucs.admin-class"
+  },
+  "rules": [
+   "131437"
+  ],
+  "from4x": "131437 L3 (4.x case 31)",
+  "note": "real dc1; Administrator UMC login is admin-class, level 3"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): authentication failure; logname=alice uid=0 euid=0 tty= ruser= rhost=",
+  "location": "/var/log/auth.log",
+  "fields": {
+   "user.name": "alice",
+   "event.outcome": "failure"
+  },
+  "rules": [
+   "131433"
+  ],
+  "from4x": "131433 L5 (4.x case 32)",
+  "note": "synthesized from the real pam_krb5 sshd failure shape; UMC login failed"
+ },
+ {
+  "event": "2026-09-24T06:57:07.456167+08:00 dc1-example unix_chkpwd[1449744]: password check failed for user (administrator)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5557 L5 (4.x case 33)",
+  "note": "real dc1; with the shipped list a non-machine domain account keeps the built-in 5557 (UMC login: rare) [5.x: no finding (4.x level 5 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.456167+08:00 web1 unix_chkpwd[1449744]: password check failed for user (administrator)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5557 L5 (4.x case 34)",
+  "note": "real shape; host not in the DC list still alerts (near miss) [5.x: no finding (4.x level 5 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:46.623916+08:00 dc1-example sshd[552164]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.0.2.113  user=dc2-example$",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131435 L2 (4.x case 35)",
+  "note": "real dc1; machine account pam_unix failure recorded only, without any list [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:46.623916+08:00 web1 sshd[552164]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.0.2.113  user=alice",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5503 L5 (4.x case 36)",
+  "note": "real shape; not a listed DC (near miss) [5.x: no finding (4.x level 5 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-05T17:30:45.131304+08:00 dc1-example sshd[1884239]: Accepted keyboard-interactive/pam for root from 192.0.2.144 port 44020 ssh2",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5715 L3 (4.x case 37)",
+  "note": "real dc1; root password login keeps the built-in level 3 with the shipped list (admin-class, private) [5.x: no finding (4.x level 3 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T11:47:51.731301+08:00 dc1-example sshd[930993]: Accepted publickey for root from 192.0.2.200 port 56421 ssh2: ED25519 SHA256:e4Ofjw6RZyt7JZaEHHh2tCwVPpdAkmzUtDYc1aOtr3g",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5715 L3 (4.x case 38)",
+  "note": "real dc1; root key login stays at the built-in level (near miss) [5.x: no finding (4.x level 3 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-05T17:30:45.131304+08:00 web1 sshd[1884239]: Accepted keyboard-interactive/pam for root from 192.0.2.144 port 44020 ssh2",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5715 L3 (4.x case 39)",
+  "note": "real shape; password root login to a host that is not a DC (near miss) [5.x: no finding (4.x level 3 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T01:05:26.111111+08:00 dc1-example sshd[3238176]: pam_krb5(sshd:auth): authentication failure; logname=dc2-example$ uid=0 euid=0 tty=ssh ruser= rhost=192.0.2.113",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "2501 L5 (4.x case 40)",
+  "note": "real dc1; a real Kerberos SSH failure keeps the built-in alert [5.x: no finding (4.x level 5 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.879713+08:00 dc1-example directory_logger: DN=uid=smoke-test-admin,cn=users,dc=example,dc=com#012ID=8965#012Modifier=cn=admin,dc=example,dc=com#012Timestamp=02.10.2026 00:14:12#012New Hash=01aba82e1bb59bd332b6a61eb975ff24",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131440 L2 (4.x case 41)",
+  "note": "real dc1; change made by a service (cn=admin) is recorded only [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-28T09:10:59.300000+08:00 dc1-example directory_logger: DN=cn=App-Admins,cn=groups,dc=example,dc=com#012ID=8562#012Modifier=uid=Administrator,cn=users,dc=example,dc=com#012Timestamp=28.09.2026 01:10:59#012New Hash=8fc228348db7e8d375360fce51839dc3",
+  "location": "/var/log/syslog",
+  "fields": {
+   "user.id": "uid=Administrator,cn=users,dc=example,dc=com",
+   "user.name": "Administrator",
+   "group.id": "cn=App-Admins,cn=groups,dc=example,dc=com",
+   "event.id": "8562"
+  },
+  "rules": [
+   "131441"
+  ],
+  "from4x": "131441 L3 (4.x case 42)",
+  "note": "real dc1 record 8562 in the syslog line format; group changed by a person in UMC"
+ },
+ {
+  "event": "2026-10-02T08:14:13.488293+08:00 dc1-example directory_logger: DN=cn=Domain Admins,cn=groups,dc=example,dc=com#012ID=8967#012Modifier=cn=admin,dc=example,dc=com#012Timestamp=02.10.2026 00:14:13#012New Hash=035e2a5b4e3f146314119c67afaafb68",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131442"
+  ],
+  "from4x": "131442 L12 (4.x case 43)",
+  "note": "synthesized from the real line; privileged group changed by a service"
+ },
+ {
+  "event": "2026-10-02T08:14:13.488293+08:00 dc1-example directory_logger: DN=cn=Domain Admins,cn=groups,dc=example,dc=com#012ID=8968#012Modifier=uid=Administrator,cn=users,dc=example,dc=com#012Timestamp=02.10.2026 00:14:13#012New Hash=035e2a5b4e3f146314119c67afaafb69",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131442"
+  ],
+  "from4x": "131442 L12 (4.x case 44)",
+  "note": "synthesized; privileged group changed by a person (child of both 131440 and 131441)"
+ },
+ {
+  "event": "2026-10-04T21:11:27.000000+08:00 dc1-example directory_logger: DN=uid=Administrator,cn=users,dc=example,dc=com#012ID=8990#012Modifier=cn=admin,dc=example,dc=com#012Timestamp=04.10.2026 13:11:27#012New Hash=0f7bdff6b164cb2a1c0f7bdff6b164cb",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131443"
+  ],
+  "from4x": "131443 L7 (4.x case 45)",
+  "note": "synthesized; the Administrator account changed"
+ },
+ {
+  "event": "2026-10-02T01:05:15.886653+08:00 dc1-example directory_logger: DN=cn=dc1-example,cn=dc,cn=computers,dc=example,dc=com#012ID=8963#012Modifier=cn=dc1-example,cn=dc,cn=computers,dc=example,dc=com#012Timestamp=01.10.2026 17:05:15#012New Hash=7de38fb170b2bde08133d2d778a4b5e3",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131440 L2 (4.x case 46)",
+  "note": "real dc1; DC changing its own machine password is recorded only [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T01:05:25.195079+08:00 dc1-example samba-ad-dc[3237982]: Stopping Samba AD DC server: samba",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131451"
+  ],
+  "from4x": "131451 L5 (4.x case 47)",
+  "note": "real dc1; Samba AD DC stopped (here: machine password rotation)"
+ },
+ {
+  "event": "2026-10-02T01:05:34.313095+08:00 dc1-example samba-ad-dc[3238152]: Starting Samba AD DC server: samba.",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131452"
+  ],
+  "from4x": "131452 L3 (4.x case 48)",
+  "note": "real dc1"
+ },
+ {
+  "event": "2026-10-02T01:05:25.455746+08:00 dc1-example samba-ad-dc[3238022]: Stopping nmbd (via systemctl): nmbd.service.",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (4.x case 49)",
+  "note": "real dc1; nmbd line of the same restart does not alert"
+ },
+ {
+  "event": "2026-10-11T03:00:00.000000+08:00 dc1-example systemd[1]: samba-ad-dc.service: Failed with result 'exit-code'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "131453"
+  ],
+  "from4x": "131453 L10 (4.x case 50)",
+  "note": "synthesized from the systemd unit failure format"
+ },
+ {
+  "event": "2026-09-10T01:06:49.299238+08:00 dc1-example systemd[1]: samba-ad-dc.service: Deactivated successfully.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none (4.x case 51)",
+  "note": "real dc1; normal stop (near miss for 131453)"
+ },
+ {
+  "event": "2026-10-11T03:00:00.000000+08:00 dc1-example systemd[1]: slapd.service: Failed with result 'exit-code'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "131454"
+  ],
+  "from4x": "131454 L10 (4.x case 52)",
+  "note": "synthesized"
+ },
+ {
+  "event": "2026-10-11T03:00:00.000000+08:00 dc1-example systemd[1]: univention-directory-listener.service: Failed with result 'exit-code'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "131455"
+  ],
+  "from4x": "131455 L8 (4.x case 53)",
+  "note": "synthesized"
+ },
+ {
+  "event": "2026-09-30T10:00:00.436476+08:00 dc1-example systemd[1]: univention-management-console-server.service: Failed with result 'signal'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "131456"
+  ],
+  "from4x": "131456 L5 (4.x case 54)",
+  "note": "real dc1 (UMC server SEGV once in 30 days)"
+ },
+ {
+  "event": "2026-09-10T01:07:17.195291+08:00 dc1-example systemd[1]: sssd-pam-priv.socket: Failed with result 'exit-code'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none (4.x case 55)",
+  "note": "real dc1; sssd-pam socket failures (about 60 a day) produce no alert"
+ },
+ {
+  "event": "2026-09-10T01:07:15.436476+08:00 dc1-example systemd[1]: sssd.service: Failed with result 'signal'.",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none (4.x case 56)",
+  "note": "real dc1; sssd crash at the rotation restart is not a DC service"
+ },
+ {
+  "event": "10.0.250.2 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:103.0) Gecko/20100101 Firefox/103.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131462 L2 (4.x case 57)",
+  "note": "real dc1 (address sanitized to a private one); accepted UMC login from a private address is level 2 [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "198.51.100.169 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 401 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:103.0) Gecko/20100101 Firefox/103.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "131460"
+  ],
+  "from4x": "131460 L5 (4.x case 58)",
+  "note": "synthesized from the real line; UMC login rejected"
+ },
+ {
+  "event": "198.51.100.170 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 401 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:103.0) Gecko/20100101 Firefox/103.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "131460"
+  ],
+  "from4x": "131461 L10 (4.x case 59)",
+  "note": "synthesized; 8 rejected logins from one address [5.x: the last line only; repeated 8x in 4.x] [5.x: the burst is monitor 131461]"
+ },
+ {
+  "event": "198.51.100.171 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 401 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:103.0) Gecko/20100101 Firefox/103.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "131460"
+  ],
+  "from4x": "131460 L5 (4.x case 60)",
+  "note": "synthesized; 7 rejected logins stay below the burst threshold (near miss for 131461) [5.x: the last line only; repeated 7x in 4.x]"
+ },
+ {
+  "event": "198.51.100.169 - - [02/Sep/2026:15:34:53 +0800] \"GET /univention/login/ HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:103.0) Gecko/20100101 Firefox/103.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none (4.x case 61)",
+  "note": "real dc1; the login page itself (about 940 a day, monitoring) does not alert"
+ },
+ {
+  "event": "2026-10-07T01:01:24.000000+08:00 dc2-example ADMINDIARY: {\"username\": \"root\", \"hostname\": \"dc2-example\", \"message\": {\"en\": \"Machine account password of {hostname} changed successfully\", \"de\": \"Maschinenpasswort von {hostname} erfolgreich ge\\u00e4ndert\"}, \"args\": {\"hostname\": \"dc2-example\"}, \"timestamp\": \"2026-10-07 01:01:24\", \"tags\": [], \"context_id\": \"8a4eca21-ab13-44af-bd74-99b85a73294d\", \"event\": \"SERVER_PASSWORD_CHANGED\", \"type\": \"Entry v1\"}",
+  "location": "/var/log/univention/jt-admindiary.log",
+  "rules": [],
+  "from4x": "131491 L2 (4.x case 62)",
+  "note": "real dc2 via Graylog (host sanitized); routine machine password change [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-07T01:00:51.000000+08:00 dc2-example ADMINDIARY: {\"username\": \"dc2-example\", \"hostname\": \"dc2-example\", \"message\": {\"en\": \"Replica Directory Node {name} modified\", \"de\": \"Replica Directory Node {name} bearbeitet\"}, \"args\": {\"module\": \"computers/domaincontroller_slave\", \"name\": \"dc2-example\"}, \"timestamp\": \"2026-10-07 01:00:51\", \"tags\": [], \"context_id\": \"4223825c-f8a0-4237-82ed-be655b9983dd\", \"event\": \"UDM_COMPUTERS_DOMAINCONTROLLER_SLAVE_MODIFIED\", \"type\": \"Entry v1\"}",
+  "location": "/var/log/univention/jt-admindiary.log",
+  "rules": [],
+  "from4x": "131491 L2 (4.x case 63)",
+  "note": "real dc2 via Graylog; DC object modified by itself [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T21:11:27.000000+08:00 dc1-example ADMINDIARY: {\"username\": \"cn=admin\", \"hostname\": \"dc1-example\", \"message\": {\"en\": \"User {username} modified\", \"de\": \"Benutzer {username} bearbeitet\"}, \"args\": {\"module\": \"users/user\", \"username\": \"Administrator\"}, \"timestamp\": \"2026-10-04 13:11:27\", \"tags\": [], \"context_id\": \"0f7bdff6-b164-4bcb-8be4-e9616c869a7b\", \"event\": \"UDM_USERS_USER_MODIFIED\", \"type\": \"Entry v1\"}",
+  "location": "/var/log/univention/jt-admindiary.log",
+  "fields": {
+   "user.name": "cn=admin",
+   "user.target.name": "Administrator",
+   "event.action": "UDM_USERS_USER_MODIFIED"
+  },
+  "rules": [
+   "131493"
+  ],
+  "from4x": "131493 L7 (4.x case 64)",
+  "note": "real dc1 via Graylog; Administrator account modified"
+ },
+ {
+  "event": "2026-10-11T10:10:00.000000+08:00 dc1-example ADMINDIARY: {\"username\": \"Administrator\", \"hostname\": \"dc1-example\", \"message\": {\"en\": \"User {username} created\", \"de\": \"Benutzer {username} angelegt\"}, \"args\": {\"module\": \"users/user\", \"username\": \"alice\"}, \"timestamp\": \"2026-10-11 02:10:00\", \"tags\": [], \"context_id\": \"11111111-2222-3333-4444-555555555555\", \"event\": \"UDM_USERS_USER_CREATED\", \"type\": \"Entry v1\"}",
+  "location": "/var/log/univention/jt-admindiary.log",
+  "rules": [
+   "131490"
+  ],
+  "from4x": "131490 L3 (4.x case 65)",
+  "note": "synthesized from the real Admin Diary shape; user created"
+ },
+ {
+  "event": "2026-10-11T10:11:00.000000+08:00 dc1-example ADMINDIARY: {\"username\": \"Administrator\", \"hostname\": \"dc1-example\", \"message\": {\"en\": \"Group {group} modified\", \"de\": \"Gruppe {group} bearbeitet\"}, \"args\": {\"module\": \"groups/group\", \"group\": \"Domain Admins\"}, \"timestamp\": \"2026-10-11 02:11:00\", \"tags\": [], \"context_id\": \"11111111-2222-3333-4444-555555555556\", \"event\": \"UDM_GROUPS_GROUP_MODIFIED\", \"type\": \"Entry v1\"}",
+  "location": "/var/log/univention/jt-admindiary.log",
+  "fields": {
+   "group.name": "Domain Admins"
+  },
+  "rules": [
+   "131492"
+  ],
+  "from4x": "131492 L12 (4.x case 66)",
+  "note": "synthesized; the group argument key is assumed (group); privileged group changed in UMC"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000001+08:00 dc1-example slapd[1996]: conn=2000001 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131406 L2 (4.x case 67)",
+  "note": "POLICY 1.1: synthesized from real slapd lines; ordinary bind from a private address, 50 times, stays below level 3 [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000002+08:00 dc1-example slapd[1996]: conn=2000002 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131406 L2 (4.x case 68)",
+  "note": "POLICY 1.1: synthesized; cn=admin bind from a private address stays level 2 (per-request API binds, 6,600 a day measured) [5.x: the last line only; one of 4 lines] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=2000003 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131407 L5 (4.x case 69)",
+  "note": "POLICY 1.1: synthesized; bind from an external IPv4 address [5.x: the last line only; one of 4 lines] [5.x: the address is on the ACCEPT line: monitor 131407]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000004+08:00 dc1-example slapd[1996]: conn=2000004 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131408 L8 (4.x case 70)",
+  "note": "POLICY 1.1: synthesized; admin-class bind from an external address [5.x: the last line only; one of 4 lines] [5.x: the address and the account are on other lines: monitor 131408]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000110+08:00 dc1-example slapd[1996]: conn=2000110 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131409 L10 (4.x case 71)",
+  "note": "POLICY 1.1: synthesized; success after three bind failures from the same address [5.x: the last line only; one of 13 lines] [5.x: success after failures across connections: 4.x 131409 not ported]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000210+08:00 dc1-example slapd[1996]: conn=2000210 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131406 L2 (4.x case 72)",
+  "note": "POLICY 1.1: synthesized; two failures then success is not \"repeated\" (near miss for 131409) [5.x: the last line only; one of 10 lines] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000005+08:00 dc1-example slapd[1996]: conn=2000005 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131401 L5 (4.x case 73)",
+  "note": "POLICY 1.1: synthesized; a user DN is not a machine account (near miss for 131402) [5.x: the last line only; one of 3 lines]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user frank authenticated as frank@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "131438 L3 (4.x case 74)",
+  "note": "POLICY 1.1: synthesized from the real line; first UMC login of an ordinary account on this DC (fts) [5.x: first login (if_fts): 5.x has no first-time-seen; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user grace authenticated as grace@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "131431 L2 (4.x case 75)",
+  "note": "POLICY 1.1: synthesized; the same ordinary account 50 times: only the first is new, the last is level 2 [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user heidi authenticated as heidi@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "131439 L10 (4.x case 76)",
+  "note": "POLICY 1.1: synthesized; login after three failed logins of the same account [5.x: the last line only; one of 4 lines] [5.x: the burst before the login is monitor 131439]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user ivan authenticated as ivan@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "131438 L3 (4.x case 77)",
+  "note": "POLICY 1.1: synthesized; two failures are not \"repeated\" (near miss for 131439; first login, so fts) [5.x: the last line only; one of 3 lines] [5.x: first login (if_fts): 5.x has no first-time-seen; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user mallory authenticated as mallory@EXAMPLE.COM",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "131438 L3 (4.x case 78)",
+  "note": "POLICY 1.1: synthesized; failures of another account do not count (near miss for 131439) [5.x: the last line only; one of 4 lines] [5.x: first login (if_fts): 5.x has no first-time-seen; an ordinary account login gives no finding]"
+ },
+ {
+  "event": "10.0.250.3 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131462 L2 (4.x case 79)",
+  "note": "POLICY 1.1: synthesized from the real line; accepted login from a private address, 50 times [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "203.0.113.170 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "131463"
+  ],
+  "from4x": "131463 L5 (4.x case 80)",
+  "note": "POLICY 1.1: synthesized; accepted login from an external IPv4 address"
+ },
+ {
+  "event": "10.0.250.4 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131464 L10 (4.x case 81)",
+  "note": "POLICY 1.1: synthesized; accepted after three rejected logins from the same address [5.x: the last line only; one of 4 lines] [5.x: the login after rejections is monitor 131464]"
+ },
+ {
+  "event": "10.0.250.5 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131462 L2 (4.x case 82)",
+  "note": "POLICY 1.1: synthesized; two rejections are not \"repeated\" (near miss for 131464) [5.x: the last line only; one of 3 lines] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "10.0.30.174 - - [02/Sep/2026:15:34:53 +0800] \"POST /univention/auth HTTP/1.1\" 200 695 \"https://dc1.example.com/univention/login/?location=/univention/umc/\" \"Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131462 L2 (4.x case 83)",
+  "note": "POLICY 1.1: synthesized; rejections from another address do not count (near miss for 131464) [5.x: the last line only; one of 4 lines] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:44.128074+08:00 dc1-example sshd[552126]: Accepted keyboard-interactive/pam for dc2-example$ from 10.0.250.1 port 38106 ssh2",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131444 L2 (4.x case 84)",
+  "note": "POLICY 1.1: real dc1 shape (address sanitized); DC replication login by a machine account, 50 times [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:44.128074+08:00 dc1-example sshd[552126]: Accepted keyboard-interactive/pam for dc2-example$ from 203.0.113.13 port 38106 ssh2",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "fields": {
+   "user.name": "dc2-example$",
+   "source.ip": "203.0.113.13"
+  },
+  "rules": [
+   "131445"
+  ],
+  "from4x": "131445 L8 (4.x case 85)",
+  "note": "POLICY 1.1: synthesized; machine account SSH login from an external address"
+ },
+ {
+  "event": "2026-10-04T00:00:44.128074+08:00 dc1-example sshd[552126]: Accepted keyboard-interactive/pam for alice from 10.0.250.1 port 38106 ssh2",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5715 L3 (4.x case 86)",
+  "note": "POLICY 1.1: synthesized; ordinary account SSH stays with the built-in rule (near miss for 131444) [5.x: no finding (4.x level 3 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:44.135780+08:00 dc1-example sshd[552126]: pam_unix(sshd:session): session opened for user dc2-example$(uid=2013) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131446 L2 (4.x case 87)",
+  "note": "POLICY 1.1: real dc1 (host sanitized); machine account SSH session opened [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:45.629619+08:00 dc1-example sshd[552126]: pam_unix(sshd:session): session closed for user dc2-example$",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131446 L2 (4.x case 88)",
+  "note": "POLICY 1.1: real dc1; machine account SSH session closed [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:46.623351+08:00 dc1-example unix_chkpwd[552166]: password check failed for user (dc2-example$)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131434 L2 (4.x case 89)",
+  "note": "POLICY 1.1: real dc1; machine account unix_chkpwd failure, without any list [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:45.135780+08:00 dc1-example sshd[552127]: pam_unix(sshd:session): session opened for user root(uid=0) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "5501 L3 (4.x case 90)",
+  "note": "POLICY 1.1: real shape; root SSH session keeps the built-in alert (near miss for 131446) [5.x: no finding (4.x level 3 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-27T08:14:13.056666+08:00 dc1-example smbd[3803332]: pam_unix(samba:session): session opened for user monitor(uid=2022) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131447 L2 (4.x case 91)",
+  "note": "POLICY 1.1: real dc1; monitoring account file share session, 50 times [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-27T08:14:13.056666+08:00 dc1-example smbd[3803332]: pam_unix(samba:session): session closed for user EXAMPLE+monitor",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131447 L2 (4.x case 92)",
+  "note": "POLICY 1.1: real dc1 (domain sanitized); session closed [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-04T00:00:50.133626+08:00 dc1-example smbd: pam_unix(samba:session): session closed for user NT AUTHORITY+ANONYMOUS LOGON",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131447 L2 (4.x case 93)",
+  "note": "POLICY 1.1: real dc1; anonymous session closed [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-27T08:14:13.056666+08:00 dc1-example smbd[637427]: pam_unix(samba:session): session opened for user WS01$(uid=2025) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131447 L2 (4.x case 94)",
+  "note": "POLICY 1.1: real dc1 (host sanitized); machine account file share session [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-09-27T08:14:13.056666+08:00 dc1-example smbd[637788]: pam_unix(samba:session): session opened for user Administrator(uid=2002) by (uid=0)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [
+   "131448"
+  ],
+  "from4x": "131448 L3 (4.x case 95)",
+  "note": "POLICY 1.1: real dc1; admin-class file share session"
+ },
+ {
+  "event": "2026-09-24T06:57:07.456167+08:00 DC-SHORT-HOSTNAME unix_chkpwd[1449744]: password check failed for user (administrator)",
+  "location": "/var/log/auth.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131449 L2 (4.x case 96)",
+  "note": "POLICY 1.1: real dc1 shape; OPTIONAL list: domain account check failure on a listed DC is recorded only [host renamed to the KVDB placeholder DC-SHORT-HOSTNAME] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-05T17:30:45.131304+08:00 DC-SHORT-HOSTNAME sshd[1884239]: Accepted keyboard-interactive/pam for root from 192.0.2.144 port 44020 ssh2",
+  "location": "/var/log/auth.log",
+  "fields": {
+   "source.ip": "192.0.2.144",
+   "user.name": "root"
+  },
+  "rules": [
+   "131436"
+  ],
+  "from4x": "131436 L8 (4.x case 97)",
+  "note": "POLICY 1.1: real dc1 shape; OPTIONAL list: root password login to a listed DC is level 8 [host renamed to the KVDB placeholder DC-SHORT-HOSTNAME]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"alice@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "source.ip": "198.51.100.20",
+   "user.name": "alice@EXAMPLE.COM",
+   "service.name": "Kerberos KDC",
+   "event.reason": "NT_STATUS_WRONG_PASSWORD",
+   "event.action": "authentication-failure"
+  },
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 98)",
+  "note": "1.2 F1: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; Kerberos pre-authentication failure (Samba up to 4.23: two leading spaces)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit: {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"alice@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 99)",
+  "note": "1.2 F1: same failure in the Samba 4.24 shape (no leading spaces, bug 15898)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:445\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"SMB2\", \"authDescription\": \"NTLMSSP\", \"clientDomain\": \"EXAMPLE\", \"clientAccount\": \"alice\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"NTLMv2\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 100)",
+  "note": "1.2 F1: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; NTLM over SMB (written by smbd into the same file)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_ACCOUNT_DISABLED\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"bob@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131474"
+  ],
+  "from4x": "131474 L6 (4.x case 101)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; disabled account used"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"Administrator@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131476"
+  ],
+  "from4x": "131476 L8 (4.x case 102)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; privileged account"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:445\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"SMB2\", \"authDescription\": \"NTLMSSP\", \"clientDomain\": \"EXAMPLE\", \"clientAccount\": \"Administrator\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"NTLMv2\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131476"
+  ],
+  "from4x": "131476 L8 (4.x case 103)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; privileged account over SMB"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_ACCOUNT_DISABLED\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.20:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"Administrator@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131474"
+  ],
+  "from4x": "131474 L6 (4.x case 104)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; disabled privileged account stays at the disabled-account rule (mutually exclusive)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:10.0.250.7:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"erin@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131494 L3 (4.x case 105)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; first logon of an (account, address) pair from a private address (fts) [5.x: first logon of a pair (if_fts): 5.x has no first-time-seen]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.21:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"carol@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131477 L10 (4.x case 106)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; 10 failures of one account from one address in 5 minutes [5.x: the last line only; repeated 10x in 4.x] [5.x: the burst is monitor 131477]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.22:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"carol@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 107)",
+  "note": "synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; 9 failures stay below the burst threshold (near miss for 131477; same account, so not spraying either) [5.x: the last line only; repeated 9x in 4.x]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:10.0.250.8:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"olivia@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131472 L2 (4.x case 108)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; ordinary logon 50 times from a private address, last is level 2 [5.x: the last line only; repeated 50x in 4.x] [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:10.0.250.9:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"Administrator@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131487"
+  ],
+  "from4x": "131487 L3 (4.x case 109)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; admin-class logon from a private address"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:203.0.113.23:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"peggy@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "tags": "ucs.external-address",
+   "source.ip": "203.0.113.23"
+  },
+  "rules": [
+   "131488"
+  ],
+  "from4x": "131488 L5 (4.x case 110)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; logon from an external address"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:203.0.113.24:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"Administrator@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131489"
+  ],
+  "from4x": "131489 L8 (4.x case 111)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; admin-class logon from an external address"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:10.0.250.10:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"trent@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131495 L10 (4.x case 112)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; logon after three failures from the same address [5.x: the last line only; one of 4 lines] [5.x: logon after failures is monitor 131495]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:10.0.250.11:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"victor@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131494 L3 (4.x case 113)",
+  "note": "POLICY: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; two failures are not repeated (near miss for 131495; new pair) [5.x: the last line only; one of 3 lines] [5.x: first logon of a pair (if_fts): 5.x has no first-time-seen]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": \"ipv4:192.0.2.10:445\", \"remoteAddress\": \"ipv4:10.0.250.12:51234\", \"serviceDescription\": \"SMB2\", \"authDescription\": \"NTLMSSP\", \"clientDomain\": \"EXAMPLE\", \"clientAccount\": \"walter\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"NTLMv2\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131494 L3 (4.x case 114)",
+  "note": "1.2 F1: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; NTLM logon over SMB now takes the same decoder (fts applies) [5.x: first logon of a pair (if_fts): 5.x has no first-time-seen]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4624, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_OK\", \"localAddress\": null, \"remoteAddress\": null, \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"svc-backup@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "source.ip": null,
+   "event.action": "logged-in"
+  },
+  "rules": [],
+  "from4x": "131472 L2 (4.x case 115)",
+  "note": "1.2: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; logon without a remote address (null): the fts child does not match, the field decoders still do [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.30:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"fay@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131469 L10 (4.x case 116)",
+  "note": "1.2 item 2: synthesized from Samba 4.21 source (key order of auth/auth_log.c), agent out_format header; six failures for six different accounts from one address (kerbrute-style spraying) [5.x: the last line only; one of 6 lines] [5.x: spraying is monitor 131469]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_WRONG_PASSWORD\", \"localAddress\": \"ipv4:192.0.2.10:88\", \"remoteAddress\": \"ipv4:198.51.100.31:51234\", \"serviceDescription\": \"Kerberos KDC\", \"authDescription\": \"ENC-TS Pre-authentication\", \"clientDomain\": null, \"clientAccount\": \"eve@EXAMPLE.COM\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": null, \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": \"aes256-cts-hmac-sha1-96\", \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 117)",
+  "note": "1.2 item 2: five different accounts stay below the spraying threshold (near miss for 131469) [5.x: the last line only; one of 5 lines]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_ACCESS_DENIED\", \"localAddress\": \"ipv4:192.0.2.10:49668\", \"remoteAddress\": \"ipv4:198.51.100.40:49710\", \"serviceDescription\": \"NETLOGON\", \"authDescription\": \"ServerAuthenticate\", \"clientDomain\": \"EXAMPLE\", \"clientAccount\": \"DC1$\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": \"DC1\", \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": null, \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "service.name": "NETLOGON",
+   "user.name": "DC1$",
+   "user.domain": "EXAMPLE"
+  },
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131471 L12 (4.x case 118)",
+  "note": "1.2 item 6: synthesized from dcerpc_netlogon.c (ServerAuthenticate3 audit, Samba 4.21); a burst of failed Netlogon authentications (Zerologon PoC sends about 2,000) [5.x: the last line only; repeated 22x in 4.x] [5.x: the Netlogon burst is monitor 131471]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"Authentication\", \"Authentication\": {\"version\": {\"major\": 1, \"minor\": 3}, \"eventId\": 4625, \"logonId\": \"0\", \"logonType\": 3, \"status\": \"NT_STATUS_ACCESS_DENIED\", \"localAddress\": \"ipv4:192.0.2.10:49668\", \"remoteAddress\": \"ipv4:198.51.100.41:49710\", \"serviceDescription\": \"NETLOGON\", \"authDescription\": \"ServerAuthenticate\", \"clientDomain\": \"EXAMPLE\", \"clientAccount\": \"WS01$\", \"workstation\": null, \"becameAccount\": null, \"becameDomain\": null, \"becameSid\": null, \"mappedAccount\": null, \"mappedDomain\": null, \"netlogonComputer\": \"WS01\", \"netlogonTrustAccount\": null, \"netlogonNegotiateFlags\": \"0x00000000\", \"netlogonSecureChannelType\": 0, \"netlogonTrustAccountSid\": null, \"passwordType\": null, \"clientPolicyAccessCheck\": null, \"serverPolicyAccessCheck\": null, \"duration\": 4567}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [
+   "131473"
+  ],
+  "from4x": "131473 L5 (4.x case 119)",
+  "note": "1.2 item 6: one failed Netlogon authentication (a computer with a stale machine password) is level 5 (near miss for 131471)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"KDC Authorization\", \"KDC Authorization\": {\"version\": {\"major\": 1, \"minor\": 0}, \"status\": \"NT_STATUS_OK\", \"localAddress\": null, \"remoteAddress\": \"ipv4:192.0.2.50:50123\", \"serviceDescription\": \"HTTP/web12.example.com@EXAMPLE.COM\", \"authType\": \"TGS-REQ with Ticket-Granting Ticket\", \"domain\": \"EXAMPLE\", \"account\": \"alice\", \"sid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"logonServer\": \"DC1\", \"authTime\": \"2026-10-11T10:00:00.123456+0800\", \"serverPolicyAccessCheck\": null}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "service.target.name": "HTTP/web12.example.com@EXAMPLE.COM",
+   "user.name": "alice",
+   "event.action": "kdc-ticket-issued",
+   "source.ip": "192.0.2.50"
+  },
+  "rules": [],
+  "from4x": "131479 L10 (4.x case 120)",
+  "note": "1.2 item 5: synthesized from hdb-samba4.c (hdb_samba4_tgs_audit, KDC Authorization, Samba 4.21); one user asks for service tickets to 12 different services in a minute [5.x: the last line only; one of 12 lines] [5.x: Kerberoasting pattern is monitor 131479]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"KDC Authorization\", \"KDC Authorization\": {\"version\": {\"major\": 1, \"minor\": 0}, \"status\": \"NT_STATUS_OK\", \"localAddress\": null, \"remoteAddress\": \"ipv4:192.0.2.50:50123\", \"serviceDescription\": \"HTTP/web11.example.com@EXAMPLE.COM\", \"authType\": \"TGS-REQ with Ticket-Granting Ticket\", \"domain\": \"EXAMPLE\", \"account\": \"carol\", \"sid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"logonServer\": \"DC1\", \"authTime\": \"2026-10-11T10:00:00.123456+0800\", \"serverPolicyAccessCheck\": null}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131478 L1 (4.x case 121)",
+  "note": "1.2 item 5: 11 different services stay recorded only (near miss for 131479) [5.x: the last line only; one of 11 lines] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"KDC Authorization\", \"KDC Authorization\": {\"version\": {\"major\": 1, \"minor\": 0}, \"status\": \"NT_STATUS_OK\", \"localAddress\": null, \"remoteAddress\": \"ipv4:192.0.2.50:50123\", \"serviceDescription\": \"cifs/fs1.example.com@EXAMPLE.COM\", \"authType\": \"TGS-REQ with Ticket-Granting Ticket\", \"domain\": \"EXAMPLE\", \"account\": \"bob\", \"sid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"logonServer\": \"DC1\", \"authTime\": \"2026-10-11T10:00:00.123456+0800\", \"serverPolicyAccessCheck\": null}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "rules": [],
+  "from4x": "131478 L1 (4.x case 122)",
+  "note": "1.2 item 5: the same service ticket 12 times stays recorded only (near miss for 131479) [5.x: the last line only; repeated 12x in 4.x] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"KDC Authorization\", \"KDC Authorization\": {\"version\": {\"major\": 1, \"minor\": 0}, \"status\": \"NT_STATUS_OK\", \"localAddress\": null, \"remoteAddress\": \"ipv4:192.0.2.50:50123\", \"serviceDescription\": \"HTTP/web12.example.com@EXAMPLE.COM\", \"authType\": \"TGS-REQ with Ticket-Granting Ticket\", \"domain\": \"EXAMPLE\", \"account\": \"WS01$\", \"sid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"logonServer\": \"DC1\", \"authTime\": \"2026-10-11T10:00:00.123456+0800\", \"serverPolicyAccessCheck\": null}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "tags": "ucs.machine-account"
+  },
+  "rules": [],
+  "from4x": "131478 L1 (4.x case 123)",
+  "note": "1.2 item 5: a computer account asking for many tickets at start-up is left out (near miss for 131479) [5.x: the last line only; one of 12 lines] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"replicatedUpdate\", \"replicatedUpdate\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"objectCount\": 3, \"linkCount\": 0, \"partitionDN\": \"DC=example,DC=com\", \"error\": \"The operation completed successfully.\", \"errorCode\": 0, \"sourceDsa\": \"7d3a1c2b-1111-2222-3333-444455556666\", \"invocationId\": \"8e4b2d3c-1111-2222-3333-444455556666\"}}",
+  "location": "/var/log/samba/jt-audit-auth.log",
+  "fields": {
+   "wazuh.space.event_discarded": true
+  },
+  "rules": [],
+  "from4x": "none (4.x case 124)",
+  "note": "1.2: a replicatedUpdate record (dsdb_json_audit) is decoded and stays at level 0; the agent group drops it on the host"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"passwordChange\", \"passwordChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4723, \"statusCode\": 0, \"status\": \"Success\", \"remoteAddress\": \"ipv4:198.51.100.20:50123\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"dn\": \"CN=alice,CN=Users,DC=example,DC=com\", \"action\": \"Change\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1773\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f60\"}}",
+  "location": "/var/log/samba/jt-audit-password.log",
+  "rules": [
+   "131480"
+  ],
+  "from4x": "131480 L3 (4.x case 125)",
+  "note": "synthesized from Samba 4.21 source (audit_log.c password_change_json); user changed own password"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"passwordChange\", \"passwordChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4724, \"statusCode\": 0, \"status\": \"Success\", \"remoteAddress\": \"ipv4:198.51.100.20:50123\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"dn\": \"CN=alice,CN=Users,DC=example,DC=com\", \"action\": \"Reset\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1773\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f60\"}}",
+  "location": "/var/log/samba/jt-audit-password.log",
+  "fields": {
+   "user.target.id": "CN=alice,CN=Users,DC=example,DC=com",
+   "event.action": "password-reset",
+   "error.code": "0"
+  },
+  "rules": [
+   "131481"
+  ],
+  "from4x": "131481 L5 (4.x case 126)",
+  "note": "synthesized from Samba 4.21 source (audit_log.c password_change_json); password reset by another account"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"passwordChange\", \"passwordChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4723, \"statusCode\": 0, \"status\": \"Success\", \"remoteAddress\": \"ipv4:198.51.100.20:50123\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"dn\": \"CN=WS01,CN=Computers,DC=example,DC=com\", \"action\": \"Change\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1773\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f60\"}}",
+  "location": "/var/log/samba/jt-audit-password.log",
+  "rules": [],
+  "from4x": "131482 L2 (4.x case 127)",
+  "note": "synthesized from Samba 4.21 source (audit_log.c password_change_json); machine account password change stays quiet [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"passwordChange\", \"passwordChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4724, \"statusCode\": 0, \"status\": \"Success\", \"remoteAddress\": \"ipv4:198.51.100.20:50123\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"dn\": \"CN=Administrator,CN=Users,DC=example,DC=com\", \"action\": \"Reset\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1773\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f60\"}}",
+  "location": "/var/log/samba/jt-audit-password.log",
+  "rules": [
+   "131483"
+  ],
+  "from4x": "131483 L10 (4.x case 128)",
+  "note": "synthesized from Samba 4.21 source (audit_log.c password_change_json); Administrator password reset"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"passwordChange\", \"passwordChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4723, \"statusCode\": 19, \"status\": \"Constraint violation\", \"remoteAddress\": \"ipv4:198.51.100.20:50123\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"dn\": \"CN=alice,CN=Users,DC=example,DC=com\", \"action\": \"Change\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1773\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f60\"}}",
+  "location": "/var/log/samba/jt-audit-password.log",
+  "fields": {
+   "error.code": "19",
+   "event.reason": "Constraint violation"
+  },
+  "rules": [
+   "131484"
+  ],
+  "from4x": "131484 L5 (4.x case 129)",
+  "note": "synthesized from Samba 4.21 source (audit_log.c password_change_json); password change rejected by policy"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"groupChange\", \"groupChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4728, \"statusCode\": 0, \"status\": \"Success\", \"action\": \"Added\", \"remoteAddress\": \"ipv4:198.51.100.20:50124\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"group\": \"CN=Domain Admins,CN=Users,DC=example,DC=com\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1774\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f61\", \"user\": \"CN=bob,CN=Users,DC=example,DC=com\"}}",
+  "location": "/var/log/samba/jt-audit-group.log",
+  "fields": {
+   "group.name": "Domain Admins",
+   "user.target.id": "CN=bob,CN=Users,DC=example,DC=com",
+   "event.action": "group-member-added"
+  },
+  "rules": [
+   "131486"
+  ],
+  "from4x": "131486 L12 (4.x case 130)",
+  "note": "synthesized from Samba 4.21 source (group_audit.c); member added to Domain Admins"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"groupChange\", \"groupChange\": {\"version\": {\"major\": 1, \"minor\": 1}, \"eventId\": 4729, \"statusCode\": 0, \"status\": \"Success\", \"action\": \"Removed\", \"remoteAddress\": \"ipv4:198.51.100.20:50124\", \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-500\", \"group\": \"CN=Staff,CN=Groups,DC=example,DC=com\", \"transactionId\": \"7130cb06-2062-6a1b-409e-3514c26b1774\", \"sessionId\": \"c9f9bd47-3d24-4f0a-8f5c-1b2d3c4e5f61\", \"user\": \"CN=bob,CN=Users,DC=example,DC=com\"}}",
+  "location": "/var/log/samba/jt-audit-group.log",
+  "rules": [
+   "131485"
+  ],
+  "from4x": "131485 L3 (4.x case 131)",
+  "note": "synthesized from Samba 4.21 source (group_audit.c); ordinary group (near miss for 131486)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"nTSecurityDescriptor\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"truncated\": true, \"base64\": true, \"value\": \"AQAEnIgEAACkBAAAAAAAABQAAAAEAHQEGAAAAAUAOAAQAAAAAQAAAABCFkzAINARp2gAqgBuBSk=\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131496"
+  ],
+  "from4x": "131496 L12 (4.x case 132)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; ACL of the domain root replaced (DCSync rights backdoor)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=AdminSDHolder,CN=System,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"nTSecurityDescriptor\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"truncated\": true, \"base64\": true, \"value\": \"AQAEnIgEAACkBAAAAAAAABQAAAAEAHQEGAAAAAUAOAAQAAAAAQAAAABCFkzAINARp2gAqgBuBSk=\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131496"
+  ],
+  "from4x": "131496 L12 (4.x case 133)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; ACL of AdminSDHolder replaced"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"OU=Staff,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"nTSecurityDescriptor\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"truncated\": true, \"base64\": true, \"value\": \"AQAEnIgEAACkBAAAAAAAABQAAAAEAHQEGAAAAAUAOAAQAAAAAQAAAABCFkzAINARp2gAqgBuBSk=\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 134)",
+  "note": "1.2 item 4: ACL of an OU (near miss for 131496)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"minPwdLength\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"value\": \"7\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 135)",
+  "note": "1.2 item 4: password policy on the domain root is not an ACL change (near miss for 131496)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 50, \"status\": \"Insufficient access rights\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"nTSecurityDescriptor\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"truncated\": true, \"base64\": true, \"value\": \"AQAEnIgEAACkBAAAAAAAABQAAAAEAHQEGAAAAAUAOAAQAAAAAQAAAABCFkzAINARp2gAqgBuBSk=\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 136)",
+  "note": "1.2 item 4: a refused ACL change (statusCode 50) is not reported as made (near miss for 131496)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=alice,CN=Users,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"servicePrincipalName\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"HTTP/alice-roast.example.com\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131497"
+  ],
+  "from4x": "131497 L8 (4.x case 137)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; SPN added to a user account (targeted Kerberoasting)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=WS01,CN=Computers,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"servicePrincipalName\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"HOST/ws01.example.com\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 138)",
+  "note": "1.2 item 4: SPN on a computer account (near miss for 131497)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=dns-dc1-example,CN=Users,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"servicePrincipalName\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"DNS/dc1-example.example.com\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 139)",
+  "note": "1.2 item 4: the dns-<host> account Samba creates for a DC (near miss for 131497)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=WS01,CN=Computers,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"msDS-AllowedToActOnBehalfOfOtherIdentity\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"base64\": true, \"value\": \"AQAEgBQAAAA=\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131497"
+  ],
+  "from4x": "131497 L8 (4.x case 140)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; resource-based constrained delegation set on a computer"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=WS01,CN=Computers,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"msDS-AllowedToActOnBehalfOfOtherIdentity\": {\"actions\": [{\"action\": \"delete\", \"values\": []}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 141)",
+  "note": "1.2 item 4: delegation removed (near miss for 131497)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Add\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=NTDS Settings,CN=ROGUE1,CN=Servers,CN=Default-First-Site-Name,CN=Sites,CN=Configuration,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"objectClass\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"top\"}, {\"value\": \"applicationSettings\"}, {\"value\": \"nTDSDSA\"}]}]}, \"options\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"1\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131498"
+  ],
+  "from4x": "131498 L12 (4.x case 142)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; NTDS Settings object added (new or rogue DC)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=ROGUE1,CN=Computers,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"servicePrincipalName\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"GC/rogue1.example.com/example.com\"}, {\"value\": \"E3514235-4B06-11D1-AB04-00C04FC2DCD2/7d3a1c2b-1111-2222-3333-444455556666/example.com\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131498"
+  ],
+  "from4x": "131498 L12 (4.x case 143)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; global catalog and replication SPN on a non-DC computer (DCShadow)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=DC2-EXAMPLE,OU=Domain Controllers,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"servicePrincipalName\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"GC/dc2-example.example.com/example.com\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 144)",
+  "note": "1.2 item 4: the same SPN on a DC in OU=Domain Controllers (near miss for 131498)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"versionNumber\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"value\": \"65538\"}]}]}, \"gPCMachineExtensionNames\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"value\": \"[{00000000-0000-0000-0000-000000000000}{CAB54552-DEEA-4691-817E-ED4A4D1AFC72}]\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131499"
+  ],
+  "from4x": "131499 L8 (4.x case 145)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; Group Policy container changed"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"OU=Staff,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"gPLink\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"value\": \"[LDAP://CN={6AC1786C-016F-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=example,DC=com;0]\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [
+   "131499"
+  ],
+  "from4x": "131499 L8 (4.x case 146)",
+  "note": "1.2 item 4: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; Group Policy linked to an OU"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Modify\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"CN=alice,CN=Users,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"description\": {\"actions\": [{\"action\": \"replace\", \"values\": [{\"value\": \"Sales\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 147)",
+  "note": "1.2 item 4: an ordinary attribute change stays at level 0"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Add\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"DC=wpad,DC=example.com,CN=MicrosoftDNS,DC=DomainDnsZones,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"objectClass\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"top\"}, {\"value\": \"dnsNode\"}]}]}, \"dnsRecord\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"base64\": true, \"value\": \"BAABAAXwAAAAAAAAAAAAAAAAAADAAAIC\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "fields": {
+   "destination.domain": "wpad"
+  },
+  "rules": [
+   "131429"
+  ],
+  "from4x": "131429 L10 (4.x case 148)",
+  "note": "1.2 item 1: synthesized from Samba 4.21 source (audit_log.c / audit_util.c), agent out_format header; wpad DNS record created through LDAP on the Samba side"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example samba-audit:   {\"timestamp\": \"2026-10-11T10:00:00.123456+0800\", \"type\": \"dsdbChange\", \"dsdbChange\": {\"version\": {\"major\": 1, \"minor\": 0}, \"statusCode\": 0, \"status\": \"Success\", \"operation\": \"Add\", \"remoteAddress\": \"ipv4:198.51.100.20:50310\", \"performedAsSystem\": false, \"userSid\": \"S-1-5-21-1111111111-2222222222-3333333333-1105\", \"dn\": \"DC=www-demo,DC=example.com,CN=MicrosoftDNS,DC=DomainDnsZones,DC=example,DC=com\", \"transactionId\": \"0b6f2c3e-0f7a-4d6e-9b1c-1a2b3c4d5e6f\", \"sessionId\": \"6f1e2d3c-4b5a-4968-8776-655443322110\", \"attributes\": {\"objectClass\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"value\": \"top\"}, {\"value\": \"dnsNode\"}]}]}, \"dnsRecord\": {\"actions\": [{\"action\": \"add\", \"values\": [{\"base64\": true, \"value\": \"BAABAAXwAAAAAAAAAAAAAAAAAADAAAIC\"}]}]}}}}",
+  "location": "/var/log/samba/jt-audit-dsdb.log",
+  "rules": [],
+  "from4x": "none (4.x case 149)",
+  "note": "1.2 item 1: an ordinary DNS record (near miss for 131429)"
+ },
+ {
+  "event": "2026-09-28T10:05:17.498184+08:00 dc1-example slapd[1996]: conn=1256270 op=278 ADD dn=\"relativeDomainName=wpad,zoneName=example.com,cn=dns,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "fields": {
+   "destination.domain": "wpad.example.com"
+  },
+  "rules": [
+   "131429"
+  ],
+  "from4x": "131429 L10 (4.x case 150)",
+  "note": "1.2 item 1: real dc1 line shape (name changed from sso to wpad); WPAD record written by the S4 connector"
+ },
+ {
+  "event": "2026-09-28T10:05:17.498184+08:00 dc1-example slapd[1996]: conn=1256270 op=278 ADD dn=\"relativeDomainName=*,zoneName=example.com,cn=dns,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131429"
+  ],
+  "from4x": "131429 L10 (4.x case 151)",
+  "note": "1.2 item 1: real dc1 line shape; wildcard record"
+ },
+ {
+  "event": "2026-09-28T10:05:17.498184+08:00 dc1-example slapd[1996]: conn=1256270 op=278 ADD dn=\"relativeDomainName=sso,zoneName=example.com,cn=dns,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (4.x case 152)",
+  "note": "1.2 item 1: real dc1 line (zone sanitized); ordinary record (near miss for 131429)"
+ },
+ {
+  "event": "2026-09-26T22:08:52.176331+08:00 dc1-example slapd[1996]: conn=1245910 op=298 DEL dn=\"relativeDomainName=wpad,zoneName=example.com,cn=dns,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none (4.x case 153)",
+  "note": "1.2 item 1: real dc1 line shape; deleting a wpad record (near miss for 131429)"
+ },
+ {
+  "event": "2026-10-11T10:10:00.000004+08:00 dc1-example slapd[1996]: conn=3000004 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131465 L10 (4.x case 154)",
+  "note": "1.2 item 2: real line shape (dc1); five accounts failing from one address (password spraying) [5.x: the last line only; one of 15 lines] [5.x: spraying across connections needs the address of each connection: 4.x 131465 not ported]"
+ },
+ {
+  "event": "2026-10-11T10:10:00.000103+08:00 dc1-example slapd[1996]: conn=3000103 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "131401 L5 (4.x case 155)",
+  "note": "1.2 item 2: four accounts stay below the threshold (near miss for 131465) [5.x: the last line only; one of 12 lines]"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000200+08:00 dc1-example slapd[1996]: conn=2000200 op=0 RESULT tag=97 err=0 qtime=0.000021 etime=0.000097 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131407 L5 (4.x case 156)",
+  "note": "1.2 item 14: real dc1 shape (BIND dn=\"\" method=128, 816 a day locally); anonymous bind from an external address [5.x: the last line only; one of 3 lines] [5.x: the address is on the ACCEPT line: monitor 131407]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-07-19 00:00:06: set updater/statistics=U:13b,R:M old:U:13b,R:M",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [],
+  "from4x": "131466 L2 (4.x case 157)",
+  "note": "1.2 item 3: real dc1 line (85 of 88 in 12 weeks); recorded only [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-09-01 03:30:06: set letsencrypt/status='' old:",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [],
+  "from4x": "131466 L2 (4.x case 158)",
+  "note": "1.2 item 3: real dc1 line; recorded only [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set ldap/debug/level=0 old:256",
+  "location": "/var/log/univention/config-registry.replog",
+  "fields": {
+   "registry.key": "ldap/debug/level",
+   "registry.data.strings": "0",
+   "event.reason": "old: 256"
+  },
+  "rules": [
+   "131467"
+  ],
+  "from4x": "131467 L8 (4.x case 159)",
+  "note": "1.2 item 3: format from frontend.py replog() (UCS 5.2); LDAP stats logging switched off (blinds the LDAP rules)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: unset 'sshd/permitroot' old:without-password",
+  "location": "/var/log/univention/config-registry.replog",
+  "fields": {
+   "registry.key": "sshd/permitroot",
+   "event.action": "ucr-unset"
+  },
+  "rules": [
+   "131467"
+  ],
+  "from4x": "131467 L8 (4.x case 160)",
+  "note": "1.2 item 3: format from frontend.py replog(); unset"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set --force security/packetfilter/disabled=true old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "131467 L8 (4.x case 161)",
+  "note": "1.2 item 3: format from frontend.py replog(); forced layer, firewall switched off"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set samba/global/options/server schannel=no old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "131467 L8 (4.x case 162)",
+  "note": "1.2 item 3: format from frontend.py replog() (key with a space, as ucr set writes it); Zerologon protection switched off"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set auth/sshd/group/Staff=yes old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "131467 L8 (4.x case 163)",
+  "note": "1.2 item 3: format from frontend.py replog(); a group allowed to log in over SSH"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set repository/online/component/example=enabled old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [],
+  "from4x": "131466 L2 (4.x case 164)",
+  "note": "1.2 item 3: an ordinary key (near miss for 131467) [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set sshd/port=2222 old:22",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [],
+  "from4x": "131466 L2 (4.x case 165)",
+  "note": "1.2 item 3: an SSH key outside the list (near miss for 131467) [5.x: no finding (4.x level 2 or a built-in rule)]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/base.conf\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"inode\", \"mtime\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 166)",
+  "note": "fim: 1.2 item 8: UCR store rewritten (real dc1/dc2: inode,mtime, 2-9 a day per DC) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/base-ldap.conf.bak\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"inode\", \"mtime\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 167)",
+  "note": "fim: 1.2 item 8: .bak copy of a UCR layer (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/connector/s4internal.sqlite\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 168)",
+  "note": "fim: 1.2 item 8: S4 connector cache (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/bind/named.stats\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 169)",
+  "note": "fim: 1.2 item 8: BIND statistics (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/machine.secret\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 170)",
+  "note": "fim: 1.2 item 8: machine password rotation (every 21 days) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/base.conf\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "553 L7 (4.x case 171)",
+  "note": "fim: 1.2 item 8: the UCR store deleted is not routine (near miss for 131457, built-in 553) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/fstab\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7 (4.x case 172)",
+  "note": "fim: 1.2 item 8: a file outside the UCS list stays at the built-in 550 (near miss for 131457) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/apt/sources.list.d/20_ucs-online-component.list\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131458"
+  ],
+  "from4x": "131458 L5 (4.x case 173)",
+  "note": "fim: 1.2 item 8: component repository list content changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/apt/sources.list.d/20_ucs-online-component.list\", \"version\": 2.0, \"mode\": \"scheduled\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"inode\", \"mtime\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131457 L2 (4.x case 174)",
+  "note": "fim: 1.2 item 8: same list rewritten with the same content (real: 14 a day on two DCs; near miss for 131458) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/ldap.secret\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"audit\": {\"process\": {\"name\": \"/usr/bin/vim\"}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131459"
+  ],
+  "from4x": "131459 L12 (4.x case 175)",
+  "note": "fim: 1.2 item 7: cn=admin password file changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/ldap-backup.secret\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131459"
+  ],
+  "from4x": "131459 L12 (4.x case 176)",
+  "note": "fim: 1.2 item 7: backup credential file deleted"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/ssl/ucsCA/private/CAkey.pem\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131459"
+  ],
+  "from4x": "131459 L12 (4.x case 177)",
+  "note": "fim: 1.2 item 7: domain CA private key changed"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/ssl/ucsCA/CAcert.pem\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131459"
+  ],
+  "from4x": "131459 L12 (4.x case 178)",
+  "note": "fim: 1.2 item 7: domain CA certificate replaced (added)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/univention/ssl/ucsCA/index.txt\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"mtime\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7 (4.x case 179)",
+  "note": "fim: 1.2 item 7: CA database updated when a host certificate is issued (near miss for 131459) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/univention-directory-replication/failed.ldif\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "131468"
+  ],
+  "from4x": "131468 L10 (4.x case 180)",
+  "note": "fim: 1.2 item 10: replication to this node stopped"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/univention-directory-replication/failed.ldif\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1311, \"mtime\": 1760170000, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7 (4.x case 181)",
+  "note": "fim: 1.2 item 10: an existing failed.ldif growing stays at the built-in 550 (near miss for 131468; already reported when it appeared) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/univention-directory-replication/other.ldif\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5 (4.x case 182)",
+  "note": "fim: 1.2 item 10: another file in that directory (near miss for 131468) (no jt-ucs finding: the standard rules have their own)"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=2000003 fd=25 ACCEPT from IP=203.0.113.40:34167 (IP=0.0.0.0:7389)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "ACCEPT: connection id and external address, for monitors 131407 / 131408",
+  "fields": {
+   "event.action": "ldap-connection",
+   "event.id": "2000003",
+   "source.ip": "203.0.113.40",
+   "source.port": 34167,
+   "destination.port": 7389,
+   "tags": "ucs.external-address"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=2000004 fd=25 ACCEPT from IP=10.0.250.14:34167 (IP=0.0.0.0:7389)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "ACCEPT from a private address: no external tag",
+  "fields": {
+   "source.ip": "10.0.250.14",
+   "tags": null
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1159500 op=1 BIND dn=\"uid=Administrator,cn=users,dc=example,dc=com\" method=128",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "BIND as a privileged identity, for monitor 131403",
+  "fields": {
+   "event.action": "ldap-bind",
+   "event.id": "1159500",
+   "event.sequence": 1,
+   "user.name": "Administrator",
+   "user.id": "uid=Administrator,cn=users,dc=example,dc=com",
+   "tags": "ucs.bind-privileged"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1317710 op=1 BIND dn=\"cn=dc2-example,cn=dc,cn=computers,dc=example,dc=com\" method=128",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "BIND as a machine account (4.x 131428)",
+  "fields": {
+   "tags": "ucs.bind-machine",
+   "user.name": "dc2-example"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=2000200 op=0 BIND dn=\"\" method=128",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "anonymous BIND: no account",
+  "fields": {
+   "event.action": "ldap-bind",
+   "user.name": null
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1159488 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "5.x",
+  "note": "RESULT err=49: connection and operation",
+  "fields": {
+   "event.id": "1159488",
+   "event.sequence": 1,
+   "event.outcome": "failure"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=2000003 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "RESULT err=0, for monitors 131407 / 131408",
+  "fields": {
+   "event.action": "ldap-bind-succeeded",
+   "event.outcome": "success"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1252709 op=36 MOD dn=\"uid=svc-sso,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "MOD of a user, for monitor 131426",
+  "fields": {
+   "event.action": "ldap-modify",
+   "tags": "ucs.dn-user",
+   "user.target.id": "uid=svc-sso,cn=users,dc=example,dc=com"
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1252709 op=36 MOD attr=krb5KDCFlags userPassword krb5Key krb5KeyVersionNumber pwhistory sambaNTPassword",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "password attributes written, for monitors 131426 / 131427",
+  "fields": {
+   "event.action": "ldap-password-written",
+   "event.sequence": 36
+  }
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1300004 op=12 MOD dn=\"CN=Admin,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131424"
+  ],
+  "from4x": "5.x",
+  "note": "cn=admin in another case (4.x (?i))"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1300009 op=12 MOD dn=\"cn=DOMAIN ADMINS,cn=groups,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131419"
+  ],
+  "from4x": "5.x",
+  "note": "privileged group in upper case (4.x (?i))"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1300010 op=12 MODRDN dn=\"uid=krbtgt,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131416"
+  ],
+  "from4x": "5.x",
+  "note": "krbtgt renamed"
+ },
+ {
+  "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1300011 op=12 SRCH base=\"dc=example,dc=com\" scope=2 deref=0 filter=\"(uid=alice)\"",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "a search is discarded in this space",
+  "fields": {
+   "wazuh.space.event_discarded": true
+  }
+ },
+ {
+  "event": "2026-10-05T17:30:45.131304+08:00 dc1-example sshd[1884239]: Accepted keyboard-interactive/pam for root from 192.0.2.144 port 44020 ssh2",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "root password login to a host that is not in jt-ucs-dc-hosts: not taken by this pack (near miss for 131436)"
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set --force security/packetfilter/disabled=true old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "5.x",
+  "note": "UCR fields",
+  "fields": {
+   "registry.key": "security/packetfilter/disabled",
+   "registry.hive": "force",
+   "registry.data.strings": "true",
+   "event.action": "ucr-set"
+  }
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: set samba/global/options/server schannel=no old:[Previously undefined]",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "5.x",
+  "note": "UCR key with a space",
+  "fields": {
+   "registry.key": "samba/global/options/server schannel"
+  }
+ },
+ {
+  "event": "Oct 11 10:00:00 dc1-example ucr-replog: 2026-10-11 10:00:00: unset 'sshd/PermitRoot' old:without-password",
+  "location": "/var/log/univention/config-registry.replog",
+  "rules": [
+   "131467"
+  ],
+  "from4x": "5.x",
+  "note": "UCR sshd key in another case (4.x (?i)), quoted",
+  "fields": {
+   "registry.key": "sshd/PermitRoot",
+   "event.action": "ucr-unset"
+  }
+ }
+]

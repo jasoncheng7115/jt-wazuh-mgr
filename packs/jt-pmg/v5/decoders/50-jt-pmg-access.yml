@@ -1,0 +1,129 @@
+# pmgproxy REST API access log (/var/log/pmgproxy/pmgproxy.log; the pack's agent group keeps only
+# POST/PUT/DELETE requests, answered login ticket requests, backup downloads and APT changelog requests):
+#   ::ffff:192.0.2.200 - root@pam [11/10/2026:10:36:24 +0800] "PUT /api2/extjs/access/users/admin2%40pmg HTTP/1.1" 200 -
+# Only lines read from that file are taken (4.x: <location> on every rule). Every field is read from its
+# fixed position from the start of the line. The address is written IPv4-mapped (::ffff:a.b.c.d); the
+# prefix is removed for source.ip.
+#
+# event.action names the part of the API (patterns of the 4.x rules, RE2; the 4.x look-aheads became
+# separate checks). A "change" is POST, PUT or DELETE answered 2xx (4.x <id>^2</id>):
+#   api-access-change       users, realms, second factors (132460)
+#   api-tfa-removed         a second factor removed / disabled, or unlocked (132461)
+#   api-ruledb-change       mail filter rules (132462); api-ruledb-reset   POST config/ruledb (132463)
+#   api-relay-change        trusted networks, transports (132464)
+#   api-welcomelist-change  SMTP welcomelist (132465)
+#   api-config-change       gateway configuration sections (132466)
+#   api-cluster-change      cluster create / join / nodes / fingerprints (132467)
+#   api-restore             POST a restore from a backup (132468)
+#   api-queue-delete        DELETE from the Postfix queue (132469)
+#   api-certificate-change  certificates (132470)
+#   api-node-power          POST nodes/<n>/status: reboot or shutdown (132471)
+#   api-node-settings       network, DNS, time, node config, subscription (132472)
+#   api-changelog-option    GET apt/changelog with a package name starting with "-" (132489, any status)
+#   api-backup-download     GET a configuration backup, 2xx (132498)
+#   login-ticket            POST access/ticket answered 2xx (132473 / account-guard)
+#   api-request             anything else
+# tags: pmg-public-source when the client address is outside 10/8, 172.16/12, 192.168/16, 127/8,
+# 100.64/10, ::1, fc00::/7 and fe80::/10.
+name: decoder/jt-pmg-access/0
+enabled: true
+metadata:
+  title: Proxmox Mail Gateway API access log
+  author: Jason Tools
+  description: REST API requests of Proxmox Mail Gateway (pmgproxy.log), with the part of the API each request is about.
+  references:
+    - https://pmg.proxmox.com/pmg-docs/api-viewer/index.html
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == '/var/log/pmgproxy/pmgproxy.log' AND regex_match($event.original, '^[^ ]+ - [^ ]+ [[][^]]+[]] \"[A-Z]+ [^ \"]+ HTTP/[0-9.]+\" [0-9]{3} ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: pmg
+      - event.dataset: pmg.access
+      - observer.vendor: Proxmox
+      - observer.product: Proxmox Mail Gateway
+      - observer.type: mail
+      - event.category: array_append(web)
+      - _tmp.pmg_ip: "regex_extract($event.original, '^(?:::ffff:)?([^ ]+) - ')"
+      - _tmp.pmg_user: "regex_extract($event.original, '^[^ ]+ - ([^ ]+) [[]')"
+      - http.request.method: "regex_extract($event.original, '^[^ ]+ - [^ ]+ [[][^]]+[]] \"([A-Z]+) ')"
+      - url.original: "regex_extract($event.original, '^[^ ]+ - [^ ]+ [[][^]]+[]] \"[A-Z]+ ([^ \"]+) HTTP/')"
+      - _tmp.pmg_status: "regex_extract($event.original, '^[^ ]+ - [^ ]+ [[][^]]+[]] \"[A-Z]+ [^ \"]+ HTTP/[0-9.]+\" ([0-9]{3}) ')"
+      - url.path: "regex_extract($url.original, '^([^?]*)')"
+      - http.response.status_code: parse_long($_tmp.pmg_status)
+      - event.action: api-request
+  - check: "regex_match($url.original, '[?].')"
+    map:
+      - url.query: "regex_extract($url.original, '[?](.*)$')"
+  - check: "exists($_tmp.pmg_ip) AND (is_ipv4($_tmp.pmg_ip) OR is_ipv6($_tmp.pmg_ip))"
+    map:
+      - source.ip: $_tmp.pmg_ip
+      - related.ip: array_append($_tmp.pmg_ip)
+  - check: "exists($source.ip) AND regex_not_match($source.ip, '^(10[.]|127[.]|192[.]168[.]|172[.](1[6-9]|2[0-9]|3[01])[.]|100[.](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.]|::1$|[fF][cdCD][0-9a-fA-F]{0,2}:|[fF][eE][89abAB][0-9a-fA-F]?:)')"
+    map:
+      - tags: array_append(pmg-public-source)
+      - network.direction: inbound
+  - check: "exists($_tmp.pmg_user) AND $_tmp.pmg_user != '-'"
+    map:
+      - user.name: $_tmp.pmg_user
+      - related.user: array_append($_tmp.pmg_user)
+  # a change: POST, PUT or DELETE answered 2xx
+  - check: "regex_match($http.request.method, '^(POST|PUT|DELETE)$') AND regex_match($_tmp.pmg_status, '^2')"
+    map:
+      - _tmp.pmg_chg: 'yes'
+      - event.type: array_append(change)
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/access/(users|auth-realm|tfa)(/|[?]|$)')"
+    map:
+      - event.action: api-access-change
+      - event.category: array_append(iam)
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($http.request.method, '^(PUT|DELETE)$') AND regex_match($url.original, '^/api2/(json|extjs)/access/(tfa/[^/?]+/[^/?]+([?]|$)|users/[^/?]+/unlock-tfa)')"
+    map:
+      - event.action: api-tfa-removed
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/config/ruledb/')"
+    map:
+      - event.action: api-ruledb-change
+  - check: "$_tmp.pmg_chg == 'yes' AND $http.request.method == 'POST' AND regex_match($url.original, '^/api2/(json|extjs)/config/ruledb([?]|$)')"
+    map:
+      - event.action: api-ruledb-reset
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/config/(mynetworks|transport)(/|[?]|$)')"
+    map:
+      - event.action: api-relay-change
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/config/(welcomelist|whitelist)(/|[?]|$)')"
+    map:
+      - event.action: api-welcomelist-change
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/config/(admin|mail|spam|spamquar|virusquar|clamav|ldap|fetchmail|domains|tlspolicy|tls-inbound-domains|dkim|customscores|mimetypes|pbs|acme|tfa)(/|[?]|$)')"
+    map:
+      - event.action: api-config-change
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/config/cluster/(create|join|nodes|update-fingerprints)(/|[?]|$)')"
+    map:
+      - event.action: api-cluster-change
+  - check: "$_tmp.pmg_chg == 'yes' AND $http.request.method == 'POST' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/(backup/[^/?]+|pbs/[^/]+/snapshot/[^/?]+/[^/?]+)([?]|$)')"
+    map:
+      - event.action: api-restore
+  - check: "$_tmp.pmg_chg == 'yes' AND $http.request.method == 'DELETE' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/postfix/queue(/|[?]|$)')"
+    map:
+      - event.action: api-queue-delete
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/certificates/')"
+    map:
+      - event.action: api-certificate-change
+  - check: "$_tmp.pmg_chg == 'yes' AND $http.request.method == 'POST' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/status([?]|$)')"
+    map:
+      - event.action: api-node-power
+  - check: "$_tmp.pmg_chg == 'yes' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/(network|dns|time|config|subscription)(/|[?]|$)')"
+    map:
+      - event.action: api-node-settings
+  # APT changelog option injection (PSA-2026-00001-1): any status, the attempt is the signal
+  - check: "$http.request.method == 'GET' AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/apt/changelog[?]([^ ]*&)?name=(-|%2[dD])')"
+    map:
+      - event.action: api-changelog-option
+      - event.category: array_append(intrusion_detection)
+  - check: "$http.request.method == 'GET' AND regex_match($_tmp.pmg_status, '^2') AND regex_match($url.original, '^/api2/(json|extjs)/nodes/[^/]+/backup/[^/?]+([?]|$)')"
+    map:
+      - event.action: api-backup-download
+  - check: "$_tmp.pmg_chg == 'yes' AND $http.request.method == 'POST' AND regex_match($url.original, '^/api2/(json|extjs)/access/ticket([?]|$)')"
+    map:
+      - event.action: login-ticket
+      - event.category: array_append(authentication)
+  - map:
+      - _tmp: delete()

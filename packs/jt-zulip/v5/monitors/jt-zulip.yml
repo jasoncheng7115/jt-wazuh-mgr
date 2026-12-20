@@ -1,0 +1,26 @@
+# jt-zulip 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in the jt-fail2ban
+# format (tools/pack5_dev.py monitors|monrun turns each entry into a monitor):
+#   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
+#   match       term filters; findings are picked by the rule's sigma_id
+#   window      look-back (4.x timeframe 600)
+#   group_by    4.x same_location = agent + log file (wazuh.protocol.location)
+#   count       alert when a bucket holds at least this many documents
+# 4.x ignore="3600" (one alert an hour) has no equivalent: a monitor raises its alert on every run while
+# the bucket stays over the threshold.
+- id: '133904'
+  title: "Zulip: 5 e-mails could not be sent in 10 minutes, notifications are being lost (check the outgoing mail server and its login)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zulip-133903}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 5
+
+- id: '133905'
+  title: "Zulip: 20 errors in 10 minutes on one server"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-zulip-133901}
+  window: 10m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  count: 20

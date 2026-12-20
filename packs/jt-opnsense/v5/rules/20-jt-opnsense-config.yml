@@ -1,0 +1,888 @@
+# jt-opnsense rules for Wazuh 5.x (beta), part 2: configuration changes, firmware, configd, packages.
+# Sigma rules evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of
+# the 4.x rule it replaces. 4.x rules below level 3 are not ported (5.x indexes every decoded event
+# anyway). Sigma rules are independent (no if_sid): where a 4.x child replaced its parent, the parent
+# here excludes the child's case, so one event gives one finding. The decoders classify the events
+# into event.action and opnsense.* / suricata.* tags (Sigma on 5.0 is case-sensitive and |re does not
+# match). Frequency and correlation rules are monitors (monitors/jt-opnsense.yml).
+# Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium, 10-13 -> high.
+- metadata:
+    title: 'OPNsense: configuration changed by a local process ({{process.user.name}}) in {{url.original}}'
+    author: Jason Tools
+    description: A script, cron job or migration saved the configuration (the user is "(root)" or "(system)" without an address). The backup file with the new version is in file.path.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131520 (level 3)
+  sigma_id: jt-opnsense-131520
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not console
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-local
+    console:
+      tags: opnsense.config-console
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131520
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: configuration changed from the console menu ({{url.original}})'
+    author: Jason Tools
+    description: 'A change saved through the console menu (scripts/shell): interface assignment, addresses, password reset.'
+    references:
+    - Migrated from jt-opnsense 4.x rule 131526 (level 5)
+  sigma_id: jt-opnsense-131526
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and console and not reset
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-local
+    console:
+      tags: opnsense.config-console
+    reset:
+      tags: opnsense.config-root-reset
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131526
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: root password reset from the console'
+    author: Jason Tools
+    description: write_config('Root user reset from console') in scripts/shell/password.php.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131527 (level 7)
+  sigma_id: jt-opnsense-131527
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-root-reset
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1098
+      name:
+      - Account Manipulation
+  tags:
+  - jt.rule.131527
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: configuration changed by {{user.name}} in {{url.original}}'
+    author: Jason Tools
+    description: A change saved through the web interface or the API. The pages and API paths that matter more have rules of their own; the backup file with the new version is in file.path.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131521 (level 5)
+  sigma_id: jt-opnsense-131521
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not classed
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-person
+    classed:
+      tags:
+      - opnsense.config-accounts
+      - opnsense.config-admin-access
+      - opnsense.config-restore
+      - opnsense.config-xmlrpc
+      - opnsense.config-nat
+      - opnsense.config-logging
+      - opnsense.config-cron
+      - opnsense.config-trust
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131521
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: accounts, privileges or authentication servers changed by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: Users, groups, privileges, API keys or authentication servers changed.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131522 (level 7)
+  sigma_id: jt-opnsense-131522
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel and not created
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-accounts
+    created:
+      tags: opnsense.config-account-created
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0006
+      name:
+      - Persistence
+      - Credential Access
+    technique:
+      id:
+      - T1098
+      - T1556
+      name:
+      - Account Manipulation
+      - Modify Authentication Process
+    subtechnique:
+      id:
+      - T1556.004
+      name:
+      - Network Device Authentication
+  tags:
+  - jt.rule.131522
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: account or API key created by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: A new account, imported accounts or a new API key (UserController addAction, uploadAction, addApiKeyAction). An API key logs in without the second factor.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131554 (level 8)
+  sigma_id: jt-opnsense-131554
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-account-created
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1136
+      - T1098
+      name:
+      - Create Account
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1136.001
+      - T1098.001
+      name:
+      - Local Account
+      - Additional Cloud Credentials
+  tags:
+  - jt.rule.131554
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: administrative access settings (web interface, SSH, console) changed by {{user.name}}'
+    author: Jason Tools
+    description: System > Settings > Administration was saved.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131523 (level 7)
+  sigma_id: jt-opnsense-131523
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-admin-access
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0006
+      - TA0008
+      name:
+      - Defense Evasion
+      - Credential Access
+      - Lateral Movement
+    technique:
+      id:
+      - T1562
+      - T1556
+      - T1021
+      name:
+      - Impair Defenses
+      - Modify Authentication Process
+      - Remote Services
+    subtechnique:
+      id:
+      - T1562.004
+      - T1556.004
+      - T1021.004
+      name:
+      - Disable or Modify System Firewall
+      - Network Device Authentication
+      - SSH
+  tags:
+  - jt.rule.131523
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: configuration restored or reverted by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: A whole configuration was restored from a file or reverted to a backup.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131524 (level 7)
+  sigma_id: jt-opnsense-131524
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-restore
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131524
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: configuration changed through XMLRPC by {{user.name}}'
+    author: Jason Tools
+    description: HA synchronisation from the peer; on a firewall without a peer, investigate (also the path of CVE-2026-44193, fixed in 26.1.7).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131525 (level 5)
+  sigma_id: jt-opnsense-131525
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-xmlrpc
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131525
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: NAT or firewall-wide settings changed by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: Port forwards, outbound NAT, 1:1 NAT, NPTv6, or the page that holds "Disable Firewall" were saved. Check for new port forwards or disabled filtering.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131549 (level 7)
+  sigma_id: jt-opnsense-131549
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-nat
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      - T1599
+      name:
+      - Impair Defenses
+      - Network Boundary Bridging
+    subtechnique:
+      id:
+      - T1562.004
+      - T1599.001
+      name:
+      - Disable or Modify System Firewall
+      - Network Address Translation Traversal
+  tags:
+  - jt.rule.131549
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: logging or detection settings changed by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: Remote syslog, intrusion detection general settings, the Wazuh agent plugin or the CrowdSec plugin were changed. Attackers switch these off before acting.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131552 (level 8)
+  sigma_id: jt-opnsense-131552
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-logging
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.006
+      - T1562.001
+      name:
+      - Indicator Blocking
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.131552
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: scheduled job added or changed by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: A cron job runs a configd action as root on a schedule (the path of CVE-2023-39008).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131553 (level 6)
+  sigma_id: jt-opnsense-131553
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-cron
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1053
+      name:
+      - Scheduled Task/Job
+    subtechnique:
+      id:
+      - T1053.003
+      name:
+      - Cron
+  tags:
+  - jt.rule.131553
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: certificate authorities or revocation lists changed by {{user.name}} ({{url.original}})'
+    author: Jason Tools
+    description: A new certificate authority lets TLS and VPN trust what it signs; a removed CRL lets revoked certificates back in.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131557 (level 7)
+  sigma_id: jt-opnsense-131557
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: config-change
+      tags: opnsense.config-trust
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1553
+      name:
+      - Subvert Trust Controls
+    subtechnique:
+      id:
+      - T1553.004
+      name:
+      - Install Root Certificate
+  tags:
+  - jt.rule.131557
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{user.name}} {{event.reason}}'
+    author: Jason Tools
+    description: A firmware update or upgrade, a package install, removal or reinstall, or a plugins sync from the web interface.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131530 (level 5)
+  sigma_id: jt-opnsense-131530
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: firmware
+      tags: opnsense.firmware-update
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1072
+      name:
+      - Software Deployment Tools
+  tags:
+  - jt.rule.131530
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{user.name}} {{event.reason}} from the web interface'
+    author: Jason Tools
+    description: A reboot or power off requested from the web interface.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131531 (level 5)
+  sigma_id: jt-opnsense-131531
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: firmware
+      tags: opnsense.firmware-power
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1529
+      name:
+      - System Shutdown/Reboot
+  tags:
+  - jt.rule.131531
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{user.name}} {{event.reason}} (firmware page)'
+    author: Jason Tools
+    description: A security audit run, or a package locked or unlocked, from the firmware page.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131532 (level 3)
+  sigma_id: jt-opnsense-131532
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.audit
+      event.action: firmware
+      tags: opnsense.firmware-other
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1072
+      name:
+      - Software Deployment Tools
+  tags:
+  - jt.rule.131532
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: firmware action {{process.command_line}} started by configd'
+    author: Jason Tools
+    description: From the web interface, the audit line names the person (131530).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131541 (level 3)
+  sigma_id: jt-opnsense-131541
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-firmware
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1072
+      name:
+      - Software Deployment Tools
+  tags:
+  - jt.rule.131541
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: scheduled automatic firmware update started'
+    author: Jason Tools
+    description: configd ran firmware.auto-update.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131542 (level 5)
+  sigma_id: jt-opnsense-131542
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-auto-update
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1072
+      name:
+      - Software Deployment Tools
+  tags:
+  - jt.rule.131542
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{process.command_line}} requested, the firewall goes down'
+    author: Jason Tools
+    description: configd ran a reboot, halt or power off.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131543 (level 5)
+  sigma_id: jt-opnsense-131543
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-power
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1529
+      name:
+      - System Shutdown/Reboot
+  tags:
+  - jt.rule.131543
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: factory reset requested, the configuration is erased and the firewall powers down'
+    author: Jason Tools
+    description: configd ran system.reset_factory_defaults.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131544 (level 10)
+  sigma_id: jt-opnsense-131544
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-factory-reset
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      name:
+      - Data Destruction
+  tags:
+  - jt.rule.131544
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: configuration history flushed, earlier versions are gone'
+    author: Jason Tools
+    description: configd ran system.flush.config_history, which removes the backups that show who changed what.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131545 (level 5)
+  sigma_id: jt-opnsense-131545
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-flush-history
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1070
+      name:
+      - Indicator Removal
+  tags:
+  - jt.rule.131545
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: {{process.command_line}} run by configd, logging or detection stopped or evidence removed'
+    author: Jason Tools
+    description: Stopping syslog, intrusion detection, the Wazuh agent or CrowdSec, deleting CrowdSec decisions or resetting the local log files. A restart is not a stop.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131558 (level 7)
+  sigma_id: jt-opnsense-131558
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-detection-stopped
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      - T1070
+      name:
+      - Impair Defenses
+      - Indicator Removal
+    subtechnique:
+      id:
+      - T1562.001
+      - T1562.006
+      - T1070.002
+      name:
+      - Disable or Modify Tools
+      - Indicator Blocking
+      - Clear Linux or Mac System Logs
+  tags:
+  - jt.rule.131558
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: blocked address released or block table emptied ({{event.reason}})'
+    author: Jason Tools
+    description: An address was taken out of a table that holds blocked attackers (sshlockout, virusprot, __wazuh_agent_drop, crowdsec_blocklists, crowdsec6_blocklists), or the table emptied. Those tools expire entries without configd, so a person or a script did it.
+    references:
+    - Migrated from jt-opnsense 4.x rule 131559 (level 8)
+  sigma_id: jt-opnsense-131559
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.configd
+      tags: opnsense.configd-block-released
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.004
+      name:
+      - Disable or Modify System Firewall
+  tags:
+  - jt.rule.131559
+  - jt.pack.jt-opnsense
+- metadata:
+    title: 'OPNsense: package {{package.name}} {{event.action}}'
+    author: Jason Tools
+    description: A package was installed, removed or downgraded (upgrades and reinstalls give no finding).
+    references:
+    - Migrated from jt-opnsense 4.x rule 131551 (level 3)
+  sigma_id: jt-opnsense-131551
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-opnsense
+  detection:
+    condition: sel
+    sel:
+      event.dataset: opnsense.pkg
+      tags: opnsense.package-added-removed
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1072
+      name:
+      - Software Deployment Tools
+  tags:
+  - jt.rule.131551
+  - jt.pack.jt-opnsense

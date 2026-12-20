@@ -14,7 +14,9 @@ metadata:
     - https://docs.suricata.io/en/latest/output/eve/eve-json-format.html
 parents:
   - decoder/jt-core/0
-check: "exists($_tmp_json.timestamp) AND exists($_tmp_json.event_type)"
+# Only the record types used here: Suricata alerts and other types stay free for other packs
+# (jt-opnsense grades eve.json alerts with a decoder under the same root; 2026-12-20).
+check: "exists($_tmp_json.timestamp) AND ($_tmp_json.event_type == 'flow' OR $_tmp_json.event_type == 'netflow' OR $_tmp_json.event_type == 'http' OR $_tmp_json.event_type == 'tls')"
 normalize:
   - map:
       - event.kind: event

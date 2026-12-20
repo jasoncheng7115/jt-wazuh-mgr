@@ -1,0 +1,150 @@
+# jt-pmg 4.x frequency / correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in the
+# compact format of tools/pack5_dev.py / lib/pack5.py monitor_body (with the extension: exclude, metrics,
+# condition):
+#   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
+#   match       term filters (a list value is "any of"); findings are picked by the rule's sigma_id
+#   window      look-back; at least 5m because detectors write findings one or two minutes late
+#   group_by    the composite buckets (4.x same_* options; wazuh.agent.name = the gateway)
+#   count / distinct / metrics + condition   when a bucket raises the alert
+# 4.x ignore= has no equivalent: a bucket-level monitor keeps one active alert per bucket while the bucket
+# keeps matching. Sequence rules ("A, then B") become "both kinds of document in one bucket within the
+# window": the order is not checked. Inputs that 4.x fed with level 1-2 events (fast exits, DNS list
+# timeouts, outgoing connections, ordinary logins, SpamAssassin verdicts) are events, not findings.
+# Levels: 4.x 7-9 -> medium, 10-12 -> high.
+
+# ===== Logins =====
+# 4.x 132405: six failures (132404 only; second factor, disabled accounts and OpenID failures are not
+# counted) from one address within five minutes. 4.x 132496 (spraying) was tried first and took a burst
+# against several accounts, so this one counts bursts against a single account name.
+- id: '132405'
+  title: "PMG: repeated failed logins to the web interface from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-pmg-132404}
+  window: 5m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "fails >= 6 && users < 2"
+
+# 4.x 132496: six failures from one address within 10 minutes, each for an account other than the
+# latest one's ("no such user" failures count). Here: six failures and two or more account names.
+- id: '132496'
+  title: "PMG: failed logins for many different accounts from one address (password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-pmg-132404}
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    fails: {count: {}}
+    users: {distinct: user.name}
+  condition: "fails >= 6 && users >= 2"
+
+# 4.x 132490: a login after three failures for the same account within 10 minutes (any success rule,
+# also a listed service account). Ordinary logins are below level 3 (no finding), so this reads the
+# events. 4.x 132494 took over after a brute-force alert (six failures), so this stops at five.
+- id: '132490'
+  title: "PMG: an account logged in after repeated failed logins"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: [authentication-failure, logged-in]}
+  exclude: {tags: [pmg-second-factor, pmg-account-disabled, pmg-oidc]}
+  window: 10m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    fails: {count: {event.action: authentication-failure}}
+    logins: {count: {event.action: logged-in}}
+  condition: "fails >= 3 && fails < 6 && logins >= 1"
+
+# 4.x 132494: a login of the account named by a brute-force alert (132405) within 10 minutes. Here: six
+# or more failures of the account and a login of it in the window.
+- id: '132494'
+  title: "PMG: an account logged in after a brute-force attack on the web interface"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: [authentication-failure, logged-in]}
+  exclude: {tags: [pmg-second-factor, pmg-account-disabled, pmg-oidc]}
+  window: 10m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    fails: {count: {event.action: authentication-failure}}
+    logins: {count: {event.action: logged-in}}
+  condition: "fails >= 6 && logins >= 1"
+
+# ===== Mail filter =====
+- id: '132429'
+  title: "PMG: mail filter processes keep failing"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: filter-fast-exit}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 10
+
+- id: '132446'
+  title: "PMG: many mails with broken MIME structure within 10 minutes (crafted mails probing the parser)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-pmg-132439, jt-pmg-132499]}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 10
+
+- id: '132448'
+  title: "PMG: many mails with dangerous attachments within 10 minutes (a malware or phishing campaign)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-pmg-132447}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 20
+
+# 250 outgoing or trusted mails handed to the filter on 127.0.0.1:10023 within 10 minutes: far above what
+# a small or mid-size site sends; a site that normally relays more should raise the count.
+- id: '132484'
+  title: "PMG: unusually many outgoing mails within 10 minutes (a hijacked account or an infected internal host)"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: filter-connect-outgoing}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 250
+
+# 4.x 132476 / 132478: the "accept mail" line of a mail whose SpamAssassin line (same PMG log ID, within
+# five minutes) listed a phishing or malware URL / a failed DMARC reject or quarantine policy. A
+# quarantined or blocked mail does not alert (no accept line).
+- id: '132476'
+  title: "PMG: a mail with a phishing or malware URL was delivered"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: [spam-score, mail-accepted]}
+  window: 5m
+  group_by: [wazuh.agent.name, email.local_id]
+  metrics:
+    flagged: {count: {tags: pmg-sa-phish-url}}
+    accepted: {count: {event.action: mail-accepted}}
+  condition: "flagged >= 1 && accepted >= 1"
+
+- id: '132478'
+  title: "PMG: a mail that failed the sender domain's DMARC reject or quarantine policy was delivered"
+  level: low
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: [spam-score, mail-accepted]}
+  window: 5m
+  group_by: [wazuh.agent.name, email.local_id]
+  metrics:
+    flagged: {count: {tags: pmg-sa-dmarc-fail}}
+    accepted: {count: {event.action: mail-accepted}}
+  condition: "flagged >= 1 && accepted >= 1"
+
+# ===== Postfix =====
+- id: '132458'
+  title: "Postfix postscreen: DNS blocklist lookups keep timing out, screening runs without them"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-pmg, event.action: dnsbl-timeout}
+  window: 30m
+  group_by: [wazuh.agent.name]
+  count: 10

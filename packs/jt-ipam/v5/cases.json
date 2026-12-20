@@ -1,0 +1,1671 @@
+[
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 401, \"duration_ms\": 311.32, \"request_id\": \"1a189e47-cf1b-5414-e84f-c9d94feb8237\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131602"
+  ],
+  "from4x": "131602 L3",
+  "note": "real (journald): failed login",
+  "fields": {
+   "event.action": "login-failed",
+   "source.ip": "10.0.1.13",
+   "network.direction": "internal",
+   "http.response.status_code": 401,
+   "event.dataset": "jt-ipam.backend"
+  }
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 401, \"duration_ms\": 311.32, \"request_id\": \"1a189e47-cf1b-5414-e84f-c9d94feb8237\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131602"
+  ],
+  "from4x": "131602 L3",
+  "note": "real; four failures in a row stay single alerts; 5.x: one line of 4 (4.x repeated it)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 401, \"duration_ms\": 311.32, \"request_id\": \"1a189e47-cf1b-5414-e84f-c9d94feb8237\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131602"
+  ],
+  "from4x": "131606 L10",
+  "monitor": "131606",
+  "note": "real line x5: brute force from one address (AR rule); 5.x: one line of the burst (131606 in 4.x after 5 lines); the burst is the monitor 131606"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613047]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 200, \"duration_ms\": 348.41, \"request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.393672Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131608 L2",
+  "note": "real: password accepted, recorded only; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613047]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 200, \"duration_ms\": 348.41, \"request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.393672Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131608 L2",
+  "note": "real line x50: stays below level 3; 5.x: 4.x level 2, not ported (no finding); 5.x: one line of 50 (4.x repeated it)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613047]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 200, \"duration_ms\": 348.41, \"request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"client_ip\": \"203.0.113.7\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.393672Z\"}",
+  "location": "journald",
+  "rules": [
+   "131624"
+  ],
+  "from4x": "131624 L5",
+  "note": "real line, password accepted from outside",
+  "fields": {
+   "source.ip": "203.0.113.7",
+   "network.direction": "external"
+  }
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613047]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 200, \"duration_ms\": 348.41, \"request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"client_ip\": \"::ffff:203.0.113.7\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.393672Z\"}",
+  "location": "journald",
+  "rules": [
+   "131624"
+  ],
+  "from4x": "131624 L5",
+  "note": "IPv4-mapped outside address",
+  "fields": {
+   "source.ip": "203.0.113.7",
+   "network.direction": "external"
+  }
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613047]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 200, \"duration_ms\": 348.41, \"request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"client_ip\": \"::1\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.393672Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131608 L2",
+  "note": "near-miss: IPv6 loopback is not an outside address; 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "source.ip": null,
+   "network.direction": null,
+   "event.action": "password-accepted"
+  }
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/mfa/verify\", \"status\": 401, \"duration_ms\": 41.2, \"request_id\": \"7c1f0a52-1111-4a0b-9c3e-2a6f5d1e0b01\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131603"
+  ],
+  "from4x": "131603 L3",
+  "note": "synthesized from the real login line; endpoint from auth.py"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/phpipam/myapp/user/\", \"status\": 401, \"duration_ms\": 30.5, \"request_id\": \"7c1f0a52-2222-4a0b-9c3e-2a6f5d1e0b02\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131604"
+  ],
+  "from4x": "131604 L3",
+  "note": "synthesized from api/phpipam/endpoints/user.py + main.py prefix /api/phpipam (1.1 bug: never fired)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/myapp/user/\", \"status\": 401, \"duration_ms\": 30.5, \"request_id\": \"7c1f0a52-2222-4a0b-9c3e-2a6f5d1e0b02\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "near miss: /api/<app>/user/ is not a jt-ipam path (the 1.1 rule looked for it); 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/phpipam/myapp/user/\", \"status\": 401, \"duration_ms\": 30.5, \"request_id\": \"7c1f0a52-2222-4a0b-9c3e-2a6f5d1e0b02\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131604"
+  ],
+  "from4x": "131605 L10",
+  "monitor": "131605",
+  "note": "synthesized x5: phpIPAM API brute force (AR rule) (path fixed in 1.2: /api/phpipam/<app>/user/); 5.x: one line of the burst (131605 in 4.x after 5 lines); the burst is the monitor 131605"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/mfa/verify\", \"status\": 401, \"duration_ms\": 41.2, \"request_id\": \"7c1f0a52-1111-4a0b-9c3e-2a6f5d1e0b01\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131603"
+  ],
+  "from4x": "131609 L10",
+  "monitor": "131609",
+  "note": "synthesized x5: second-factor guessing (AR rule); 5.x: one line of the burst (131609 in 4.x after 5 lines); the burst is the monitor 131609"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/login\", \"status\": 429, \"duration_ms\": 2.1, \"request_id\": \"7c1f0a52-3333-4a0b-9c3e-2a6f5d1e0b03\", \"client_ip\": \"10.0.1.13\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [
+   "131607"
+  ],
+  "from4x": "131607 L6",
+  "note": "synthesized: login throttled (core/rate_limit.py)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"POST\", \"path\": \"/api/v1/auth/refresh\", \"status\": 401, \"duration_ms\": 12.0, \"request_id\": \"7c1f0a52-4444-4a0b-9c3e-2a6f5d1e0b04\", \"client_ip\": \"10.0.1.200\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "near-miss: expired refresh token is not a failed login; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: {\"method\": \"GET\", \"path\": \"/api/v1/notifications\", \"status\": 401, \"duration_ms\": 3.4, \"request_id\": \"7c1f0a52-5555-4a0b-9c3e-2a6f5d1e0b05\", \"client_ip\": \"10.0.1.200\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-10-11T02:55:39.944624Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "near-miss: expired session polling (47 a day in nginx); 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 11 02:55:13 ipam-example jt-ipam-backend[2826942]: {\"method\": \"POST\", \"path\": \"/api/v1/scan-agents/report\", \"status\": 500, \"duration_ms\": 1171.24, \"request_id\": \"2d49045d-0aeb-9831-f79f-c5fb468040cb\", \"client_ip\": \"10.0.1.144\", \"error\": \"DBAPIError\", \"event\": \"request_error\", \"level\": \"error\", \"timestamp\": \"2026-09-10T18:55:13.817604Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "real: request_error stays quiet; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 10:55:39 ipam-example jt-ipam-backend[3302819]: INFO:     10.0.1.13:0 - \"POST /api/v1/auth/login HTTP/1.1\" 401 Unauthorized",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real: uvicorn duplicate access line; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 25 17:26:28 ipam-example jt-ipam-backend[2275607]: {\"event\": \"client page load user=alice ip=10.0.1.200 path=/ nav=navigate discarded=False prerendered=True visibility=hidden reload_reason=- lifecycle= build=0.6.47\", \"level\": \"info\", \"timestamp\": \"2026-09-25T09:26:28.946130Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real: page-load diagnostics; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 17 06:55:02 ipam-example jt-ipam-backend[130286]: {\"event\": \"rdp: ws 已接受 host=10.0.1.213 engine=freerdp user=c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": \"info\", \"timestamp\": \"2026-09-16T22:55:02.447327Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131610 L2",
+  "note": "real: RDP console requested; 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "event.action": "console-requested",
+   "destination.address": "10.0.1.213",
+   "user.id": "c76abeee-1363-474f-9034-19f7665c4a9a"
+  }
+ },
+ {
+  "event": "Oct  5 06:59:47 ipam-example jt-ipam-backend[1062470]: {\"event\": \"rustdesk-web: 開始 peer=299822267 server=rd-example user=c76abeee-1363-474f-9034-19f7665c4a9a transport=tcp\", \"level\": \"info\", \"timestamp\": \"2026-10-04T22:59:47.856861Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131610 L2",
+  "note": "real: RustDesk console requested; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Sep 26 22:04:15 ipam-example jt-ipam-backend[2526136]: {\"event\": \"rdp: guacd 連線失敗 host=10.0.1.151 code=guacd_upstream_not_found reason=Connection failed (server unreachable?)\", \"level\": \"info\", \"timestamp\": \"2026-09-26T14:04:15.378587Z\"}",
+  "location": "journald",
+  "rules": [
+   "131611"
+  ],
+  "from4x": "131611 L3",
+  "note": "real: target unreachable"
+ },
+ {
+  "event": "Sep 17 08:34:56 ipam-example jt-ipam-backend[185474]: {\"event\": \"rdp: 連線失敗 host=10.0.1.213 engine=freerdp err=FreeRdpError('虛擬顯示（Xvfb）啟動失敗')\", \"level\": \"info\", \"timestamp\": \"2026-09-17T00:34:56.111089Z\"}",
+  "location": "journald",
+  "rules": [
+   "131611"
+  ],
+  "from4x": "131611 L3",
+  "note": "real: engine failure"
+ },
+ {
+  "event": "Oct  6 09:12:00 ipam-example jt-ipam-backend[1614127]: {\"event\": \"rdp: guacd 連線失敗 host=10.0.1.171 code=guacd_unauthorized reason=Authentication failure (invalid credentials?)\", \"level\": \"info\", \"timestamp\": \"2026-10-06T01:12:00.000000Z\"}",
+  "location": "journald",
+  "rules": [
+   "131612"
+  ],
+  "from4x": "131612 L5",
+  "note": "synthesized from rdp_console.py:629 with a guacd.py code",
+  "fields": {
+   "error.code": "guacd_unauthorized",
+   "destination.ip": "10.0.1.171"
+  }
+ },
+ {
+  "event": "Oct  5 14:12:15 ipam-example jt-ipam-backend[1250574]: {\"event\": \"rustdesk-web: 身分驗證失敗 peer=120592347 code=rd_wrong_password\", \"level\": \"info\", \"timestamp\": \"2026-10-05T06:12:15.373698Z\"}",
+  "location": "journald",
+  "rules": [
+   "131613"
+  ],
+  "from4x": "131613 L5",
+  "note": "synthesized from rustdesk_console.py:434",
+  "fields": {
+   "destination.address": "120592347"
+  }
+ },
+ {
+  "event": "Oct  5 14:12:15 ipam-example jt-ipam-backend[1250574]: {\"event\": \"rustdesk-web: 限流 peer=120592347 user=c76abeee-1363-474f-9034-19f7665c4a9a：too many failures (password)\", \"level\": \"info\", \"timestamp\": \"2026-10-05T06:12:15.373698Z\"}",
+  "location": "journald",
+  "rules": [
+   "131614"
+  ],
+  "from4x": "131614 L7",
+  "note": "real: wrong RustDesk passwords throttled"
+ },
+ {
+  "event": "Oct  5 07:00:28 ipam-example jt-ipam-backend[1062470]: {\"event\": \"rustdesk-web: 失敗 peer=299822267 code=rd_relay_timeout detail=10.0.1.73:21117\", \"level\": \"info\", \"timestamp\": \"2026-10-04T23:00:28.509525Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "near-miss real: relay timeout is operational; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 22 21:34:39 ipam-example jt-ipam-backend[1333859]: {\"event\": \"[conn=1] Connection failure: Permission denied for user root on host 10.0.1.223\", \"level\": \"info\", \"timestamp\": \"2026-09-22T13:34:39.861200Z\"}",
+  "location": "journald",
+  "rules": [
+   "131615"
+  ],
+  "from4x": "131615 L5",
+  "note": "real: target refused SSH login",
+  "fields": {
+   "destination.address": "10.0.1.223",
+   "destination.user.name": "root"
+  }
+ },
+ {
+  "event": "Sep 11 07:02:32 ipam-example jt-ipam-backend[2826944]: {\"event\": \"[conn=6] Auth for user root succeeded\", \"level\": \"info\", \"timestamp\": \"2026-09-10T23:02:32.826425Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131616 L2",
+  "note": "real: console SSH login, recorded only; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct  9 02:01:17 ipam-example jt-ipam-sync[2498683]: 2026-10-09 02:01:17,350 [INFO] asyncssh: [conn=0] Auth for user root succeeded",
+  "location": "journald",
+  "rules": [
+   "131617"
+  ],
+  "from4x": "131617 L3",
+  "note": "real: sync service SSH as root",
+  "fields": {
+   "destination.user.name": "root",
+   "log.level": "info",
+   "log.logger": "asyncssh"
+  }
+ },
+ {
+  "event": "Oct  9 02:01:17 ipam-example jt-ipam-sync[2498683]: 2026-10-09 02:01:17,350 [INFO] asyncssh: [conn=0] Auth for user certsync succeeded",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131616 L2",
+  "note": "near-miss: sync service SSH as a non-root account; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct  9 02:01:17 ipam-example jt-ipam-sync[2498683]: 2026-10-09 02:01:17,301 [INFO] asyncssh: Opening SSH connection to 10.0.1.65, port 22",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real: connection line, quiet; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 10 10:00:13 ipam-example jt-ipam-sync[2965839]: 2026-10-10 10:00:13,951 [INFO] httpx: HTTP Request: GET https://dc1.example.com/univention/udm/dns/host_record/?superordinate=zoneName%3Dexample.com \"HTTP/1.1 200 OK\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real shape: UDM read is routine; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 10 10:05:13 ipam-example jt-ipam-sync[2965839]: 2026-10-10 10:05:13,951 [INFO] httpx: HTTP Request: POST https://dc1.example.com/univention/udm/dns/host_record/ \"HTTP/1.1 201 Created\"",
+  "location": "journald",
+  "rules": [
+   "131618"
+  ],
+  "from4x": "131618 L5",
+  "note": "synthesized: UDM write (services/dns/ucs.py upsert_record)",
+  "fields": {
+   "http.request.method": "POST",
+   "http.response.status_code": 201
+  }
+ },
+ {
+  "event": "Oct 10 10:06:13 ipam-example jt-ipam-backend[2965839]: {\"event\": \"HTTP Request: DELETE https://dc1.example.com/univention/udm/dns/host_record/relativeDomainName%3Dpc-009 \\\"HTTP/1.1 204 No Content\\\"\", \"level\": \"info\", \"timestamp\": \"2026-10-10T02:06:13.000000Z\"}",
+  "location": "journald",
+  "rules": [
+   "131618"
+  ],
+  "from4x": "131618 L5",
+  "note": "synthesized: UDM delete from the backend (JSON-escaped quotes)",
+  "fields": {
+   "http.request.method": "DELETE",
+   "http.response.status_code": 204
+  }
+ },
+ {
+  "event": "Oct 10 10:07:13 ipam-example jt-ipam-sync[2965839]: 2026-10-10 10:07:13,951 [INFO] httpx: HTTP Request: GET https://dc1.example.com/univention/udm/dns/forward_zone/ \"HTTP/1.1 401 Unauthorized\"",
+  "location": "journald",
+  "rules": [
+   "131619"
+  ],
+  "from4x": "131619 L5",
+  "note": "synthesized: UDM refused the credentials"
+ },
+ {
+  "event": "Oct 10 10:08:00 ipam-example jt-ipam-sync[2965839]: 2026-10-10 10:08:00,100 [INFO] httpx: HTTP Request: POST http://10.0.1.40:11434/api/chat \"HTTP/1.1 200 OK\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "near-miss real shape: other outgoing POST is not a directory write; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 10 00:00:56 ipam-example jt-ipam-sync[2818181]: 2026-10-10 00:00:56,839 [INFO] jt_ipam.audit_anchor: audit anchor {\"at\": \"2026-10-09T16:00:56.838873+00:00\", \"audit_id\": 5355, \"count\": 5351, \"this_hash\": \"866c1c0495406def29efdfb9801e604fe21adadf1c2599b6f5fa7713d7738644\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real: anchor heartbeat; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 10 00:05:07 ipam-example jt-ipam-sync[2819690]: 2026-10-10 00:05:07,843 [ERROR] jt-ipam-sync: audit chain verification FAILED: 雜湊鏈在 audit id=5370 中斷",
+  "location": "journald",
+  "rules": [
+   "131620"
+  ],
+  "from4x": "131620 L12",
+  "note": "synthesized from scripts/jt-ipam-sync.py:848"
+ },
+ {
+  "event": "Oct 10 00:05:07 ipam-example jt-ipam-sync[2819690]: 2026-10-10 00:05:07,843 [ERROR] jt-ipam-sync: audit anchor failed: [Errno 13] Permission denied: '/var/lib/jt-ipam/audit-anchors.jsonl'",
+  "location": "journald",
+  "rules": [
+   "131621"
+  ],
+  "from4x": "131621 L7",
+  "note": "synthesized from scripts/jt-ipam-sync.py:856"
+ },
+ {
+  "event": "Oct  8 19:24:10 ipam-example jt-ipam-sync[2398838]: 2026-10-08 19:24:10,237 [ERROR] jt-ipam-sync: librenms mon5 sync failed: (sqlalchemy.dialects.postgresql.asyncpg.Error) <class 'asyncpg.exceptions.DeadlockDetectedError'>: deadlock detected",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "near-miss real: integration error stays quiet; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct  8 03:31:36 ipam-example systemd[1]: jt-ipam-backup.service: Main process exited, code=exited, status=1/FAILURE",
+  "location": "journald",
+  "rules": [
+   "131622"
+  ],
+  "from4x": "131622 L7",
+  "note": "real: daily backup failed (28 times in 30 days)",
+  "fields": {
+   "event.action": "backup-failed"
+  }
+ },
+ {
+  "event": "Oct  8 03:31:36 ipam-example systemd[1]: other.service: Main process exited, code=exited, status=1/FAILURE",
+  "location": "journald",
+  "rules": [],
+  "from4x": "40704 L5",
+  "note": "near-miss: another service failing keeps the built-in rule; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "Oct  8 03:31:36 ipam-example jt-ipam-backup[2158603]: pg_dump: error: query failed: ERROR:  permission denied for table ip_device_autolink_backup_20260806",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131600 L0",
+  "note": "real: backup script detail line; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 10:00:00 idm1 ipa-otpd[812]: client alice: Password incorrect",
+  "location": "journald",
+  "rules": [],
+  "from4x": "82203 L4",
+  "note": "near-miss: FreeIPA lines keep their built-in rules; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "{\"timestamp\":\"2026-10-11T03:00:00.000000+0800\",\"flow_id\":1234567890,\"in_iface\":\"eth0\",\"event_type\":\"alert\",\"src_ip\":\"203.0.113.50\",\"src_port\":44321,\"dest_ip\":\"198.51.100.20\",\"dest_port\":22,\"proto\":\"TCP\",\"alert\":{\"action\":\"allowed\",\"gid\":1,\"signature_id\":2001219,\"rev\":20,\"signature\":\"ET SCAN Potential SSH Scan\",\"category\":\"Attempted Information Leak\",\"severity\":2}}",
+  "location": "/var/log/suricata/eve.json",
+  "rules": [],
+  "from4x": "86601 L3",
+  "note": "guard: unrelated JSON (Suricata eve) still decodes with the pack loaded; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_this_hash\": \"51a569f81d85774b371475814c6cd78288d246d6cb1dda464eb6d6a93a155989\", \"_prev_hash\": \"866c1c0495406def29efdfb9801e604fe21adadf1c2599b6f5fa7713d7738644\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "real (Graylog): ordinary account, private address: recorded only; 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "login_success",
+   "event.code": "auth",
+   "source.ip": "10.0.1.200"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_this_hash\": \"51a569f81d85774b371475814c6cd78288d246d6cb1dda464eb6d6a93a155989\", \"_prev_hash\": \"866c1c0495406def29efdfb9801e604fe21adadf1c2599b6f5fa7713d7738644\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "real line x50: a polling or busy user stays below level 3; 5.x: 4.x level 2, not ported (no finding); 5.x: one line of 50 (4.x repeated it)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"admin\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131678"
+  ],
+  "from4x": "131678 L3",
+  "note": "policy a: jt-ipam's bootstrap account 'admin' from a private address"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.250.1\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"Administrator@ldap\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131678"
+  ],
+  "from4x": "131678 L3",
+  "note": "policy a: admin-class name with a realm, any case",
+  "fields": {
+   "user.roles": "admin-class"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"badmin\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: name only contains admin; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"administrators\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: not an admin-class name; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131679"
+  ],
+  "from4x": "131679 L5",
+  "note": "policy b: ordinary account from outside the private networks"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"admin\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131680"
+  ],
+  "from4x": "131680 L8",
+  "note": "policy b: admin-class account from outside"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"::ffff:203.0.113.50\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131679"
+  ],
+  "from4x": "131679 L5",
+  "note": "IPv4-mapped prefix is stripped: still outside",
+  "fields": {
+   "source.ip": "203.0.113.50",
+   "network.direction": "external"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"::ffff:10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: IPv4-mapped private address; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"2001:db8::10\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131679"
+  ],
+  "from4x": "131679 L5",
+  "note": "IPv6 outside address"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"fd00::10\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: IPv6 unique local address; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"fe80::10\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: IPv6 link-local address; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"::1\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: IPv6 loopback (not decoded as srcip on purpose); 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"100.64.1.1\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: carrier-grade NAT range counts as private; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"172.31.255.1\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131632 L2",
+  "note": "near-miss: 172.16/12 is private; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"172.32.0.1\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131679"
+  ],
+  "from4x": "131679 L5",
+  "note": "edge: 172.32.0.1 is outside 172.16/12"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_failed auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_failed\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_request_id\": \"55fe777c-5beb-0d29-b320-8d932ac8326e\", \"_ts\": \"2026-10-11T02:55:59.036928+00:00\", \"_this_hash\": \"23d4b3b80a27f9e1e32962fa3c6a301d336b45903ddcd60275b9234568e39ac2\", \"_prev_hash\": \"bd4574bcc788e2dcc2041fea3e64c30710bd550a63bdbb290c4a9577a739f407\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": false, \\\"reason\\\": \\\"invalid_password\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131633"
+  ],
+  "from4x": "131633 L5",
+  "note": "real (Graylog)",
+  "fields": {
+   "user.name": "alice",
+   "event.reason": "invalid_password",
+   "event.outcome": "failure",
+   "user.id": "c76abeee-1363-474f-9034-19f7665c4a9a"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_failed auth\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"login_failed\", \"_object_type\": \"auth\", \"_actor_ip\": \"127.0.0.1\", \"_request_id\": \"577b592a-2fe7-4315-7867-024774d82da3\", \"_ts\": \"2026-09-30T14:14:51.545727+00:00\", \"_diff\": \"{\\\"username\\\": \\\"x\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": false, \\\"reason\\\": \\\"no_user\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131633"
+  ],
+  "from4x": "131633 L5",
+  "note": "real row (database) in forward order: unknown account"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit account_locked auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"account_locked\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"failed_login_count\\\": 5, \\\"locked_until\\\": \\\"2026-10-11T03:10:59.036928+00:00\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131634"
+  ],
+  "from4x": "131634 L10",
+  "note": "synthesized from services/security_alert.py:76"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit mfa_failed auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"mfa_failed\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"reason\\\": \\\"invalid_code\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131635"
+  ],
+  "from4x": "131635 L5",
+  "note": "synthesized from auth.py:214"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit mfa_verified auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"mfa_verified\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"via\\\": \\\"recovery_code\\\", \\\"recovery_remaining\\\": 7}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131636"
+  ],
+  "from4x": "131636 L5",
+  "note": "synthesized from auth.py:222"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit mfa_verified auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"mfa_verified\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"via\\\": \\\"totp\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near-miss: normal second factor; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit refresh_token_reuse auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"refresh_token_reuse\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"family\\\": \\\"f1\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131637"
+  ],
+  "from4x": "131637 L10",
+  "note": "synthesized from auth.py:377"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit totp_disabled user/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"totp_disabled\", \"_object_type\": \"user\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131638"
+  ],
+  "from4x": "131638 L7",
+  "note": "synthesized from auth.py:329"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit password_changed user/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"password_changed\", \"_object_type\": \"user\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"sessions_revoked\\\": 2}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131639"
+  ],
+  "from4x": "131639 L3",
+  "note": "synthesized from auth.py:562"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit password_changed jump_host/11111111-2222-4333-8444-555555555555\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"password_changed\", \"_object_type\": \"jump_host\", \"_object_id\": \"11111111-2222-4333-8444-555555555555\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"name\\\": \\\"jump1\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near-miss: jump host password is not an account password; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ldap_auto_provision auth/8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ldap_auto_provision\", \"_object_type\": \"auth\", \"_object_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_user_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_ip\": \"10.0.1.183\", \"_request_id\": \"e29aa30e-20f6-5df5-c681-9a133be349df\", \"_ts\": \"2026-09-27T00:24:06.376330+00:00\", \"_diff\": \"{\\\"username\\\": \\\"carol\\\", \\\"realm\\\": \\\"ldap\\\", \\\"success\\\": true, \\\"reason\\\": null}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131640"
+  ],
+  "from4x": "131640 L5",
+  "note": "real row (database) in forward order"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create user/0a3c2b1e-0000-4000-8000-000000000001\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"user\", \"_object_id\": \"0a3c2b1e-0000-4000-8000-000000000001\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"username\\\": \\\"dave\\\", \\\"email\\\": \\\"dave@example.com\\\", \\\"is_admin\\\": false}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131641"
+  ],
+  "from4x": "131641 L7",
+  "note": "synthesized from users.py:152"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create user/0a3c2b1e-0000-4000-8000-000000000002\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"user\", \"_object_id\": \"0a3c2b1e-0000-4000-8000-000000000002\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"username\\\": \\\"claude\\\", \\\"email\\\": \\\"claude@example.com\\\", \\\"is_admin\\\": true}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131642"
+  ],
+  "from4x": "131642 L10",
+  "note": "real row 3395 (database): administrator created"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit delete user/1556c11f-f38e-4d1d-ac73-ddbf2b57d597\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"delete\", \"_object_type\": \"user\", \"_object_id\": \"1556c11f-f38e-4d1d-ac73-ddbf2b57d597\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.86\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"username\\\": \\\"zap-scan-tmp4\\\", \\\"permissions_removed\\\": 0}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131643"
+  ],
+  "from4x": "131643 L7",
+  "note": "real row 4495 (database), actor filled in"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update user/8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"user\", \"_object_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"is_admin\\\": true, \\\"username\\\": null, \\\"password_changed\\\": false, \\\"unlocked\\\": false}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131645"
+  ],
+  "from4x": "131645 L10",
+  "note": "real row 3576 (database): administrator rights set"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update user/8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"user\", \"_object_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"email\\\": \\\"carol@example.com\\\", \\\"display_name\\\": \\\"Jason (Local)\\\", \\\"username\\\": null, \\\"password_changed\\\": true, \\\"unlocked\\\": false}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131646"
+  ],
+  "from4x": "131646 L7",
+  "note": "real row 3583 (database): password reset by an admin"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update user/8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"user\", \"_object_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"is_active\\\": false, \\\"username\\\": null, \\\"password_changed\\\": false, \\\"unlocked\\\": false, \\\"api_tokens_revoked\\\": 1}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131647"
+  ],
+  "from4x": "131647 L7",
+  "note": "synthesized from users.py:228: account disabled"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update user/8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"user\", \"_object_id\": \"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"can_ssh\\\": true, \\\"username\\\": null, \\\"password_changed\\\": false, \\\"unlocked\\\": false}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131644"
+  ],
+  "from4x": "131644 L5",
+  "note": "real row 3582 (database): other account change"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit group_member_add group/9a28d12b-f23b-4b92-a11c-073e851cd93c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"group_member_add\", \"_object_type\": \"group\", \"_object_id\": \"9a28d12b-f23b-4b92-a11c-073e851cd93c\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"6e0e7427-7fbb-6a31-7939-b5a92302cec0\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"group\\\": \\\"系統管理員\\\", \\\"user_id\\\": \\\"8c450296-aea6-4ec9-8aa6-c1a92f3951d7\\\", \\\"username\\\": \\\"bob@ldap\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131648"
+  ],
+  "from4x": "131648 L7",
+  "note": "real row 4612 (database), actor filled in",
+  "fields": {
+   "user.target.name": "bob@ldap",
+   "group.name": "系統管理員"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit grant permission\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"grant\", \"_object_type\": \"permission\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"0f5cdd35-09f6-1cac-e02c-2d8ca71ffcd3\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"object_type\\\": \\\"subnet\\\", \\\"object_id\\\": \\\"ALL\\\", \\\"principal\\\": \\\"user:8c450296-aea6-4ec9-8aa6-c1a92f3951d7\\\", \\\"level\\\": \\\"read\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131650"
+  ],
+  "from4x": "131650 L7",
+  "note": "real row 4726 (database)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create group/9a28d12b-f23b-4b92-a11c-073e851cd93c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"group\", \"_object_id\": \"9a28d12b-f23b-4b92-a11c-073e851cd93c\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"name\\\": \\\"network-operators\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131649"
+  ],
+  "from4x": "131649 L7",
+  "note": "synthesized from users.py:448: role created"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit console_revoked ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"console_revoked\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"console\\\": \\\"rdp\\\", \\\"reason\\\": \\\"permission_revoked\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131669"
+  ],
+  "from4x": "131669 L5",
+  "note": "synthesized from core/console_guard.py:101"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit cert_source_forget_host_key certificate/9ba10bf3-8311-49c9-b694-09ba0468787c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"cert_source_forget_host_key\", \"_object_type\": \"certificate\", \"_object_id\": \"9ba10bf3-8311-49c9-b694-09ba0468787c\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"fingerprint\\\": \\\"SHA256:zu56ILbTxbl6b3FVszVom7Mju6+jj/TDMbFx02in91E\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131671"
+  ],
+  "from4x": "131671 L5",
+  "note": "synthesized from certificates.py:547"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit mcp_tool_exec mcp\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"mcp_tool_exec\", \"_object_type\": \"mcp\", \"_actor_user_id\": \"95717cba-e62c-4a67-85e9-5e0ef1a64d38\", \"_actor_ip\": \"127.0.0.1\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"tool\\\": \\\"update_ip_address\\\", \\\"summary\\\": \\\"set hostname of 198.51.100.20\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131677"
+  ],
+  "from4x": "131677 L3",
+  "note": "synthesized from mcp/server.py:156"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create api_token/5d0c3a8e-0000-4000-8000-0000000000aa\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"api_token\", \"_object_id\": \"5d0c3a8e-0000-4000-8000-0000000000aa\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"name\\\": \\\"backup-script\\\", \\\"expires_at\\\": \\\"2027-10-11T00:00:00+00:00\\\", \\\"scopes\\\": [\\\"read\\\"], \\\"prefix\\\": \\\"jti_ab12\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131651"
+  ],
+  "from4x": "131651 L10",
+  "note": "synthesized from api_tokens.py:90"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit revoke api_token/5d0c3a8e-0000-4000-8000-0000000000aa\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"revoke\", \"_object_type\": \"api_token\", \"_object_id\": \"5d0c3a8e-0000-4000-8000-0000000000aa\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"name\\\": \\\"backup-script\\\", \\\"prefix\\\": \\\"jti_ab12\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131653"
+  ],
+  "from4x": "131653 L3",
+  "note": "synthesized from api_tokens.py:136"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit phpipam_login api_token/5d0c3a8e-0000-4000-8000-0000000000bb\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"phpipam_login\", \"_object_type\": \"api_token\", \"_object_id\": \"5d0c3a8e-0000-4000-8000-0000000000bb\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"app_id\\\": \\\"myapp\\\", \\\"prefix\\\": \\\"jti_cd34\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131652"
+  ],
+  "from4x": "131652 L5",
+  "note": "synthesized from api/phpipam/endpoints/user.py:96"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit view_agent_key rustdesk_server/eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"view_agent_key\", \"_object_type\": \"rustdesk_server\", \"_object_id\": \"eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"7be11778-e355-4ef1-25b1-b23ffe37c9df\", \"_ts\": \"2026-10-04T12:58:50.019529+00:00\", \"_diff\": \"{\\\"name\\\": \\\"rd-example\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131655"
+  ],
+  "from4x": "131655 L8",
+  "note": "real (Graylog): RustDesk agent key displayed"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit secret_view system_setting\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"secret_view\", \"_object_type\": \"system_setting\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"setting\\\": \\\"mcp_api_key\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131655"
+  ],
+  "from4x": "131655 L8",
+  "note": "synthesized from system_settings.py:1073"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit cert_bundle_download certificate/9ba10bf3-8311-49c9-b694-09ba0468787c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"cert_bundle_download\", \"_object_type\": \"certificate\", \"_object_id\": \"9ba10bf3-8311-49c9-b694-09ba0468787c\", \"_actor_ip\": \"10.0.1.56\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"agent\\\": \\\"web-example\\\", \\\"fingerprint\\\": \\\"e5da07b35321e8ac877135ccf1ccba06d90de62309ff6c8bc7c437ebc5291f90\\\", \\\"part\\\": \\\"key\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131657 L2",
+  "note": "real row 4263 (database): key delivered to a cert agent (level 3 -> 2 in 1.2); 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "file.name": "key"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit cert_export certificate/9ba10bf3-8311-49c9-b694-09ba0468787c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"cert_export\", \"_object_type\": \"certificate\", \"_object_id\": \"9ba10bf3-8311-49c9-b694-09ba0468787c\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"fmt\\\": \\\"pfx\\\", \\\"fingerprint\\\": \\\"e5da07b35321e8ac877135ccf1ccba06d90de62309ff6c8bc7c437ebc5291f90\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131656"
+  ],
+  "from4x": "131656 L8",
+  "note": "synthesized from certificates.py:360"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit system_export_download system\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"system_export_download\", \"_object_type\": \"system\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"task_id\\\": \\\"t1\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131658"
+  ],
+  "from4x": "131658 L12",
+  "note": "synthesized from system_transfer.py:202 (level 10 -> 12 in 1.2)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit import system\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"import\", \"_object_type\": \"system\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"mode\\\": \\\"replace\\\", \\\"tables\\\": 41}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131659"
+  ],
+  "from4x": "131659 L10",
+  "note": "synthesized from system_transfer.py:312"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit import device_port/d3cc2ed6-085a-4a2a-a678-e63b5076dec1\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"import\", \"_object_type\": \"device_port\", \"_object_id\": \"d3cc2ed6-085a-4a2a-a678-e63b5076dec1\", \"_actor_user_id\": \"95717cba-e62c-4a67-85e9-5e0ef1a64d38\", \"_actor_ip\": \"127.0.0.1\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"sources\\\": [\\\"librenms\\\"], \\\"imported\\\": 0, \\\"pruned\\\": 4}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near-miss real row 4281: data import is not a system import; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create ssh_credential/00a17e4f-75af-402c-8ddf-30d48ded1741\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"ssh_credential\", \"_object_id\": \"00a17e4f-75af-402c-8ddf-30d48ded1741\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"label\\\": \\\"carol@10.0.1.171\\\", \\\"username\\\": \\\"carol\\\", \\\"auth_type\\\": \\\"password\\\", \\\"protocol\\\": \\\"ssh\\\", \\\"target_ip_id\\\": \\\"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131661"
+  ],
+  "from4x": "131661 L5",
+  "note": "real row 5077 (database) in forward order"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/a36338ab-5681-4342-9848-a2ed7b349464\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"a36338ab-5681-4342-9848-a2ed7b349464\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-10T08:06:55.603772+00:00\", \"_this_hash\": \"03cd88af2f422916ada9a86ed75eb323cb546b1bfcfe712e46b94c3e5e1998f6\", \"_prev_hash\": \"e06882c9916c38ce8dd7e050a8acc1c23945b08b9634b35c8a1ee35477163e6f\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.86\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": \\\"5f4f0e2c-f29f-47a1-8544-be07ed8fa975\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131662"
+  ],
+  "from4x": "131662 L3",
+  "note": "real (Graylog): console SSH as root from a private address",
+  "fields": {
+   "destination.user.name": "root",
+   "destination.address": "10.0.1.86",
+   "destination.user.roles": "privileged",
+   "user.name": null
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.171\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131665 L2",
+  "note": "real (Graylog): ordinary console session, recorded only; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.171\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131660"
+  ],
+  "from4x": "131660 L5",
+  "note": "real line, browser outside the private networks"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/a36338ab-5681-4342-9848-a2ed7b349464\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"a36338ab-5681-4342-9848-a2ed7b349464\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_ts\": \"2026-10-10T08:06:55.603772+00:00\", \"_this_hash\": \"03cd88af2f422916ada9a86ed75eb323cb546b1bfcfe712e46b94c3e5e1998f6\", \"_prev_hash\": \"e06882c9916c38ce8dd7e050a8acc1c23945b08b9634b35c8a1ee35477163e6f\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.86\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": \\\"5f4f0e2c-f29f-47a1-8544-be07ed8fa975\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131664"
+  ],
+  "from4x": "131664 L8",
+  "note": "real line, root session from outside"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.web_session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.web_session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-10T13:41:27.467029+00:00\", \"_this_hash\": \"2b38ff2da605895ec613d06787300ca8e73a79dee563b98e14760fa83bc0917d\", \"_prev_hash\": \"333cb8893b9de23ed516ff3bac4de0a64826c3e8b3387097812c395b797c7940\", \"_diff\": \"{\\\"peer_id\\\": \\\"186472622\\\", \\\"server_id\\\": \\\"eafcfac3-b5c0-43a1-b549-19e9f6e68083\\\", \\\"server_name\\\": \\\"rd-example\\\", \\\"transport\\\": \\\"tcp\\\", \\\"hbbs_address\\\": \\\"10.0.1.73:21116\\\", \\\"kind\\\": \\\"desktop\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131663 L2",
+  "note": "real (Graylog): recorded only; 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "destination.address": "186472622"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.web_session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.web_session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"198.18.0.9\", \"_ts\": \"2026-10-10T13:41:27.467029+00:00\", \"_this_hash\": \"2b38ff2da605895ec613d06787300ca8e73a79dee563b98e14760fa83bc0917d\", \"_prev_hash\": \"333cb8893b9de23ed516ff3bac4de0a64826c3e8b3387097812c395b797c7940\", \"_diff\": \"{\\\"peer_id\\\": \\\"186472622\\\", \\\"server_id\\\": \\\"eafcfac3-b5c0-43a1-b549-19e9f6e68083\\\", \\\"server_name\\\": \\\"rd-example\\\", \\\"transport\\\": \\\"tcp\\\", \\\"hbbs_address\\\": \\\"10.0.1.73:21116\\\", \\\"kind\\\": \\\"desktop\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131697"
+  ],
+  "from4x": "131697 L5",
+  "note": "real line, RustDesk session from outside (RustDesk branch split to 131697 in 1.2)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit sftp_open ip/51d012d8-cf8f-4b10-946b-af7e7710a803\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"sftp_open\", \"_object_type\": \"ip\", \"_object_id\": \"51d012d8-cf8f-4b10-946b-af7e7710a803\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-04T01:36:46.203446+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.111\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131662"
+  ],
+  "from4x": "131662 L3",
+  "note": "real (Graylog): SFTP as root"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/f885b474-d61b-40ed-ab88-4298c44e6354\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"f885b474-d61b-40ed-ab88-4298c44e6354\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-05T09:30:45.181587+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.145\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": \\\"535b4870-93af-4e9d-be62-2a8d52082573\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131662"
+  ],
+  "from4x": "131662 L3",
+  "note": "real row 4952 (database): root SSH to a domain controller with a stored password"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_close ip/a36338ab-5681-4342-9848-a2ed7b349464\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_close\", \"_object_type\": \"ip\", \"_object_id\": \"a36338ab-5681-4342-9848-a2ed7b349464\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-10T09:06:05.722480+00:00\", \"_this_hash\": \"333cb8893b9de23ed516ff3bac4de0a64826c3e8b3387097812c395b797c7940\", \"_prev_hash\": \"03cd88af2f422916ada9a86ed75eb323cb546b1bfcfe712e46b94c3e5e1998f6\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.86\\\", \\\"duration_seconds\\\": 3550.1}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131666 L2",
+  "note": "real (Graylog): close recorded only; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit sftp_upload ip/51d012d8-cf8f-4b10-946b-af7e7710a803\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"sftp_upload\", \"_object_type\": \"ip\", \"_object_id\": \"51d012d8-cf8f-4b10-946b-af7e7710a803\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-04T01:58:07.897449+00:00\", \"_diff\": \"{\\\"path\\\": \\\"/mnt/pve/nas3/template/iso/Windows11_25H2.iso\\\", \\\"bytes\\\": 6070861824}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131667"
+  ],
+  "from4x": "131667 L5",
+  "note": "real (Graylog)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit sftp_download ip/51d012d8-cf8f-4b10-946b-af7e7710a803\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"sftp_download\", \"_object_type\": \"ip\", \"_object_id\": \"51d012d8-cf8f-4b10-946b-af7e7710a803\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"path\\\": \\\"/root/pve-config.tar.gz\\\", \\\"bytes\\\": 127768}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131667"
+  ],
+  "from4x": "131667 L5",
+  "note": "real row 4160 (database)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.elevation_request ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.elevation_request\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:33:07.996203+00:00\", \"_diff\": \"{\\\"peer_id\\\": \\\"186472622\\\", \\\"server_id\\\": \\\"eafcfac3-b5c0-43a1-b549-19e9f6e68083\\\", \\\"method\\\": \\\"direct\\\", \\\"result\\\": \\\"ok\\\", \\\"detail\\\": \\\"\\\", \\\"source\\\": \\\"browser\\\", \\\"description\\\": \\\"reported by the browser (the backend relays ciphertext only and cannot verify it)\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131668"
+  ],
+  "from4x": "131668 L5",
+  "note": "real (Graylog)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.hostkey_pin ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.hostkey_pin\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-05T23:13:54.060152+00:00\", \"_diff\": \"{\\\"fingerprint\\\": \\\"SHA256:gvu4uTsrfFtT7xkEMKtwE2vNyRoCeDfIh8ozCnWHbes\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131670"
+  ],
+  "from4x": "131670 L3",
+  "note": "real (Graylog)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update system\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"system\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_request_id\": \"c7112be0-cea6-0d27-58a4-d080a548d541\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"target\\\": \\\"console_security\\\", \\\"rdp_clipboard_paste\\\": true, \\\"rdp_engine\\\": \\\"guacd\\\", \\\"vnc_engine\\\": null, \\\"ssh_engine\\\": null, \\\"sftp_max_file_mb\\\": null, \\\"console_relay\\\": true}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131672"
+  ],
+  "from4x": "131672 L5",
+  "note": "real row 4757 (database) in forward order"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update system_setting\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"system_setting\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"setting\\\": \\\"audit_forward\\\", \\\"enabled\\\": true, \\\"host\\\": \\\"203.0.113.20\\\", \\\"port\\\": 12201, \\\"protocol\\\": \\\"udp\\\", \\\"fmt\\\": \\\"gelf\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131673"
+  ],
+  "from4x": "131673 L10",
+  "note": "synthesized from audit_admin.py:69"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit chain_repair audit\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"chain_repair\", \"_object_type\": \"audit\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"cause\\\": \\\"users FK ON DELETE SET NULL rewrote actor_user_id\\\", \\\"fix\\\": \\\"migration 0149\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131674"
+  ],
+  "from4x": "131674 L10",
+  "note": "real row 4415 (database), shortened"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit update checkpoint_gaia_target/76502344-1b4a-4fee-b160-240228b14ffc\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"update\", \"_object_type\": \"checkpoint_gaia_target\", \"_object_id\": \"76502344-1b4a-4fee-b160-240228b14ffc\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"35fec61c-9834-0ac9-b71d-f67a358855cc\", \"_ts\": \"2026-10-09T01:16:42.650970+00:00\", \"_diff\": \"{\\\"name\\\": \\\"cp-r8120-lab\\\", \\\"gaia_url\\\": \\\"https://10.0.1.149/gaia_api\\\", \\\"username\\\": \\\"ipamro\\\", \\\"verify_tls\\\": false, \\\"enabled\\\": false, \\\"sync_interval_seconds\\\": 300, \\\"sync_dhcp\\\": true, \\\"allow_scripts\\\": true, \\\"sync_arp\\\": true, \\\"sync_leases\\\": true, \\\"scope_subnet_ids\\\": [], \\\"description\\\": \\\"唯讀帳號：只讀 DHCP 設定（租約與 ARP 要能執行指令的帳號）\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131675"
+  ],
+  "from4x": "131675 L3",
+  "note": "real (Graylog): integration settings"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit create checkpoint_gaia_target/76502344-1b4a-4fee-b160-240228b14ffc\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"create\", \"_object_type\": \"checkpoint_gaia_target\", \"_object_id\": \"76502344-1b4a-4fee-b160-240228b14ffc\", \"_actor_user_id\": \"95717cba-e62c-4a67-85e9-5e0ef1a64d38\", \"_actor_ip\": \"127.0.0.1\", \"_request_id\": \"bd51c874-66ed-f5e7-562a-cc9dfe32fdbb\", \"_ts\": \"2026-10-08T12:32:37.733689+00:00\", \"_diff\": \"{\\\"name\\\": \\\"cp-r8120-lab\\\", \\\"gaia_url\\\": \\\"https://10.0.1.149/gaia_api\\\", \\\"username\\\": \\\"ipamro\\\", \\\"allow_scripts\\\": false}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131675"
+  ],
+  "from4x": "131675 L3",
+  "note": "real (Graylog): integration created"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rotate_agent_key rustdesk_server/eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rotate_agent_key\", \"_object_type\": \"rustdesk_server\", \"_object_id\": \"eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_ts\": \"2026-10-04T12:30:25.804511+00:00\", \"_diff\": \"{\\\"name\\\": \\\"rd-example\\\", \\\"reason\\\": \\\"switch to the dedicated RustDesk agent\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131676"
+  ],
+  "from4x": "131676 L5",
+  "note": "real (Graylog)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.peer_deleted rustdesk_server/eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.peer_deleted\", \"_object_type\": \"rustdesk_server\", \"_object_id\": \"eafcfac3-b5c0-43a1-b549-19e9f6e68083\", \"_actor_ip\": \"10.0.1.73\", \"_request_id\": \"b9cd75e8-49b6-92ab-03a4-2b517e3ba4b5\", \"_ts\": \"2026-10-05T04:18:59.086178+00:00\", \"_diff\": \"{\\\"name\\\": \\\"rd-example\\\", \\\"ids\\\": [\\\"1203047448\\\", \\\"1429018617\\\", \\\"1437106044\\\"], \\\"count\\\": 3, \\\"skipped_online\\\": 0, \\\"not_found\\\": 0, \\\"failed\\\": 0}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near-miss real (Graylog): peer clean-up; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit audit_anchor audit\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"audit_anchor\", \"_object_type\": \"audit\", \"_ts\": \"2026-10-11T03:17:15.995831+00:00\", \"_this_hash\": \"23d4b3b80a27f9e1e32962fa3c6a301d336b45903ddcd60275b9234568e39ac2\", \"_diff\": \"{\\\"audit_id\\\": 5369, \\\"count\\\": 5365}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131631 L0",
+  "note": "real (Graylog): anchor heartbeat; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit identify ip_address\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"identify\", \"_object_type\": \"ip_address\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"49945b49-70bc-c6e4-a3b5-97700308557d\", \"_ts\": \"2026-10-07T04:20:07.954670+00:00\", \"_diff\": \"{\\\"ip\\\": \\\"10.0.11.128\\\", \\\"agent\\\": \\\"ipam-example\\\", \\\"job_id\\\": \\\"21a5e720-b730-4cc3-9cdc-89d3fbca4f00\\\", \\\"subnet\\\": \\\"10.0.11.0/24\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "real (Graylog): routine; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit delete ip_address/55c5e3b0-1ec9-45ab-a74f-b4f9fb1bb58b\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"delete\", \"_object_type\": \"ip_address\", \"_object_id\": \"55c5e3b0-1ec9-45ab-a74f-b4f9fb1bb58b\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"76043ac0-f8ae-0697-afd4-ac5774e816c4\", \"_ts\": \"2026-10-06T13:49:26.931873+00:00\", \"_diff\": \"{\\\"before\\\": {\\\"ip\\\": \\\"10.0.1.175\\\", \\\"subnet_id\\\": \\\"8d20b32a-f757-4989-a3e9-c91568f11633\\\", \\\"hostname\\\": null}}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "real (Graylog): IP record deleted, routine; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.saved_password_used ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.saved_password_used\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-10T13:41:28.177348+00:00\", \"_this_hash\": \"32c7582f65e4cd444878d9ebddc8712f7de3214fecd8b4acbc0f83c235a9e667\", \"_prev_hash\": \"2b38ff2da605895ec613d06787300ca8e73a79dee563b98e14760fa83bc0917d\", \"_diff\": \"{\\\"peer_id\\\": \\\"186472622\\\", \\\"server_id\\\": \\\"eafcfac3-b5c0-43a1-b549-19e9f6e68083\\\", \\\"credential_id\\\": \\\"ea895ead-462a-49e5-99ad-e72a6fe15d19\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "real (Graylog): recorded only; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit audit_forward_test system\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"audit_forward_test\", \"_object_type\": \"system\", \"_ts\": \"test\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "synthesized from audit_forward.send_test: the Test button; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit change_plan_create change_plan/b4793798-482d-4a8d-8a8a-ae17b9e2fb5f\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"change_plan_create\", \"_object_type\": \"change_plan\", \"_object_id\": \"b4793798-482d-4a8d-8a8a-ae17b9e2fb5f\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"title\\\": \\\"nas1: No space left on device, backup failed\\\", \\\"target\\\": \\\"10.0.1.105\\\", \\\"scenario\\\": \\\"ip_renumber\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near-miss: free text must not be taken by generic rules 1002/1007; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.web_session_close ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.web_session_close\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.13\", \"_ts\": \"2026-10-10T13:42:08.410643+00:00\", \"_this_hash\": \"c720bfe484b9a43444282e548137902f153ac7110f4a7bcc18acffa7862443d3\", \"_prev_hash\": \"32c7582f65e4cd444878d9ebddc8712f7de3214fecd8b4acbc0f83c235a9e667\", \"_diff\": \"{\\\"peer_id\\\": \\\"186472622\\\", \\\"server_id\\\": \\\"eafcfac3-b5c0-43a1-b549-19e9f6e68083\\\", \\\"server_name\\\": \\\"rd-example\\\", \\\"transport\\\": \\\"tcp\\\", \\\"hbbs_address\\\": \\\"10.0.1.73:21116\\\", \\\"kind\\\": \\\"desktop\\\", \\\"end_reason\\\": \\\"browser_close\\\", \\\"error_detail\\\": null, \\\"started_at\\\": \\\"2026-10-10T13:41:27.460464+00:00\\\", \\\"ended_at\\\": \\\"2026-10-10T13:42:08.405220+00:00\\\", \\\"duration_seconds\\\": 40.9, \\\"paired\\\": true, \\\"relay_server\\\": \\\"rd-example.example.com:21117\\\", \\\"relay_address\\\": \\\"10.0.1.73:21117\\\", \\\"via_request_relay\\\": false, \\\"restarted\\\": false, \\\"login_results\\\": [{\\\"ok\\\": true, \\\"error\\\": \\\"\\\", \\\"at\\\": \\\"2026-10-10T13:41:28.484583+00:00\\\"}], \\\"login_results_source\\\": \\\"browser\\\", \\\"saved_password_used\\\": true, \\\"bytes_up\\\": 8948, \\\"bytes_down\\\": 2313807}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131666 L2",
+  "note": "real (Graylog): 1.3 KB line with error_detail; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613049]: {\"method\": \"GET\", \"path\": \"/api/phpipam/myapp/user/\", \"status\": 401, \"duration_ms\": 91.88, \"request_id\": \"83848d11-4c9f-39f2-1ef8-ffb811a53cf3\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.869057Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "near miss: GET /api/phpipam/<app>/user/ 401 is a token check, not a login; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613049]: {\"method\": \"GET\", \"path\": \"/api/v1/system/integration-presence\", \"status\": 403, \"duration_ms\": 91.88, \"request_id\": \"83848d11-4c9f-39f2-1ef8-ffb811a53cf3\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.869057Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131625 L2",
+  "note": "real (journald, sanitized): 403 for a non-admin account; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613049]: {\"method\": \"GET\", \"path\": \"/api/v1/system/integration-presence\", \"status\": 404, \"duration_ms\": 91.88, \"request_id\": \"83848d11-4c9f-39f2-1ef8-ffb811a53cf3\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.869057Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131601 L0",
+  "note": "near miss: 404 is not an authorization failure; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613049]: {\"method\": \"GET\", \"path\": \"/api/v1/system/integration-presence\", \"status\": 403, \"duration_ms\": 91.88, \"request_id\": \"83848d11-4c9f-39f2-1ef8-ffb811a53cf3\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.869057Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131626 L8",
+  "monitor": "131626",
+  "note": "real line x10: 10 refused requests in a minute from one address; 5.x: one line of the burst (131626 in 4.x after 10 lines); the burst is the monitor 131626"
+ },
+ {
+  "event": "Sep 27 08:24:06 ipam-example jt-ipam-backend[2613049]: {\"method\": \"GET\", \"path\": \"/api/v1/system/integration-presence\", \"status\": 403, \"duration_ms\": 91.88, \"request_id\": \"83848d11-4c9f-39f2-1ef8-ffb811a53cf3\", \"client_ip\": \"10.0.1.183\", \"event\": \"request\", \"level\": \"info\", \"timestamp\": \"2026-09-27T00:24:06.869057Z\"}",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131625 L2",
+  "note": "near miss x9: below the burst threshold; 5.x: 4.x level 2, not ported (no finding); 5.x: one line of 9 (4.x repeated it)"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: Joining existing connection \"$a2c30ccc-f1a7-4f67-b483-f5042e610830\"",
+  "location": "journald",
+  "rules": [
+   "131628"
+  ],
+  "from4x": "131628 L10",
+  "note": "synthesized from guacamole-server 1.6.0 src/guacd/connection.c:291 (syslog copy)",
+  "fields": {
+   "transaction.id": "$a2c30ccc-f1a7-4f67-b483-f5042e610830",
+   "event.action": "session-join"
+  }
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: guacd[4027938]: INFO:\tJoining existing connection \"$a2c30ccc-f1a7-4f67-b483-f5042e610830\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131627 L0",
+  "note": "near miss: the stderr copy of the same message (log.c writes both); must not alert twice; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: User \"@978734c5-6d5b-42bc-8778-381a6549cab8\" joined connection \"$a2c30ccc-f1a7-4f67-b483-f5042e610830\" (1 users now present)",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131627 L0",
+  "note": "real (journal, syslog copy): an ordinary jt-ipam session; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: guacd[4027938]: INFO:\tCreating new client for protocol \"rdp\"",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131627 L0",
+  "note": "real (journal, stderr copy): new session; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: Connection \"$0f1e2d3c-4b5a-4968-8778-695a4b3c2d1e\" does not exist",
+  "location": "journald",
+  "rules": [
+   "131629"
+  ],
+  "from4x": "131629 L7",
+  "note": "synthesized from src/guacd/connection.c:285: join request for an unknown connection ID"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: Connection \"$a2c30ccc-f1a7-4f67-b483-f5042e610830\" removed.",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131627 L0",
+  "note": "real (journal, syslog copy): session ended; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "Oct 01 14:14:13 ipam-example guacd[4027938]: guacd[4027938]: ERROR:\tHandshake failed, \"connect\" instruction was not received.",
+  "location": "journald",
+  "rules": [],
+  "from4x": "131627 L0",
+  "note": "real (journal): jt-ipam's health probe of guacd, about every 2 minutes; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [11/Oct/2026:00:06:09 +0800] \"GET /api/v1/notifications?unread_only=false&page=1&page_size=20 HTTP/2.0\" 401 37 \"https://ipam.example.com/dns\" \"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "131682 L0",
+  "note": "real (nginx, sanitized): expired session polling notifications; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [11/Oct/2026:00:06:09 +0800] \"GET /api/v1/auth/me HTTP/2.0\" 401 37 \"https://ipam.example.com/\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "131682 L0",
+  "note": "real shape: expired session, own profile; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [11/Oct/2026:00:06:09 +0800] \"POST /api/v1/auth/login HTTP/2.0\" 401 37 \"https://ipam.example.com/login\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "near miss: a failed login keeps the built-in 4xx level; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [11/Oct/2026:00:06:09 +0800] \"GET /api/v1/notifications HTTP/2.0\" 401 37 \"-\" \"Mozilla/5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "rules": [],
+  "from4x": "31101 L5",
+  "note": "near miss: same path in a log that is not nginx; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "10.0.1.73 - - [11/Oct/2026:08:51:08 +0800] \"POST /api/v1/rustdesk/agent/poll HTTP/1.1\" 502 150 \"-\" \"Python-urllib/3.12\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "131683 L2",
+  "note": "real (nginx, sanitized): 502 while the backend restarts; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.144 - - [01/Oct/2026:20:55:50 +0800] \"GET /api/v1/scan-agents/jobs?wait=25 HTTP/1.1\" 502 150 \"-\" \"Python-urllib/3.12\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "131683 L2",
+  "note": "real (nginx, sanitized): scan agent long poll, query string; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [01/Oct/2026:20:55:50 +0800] \"GET /api/v1/auth/realms HTTP/2.0\" 503 150 \"https://ipam.example.com/login\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "131683 L2",
+  "note": "real path, 503 (child of 31123); 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "10.0.1.200 - - [01/Oct/2026:20:55:50 +0800] \"GET /api/v1/devices HTTP/2.0\" 502 150 \"-\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "31120 L5",
+  "note": "near miss: a path outside the listed jt-ipam route families keeps the built-in level; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "10.0.1.144 - - [11/Sep/2026:02:55:13 +0800] \"POST /api/v1/scan-agents/report HTTP/1.1\" 500 21 \"-\" \"Python-urllib/3.12\"",
+  "location": "/var/log/nginx/access.log",
+  "rules": [],
+  "from4x": "31122 L5",
+  "note": "near miss (real): an application error (500) keeps the built-in level; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "2026/10/01 20:55:50 [error] 4018803#4018803: *277512 recv() failed (104: Connection reset by peer) while reading response header from upstream, client: 10.0.1.144, server: ipam.example.com, request: \"GET /api/v1/scan-agents/jobs?wait=25 HTTP/1.1\", upstream: \"http://127.0.0.1:8000/api/v1/scan-agents/jobs?wait=25\", host: \"ipam.example.com\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "131684 L2",
+  "note": "real (nginx error log, sanitized); 5.x: 4.x level 2, not ported (no finding)",
+  "fields": {
+   "event.action": "backend-unreachable",
+   "source.ip": "10.0.1.144",
+   "url.path": "/api/v1/scan-agents/jobs"
+  }
+ },
+ {
+  "event": "2026/10/01 20:55:54 [error] 4018803#4018803: *277514 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: ipam.example.com, request: \"GET /readyz HTTP/2.0\", upstream: \"http://127.0.0.1:8000/readyz\", host: \"127.0.0.1\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "131684 L2",
+  "note": "real (nginx error log, sanitized): readiness probe; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "2026/10/08 11:20:01 [error] 4018803#4018803: *280001 upstream timed out (110: Connection timed out) while reading upstream, client: 10.0.1.200, server: ipam.example.com, request: \"POST /api/v1/ai/chat/stream HTTP/2.0\", upstream: \"http://127.0.0.1:8000/api/v1/ai/chat/stream\", host: \"ipam.example.com\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "31301 L3",
+  "note": "near miss (real shape): a slow AI stream is not the backend being down; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "2026/10/01 20:55:54 [error] 4018803#4018803: *277514 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.1.5, server: shop.example.com, request: \"GET /cart HTTP/1.1\", upstream: \"http://127.0.0.1:9000/cart\", host: \"shop.example.com\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "31301 L3",
+  "note": "near miss: another application on the same nginx; 5.x: built-in 4.x rule, the standard space has its own (no jt-ipam finding)"
+ },
+ {
+  "event": "2026/10/01 20:55:50 [error] 4018803#4018803: *277512 recv() failed (104: Connection reset by peer) while reading response header from upstream, client: 10.0.1.144, server: ipam.example.com, request: \"GET /api/v1/scan-agents/jobs?wait=25 HTTP/1.1\", upstream: \"http://127.0.0.1:8000/api/v1/scan-agents/jobs?wait=25\", host: \"ipam.example.com\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "131685 L7",
+  "monitor": "131685",
+  "note": "real line x40: backend unreachable longer than a restart; 5.x: one line of the burst (131685 in 4.x after 40 lines); the burst is the monitor 131685"
+ },
+ {
+  "event": "2026/10/01 20:55:50 [error] 4018803#4018803: *277512 recv() failed (104: Connection reset by peer) while reading response header from upstream, client: 10.0.1.144, server: ipam.example.com, request: \"GET /api/v1/scan-agents/jobs?wait=25 HTTP/1.1\", upstream: \"http://127.0.0.1:8000/api/v1/scan-agents/jobs?wait=25\", host: \"ipam.example.com\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "131684 L2",
+  "note": "near miss x39: a normal restart; 5.x: 4.x level 2, not ported (no finding); 5.x: one line of 39 (4.x repeated it)"
+ },
+ {
+  "event": "2026-09-23 06:12:13.835 UTC [1750547] jt_ipam@jt_ipam ERROR:  audit_logs is append-only: UPDATE is not allowed (id=4411)",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131687"
+  ],
+  "from4x": "131687 L12",
+  "note": "real (PostgreSQL log, ipam host)",
+  "fields": {
+   "user.name": "jt_ipam",
+   "service.target.name": "jt_ipam",
+   "log.level": "error",
+   "process.pid": 1750547
+  }
+ },
+ {
+  "event": "2026-09-23 06:12:13.838 UTC [1750547] jt_ipam@jt_ipam ERROR:  audit_logs is append-only: DELETE is not allowed (id=4411)",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131687"
+  ],
+  "from4x": "131687 L12",
+  "note": "real (PostgreSQL log, ipam host)"
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2001] jt_ipam@jt_ipam ERROR:  audit_logs is append-only: TRUNCATE is not allowed",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131687"
+  ],
+  "from4x": "131687 L12",
+  "note": "synthesized from alembic 0201_audit_logs_no_truncate.py:30 + real prefix"
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2002] jt_ipam@jt_ipam ERROR:  permission denied for table audit_logs",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131687"
+  ],
+  "from4x": "131687 L12",
+  "note": "synthesized: hardened install (1.0.6 audit-harden.sql), PostgreSQL message as in the real line below"
+ },
+ {
+  "event": "2026-09-26 19:31:08.768 UTC [2629234] jt_ipam@jt_ipam ERROR:  permission denied for table ip_device_autolink_backup_20260806",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [],
+  "from4x": "131686 L0",
+  "note": "near miss (real): permission denied on another table; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "2026-09-23 06:12:13.835 UTC [1750547] jt_ipam@jt_ipam CONTEXT:  PL/pgSQL function audit_logs_append_only() line 3 at RAISE",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [],
+  "from4x": "131686 L0",
+  "note": "near miss (real): the CONTEXT line of the same error; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "2026-10-08 01:02:03.004 UTC [1999] jt_ipam@jt_ipam ERROR:  deadlock detected",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [],
+  "from4x": "131686 L0",
+  "note": "real: routine deadlock; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "2026-10-03 16:04:31.567 UTC [426] LOG:  checkpoint starting: time",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [],
+  "from4x": "131686 L0",
+  "note": "real: checkpoint (the agent restrict drops it); 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2003] x@y ERROR:  audit_logs is append-only: DELETE is not allowed (id=1)@jt_ipam FATAL:  password authentication failed for user \"x@y ERROR:  audit_logs is append-only: DELETE is not allowed (id=1)\"",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131688"
+  ],
+  "from4x": "131688 L5",
+  "note": "near miss: forged user name carrying the message; must not reach 131687",
+  "fields": {
+   "event.action": "db-login-failed"
+  }
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2004] jt_ipam@jt_ipam FATAL:  password authentication failed for user \"jt_ipam\"",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131688"
+  ],
+  "from4x": "131688 L5",
+  "note": "synthesized from PostgreSQL src/backend/libpq/auth.c + real prefix"
+ },
+ {
+  "event": "2026-10-11 00:02:46.991 UTC [3290666] select key from system_config where key @-c FATAL:  Peer authentication failed for user \"select key from system_config where key \"",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131688"
+  ],
+  "from4x": "131688 L5",
+  "note": "real (shortened): psql command typed as the user name",
+  "fields": {
+   "user.name": "select key from system_config where key "
+  }
+ },
+ {
+  "event": "2026-08-23 13:23:17.919 UTC [1024706] postgres@jtipam FATAL:  database \"jtipam\" does not exist",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [],
+  "from4x": "131686 L0",
+  "note": "near miss (real): wrong database name; 5.x: 4.x level 0, not ported (no finding)"
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2004] jt_ipam@jt_ipam FATAL:  password authentication failed for user \"jt_ipam\"",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131688"
+  ],
+  "from4x": "131689 L10",
+  "monitor": "131689",
+  "note": "x5: database password guessing; 5.x: one line of the burst (131689 in 4.x after 5 lines); the burst is the monitor 131689"
+ },
+ {
+  "event": "2026-10-11 03:00:00.100 UTC [2004] jt_ipam@jt_ipam FATAL:  password authentication failed for user \"jt_ipam\"",
+  "location": "/var/log/postgresql/postgresql-16-main.log",
+  "rules": [
+   "131688"
+  ],
+  "from4x": "131688 L5",
+  "note": "near miss x4; 5.x: one line of 4 (4.x repeated it)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export system\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export\", \"_object_type\": \"system\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"scope\\\": [\\\"ipam\\\", \\\"settings\\\"], \\\"counts\\\": {\\\"ip_addresses\\\": 5120, \\\"users\\\": 5}, \\\"bytes\\\": 1048576}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131654"
+  ],
+  "from4x": "131654 L7",
+  "note": "synthesized from api/v1/endpoints/system_transfer.py:166 (export created)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export subnet/3f0c2b1a-0000-4000-8000-000000000001\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export\", \"_object_type\": \"subnet\", \"_object_id\": \"3f0c2b1a-0000-4000-8000-000000000001\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"rows\\\": 12}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near miss: \"export\" on another object type; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit cert_bundle_download certificate/9ba10bf3-8311-49c9-b694-09ba0468787c\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"cert_bundle_download\", \"_object_type\": \"certificate\", \"_object_id\": \"9ba10bf3-8311-49c9-b694-09ba0468787c\", \"_actor_ip\": \"203.0.113.80\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"agent\\\": \\\"web-example\\\", \\\"fingerprint\\\": \\\"e5da07b35321e8ac877135ccf1ccba06d90de62309ff6c8bc7c437ebc5291f90\\\", \\\"part\\\": \\\"key\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131696"
+  ],
+  "from4x": "131696 L5",
+  "note": "synthesized from cert_agents.py:557: a certificate agent outside the private networks"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export_csv subnet/3f0c2b1a-0000-4000-8000-000000000001\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export_csv\", \"_object_type\": \"subnet\", \"_object_id\": \"3f0c2b1a-0000-4000-8000-000000000001\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"rows\\\": 12}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131692"
+  ],
+  "from4x": "131692 L3",
+  "note": "synthesized from addresses.py:399"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export_client export\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export_client\", \"_object_type\": \"export\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"source\\\": \\\"addresses\\\", \\\"format\\\": \\\"xlsx\\\", \\\"rows\\\": 2500, \\\"filename\\\": \\\"addresses.xlsx\\\", \\\"reported_by\\\": \\\"browser\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131693"
+  ],
+  "from4x": "131693 L5",
+  "note": "synthesized from export_events.py:53: 2,500 rows"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export_report_pdf export\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export_report_pdf\", \"_object_type\": \"export\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"title\\\": \\\"Subnet report\\\", \\\"filename\\\": \\\"report.pdf\\\", \\\"rows\\\": 999}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131692"
+  ],
+  "from4x": "131692 L3",
+  "note": "near miss: 999 rows (reports.py:52)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit export_csv device\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"export_csv\", \"_object_type\": \"device\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"filename\\\": \\\"devices.csv\\\", \\\"rows\\\": 1000}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131693"
+  ],
+  "from4x": "131693 L5",
+  "note": "boundary: 1,000 rows (device_import.py:45)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit purge_chat_history ai\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"purge_chat_history\", \"_object_type\": \"ai\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"removed\\\": 42, \\\"retention_days\\\": 30}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131694"
+  ],
+  "from4x": "131694 L5",
+  "note": "synthesized from ai.py:475"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit clear ai_audit\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"clear\", \"_object_type\": \"ai_audit\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"count\\\": 17}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131694"
+  ],
+  "from4x": "131694 L5",
+  "note": "synthesized from ai_audit.py:263"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit change_plan_purge change_plan\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"change_plan_purge\", \"_object_type\": \"change_plan\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"removed\\\": 3}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131630 L2",
+  "note": "near miss: the automatic retention job; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit set_chat_retention ai\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"set_chat_retention\", \"_object_type\": \"ai\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"retention_days\\\": 7}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131695"
+  ],
+  "from4x": "131695 L3",
+  "note": "synthesized from ai.py:454"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.local_client_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.local_client_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"ip\\\": \\\"10.0.1.30\\\", \\\"peer_id\\\": \\\"186472622\\\", \\\"server\\\": \\\"rd-example\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131663 L2",
+  "note": "synthesized from addresses.py:799: own RustDesk client opened, private address; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rustdesk.local_client_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rustdesk.local_client_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"203.0.113.50\", \"_ts\": \"2026-10-11T03:00:00.000000+00:00\", \"_diff\": \"{\\\"ip\\\": \\\"10.0.1.30\\\", \\\"peer_id\\\": \\\"186472622\\\", \\\"server\\\": \\\"rd-example\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131697"
+  ],
+  "from4x": "131697 L5",
+  "note": "same from outside the private networks"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.36\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": null}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131690"
+  ],
+  "from4x": "131690 L5",
+  "note": "real shape (audit row, sanitized): root SSH with a typed password",
+  "fields": {
+   "tags": "jt-ipam.typed-credential"
+  }
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.175\\\", \\\"username\\\": \\\"alice\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": null}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131665 L2",
+  "note": "near miss (real shape): ordinary account, typed password; 5.x: 4.x level 2, not ported (no finding)"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.36\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131662"
+  ],
+  "from4x": "131662 L3",
+  "note": "near miss: root with a stored credential"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.27\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131691 L10",
+  "monitor": "131691",
+  "note": "4.x sequence (7 lines before this one): 8 RDP sessions to 8 hosts by one account in 10 minutes; 5.x: the last line alone, the count is the monitor 131691"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit ssh.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"ssh.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.25\\\", \\\"port\\\": 22, \\\"username\\\": \\\"root\\\", \\\"auth\\\": \\\"password\\\", \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131662"
+  ],
+  "from4x": "131691 L10",
+  "monitor": "131691",
+  "note": "4.x sequence (7 lines before this one): mixed session rules (131662, 131665, 131663, 131660, 131690): counted the same; 5.x: the last line alone, the count is the monitor 131691"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.26\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131665 L2",
+  "monitor": "131691",
+  "note": "4.x sequence (6 lines before this one): near miss: 7 sessions to 7 hosts; 5.x: the last line alone, the count is the monitor 131691"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.21\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131665 L2",
+  "monitor": "131691",
+  "note": "4.x sequence (11 lines before this one): near miss: 12 sessions alternating between two hosts; 5.x: the last line alone, the count is the monitor 131691"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"0a3c2b1e-0000-4000-8000-000000000000\", \"_actor_ip\": \"10.0.1.200\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.27\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "from4x": "131665 L2",
+  "monitor": "131691",
+  "note": "4.x sequence (7 lines before this one): near miss: 8 hosts but two different accounts; 5.x: the last line alone, the count is the monitor 131691"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit oidc_login auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"oidc_login\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"2001:db8::5\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_diff\": \"{\\\"username\\\": \\\"admin\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131680"
+  ],
+  "fields": {
+   "network.direction": "external",
+   "source.ip": "2001:db8::5",
+   "user.roles": "admin-class"
+  },
+  "note": "5.x: single sign-on login of an admin-class account from an outside IPv6 address"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit login_success auth/c76abeee-1363-474f-9034-19f7665c4a9a\", \"level\": 6, \"_app\": \"other-app\", \"_action\": \"login_success\", \"_object_type\": \"auth\", \"_object_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"10.0.1.200\", \"_request_id\": \"5b44d74e-4c17-06b6-fe1c-abb954d18303\", \"_ts\": \"2026-10-09T23:52:46.743355+00:00\", \"_this_hash\": \"51a569f81d85774b371475814c6cd78288d246d6cb1dda464eb6d6a93a155989\", \"_prev_hash\": \"866c1c0495406def29efdfb9801e604fe21adadf1c2599b6f5fa7713d7738644\", \"_diff\": \"{\\\"username\\\": \\\"alice\\\", \\\"realm\\\": \\\"local\\\", \\\"success\\\": true, \\\"reason\\\": \\\"local\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [],
+  "note": "5.x: a jt-ipam-audit line that is not a jt-ipam record (4.x 131630 needs _app jt-ipam); discarded"
+ },
+ {
+  "event": "Oct 11 03:00:00 ipam-example jt-ipam-audit: {\"version\": \"1.1\", \"host\": \"ipam-example\", \"short_message\": \"audit rdp.session_open ip/9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"level\": 6, \"_app\": \"jt-ipam\", \"_action\": \"rdp.session_open\", \"_object_type\": \"ip\", \"_object_id\": \"9674cbf8-cb5e-40c5-8f2d-93a627c4fcef\", \"_actor_user_id\": \"c76abeee-1363-474f-9034-19f7665c4a9a\", \"_actor_ip\": \"2001:db8::7\", \"_ts\": \"2026-10-06T02:58:45.648273+00:00\", \"_diff\": \"{\\\"host\\\": \\\"10.0.1.171\\\", \\\"username\\\": \\\"carol\\\", \\\"domain\\\": null, \\\"via_jump_host\\\": null, \\\"via_kind\\\": null, \\\"size\\\": \\\"1740x999\\\", \\\"engine\\\": \\\"guacd\\\", \\\"credential_id\\\": \\\"0277045d-6ed0-411d-95ff-6260598009f6\\\"}\"}",
+  "location": "/var/log/jt-ipam-audit.log",
+  "rules": [
+   "131660"
+  ],
+  "fields": {
+   "network.direction": "external"
+  },
+  "note": "5.x: console session from an outside IPv6 address"
+ },
+ {
+  "event": "Oct 10 00:05:07 ipam-example jt-ipam-backend[2819690]: {\"event\": \"audit chain verification FAILED: test text\", \"level\": \"info\", \"timestamp\": \"2026-10-10T00:05:07Z\"}",
+  "location": "journald",
+  "rules": [],
+  "note": "5.x: the chain verification text from the backend, not the sync service (4.x 131620 reads jt-ipam-sync only)"
+ }
+]

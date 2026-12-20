@@ -1,0 +1,484 @@
+# Nextcloud's own log (nextcloud.log) and the admin_audit log (audit.log): one JSON object per line.
+# The pack's agent group (packs/jt-nextcloud/agent/agent.conf, unchanged from 4.x) reads the copies the
+# rsyslog relay writes to /var/log/jt-nextcloud/ with out_format "jt-nextcloud: $(log)", so the event is
+#   jt-nextcloud: {"reqId":"...","level":1,"time":"...","remoteAddr":"203.0.113.50","user":"alice","app":"admin_audit",
+#                  "method":"POST","url":"/login","scriptName":"/index.php","message":"Login successful: \"alice\"",
+#                  "userAgent":"...","version":"33.0.8.2","context":{"app":"admin_audit"}}
+# A line without the prefix that starts with {"reqId": (the way Nextcloud writes every entry; a host
+# that collects nextcloud.log with log_format json) is taken too: 5.0 has no standard Nextcloud
+# integration, so nothing else decodes it. On 4.x the prefix was needed to turn remoteAddr into srcip;
+# here the whole object is parsed and every value read from its own key, so text a client controls
+# (a URL, a user agent, an account name) cannot add or replace a key.
+#
+# Fields (WCS):
+#   message               the Nextcloud message
+#   log.level             debug | info | warning | error | fatal (Nextcloud level 0-4)
+#   event.provider        the Nextcloud app that wrote the line (admin_audit for the audit log, core,
+#                         impersonate, files_antivirus, password_policy, ...)  (4.x field app)
+#   event.id              reqId
+#   source.ip             remoteAddr, ::ffff: removed; absent for occ and cron ("--")
+#   network.direction     internal (10/8, 172.16/12, 192.168/16, 127/8, 100.64/10, fc00::/7, fe80::/10)
+#                         or external (everything else, ::1 included, as in 4.x)
+#   user.name             the account of the request (4.x dstuser); absent when Nextcloud writes "--"
+#                         (occ, cron, before the login; tags nextcloud.no-user then), except for a
+#                         failed login: the account that was tried, from the message
+#   user.full_name        the display name the relay adds (userName, 1.3)
+#   user.roles            builtin-administrator: the names Nextcloud installers give the built-in
+#                         administrator (admin, administrator, root, ncadmin, ncp; any case)
+#   user.target.id        context.uid (or data.uid): the account a password policy lockout disabled
+#   http.request.method, url.original, user_agent.original   when not "--"
+#   service.version       version (the server's version)
+#   error.type / error.message   exception.Exception / exception.Message
+#   process.args          the occ command line without "occ" and its leading options (audit
+#                         "Console command executed: ...")
+#   event.action          one value per kind of line, named after the 4.x rule that reported it; the
+#                         generic log-debug / log-info / log-warning / log-error / log-fatal when no
+#                         more specific class applies. The classes are set below in the order of the
+#                         4.x rule tree: a later step (a 4.x child rule) overrides an earlier one (its
+#                         parent), so each event carries exactly one class.
+#   event.category / event.outcome   authentication + success / failure for logins and failures
+#   tags                  nextcloud.no-user, nextcloud.end-of-life (version 32 or older),
+#                         nextcloud.login-page (the URL is the login page or a single sign-on callback)
+#
+# Escaping: the regular expressions below are RE2 without backslashes ([.] for a dot, [0-9] for a
+# digit, (?:[^A-Za-z0-9_]|$) for the end of a word); the 4.x look-aheads became ordered steps or
+# regex_not_match.
+name: decoder/jt-nextcloud/0
+enabled: true
+metadata:
+  title: Nextcloud log and audit log
+  author: Jason Tools
+  description: Nextcloud server log and admin_audit log entries (JSON, optional jt-nextcloud prefix) mapped to WCS fields and classified into event.action.
+  references:
+    - https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/logging_configuration.html
+    - https://github.com/nextcloud/server/tree/master/apps/admin_audit
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, 'jt-nextcloud: {') OR starts_with($event.original, '{\"reqId\":')"
+normalize:
+  - map:
+      - _nc.j: "regex_extract($event.original, '^(?:jt-nextcloud: )?([{].*)$')"
+  - check: "exists($_nc.j)"
+    map:
+      - _nc.o: "parse_json($_nc.j)"
+
+  # ---- the relay check (1.2.5, 4.x rule 131786) -------------------------------------------------
+  #   jt-nextcloud: {"jt_relay":"stale","source":"/var/www/nextcloud/data/audit.log","relay":"/var/log/jt-nextcloud/audit.log","lag_seconds":5400}
+  - check: "exists($_nc.o.jt_relay)"
+    map:
+      - event.kind: event
+      - event.module: nextcloud
+      - event.dataset: nextcloud.relay
+      - event.provider: jt-nextcloud-relay-check
+  - check: "exists($_nc.o.jt_relay) AND $_nc.o.jt_relay == 'stale'"
+    map:
+      - event.action: relay-stale
+      - file.path: $_nc.o.source
+      - file.target_path: $_nc.o.relay
+  - check: "exists($_nc.o.jt_relay) AND is_number($_nc.o.lag_seconds)"
+    map:
+      - _nc.lag: "to_string($_nc.o.lag_seconds)"
+  - check: "exists($_nc.lag)"
+    map:
+      - event.reason: "concat($_nc.lag, ' seconds behind')"
+
+  # ---- a Nextcloud log entry --------------------------------------------------------------------
+  - check: "is_string($_nc.o.reqId) AND is_string($_nc.o.message)"
+    map:
+      - _nc.ok: "yes"
+      - event.kind: event
+      - event.module: nextcloud
+      - observer.vendor: Nextcloud
+      - observer.product: Nextcloud Server
+      - event.id: $_nc.o.reqId
+      - message: $_nc.o.message
+      - event.dataset: nextcloud.log
+  - check: "exists($_nc.ok) AND is_string($_nc.o.app)"
+    map:
+      - event.provider: $_nc.o.app
+  - check: "exists($_nc.ok) AND $event.provider == 'admin_audit'"
+    map:
+      - event.dataset: nextcloud.audit
+  - check: "exists($_nc.ok) AND is_string($_nc.o.version)"
+    map:
+      - service.version: $_nc.o.version
+  - check: "exists($_nc.ok) AND is_string($_nc.o.method) AND $_nc.o.method != '--'"
+    map:
+      - http.request.method: $_nc.o.method
+  - check: "exists($_nc.ok) AND is_string($_nc.o.url)"
+    map:
+      - _nc.url: $_nc.o.url
+  - check: "exists($_nc.url) AND $_nc.url != '--'"
+    map:
+      - url.original: $_nc.url
+  - check: "exists($_nc.ok) AND is_string($_nc.o.userAgent) AND $_nc.o.userAgent != '--'"
+    map:
+      - user_agent.original: $_nc.o.userAgent
+
+  # the account (4.x dstuser); "--" means none
+  - check: "exists($_nc.ok) AND is_string($_nc.o.user) AND $_nc.o.user != '--' AND $_nc.o.user != ''"
+    map:
+      - user.name: $_nc.o.user
+      - related.user: "array_append($_nc.o.user)"
+  - check: "exists($_nc.ok) AND not_exists($user.name)"
+    map:
+      - tags: "array_append(nextcloud.no-user)"
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:admin|administrator|root|ncadmin|ncp)$')"
+    map:
+      - user.roles: "array_append(builtin-administrator)"
+  - check: "exists($_nc.ok) AND is_string($_nc.o.userName)"
+    map:
+      - user.full_name: $_nc.o.userName
+  - check: "exists($_nc.ok) AND is_string($_nc.o.context.uid)"
+    map:
+      - user.target.id: $_nc.o.context.uid
+  - check: "exists($_nc.ok) AND is_string($_nc.o.data.uid)"
+    map:
+      - user.target.id: $_nc.o.data.uid
+
+  # the client address; an IPv4 address in its IPv6 form (::ffff:a.b.c.d) loses the prefix
+  - check: "exists($_nc.ok) AND is_string($_nc.o.remoteAddr)"
+    map:
+      - _nc.ip: "regex_extract($_nc.o.remoteAddr, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')"
+  - check: "exists($_nc.ip) AND (is_ipv4($_nc.ip) OR is_ipv6($_nc.ip))"
+    map:
+      - source.ip: $_nc.ip
+      - related.ip: "array_append($_nc.ip)"
+      - network.direction: external
+  - check: "exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))"
+    map:
+      - network.direction: internal
+
+  # exception, version
+  - check: "exists($_nc.ok) AND is_string($_nc.o.exception.Exception)"
+    map:
+      - error.type: $_nc.o.exception.Exception
+  - check: "exists($_nc.ok) AND is_string($_nc.o.exception.Message) AND $_nc.o.exception.Message != ''"
+    map:
+      - error.message: $_nc.o.exception.Message
+  # 32 and older get no security fixes (4.x rule 131709; update when a major version ends)
+  - check: "exists($service.version) AND regex_match($service.version, '^(?:[1-9]|[12][0-9]|3[0-2])[.]')"
+    map:
+      - tags: "array_append(nextcloud.end-of-life)"
+  - check: "exists($service.version) AND regex_match($service.version, '^(?:3[5-9]|[4-9][0-9]|[1-9][0-9]{2,})[.]')"
+    map:
+      - _nc.v35: "yes"
+  # The login page or a single sign-on callback; the optional first segment is an installation in
+  # a subdirectory (/nextcloud/login). 4.x 131719 looks at the login page only, 131721 at all three.
+  - check: "exists($_nc.url) AND regex_match($_nc.url, '^(?:/[^/?]+)?/(?:index[.]php/)?login(?:$|[/?])')"
+    map:
+      - _nc.loginurl: "yes"
+  - check: "exists($_nc.url) AND regex_match($_nc.url, '^(?:/[^/?]+)?/(?:index[.]php/)?(?:login(?:$|[/?])|apps/user_saml/saml/acs|apps/user_oidc/code)')"
+    map:
+      - _nc.sso: "yes"
+      - tags: "array_append(nextcloud.login-page)"
+
+  # ---- Nextcloud's levels (4.x 131701-131705) ---------------------------------------------------
+  - check: "exists($_nc.ok) AND number_eq($_nc.o.level, 0)"
+    map:
+      - log.level: debug
+      - event.action: log-debug
+  - check: "exists($_nc.ok) AND number_eq($_nc.o.level, 1)"
+    map:
+      - log.level: info
+      - event.action: log-info
+      - _nc.l1: "yes"
+  - check: "exists($_nc.ok) AND number_eq($_nc.o.level, 2)"
+    map:
+      - log.level: warning
+      - event.action: log-warning
+      - _nc.l2: "yes"
+  - check: "exists($_nc.ok) AND number_eq($_nc.o.level, 3)"
+    map:
+      - log.level: error
+      - event.action: log-error
+      - _nc.l3: "yes"
+  - check: "exists($_nc.ok) AND number_eq($_nc.o.level, 4)"
+    map:
+      - log.level: fatal
+      - event.action: log-fatal
+      - _nc.l4: "yes"
+  - check: "exists($_nc.l1) AND $event.provider == 'admin_audit'"
+    map:
+      - _nc.au: "yes"
+
+  # ---- info (level 1, 4.x children of 131702) ---------------------------------------------------
+  # Failed logins written by the audit app (131716): copies of the nextcloud.log warning, not
+  # counted; from Nextcloud 35 on a client failure (WebDAV, app password, API) is in nextcloud.log
+  # at debug level only, so its audit copy outside the login page is the one counted (131719 -> 131710).
+  - check: "exists($_nc.au) AND regex_match($message, '^(?:Login failed: |Failed two factor attempt by user )')"
+    map:
+      - event.action: login-failed-audit-copy
+  - check: "exists($_nc.au) AND starts_with($message, 'Login failed: ') AND exists($_nc.v35) AND not_exists($_nc.loginurl)"
+    map:
+      - event.action: login-failed
+      - event.category: "array_append(authentication)"
+      - event.outcome: failure
+  - check: "exists($_nc.au) AND regex_match($message, '^(?:Login attempt: |Logout occurred$|Successful two factor attempt by user )')"
+    map:
+      - event.action: audit-session
+  # Login successful (131720): the login page or SSO callback (131721), or any other request that
+  # carried a password or app password (131777)
+  - check: "exists($_nc.au) AND starts_with($message, 'Login successful: ')"
+    map:
+      - event.action: authenticated
+      - event.category: "array_append(authentication)"
+      - event.outcome: success
+  - check: "exists($_nc.au) AND starts_with($message, 'Login successful: ') AND exists($_nc.sso)"
+    map:
+      - event.action: logged-in
+  # Brute-force protection (131722-131725, any app)
+  - check: "exists($_nc.l1) AND starts_with($message, 'IP address blocked because it reached the maximum failed attempts')"
+    map:
+      - event.action: address-blocked
+      - event.category: "array_append(authentication)"
+      - event.outcome: failure
+  - check: "exists($_nc.l1) AND starts_with($message, 'IP address throttled because it reached the attempts limit')"
+    map:
+      - event.action: address-throttled
+  - check: "exists($_nc.l1) AND regex_match($message, '^Bruteforce attempt from \"[^\"]*\" detected for action \"')"
+    map:
+      - event.action: bruteforce-attempt
+  - check: "exists($_nc.l1) AND regex_match($message, '^Bruteforce attempt from \"[^\"]*\" detected for action \"login\"')"
+    map:
+      - event.action: bruteforce-attempt-login
+  # Users and groups (131730-131738, 131788)
+  - check: "exists($_nc.au) AND starts_with($message, 'User created: ')"
+    map:
+      - event.action: user-created
+  - check: "exists($_nc.au) AND regex_match($message, '^UserID (?:assigned|unassigned): ')"
+    map:
+      - event.action: user-mapped
+  - check: "exists($_nc.au) AND starts_with($message, 'User deleted: ')"
+    map:
+      - event.action: user-deleted
+  - check: "exists($_nc.au) AND starts_with($message, 'User enabled: ')"
+    map:
+      - event.action: user-enabled
+  - check: "exists($_nc.au) AND starts_with($message, 'User disabled: ')"
+    map:
+      - event.action: user-disabled
+  - check: "exists($_nc.au) AND starts_with($message, 'User disabled: ') AND is_string($_nc.o.user) AND $_nc.o.user == '--'"
+    map:
+      - event.action: user-disabled-automatically
+  - check: "exists($_nc.au) AND regex_match($message, '^(?:Password of user \".*\" has been changed$|Email address changed for user )')"
+    map:
+      - event.action: user-credentials-changed
+  - check: "exists($_nc.au) AND regex_match($message, '^Group (?:created|deleted): ')"
+    map:
+      - event.action: group-changed
+  - check: "exists($_nc.au) AND regex_match($message, '^User \".*\" (?:added to|removed from) group \".*\"$')"
+    map:
+      - event.action: group-membership-changed
+  - check: "exists($_nc.au) AND regex_match($message, '^User \".*\" added to group \"admin\"$')"
+    map:
+      - event.action: admin-granted
+  - check: "exists($_nc.au) AND regex_match($message, '^User \".*\" removed from group \"admin\"$')"
+    map:
+      - event.action: admin-removed
+  # suspicious_login app (131739, any app)
+  - check: "exists($_nc.l1) AND starts_with($message, 'Detected a login from a suspicious login. ')"
+    map:
+      - event.action: suspicious-login
+  # Apps (131740-131743, 131757-131759)
+  - check: "exists($_nc.au) AND regex_match($message, '^App \".*\" enabled')"
+    map:
+      - event.action: app-enabled
+  - check: "exists($_nc.au) AND regex_match($message, '^App \"(?:workflow_script|impersonate)\" enabled')"
+    map:
+      - event.action: risky-app-enabled
+  - check: "exists($_nc.au) AND regex_match($message, '^App \"(?:user_ldap|user_saml|user_oidc|files_external)\" enabled')"
+    map:
+      - event.action: auth-or-storage-app-enabled
+  - check: "exists($_nc.au) AND regex_match($message, '^App \"[^\"]*\" disabled$')"
+    map:
+      - event.action: app-disabled
+  - check: "exists($_nc.au) AND regex_match($message, '^App \"(?:twofactor_[a-z0-9_]+|suspicious_login|files_antivirus|password_policy|encryption|files_accesscontrol)\" disabled$')"
+    map:
+      - event.action: security-app-disabled
+  - check: "exists($_nc.au) AND $message == 'App \"admin_audit\" disabled'"
+    map:
+      - event.action: audit-app-disabled
+  - check: "exists($_nc.au) AND regex_match($message, '^App \".*\" updated$')"
+    map:
+      - event.action: app-updated
+
+  # occ (131744-131749, 131781, 131782). The line repeats the command line without "occ"; options
+  # typed before the command name (occ -n, --no-warnings) are skipped. W is (?:[^A-Za-z0-9_]|$),
+  # the 4.x \b after a name.
+  - check: "exists($_nc.au) AND starts_with($message, 'Console command executed: ')"
+    map:
+      - event.action: occ-command
+      - _nc.occ: "regex_extract($message, '^Console command executed: (?:-[^ ]+ )*(.*)$')"
+  - check: "exists($_nc.occ)"
+    map:
+      - process.args: "array_append($_nc.occ)"
+  # routine and read-only commands (131745)
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^(?:preview:|files:scan|files:cleanup|files:repair-tree|background-job:|background:|taskprocessing:worker(?:[^A-Za-z0-9_]|$)|status(?:[^A-Za-z0-9_]|$)|check(?:[^A-Za-z0-9_]|$)|app:list(?:[^A-Za-z0-9_]|$)|config:list(?:[^A-Za-z0-9_]|$)|config:(?:system|app):get(?:[^A-Za-z0-9_]|$)|user:list(?:[^A-Za-z0-9_]|$)|user:info(?:[^A-Za-z0-9_]|$)|user:lastseen(?:[^A-Za-z0-9_]|$)|group:list(?:[^A-Za-z0-9_]|$)|log:(?:tail|watch)(?:[^A-Za-z0-9_]|$)|log:(?:manage|file)$|encryption:(?:status|list-modules|show-key-storage-root)(?:[^A-Za-z0-9_]|$)|security:certificates$|user:auth-tokens:list(?:[^A-Za-z0-9_]|$)|db:add-missing-|maintenance:repair(?:[^A-Za-z0-9_]|$)|integrity:check-|update:check(?:[^A-Za-z0-9_]|$)|activity:send-mails(?:[^A-Za-z0-9_]|$)|dav:send-event-reminders(?:[^A-Za-z0-9_]|$))')"
+    map:
+      - event.action: occ-routine
+  # changes that have no audit line of their own (131747); each 4.x look-ahead is a regex_not_match
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^config:(?:system|app|import)(?:[^A-Za-z0-9_]|$)') AND regex_not_match($_nc.occ, '^config:(?:system|app|import):(?:get|list)(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND starts_with($_nc.occ, 'security:') AND $_nc.occ != 'security:certificates'"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND starts_with($_nc.occ, 'encryption:') AND regex_not_match($_nc.occ, '^encryption:(?:status|list-modules|show-key-storage-root)(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^(?:maintenance:mode|twofactorauth:enable|files:transfer-ownership|user:setting|user:resetpassword|upgrade|files_external:(?:create|import|config|option|applicable|delete))(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^(?:db:convert-|log:(?:manage|file) |user_oidc:provider[^A-Za-z0-9_])')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^twofactorauth:enforce(?:[^A-Za-z0-9_]|$)') AND regex_not_match($_nc.occ, '^twofactorauth:enforce(?:[^A-Za-z0-9_].*)?--off(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND starts_with($_nc.occ, 'user:auth-tokens') AND regex_not_match($_nc.occ, '^user:auth-tokens:list(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND starts_with($_nc.occ, 'ldap:') AND regex_not_match($_nc.occ, '^ldap:(?:show-|search(?:[^A-Za-z0-9_]|$)|check-|test-)')"
+    map:
+      - event.action: occ-change
+  - check: "exists($_nc.occ) AND starts_with($_nc.occ, 'saml:config:') AND regex_not_match($_nc.occ, '^saml:config:get(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-change
+  # children of 131747 (exclusive by setting)
+  - check: "$event.action == 'occ-change' AND regex_match($_nc.occ, '^(?:security:certificates:import(?:[^A-Za-z0-9_]|$)|files_external:|config:app:(?:set|delete) core shareapi_|config:system:(?:set|delete) (?:debug|allow_local_remote_servers|files_external_allow_create_new_local)(?:[^A-Za-z0-9_]|$)|user:auth-tokens:add(?:[^A-Za-z0-9_]|$)|ldap:(?:set-config|create-empty-config|delete-config|copy-config)(?:[^A-Za-z0-9_]|$)|user_oidc:provider[^A-Za-z0-9_]|saml:config:)')"
+    map:
+      - event.action: occ-access-widened
+  - check: "$event.action == 'occ-change' AND regex_match($_nc.occ, '^(?:config:system:(?:set|delete) (?:loglevel|log_type|logfile|log[.]condition|trusted_proxies|forwarded_for_headers)(?:[^A-Za-z0-9_]|$)|log:(?:manage|file) )')"
+    map:
+      - event.action: occ-logging-setting
+  - check: "$event.action == 'occ-change' AND regex_match($_nc.occ, '^config:system:(?:set|delete) (?:auth[.]bruteforce[.]protection[.]enabled|auth[.]bruteforce[.]max-attempts|log_type_audit|logfile_audit)(?:[^A-Za-z0-9_]|$)')"
+    map:
+      - event.action: occ-audit-or-bruteforce-setting
+  - check: "$event.action == 'occ-change' AND regex_match($_nc.occ, '^(?:config:app:set bruteForce whitelist_|config:system:(?:set|delete) (?:auth[.]bruteforce[.]protection[.]testing|appstoreurl|apps_paths)(?:[^A-Za-z0-9_]|$)|encryption:(?:disable|decrypt-all)(?:[^A-Za-z0-9_]|$))')"
+    map:
+      - event.action: occ-protection-weakened
+  # two-factor authentication removed or no longer enforced (131746)
+  - check: "exists($_nc.occ) AND regex_match($_nc.occ, '^twofactorauth:(?:disable(?:[^A-Za-z0-9_]|$)|cleanup(?:[^A-Za-z0-9_]|$)|enforce(?:[^A-Za-z0-9_].*)?--off(?:[^A-Za-z0-9_]|$))')"
+    map:
+      - event.action: occ-2fa-removed
+
+  # Sharing (131750-131755). Link permissions are a bit mask (1 read, 2 update, 4 create, 8 delete,
+  # 16 share): 0 1 4 5 16 17 20 21 are read only or file drop (131750), every other value lets anyone
+  # with the link change or delete files (131755).
+  - check: "exists($_nc.au) AND regex_match($message, '^The .* has been shared via link with permissions \"[0-9]+\" ')"
+    map:
+      - event.action: link-shared-editable
+  - check: "exists($_nc.au) AND regex_match($message, '^The .* has been shared via link with permissions \"(?:[0145]|1[67]|2[01])\" ')"
+    map:
+      - event.action: link-shared
+  - check: "exists($_nc.au) AND regex_match($message, '^The .* has been shared to the (?:email recipient|remote user|remote group) ')"
+    map:
+      - event.action: shared-outside
+  - check: "exists($_nc.au) AND regex_match($message, '^The .* has been (?:shared to the (?:user|group|room|circle|deck card) |unshared)')"
+    map:
+      - event.action: shared-inside
+  - check: "exists($_nc.au) AND regex_match($message, '^The expiration date of the publicly shared .* has been removed$')"
+    map:
+      - event.action: link-expiry-removed
+  - check: "exists($_nc.au) AND regex_match($message, '^The (?:expiration date of the publicly shared .* has been changed to |password of the publicly shared |permissions of the shared |shared .* with the token )')"
+    map:
+      - event.action: share-changed
+
+  # Deleted and renamed files by an account (131760, 131762, 131763); without an account
+  # (occ, background jobs) they keep log-info and are not counted
+  - check: "exists($_nc.au) AND exists($user.name) AND regex_match($message, '^File (?:with id \"[0-9]+\" )?deleted: ')"
+    map:
+      - event.action: file-deleted
+  - check: "exists($_nc.au) AND exists($user.name) AND regex_match($message, '^File renamed(?: with id \"[0-9]+\" from|:) \"')"
+    map:
+      - event.action: file-renamed
+      - _nc.rold: "regex_extract($message, '^File renamed(?: with id \"[0-9]+\" from|:) \"([^\"]+)\" to \"[^\"]+\"$')"
+      - _nc.rnew: "regex_extract($message, '^File renamed(?: with id \"[0-9]+\" from|:) \"[^\"]+\" to \"([^\"]+)\"$')"
+  # The new path is the old one plus a dot and more, in the same folder (a.docx -> a.docx.locked):
+  # 4.x "([^\"]+)\" to \"\1\.[^\"/]+\"", without a back reference: same folder, and the new name
+  # starts with the old name and a dot and is longer.
+  - check: "exists($_nc.rold) AND exists($_nc.rnew)"
+    map:
+      - _nc.rod: "regex_extract($_nc.rold, '^(.*/)[^/]*$')"
+      - _nc.rnd: "regex_extract($_nc.rnew, '^(.*/)[^/]*$')"
+      - _nc.rob: "regex_extract($_nc.rold, '([^/]+)$')"
+      - _nc.rnb: "regex_extract($_nc.rnew, '([^/]+)$')"
+  - check: "exists($_nc.rob)"
+    map:
+      - _nc.robx: "concat($_nc.rob, '.')"
+  - check: "exists($_nc.rod) AND exists($_nc.rnd) AND exists($_nc.robx) AND exists($_nc.rnb) AND $_nc.rod == $_nc.rnd AND starts_with($_nc.rnb, $_nc.robx) AND string_ne($_nc.rnb, $_nc.robx)"
+    map:
+      - event.action: file-renamed-extension-added
+
+  # ---- warning (level 2, 4.x children of 131703) ------------------------------------------------
+  - check: "exists($_nc.l2) AND regex_match($message, '^Subscription [0-9]+ could not be refreshed')"
+    map:
+      - event.action: calendar-subscription-failed
+  - check: "exists($_nc.l2) AND regex_match($message, '(?:^|[^A-Za-z0-9_])(?:which is deprecated(?:[^A-Za-z0-9_]|$)|is deprecated and will be removed(?:[^A-Za-z0-9_]|$))')"
+    map:
+      - event.action: deprecated-api
+  # "Login failed: alice (Remote IP: 203.0.113.5)" (login page), "Login failed: 'alice' (Remote IP: ...)" (clients, before 35)
+  - check: "exists($_nc.l2) AND starts_with($message, 'Login failed: ')"
+    map:
+      - event.action: login-failed
+      - event.category: "array_append(authentication)"
+      - event.outcome: failure
+  - check: "exists($_nc.l2) AND starts_with($message, 'Two-factor challenge failed: ')"
+    map:
+      - event.action: second-factor-failed
+      - event.category: "array_append(authentication)"
+      - event.outcome: failure
+  - check: "exists($_nc.l2) AND starts_with($message, 'Password reset token check failed')"
+    map:
+      - event.action: password-reset-token-failed
+  - check: "exists($_nc.l2) AND $event.provider == 'impersonate' AND regex_match($message, '^User .+ trying to impersonate user ')"
+    map:
+      - event.action: impersonation-requested
+  - check: "exists($_nc.l2) AND $event.provider == 'impersonate' AND starts_with($message, 'Changing to user ')"
+    map:
+      - event.action: impersonation-started
+  - check: "exists($_nc.l2) AND $event.provider == 'password_policy' AND starts_with($message, 'Too many consecutive failed login attempts')"
+    map:
+      - event.action: account-locked-by-password-policy
+      - event.category: "array_append(authentication)"
+      - event.outcome: failure
+  - check: "exists($_nc.l2) AND starts_with($message, 'Infected file deleted. ')"
+    map:
+      - event.action: infected-file-deleted-copy
+
+  # a session or app token presented for a different account (131718, warning or error)
+  - check: "(exists($_nc.l2) OR exists($_nc.l3)) AND regex_match($message, '^(?:App token login name does not match|Tried to renew a session token belonging to a different user)')"
+    map:
+      - event.action: token-of-another-account
+
+  # The account a failed login tried, read from the message (Nextcloud writes "--" as the user of a
+  # failed request): "Login failed: alice (Remote IP: 203.0.113.5)" (login page),
+  # "Login failed: 'alice' (Remote IP: '203.0.113.5')" (clients before 35), "Login failed: \"alice\""
+  # (audit, 35). It is the name that was typed; the address always comes from remoteAddr.
+  - check: "$event.action == 'login-failed' AND not_exists($user.name) AND regex_match($message, '^Login failed: .* [(]Remote IP: [0-9A-Fa-f.:]+[)]$')"
+    map:
+      - user.name: "regex_extract($message, '^Login failed: (.*) [(]Remote IP: [0-9A-Fa-f.:]+[)]$')"
+  - check: "$event.action == 'login-failed' AND not_exists($user.name) AND regex_match($message, '^Login failed: .(.*). [(]Remote IP: .[0-9A-Fa-f.:]+.[)]$')"
+    map:
+      - user.name: "regex_extract($message, '^Login failed: .(.*). [(]Remote IP: .[0-9A-Fa-f.:]+.[)]$')"
+  - check: "$event.action == 'login-failed' AND not_exists($user.name) AND regex_match($message, '^Login failed: \"(.*)\"$')"
+    map:
+      - user.name: "regex_extract($message, '^Login failed: \"(.*)\"$')"
+
+  # ---- error (level 3, 4.x children of 131704) and fatal (131705) -------------------------------
+  - check: "exists($_nc.l3) AND regex_match($message, '^(?:Unable to open preview stream at |Error while running background job OCA[^A-Za-z0-9_]PreviewGenerator[^A-Za-z0-9_])')"
+    map:
+      - event.action: preview-error
+  - check: "exists($_nc.l3) AND exists($error.type) AND ends_with($error.type, 'ServerMaintenanceMode') AND regex_match($error.type, '[^A-Za-z0-9_]ServerMaintenanceMode$')"
+    map:
+      - event.action: maintenance-mode-refused
+  - check: "exists($_nc.l3) AND starts_with($message, 'Infected file found')"
+    map:
+      - event.action: infected-file-found
+  - check: "exists($_nc.l3) AND starts_with($message, 'Infected file deleted')"
+    map:
+      - event.action: infected-file-deleted
+  - check: "(exists($_nc.l3) OR exists($_nc.l4)) AND starts_with($message, 'Detected downgrade attempt')"
+    map:
+      - event.action: downgrade-detected

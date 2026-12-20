@@ -1,0 +1,403 @@
+# What Jitsi Meet did, from the line left in _tmp.jline by one of the three shape decoders.
+# Line formats (docker-jitsi-meet stable-11031, Prosody 13.0, jitsi-utils JitsiLogFormatter):
+#   Prosody console  "2026-10-11 03:00:00 meet.jitsi:auth_token  warn<TAB>message"
+#   Prosody syslog   "meet.jitsi:auth_token: message"
+#   Java             "Jicofo 2026-10-11 03:00:00.000 INFO: [42] [room=...] Class.method#12: message"
+# Fields:
+#   service.name     prosody, jicofo, jvb, jibri, jigasi;  service.type jitsi
+#   log.logger       Prosody's log source (a session c2s..., or <host>:<module>)
+#   log.level        lower case (warn, error, severe, warning, info ...)
+#   log.origin.function  the Java caller (Class.method#line);  process.thread.id  the Java thread
+#   message          the message after the level / caller
+#   error.code, event.reason   err and reason of a failed JWT verification (mod_auth_token,
+#                    mod_token_verification)
+#   source.ip        the address of a rate limit, a recording rate limit, Prosody's mod_limits and the
+#                    registration blocklist (::ffff: removed). As in 4.x this is the address Prosody
+#                    sees: on docker-jitsi-meet that is the web container, not the client.
+#   user.name, user.roles   the account and role of a successful XMPP login
+#   service.version  Prosody's version from its start banner
+#   event.action     one value per 4.x rule (list below); the 4.x patterns are matched against the
+#                    whole Jitsi line with RE2 (4.x matched the full log the same way). A later
+#                    pattern replaces an earlier one where the 4.x rule was a child of the earlier one
+#                    (or won by level): one event, one action, one finding.
+# A line without an event.action is discarded in this space: 4.x left it at a level 0 rule, and the
+# standard space keeps its own copy of the syslog and journald shapes.
+#
+# event.action -> 4.x rule:
+#   prosody-started                prosody
+#   prosody-started-vulnerable     prosody
+#   jwt-failed                     prosody
+#   jwt-expired                    prosody
+#   jwt-forged                     prosody
+#   jwt-missing                    prosody
+#   jwt-key-unavailable            prosody
+#   jwt-not-yet-valid              prosody
+#   jwt-wrong-room                 prosody
+#   jwt-stage-rejected             prosody
+#   banned-user-refused            prosody
+#   recording-refused              prosody
+#   recording-rate-limited         prosody
+#   moderator-action-refused       prosody
+#   dial-out-refused               prosody
+#   invalid-muc-resource           prosody
+#   rate-limited                   prosody
+#   xmpp-administration            prosody
+#   xmpp-login                     prosody
+#   xmpp-admin-login               prosody
+#   xmpp-component-login           prosody
+#   auth-misconfigured             prosody
+#   empty-tokens-allowed           prosody
+#   component-auth-failed          prosody
+#   sasl-invalid-username          prosody
+#   tls-error                      prosody
+#   port-error                     prosody
+#   room-limit                     prosody
+#   module-load-failed             prosody
+#   security-module-load-failed    prosody
+#   telnet-console-enabled         prosody
+#   focus-modify-blocked           prosody
+#   forged-message                 prosody
+#   message-moderation-refused     prosody
+#   registration-blocklist         prosody
+#   connection-limit               prosody
+#   invalid-jid                    prosody
+#   proxy65-enabled                prosody
+#   jicofo-started                 java
+#   xmpp-connection-lost           java
+#   xmpp-connect-retry             java
+#   xmpp-login-refused             java
+#   tls-verification-disabled      java
+#   bridge-lost                    java
+#   no-operational-bridge          java
+#   bridges-shutting-down          java
+#   bridge-selection-failed        java
+#   bridge-ice-failing             java
+#   health-check-failed            java
+#   ice-failed                     java
+#   jvb-shutdown-requested         java
+#   member-kicked                  java
+#   jvb-started                    java
+#   recording-started              java
+#   stream-started                 java
+#   sip-gateway-started            java
+#   recording-stopped              java
+#   recording-failed               java
+#   jibri-unhealthy                java
+#   recording-write-failed         java
+#   finalize-placeholder           java
+#   finalize-failed                java
+#   finalize-script-failed         java
+#   jibri-unavailable              java
+#   jibri-busy                     java
+#   non-moderator-jibri-request    java
+#   lobby-disabled                 java
+#   jibri-reported-failure         java
+#   jibri-request-invalid          java
+#   rtmp-not-allowed               java
+#   rtmp-bad-scheme                java
+name: decoder/jt-jitsi/0
+enabled: true
+metadata:
+  title: Jitsi Meet events
+  author: Jason Tools
+  description: Reads the Prosody and Java component line formats and classifies the Jitsi Meet messages of jt-jitsi 4.x into event.action; unclassified lines are discarded in this space.
+  references:
+    - https://github.com/jitsi/docker-jitsi-meet
+parents:
+  - decoder/jt-jitsi-syslog/0
+  - decoder/jt-jitsi-file/0
+  - decoder/jt-jitsi-docker/0
+check: 'exists($_tmp.jline)'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jitsi
+      - service.type: jitsi
+  - check: 'regex_match($_tmp.jline, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +[^ \\t]+ +(?:debug|info|warn|error)(?:\\t|#011)'')'
+    map:
+      - _tmp.jkind: prosody
+      - service.name: prosody
+      - event.dataset: jitsi.prosody
+      - log.logger: 'regex_extract($_tmp.jline, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +([^ \\t]+) +(?:debug|info|warn|error)(?:\\t|#011)(.*)$'')'
+      - log.level: 'regex_extract($_tmp.jline, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +(?:[^ \\t]+) +(debug|info|warn|error)(?:\\t|#011)(.*)$'')'
+      - message: 'regex_extract($_tmp.jline, ''^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} +(?:[^ \\t]+) +(?:debug|info|warn|error)(?:\\t|#011)(.*)$'')'
+  - check: 'exists($_tmp.jsink)'
+    map:
+      - _tmp.jkind: prosody
+      - service.name: prosody
+      - event.dataset: jitsi.prosody
+      - log.logger: 'regex_extract($_tmp.jline, ''^([\\w.@-]+(?::[\\w.-]+)?): '')'
+      - message: 'regex_extract($_tmp.jline, ''^[\\w.@-]+(?::[\\w.-]+)?: (.*)$'')'
+  - check: 'regex_match($_tmp.jline, ''^(?:Jicofo|JVB|Jibri|Jigasi) [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3} (?:SEVERE|WARNING|INFO|CONFIG|FINE|FINER|FINEST): \\[[0-9]+\\] '')'
+    map:
+      - _tmp.jkind: java
+      - _tmp.japp: 'regex_extract($_tmp.jline, ''^(Jicofo|JVB|Jibri|Jigasi) '')'
+      - _tmp.jlevel: 'regex_extract($_tmp.jline, ''^[^ ]+ [^ ]+ [^ ]+ (\\w+): '')'
+      - _tmp.jthread: 'regex_extract($_tmp.jline, ''^[^ ]+ [^ ]+ [^ ]+ \\w+: \\[([0-9]+)\\] '')'
+      - log.origin.function: 'regex_extract($_tmp.jline, ''^[^ ]+ [^ ]+ [^ ]+ \\w+: \\[[0-9]+\\] (?:\\[[^\\]]*\\] )?([\\w$.<>-]+(?:#[0-9]+)?): '')'
+      - message: 'regex_extract($_tmp.jline, ''^(?:Jicofo|JVB|Jibri|Jigasi) [^ ]+ [^ ]+ \\w+: \\[[0-9]+\\] (?:\\[[^\\]]*\\] )?[\\w$.<>-]+(?:#[0-9]+)?: (.*)$'')'
+  - check: '$_tmp.jkind == ''java'' AND exists($_tmp.japp)'
+    map:
+      - service.name: lowercase($_tmp.japp)
+      - log.level: lowercase($_tmp.jlevel)
+  - check: '$_tmp.jkind == ''java'' AND exists($service.name)'
+    map:
+      - event.dataset: concat('jitsi.', $service.name)
+  - check: '$_tmp.jkind == ''java'' AND exists($_tmp.jthread)'
+    map:
+      - process.thread.id: parse_long($_tmp.jthread)
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Hello and welcome to Prosody version '')'
+    map:
+      - event.action: prosody-started
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Hello and welcome to Prosody version (?:0\\.(?:[0-9]|1[01])\\.[0-9]+|0\\.12\\.[0-5]|13\\.0\\.[0-4])(?:[^0-9]|$)'')'
+    map:
+      - event.action: prosody-started-vulnerable
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Error verifying token err:'')'
+    map:
+      - event.action: jwt-failed
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''reason:Not acceptable by exp \\('')'
+    map:
+      - event.action: jwt-expired
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''reason:(?:Invalid signature|Invalid or incorrect alg|Algorithm not supported|Invalid typ|Invalid token|Invalid header|Invalid body|bad token format|invalid \\x27iss\\x27 claim|\\x27iss\\x27 claim is missing|invalid \\x27aud\\x27 claim|\\x27aud\\x27 claim is missing|\\x27kid\\x27 claim|\\x27alg\\x27 claim is missing|exp must be number|nbf must be number|sub claim is missing|room claim is missing)(?: |$)'')'
+    map:
+      - event.action: jwt-forged
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''reason:token required(?: |$)'')'
+    map:
+      - event.action: jwt-missing
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''reason:(?:could not obtain public key|signature verification key is missing)(?: |$)'')'
+    map:
+      - event.action: jwt-key-unavailable
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''reason:(?:Not acceptable by nbf|jwt missing required context claim)(?: |$)'')'
+    map:
+      - event.action: jwt-not-yet-valid
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Token [^ ]+ not allowed to join: '')'
+    map:
+      - event.action: jwt-wrong-room
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Error verifying token on (?:pre|post) authentication stage'')'
+    map:
+      - event.action: jwt-stage-rejected
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''user is banned|User is banned room:'')'
+    map:
+      - event.action: banned-user-refused
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Filtering jibri start recording, stanza:'')'
+    map:
+      - event.action: recording-refused
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Filtering jibri start recording, ip:'')'
+    map:
+      - event.action: recording-rate-limited
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''is not moderator and not allowed this operation'')'
+    map:
+      - event.action: moderator-action-refused
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Filtering stanza dial'')'
+    map:
+      - event.action: dial-out-refused
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Rejecting join with invalid MUC resource|Rejecting anonymous user: MUC resource'')'
+    map:
+      - event.action: invalid-muc-resource
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''due to login/join rate exceeded|Join rate exceeded for '')'
+    map:
+      - event.action: rate-limited
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Created new account [^ ]+ by |Password of account [^ ]+ changed by |User [^ ]+ has been (?:deleted|disabled|enabled) by |Server being shut down by |mod_[^ ]+ (?:loaded|unloaded|reloaded|globally unloaded) by |User account created: |reloads the config'')'
+    map:
+      - event.action: xmpp-administration
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Authenticated as '')'
+    map:
+      - event.action: xmpp-login
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Authenticated as [^ ]+ \\[prosody:(?:admin|operator)\\]'')'
+    map:
+      - event.action: xmpp-admin-login
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Authenticated as (?:focus|jvb|jibri|jigasi)@auth\\.[^ ]+ \\[prosody:(?:admin|operator)\\]'')'
+    map:
+      - event.action: xmpp-component-login
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''No available SASL mechanisms|All SASL mechanisms provided by authentication module|\\x27app_id\\x27 must not be empty|\\x27app_secret\\x27, \\x27asap_key_server or \\x27cacheKeysUrl\\x27 must be specified|no token configuration but it is required|option set, denying access'')'
+    map:
+      - event.action: auth-misconfigured
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''WARNING - empty tokens allowed'')'
+    map:
+      - event.action: empty-tokens-allowed
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Component authentication failed for'')'
+    map:
+      - event.action: component-auth-failed
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''SASL succeeded but username was invalid'')'
+    map:
+      - event.action: sasl-invalid-username
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''SSL/TLS: Failed to load|SSL/TLS: Error initialising for|Error creating contexts? for (?:c2s|s2sout|s2sin)|No TLS context available for|Error creating TLS context for SNI host|Error reloading certificate for|Encrypted certificate for [^ ]+ requires'')'
+    map:
+      - event.action: tls-error
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Failed to open server port|Error binding encrypted port|Failed to activate service|Multiple services configured to listen on the same port'')'
+    map:
+      - event.action: port-error
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Room limit of [0-9]+ reached|Attempt to enter a maxed out room'')'
+    map:
+      - event.action: room-limit
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Unable to load module \\x27[^\\x27]+\\x27: |Error initializing module \\x27[^\\x27]+\\x27 on \\x27'')'
+    map:
+      - event.action: module-load-failed
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''module \\x27(?:auth_token|token_verification|token_affiliation|muc_lobby_rooms|filter_iq_jibri|filter_iq_rayo|rate_limit|muc_rate_limit|muc_resource_validate|muc_meeting_id|end_conference|muc_auth_ban|muc_password_check|limits)\\x27'') AND $event.action == ''module-load-failed'''
+    map:
+      - event.action: security-module-load-failed
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Activated service \\x27console\\x27 on \\['')'
+    map:
+      - event.action: telnet-console-enabled
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Blocking attempt to modify [^ ]+ in room '')'
+    map:
+      - event.action: focus-modify-blocked
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Received forged \\w+ message: '')'
+    map:
+      - event.action: forged-message
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Rejected moderation of [^ ]+ from non-moderator |Rejected correction of [^ ]+ from [^ ]+, authored by '')'
+    map:
+      - event.action: message-moderation-refused
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''to registration blocklist'')'
+    map:
+      - event.action: registration-blocklist
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Rejecting stream from [^ ]+ \\([0-9]+ of [0-9]+ current connections\\)'')'
+    map:
+      - event.action: connection-limit
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Received stanza with invalid (?:destination|source) JID: '')'
+    map:
+      - event.action: invalid-jid
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Activated service \\x27proxy65\\x27 on \\['')'
+    map:
+      - event.action: proxy65-enabled
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Main\\.main#[0-9]+: Starting Jicofo\\.'')'
+    map:
+      - event.action: jicofo-started
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Ping failed, the XMPP connection needs to reconnect|connectionClosedOnError#[0-9]+: Closed on error:|XMPP connection closed on error:'')'
+    map:
+      - event.action: xmpp-connection-lost
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''getConnectAndLoginCallable[^ ]*: Error connecting:|reconnectionFailed#[0-9]+: Reconnection failed:|Failed to connect/login: |Failed to connect: .* will re-try|XMPP reconnection failed:'')'
+    map:
+      - event.action: xmpp-connect-retry
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Failed to login\\. Disconnecting to trigger a re-connect'')'
+    map:
+      - event.action: xmpp-login-refused
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Disabling certificate verification!|Disabling TLS certificate verification!'')'
+    map:
+      - event.action: tls-verification-disabled
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Lost a bridge: '')'
+    map:
+      - event.action: bridge-lost
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''There are no operational bridges\\.'')'
+    map:
+      - event.action: no-operational-bridge
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''All operational bridges are SHUTTING_DOWN'')'
+    map:
+      - event.action: bridges-shutting-down
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Failed to select bridge for participantProperties'')'
+    map:
+      - event.action: bridge-selection-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Detected an ICE failing state\\.'')'
+    map:
+      - event.action: bridge-ice-failing
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Health check failed in '')'
+    map:
+      - event.action: health-check-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Allowing to expire because ICE failed\\.'')'
+    map:
+      - event.action: ice-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Received shutdown request, graceful='')'
+    map:
+      - event.action: jvb-shutdown-requested
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Member kicked: '')'
+    map:
+      - event.action: member-kicked
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Starting jitsi-videobridge version '')'
+    map:
+      - event.action: jvb-started
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''startFileRecording#[0-9]+: Starting a file recording'')'
+    map:
+      - event.action: recording-started
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Starting a stream, sessionId='')'
+    map:
+      - event.action: stream-started
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Starting a SIP gateway, call='')'
+    map:
+      - event.action: sip-gateway-started
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''stopService#[0-9]+: Stopping the current service'')'
+    map:
+      - event.action: recording-stopped
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''StatefulJibriService\\.onServiceStateChange#[0-9]+: .* service transitioning from state .+ to Error'')'
+    map:
+      - event.action: recording-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Health status has changed: \\w+ -> UNHEALTHY'')'
+    map:
+      - event.action: jibri-unhealthy
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Unable to write to /|Unable to write metadata file to recording directory'')'
+    map:
+      - event.action: recording-write-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Finalizing the jibri service operation using command \\[/path/to/finalize,'')'
+    map:
+      - event.action: finalize-placeholder
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Failed to run finalize script'')'
+    map:
+      - event.action: finalize-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Finalize script finished with exit value [1-9]'')'
+    map:
+      - event.action: finalize-script-failed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Failed to start a Jibri session, no Jibris available|Unable to find an available Jibri, can\\x27t start|Jibri start request timed out|Failed to start a Jibri session: '')'
+    map:
+      - event.action: jibri-unavailable
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Failed to start a Jibri session, all Jibris were busy'')'
+    map:
+      - event.action: jibri-busy
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Ignored Jibri request from non-moderator\\.'')'
+    map:
+      - event.action: non-moderator-jibri-request
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Lobby is now disabled\\.'')'
+    map:
+      - event.action: lobby-disabled
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Got Jibri status update: Jibri [^ ]+ has status \\w+ and failure reason error'')'
+    map:
+      - event.action: jibri-reported-failure
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Rejecting the request: '')'
+    map:
+      - event.action: jibri-request-invalid
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Rejecting the request: The RTMP URL is not allowed|RTMP url [^ ]+ is not allowed'')'
+    map:
+      - event.action: rtmp-not-allowed
+  - check: '$_tmp.jkind == ''java'' AND regex_match($_tmp.jline, ''Rejecting the request: The RTMP URL scheme must be rtmp or rtmps'')'
+    map:
+      - event.action: rtmp-bad-scheme
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Error verifying token err:[^ ]+?, reason:.*? tenant:[^ ]* room:'')'
+    map:
+      - error.code: 'regex_extract($_tmp.jline, ''Error verifying token err:([^ ]+?), reason:'')'
+      - event.reason: 'regex_extract($_tmp.jline, ''Error verifying token err:[^ ]+?, reason:(.*?) tenant:[^ ]* room:'')'
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Error verifying token err:[^ ]+?, reason:'') AND regex_not_match($_tmp.jline, '' tenant:'')'
+    map:
+      - error.code: 'regex_extract($_tmp.jline, ''Error verifying token err:([^ ]+?), reason:'')'
+      - event.reason: 'regex_extract($_tmp.jline, ''Error verifying token err:[^ ]+?, reason:(.*?)\\s*$'')'
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''not allowed to join: [^@\\s]+@[^ ]+ err: [^ ]+ reason: '')'
+    map:
+      - error.code: 'regex_extract($_tmp.jline, ''not allowed to join: [^@\\s]+@[^ ]+ err: ([^ ]+) reason: '')'
+      - event.reason: 'regex_extract($_tmp.jline, ''not allowed to join: [^@\\s]+@[^ ]+ err: [^ ]+ reason: (.*)$'')'
+  - check: '$_tmp.jkind == ''prosody'' AND exists($message) AND regex_match($message, ''^(?:Limiting |Join rate exceeded for |Filtering jibri start recording, ip:|Rejecting stream from |Adding ip )(?:::ffff:)?[0-9a-fA-F.:]+[ ,]'')'
+    map:
+      - _tmp.jip: 'regex_extract($message, ''^(?:Limiting |Join rate exceeded for |Filtering jibri start recording, ip:|Rejecting stream from |Adding ip )(?:::ffff:)?([0-9a-fA-F.:]+)[ ,]'')'
+  - check: 'exists($_tmp.jip)'
+    map:
+      - source.ip: $_tmp.jip
+      - related.ip: array_append($_tmp.jip)
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Authenticated as [^ ]+'')'
+    map:
+      - user.name: 'regex_extract($_tmp.jline, ''Authenticated as ([^ ]+)'')'
+      - event.outcome: success
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Authenticated as [^ ]+ \\[[\\w:]+\\]'')'
+    map:
+      - _tmp.jrole: 'regex_extract($_tmp.jline, ''Authenticated as [^ ]+ \\[([\\w:]+)\\]'')'
+  - check: 'exists($_tmp.jrole)'
+    map:
+      - user.roles: array_append($_tmp.jrole)
+  - check: '$_tmp.jkind == ''prosody'' AND regex_match($_tmp.jline, ''Hello and welcome to Prosody version [0-9][\\w.+~-]*'')'
+    map:
+      - service.version: 'regex_extract($_tmp.jline, ''Hello and welcome to Prosody version ([0-9][\\w.+~-]*)'')'
+  - check: 'exists($event.action) AND regex_match($event.action, ''^jwt-'')'
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: 'exists($event.action) AND regex_match($event.action, ''^xmpp-(?:admin-|component-)?login$'')'
+    map:
+      - event.category: array_append(authentication)
+  - check: 'not_exists($event.action)'
+    map:
+      - wazuh.space.event_discarded: discard_event()

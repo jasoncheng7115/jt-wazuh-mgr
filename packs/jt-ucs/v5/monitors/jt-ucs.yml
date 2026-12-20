@@ -1,0 +1,191 @@
+# jt-ucs 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: tools/pack5_dev.py / lib/pack5.py monitor_body (source, match, exclude, window, group_by,
+# count | distinct | metrics + condition, level). Findings are picked by the rule's sigma_id; events
+# by event.dataset of this pack, or by the standard integration whose copy a rule reads.
+#
+# OpenLDAP: 4.x carried the client address and the bound account of a connection to all its later
+# lines; 5.x decoders keep no state. The per-connection correlations (131403, 131407, 131408,
+# 131426, 131427) group the slapd events by agent and connection id (event.id): the ACCEPT, BIND and
+# RESULT lines of one connection meet in one bucket. Per-address correlations across connections
+# (4.x 131404, 131465, 131409) cannot be built that way; 131404 counts per domain controller instead,
+# 131465 and 131409 are not ported (PORTING.md).
+#
+# Windows: at least 5 minutes, because detectors write findings a minute or two late (4.x used 5 to
+# 120 seconds for some of these; the thresholds are the 4.x ones). The 4.x ignore= needs no
+# equivalent: a bucket-level monitor keeps one active alert per bucket while it keeps matching.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+# ===== OpenLDAP (events of decoder/jt-ucs-slapd/0) =====
+- id: '131403'
+  title: "jt-ucs: OpenLDAP bind failed for a privileged identity (admin, Administrator, root, krbtgt or a join account)"
+  level: medium
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: [ldap-bind, ldap-bind-failed]}
+  window: 5m
+  group_by: [wazuh.agent.name, event.id]
+  metrics:
+    privileged: {count: {event.action: ldap-bind, tags: ucs.bind-privileged}}
+    failed: {count: {event.action: ldap-bind-failed}}
+  condition: "privileged >= 1 && failed >= 1"
+
+# 4.x: 8 failures from one address within 2 minutes. The RESULT line has no address: per DC.
+- id: '131404'
+  title: "jt-ucs: repeated OpenLDAP bind failures on one domain controller"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ucs-131401}
+  window: 5m
+  group_by: [wazuh.agent.name]
+  count: 8
+
+- id: '131407'
+  title: "jt-ucs: OpenLDAP bind succeeded on a connection from an external address"
+  level: low
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: [ldap-connection, ldap-bind, ldap-bind-succeeded]}
+  window: 5m
+  group_by: [wazuh.agent.name, event.id]
+  metrics:
+    external: {count: {event.action: ldap-connection, tags: ucs.external-address}}
+    ok: {count: {event.action: ldap-bind-succeeded}}
+    admin: {count: {event.action: ldap-bind, tags: ucs.bind-admin-class}}
+  condition: "external >= 1 && ok >= 1 && admin == 0"
+
+- id: '131408'
+  title: "jt-ucs: privileged identity bound to OpenLDAP from an external address"
+  level: medium
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: [ldap-connection, ldap-bind, ldap-bind-succeeded]}
+  window: 5m
+  group_by: [wazuh.agent.name, event.id]
+  metrics:
+    external: {count: {event.action: ldap-connection, tags: ucs.external-address}}
+    ok: {count: {event.action: ldap-bind-succeeded}}
+    admin: {count: {event.action: ldap-bind, tags: ucs.bind-admin-class}}
+  condition: "external >= 1 && ok >= 1 && admin >= 1"
+
+# The MOD dn= line and its MOD attr= line share connection and operation (4.x same_id within 5 s).
+- id: '131426'
+  title: "jt-ucs: password of a user account set or changed in the UCS directory"
+  level: low
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: [ldap-modify, ldap-password-written]}
+  window: 5m
+  group_by: [wazuh.agent.name, event.id, event.sequence]
+  metrics:
+    user: {count: {event.action: ldap-modify, tags: ucs.dn-user}}
+    privileged: {count: {event.action: ldap-modify, tags: ucs.dn-privileged-user}}
+    password: {count: {event.action: ldap-password-written}}
+  condition: "user >= 1 && password >= 1 && privileged == 0"
+
+- id: '131427'
+  title: "jt-ucs: password of a privileged account (Administrator, krbtgt or a join account) set or changed in the UCS directory"
+  level: high
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: [ldap-modify, ldap-password-written]}
+  window: 5m
+  group_by: [wazuh.agent.name, event.id, event.sequence]
+  metrics:
+    privileged: {count: {event.action: ldap-modify, tags: ucs.dn-privileged-user}}
+    password: {count: {event.action: ldap-password-written}}
+  condition: "privileged >= 1 && password >= 1"
+
+# ===== Management console =====
+# 4.x: a login of an account after three failed logins of that account within 10 minutes (PAM lines).
+- id: '131439'
+  title: "jt-ucs: management console login after repeated failed logins of the same account"
+  level: high
+  source: events
+  match: {event.dataset: ucs.umc-pam, event.action: [umc-login, umc-login-failed]}
+  window: 10m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    failed: {count: {event.action: umc-login-failed}}
+    ok: {count: {event.action: umc-login}}
+    first_fail: {first: {event.action: umc-login-failed}}
+    last_ok: {last: {event.action: umc-login}}
+  condition: "failed >= 3 && ok >= 1 && last_ok >= first_fail"
+
+# 4.x: 8 rejected logins from one address within 2 minutes.
+- id: '131461'
+  title: "jt-ucs: repeated rejected management console logins from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-ucs-131460}
+  window: 5m
+  group_by: [source.ip]
+  count: 8
+
+# 4.x: an accepted login after three rejected logins from the same address within 10 minutes. The
+# accepted login from a private address is no finding (4.x level 2), so this reads the events: the
+# standard apache-http copy of the access log.
+- id: '131464'
+  title: "jt-ucs: management console login accepted after repeated rejected logins from that address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: apache-http, url.path: [/univention/auth, /univention/auth/]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    rejected: {count: {http.response.status_code: 401}}
+    accepted: {count: {http.request.method: POST, http.response.status_code: 200}}
+    first_reject: {first: {http.response.status_code: 401}}
+    last_accept: {last: {http.request.method: POST, http.response.status_code: 200}}
+  condition: "rejected >= 3 && accepted >= 1 && last_accept >= first_reject"
+
+# ===== Samba JSON audit (optional source) =====
+# 4.x counted the failure rules (group jt_ucs_samba_auth_failure: 131473-131476) per address.
+- id: '131471'
+  title: "jt-ucs: burst of failed Netlogon secure channel authentications from one address (Zerologon-style attack, CVE-2020-1472)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-ucs-131473, jt-ucs-131474, jt-ucs-131475, jt-ucs-131476], service.name: NETLOGON}
+  window: 5m
+  group_by: [source.ip]
+  count: 20
+
+- id: '131469'
+  title: "jt-ucs: failed Samba logons for several different accounts from one address (password spraying)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-ucs-131473, jt-ucs-131474, jt-ucs-131475, jt-ucs-131476]}
+  window: 5m
+  group_by: [source.ip]
+  distinct: {field: user.name, gte: 6}
+
+- id: '131477'
+  title: "jt-ucs: repeated Samba authentication failures from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-ucs-131473, jt-ucs-131474, jt-ucs-131475, jt-ucs-131476]}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+# 4.x: a successful logon after three failures from the same address within 10 minutes. Successful
+# logons of ordinary accounts from private addresses are no finding (4.x level 2): read the events.
+- id: '131495'
+  title: "jt-ucs: Samba logon after repeated authentication failures from that address"
+  level: high
+  source: events
+  match: {event.dataset: ucs.samba-audit, event.action: [logged-in, authentication-failure]}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    failed: {count: {event.action: authentication-failure}}
+    ok: {count: {event.action: logged-in}}
+    first_fail: {first: {event.action: authentication-failure}}
+    last_ok: {last: {event.action: logged-in}}
+  condition: "failed >= 3 && ok >= 1 && last_ok >= first_fail"
+
+# 4.x: one user account (not a machine account) asking for tickets to 12 different services within a
+# minute (possible Kerberoasting). Read from the events (4.x 131478 was level 1); window 2 minutes.
+- id: '131479'
+  title: "jt-ucs: one account requested Kerberos service tickets for many different services (possible Kerberoasting)"
+  level: high
+  source: events
+  match: {event.dataset: ucs.samba-audit, event.action: kdc-ticket-issued}
+  exclude: {tags: ucs.machine-account}
+  window: 2m
+  group_by: [user.name]
+  distinct: {field: service.target.name, gte: 12}

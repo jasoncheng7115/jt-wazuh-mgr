@@ -4,6 +4,15 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.62.0（2026-12-20）
+
+**Wazuh 5.0（beta）：38 個規則套件裡已有 26 個提供 5.x 內容。** 本版新增：jt-keycloak、jt-nextcloud、jt-zpush、jt-ucs、jt-opnsense、jt-pmg、jt-jitsi、jt-odoo、jt-ipam、jt-vc-portal、jt-rustdesk、jt-zulip、jt-sharetech、jt-docker（2,242 個記錄測試案例，在 5.0.0 GA 全部通過）。26 個套件合計 3,955 個案例全過。
+
+- 登入規則都帶 jt.auth.success／failure／lockout 標記，jt-account-guard 在 5.x 的監控也能跨這些服務關聯登入。
+- **26 個套件一起安裝**：用 jt-wazuh-mgr 自己的安裝程式把全部裝在一起，再重放每個套件的案例。5.0 引擎依原則中整合的順序嘗試解碼器，一行只會被一個解碼器接走，所以安裝程式現在固定把通用套件（jt-docker、jt-ioc）排在最後；jt-ioc 的 Suricata 解碼器只接 flow、netflow、http、tls 記錄；jt-synology、jt-fail2ban、jt-rustdesk、jt-adguard 共 95 條只看通用欄位的規則，改為只比對自己套件解碼的事件（別台主機的 SSH 登入不會再命中 Synology 規則）。
+- 已知限制寫在各套件的 PORTING.md：5.x 沒有「首次出現」與 ignore 時間窗，所以部分首次登入不再回報、部分重複事件每次都報；被產品套件解碼的記錄，jt-ioc 不會再比對；jt-pmg 與 jt-zimbra 同時安裝時，PMG 主機上部分 Postfix 記錄會被標成 Zimbra 的。jt-rustdesk 改用引擎內建的 GeoIP 判斷本國，不再用 APNIC 清單。
+- 尚未支援 5.x：Windows 與檔案完整性套件（jt-portable-detect、jt-win-attack、jt-file-access、jt-linux-integrity、jt-yara），以及以 manager 端腳本為主的套件（jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-container-vuln、jt-ai-agent、jt-malware-hash）。
+
 ## v1.61.2（2026-12-19）
 
 - 頁首放得下時，統計卡片（代理端、已連線、已離線、等待中）、API 狀態與按鈕的文字都會顯示。原本只要視窗寬度在 761～1,400 px 之間就一律拿掉，連 1,230 px 還有空位的桌面也一樣。現在會實際量測，放不下才一步步精簡：先拿掉按鈕文字（圖示保留），再把 API 狀態縮成圓點，最後才拿掉卡片文字。

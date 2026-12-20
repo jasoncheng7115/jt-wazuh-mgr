@@ -1,0 +1,237 @@
+# OPTIONAL SOURCE: Samba JSON audit logging (auth_json_audit, dsdb_json_audit,
+# dsdb_password_json_audit, dsdb_group_json_audit), each class routed to a file of its own (setup
+# guide). Samba writes the JSON object alone on the line (Samba up to 4.23 with two leading spaces,
+# 4.24 without); the pack's agent group reads the files with
+#   out_format "$(timestamp) $(hostname) samba-audit: $(log)"
+# so the manager receives
+#   Oct 11 10:00:00 dc1 samba-audit:   {"timestamp": "...", "type": "Authentication", "Authentication": {...}}
+# The object is parsed with parse_json; the record sits under the key named by "type". The key
+# "KDC Authorization" contains a space, so those records are read with regular expressions over the
+# line (Samba writes their keys in a fixed order: hdb-samba4.c, hdb_samba4_tgs_audit). Record types no
+# rule uses (replicatedUpdate, dsdbTransaction) are discarded in this space.
+#
+# event.action:
+#   logged-in / authentication-failure / authorization-failure   Authentication and Authorization records
+#   kdc-ticket-issued / kdc-ticket-refused                       KDC Authorization (service tickets)
+#   password-change / password-reset                             passwordChange (action Change / Reset)
+#   group-member-added / group-member-removed                    groupChange
+#   directory-add / directory-modify / directory-delete / ...    dsdbChange ("directory-" + operation)
+# Fields: source.ip (remoteAddress, ::ffff: removed), user.name (clientAccount or account), user.domain,
+#   service.name (serviceDescription of a logon: Kerberos KDC, NETLOGON, SMB2, LDAP ...),
+#   service.target.name (the service principal of a ticket), event.reason (the NTSTATUS name or the
+#   status text), error.code (statusCode of the dsdb records), user.id (userSid: who acted),
+#   user.target.id (dn of a password or directory change; the member of a group change),
+#   group.id (the group of a group change).
+# Tags:
+#   ucs.external-address        source.ip outside 10/8, 172.16/12, 192.168/16, 127/8, 100.64/10,
+#                               fc00::/7, fe80::/10 (::1 counts as external, as in 4.x)
+#   ucs.admin-class             user.name Administrator, admin or root, any case, with or without a
+#                               domain prefix or realm (4.x 131487 / 131489)
+#   ucs.privileged-account      Administrator, krbtgt, join-backup, join-slave (4.x 131476)
+#   ucs.machine-account         user.name ends with $ (4.x 131479 leaves them out)
+#   ucs.dn-computer             the dn is in OU=Domain Controllers or CN=Computers (4.x 131482)
+#   ucs.dn-privileged-user      the dn is CN=Administrator|krbtgt|join-backup|join-slave,... (131483)
+#   ucs.dn-privileged-group     the group is a privileged one (131486)
+#   ucs.dsdb-acl                ACL of the domain root or AdminSDHolder written (131496)
+#   ucs.dsdb-dc-registration    NTDS Settings added, or a DC-only SPN on a non-DC object (131498)
+#   ucs.dns-spoof-name          a DNS record named *, wpad or isatap added (131429)
+#   ucs.dsdb-spn-delegation     SPN on a non-computer account, or Kerberos delegation set (131497)
+#   ucs.dsdb-gpo                a Group Policy container written or a gPLink changed (131499)
+# The attribute conditions are matched on the line as 4.x did: Samba truncates values over 1024 bytes,
+# so the rules look at attribute names and actions, never at a value that could be truncated.
+name: decoder/jt-ucs-samba-audit/0
+enabled: true
+metadata:
+  title: Samba JSON audit on a UCS domain controller
+  author: Jason Tools
+  description: Samba AD logons, Kerberos service tickets, password, group and directory changes (optional JSON audit).
+  references:
+    - https://wiki.samba.org/index.php/Setting_up_Audit_Logging
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'samba-audit' AND regex_match($message, '^ *[{]\"timestamp\": \"[^\"]*\", \"type\": \"(?:Authentication|Authorization|KDC Authorization|passwordChange|groupChange|dsdbChange|replicatedUpdate|dsdbTransaction)\", ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.dataset: ucs.samba-audit
+      - observer.vendor: Samba
+      - observer.product: Samba AD DC
+      - _tmp.type: "regex_extract($message, '^ *[{]\"timestamp\": \"[^\"]*\", \"type\": \"([A-Za-z ]+)\", ')"
+
+  - check: "$_tmp.type == 'replicatedUpdate' OR $_tmp.type == 'dsdbTransaction'"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+
+  - check: "$_tmp.type != 'KDC Authorization'"
+    map:
+      - _tmp.js: "regex_extract($message, '^ *([{].*)$')"
+      - _tmp.j: parse_json($_tmp.js)
+
+  # Authentication / Authorization: a logon
+  - check: "$_tmp.type == 'Authentication'"
+    map:
+      - _tmp.r: $_tmp.j.Authentication
+  - check: "$_tmp.type == 'Authorization'"
+    map:
+      - _tmp.r: $_tmp.j.Authorization
+  - check: "$_tmp.type == 'Authentication' OR $_tmp.type == 'Authorization'"
+    map:
+      - event.category: array_append(authentication)
+      - _tmp.status: $_tmp.r.status
+      - _tmp.raddr: $_tmp.r.remoteAddress
+      - _tmp.acct: $_tmp.r.clientAccount
+      - _tmp.dom: $_tmp.r.clientDomain
+      - service.name: $_tmp.r.serviceDescription
+  - check: "($_tmp.type == 'Authentication' OR $_tmp.type == 'Authorization') AND $_tmp.status == 'NT_STATUS_OK'"
+    map:
+      - event.action: logged-in
+      - event.outcome: success
+      - event.type: array_append(start)
+  - check: "$_tmp.type == 'Authentication' AND exists($_tmp.status) AND $_tmp.status != 'NT_STATUS_OK'"
+    map:
+      - event.action: authentication-failure
+      - event.outcome: failure
+      - event.type: array_append(info)
+  - check: "$_tmp.type == 'Authorization' AND exists($_tmp.status) AND $_tmp.status != 'NT_STATUS_OK'"
+    map:
+      - event.action: authorization-failure
+      - event.outcome: failure
+      - event.type: array_append(denied)
+
+  # KDC Authorization: a Kerberos service ticket (keys in a fixed order, read from the line)
+  - check: "$_tmp.type == 'KDC Authorization'"
+    map:
+      - event.category: array_append(authentication)
+      - _tmp.status: "regex_extract($message, '\"KDC Authorization\": [{].*?\"status\": \"([^\"]*)\"')"
+      - _tmp.raddr: "regex_extract($message, '\"KDC Authorization\": [{].*?\"remoteAddress\": \"([^\"]*)\"')"
+      - service.target.name: "regex_extract($message, '\"KDC Authorization\": [{].*?\"serviceDescription\": \"([^\"]*)\"')"
+      - _tmp.acct: "regex_extract($message, '\"KDC Authorization\": [{].*?\"account\": \"([^\"]*)\"')"
+      - _tmp.dom: "regex_extract($message, '\"KDC Authorization\": [{].*?\"domain\": \"([^\"]*)\"')"
+  - check: "$_tmp.type == 'KDC Authorization' AND $_tmp.status == 'NT_STATUS_OK'"
+    map:
+      - event.action: kdc-ticket-issued
+      - event.outcome: success
+      - event.type: array_append(info)
+  - check: "$_tmp.type == 'KDC Authorization' AND exists($_tmp.status) AND $_tmp.status != 'NT_STATUS_OK'"
+    map:
+      - event.action: kdc-ticket-refused
+      - event.outcome: failure
+      - event.type: array_append(denied)
+
+  # passwordChange / groupChange / dsdbChange
+  - check: "$_tmp.type == 'passwordChange'"
+    map:
+      - _tmp.r: $_tmp.j.passwordChange
+  - check: "$_tmp.type == 'groupChange'"
+    map:
+      - _tmp.r: $_tmp.j.groupChange
+  - check: "$_tmp.type == 'dsdbChange'"
+    map:
+      - _tmp.r: $_tmp.j.dsdbChange
+  - check: "$_tmp.type == 'passwordChange' OR $_tmp.type == 'groupChange' OR $_tmp.type == 'dsdbChange'"
+    map:
+      - event.category: array_append(iam)
+      - event.type: array_append(change)
+      - _tmp.status: $_tmp.r.status
+      - _tmp.raddr: $_tmp.r.remoteAddress
+      - error.code: to_string($_tmp.r.statusCode)
+      - user.id: $_tmp.r.userSid
+  - check: "exists($error.code) AND $error.code == '0'"
+    map:
+      - event.outcome: success
+  - check: "exists($error.code) AND $error.code != '0'"
+    map:
+      - event.outcome: failure
+  - check: "$_tmp.type == 'passwordChange' OR $_tmp.type == 'dsdbChange'"
+    map:
+      - user.target.id: $_tmp.r.dn
+  - check: "$_tmp.type == 'passwordChange'"
+    map:
+      - _tmp.pact: lowercase($_tmp.r.action)
+      - event.action: "concat('password-', $_tmp.pact)"
+  - check: "$_tmp.type == 'groupChange'"
+    map:
+      - group.id: $_tmp.r.group
+      - user.target.id: $_tmp.r.user
+      - _tmp.gact: lowercase($_tmp.r.action)
+      - event.action: "concat('group-member-', $_tmp.gact)"
+  - check: "$_tmp.type == 'dsdbChange'"
+    map:
+      - _tmp.op: lowercase($_tmp.r.operation)
+      - event.action: "concat('directory-', $_tmp.op)"
+  - check: "is_string($_tmp.status)"
+    map:
+      - event.reason: $_tmp.status
+
+  # common fields
+  - check: "is_string($_tmp.raddr) AND regex_match($_tmp.raddr, '^ipv[46]:')"
+    map:
+      - source.address: "regex_extract($_tmp.raddr, '^ipv[46]:[[]?(?:::ffff:)?([0-9A-Fa-f.:]+?)[]]?:[0-9]+$')"
+  - check: "exists($source.address) AND (is_ipv4($source.address) OR is_ipv6($source.address))"
+    map:
+      - source.ip: $source.address
+      - related.ip: array_append($source.address)
+  - check: "exists($source.ip) AND NOT regex_match($source.ip, '^(?:10[.]|127[.]|192[.]168[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|100[.](?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.])') AND NOT regex_match($source.ip, '(?i)^(?:f[cd][0-9a-f]{0,2}|fe[89ab][0-9a-f]):')"
+    map:
+      - tags: array_append(ucs.external-address)
+  - check: "is_string($_tmp.acct)"
+    map:
+      - user.name: $_tmp.acct
+      - related.user: array_append($_tmp.acct)
+  - check: "is_string($_tmp.dom)"
+    map:
+      - user.domain: $_tmp.dom
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:.*[^a-z0-9@._-])?(?:administrator|admin|root)(?:@[^ ]*)?$')"
+    map:
+      - tags: array_append(ucs.admin-class)
+  - check: "exists($user.name) AND regex_match($user.name, '(?i)^(?:.*[^a-z0-9@._-])?(?:administrator|krbtgt|join-backup|join-slave)(?:@[^ ]*)?$')"
+    map:
+      - tags: array_append(ucs.privileged-account)
+  - check: "exists($user.name) AND regex_match($user.name, '[$]$')"
+    map:
+      - tags: array_append(ucs.machine-account)
+
+  # password and group changes: which account or group
+  - check: "$_tmp.type == 'passwordChange' AND exists($user.target.id) AND regex_match($user.target.id, '(?i),(?:OU=Domain Controllers|CN=Computers),')"
+    map:
+      - tags: array_append(ucs.dn-computer)
+  - check: "$_tmp.type == 'passwordChange' AND exists($user.target.id) AND regex_match($user.target.id, '(?i)^CN=(?:Administrator|krbtgt|join-backup|join-slave),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-user)
+  - check: "$_tmp.type == 'groupChange' AND exists($group.id) AND regex_match($group.id, '(?i)^CN=(?:Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Server Operators|Print Operators|DnsAdmins|Group Policy Creator Owners|Domain Controllers|Enterprise Domain Controllers|Read-only Domain Controllers|Enterprise Read-only Domain Controllers|Key Admins|Enterprise Key Admins|DC Backup Hosts|DC Slave Hosts|Backup Join|Slave Join),')"
+    map:
+      - tags: array_append(ucs.dn-privileged-group)
+  - check: "$_tmp.type == 'groupChange' AND exists($group.id) AND regex_match($group.id, '^[^=,]+=[^,]+')"
+    map:
+      - group.name: "regex_extract($group.id, '^[^=,]+=([^,]+)')"
+
+  # directory changes made on the Samba side (dsdbChange, statusCode 0)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND $_tmp.op == 'modify' AND regex_match($user.target.id, '(?i)^(?:CN=AdminSDHolder,CN=System,)?DC=[^,]+(?:,DC=[^,]+)*$') AND regex_match($message, '(?i)\"nTSecurityDescriptor\": [{]\"actions\": [[][{]\"action\": \"(?:add|replace)\"')"
+    map:
+      - tags: array_append(ucs.dsdb-acl)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND $_tmp.op == 'add' AND regex_match($user.target.id, '(?i)^CN=NTDS Settings,CN=[^,]+,CN=Servers,CN=[^,]+,CN=Sites,CN=Configuration,')"
+    map:
+      - tags: array_append(ucs.dsdb-dc-registration)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND regex_not_match($user.target.id, '(?i),OU=Domain Controllers,') AND regex_match($message, '(?i)\"servicePrincipalName\": [{]\"actions\": [[][{]\"action\": \"(?:add|replace)\", \"values\": [[][^]]*\"value\": \"(?:GC|E3514235-4B06-11D1-AB04-00C04FC2DCD2)/')"
+    map:
+      - tags: array_append(ucs.dsdb-dc-registration)
+  - check: "$_tmp.type == 'dsdbChange' AND $_tmp.op == 'add' AND regex_match($user.target.id, '(?i)^DC=(?:[*]|wpad|isatap),DC=[^,]+,CN=MicrosoftDNS,')"
+    map:
+      - tags: array_append(ucs.dns-spoof-name)
+      - destination.domain: "regex_extract($user.target.id, '(?i)^DC=([^,]+),DC=')"
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND $_tmp.op == 'modify' AND regex_not_match($user.target.id, '(?i)^CN=dns-') AND regex_not_match($user.target.id, '(?i),(?:OU=Domain Controllers|CN=Computers),') AND regex_match($message, '(?i)\"servicePrincipalName\": [{]\"actions\": [[][{]\"action\": \"(?:add|replace)\"')"
+    map:
+      - tags: array_append(ucs.dsdb-spn-delegation)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND $_tmp.op == 'modify' AND regex_match($message, '(?i)\"msDS-AllowedTo(?:ActOnBehalfOfOtherIdentity|DelegateTo)\": [{]\"actions\": [[][{]\"action\": \"(?:add|replace)\"')"
+    map:
+      - tags: array_append(ucs.dsdb-spn-delegation)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND regex_match($user.target.id, '(?i)^(?:.*,)?CN=[{][0-9a-f-]{36}[}],CN=Policies,CN=System,DC=')"
+    map:
+      - tags: array_append(ucs.dsdb-gpo)
+  - check: "$_tmp.type == 'dsdbChange' AND $error.code == '0' AND regex_match($message, '(?i)\"gPLink\": [{]\"actions\": [[][{]\"action\": \"(?:add|replace|delete)\"')"
+    map:
+      - tags: array_append(ucs.dsdb-gpo)
+
+  - map:
+      - _tmp: delete()

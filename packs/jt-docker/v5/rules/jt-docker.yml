@@ -1,0 +1,925 @@
+# jt-docker rules for Wazuh 5.x (Sigma, beta). One rule per 4.x rule of level 3 or more, tagged
+# jt.rule.<4.x id> and jt.pack.jt-docker; rules for Wazuh 4.x built-in docker rules the pack relied on
+# (87901, 87907, 87908, 87924, 87928, 87932, 86003-86006) carry the built-in id. The decoders put
+# exactly one classification tag (jt-docker.*) on an event, in the order the 4.x rules were tried, so
+# every event gives at most one finding. File integrity rules (132660-132663) read the standard
+# wazuh-fim events. Levels: 4.x 3-4 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+# Generated from readable patterns; see PORTING.md.
+
+- metadata:
+    title: "Docker: download-and-run or decode-and-run command in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command downloads or decodes something and runs it (curl/wget piped to a shell, base64 -d piped to a shell, download to /tmp then chmod +x, sh -c \"$(curl ...)\"): the pattern of the exposed-API campaigns."
+    references: ["Migrated from jt-docker 4.x rule 132607"]
+  sigma_id: jt-docker-132607
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-download-run
+  mitre:
+    tactic: {id: ["TA0002", "TA0011"], name: ["Execution", "Command and Control"]}
+    technique: {id: ["T1609", "T1105", "T1059"], name: ["Container Administration Command", "Ingress Tool Transfer", "Command and Scripting Interpreter"]}
+    subtechnique: {id: ["T1059.004"], name: ["Unix Shell"]}
+  tags: [jt.rule.132607, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: reverse shell pattern in a command in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command opens a reverse shell (/dev/tcp, nc -e, socat exec, bash -i >&, mkfifo with nc, python/perl/php/ruby socket one-liners)."
+    references: ["Migrated from jt-docker 4.x rule 132608"]
+  sigma_id: jt-docker-132608
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-reverse-shell
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1609", "T1059"], name: ["Container Administration Command", "Command and Scripting Interpreter"]}
+    subtechnique: {id: ["T1059.004"], name: ["Unix Shell"]}
+  tags: [jt.rule.132608, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container escape technique in a command in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command uses a container escape technique: nsenter into PID 1, chroot to a host mount, mounting a host disk, cgroup release_agent / notify_on_release, core_pattern, uevent_helper, binfmt_misc, /proc/1/root, debugfs, or the container runtime socket."
+    references: ["Migrated from jt-docker 4.x rule 132609"]
+  sigma_id: jt-docker-132609
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-escape
+  mitre:
+    tactic: {id: ["TA0004", "TA0002"], name: ["Privilege Escalation", "Execution"]}
+    technique: {id: ["T1611", "T1609"], name: ["Escape to Host", "Container Administration Command"]}
+  tags: [jt.rule.132609, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: cryptocurrency miner started in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command starts a known miner (xmrig, cpuminer, nbminer...) or names a stratum pool."
+    references: ["Migrated from jt-docker 4.x rule 132610"]
+  sigma_id: jt-docker-132610
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-miner
+  mitre:
+    tactic: {id: ["TA0040", "TA0002"], name: ["Impact", "Execution"]}
+    technique: {id: ["T1496", "T1609"], name: ["Resource Hijacking", "Container Administration Command"]}
+  tags: [jt.rule.132610, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: software installed by hand in running container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A package manager installs software in a running container (container drift), typically to bring in tools. pip and npm are not counted."
+    references: ["Migrated from jt-docker 4.x rule 132605"]
+  sigma_id: jt-docker-132605
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-package-install
+  mitre:
+    tactic: {id: ["TA0002", "TA0011"], name: ["Execution", "Command and Control"]}
+    technique: {id: ["T1609", "T1105"], name: ["Container Administration Command", "Ingress Tool Transfer"]}
+  tags: [jt.rule.132605, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: command reading environment variables or secrets in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command dumps the environment (env, printenv, set) or reads secrets: /proc/*/environ, /run/secrets, service account tokens, cloud and registry credentials, private keys, /etc/shadow."
+    references: ["Migrated from jt-docker 4.x rule 132604"]
+  sigma_id: jt-docker-132604
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-secrets
+  mitre:
+    tactic: {id: ["TA0006", "TA0002"], name: ["Credential Access", "Execution"]}
+    technique: {id: ["T1552", "T1609"], name: ["Unsecured Credentials", "Container Administration Command"]}
+    subtechnique: {id: ["T1552.007", "T1552.001"], name: ["Container API", "Credentials In Files"]}
+  tags: [jt.rule.132604, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: network scanner, sniffer or listener started in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec command starts nmap, masscan, tcpdump, tshark, socat or a netcat listener."
+    references: ["Migrated from jt-docker 4.x rule 132606"]
+  sigma_id: jt-docker-132606
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-network-tool
+  mitre:
+    tactic: {id: ["TA0007", "TA0002"], name: ["Discovery", "Execution"]}
+    technique: {id: ["T1046", "T1609"], name: ["Network Service Discovery", "Container Administration Command"]}
+  tags: [jt.rule.132606, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: shell session started in container {{container.name}}"
+    author: Jason Tools
+    description: "docker exec of bash, sh or dash without arguments: an interactive shell (Wazuh 4.x built-in rule 87908, kept because this pack decodes the Docker events itself on 5.x)."
+    references: ["Wazuh 4.x built-in rule 87908, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87908
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-shell-builtin
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1609", "T1059"], name: ["Container Administration Command", "Command and Scripting Interpreter"]}
+    subtechnique: {id: ["T1059.004"], name: ["Unix Shell"]}
+  tags: [jt.rule.87908, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: interactive shell started in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "docker exec of a shell the 4.x built-in rule does not list (ash, zsh, ksh, login shells, busybox sh) or su: only usable through an open standard input, which is what docker exec -it gives a person."
+    references: ["Migrated from jt-docker 4.x rule 132603"]
+  sigma_id: jt-docker-132603
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec-shell
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1609", "T1059"], name: ["Container Administration Command", "Command and Scripting Interpreter"]}
+    subtechnique: {id: ["T1059.004"], name: ["Unix Shell"]}
+  tags: [jt.rule.132603, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: command launched in container {{container.name}}: {{process.command_line}}"
+    author: Jason Tools
+    description: "A docker exec that is not a healthcheck and not one of the classified commands (Wazuh 4.x built-in rule 87907). 4.x kept only the first of identical commands per container and hour (132602); 5.x rules cannot correlate, so every run gives this finding."
+    references: ["Wazuh 4.x built-in rule 87907, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87907
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.exec
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1609"], name: ["Container Administration Command"]}
+  tags: [jt.rule.87907, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container {{container.name}} runs a cryptocurrency miner image {{container.image.name}} ({{event.code}})"
+    author: Jason Tools
+    description: "A container event (create, start, exec...) whose image name is a known miner."
+    references: ["Migrated from jt-docker 4.x rule 132627"]
+  sigma_id: jt-docker-132627
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.miner-image
+  mitre:
+    tactic: {id: ["TA0040", "TA0002"], name: ["Impact", "Execution"]}
+    technique: {id: ["T1496", "T1610"], name: ["Resource Hijacking", "Deploy Container"]}
+  tags: [jt.rule.132627, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: cryptocurrency miner image pulled: {{container.image.name}}"
+    author: Jason Tools
+    description: "An image pull of a known miner image."
+    references: ["Migrated from jt-docker 4.x rule 132628"]
+  sigma_id: jt-docker-132628
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.miner-pull
+  mitre:
+    tactic: {id: ["TA0040", "TA0002"], name: ["Impact", "Execution"]}
+    technique: {id: ["T1496", "T1610"], name: ["Resource Hijacking", "Deploy Container"]}
+  tags: [jt.rule.132628, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container {{container.id}} joined the host network"
+    author: Jason Tools
+    description: "A network connect event with the driver type host: the container shares the host network stack (host-only services, every interface, no port mapping)."
+    references: ["Migrated from jt-docker 4.x rule 132620"]
+  sigma_id: jt-docker-132620
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.host-network
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1610"], name: ["Deploy Container"]}
+  tags: [jt.rule.132620, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: network {{network.name}} connected to container {{container.id}}"
+    author: Jason Tools
+    description: "A container joined a network (Wazuh 4.x built-in rule 87928)."
+    references: ["Wazuh 4.x built-in rule 87928, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87928
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.network-connect
+  tags: [jt.rule.87928, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon configuration reloaded on {{host.name}} ({{event.reason}})"
+    author: Jason Tools
+    description: "dockerd reloaded daemon.json (SIGHUP); the event carries the reloadable settings."
+    references: ["Migrated from jt-docker 4.x rule 132621"]
+  sigma_id: jt-docker-132621
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.daemon-reload
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1543"], name: ["Create or Modify System Process"]}
+  tags: [jt.rule.132621, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon on {{host.name}} reloaded with insecure (plain HTTP or unverified TLS) registries ({{event.reason}})"
+    author: Jason Tools
+    description: "After the reload the daemon pulls from a registry that is not loopback over plain HTTP or without certificate checks: anyone on the path can swap images."
+    references: ["Migrated from jt-docker 4.x rule 132622"]
+  sigma_id: jt-docker-132622
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.insecure-registry
+  mitre:
+    tactic: {id: ["TA0003", "TA0006"], name: ["Persistence", "Credential Access"]}
+    technique: {id: ["T1543", "T1557"], name: ["Create or Modify System Process", "Adversary-in-the-Middle"]}
+  tags: [jt.rule.132622, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: docker-listener lost the Docker daemon (stopped or restarted)"
+    author: Jason Tools
+    description: "The Docker event stream ended; nothing is monitored until the wodle reconnects."
+    references: ["Migrated from jt-docker 4.x rule 132623"]
+  sigma_id: jt-docker-132623
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.listener-disconnected
+  tags: [jt.rule.132623, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: docker-listener started but the Docker daemon is not running"
+    author: Jason Tools
+    description: "The docker-listener wodle found no running Docker daemon."
+    references: ["Migrated from jt-docker 4.x rule 132624"]
+  sigma_id: jt-docker-132624
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.listener-daemon-down
+  tags: [jt.rule.132624, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container {{container.name}} received the action {{event.code}} ({{event.reason}}{{process.exit_code}})"
+    author: Jason Tools
+    description: "A container was killed with a signal other than an ordinary stop signal (SIGKILL...) or died with an exit code other than 0 or 143 (137 = killed or out of memory). Wazuh 4.x built-in rule 87924; this pack lowers the routine cases (132625, 132626)."
+    references: ["Wazuh 4.x built-in rule 87924, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87924
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.kill-die
+  tags: [jt.rule.87924, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container {{container.name}} exited normally (exit code {{process.exit_code}})"
+    author: Jason Tools
+    description: "A container exited with code 0, or 143 after SIGTERM."
+    references: ["Migrated from jt-docker 4.x rule 132625"]
+  sigma_id: jt-docker-132625
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.clean-exit
+  tags: [jt.rule.132625, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: container {{container.name}} sent its stop signal ({{event.reason}})"
+    author: Jason Tools
+    description: "A container was sent an ordinary stop signal (SIGTERM, or the STOPSIGNAL of the image: SIGQUIT, SIGWINCH, SIGINT)."
+    references: ["Migrated from jt-docker 4.x rule 132626"]
+  sigma_id: jt-docker-132626
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.stop-signal
+  tags: [jt.rule.132626, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: image {{container.image.name}} pulled"
+    author: Jason Tools
+    description: "An image was pulled (Wazuh 4.x built-in rule 87932)."
+    references: ["Wazuh 4.x built-in rule 87932, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87932
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.pull
+  tags: [jt.rule.87932, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: image {{container.image.name}} created (build, commit or import)"
+    author: Jason Tools
+    description: "An image was created on the host by docker build, commit or import."
+    references: ["Migrated from jt-docker 4.x rule 132629"]
+  sigma_id: jt-docker-132629
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.image-create
+  mitre:
+    tactic: {id: ["TA0005"], name: ["Defense Evasion"]}
+    technique: {id: ["T1612"], name: ["Build Image on Host"]}
+  tags: [jt.rule.132629, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: {{orchestrator.resource.type}} created ({{container.name}})"
+    author: Jason Tools
+    description: "A container (or another object) was created (Wazuh 4.x built-in rule 87901)."
+    references: ["Wazuh 4.x built-in rule 87901, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-87901
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.create
+  tags: [jt.rule.87901, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon API listening on TCP {{url.original}} without TLS client verification"
+    author: Jason Tools
+    description: "dockerd warns that it binds to a TCP address without --tlsverify: anyone who can reach it is root on the host (port 2375, the entry point of the exposed-API campaigns)."
+    references: ["Migrated from jt-docker 4.x rule 132640"]
+  sigma_id: jt-docker-132640
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.api-tcp-insecure
+  mitre:
+    tactic: {id: ["TA0001", "TA0002"], name: ["Initial Access", "Execution"]}
+    technique: {id: ["T1133", "T1610"], name: ["External Remote Services", "Deploy Container"]}
+  tags: [jt.rule.132640, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon API listening on loopback TCP {{url.original}} without TLS client verification"
+    author: Jason Tools
+    description: "Root access for every local process and every host-network container."
+    references: ["Migrated from jt-docker 4.x rule 132641"]
+  sigma_id: jt-docker-132641
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.api-tcp-insecure-loopback
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1610"], name: ["Deploy Container"]}
+  tags: [jt.rule.132641, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon API listening on a TCP address: {{message}}"
+    author: Jason Tools
+    description: "dockerd serves its API on a TCP listener (with or without TLS)."
+    references: ["Migrated from jt-docker 4.x rule 132642"]
+  sigma_id: jt-docker-132642
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.api-listen-tcp
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.132642, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: runc blocked a container breakout attempt (working directory outside the container)"
+    author: Jason Tools
+    description: "runc refused a working directory outside the container mount namespace (CVE-2024-21626 technique, a malicious WORKDIR /proc/self/fd/N or exec -w)."
+    references: ["Migrated from jt-docker 4.x rule 132643"]
+  sigma_id: jt-docker-132643
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.runc-breakout
+  mitre:
+    tactic: {id: ["TA0004"], name: ["Privilege Escalation"]}
+    technique: {id: ["T1611"], name: ["Escape to Host"]}
+  tags: [jt.rule.132643, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: runc refused a container whose /dev/null was replaced"
+    author: Jason Tools
+    description: "runc found /dev/null replaced (CVE-2025-31133 masked-path escape technique)."
+    references: ["Migrated from jt-docker 4.x rule 132644"]
+  sigma_id: jt-docker-132644
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.runc-devnull
+  mitre:
+    tactic: {id: ["TA0004"], name: ["Privilege Escalation"]}
+    technique: {id: ["T1611"], name: ["Escape to Host"]}
+  tags: [jt.rule.132644, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: Docker Engine {{service.version}} older than 29.8.2 started"
+    author: Jason Tools
+    description: "Upstream releases older than 29.8.2 miss known security fixes; distribution packages may carry backports under an older number."
+    references: ["Migrated from jt-docker 4.x rule 132645"]
+  sigma_id: jt-docker-132645
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.engine-outdated
+  tags: [jt.rule.132645, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: error - unauthorized action: {{message}}"
+    author: Jason Tools
+    description: "dockerd error mentioning an unauthorized action (Wazuh 4.x built-in rule 86005)."
+    references: ["Wazuh 4.x built-in rule 86005, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-86005
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.daemon-unauthorized
+  tags: [jt.rule.86005, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: error - denied action: {{message}}"
+    author: Jason Tools
+    description: "dockerd error with \"denied: User\" (Wazuh 4.x built-in rule 86006)."
+    references: ["Wazuh 4.x built-in rule 86006, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-86006
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.daemon-denied
+  tags: [jt.rule.86006, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: error message: {{message}}"
+    author: Jason Tools
+    description: "dockerd or containerd logged an error (Wazuh 4.x built-in rule 86003)."
+    references: ["Wazuh 4.x built-in rule 86003, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-86003
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.daemon-error
+  tags: [jt.rule.86003, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: fatal message: {{message}}"
+    author: Jason Tools
+    description: "dockerd or containerd logged a fatal error (Wazuh 4.x built-in rule 86004)."
+    references: ["Wazuh 4.x built-in rule 86004, as relied on by jt-docker 4.x"]
+  sigma_id: jt-docker-86004
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.daemon-fatal
+  tags: [jt.rule.86004, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: privileged container {{container.name}} ({{container.image.name}}) running"
+    author: Jason Tools
+    description: "The posture check found a privileged container: it has every device and capability of the host. 5.x has no first-time-seen: this finding repeats on every run (hourly) while the container runs."
+    references: ["Migrated from jt-docker 4.x rule 132684"]
+  sigma_id: jt-docker-132684
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-privileged
+  mitre:
+    tactic: {id: ["TA0004", "TA0002"], name: ["Privilege Escalation", "Execution"]}
+    technique: {id: ["T1611", "T1610"], name: ["Escape to Host", "Deploy Container"]}
+  tags: [jt.rule.132684, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) has the container runtime socket mounted"
+    author: Jason Tools
+    description: "The Docker, containerd, CRI-O or Podman socket is mounted into the container: root on the host. Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132685"]
+  sigma_id: jt-docker-132685
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-runtime-socket
+  mitre:
+    tactic: {id: ["TA0004", "TA0002"], name: ["Privilege Escalation", "Execution"]}
+    technique: {id: ["T1611", "T1610"], name: ["Escape to Host", "Deploy Container"]}
+  tags: [jt.rule.132685, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) has a host system directory mounted writable"
+    author: Jason Tools
+    description: "The host root, /etc, /root, /boot, /proc, /sys, /dev, /usr, the runtime state or similar is mounted read-write. Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132686"]
+  sigma_id: jt-docker-132686
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-host-rw
+  mitre:
+    tactic: {id: ["TA0004"], name: ["Privilege Escalation"]}
+    technique: {id: ["T1611"], name: ["Escape to Host"]}
+  tags: [jt.rule.132686, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) shares the host PID namespace or has a powerful capability"
+    author: Jason Tools
+    description: "pid=host, or SYS_ADMIN, SYS_MODULE, SYS_PTRACE, SYS_RAWIO, SYS_BOOT, DAC_READ_SEARCH, BPF or ALL added. Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132687"]
+  sigma_id: jt-docker-132687
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-host-pid-or-capability
+  mitre:
+    tactic: {id: ["TA0004"], name: ["Privilege Escalation"]}
+    technique: {id: ["T1611"], name: ["Escape to Host"]}
+  tags: [jt.rule.132687, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) runs with seccomp, AppArmor or SELinux confinement disabled"
+    author: Jason Tools
+    description: "seccomp=unconfined, apparmor=unconfined, label=disable or systempaths=unconfined. Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132688"]
+  sigma_id: jt-docker-132688
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-unconfined
+  mitre:
+    tactic: {id: ["TA0004"], name: ["Privilege Escalation"]}
+    technique: {id: ["T1611"], name: ["Escape to Host"]}
+  tags: [jt.rule.132688, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) has a host system directory mounted read-only"
+    author: Jason Tools
+    description: "The host root, /etc, /root, /boot, /proc, /sys or /var/lib/docker read-only: every secret on the host is readable (typical for node-exporter and cAdvisor). Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132690"]
+  sigma_id: jt-docker-132690
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-host-ro
+  mitre:
+    tactic: {id: ["TA0004", "TA0006"], name: ["Privilege Escalation", "Credential Access"]}
+    technique: {id: ["T1611", "T1552"], name: ["Escape to Host", "Unsecured Credentials"]}
+    subtechnique: {id: ["T1552.001"], name: ["Credentials In Files"]}
+  tags: [jt.rule.132690, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: container {{container.name}} ({{container.image.name}}) shares a host namespace (network, IPC, UTS or user)"
+    author: Jason Tools
+    description: "net, ipc, uts or userns set to host. Repeats on every posture run."
+    references: ["Migrated from jt-docker 4.x rule 132689"]
+  sigma_id: jt-docker-132689
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-host-namespace
+  mitre:
+    tactic: {id: ["TA0002"], name: ["Execution"]}
+    technique: {id: ["T1610"], name: ["Deploy Container"]}
+  tags: [jt.rule.132689, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: daemon API reachable over TCP without encryption or authentication: {{message}}"
+    author: Jason Tools
+    description: "docker info warns that the API is accessible on http:// without encryption (seen even when the daemon log is not collected)."
+    references: ["Migrated from jt-docker 4.x rule 132682"]
+  sigma_id: jt-docker-132682
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-api-plaintext
+  mitre:
+    tactic: {id: ["TA0001", "TA0002"], name: ["Initial Access", "Execution"]}
+    technique: {id: ["T1133", "T1610"], name: ["External Remote Services", "Deploy Container"]}
+  tags: [jt.rule.132682, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker posture: Docker Engine {{service.version}} older than 29.8.2"
+    author: Jason Tools
+    description: "The posture check reports an engine older than 29.8.2 (known security fixes missing; distribution packages may have backports)."
+    references: ["Migrated from jt-docker 4.x rule 132683"]
+  sigma_id: jt-docker-132683
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: selection
+    selection:
+      tags: jt-docker.posture-engine-outdated
+  tags: [jt.rule.132683, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon configuration {{file.path}} now makes the API listen on TCP"
+    author: Jason Tools
+    description: "The file integrity diff of the daemon configuration or a docker/containerd unit adds a line with tcp:// (usually -H tcp://0.0.0.0:2375 in a systemd override, or hosts in daemon.json). Needs report_changes (the docker agent group)."
+    references: ["Migrated from jt-docker 4.x rule 132662"]
+  sigma_id: jt-docker-132662
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-docker}
+  detection:
+    condition: fim and (daemon or units or (unitdirs and not unitdeep)) and tcp
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: [created, modified, deleted]
+    daemon:
+      file.path: ["/etc/docker/daemon.json", "/etc/default/docker", "/etc/sysconfig/docker", "/etc/containerd/config.toml"]
+    units:
+      file.path: ["/etc/systemd/system/docker.service", "/etc/systemd/system/docker.socket", "/etc/systemd/system/containerd.service", "/etc/systemd/system/containerd.socket"]
+    unitdirs:
+      file.path: ["/etc/systemd/system/docker.service.d/*", "/etc/systemd/system/docker.socket.d/*", "/etc/systemd/system/containerd.service.d/*", "/etc/systemd/system/containerd.socket.d/*"]
+    unitdeep:
+      file.path: ["/etc/systemd/system/docker.service.d/*/*", "/etc/systemd/system/docker.socket.d/*/*", "/etc/systemd/system/containerd.service.d/*/*", "/etc/systemd/system/containerd.socket.d/*/*"]
+    confdir:
+      file.path|startswith: ["/etc/docker/", "/etc/containerd/"]
+    nodiff:
+      file.diff: null
+    tcp:
+      file.diff: "*> *tcp://*"
+  mitre:
+    tactic: {id: ["TA0003", "TA0001"], name: ["Persistence", "Initial Access"]}
+    technique: {id: ["T1543", "T1133"], name: ["Create or Modify System Process", "External Remote Services"]}
+  tags: [jt.rule.132662, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: daemon configuration file {{file.path}} changed ({{event.action}})"
+    author: Jason Tools
+    description: "daemon.json, /etc/default/docker, /etc/sysconfig/docker or containerd config.toml created, changed or deleted."
+    references: ["Migrated from jt-docker 4.x rule 132660"]
+  sigma_id: jt-docker-132660
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: fim and daemon and (nodiff or not tcp)
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: [created, modified, deleted]
+    daemon:
+      file.path: ["/etc/docker/daemon.json", "/etc/default/docker", "/etc/sysconfig/docker", "/etc/containerd/config.toml"]
+    units:
+      file.path: ["/etc/systemd/system/docker.service", "/etc/systemd/system/docker.socket", "/etc/systemd/system/containerd.service", "/etc/systemd/system/containerd.socket"]
+    unitdirs:
+      file.path: ["/etc/systemd/system/docker.service.d/*", "/etc/systemd/system/docker.socket.d/*", "/etc/systemd/system/containerd.service.d/*", "/etc/systemd/system/containerd.socket.d/*"]
+    unitdeep:
+      file.path: ["/etc/systemd/system/docker.service.d/*/*", "/etc/systemd/system/docker.socket.d/*/*", "/etc/systemd/system/containerd.service.d/*/*", "/etc/systemd/system/containerd.socket.d/*/*"]
+    confdir:
+      file.path|startswith: ["/etc/docker/", "/etc/containerd/"]
+    nodiff:
+      file.diff: null
+    tcp:
+      file.diff: "*> *tcp://*"
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1543"], name: ["Create or Modify System Process"]}
+  tags: [jt.rule.132660, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: systemd unit or override for the Docker daemon changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "The docker / containerd service or socket unit, or a drop-in for it, changed: where \"-H tcp://\" is usually added."
+    references: ["Migrated from jt-docker 4.x rule 132661"]
+  sigma_id: jt-docker-132661
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-docker}
+  detection:
+    condition: fim and (units or (unitdirs and not unitdeep)) and (nodiff or not tcp)
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: [created, modified, deleted]
+    daemon:
+      file.path: ["/etc/docker/daemon.json", "/etc/default/docker", "/etc/sysconfig/docker", "/etc/containerd/config.toml"]
+    units:
+      file.path: ["/etc/systemd/system/docker.service", "/etc/systemd/system/docker.socket", "/etc/systemd/system/containerd.service", "/etc/systemd/system/containerd.socket"]
+    unitdirs:
+      file.path: ["/etc/systemd/system/docker.service.d/*", "/etc/systemd/system/docker.socket.d/*", "/etc/systemd/system/containerd.service.d/*", "/etc/systemd/system/containerd.socket.d/*"]
+    unitdeep:
+      file.path: ["/etc/systemd/system/docker.service.d/*/*", "/etc/systemd/system/docker.socket.d/*/*", "/etc/systemd/system/containerd.service.d/*/*", "/etc/systemd/system/containerd.socket.d/*/*"]
+    confdir:
+      file.path|startswith: ["/etc/docker/", "/etc/containerd/"]
+    nodiff:
+      file.diff: null
+    tcp:
+      file.diff: "*> *tcp://*"
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1543"], name: ["Create or Modify System Process"]}
+    subtechnique: {id: ["T1543.002"], name: ["Systemd Service"]}
+  tags: [jt.rule.132661, jt.pack.jt-docker]
+
+- metadata:
+    title: "Docker: file in the daemon configuration directory changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Another file under /etc/docker or /etc/containerd (registry certificates, plugins, keys)."
+    references: ["Migrated from jt-docker 4.x rule 132663"]
+  sigma_id: jt-docker-132663
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-docker}
+  detection:
+    condition: fim and confdir and not daemon
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: [created, modified, deleted]
+    daemon:
+      file.path: ["/etc/docker/daemon.json", "/etc/default/docker", "/etc/sysconfig/docker", "/etc/containerd/config.toml"]
+    units:
+      file.path: ["/etc/systemd/system/docker.service", "/etc/systemd/system/docker.socket", "/etc/systemd/system/containerd.service", "/etc/systemd/system/containerd.socket"]
+    unitdirs:
+      file.path: ["/etc/systemd/system/docker.service.d/*", "/etc/systemd/system/docker.socket.d/*", "/etc/systemd/system/containerd.service.d/*", "/etc/systemd/system/containerd.socket.d/*"]
+    unitdeep:
+      file.path: ["/etc/systemd/system/docker.service.d/*/*", "/etc/systemd/system/docker.socket.d/*/*", "/etc/systemd/system/containerd.service.d/*/*", "/etc/systemd/system/containerd.socket.d/*/*"]
+    confdir:
+      file.path|startswith: ["/etc/docker/", "/etc/containerd/"]
+    nodiff:
+      file.diff: null
+    tcp:
+      file.diff: "*> *tcp://*"
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1543"], name: ["Create or Modify System Process"]}
+  tags: [jt.rule.132663, jt.pack.jt-docker]
