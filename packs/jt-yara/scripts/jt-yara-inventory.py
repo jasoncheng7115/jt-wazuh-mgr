@@ -18,6 +18,12 @@ this node serves and that are connected are judged: a disconnected agent is a di
 silent and missing are repeated once a day while they last, unexpected once a week.
 
 Read only: wazuh-db is asked with SELECT through its socket, alerts.json is read.
+
+Wazuh 5.x (beta; --wazuh-path pointing at a 5.x tree, /var/wazuh-manager): runs on the master only
+(the indexer is cluster wide), reads the agent table through jt5.agents() and each host's last
+status line from this pack's own decoded events in the indexer (wazuh-events-v5-*, integration
+jt-yara, event.action status) instead of alerts.json, and hands its events to the engine through
+jt5.emit_many() with the same location and JSON body. Disconnected agents are skipped as on 4.x.
     --list     print what would be reported and the last status of each host, send nothing
     --dry-run  print the events instead of sending them, keep no state
 """
@@ -291,6 +297,136 @@ def save_state(path, state):
     os.replace(tmp, path)
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+V5_SEEN_DAYS = 60
+
+
+def is_5x(wazuh):
+    """The same test as jt5.is_5x: the engine binary of the 5.x layout."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), 'packs5-base', 'scripts')):
+        if os.path.exists(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+def agents5(jt5):
+    """The 5.x agent table in the shape agents() gives on 4.x (the master judges every agent)."""
+    out = []
+    for a in jt5.agents():
+        try:
+            aid = int(a.get('id', -1))
+        except (TypeError, ValueError):
+            continue
+        if aid <= 0:
+            continue
+        raw = a.get('group', a.get('groups'))
+        if isinstance(raw, list):
+            groups = [str(g).strip() for g in raw if str(g).strip()]
+        else:
+            groups = [g.strip() for g in str(raw or '').split(',') if g.strip()]
+        out.append({'id': '%03d' % aid, 'name': a.get('name') or '', 'node': '',
+                    'status': a.get('connection_status') or '', 'groups': groups})
+    return out
+
+
+V5_STATE = re.compile(r'\bstate=(\w+) ')
+
+
+def _epoch_utc(ts):
+    import calendar
+    return int(calendar.timegm(time.strptime(str(ts)[:19], '%Y-%m-%dT%H:%M:%S')))
+
+
+def seen5(jt5, ix, seen, now):
+    """Each host's last status line, from the jt-yara status events in the indexer (newest per agent
+    name within V5_SEEN_DAYS), merged into seen as {name: {ts, state}}."""
+    body = {'size': 0, 'query': {'bool': {'filter': [
+        {'term': {'wazuh.integration.name': 'jt-yara'}},
+        {'term': {'event.action': 'status'}},
+        {'range': {'@timestamp': {'gte': 'now-%dd' % V5_SEEN_DAYS}}}]}},
+        'aggs': {'agents': {'terms': {'field': 'wazuh.agent.name', 'size': 10000},
+                            'aggs': {'last': {'top_hits': {'size': 1, 'sort': [{'@timestamp': {'order': 'desc'}}],
+                                                           '_source': ['@timestamp', 'event.original', 'tags']}}}}}}
+    res = ix.search(jt5.EVENTS, body)
+    for b in ((res.get('aggregations') or {}).get('agents') or {}).get('buckets') or []:
+        hits = ((b.get('last') or {}).get('hits') or {}).get('hits') or []
+        if not hits:
+            continue
+        src = hits[0].get('_source') or {}
+        try:
+            ts = _epoch_utc(src.get('@timestamp'))
+        except ValueError:
+            continue
+        m = V5_STATE.search(str((src.get('event') or {}).get('original') or ''))
+        state = m.group(1) if m else '?'
+        if not m:
+            for t in src.get('tags') or []:
+                if str(t).startswith('jt-yara.state-'):
+                    state = str(t)[len('jt-yara.state-'):]
+        name = str(b.get('key') or '')
+        if name and ts >= seen.get(name, {}).get('ts', 0):
+            seen[name] = {'ts': ts, 'state': state}
+    for key in [k for k, v in seen.items() if now - v.get('ts', 0) > V5_SEEN_DAYS * 86400]:
+        del seen[key]
+
+
+def body5(event):
+    return json.dumps({'jt_yara_inv': event}, sort_keys=True, separators=(',', ':'))
+
+
+def main5(args, jt5=None):
+    jt5 = jt5 or load_jt5()
+    if not jt5.is_master():
+        return 0                      # the indexer is cluster wide: the master reports for every agent
+    wazuh = args.wazuh_path
+    state_path = os.path.join(wazuh, 'var', 'jt-yara-inventory.state')
+    now = int(time.time())
+    state = load_state(state_path)
+    seen = dict(state.get('seen') or {})
+    since = int(state.get('since') or now)
+    try:
+        all_agents = agents5(jt5)
+        seen5(jt5, jt5.Indexer(), seen, now)
+    except Exception as exc:          # wazuh-db, keystore, indexer (OSError, RuntimeError, ValueError...)
+        log('cannot run: %s' % exc)
+        if not args.dry_run and not args.list:
+            jt5.emit(LOCATION, body5({'event': 'error', 'detail': str(exc)[:300]}))
+        return 2
+    conf = read_conf(wazuh)
+    found = judge(all_agents, None, conf, seen, since, now)
+    if args.list:
+        for a in sorted(all_agents, key=lambda x: x['name']):
+            if a['name'] not in seen and GROUP not in a['groups'] and a['name'] not in conf['expected']:
+                continue
+            s = seen.get(a['name'])
+            print('%-24s %-12s last %-16s state %-7s %s' % (
+                a['name'][:24], a['status'], time.strftime('%Y-%m-%d %H:%M', time.localtime(s['ts'])) if s else 'never',
+                s['state'] if s else '-', found.get(a['name'], {}).get('event', '')))
+        print('(checking since %s; silent after %d hours; Wazuh 5.x: status lines from the indexer)' % (
+            time.strftime('%Y-%m-%d %H:%M', time.localtime(since)), conf['silent_hours']))
+        return 0
+    events, findings = evaluate(found, state.get('findings') or {}, now)
+    msgs = [body5(ev) for ev in events]
+    if args.dry_run:
+        for m in msgs:
+            print('1:%s:%s' % (LOCATION, m))
+    else:
+        ok, detail = jt5.emit_many(LOCATION, msgs)
+        if not ok:
+            log('cannot hand the events to the engine: %s' % detail)
+            return 2
+        save_state(state_path, {'version': VERSION, 'wazuh': 5, 'since': since, 'seen': seen, 'findings': findings})
+    log('%d agents, %d reporting, %d findings, %d events' % (len(all_agents), len(seen), len(found), len(events)))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--wazuh-path', default='/var/ossec')
@@ -298,6 +434,8 @@ def main(argv=None):
     ap.add_argument('--list', action='store_true')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args)
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', 'jt-yara-inventory.state')
     now = int(time.time())

@@ -187,3 +187,35 @@ class TestDecoderOrder(unittest.TestCase):
                 (('a', 'jt-ioc'), ('b', 'jt-web'), ('c', 'jt-docker'), ('d', 'jt-pmg'), ('e', 'site-own'))]
         with unittest.mock.patch.object(pack5, '_space_docs', lambda ix, kind, space, q=None: docs):
             self.assertEqual(pack5._ordered(None, ['a', 'b', 'c', 'd', 'e']), ['b', 'd', 'e', 'c', 'a'])
+
+
+class TestScriptTemplateFloor(unittest.TestCase):
+    """With all packs installed (about 300 monitors) the default mustache template cache (100) and
+    compile rate (75/5m) make every monitor run fail; the install raises both, never lowers them."""
+
+    def _run(self, current):
+        from lib import pack5
+        calls = []
+
+        class Ix:
+            def call(self, method, path, body=None):
+                calls.append((method, path, body))
+                return {'persistent': current, 'defaults': {'plugins.alerting.monitor.max_monitors': '500'}}
+        log = []
+        pack5._ensure_settings(Ix(), log)
+        puts = [b for m, p, b in calls if m == 'PUT']
+        return puts[0]['persistent'] if puts else {}
+
+    def test_raises_defaults(self):
+        got = self._run({})
+        self.assertEqual(got['script.context.template.cache_max_size'], 2000)
+        self.assertEqual(got['script.context.template.max_compilations_rate'], '2000/5m')
+        self.assertEqual(got['search.query.max_query_string_length'], 200000)
+
+    def test_keeps_higher_or_unlimited(self):
+        got = self._run({'script.context.template.cache_max_size': '5000',
+                         'script.context.template.max_compilations_rate': 'unlimited',
+                         'search.query.max_query_string_length': '500000'})
+        self.assertEqual(got, {})
+        got = self._run({'script.context.template.max_compilations_rate': '3000/1m'})
+        self.assertNotIn('script.context.template.max_compilations_rate', got)

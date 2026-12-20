@@ -1,0 +1,69 @@
+# "Allowed memory size of N bytes exhausted ... in Unknown on line 0" in the web servers' error logs:
+# memory ran out before any script file was running, while PHP was still reading the request
+# (headers, POST body, uploads). Ordinary scripts that use too much memory name their own file and
+# line and are not taken here.
+#   nginx   2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: "PHP message: PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: "POST /index.php HTTP/1.1", ...
+#   Apache  [Wed Oct 22 10:00:01.123456 2026] [php:error] [pid 4242] [client 203.0.113.9:51234] PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0
+# The 5.0 standard space does not decode either line (its nginx integration is disabled by default
+# and claims other error lines; Apache error lines stay unclassified). Only these lines are taken:
+# jt-web's decoder/jt-web-nginx-crash/0 takes other nginx error lines (worker exits), so the two
+# sibling decoders never compete for one line.
+# 4.x: the nginx shape was 133130 (under the built-in 31420, the PHP message must stay inside the
+# quoted FastCGI text), the Apache 2.4 shape 133131 (under 30301).
+#
+# Fields: source.ip / source.address (the client), log.level, process.pid, url.original and
+# http.request.method (nginx: the request), message (the PHP message), event.dataset
+# jt-php.nginx-error or jt-php.apache-error, tag jt-php.early-oom.
+name: decoder/jt-php-error/0
+enabled: true
+metadata:
+  title: PHP early memory exhaustion in web server error logs
+  author: Jason Tools
+  description: nginx (FastCGI) and Apache 2.4 error log lines where PHP ran out of memory before any script ran (in Unknown on line 0).
+  references:
+    - https://www.php.net/manual/en/ini.core.php#ini.memory-limit
+    - https://nginx.org/en/docs/ngx_core_module.html#error_log
+parents:
+  - decoder/jt-core/0
+check: "(regex_match($event.original, '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} [[][a-z]+[]] [0-9]+#[0-9]+: ') AND regex_match($event.original, 'PHP Fatal error: +Allowed memory size of [0-9]+ bytes exhausted[^\"]*? in Unknown on line 0')) OR (regex_match($event.original, '^[[][A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9][0-9] [0-9:.]+ [0-9]{4}[]] [[][a-z_0-9]*:[a-z]+[]] ') AND regex_match($event.original, 'PHP Fatal error: +Allowed memory size of [0-9]+ bytes exhausted.*? in Unknown on line 0'))"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-php
+      - event.category: array_append(web)
+      - event.type: array_append(error)
+      - event.reason: memory exhausted before any script ran
+      - tags: array_append(jt-php.early-oom)
+      - message: "regex_extract($event.original, '(PHP Fatal error: +Allowed memory size of [0-9]+ bytes exhausted.*? in Unknown on line 0)')"
+  - check: "regex_match($event.original, '^[0-9]{4}/[0-9]{2}/[0-9]{2} ')"
+    map:
+      - event.dataset: jt-php.nginx-error
+      - service.type: nginx
+      - _pe.level: "regex_extract($event.original, '^[^[]+[[]([a-z]+)[]] ')"
+      - _pe.pid: "regex_extract($event.original, '[]] ([0-9]+)#[0-9]+: ')"
+      - _pe.client: "regex_extract($event.original, ', client: ([0-9A-Fa-f.:]+), ')"
+      - _pe.method: "regex_extract($event.original, ', request: \"([A-Z]+) [^ \"]+ HTTP/[0-9.]+\"')"
+      - url.original: "regex_extract($event.original, ', request: \"[A-Z]+ ([^ \"]+) HTTP/[0-9.]+\"')"
+      - message: "regex_extract($event.original, '(PHP Fatal error: +Allowed memory size of [0-9]+ bytes exhausted[^\"]*? in Unknown on line 0)')"
+  - check: "regex_match($event.original, '^[[][A-Z][a-z]{2} ')"
+    map:
+      - event.dataset: jt-php.apache-error
+      - service.type: apache
+      - _pe.level: "regex_extract($event.original, '^[[][^]]+[]] [[][a-z_0-9]*:([a-z]+)[]] ')"
+      - _pe.pid: "regex_extract($event.original, '[[]pid ([0-9]+)')"
+      - _pe.client: "regex_extract($event.original, '[[]client ([0-9A-Fa-f.:]+):[0-9]+[]]')"
+  - check: exists($_pe.level)
+    map:
+      - log.level: $_pe.level
+  - check: exists($_pe.pid)
+    map:
+      - process.pid: parse_long($_pe.pid)
+  - check: exists($_pe.method)
+    map:
+      - http.request.method: $_pe.method
+  - check: exists($_pe.client)
+    map:
+      - source.address: $_pe.client
+  - check: "exists($_pe.client) AND regex_match($_pe.client, '^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$')"
+    map:
+      - source.ip: $_pe.client

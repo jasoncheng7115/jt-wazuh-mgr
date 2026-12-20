@@ -37,6 +37,20 @@ SETTINGS_FLOOR = {
     'plugins.security_analytics.max_detectors': 60,
     'plugins.alerting.monitor.max_monitors': 500,     # 5.0 GA ships 10; the packs have about 130
 }
+# Every monitor renders its search through a mustache template each minute. OpenSearch keeps 100
+# compiled templates and allows 75 compilations per 5 minutes in that context: with all packs (about
+# 300 monitors on the GA test box) the cache thrashes and every run fails with "Failed to compile
+# inline script ... using lang [mustache]" (compilation_limit_triggered in _nodes/stats/script).
+# Affix settings: they are not listed in include_defaults, so set them unless already higher.
+# The detector turns its rules into Lucene query strings, and with the packs' long case-insensitive
+# regular expressions some go past OpenSearch's 32,000-character limit: the detector then logs
+# "Query string length exceeds max allowed length 32000" every minute and its rules stop matching
+# (seen on the GA test box with all 38 packs; jt-portable-detect 906100 gave no finding until raised).
+SCRIPT_FLOOR = {
+    'script.context.template.cache_max_size': 2000,
+    'script.context.template.max_compilations_rate': (2000, '5m'),
+    'search.query.max_query_string_length': 200000,
+}
 
 
 class Pack5Error(Exception):
@@ -279,6 +293,14 @@ def _ensure_settings(ix, log):
     for part in ('defaults', 'persistent', 'transient'):
         merged.update(cur.get(part) or {})
     raise_ = {k: v for k, v in SETTINGS_FLOOR.items() if k in merged and int(merged[k]) < v}
+    for k, want in SCRIPT_FLOOR.items():
+        have = str(merged.get(k) or '')
+        if isinstance(want, tuple):
+            n = int(have.split('/')[0]) if re.match(r'^\d+/', have) else 0
+            if n < want[0] and have != 'unlimited':
+                raise_[k] = '%d/%s' % want
+        elif not have.isdigit() or int(have) < want:
+            raise_[k] = want
     if raise_:
         ix.call('PUT', '/_cluster/settings', {'persistent': raise_})
         log.append('raised limits: %s' % ', '.join('%s=%s' % kv for kv in sorted(raise_.items())))

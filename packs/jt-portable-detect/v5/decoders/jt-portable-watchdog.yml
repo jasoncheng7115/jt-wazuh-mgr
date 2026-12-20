@@ -1,0 +1,41 @@
+# The Application log events of agent/jt-channel-watchdog.ps1 (eventcreate /SO jt-channel-watchdog):
+#   100 WARNING  the agent was restarted to renew its event channel subscriptions   (4.x 906190)
+#   102 WARNING  the agent service was found stopped and started                     (4.x 906192)
+#   101 ERROR    restarting or starting the agent failed                             (4.x 906191)
+# The standard windows decoder maps neither the provider nor the text of an Application event, so
+# the rules could not tell these from any other program's event 100. Only the watchdog's own events
+# are taken here (the check names the provider), so no other pack loses a Windows event to this
+# decoder; the standard space keeps its own copy as for every event.
+name: decoder/jt-portable-watchdog/0
+enabled: true
+metadata:
+  title: jt-portable-detect channel watchdog events
+  author: Jason Tools
+  description: Application log events written by the jt-portable-detect channel watchdog (Wazuh agent restarts).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, '<Event xmlns=') AND regex_match($event.original, '<Provider Name=.jt-channel-watchdog.')"
+normalize:
+  - map:
+      - _win: "parse_xml($event.original, windows)"
+      - event.code: $_win.System.EventID.#text
+      - host.name: $_win.System.Computer.#text
+      - event.provider: jt-channel-watchdog
+      - event.dataset: jt-portable-detect.watchdog
+      - event.kind: event
+      - event.module: jt-portable-detect
+      - event.category: array_append(host)
+      - event.type: array_append(change)
+      - message: "regex_extract($event.original, '<Data>([^<]*)</Data>')"
+  - check: "$_win.System.Level.#text == '2'"
+    map:
+      - log.level: error
+      - event.outcome: failure
+  - check: "$_win.System.Level.#text == '3'"
+    map:
+      - log.level: warning
+      - event.outcome: success
+  - map:
+      - _win: delete()

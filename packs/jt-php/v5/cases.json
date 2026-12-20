@@ -1,0 +1,1175 @@
+[
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 11 (SIGSEGV - core dumped) after 3.512034 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "decode": "standard",
+  "rules": [
+   "133122"
+  ],
+  "from4x": "133122 L10",
+  "note": "fpm file log: worker SIGSEGV"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 7 (SIGBUS) after 0.101 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "decode": "standard",
+  "rules": [
+   "133122"
+  ],
+  "from4x": "133122 L10",
+  "note": "fpm: SIGBUS"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 php-fpm[812]: [WARNING] [pool www] child 4242 exited on signal 11 (SIGSEGV) after 3.512034 seconds from start",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133123"
+  ],
+  "from4x": "133123 L10",
+  "note": "fpm via syslog: SIGSEGV"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 php-fpm8.3[812]: [WARNING] [pool nextcloud] child 4242 exited on signal 6 (SIGABRT - core dumped) after 9.1 seconds from start",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133123"
+  ],
+  "from4x": "133123 L10",
+  "note": "fpm via syslog, versioned program name: SIGABRT"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 9 (SIGKILL) after 300.001 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "decode": "standard",
+  "rules": [
+   "133124"
+  ],
+  "from4x": "133124 L3",
+  "note": "near miss: SIGKILL after request_terminate_timeout"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] NOTICE: [pool www] child 4250 exited on signal 15 (SIGTERM) after 0.2 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "decode": "standard",
+  "rules": [
+   "133124"
+  ],
+  "from4x": "133124 L3",
+  "note": "near miss: SIGTERM on reload"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] NOTICE: [pool www] child 4250 started",
+  "location": "/var/log/php8.2-fpm.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: worker started"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] server reached pm.max_children setting (5), consider raising it",
+  "location": "/var/log/php8.2-fpm.log",
+  "rules": [
+   "133125"
+  ],
+  "from4x": "133125 L4",
+  "note": "fpm pool saturated"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 11 (SIGSEGV - core dumped) after 3.512034 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "decode": "standard",
+  "monitor": "133128",
+  "rules": [
+   "133122"
+  ],
+  "from4x": "133128 L12",
+  "note": "three worker crashes in one session: burst [5.x: the burst is monitor 133128; the line itself is 133122]"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] php-fpm8.2[4242]: segfault at 10 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in libphp8.2.so[7f1c2a200000+400000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133126"
+  ],
+  "from4x": "133126 L10",
+  "note": "kernel: php-fpm segfault"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] apache2[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 6 in libphp8.2.so[7f1c2a200000+400000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133126"
+  ],
+  "from4x": "133126 L10",
+  "note": "kernel: apache2 crashing inside mod_php"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] rsync[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 6 in libc.so.6[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1010 L5",
+  "note": "near miss: another program segfaulted (built-in; Python is jt-runtime-vuln 133251) [5.x: a 4.x built-in or other-pack rule: no jt-php finding]"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] traps: php-fpm8.2[4242] general protection fault ip:7f1c2a3b4c5d sp:7ffd1e2f3a40 error:0 in libc.so.6[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133127"
+  ],
+  "from4x": "133127 L10",
+  "note": "kernel: general protection fault in php-fpm"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] traps: node[4242] general protection fault ip:7f1c2a3b4c5d sp:7ffd1e2f3a40 error:0 in node[400000+2000000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "near miss: general protection fault in another program (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding]"
+ },
+ {
+  "event": "2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: \"PHP message: PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0\" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: \"POST /index.php HTTP/1.1\", upstream: \"fastcgi://unix:/run/php/php8.2-fpm.sock:\", host: \"example.org\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [
+   "133130"
+  ],
+  "from4x": "133130 L8",
+  "note": "nginx: memory exhausted before any script ran"
+ },
+ {
+  "event": "2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: \"PHP message: PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes) in /var/www/html/lib/Report.php on line 212\" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: \"GET /report HTTP/1.1\", upstream: \"fastcgi://unix:/run/php/php8.2-fpm.sock:\", host: \"example.org\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "31420 L5",
+  "note": "near miss: a script used too much memory (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding]"
+ },
+ {
+  "event": "[Wed Oct 22 10:00:01.123456 2026] [php:error] [pid 4242] [client 203.0.113.9:51234] PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0",
+  "location": "/var/log/apache2/error.log",
+  "rules": [
+   "133131"
+  ],
+  "from4x": "133131 L8",
+  "note": "apache 2.4: memory exhausted before any script ran"
+ },
+ {
+  "event": "[Wed Oct 22 10:00:01.123456 2026] [php:error] [pid 4242] [client 203.0.113.9:51234] PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes) in /var/www/html/index.php on line 10",
+  "location": "/var/log/apache2/error.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: apache 2.4, script memory (built-in 30301, level 0)"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 said into stderr: \"PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0\"",
+  "location": "/var/log/php8.2-fpm.log",
+  "rules": [
+   "133132"
+  ],
+  "from4x": "133132 L8",
+  "note": "fpm catch_workers_output: early memory exhaustion"
+ },
+ {
+  "event": "2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: \"PHP message: PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0\" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: \"POST /index.php HTTP/1.1\", upstream: \"fastcgi://unix:/run/php/php8.2-fpm.sock:\", host: \"example.org\"",
+  "location": "/var/log/nginx/error.log",
+  "monitor": "133134",
+  "rules": [
+   "133130"
+  ],
+  "from4x": "133134 L12",
+  "note": "early memory exhaustion repeated: burst (through nginx and the built-in 31420 it fires on the sixth line in logtest, through PHP-FPM on the fifth) [5.x: the burst is monitor 133134; the line itself is 133130]"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133102"
+  ],
+  "from4x": "133102 L12",
+  "note": "version: behind a security release, web SAPI"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"changed\",\"previous_status\":\"behind\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133102"
+  ],
+  "from4x": "133102 L12",
+  "note": "version: a new security release made it behind"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.0\",\"kind\":\"upstream\",\"installed\":\"8.0.29\",\"latest\":\"8.0.30\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":1,\"since\":\"2026-10-22\",\"status\":\"eol\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133103"
+  ],
+  "from4x": "133103 L12",
+  "note": "version: unsupported branch"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"php8.2-cli,php8.2-common\",\"packager\":\"deb.sury.org\",\"sapi\":\"cli\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133104"
+  ],
+  "from4x": "133104 L7",
+  "note": "version: command line only"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"mac1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"php\",\"packager\":\"deb.sury.org\",\"sapi\":\"desktop\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133104"
+  ],
+  "from4x": "133104 L7",
+  "note": "version: PHP on a macOS workstation (desktop)"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"7.4\",\"kind\":\"upstream\",\"installed\":\"7.4.33\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"cli\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"eol\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133104"
+  ],
+  "from4x": "133104 L7",
+  "note": "version: command line only, unsupported branch"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"reminder\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133105"
+  ],
+  "from4x": "133105 L8",
+  "note": "version: weekly reminder"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":0,\"since\":\"2026-10-22\",\"status\":\"behind\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133106"
+  ],
+  "from4x": "133106 L5",
+  "note": "version: behind a bug-fix release only"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"distro\",\"installed\":\"8.1.2\",\"latest\":\"8.2.35\",\"packages\":\"php8.1-fpm\",\"packager\":\"ubuntu\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"distro\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133107"
+  ],
+  "from4x": "133107 L3",
+  "note": "version: distribution package"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"7.4\",\"kind\":\"distro\",\"installed\":\"7.4.33\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"debian\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"distro_eol\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133108"
+  ],
+  "from4x": "133108 L5",
+  "note": "version: distribution package on an unsupported branch"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.35\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"current\",\"change\":\"fixed\",\"previous_status\":\"behind_security\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133109"
+  ],
+  "from4x": "133109 L3",
+  "note": "version: updated"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"removed\",\"change\":\"fixed\",\"previous_status\":\"eol\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133109"
+  ],
+  "from4x": "133109 L3",
+  "note": "version: PHP removed"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.35\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"current\",\"change\":\"new\"}}",
+  "location": "jt-php",
+  "rules": [],
+  "from4x": "133101 L2",
+  "note": "version: current (quiet) [5.x: 4.x level 2, not ported: no finding]"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"release\",\"branch\":\"8.3\",\"latest\":\"8.3.36\",\"previous\":\"8.3.35\",\"security\":\"yes\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133110"
+  ],
+  "from4x": "133110 L3",
+  "note": "php.net released a version"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"status\",\"state\":\"failing\",\"hours\":0,\"detail\":\"URLError: timed out\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133111"
+  ],
+  "from4x": "133111 L5",
+  "note": "php.net unreachable"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"status\",\"state\":\"stale\",\"hours\":49,\"detail\":\"URLError: timed out\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133112"
+  ],
+  "from4x": "133112 L10",
+  "note": "php.net unreachable for two days"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"status\",\"state\":\"wdb_error\",\"detail\":\"wazuh-db: err\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133113"
+  ],
+  "from4x": "133113 L10",
+  "note": "inventory unreadable"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"status\",\"state\":\"recovered\",\"hours\":50}}",
+  "location": "jt-php",
+  "rules": [
+   "133114"
+  ],
+  "from4x": "133114 L3",
+  "note": "php.net reachable again"
+ },
+ {
+  "event": "{\"jt_php\":{\"event\":\"version\",\"agent_id\":\"005\",\"agent_name\":\"web1\",\"branch\":\"8.2\",\"kind\":\"upstream\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"packages\":\"libapache2-mod-php8.2,php8.2-fpm\",\"packager\":\"deb.sury.org\",\"sapi\":\"web\",\"security_releases\":6,\"since\":\"2026-10-22\",\"status\":\"behind_security\",\"change\":\"new\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "spoof: the same JSON in an application log is not a version event"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"1000c1000\\n< memory_limit = 128M\\n---\\n> memory_limit = 256M\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "php.ini changed [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"1000c1000\\n< memory_limit = 128M\\n---\\n> memory_limit = 256M\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "php.ini changed [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"1210c1210\\n< auto_prepend_file =\\n---\\n> auto_prepend_file = /var/tmp/.cache.php\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "php.ini: auto_prepend_file set [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"1210c1210\\n< auto_prepend_file =\\n---\\n> auto_prepend_file = /var/tmp/.cache.php\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "php.ini: auto_prepend_file set [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/apache2/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"870c870\\n< allow_url_include = Off\\n---\\n> allow_url_include = On\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "php.ini: allow_url_include on [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/apache2/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"870c870\\n< allow_url_include = Off\\n---\\n> allow_url_include = On\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "php.ini: allow_url_include on [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/pool.d/www.conf\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"450a451\\n> php_admin_value[auto_prepend_file] = /dev/shm/x.php\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "pool: php_admin_value auto_prepend_file [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/pool.d/www.conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"450a451\\n> php_admin_value[auto_prepend_file] = /dev/shm/x.php\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133142"
+  ],
+  "from4x": "133142 L12",
+  "note": "pool: php_admin_value auto_prepend_file [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"1210c1210\\n< auto_prepend_file = /opt/app/prepend.php\\n---\\n> auto_prepend_file =\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "near miss: auto_prepend_file cleared [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"1210c1210\\n< auto_prepend_file = /opt/app/prepend.php\\n---\\n> auto_prepend_file =\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "near miss: auto_prepend_file cleared [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"1210c1210\\n< ;auto_prepend_file = x\\n---\\n> ; auto_prepend_file = /x.php\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "near miss: only a comment [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"1210c1210\\n< ;auto_prepend_file = x\\n---\\n> ; auto_prepend_file = /x.php\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "near miss: only a comment [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"320c320\\n< disable_functions = exec,passthru,shell_exec,system,proc_open,popen\\n---\\n> disable_functions =\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133143"
+  ],
+  "from4x": "133143 L10",
+  "note": "php.ini: disable_functions emptied [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"320c320\\n< disable_functions = exec,passthru,shell_exec,system,proc_open,popen\\n---\\n> disable_functions =\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133143"
+  ],
+  "from4x": "133143 L10",
+  "note": "php.ini: disable_functions emptied [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php-fpm.d/www.conf\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"388c388\\n< security.limit_extensions = .php\\n---\\n> security.limit_extensions = .php .jpg\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133143"
+  ],
+  "from4x": "133143 L10",
+  "note": "RHEL pool: limit_extensions widened [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php-fpm.d/www.conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}, \"content_changes\": \"388c388\\n< security.limit_extensions = .php\\n---\\n> security.limit_extensions = .php .jpg\\n\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133143"
+  ],
+  "from4x": "133143 L10",
+  "note": "RHEL pool: limit_extensions widened [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php.d/99-custom.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "RHEL conf.d file added [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php.d/99-custom.ini\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "RHEL conf.d file added [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/usr/local/etc/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "FreeBSD php.ini changed [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/usr/local/etc/php.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "FreeBSD php.ini changed [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/conf.d/20-x.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133141"
+  ],
+  "from4x": "133141 L5",
+  "note": "conf.d file deleted [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/php/8.2/fpm/conf.d/20-x.ini\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133141"
+  ],
+  "from4x": "133141 L5",
+  "note": "conf.d file deleted [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/phpmyadmin/config.inc.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: not PHP runtime configuration (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/phpmyadmin/config.inc.php\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: not PHP runtime configuration (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/wp-content/uploads/2026/10/cache.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "PHP file in WordPress uploads [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/wp-content/uploads/2026/10/cache.php\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "PHP file in WordPress uploads [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/shop/pub/media/catalog/product/a/b/x.phtml\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "phtml in a media directory [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/shop/pub/media/catalog/product/a/b/x.phtml\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "phtml in a media directory [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/srv/www/forum/uploads/avatars/u12.php.jpg\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "double extension in uploads [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/srv/www/forum/uploads/avatars/u12.php.jpg\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133150"
+  ],
+  "from4x": "133150 L12",
+  "note": "double extension in uploads [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/wp-content/uploads/2026/10/cache.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133151"
+  ],
+  "from4x": "133151 L12",
+  "note": "PHP file changed in uploads [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/wp-content/uploads/2026/10/cache.php\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133151"
+  ],
+  "from4x": "133151 L12",
+  "note": "PHP file changed in uploads [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/nextcloud/data/alice/files/site/uploads/index.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133152"
+  ],
+  "from4x": "133152 L3",
+  "note": "near miss: an uploads folder inside a Nextcloud user's files [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/data/alice/files/site/uploads/index.php\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133152"
+  ],
+  "from4x": "133152 L3",
+  "note": "near miss: an uploads folder inside a Nextcloud user's files [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/vendor/intervention/image/src/Intervention/Image/Image.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "near miss: a library with an image directory (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/vendor/intervention/image/src/Intervention/Image/Image.php\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "near miss: a library with an image directory (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/index.php\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: application file (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/index.php\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: application file (built-in) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/.user.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133153"
+  ],
+  "from4x": "133153 L12",
+  "note": ".user.ini created [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/.user.ini\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133153"
+  ],
+  "from4x": "133153 L12",
+  "note": ".user.ini created [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/blog/.user.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133154"
+  ],
+  "from4x": "133154 L10",
+  "note": ".user.ini changed [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/blog/.user.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133154"
+  ],
+  "from4x": "133154 L10",
+  "note": ".user.ini changed [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/nextcloud/.user.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131779 L7",
+  "note": "near miss: Nextcloud .user.ini is left to jt-nextcloud (131779) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/nextcloud/.user.ini\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "131779 L7",
+  "note": "near miss: Nextcloud .user.ini is left to jt-nextcloud (131779) [5.x: a 4.x built-in or other-pack rule: no jt-php finding] [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/wp-content/uploads/.htaccess\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133155"
+  ],
+  "from4x": "133155 L10",
+  "note": ".htaccess in uploads [4.x agent syscheck JSON]"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/wp-content/uploads/.htaccess\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133155"
+  ],
+  "from4x": "133155 L10",
+  "note": ".htaccess in uploads [5.0 agent FIM JSON]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:77): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"id\" exe=\"/usr/bin/id\" subj=unconfined key=\"jt_php_exec\" type=EXECVE msg=audit(1792641601.123:77): argc=1 a0=\"id\" type=CWD msg=audit(1792641601.123:77): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [
+   "133171"
+  ],
+  "from4x": "133171 L12",
+  "note": "audit: web server ran id"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:77): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"sh\" exe=\"/usr/bin/dash\" subj=unconfined key=\"jt_php_exec\" type=EXECVE msg=audit(1792641601.123:77): argc=3 a0=\"sh\" a1=\"-c\" a2=6375726C202D7320687474703A2F2F3230332E302E3131332E352F78207C207368 type=CWD msg=audit(1792641601.123:77): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [
+   "133171"
+  ],
+  "from4x": "133171 L12",
+  "note": "audit: web server ran a shell"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:77): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"sh\" exe=\"/usr/bin/dash\" subj=unconfined key=\"jt_php_exec\" type=EXECVE msg=audit(1792641601.123:77): argc=3 a0=\"sh\" a1=\"-c\" a2=2F7573722F7362696E2F73656E646D61696C202D74202D69 type=CWD msg=audit(1792641601.123:77): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133172 L2",
+  "note": "near miss: mail() sendmail shell [5.x: 4.x level 2, not ported: no finding]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:77): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"convert\" exe=\"/usr/bin/convert\" subj=unconfined key=\"jt_php_exec\" type=EXECVE msg=audit(1792641601.123:77): argc=3 a0=\"convert\" a1=\"/tmp/a.png\" a2=\"/tmp/b.png\" type=CWD msg=audit(1792641601.123:77): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [
+   "133170"
+  ],
+  "from4x": "133170 L3",
+  "note": "audit: web server ran convert (recorded)"
+ },
+ {
+  "event": "203.0.113.9 - - [22/Oct/2026:10:00:00 +0800] \"GET /index.php?%ADd+allow_url_include%3d1 HTTP/1.1\" 200 512 \"-\" \"curl/8.5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "133180"
+  ],
+  "from4x": "133180 L8",
+  "note": "CVE-2024-4577 shape on index.php"
+ },
+ {
+  "event": "203.0.113.9 - - [22/Oct/2026:10:00:00 +0800] \"POST /php-cgi/php-cgi.exe?%ADd+cgi.force_redirect%3d0 HTTP/1.1\" 200 512 \"-\" \"curl/8.5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "133181"
+  ],
+  "from4x": "133181 L12",
+  "note": "answered by php-cgi itself"
+ },
+ {
+  "event": "203.0.113.9 - - [22/Oct/2026:10:00:00 +0800] \"GET /cgi-bin/php?-d+allow_url_include=on HTTP/1.1\" 404 196 \"-\" \"curl/8.5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "133180"
+  ],
+  "from4x": "133180 L8",
+  "note": "CVE-2012-1823 shape, literal dash (built-in 31110 is level 6)"
+ },
+ {
+  "event": "203.0.113.9 - - [22/Oct/2026:10:00:00 +0800] \"GET /search.php?q=-shoes HTTP/1.1\" 200 5120 \"-\" \"Mozilla/5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: a dash inside a parameter value"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000001}</Data><Data Name='ProcessId'>4242</Data><Data Name='User'>NT AUTHORITY\\IUSR</Data><Data Name='Image'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='OriginalFileName'>cmd.exe</Data><Data Name='CommandLine'>cmd /c whoami</Data><Data Name='IntegrityLevel'>Medium</Data><Data Name='ParentImage'>C:\\php\\php-cgi.exe</Data><Data Name='Hashes'>SHA256=00</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "decode": "standard",
+  "rules": [
+   "133160"
+  ],
+  "from4x": "133160 L12",
+  "note": "real eventchannel decoder: php-cgi (IIS FastCGI) starts cmd: web shell [Sysmon XML as a 5.0 agent sends it]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000001}</Data><Data Name='ProcessId'>4242</Data><Data Name='User'>NT AUTHORITY\\IUSR</Data><Data Name='Image'>C:\\Windows\\System32\\whoami.exe</Data><Data Name='OriginalFileName'>whoami.exe</Data><Data Name='CommandLine'>whoami</Data><Data Name='IntegrityLevel'>Medium</Data><Data Name='ParentImage'>C:\\xampp\\apache\\bin\\httpd.exe</Data><Data Name='Hashes'>SHA256=00</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "decode": "standard",
+  "rules": [
+   "133160"
+  ],
+  "from4x": "133160 L12",
+  "note": "real eventchannel decoder: Apache httpd (mod_php) starts whoami [Sysmon XML as a 5.0 agent sends it]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='UtcTime'>2026-11-21 00:00:00.000</Data><Data Name='ProcessGuid'>{f7867fdb-0000-0000-0000-000000000001}</Data><Data Name='ProcessId'>4242</Data><Data Name='User'>NT AUTHORITY\\IUSR</Data><Data Name='Image'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='OriginalFileName'>cmd.exe</Data><Data Name='CommandLine'>cmd /c dir</Data><Data Name='IntegrityLevel'>Medium</Data><Data Name='ParentImage'>C:\\php\\php.exe</Data><Data Name='Hashes'>SHA256=00</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "decode": "standard",
+  "rules": [
+   "133161"
+  ],
+  "from4x": "133161 L6",
+  "note": "real eventchannel decoder: CLI php.exe starts cmd (a script or composer) [Sysmon XML as a 5.0 agent sends it]"
+ },
+ {
+  "event": "{\"jt_php\":{\"detail\":\"URLError: <urlopen error [Errno 111] Connection refused>\",\"event\":\"status\",\"hours\":0,\"state\":\"failing\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133111"
+  ],
+  "from4x": "133111 L5",
+  "note": "5.x: the exact message the 5.x script handed to the engine on the GA test machine (php.net unreachable)",
+  "fields": {
+   "event.action": "status-failing",
+   "error.message": "URLError: <urlopen error [Errno 111] Connection refused>"
+  }
+ },
+ {
+  "event": "{\"jt_php\":{\"detail\":\"indexer: HTTP Error 401: Unauthorized\",\"event\":\"status\",\"state\":\"inventory_error\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133113"
+  ],
+  "from4x": "133113 L10",
+  "note": "5.x: the indexer inventory could not be read (the 5.x script sends inventory_error)",
+  "fields": {
+   "event.action": "status-inventory_error",
+   "event.outcome": "failure"
+  }
+ },
+ {
+  "event": "{\"jt_php\":{\"agent_id\":\"007\",\"agent_ip\":\"192.0.2.7\",\"agent_name\":\"web2\",\"agent_status\":\"active\",\"branch\":\"8.3\",\"change\":\"new\",\"event\":\"version\",\"installed\":\"8.3.20\",\"kind\":\"upstream\",\"latest\":\"8.3.30\",\"missing\":\"8.3.29,8.3.30\",\"oldest\":\"\",\"package_version\":\"8.3.20-1+0~20250101.1+debian12~1.gbp1\",\"packager\":\"deb.sury.org\",\"packages\":\"php8.3-fpm\",\"sapi\":\"web\",\"security_releases\":2,\"since\":\"2026-12-20\",\"status\":\"behind_security\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133102"
+  ],
+  "from4x": "133102 L12",
+  "note": "5.x: a whole event as the 5.x script emits it (every field evaluate() writes); WCS fields checked",
+  "fields": {
+   "event.action": "version-new",
+   "event.reason": "behind_security",
+   "host.name": "web2",
+   "agent.id": "007",
+   "package.version": "8.3.20",
+   "package.name": "php8.3-fpm",
+   "package.vendor": "deb.sury.org",
+   "message": "PHP 8.3.20 is missing security release 8.3.30 (2 security releases behind); php8.3-fpm, deb.sury.org"
+  }
+ },
+ {
+  "event": "{\"jt_php\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"branch\":\"8.1\",\"change\":\"fixed\",\"event\":\"version\",\"installed\":\"8.1.31\",\"kind\":\"upstream\",\"previous_status\":\"eol\",\"status\":\"removed\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133109"
+  ],
+  "from4x": "133109 L3",
+  "note": "5.x: the removal event exactly as evaluate() writes it (no packages, sapi)",
+  "fields": {
+   "message": "no longer eol: PHP branch 8.1 (8.1.31) is no longer installed"
+  }
+ },
+ {
+  "event": "{\"jt_php\":{\"branch\":\"8.1\",\"eol\":\"yes\",\"event\":\"release\",\"latest\":\"\",\"previous\":\"8.1.33\",\"security\":\"no\"}}",
+  "location": "jt-php",
+  "rules": [
+   "133110"
+  ],
+  "from4x": "133110 L3",
+  "note": "5.x: php.net stopped listing a branch",
+  "fields": {
+   "message": "php.net no longer lists branch 8.1 as supported"
+  }
+ },
+ {
+  "event": "{\"jt_php\":{\"agent_name\":\"web1\",\"branch\":\"8.2\",\"change\":\"new\",\"event\":\"version\",\"installed\":\"8.2.29\",\"latest\":\"8.2.35\",\"sapi\":\"web\",\"security_releases\":6,\"status\":\"behind_security\"}}",
+  "location": "/var/log/jt-php.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "5.x spoof: the checker JSON from a file with a similar name is not the checker"
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01.512] WARNING: [pool www] child 4242 exited on signal 11 (SIGSEGV - core dumped) after 3.512034 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "rules": [
+   "133122"
+  ],
+  "from4x": "133122 L10",
+  "note": "5.x: a time with fractions of a second; the standard php-fpm decoder does not take it, this pack does",
+  "fields": {
+   "service.name": "www",
+   "event.reason": "SIGSEGV",
+   "process.pid": 4242,
+   "event.dataset": "jt-php.fpm"
+  }
+ },
+ {
+  "event": "[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 11 (SIGSEGV - core dumped) after 3.512034 seconds from start",
+  "location": "/var/log/php8.2-fpm.log",
+  "rules": [],
+  "from4x": "133122 L10",
+  "note": "5.x: the same line in this space: not taken (the standard copy gives 133122), so it is not indexed twice",
+  "fields": {
+   "event.dataset": null,
+   "service.type": null
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/php/8.2/fpm/php.ini\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"content_changes\": \"1210c1210\\n< auto_prepend_file = /opt/app/prepend.php\\n---\\n> auto_prepend_file = none\\n\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133140"
+  ],
+  "from4x": "133140 L7",
+  "note": "5.x near miss: auto_prepend_file set to none (turned off)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/www/html/wp-content/uploads/2026/10/photo.jpg\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "5.x near miss: an image in uploads"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 php-fpm[812]: [NOTICE] [pool www] child 4250 started",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none",
+  "note": "5.x: syslog worker start (not taken by this pack, standard keeps it unclassified)"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 php-fpm[812]: [WARNING] [pool www] child 4242 exited on signal 11 (SIGSEGV) after 3.512034 seconds from start",
+  "location": "/var/log/syslog",
+  "rules": [
+   "133123"
+  ],
+  "from4x": "133123 L10",
+  "note": "5.x field check, syslog shape",
+  "fields": {
+   "service.name": "www",
+   "event.reason": "SIGSEGV",
+   "process.pid": 4242,
+   "host.hostname": "web1",
+   "event.dataset": "jt-php.fpm-syslog",
+   "log.level": "warning"
+  }
+ },
+ {
+  "event": "2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: \"PHP message: PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 65536 bytes) in Unknown on line 0\" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: \"POST /index.php HTTP/1.1\", upstream: \"fastcgi://unix:/run/php/php8.2-fpm.sock:\", host: \"example.org\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [
+   "133130"
+  ],
+  "from4x": "133130 L8",
+  "note": "5.x field check, nginx",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "url.original": "/index.php",
+   "http.request.method": "POST",
+   "process.pid": 812
+  }
+ },
+ {
+  "event": "2026/10/22 10:00:01 [error] 812#812: *123 FastCGI sent in stderr: \"PHP message: PHP Warning:  include(x) in Unknown on line 0\" while reading response header from upstream, client: 203.0.113.9, server: example.org, request: \"GET /?q=Allowed memory size of 1 bytes exhausted HTTP/1.1\", upstream: \"fastcgi://unix:/run/php/php8.2-fpm.sock:\", host: \"example.org\"",
+  "location": "/var/log/nginx/error.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "5.x near miss: the memory text in the request, not in the PHP message"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] traps: lsphp[4242] trap invalid opcode ip:7f1c2a3b4c5d sp:7ffd1e2f3a40 error:0 in lsphp[400000+2000000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133127"
+  ],
+  "from4x": "133127 L10",
+  "note": "5.x: invalid opcode in LiteSpeed PHP"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] traps: httpd[4242] general protection fault ip:7f1c2a3b4c5d sp:7ffd1e2f3a40 error:0 in libphp.so[7f1c2a200000+400000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133127"
+  ],
+  "from4x": "133127 L10",
+  "note": "5.x: Apache httpd general protection fault inside libphp"
+ },
+ {
+  "event": "Oct 22 10:00:01 web1 kernel: [123456.789012] traps: httpd[4242] general protection fault ip:7f1c2a3b4c5d sp:7ffd1e2f3a40 error:0 in libc.so.6[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "5.x near miss: httpd fault outside libphp"
+ },
+ {
+  "event": "203.0.113.9 - - [22/Oct/2026:10:00:00 +0800] \"GET /php-cgi/php-cgi.exe?%ADs HTTP/1.1\" 403 199 \"-\" \"curl/8.5.0\"",
+  "location": "/var/log/apache2/access.log",
+  "decode": "standard",
+  "rules": [
+   "133180"
+  ],
+  "from4x": "133180 L8",
+  "note": "5.x: php-cgi itself but refused (403): the attempt, not the reachable interpreter"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:78): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"python3\" exe=\"/usr/bin/python3.11\" subj=unconfined key=\"jt_php_exec\" type=EXECVE msg=audit(1792641601.123:78): argc=2 a0=\"python3\" a1=\"-V\" type=CWD msg=audit(1792641601.123:78): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [
+   "133171"
+  ],
+  "from4x": "133171 L12",
+  "note": "5.x: an interpreter with a version in its name"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1792641601.123:79): arch=c000003e syscall=59 success=yes exit=0 a0=55d1 a1=55d2 a2=55d3 a3=0 items=2 ppid=4242 pid=4243 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm=\"id\" exe=\"/usr/bin/id\" subj=unconfined key=\"other_key\" type=EXECVE msg=audit(1792641601.123:79): argc=1 a0=\"id\" type=CWD msg=audit(1792641601.123:79): cwd=\"/var/www/html\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none",
+  "note": "5.x near miss: another audit key"
+ }
+]

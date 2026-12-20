@@ -1,0 +1,367 @@
+[
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"2026-12-10 21:20\",\"minutes\":45,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 21:25\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134101"
+  ],
+  "from4x": "134101 L10",
+  "note": "critical host offline past critical_minutes"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"reminder\",\"critical\":\"yes\",\"duration\":\"26 hours\",\"event\":\"critical_offline\",\"hours\":26,\"last_keepalive\":\"2026-12-10 21:20\",\"minutes\":1560,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 21:25\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134102"
+  ],
+  "from4x": "134102 L10",
+  "note": "critical host reminder"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"25 hours\",\"event\":\"offline\",\"hours\":25,\"last_keepalive\":\"2026-12-09 21:10\",\"minutes\":1500,\"node\":\"worker-1\",\"offline_since\":\"2026-12-09 21:10\",\"reporter\":\"worker-1\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134103"
+  ],
+  "from4x": "134103 L7",
+  "note": "ordinary host offline past offline_hours"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"reminder\",\"critical\":\"no\",\"duration\":\"2 days 1 hour\",\"event\":\"offline\",\"hours\":49,\"last_keepalive\":\"2026-12-09 21:10\",\"minutes\":2940,\"node\":\"worker-1\",\"offline_since\":\"2026-12-09 21:10\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134104"
+  ],
+  "from4x": "134104 L7",
+  "note": "daily reminder"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"004\",\"agent_ip\":\"198.51.100.7\",\"agent_name\":\"router1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"3 days\",\"event\":\"offline\",\"hours\":72,\"last_keepalive\":\"2026-12-07 21:00\",\"minutes\":4320,\"node\":\"master-1\",\"offline_since\":\"2026-12-07 21:00\",\"reporter\":\"master-1\",\"status\":\"no keepalive\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134103"
+  ],
+  "from4x": "134103 L7",
+  "note": "an agent of a node that stopped updating the table, taken by the master"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"connected\",\"duration\":\"3 hours\",\"event\":\"back\",\"hours\":3,\"node\":\"master-1\",\"offline_since\":\"2026-12-10 18:00\",\"reporter\":\"master-1\",\"was\":\"critical_offline\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134105"
+  ],
+  "from4x": "134105 L3",
+  "note": "back after a reported outage"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"003\",\"agent_ip\":\"\",\"agent_name\":\"lab1\",\"change\":\"new\",\"duration\":\"2 days 7 hours\",\"event\":\"never_connected\",\"hours\":55,\"node\":\"unknown\",\"registered\":\"2026-12-08 14:36\",\"reporter\":\"master-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134106"
+  ],
+  "from4x": "134106 L5",
+  "note": "registered, never connected"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"004\",\"agent_name\":\"router1\",\"change\":\"new\",\"count\":2,\"event\":\"duplicate\",\"ids\":\"004,005\",\"reporter\":\"master-1\",\"statuses\":\"004=disconnected,005=active\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134107"
+  ],
+  "from4x": "134107 L5",
+  "note": "two IDs, one name"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"detail\":\"cannot read the agent table from wazuh-db: [Errno 2] No such file or directory\",\"event\":\"error\",\"hours\":0,\"reporter\":\"worker-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134110"
+  ],
+  "from4x": "134110 L7",
+  "note": "wazuh-db unreachable"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"duration\":\"5 hours\",\"event\":\"gap\",\"hours\":5,\"last_run\":\"2026-12-10 16:30\",\"reporter\":\"master-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134111"
+  ],
+  "from4x": "134111 L5",
+  "note": "the script did not run for hours"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"-\",\"minutes\":45,\"node\":\"master-1\",\"offline_since\":\"-\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "the same JSON from any log file is not the check (location must be the manager event)"
+ },
+ {
+  "event": "wazuh: Agent buffer: 'full'.",
+  "location": "wazuh-agent",
+  "rules": [
+   "203"
+  ],
+  "from4x": "134120 L10",
+  "note": "4.x: five within an hour raise 134120; on 5.x each line is one 203 finding and the monitor 134120 (monitors/jt-wazuh-health.yml) counts them per agent (4.x case repeated the line 5 times; logtest replays one)"
+ },
+ {
+  "event": "wazuh: Agent buffer: 'full'.",
+  "location": "wazuh-agent",
+  "rules": [
+   "203"
+  ],
+  "from4x": "203 L9",
+  "note": "four times: still the built-in 203 (4.x case repeated the line 4 times; logtest replays one); 4.x agent shape (stock 4.x decoder agent-buffer), 4.x stock rule ported by this pack"
+ },
+ {
+  "event": "wazuh: Agent buffer: 'flooded'.",
+  "location": "wazuh-agent",
+  "rules": [
+   "204"
+  ],
+  "from4x": "204 L12",
+  "note": "flooded stays the built-in 204; 4.x agent shape (stock 4.x decoder agent-buffer), 4.x stock rule ported by this pack"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"003\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"2026-12-20 17:01\",\"minutes\":45,\"node\":\"-\",\"offline_since\":\"2026-12-20 17:01\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134101"
+  ],
+  "from5x": true,
+  "note": "5.x master: a critical host offline past critical_minutes",
+  "fields": {
+   "host.name": "web1",
+   "host.id": "003",
+   "event.action": "critical-offline",
+   "message": "offline for 45 minutes (since 2026-12-20 17:01, disconnected)",
+   "service.node.name": "manager"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"003\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"reminder\",\"critical\":\"yes\",\"duration\":\"26 hours\",\"event\":\"critical_offline\",\"hours\":26,\"last_keepalive\":\"2026-12-20 17:01\",\"minutes\":1605,\"node\":\"-\",\"offline_since\":\"2026-12-20 17:01\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134102"
+  ],
+  "from5x": true,
+  "note": "5.x master: reminder for a critical host",
+  "fields": {
+   "message": "still offline, for 26 hours now (since 2026-12-20 17:01)"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"25 hours\",\"event\":\"offline\",\"hours\":25,\"last_keepalive\":\"2026-12-19 16:46\",\"minutes\":1500,\"node\":\"-\",\"offline_since\":\"2026-12-19 16:46\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134103"
+  ],
+  "from5x": true,
+  "note": "5.x master: an ordinary host offline past offline_hours",
+  "fields": {
+   "host.ip": [
+    "192.0.2.11"
+   ]
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"007\",\"agent_ip\":\"192.0.2.12\",\"agent_name\":\"mail1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"3 days\",\"event\":\"offline\",\"hours\":72,\"last_keepalive\":\"2026-12-17 17:46\",\"minutes\":4320,\"node\":\"-\",\"offline_since\":\"2026-12-17 17:46\",\"reporter\":\"manager\",\"status\":\"no keepalive\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134103"
+  ],
+  "from5x": true,
+  "note": "5.x master: the table says active but no keepalive for days",
+  "fields": {
+   "message": "offline for 3 days (since 2026-12-17 17:46, no keepalive)"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"reminder\",\"critical\":\"no\",\"duration\":\"2 days 3 hours\",\"event\":\"offline\",\"hours\":51,\"last_keepalive\":\"2026-12-19 16:46\",\"minutes\":3060,\"node\":\"-\",\"offline_since\":\"2026-12-19 16:46\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134104"
+  ],
+  "from5x": true,
+  "note": "5.x master: daily reminder"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"003\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"connected\",\"duration\":\"27 hours\",\"event\":\"back\",\"hours\":27,\"node\":\"-\",\"offline_since\":\"2026-12-20 17:01\",\"reporter\":\"manager\",\"was\":\"critical_offline\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134105"
+  ],
+  "from5x": true,
+  "note": "5.x master: back after a reported outage",
+  "fields": {
+   "message": "connected again after 27 hours offline (since 2026-12-20 17:01)"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"004\",\"agent_ip\":\"any\",\"agent_name\":\"lab1\",\"change\":\"new\",\"duration\":\"2 days 7 hours\",\"event\":\"never_connected\",\"hours\":55,\"node\":\"-\",\"registered\":\"2026-12-18 10:46\",\"reporter\":\"manager\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134106"
+  ],
+  "from5x": true,
+  "note": "5.x master: registered, never connected (ip any is not kept as an address)",
+  "fields": {
+   "host.ip": null,
+   "message": "agent 004 was registered 2 days 7 hours ago (2026-12-18 10:46) and has never connected"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"005\",\"agent_name\":\"router1\",\"change\":\"new\",\"count\":2,\"event\":\"duplicate\",\"ids\":\"005,006\",\"reporter\":\"manager\",\"statuses\":\"005=active,006=disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134107"
+  ],
+  "from5x": true,
+  "note": "5.x master: two IDs, one name",
+  "fields": {
+   "message": "agent IDs 005,006 carry this name (005=active,006=disconnected)"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"005\",\"agent_name\":\"router1\",\"change\":\"reminder\",\"count\":2,\"event\":\"duplicate\",\"ids\":\"005,006\",\"reporter\":\"manager\",\"statuses\":\"005=active,006=disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134107"
+  ],
+  "from5x": true,
+  "note": "5.x master: duplicate names, daily"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"detail\":\"cannot read the agent table from wazuh-db: wazuh-db: cannot connect\",\"event\":\"error\",\"hours\":0,\"reporter\":\"manager\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134110"
+  ],
+  "from5x": true,
+  "note": "5.x master: wazuh-db unreachable",
+  "fields": {
+   "event.outcome": "failure",
+   "message": "the agent check failed on node manager: cannot read the agent table from wazuh-db: wazuh-db: cannot connect"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"duration\":\"26 hours\",\"event\":\"gap\",\"hours\":26,\"last_run\":\"2026-12-20 17:46\",\"reporter\":\"manager\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134111"
+  ],
+  "from5x": true,
+  "note": "5.x master: the check did not run for hours"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"new\",\"critical\":\"no\",\"duration\":\"25 hours\",\"event\":\"offline\",\"hours\":25,\"last_keepalive\":\"2026-12-19 16:46\",\"minutes\":1500,\"node\":\"-\",\"offline_since\":\"2026-12-19 16:46\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from5x": true,
+  "note": "a 5.x script line read from a log file is not the check"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"event\":\"restart\",\"reporter\":\"manager\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [],
+  "note": "an event name the script never sends: decoded as other, no finding",
+  "fields": {
+   "event.action": "other"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"agent_id\":\"002\",\"agent_ip\":\"192.0.2.11\",\"agent_name\":\"db1\",\"change\":\"later\",\"critical\":\"no\",\"duration\":\"25 hours\",\"event\":\"offline\",\"hours\":25,\"last_keepalive\":\"2026-12-19 16:46\",\"minutes\":1500,\"node\":\"-\",\"offline_since\":\"2026-12-19 16:46\",\"reporter\":\"manager\",\"status\":\"disconnected\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [],
+  "note": "an unknown change value: neither the new nor the reminder rule",
+  "fields": {
+   "tags": "jt-wazuh-health.change-other"
+  }
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.category\":\"change\",\"event.dataset\":\"wazuh-agent.buffer\",\"event.severity\":2,\"event.action\":\"full\"}",
+  "location": "wazuh-agent",
+  "rules": [
+   "203"
+  ],
+  "from4x": "203 L9 (4.x stock)",
+  "note": "5.0 agent: event queue full (shape read from wazuh-agentd 5.0.0, bridge_on_buffer_level)",
+  "fields": {
+   "event.action": "buffer-full",
+   "event.severity": 2
+  }
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.category\":\"change\",\"event.dataset\":\"wazuh-agent.buffer\",\"event.severity\":3,\"event.action\":\"flooded\"}",
+  "location": "wazuh-agent",
+  "rules": [
+   "204"
+  ],
+  "from4x": "204 L12 (4.x stock)",
+  "note": "5.0 agent: event queue flooded (shape read from wazuh-agentd 5.0.0, bridge_on_buffer_level)",
+  "fields": {
+   "event.action": "buffer-flooded",
+   "event.severity": 3
+  }
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.category\":\"change\",\"event.dataset\":\"wazuh-agent.buffer\",\"event.severity\":1,\"event.action\":\"warning\"}",
+  "location": "wazuh-agent",
+  "rules": [
+   "202"
+  ],
+  "from4x": "202 L7 (4.x stock)",
+  "note": "5.0 agent: event queue at its warning level (shape read from wazuh-agentd 5.0.0, bridge_on_buffer_level)",
+  "fields": {
+   "event.action": "buffer-warning",
+   "event.severity": 1
+  }
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.category\":\"change\",\"event.dataset\":\"wazuh-agent.buffer\",\"event.severity\":0,\"event.action\":\"normal\"}",
+  "location": "wazuh-agent",
+  "rules": [
+   "205"
+  ],
+  "from4x": "205 L3 (4.x stock)",
+  "note": "5.0 agent: event queue back to normal (shape read from wazuh-agentd 5.0.0, bridge_on_buffer_level)",
+  "fields": {
+   "event.action": "buffer-normal",
+   "event.severity": 0
+  }
+ },
+ {
+  "event": "wazuh: Agent buffer: '90%'.",
+  "location": "wazuh-agent",
+  "rules": [
+   "202"
+  ],
+  "from4x": "202 L7 (4.x stock)",
+  "note": "4.x agent: queue at 90 %",
+  "fields": {
+   "message": "agent event queue is 90 percent full"
+  }
+ },
+ {
+  "event": "wazuh: Agent buffer: 'normal'.",
+  "location": "wazuh-agent",
+  "rules": [
+   "205"
+  ],
+  "from4x": "205 L3 (4.x stock)",
+  "note": "4.x agent: queue back to normal"
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.category\":\"change\",\"event.dataset\":\"wazuh-agent.buffer\",\"event.severity\":2,\"event.action\":\"full\"}",
+  "location": "/var/log/app/app.log",
+  "rules": [],
+  "note": "the buffer JSON from a log file is not the agent itself"
+ },
+ {
+  "event": "{\"event.module\":\"wazuh-agent\",\"event.action\":\"agent-start\",\"event.start\":\"2026-12-16T17:13:16.410Z\"}",
+  "location": "wazuh-agent",
+  "rules": [],
+  "note": "the 5.0 agent start message (decoded by the standard wazuh-agent-start decoder) is not a buffer message"
+ }
+]

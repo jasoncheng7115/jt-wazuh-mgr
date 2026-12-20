@@ -1,0 +1,21 @@
+# jt-php 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta). 4.x counted the
+# rule group (if_matched_group) on one host within ten minutes; here the monitor counts the findings
+# of the rules that carried that group, per agent. Findings come from this pack's decoders and from
+# the standard copies (kernel lines, PHP-FPM log file), all carry wazuh.agent.name.
+- id: '133128'
+  title: "jt-php: PHP processes crashed 3 or more times in 10 minutes on one host (exploit attempts on memory corruption look like this)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-php-133122, jt-php-133123, jt-php-133126, jt-php-133127]}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 3
+
+- id: '133134'
+  title: "jt-php: PHP ran out of memory while parsing requests 5 or more times in 10 minutes on one host"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-php-133130, jt-php-133131, jt-php-133132, jt-php-133133]}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 5

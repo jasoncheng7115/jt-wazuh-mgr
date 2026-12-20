@@ -17,6 +17,13 @@ rules 133210-133213.
     jt-kev-update.py --wazuh-path /var/ossec              normal run (cron, master)
     jt-kev-update.py --wazuh-path /var/ossec --check      print what would change
     jt-kev-update.py --wazuh-path /var/ossec --reload-if-changed   (cluster workers)
+
+Wazuh 5.x (beta; --wazuh-path /var/wazuh-manager): there is no analysisd and no CDB list, and the
+vulnerability detections are documents in the indexer (wazuh-states-vulnerabilities). The same list
+file is kept, and after each run the script itself compares the vulnerability state with it and hands
+one event per new agent, CVE and package to the engine (jt5.emit, location jt-runtime) for the Sigma
+rule 133200; the first run sends one summary instead (133235). Runs on the master only; on a worker it
+exits quietly. --reload-if-changed does nothing on 5.x.
 """
 
 import argparse
@@ -151,8 +158,9 @@ def save_state(path, state):
     os.replace(tmp, path)
 
 
-def report(wazuh, state, now, ok, detail=''):
+def report(wazuh, state, now, ok, detail='', send_fn=None):
     """failing once, stale (list older than STALE_DAYS) every three days, recovered once."""
+    send = send_fn or globals()['send']
     h = state.setdefault('health', {})
     if ok:
         state['ok'] = now
@@ -179,6 +187,8 @@ def main(argv=None):
                     help='cluster worker: no download; reload when the list the master synced changed')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args)
     path = os.path.join(wazuh, 'etc', 'lists', LIST_NAME)
     state_path = os.path.join(wazuh, 'var', 'jt-kev.state')
     state = load_state(state_path)
@@ -242,6 +252,212 @@ def main(argv=None):
     report(wazuh, state, now, True)
     save_state(state_path, state)
     return 0
+
+
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+# The 4.x code above is unchanged; main() hands a 5.x tree to main5(). The manager I/O goes through
+# jt5.py (installed next to this script; in the repository packs5-base/scripts/).
+
+VULN_INDEX = 'wazuh-states-vulnerabilities*'
+VULN_FIELDS = ['vulnerability.id', 'vulnerability.severity', 'vulnerability.score.base',
+               'vulnerability.scanner.condition', 'vulnerability.detected_at', 'package.name',
+               'package.version', 'package.type', 'wazuh.agent.id', 'wazuh.agent.name']
+MAX_MATCH_EVENTS = 200        # per run; the rest are reported on the next run
+TERMS_CHUNK = 1000            # CVE ids per terms query
+
+
+def is_5x(wazuh):
+    """A 5.x manager tree: the engine binary of the new layout is there (same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            break
+    import jt5
+    return jt5
+
+
+def message5(event):
+    """The body a 4.x event had after "1:jt-runtime:"; kev_match events keep their own event name."""
+    body = dict(event) if event.get('event') == 'kev_match' else dict(event, event='kev')
+    return json.dumps({'jt_runtime': body}, sort_keys=True, separators=(',', ':'))
+
+
+def emit5(jt5, events):
+    msgs = [message5(e) for e in events]
+    for i in range(0, len(msgs), 200):
+        ok, detail = jt5.emit_many('jt-runtime', msgs[i:i + 200])
+        if not ok:
+            raise OSError(detail)
+
+
+def read_list(path):
+    """{CVE: label} from the list file (the 4.x CDB body)."""
+    try:
+        with open(path, encoding='utf-8') as fh:
+            return dict(m.groups() for m in re.finditer(r'^(CVE-\d{4}-\d{4,}):(.*)$', fh.read(), re.M))
+    except OSError:
+        return {}
+
+
+def _get(doc, dotted):
+    for part in dotted.split('.'):
+        if not isinstance(doc, dict):
+            return None
+        doc = doc.get(part)
+    return doc
+
+
+def vulnerable(ix, cves):
+    """{agent|cve|package: match event} for every document of the vulnerability state whose CVE is listed."""
+    out = {}
+    ids = sorted(cves)
+    for i in range(0, len(ids), TERMS_CHUNK):
+        q = {'bool': {'filter': [{'terms': {'vulnerability.id': ids[i:i + TERMS_CHUNK]}}]}}
+        for h in ix.scan(VULN_INDEX, query=q, source=VULN_FIELDS):
+            src = h.get('_source') or {}
+            cve = str(_get(src, 'vulnerability.id') or '')
+            aid = str(_get(src, 'wazuh.agent.id') or '')
+            pkg = str(_get(src, 'package.name') or '')
+            if cve not in cves or not aid:
+                continue
+            ev = {'event': 'kev_match', 'change': 'new', 'agent_id': aid,
+                  'agent_name': str(_get(src, 'wazuh.agent.name') or ''), 'cve': cve,
+                  'severity': str(_get(src, 'vulnerability.severity') or ''), 'package': pkg,
+                  'version': str(_get(src, 'package.version') or ''),
+                  'package_type': str(_get(src, 'package.type') or ''),
+                  'condition': str(_get(src, 'vulnerability.scanner.condition') or '')[:200],
+                  'detected_at': str(_get(src, 'vulnerability.detected_at') or ''), 'kev': cves[cve][:120]}
+            score = _get(src, 'vulnerability.score.base')
+            if isinstance(score, (int, float)) and not isinstance(score, bool):
+                ev['score'] = score
+            out['%s|%s|%s' % (aid, cve, pkg)] = ev
+    return out
+
+
+def kev_check(jt5, state, cves, now, dry=False):
+    """Events for the KEV matches not reported yet. The first run summarises what is already there in
+    one event (4.x did not replay existing detections either); a match that disappears is forgotten, so
+    it is reported again if it comes back."""
+    try:
+        found = vulnerable(jt5.Indexer(), cves) if cves else {}
+    except Exception as exc:
+        detail = '%s: %s' % (type(exc).__name__, exc)
+        log('vulnerability state: %s' % detail)
+        h = state.setdefault('check_health', {})
+        if not h.get('failing_since') or now - h.get('reported', 0) >= STALE_REMIND:
+            h.setdefault('failing_since', now)
+            h['reported'] = now
+            return [{'state': 'index_error', 'detail': detail[:300]}]
+        return []
+    state['check_health'] = {}
+    if not cves:
+        return []
+    seen = state.get('kev_seen')
+    events = []
+    if seen is None:
+        if found:
+            agents = sorted({k.split('|', 1)[0] for k in found})
+            listed = sorted({e['cve'] for e in found.values()})
+            events.append({'state': 'baseline', 'count': len(found), 'agents': len(agents),
+                           'cves': ','.join(listed[:12]) + (',...' if len(listed) > 12 else ''),
+                           'summary': '%d known exploited vulnerabilities (CISA KEV) on %d agents were already '
+                                      'present when the 5.x KEV check started: %s'
+                                      % (len(found), len(agents), ','.join(listed[:12]) +
+                                         (',...' if len(listed) > 12 else ''))})
+        new_seen = {k: now for k in found}
+    else:
+        new_seen = {k: v for k, v in seen.items() if k in found}
+        for key in sorted(k for k in found if k not in seen)[:MAX_MATCH_EVENTS]:
+            events.append(found[key])
+            new_seen[key] = now
+    if not dry:
+        state['kev_seen'] = new_seen
+    return events
+
+
+def main5(args, jt5=None):
+    """5.x: keep the list file, then report the KEV matches of the vulnerability state."""
+    jt5 = jt5 or load_jt5()
+    wazuh = args.wazuh_path
+    if not jt5.is_master():
+        log('5.x cluster worker: the KEV check runs on the master (the vulnerability state is cluster wide)')
+        return 0
+    if args.reload_if_changed:
+        return 0                       # no CDB list and no analysisd on 5.x
+    path = os.path.join(wazuh, 'etc', 'lists', LIST_NAME)
+    state_path = os.path.join(wazuh, 'var', 'jt-kev.state')
+    for d in (os.path.dirname(path), os.path.dirname(state_path)):
+        os.makedirs(d, exist_ok=True)
+    state = load_state(state_path)
+    now = int(time.time())
+    state.setdefault('ok', now)
+    events = []
+
+    def collect(_wazuh, event):
+        events.append(event)
+
+    rc = 0
+    due = args.force or args.check or now - state.get('fetched', 0) >= FETCH_EVERY or not os.path.isfile(path)
+    if due:
+        try:
+            catalogue, url, modified = fetch(args.url or URLS, None if (args.force or args.check or not os.path.isfile(path))
+                                             else state.get('last_modified'))
+        except OSError as exc:
+            log('download failed: %s' % exc)
+            catalogue, rc = False, 1
+            if not args.check:
+                report(wazuh, state, now, False, str(exc), send_fn=collect)
+        if catalogue is None:
+            state['fetched'] = now
+            log('not modified since %s' % state.get('last_modified'))
+            report(wazuh, state, now, True, send_fn=collect)
+        elif catalogue:
+            state['fetched'] = now
+            body, count = build(catalogue)
+            last = state.get('count', 0)
+            if count < 100 or (last and count < last // 2):
+                msg = 'refused: %d entries from %s (last good list had %d)' % (count, url, last)
+                log(msg)
+                rc = 1
+                if not args.check:
+                    report(wazuh, state, now, False, msg, send_fn=collect)
+            elif args.check:
+                old = set(read_list(path))
+                added = sorted(set(re.findall(r'^(CVE-[^:]+):', body, re.M)) - old)
+                print('%d entries (%s), %d new: %s' % (count, catalogue.get('catalogVersion', '?'), len(added),
+                                                       ' '.join(added[:20])))
+            else:
+                state.update(last_modified=modified, count=count, catalog=catalogue.get('catalogVersion', ''))
+                try:
+                    with open(path, encoding='utf-8') as fh:
+                        old = fh.read()
+                except OSError:
+                    old = ''
+                if body != old:
+                    write_list(path, body)
+                    state['written'] = now
+                    log('%s: %d CVEs (catalogue %s)' % (path, count, state['catalog']))
+                report(wazuh, state, now, True, send_fn=collect)
+    matches = kev_check(jt5, state, read_list(path), now, dry=args.check)
+    if args.check:
+        for e in matches:
+            print(message5(e))
+        return rc
+    events += matches
+    try:
+        emit5(jt5, events)
+    except OSError as exc:
+        log('cannot hand events to the engine: %s' % exc)
+        return 2
+    save_state(state_path, state)
+    log('%d KEV matches reported, %d events' % (sum(1 for e in events if e.get('event') == 'kev_match'), len(events)))
+    return rc
 
 
 if __name__ == '__main__':

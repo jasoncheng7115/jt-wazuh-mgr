@@ -2,7 +2,7 @@
  "id": "jt-wazuh-health",
  "name": "Wazuh Agent Health",
  "name_zh": "Wazuh agent 健康狀態",
- "version": "1.0",
+ "version": "1.0.1",
  "summary": "Keeps reporting agents that stay offline: Wazuh raises one alert when an agent disconnects (504) and nothing after that, however long it stays away, and nothing is mailed. A manager script, every 15 minutes on every cluster node, reports hosts you list as critical when they are offline for 30 minutes (level 10, mailed, reminded daily), any other host after 24 hours (level 7, reminded daily), the return of a reported host with the length of the outage, registrations that never connected, agent IDs that share one name, and an agent whose event queue overflowed five times in an hour (events lost on the agent).",
  "summary_zh": "持續回報一直離線的 agent：Wazuh 在 agent 斷線時只告警一次（504），之後不論離線多久都不再出聲，也不寄信。manager 端腳本每 15 分鐘在叢集每個節點執行，回報：列為重要的主機離線 30 分鐘（level 10、寄出、每天提醒）、其他主機離線 24 小時（level 7、每天提醒）、回報過的主機恢復連線與離線多久、登記後從未連線的 agent、同名的多個 agent ID，以及一小時內事件佇列滿了五次的 agent（事件在 agent 端遺失）。",
  "rule_id_range": "134100-134199",
@@ -42,7 +42,7 @@
   {
    "name": "jt-wazuh-health.py",
    "dest": "etc/jt-packs/bin/jt-wazuh-health.py",
-   "sha256": "5cbe69874c27e930d44dcd0f62c0c43b2092d5abed3d7aa910b605752b26ac03",
+   "sha256": "e6c7c37e369cae5f4530082e41acbc10dd3e9c9f7f8c88ced7da1793c3c0b6b9",
    "cron": "7,22,37,52 * * * *",
    "args": "--wazuh-path {wazuh_path}",
    "description": "Reports agents of this node that stay offline, never connected, or share a name, from the agent table"

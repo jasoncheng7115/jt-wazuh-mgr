@@ -1,0 +1,881 @@
+[
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "133800 L3",
+  "note": "read with a relative name; the alert carries the cwd [5.x: 4.x by clock: day 133800, out of hours 133805, weekend 133806; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720002): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"python3.12\" exe=\"/usr/bin/python3.12\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720002): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720002): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720002): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "133800 L3",
+  "note": "read by python: the built-in level 0 sibling 92600 must not swallow it [5.x: 4.x by clock: day 133800, out of hours 133805, weekend 133806; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720003): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"ls\" exe=\"/usr/bin/ls\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720003): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720003): item=0 name=\"/srv/confidential/hr\" inode=1049209 dev=fd:00 mode=040750 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720003): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "133809 L2",
+  "note": "listing the folder itself is level 2, not a file read [5.x: folder listing: 4.x level 2, no finding]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720004): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"curl\" exe=\"/usr/bin/curl\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720004): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720004): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720004): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133803"
+  ],
+  "from4x": "133803 L12",
+  "note": "curl reads a confidential file: upload"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720005): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"rclone\" exe=\"/usr/bin/rclone\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720005): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720005): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720005): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133803"
+  ],
+  "from4x": "133803 L12",
+  "note": "rclone"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720006): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"sftp-server\" exe=\"/usr/lib/openssh/sftp-server\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720006): cwd=\"/home/alice\" type=PATH msg=audit(1795189222.368:1720006): item=0 name=\"/srv/confidential/hr/salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720006): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133814"
+  ],
+  "from4x": "133814 L10",
+  "note": "downloaded over SFTP (WinSCP, FileZilla)"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720007): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"rsync\" exe=\"/usr/bin/rsync\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720007): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720007): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720007): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133814"
+  ],
+  "from4x": "133814 L10",
+  "note": "rsync copy"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720008): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"tar\" exe=\"/usr/bin/tar\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720008): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720008): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720008): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133804"
+  ],
+  "from4x": "133804 L8",
+  "note": "packed with tar"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720009): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"7zz\" exe=\"/usr/bin/7zz\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720009): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720009): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720009): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133804"
+  ],
+  "from4x": "133804 L8",
+  "note": "packed with 7-Zip"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720010): arch=c000003e syscall=257 success=no exit=-13 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720010): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720010): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720010): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133801"
+  ],
+  "from4x": "133801 L5",
+  "note": "permission denied (exit -13)"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720011): arch=c000003e syscall=257 success=no exit=-13 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"vim.basic\" exe=\"/usr/bin/vim.basic\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720011): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720011): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720011): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133801"
+  ],
+  "from4x": "133801 L5",
+  "note": "refused write"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720012): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"vim.basic\" exe=\"/usr/bin/vim.basic\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720012): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720012): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720012): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133810"
+  ],
+  "from4x": "133810 L3",
+  "note": "written (opened for writing)"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720013): arch=c000003e syscall=263 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=2 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"rm\" exe=\"/usr/bin/rm\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=unlinkat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720013): cwd=\"/home/alice\" type=PATH msg=audit(1795189222.368:1720013): item=0 name=\"/srv/confidential/hr/\" inode=1048577 dev=fd:00 mode=040750 ouid=0 ogid=1002 rdev=00:00 nametype=PARENT cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PATH msg=audit(1795189222.368:1720013): item=1 name=\"/srv/confidential/hr/salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=DELETE cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720013): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133811"
+  ],
+  "from4x": "133811 L7",
+  "note": "deleted: PATH nametype=DELETE"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720014): arch=c000003e syscall=316 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=2 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"mv\" exe=\"/usr/bin/mv\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=renameat2 AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720014): cwd=\"/home/alice\" type=PATH msg=audit(1795189222.368:1720014): item=0 name=\"/srv/confidential/hr/\" inode=1048577 dev=fd:00 mode=040750 ouid=0 ogid=1002 rdev=00:00 nametype=PARENT cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PATH msg=audit(1795189222.368:1720014): item=1 name=\"/srv/confidential/hr/salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=DELETE cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720014): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133811"
+  ],
+  "from4x": "133811 L7",
+  "note": "moved away (rename shows DELETE for the old name)"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720015): arch=c000003e syscall=268 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"chmod\" exe=\"/usr/bin/chmod\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=fchmodat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720015): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720015): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720015): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133812"
+  ],
+  "from4x": "133812 L8",
+  "note": "chmod"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720016): arch=c000003e syscall=260 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"chown\" exe=\"/usr/bin/chown\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=fchownat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720016): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720016): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720016): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133812"
+  ],
+  "from4x": "133812 L8",
+  "note": "chown"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720017): arch=c000003e syscall=188 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"setfacl\" exe=\"/usr/bin/setfacl\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=setxattr AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720017): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720017): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720017): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133812"
+  ],
+  "from4x": "133812 L8",
+  "note": "setfacl writes an xattr"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720018): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"agent\" exe=\"/opt/backup/bin/agent\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720018): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720018): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720018): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "none L0",
+  "note": "backup agent in the quiet list [5.x: the 4.x sandbox list had /opt/backup/bin/agent; the shipped quiet selection holds the placeholder, so this is an ordinary access here (see the placeholder case)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720019): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"agent\" exe=\"/opt/backup/bin/agent\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720019): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720019): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720019): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133810"
+  ],
+  "from4x": "none L0",
+  "note": "quiet list covers writes too [5.x: the 4.x sandbox list had /opt/backup/bin/agent; the shipped quiet selection holds the placeholder, so this is an ordinary access here (see the placeholder case)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720020): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"other_read_key\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720020): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720020): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720020): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "none L0",
+  "note": "someone else's audit key: not this pack"
+ },
+ {
+  "event": "type=CONFIG_CHANGE msg=audit(1795189300.001:1720100): auid=1001 ses=12 subj=unconfined op=remove_rule key=\"jt_file_read\" list=4 res=1AUID=\"alice\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133840"
+  ],
+  "from4x": "133840 L10",
+  "note": "auditctl -W of a confidential watch"
+ },
+ {
+  "event": "type=CONFIG_CHANGE msg=audit(1795189300.002:1720101): auid=0 ses=12 subj=unconfined op=add_rule key=\"jt_file_read\" list=4 res=1AUID=\"root\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "80705 L3",
+  "note": "adding the watch is the built-in configuration change [5.x: the built-in auditd configuration-change rule 80705; 5.x: the standard space's business]"
+ },
+ {
+  "event": "type=CONFIG_CHANGE msg=audit(1795189300.003:1720102): auid=0 ses=12 subj=unconfined op=remove_rule key=\"other\" list=4 res=1AUID=\"root\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "80705 L3",
+  "note": "another key removed: built-in level [5.x: the built-in auditd configuration-change rule 80705; 5.x: the standard space's business]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "133820 L3",
+  "note": "Excel opens a confidential file (ReadData) [5.x: 4.x by clock: day 133820, out of hours 133827, weekend 133828; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md)]",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4417 %%4418</Data><Data Name='AccessMask'>0x6</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133821"
+  ],
+  "from4x": "133821 L3",
+  "note": "WriteData + AppendData",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%1537</Data><Data Name='AccessMask'>0x10000</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133822"
+  ],
+  "from4x": "133822 L7",
+  "note": "DELETE",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%1539</Data><Data Name='AccessMask'>0x40000</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\icacls.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133823"
+  ],
+  "from4x": "133823 L8",
+  "note": "WRITE_DAC",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x80000</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\takeown.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133823"
+  ],
+  "from4x": "133823 L8",
+  "note": "WRITE_OWNER",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\curl.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133824"
+  ],
+  "from4x": "133824 L12",
+  "note": "curl.exe reads it: upload",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Users\\alice\\Downloads\\rclone.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133824"
+  ],
+  "from4x": "133824 L12",
+  "note": "rclone.exe",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\certutil.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133824"
+  ],
+  "from4x": "133824 L12",
+  "note": "certutil (encode / upload)",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files (x86)\\WinSCP\\WinSCP.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133825"
+  ],
+  "from4x": "133825 L10",
+  "note": "WinSCP",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\Robocopy.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133825"
+  ],
+  "from4x": "133825 L10",
+  "note": "robocopy (to a USB drive or a share)",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\7-Zip\\7zG.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133826"
+  ],
+  "from4x": "133826 L8",
+  "note": "7-Zip",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\WinRAR\\WinRAR.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133826"
+  ],
+  "from4x": "133826 L8",
+  "note": "WinRAR",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-18</Data><Data Name='SubjectUserName'>WIN11-PRO-1$</Data><Data Name='SubjectDomainName'>WORKGROUP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\WinSxS\\amd64_microsoft-windows-servicingstack\\TiWorker.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "none L0",
+  "note": "Windows servicing as SYSTEM (real noise: 34,000 a day on a test host)",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-19</Data><Data Name='SubjectUserName'>LOCAL SERVICE</Data><Data Name='SubjectDomainName'>NT AUTHORITY</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "none L0",
+  "note": "LOCAL SERVICE",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1201</Data><Data Name='SubjectUserName'>FILESRV2$</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "none L0",
+  "note": "another computer's account over the network",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1300</Data><Data Name='SubjectUserName'>svc-backup</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "none L0",
+  "note": "backup account in the quiet list [5.x: the 4.x sandbox list had svc-backup; the shipped quiet selection holds the placeholder (see the placeholder case)]",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>Key</Data><Data Name='ObjectName'>\\REGISTRY\\MACHINE\\SOFTWARE\\X</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "none L0",
+  "note": "registry key access is not a file",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133832"
+  ],
+  "from4x": "133832 L6",
+  "note": "refused open (4656, audit failure)"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-18</Data><Data Name='SubjectUserName'>WIN11-PRO-1$</Data><Data Name='SubjectDomainName'>WORKGROUP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133837"
+  ],
+  "from4x": "133837 L5",
+  "note": "refused to SYSTEM: back to the built-in level 5"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4907</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential</Data><Data Name='HandleId'>0x1c4</Data><Data Name='OldSd'>S:AI(AU;OICISAFA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)</Data><Data Name='NewSd'>S:AI</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133841"
+  ],
+  "from4x": "133841 L10",
+  "note": "SACL removed from the confidential folder"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4907</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-18</Data><Data Name='SubjectUserName'>WIN11-PRO-1$</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential</Data><Data Name='HandleId'>0x1c4</Data><Data Name='OldSd'>S:AI(AU;OICISAFA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)</Data><Data Name='NewSd'>S:AI</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133842"
+  ],
+  "from4x": "133842 L8",
+  "note": "SACL rewritten as SYSTEM (Windows Update): stays at the built-in level 8"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4907</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>Key</Data><Data Name='ObjectName'>\\REGISTRY\\MACHINE\\SYSTEM\\X</Data><Data Name='HandleId'>0x1c4</Data><Data Name='OldSd'>S:AI(AU;OICISAFA;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;WD)</Data><Data Name='NewSd'>S:AI</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "60112 L8",
+  "note": "registry SACL: built-in rule untouched [5.x: the built-in 60112; 5.x: the standard space discards every 4907, and this pack decodes files only]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720021): arch=c000003e syscall=257 success=no exit=-13 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720021): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720021): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720021): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133801"
+  ],
+  "from4x": "133815 L10",
+  "note": "ten refused opens in a row [5.x: 133815 is a monitor over the findings of 133801; replayed once, the finding of 133801 is expected; replayed once (4.x repeated it 10 times)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720022): arch=c000003e syscall=263 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=2 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"rm\" exe=\"/usr/bin/rm\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=unlinkat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720022): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720022): item=0 name=\"/srv/confidential/hr/\" inode=1048577 dev=fd:00 mode=040750 ouid=0 ogid=1002 rdev=00:00 nametype=PARENT cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PATH msg=audit(1795189222.368:1720022): item=1 name=\"/srv/confidential/hr/x.docx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=DELETE cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720022): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133811"
+  ],
+  "from4x": "133813 L12",
+  "note": "twenty deletions in a row [5.x: 133813 is a monitor over the findings of 133811; replayed once, the finding of 133811 is expected; replayed once (4.x repeated it 20 times)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720023): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cp\" exe=\"/usr/bin/cp\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720023): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720023): item=0 name=\"q3-plan.pptx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720023): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "133800 L3",
+  "note": "twenty reads: bulk only out of hours or at the weekend [5.x: 4.x by clock: day 133800, out of hours 133808, weekend 133816; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md); replayed once (4.x repeated it 20 times)]"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720024): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cp\" exe=\"/usr/bin/cp\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720024): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720024): item=0 name=\"q3-plan.pptx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720024): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "133807 L10",
+  "note": "forty reads in a row by one login uid (out of hours / weekend the 20-read rule fires again: wazuh-logtest does not apply ignore=) [5.x: 133807 is a monitor over the findings of 133800; replayed once, the finding of 133800 is expected; 4.x by clock: day 133807, out of hours 133808, weekend 133816; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md); replayed once (4.x repeated it 40 times)]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133832"
+  ],
+  "from4x": "133833 L10",
+  "note": "ten refused opens [5.x: 133833 is a monitor over the findings of 133832; replayed once, the finding of 133832 is expected; replayed once (4.x repeated it 10 times)]"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%1537</Data><Data Name='AccessMask'>0x10000</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133822"
+  ],
+  "from4x": "133831 L12",
+  "note": "twenty deletions [5.x: 133831 is a monitor over the findings of 133822; replayed once, the finding of 133822 is expected; replayed once (4.x repeated it 20 times)]",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "133820 L3",
+  "note": "twenty reads: bulk only out of hours or at the weekend [5.x: 4.x by clock: day 133820, out of hours 133830, weekend 133838; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md); replayed once (4.x repeated it 20 times)]",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "133829 L10",
+  "note": "forty reads by one account (copy of a folder) [5.x: 133829 is a monitor over the findings of 133820; replayed once, the finding of 133820 is expected; 4.x by clock: day 133829, out of hours 133827, weekend 133828; on 5.x the finding is the day one at any time and the night / weekend levels are the monitors (checked with the painless execute API, see PORTING.md); replayed once (4.x repeated it 40 times)]",
+  "decode": "standard"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\"\u001dARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "5.x",
+  "note": "enriched record with the 0x1d separator, as auditd writes it: the key decodes clean",
+  "fields": {
+   "rule.name": "jt_file_read",
+   "file.path": "/srv/confidential/hr/salary-2026.xlsx",
+   "process.working_directory": "/srv/confidential/hr",
+   "user.id": "1001",
+   "user.name": "alice",
+   "wazuh.integration.name": "auditd"
+  }
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "5.x",
+  "note": "raw (not enriched) record: key plain, no user name",
+  "fields": {
+   "rule.name": "jt_file_read"
+  }
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=0 gid=1001 euid=0 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"root\" GID=\"alice\" EUID=\"root\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "5.x",
+  "note": "read after sudo: user.id / user.name are the login uid (auid), the monitors group by it",
+  "fields": {
+   "user.id": "1001",
+   "user.name": "alice",
+   "user.effective.name": "root"
+  }
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "a program in the quiet selection (the shipped placeholder): no finding"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/local/bin/curl\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133803"
+  ],
+  "from4x": "5.x",
+  "note": "curl from another directory"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/curlx\" subj=unconfined key=\"jt_file_read\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133800"
+  ],
+  "from4x": "5.x",
+  "note": "not curl: only the program name counts"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720017): arch=c000003e syscall=188 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"python3\" exe=\"/usr/bin/python3\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=setxattr AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720017): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720017): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720017): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133810"
+  ],
+  "from4x": "5.x",
+  "note": "setxattr from another program: the standard decoder gives xattr calls no action and no path, so a write"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720017): arch=c000003e syscall=280 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"touch\" exe=\"/usr/bin/touch\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=utimensat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720017): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720017): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720017): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133810"
+  ],
+  "from4x": "5.x",
+  "note": "touch (utimensat, no action either): a write, not a permission change"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720015): arch=c000003e syscall=268 success=yes exit=3 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"chmod\" exe=\"/usr/bin/chmod\" subj=unconfined key=\"jt_file_write\"ARCH=x86_64 SYSCALL=fchmodat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720015): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720015): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720015): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133812"
+  ],
+  "from4x": "5.x",
+  "note": "fchmodat: permission change"
+ },
+ {
+  "event": "type=CONFIG_CHANGE msg=audit(1795189300.001:1720100): auid=1001 ses=12 subj=unconfined op=del_rule key=\"jt_file_read\" list=4 res=1AUID=\"alice\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133840"
+  ],
+  "from4x": "5.x",
+  "note": "op=del_rule (event.action config-modified) is a removal too"
+ },
+ {
+  "event": "type=CONFIG_CHANGE msg=audit(1795189300.001:1720100): auid=4294967295 ses=12 subj=unconfined op=remove_rule key=\"jt_file_write\" list=4 res=1AUID=\"alice\"",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [
+   "133840"
+  ],
+  "from4x": "5.x",
+  "note": "the write watch removed by a process without a login uid"
+ },
+ {
+  "event": "type=SYSCALL msg=audit(1795189222.368:1720001): arch=c000003e syscall=257 success=no exit=-13 a0=ffffff9c a1=7ffd1c a2=0 a3=0 items=1 ppid=2201 pid=2302 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts1 ses=12 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"other_read_key\"ARCH=x86_64 SYSCALL=openat AUID=\"alice\" UID=\"alice\" GID=\"alice\" EUID=\"alice\" SUID=\"alice\" FSUID=\"alice\" EGID=\"alice\" SGID=\"alice\" FSGID=\"alice\" type=CWD msg=audit(1795189222.368:1720001): cwd=\"/srv/confidential/hr\" type=PATH msg=audit(1795189222.368:1720001): item=0 name=\"salary-2026.xlsx\" inode=1049209 dev=fd:00 mode=0100640 ouid=0 ogid=1002 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0 cap_frootid=0OUID=\"root\" OGID=\"hr\" type=PROCTITLE msg=audit(1795189222.368:1720001): proctitle=636174",
+  "location": "/var/log/audit/audit.log",
+  "decode": "standard",
+  "queue": 1,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "a refused open under another key: not this pack"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1300</Data><Data Name='SubjectUserName'>BACKUP-SERVICE-ACCOUNT</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "an account in the quiet selection (the shipped placeholder): no finding",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416 %%4417</Data><Data Name='AccessMask'>0x3</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "5.x",
+  "note": "ReadData + WriteData: read wins, as in 4.x",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%1537 %%1538</Data><Data Name='AccessMask'>0x30000</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133822"
+  ],
+  "from4x": "5.x",
+  "note": "DELETE + READ_CONTROL (0x30000): deleted",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1f01ff</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133823"
+  ],
+  "from4x": "5.x",
+  "note": "full control (0x1f01ff): WRITE_DAC and WRITE_OWNER set, permission change wins",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4423</Data><Data Name='AccessMask'>0x80</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "ReadAttributes only (0x80): not a read, as in 4.x",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4421</Data><Data Name='AccessMask'>0x20</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "Execute only (0x20): no finding, as in 4.x",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4424</Data><Data Name='AccessMask'>0x100</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "WriteAttributes only (0x100): no finding, as in 4.x",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\System32\\CURL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133824"
+  ],
+  "from4x": "5.x",
+  "note": "upper-case CURL.EXE",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Tools\\WinRAR\\Rar.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133826"
+  ],
+  "from4x": "5.x",
+  "note": "Rar.exe (title case)",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Tools\\curlish.exe</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133820"
+  ],
+  "from4x": "5.x",
+  "note": "not curl: only the program name counts",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4663</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-20</Data><Data Name='SubjectUserName'>NETWORK SERVICE</Data><Data Name='SubjectDomainName'>NT AUTHORITY</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "NETWORK SERVICE: no finding",
+  "decode": "standard"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133832"
+  ],
+  "from4x": "5.x",
+  "note": "refused open: fields from this pack's decoder",
+  "fields": {
+   "wazuh.integration.name": "jt-file-access",
+   "event.code": "4656",
+   "event.outcome": "failure",
+   "event.action": "access-refused",
+   "file.path": "D:\\Confidential\\HR\\salary-2026.xlsx",
+   "user.name": "alice",
+   "user.id": "S-1-5-21-1111-2222-3333-1104",
+   "user.domain": "CORP",
+   "process.executable": "C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE",
+   "event.start": "2026-11-21T00:00:00.0000000Z",
+   "host.name": "win-sandbox"
+  }
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential\\HR\\salary-2026.xlsx</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "4656 Audit Success (a handle granted): not taken by this pack, the standard space discards it"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4656</EventID><Version>1</Version><Level>0</Level><Task>12800</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>Key</Data><Data Name='ObjectName'>\\REGISTRY\\MACHINE\\SOFTWARE\\X</Data><Data Name='HandleId'>0x1c4</Data><Data Name='AccessList'>%%4416</Data><Data Name='AccessMask'>0x1</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Program Files\\Microsoft Office\\root\\Office16\\EXCEL.EXE</Data><Data Name='ResourceAttributes'>-</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [],
+  "from4x": "5.x",
+  "note": "refused open of a registry key: not a file, not taken"
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4907</EventID><Version>1</Version><Level>0</Level><Task>13568</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-21-1111-2222-3333-1104</Data><Data Name='SubjectUserName'>alice</Data><Data Name='SubjectDomainName'>CORP</Data><Data Name='SubjectLogonId'>0x5a3f1</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>D:\\Confidential</Data><Data Name='HandleId'>0x1c4</Data><Data Name='OldSd'>S:AI(AU;OICISA;FA;;;WD)</Data><Data Name='NewSd'>S:AI</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\explorer.exe</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133841"
+  ],
+  "from4x": "5.x",
+  "note": "SACL removed: fields from this pack's decoder",
+  "fields": {
+   "wazuh.integration.name": "jt-file-access",
+   "event.code": "4907",
+   "event.action": "audit-policy-changed",
+   "file.path": "D:\\Confidential"
+  }
+ },
+ {
+  "event": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4907</EventID><Version>1</Version><Level>0</Level><Task>13568</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-21T00:00:00.0000000Z'/><EventRecordID>12345</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='8'/><Channel>Security</Channel><Computer>win-sandbox</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464</Data><Data Name='SubjectUserName'>TrustedInstaller</Data><Data Name='SubjectDomainName'>NT SERVICE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='ObjectServer'>Security</Data><Data Name='ObjectType'>File</Data><Data Name='ObjectName'>C:\\Windows\\System32\\x.dll</Data><Data Name='HandleId'>0x1c4</Data><Data Name='OldSd'>S:AI</Data><Data Name='NewSd'>S:AI</Data><Data Name='ProcessId'>0x2a0c</Data><Data Name='ProcessName'>C:\\Windows\\servicing\\TrustedInstaller.exe</Data></EventData></Event>",
+  "location": "EventChannel",
+  "queue": 102,
+  "rules": [
+   "133842"
+  ],
+  "from4x": "5.x",
+  "note": "SACL rewritten by TrustedInstaller (a service SID S-1-5-80-...): the system-account level"
+ }
+]

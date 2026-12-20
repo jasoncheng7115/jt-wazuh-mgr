@@ -1,0 +1,14 @@
+# jt-alert-digest for Wazuh 5.x (beta): the decoder and Sigma rules for the digest script's own status
+# events. The pack's main part is the script (scripts/jt-alert-digest.py); on 5.x it reads findings
+# from the indexer and reports its failures to the engine (location jt-alert-digest, agent 000).
+category: applications
+enabled: true
+metadata:
+  title: jt-alert-digest
+  author: Jason Tools
+  description: >-
+    Status of the readable alert digest (mail and chat notifications): delivery failures, alerts that
+    reached nobody, skipped alerts, recoveries, crashes and configurations that cannot deliver
+    (jt-wazuh-mgr pack jt-alert-digest, 5.x edition).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr

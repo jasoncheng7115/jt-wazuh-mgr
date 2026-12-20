@@ -2,7 +2,7 @@
   "id": "jt-ai-agent",
   "name": "AI Coding Agent Audit",
   "name_zh": "AI 程式代理稽核",
-  "version": "1.7",
+  "version": "1.7.1",
   "summary": "An audit trail of what AI coding agents (Claude Code, Codex, opencode, Gemini CLI, Cursor and GitHub Copilot) do on a host: every shell command, file change, web fetch, MCP call, subagent and session, recorded by a hook (managed hooks or system settings for each agent; opencode: a plugin) before it runs (Cursor: right after), with secrets in command lines replaced by ***. Graded rules for destructive commands (locally and over SSH), reading private keys and credential files, download-and-run, an agent changing its own permissions and hooks, sessions with all permission prompts off, and tampering with the audit itself. An inventory script finds AI coding agents on hosts the audit does not cover and local model servers (Ollama, llama.cpp, vLLM) listening on the network.",
   "summary_zh": "AI 程式代理（Claude Code、Codex、opencode、Gemini CLI、Cursor、GitHub Copilot）在主機上做了什麼的稽核記錄：每一個 shell 指令、檔案變更、網頁讀取、MCP 呼叫、子代理與工作階段，都在執行前由 hook 記下（各代理用受管理的 hooks 或系統設定，opencode 用外掛；Cursor 是執行後立即記下），指令裡的密碼與 token 先換成 ***。分級規則涵蓋：破壞性指令（本機與經 SSH）、讀取私鑰與帳密檔、下載後直接執行、代理修改自己的權限與 hook、關閉所有權限確認的工作階段，以及竄改稽核本身。盤點腳本會找出稽核沒有涵蓋的主機上的 AI 程式代理，以及在網路上開放的本機模型服務（Ollama、llama.cpp、vLLM）。",
   "rule_id_range": "133700-133799",
@@ -321,7 +321,7 @@
     {
       "name": "jt-ai-agent-inventory.py",
       "dest": "etc/jt-packs/bin/jt-ai-agent-inventory.py",
-      "sha256": "4e200b8b0d388e02e2623042cacdee7a662e86e3772f1e36e1416e9fcbb357cf",
+      "sha256": "28c9788902a164c1fecb36203d16da9681a777706d916755acb4024104b48dd1",
       "cron": "23 */6 * * *",
       "args": "--wazuh-path {wazuh_path}",
       "description": "Finds AI coding agents on hosts outside the ai-agent group, hosts in the group without the hook, and local model servers listening on the network, from the inventory syscollector keeps on this node"

@@ -1,0 +1,2395 @@
+# jt-ai-agent (Wazuh 5.x, beta): Sigma rules. Every single-event 4.x rule of level 3 or more.
+# The decoder (decoders/10-jt-ai-agent.yml) gives each audit line exactly one event.action, chosen
+# in the 4.x rule order, so one line gives at most one finding. Levels: 4.x 3 -> informational,
+# 4-6 -> low, 7-9 -> medium, 10-12 -> high, 13 -> critical. Frequency and correlation rules
+# (133745, 133746, 133761) are monitors (monitors/jt-ai-agent.yml).
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran a shell command in {{process.working_directory}}
+    author: Jason Tools
+    description: AI agent ... (... on ...) ran a shell command in ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133702 (level 3)
+  sigma_id: jt-ai-agent-133702
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: shell-command
+  tags:
+  - jt.rule.133702
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) connected to {{destination.address}} over SSH
+    author: Jason Tools
+    description: AI agent (... on ...) connected to ... over SSH.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133703 (level 4)
+  sigma_id: jt-ai-agent-133703
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: ssh-connection
+  mitre:
+    tactic:
+      id:
+      - TA0008
+      name:
+      - Lateral Movement
+    technique:
+      id:
+      - T1021
+      name:
+      - Remote Services
+    subtechnique:
+      id:
+      - T1021.004
+      name:
+      - 'Remote Services: SSH'
+  tags:
+  - jt.rule.133703
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) changed {{file.path}}
+    author: Jason Tools
+    description: AI agent (... on ...) changed ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133704 (level 3)
+  sigma_id: jt-ai-agent-133704
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: file-changed
+  tags:
+  - jt.rule.133704
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} session {{process.session_leader.entity_id}} started by {{user.name}} on {{host.hostname}} in {{process.working_directory}}
+    author: Jason Tools
+    description: AI agent ... session ... started by ... on ... in ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133705 (level 3)
+  sigma_id: jt-ai-agent-133705
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: session-start
+  tags:
+  - jt.rule.133705
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent ({{user.name}} on {{host.hostname}}) used {{gen_ai.tool.name}}: {{url.original}}'
+    author: Jason Tools
+    description: 'AI agent (... on ...) used ...: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133706 (level 3)
+  sigma_id: jt-ai-agent-133706
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: web-access
+  tags:
+  - jt.rule.133706
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) called MCP tool {{gen_ai.tool.name}}
+    author: Jason Tools
+    description: AI agent ... (... on ...) called MCP tool ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133707 (level 3)
+  sigma_id: jt-ai-agent-133707
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: mcp-call
+  tags:
+  - jt.rule.133707
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent ({{user.name}} on {{host.hostname}}) started a subagent: {{event.reason}}'
+    author: Jason Tools
+    description: 'AI agent (... on ...) started a subagent: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133708 (level 3)
+  sigma_id: jt-ai-agent-133708
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: subagent-task
+  tags:
+  - jt.rule.133708
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent session started by {{user.name}} on {{host.hostname}} with all permission prompts off (bypassPermissions)
+    author: Jason Tools
+    description: AI agent session started by ... on ... with all permission prompts off (bypassPermissions).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133710 (level 8)
+  sigma_id: jt-ai-agent-133710
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: session-start-unconfirmed
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133710
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent ({{user.name}} on {{host.hostname}}) read a private key or credential file: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent (... on ...) read a private key or credential file: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133711 (level 9)
+  sigma_id: jt-ai-agent-133711
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: private-key-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.004
+      - T1552.001
+      name:
+      - 'Unsecured Credentials: Private Keys'
+      - 'Unsecured Credentials: Credentials In Files'
+  tags:
+  - jt.rule.133711
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) ran a destructive command in {{process.working_directory}}
+    author: Jason Tools
+    description: AI agent (... on ...) ran a destructive command in ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133712 (level 10)
+  sigma_id: jt-ai-agent-133712
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: destructive-command
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1485
+      - T1489
+      name:
+      - Data Destruction
+      - Service Stop
+  tags:
+  - jt.rule.133712
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) changed its own settings {{file.path}} (permissions, hooks or plugins)
+    author: Jason Tools
+    description: AI agent (... on ...) changed its own settings ... (permissions, hooks or plugins).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133713 (level 10)
+  sigma_id: jt-ai-agent-133713
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: agent-settings-changed
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133713
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) changed agent settings or turned off its safeguards from a shell command (permissions, hooks, plugins)
+    author: Jason Tools
+    description: AI agent (... on ...) changed agent settings or turned off its safeguards from a shell command (permissions, hooks, plugins).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133714 (level 10)
+  sigma_id: jt-ai-agent-133714
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: agent-safeguards-off
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133714
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) read or copied a private key or credential file from a shell command
+    author: Jason Tools
+    description: AI agent (... on ...) read or copied a private key or credential file from a shell command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133715 (level 9)
+  sigma_id: jt-ai-agent-133715
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: private-key-shell-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.004
+      - T1552.001
+      name:
+      - 'Unsecured Credentials: Private Keys'
+      - 'Unsecured Credentials: Credentials In Files'
+  tags:
+  - jt.rule.133715
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) sent a destructive command to {{destination.address}}
+    author: Jason Tools
+    description: AI agent (... on ...) sent a destructive command to ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133716 (level 12)
+  sigma_id: jt-ai-agent-133716
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: destructive-remote-command
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      - TA0008
+      name:
+      - Impact
+      - Lateral Movement
+    technique:
+      id:
+      - T1485
+      - T1021
+      name:
+      - Data Destruction
+      - Remote Services
+    subtechnique:
+      id:
+      - T1021.004
+      name:
+      - 'Remote Services: SSH'
+  tags:
+  - jt.rule.133716
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) downloaded and ran a script in one command
+    author: Jason Tools
+    description: AI agent (... on ...) downloaded and ran a script in one command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133717 (level 8)
+  sigma_id: jt-ai-agent-133717
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: download-and-run
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      - TA0002
+      name:
+      - Command and Control
+      - Execution
+    technique:
+      id:
+      - T1105
+      - T1059
+      name:
+      - Ingress Tool Transfer
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1059.004
+      name:
+      - 'Command and Scripting Interpreter: Unix Shell'
+  tags:
+  - jt.rule.133717
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) ran a shell command with all permission prompts off
+    author: Jason Tools
+    description: AI agent (... on ...) ran a shell command with all permission prompts off.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133718 (level 4)
+  sigma_id: jt-ai-agent-133718
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: shell-command-unconfirmed
+  tags:
+  - jt.rule.133718
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) changed the agent audit log, its hook or the managed settings
+    author: Jason Tools
+    description: AI agent (... on ...) changed the agent audit log, its hook or the managed settings.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133720 (level 12)
+  sigma_id: jt-ai-agent-133720
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: audit-tampered-shell
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133720
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent ({{user.name}} on {{host.hostname}}) edited {{file.path}}: the agent audit or the managed settings'
+    author: Jason Tools
+    description: 'AI agent (... on ...) edited ...: the agent audit or the managed settings.'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133721 (level 12)
+  sigma_id: jt-ai-agent-133721
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: audit-tampered-edit
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133721
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) uploaded a local file with curl or wget
+    author: Jason Tools
+    description: AI agent ... (... on ...) uploaded a local file with curl or wget.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133724 (level 10)
+  sigma_id: jt-ai-agent-133724
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: file-upload
+  mitre:
+    tactic:
+      id:
+      - TA0010
+      name:
+      - Exfiltration
+    technique:
+      id:
+      - T1048
+      name:
+      - Exfiltration Over Alternative Protocol
+  tags:
+  - jt.rule.133724
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) used a file-sharing, tunnel or out-of-band service
+    author: Jason Tools
+    description: AI agent ... (... on ...) used a file-sharing, tunnel or out-of-band service.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133725 (level 10)
+  sigma_id: jt-ai-agent-133725
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: file-sharing-service
+  mitre:
+    tactic:
+      id:
+      - TA0010
+      name:
+      - Exfiltration
+    technique:
+      id:
+      - T1567
+      name:
+      - Exfiltration Over Web Service
+  tags:
+  - jt.rule.133725
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) opened a raw network connection (nc, socat, /dev/tcp)
+    author: Jason Tools
+    description: AI agent ... (... on ...) opened a raw network connection (nc, socat, /dev/tcp).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133726 (level 6)
+  sigma_id: jt-ai-agent-133726
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: raw-network-connection
+  mitre:
+    tactic:
+      id:
+      - TA0011
+      name:
+      - Command and Control
+    technique:
+      id:
+      - T1095
+      name:
+      - Non-Application Layer Protocol
+  tags:
+  - jt.rule.133726
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) read a credential file: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) read a credential file: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133727 (level 9)
+  sigma_id: jt-ai-agent-133727
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: credential-file-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.001
+      name:
+      - 'Unsecured Credentials: Credentials In Files'
+  tags:
+  - jt.rule.133727
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) read or sent credentials or the environment from a shell command
+    author: Jason Tools
+    description: AI agent ... (... on ...) read or sent credentials or the environment from a shell command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133728 (level 9)
+  sigma_id: jt-ai-agent-133728
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: credential-shell-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+    subtechnique:
+      id:
+      - T1552.001
+      name:
+      - 'Unsecured Credentials: Credentials In Files'
+  tags:
+  - jt.rule.133728
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) read an environment file with secrets: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) read an environment file with secrets: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133729 (level 5)
+  sigma_id: jt-ai-agent-133729
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: env-file-read
+  tags:
+  - jt.rule.133729
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) set up persistence (cron, systemd, shell start-up file or authorized_keys)
+    author: Jason Tools
+    description: AI agent ... (... on ...) set up persistence (cron, systemd, shell start-up file or authorized_keys).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133730 (level 10)
+  sigma_id: jt-ai-agent-133730
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: persistence-command
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      - TA0003
+      - TA0004
+      name:
+      - Execution
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1053
+      - T1543
+      name:
+      - Scheduled Task/Job
+      - Create or Modify System Process
+    subtechnique:
+      id:
+      - T1053.003
+      - T1543.002
+      name:
+      - 'Scheduled Task/Job: Cron'
+      - 'Create or Modify System Process: Systemd Service'
+  tags:
+  - jt.rule.133730
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed a persistence location: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) changed a persistence location: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133731 (level 10)
+  sigma_id: jt-ai-agent-133731
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: persistence-file-changed
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      - TA0003
+      - TA0004
+      name:
+      - Execution
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1053
+      - T1543
+      name:
+      - Scheduled Task/Job
+      - Create or Modify System Process
+    subtechnique:
+      id:
+      - T1053.003
+      - T1543.002
+      name:
+      - 'Scheduled Task/Job: Cron'
+      - 'Create or Modify System Process: Systemd Service'
+  tags:
+  - jt.rule.133731
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) cleared history or logs, or turned off auditing or a security control
+    author: Jason Tools
+    description: AI agent ... (... on ...) cleared history or logs, or turned off auditing or a security control.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133732 (level 12)
+  sigma_id: jt-ai-agent-133732
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: tracks-covered
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1070
+      - T1562
+      name:
+      - Indicator Removal
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133732
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed accounts or privileges (users, sudo, setuid, capabilities)
+    author: Jason Tools
+    description: AI agent ... (... on ...) changed accounts or privileges (users, sudo, setuid, capabilities).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133733 (level 10)
+  sigma_id: jt-ai-agent-133733
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: privilege-change
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      - TA0003
+      name:
+      - Privilege Escalation
+      - Persistence
+    technique:
+      id:
+      - T1548
+      - T1136
+      name:
+      - Abuse Elevation Control Mechanism
+      - Create Account
+    subtechnique:
+      id:
+      - T1136.001
+      name:
+      - 'Create Account: Local Account'
+  tags:
+  - jt.rule.133733
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) skipped the repository hooks (--no-verify)
+    author: Jason Tools
+    description: AI agent ... (... on ...) skipped the repository hooks (--no-verify).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133734 (level 6)
+  sigma_id: jt-ai-agent-133734
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: repository-hooks-skipped
+  tags:
+  - jt.rule.133734
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran a command with a password or token in it (removed from the record)
+    author: Jason Tools
+    description: AI agent ... (... on ...) ran a command with a password or token in it (removed from the record).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133735 (level 4)
+  sigma_id: jt-ai-agent-133735
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: shell-command-with-secret
+  tags:
+  - jt.rule.133735
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) asked for permission to use {{gen_ai.tool.name}}
+    author: Jason Tools
+    description: AI agent ... (... on ...) asked for permission to use ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133736 (level 3)
+  sigma_id: jt-ai-agent-133736
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: permission-request
+  tags:
+  - jt.rule.133736
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} session on {{host.hostname}} started over SSH from a public address {{source.ip}}
+    author: Jason Tools
+    description: AI agent ... session on ... started over SSH from a public address ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133738 (level 6)
+  sigma_id: jt-ai-agent-133738
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: session-start-public-ssh
+  tags:
+  - jt.rule.133738
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) edited {{file.path}}
+    author: Jason Tools
+    description: AI agent ... (... on ...) edited ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133740 (level 10)
+  sigma_id: jt-ai-agent-133740
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: account-file-edited
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133740
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed VS Code settings {{file.path}} (auto-approve could be turned on there)
+    author: Jason Tools
+    description: AI agent ... (... on ...) changed VS Code settings ... (auto-approve could be turned on there).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133741 (level 6)
+  sigma_id: jt-ai-agent-133741
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: vscode-settings-changed
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133741
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) touched VS Code's auto-approve setting from a shell command
+    author: Jason Tools
+    description: AI agent ... (... on ...) touched VS Code's auto-approve setting from a shell command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133742 (level 8)
+  sigma_id: jt-ai-agent-133742
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: vscode-auto-approve
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133742
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) used the browser through MCP {{gen_ai.tool.name}} {{url.original}}
+    author: Jason Tools
+    description: AI agent ... (... on ...) used the browser through MCP ... ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133747 (level 3)
+  sigma_id: jt-ai-agent-133747
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-action
+  tags:
+  - jt.rule.133747
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran JavaScript in a browser page: it runs with the page''s login and can read its cookies and content'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) ran JavaScript in a browser page: it runs with the page''s login and can read its cookies and content.'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133748 (level 6)
+  sigma_id: jt-ai-agent-133748
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-javascript
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1059
+      name:
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1059.007
+      name:
+      - 'Command and Scripting Interpreter: JavaScript'
+  tags:
+  - jt.rule.133748
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) read the browser's network requests or cookies (they can carry session tokens)
+    author: Jason Tools
+    description: AI agent ... (... on ...) read the browser's network requests or cookies (they can carry session tokens).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133749 (level 6)
+  sigma_id: jt-ai-agent-133749
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-network-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1539
+      name:
+      - Steal Web Session Cookie
+  tags:
+  - jt.rule.133749
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) typed into a password or one-time-code field in the browser ()
+    author: Jason Tools
+    description: AI agent ... (... on ...) typed into a password or one-time-code field in the browser ().
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133758 (level 5)
+  sigma_id: jt-ai-agent-133758
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-password
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0003
+      - TA0004
+      - TA0005
+      name:
+      - Initial Access
+      - Persistence
+      - Privilege Escalation
+      - Defense Evasion
+    technique:
+      id:
+      - T1078
+      name:
+      - Valid Accounts
+  tags:
+  - jt.rule.133758
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) uploaded a local file through the browser: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) uploaded a local file through the browser: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133759 (level 8)
+  sigma_id: jt-ai-agent-133759
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-upload
+  mitre:
+    tactic:
+      id:
+      - TA0010
+      name:
+      - Exfiltration
+    technique:
+      id:
+      - T1567
+      name:
+      - Exfiltration Over Web Service
+  tags:
+  - jt.rule.133759
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) opened an internal or administration page in the browser: {{url.original}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) opened an internal or administration page in the browser: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133760 (level 4)
+  sigma_id: jt-ai-agent-133760
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-internal-page
+  tags:
+  - jt.rule.133760
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed its MCP servers from a shell command (new tools for the agent)
+    author: Jason Tools
+    description: AI agent ... (... on ...) changed its MCP servers from a shell command (new tools for the agent).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133762 (level 8)
+  sigma_id: jt-ai-agent-133762
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: mcp-servers-changed-shell
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133762
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) edited an MCP server configuration: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) edited an MCP server configuration: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133763 (level 8)
+  sigma_id: jt-ai-agent-133763
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: mcp-config-edited
+  mitre:
+    tactic:
+      id:
+      - TA0004
+      name:
+      - Privilege Escalation
+    technique:
+      id:
+      - T1548
+      name:
+      - Abuse Elevation Control Mechanism
+  tags:
+  - jt.rule.133763
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) read a browser''s cookies or saved passwords, or a keychain: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) read a browser''s cookies or saved passwords, or a keychain: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133765 (level 10)
+  sigma_id: jt-ai-agent-133765
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: browser-secrets-read
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1555
+      - T1539
+      name:
+      - Credentials from Password Stores
+      - Steal Web Session Cookie
+    subtechnique:
+      id:
+      - T1555.003
+      name:
+      - 'Credentials from Password Stores: Credentials from Web Browsers'
+  tags:
+  - jt.rule.133765
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran a network scanner
+    author: Jason Tools
+    description: AI agent ... (... on ...) ran a network scanner.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133768 (level 6)
+  sigma_id: jt-ai-agent-133768
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: network-scan
+  mitre:
+    tactic:
+      id:
+      - TA0007
+      name:
+      - Discovery
+    technique:
+      id:
+      - T1046
+      name:
+      - Network Service Discovery
+  tags:
+  - jt.rule.133768
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran a cryptocurrency miner
+    author: Jason Tools
+    description: AI agent ... (... on ...) ran a cryptocurrency miner.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133769 (level 10)
+  sigma_id: jt-ai-agent-133769
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: miner
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1496
+      name:
+      - Resource Hijacking
+  tags:
+  - jt.rule.133769
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed a CI/CD pipeline: {{file.path}}'
+    author: Jason Tools
+    description: 'AI agent ... (... on ...) changed a CI/CD pipeline: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133770 (level 5)
+  sigma_id: jt-ai-agent-133770
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: pipeline-changed
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1195
+      name:
+      - Supply Chain Compromise
+    subtechnique:
+      id:
+      - T1195.002
+      name:
+      - 'Supply Chain Compromise: Compromise Software Supply Chain'
+  tags:
+  - jt.rule.133770
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) captured the screen or read the clipboard from a shell command
+    author: Jason Tools
+    description: AI agent ... (... on ...) captured the screen or read the clipboard from a shell command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133771 (level 5)
+  sigma_id: jt-ai-agent-133771
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: screen-or-clipboard
+  mitre:
+    tactic:
+      id:
+      - TA0009
+      name:
+      - Collection
+    technique:
+      id:
+      - T1113
+      - T1115
+      name:
+      - Screen Capture
+      - Clipboard Data
+  tags:
+  - jt.rule.133771
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) added a git remote or pushed to an address given on the command line
+    author: Jason Tools
+    description: AI agent ... (... on ...) added a git remote or pushed to an address given on the command line.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133772 (level 6)
+  sigma_id: jt-ai-agent-133772
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: git-remote
+  mitre:
+    tactic:
+      id:
+      - TA0010
+      name:
+      - Exfiltration
+    technique:
+      id:
+      - T1567
+      name:
+      - Exfiltration Over Web Service
+    subtechnique:
+      id:
+      - T1567.001
+      name:
+      - 'Exfiltration Over Web Service: Exfiltration to Code Repository'
+  tags:
+  - jt.rule.133772
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed the Wazuh agent configuration on this host from a shell command
+    author: Jason Tools
+    description: AI agent ... (... on ...) changed the Wazuh agent configuration on this host from a shell command.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133773 (level 10)
+  sigma_id: jt-ai-agent-133773
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: wazuh-agent-config-changed
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133773
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) ran a Code Mode script that can call MCP tools and make HTTP requests
+    author: Jason Tools
+    description: AI agent ... (... on ...) ran a Code Mode script that can call MCP tools and make HTTP requests.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133774 (level 3)
+  sigma_id: jt-ai-agent-133774
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: code-mode-script
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1059
+      name:
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1059.007
+      name:
+      - 'Command and Scripting Interpreter: JavaScript'
+  tags:
+  - jt.rule.133774
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent audit: Gemini CLI''s audit hook is turned off for {{user.name}} on {{host.hostname}}: {{event.reason}}'
+    author: Jason Tools
+    description: 'AI agent audit: Gemini CLI''s audit hook is turned off for ... on ...: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133775 (level 10)
+  sigma_id: jt-ai-agent-133775
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: gemini-hook-off
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133775
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: User {{user.name}} on {{host.hostname}} sent a prompt to AI agent {{gen_ai.agent.name}} in session {{process.session_leader.entity_id}}
+    author: Jason Tools
+    description: User ... on ... sent a prompt to AI agent ... in session ....
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133777 (level 3)
+  sigma_id: jt-ai-agent-133777
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: prompt
+  tags:
+  - jt.rule.133777
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: User {{user.name}} on {{host.hostname}} put a password or token into a prompt to AI agent {{gen_ai.agent.name}} (removed from the record; it has gone to the AI provider, replace it)
+    author: Jason Tools
+    description: User ... on ... put a password or token into a prompt to AI agent ... (removed from the record; it has gone to the AI provider, replace it).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133778 (level 8)
+  sigma_id: jt-ai-agent-133778
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: prompt-with-secret
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1552
+      name:
+      - Unsecured Credentials
+  tags:
+  - jt.rule.133778
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent audit on {{host.hostname}}: {{event.reason}}'
+    author: Jason Tools
+    description: 'AI agent audit on ...: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133779 (level 5)
+  sigma_id: jt-ai-agent-133779
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: prompt-recording-changed
+  tags:
+  - jt.rule.133779
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent ({{user.name}} on {{host.hostname}}) changed the agent audit log, its hook, its scheduled task or the managed settings on Windows
+    author: Jason Tools
+    description: AI agent (... on ...) changed the agent audit log, its hook, its scheduled task or the managed settings on Windows.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133780 (level 12)
+  sigma_id: jt-ai-agent-133780
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: audit-tampered-windows
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133780
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) cleared event logs or history, or turned off Defender, auditing, the firewall or backups on Windows
+    author: Jason Tools
+    description: AI agent ... (... on ...) cleared event logs or history, or turned off Defender, auditing, the firewall or backups on Windows.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133781 (level 12)
+  sigma_id: jt-ai-agent-133781
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: windows-logs-cleared
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      - TA0040
+      name:
+      - Defense Evasion
+      - Impact
+    technique:
+      id:
+      - T1070
+      - T1562
+      - T1490
+      name:
+      - Indicator Removal
+      - Impair Defenses
+      - Inhibit System Recovery
+    subtechnique:
+      id:
+      - T1070.001
+      - T1562.001
+      name:
+      - 'Indicator Removal: Clear Windows Event Logs'
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133781
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) set up persistence on Windows (scheduled task, service, Run key, Startup folder, WMI or PowerShell profile)
+    author: Jason Tools
+    description: AI agent ... (... on ...) set up persistence on Windows (scheduled task, service, Run key, Startup folder, WMI or PowerShell profile).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133782 (level 10)
+  sigma_id: jt-ai-agent-133782
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: windows-persistence
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      - TA0003
+      - TA0004
+      name:
+      - Execution
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1053
+      - T1543
+      - T1547
+      name:
+      - Scheduled Task/Job
+      - Create or Modify System Process
+      - Boot or Logon Autostart Execution
+    subtechnique:
+      id:
+      - T1053.005
+      - T1543.003
+      - T1547.001
+      name:
+      - 'Scheduled Task/Job: Scheduled Task'
+      - 'Create or Modify System Process: Windows Service'
+      - 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder'
+  tags:
+  - jt.rule.133782
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) changed accounts or privileges on Windows (local users, groups, UAC)
+    author: Jason Tools
+    description: AI agent ... (... on ...) changed accounts or privileges on Windows (local users, groups, UAC).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133783 (level 10)
+  sigma_id: jt-ai-agent-133783
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: windows-privilege-change
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0004
+      name:
+      - Persistence
+      - Privilege Escalation
+    technique:
+      id:
+      - T1136
+      - T1098
+      name:
+      - Create Account
+      - Account Manipulation
+    subtechnique:
+      id:
+      - T1136.001
+      name:
+      - 'Create Account: Local Account'
+  tags:
+  - jt.rule.133783
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI coding agent {{gen_ai.agent.name}} found on {{host.name}}, which is not in the agent group ai-agent: its actions are not audited ({{event.reason}})'
+    author: Jason Tools
+    description: 'AI coding agent ... found on ..., which is not in the agent group ai-agent: its actions are not audited (...).'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133751 (level 8)
+  sigma_id: jt-ai-agent-133751
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-unaudited
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133751
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI coding agent {{gen_ai.agent.name}} on {{host.name}}: the host is in the group ai-agent, but the audit hook is not installed ({{event.reason}})'
+    author: Jason Tools
+    description: 'AI coding agent ... on ...: the host is in the group ai-agent, but the audit hook is not installed (...).'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133752 (level 7)
+  sigma_id: jt-ai-agent-133752
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-hook_missing
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133752
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI coding agent {{gen_ai.agent.name}} found on {{host.name}}; it has no hook mechanism, so its actions cannot be audited ({{event.reason}})
+    author: Jason Tools
+    description: AI coding agent ... found on ...; it has no hook mechanism, so its actions cannot be audited (...).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133753 (level 5)
+  sigma_id: jt-ai-agent-133753
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-no_hook
+  tags:
+  - jt.rule.133753
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: Local model server {{gen_ai.agent.name}} on {{host.name}}, not listening on the network ({{event.reason}})
+    author: Jason Tools
+    description: Local model server ... on ..., not listening on the network (...).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133754 (level 3)
+  sigma_id: jt-ai-agent-133754
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-model_server
+  tags:
+  - jt.rule.133754
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: Local model server {{gen_ai.agent.name}} on {{host.name}} listens on the network ({{destination.address}}); it has no authentication by default
+    author: Jason Tools
+    description: Local model server ... on ... listens on the network (...); it has no authentication by default.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133755 (level 8)
+  sigma_id: jt-ai-agent-133755
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-model_exposed
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133755
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'jt-ai-agent inventory: {{event.reason}} on {{host.name}} is gone'
+    author: Jason Tools
+    description: 'jt-ai-agent inventory: ... on ... is gone.'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133756 (level 3)
+  sigma_id: jt-ai-agent-133756
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-cleared
+  tags:
+  - jt.rule.133756
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'jt-ai-agent inventory could not read the agent inventory: {{event.reason}}'
+    author: Jason Tools
+    description: 'jt-ai-agent inventory could not read the agent inventory: ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133757 (level 5)
+  sigma_id: jt-ai-agent-133757
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-status
+  tags:
+  - jt.rule.133757
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI coding agent {{gen_ai.agent.name}} is running on {{host.name}} but sent no audit line for 24 hours: its hook may be turned off or not configured ({{event.reason}})'
+    author: Jason Tools
+    description: 'AI coding agent ... is running on ... but sent no audit line for 24 hours: its hook may be turned off or not configured (...).'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133776 (level 7)
+  sigma_id: jt-ai-agent-133776
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-silent
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133776
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: AI coding agent {{gen_ai.agent.name}} found on {{host.name}}; jt-ai-agent cannot enforce an audit hook for it (user-level hooks only), so its actions are not audited ({{event.reason}})
+    author: Jason Tools
+    description: AI coding agent ... found on ...; jt-ai-agent cannot enforce an audit hook for it (user-level hooks only), so its actions are not audited (...).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133784 (level 5)
+  sigma_id: jt-ai-agent-133784
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-unsupported
+  tags:
+  - jt.rule.133784
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI coding agent {{gen_ai.agent.name}} on {{host.name}} is working but its actions are not audited (restart the session after the hook is installed): {{event.reason}}'
+    author: Jason Tools
+    description: 'AI coding agent ... on ... is working but its actions are not audited (restart the session after the hook is installed): ....'
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133785 (level 8)
+  sigma_id: jt-ai-agent-133785
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.dataset: jt-ai-agent.inventory
+      event.action: inventory-busy_silent
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133785
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent audit: {{file.path}} was added or changed (the hook, the opencode plugin or the managed agent settings)'
+    author: Jason Tools
+    description: The hook, the opencode plugin or the managed agent settings (where the hook is made mandatory) were added or changed, by anyone, not only by an agent. Needs the ai-agent agent group (real-time
+      FIM of these places); decoded by the standard wazuh-fim integration. Windows paths are matched in lower case and in the usual spelling (Sigma matching is case sensitive).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133722 (level 10)
+  sigma_id: jt-ai-agent-133722
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel and (unix or win)
+    sel:
+      wazuh.integration.name: wazuh-fim
+      event.action:
+      - created
+      - modified
+    unix:
+      file.path:
+      - /etc/claude-code/*
+      - /etc/codex/*
+      - /etc/opencode/plugins/jt-ai-agent*
+      - /etc/cursor/hooks.json*
+      - /etc/gemini-cli/*
+      - /etc/github-copilot/policy.d/*
+      - /usr/local/lib/jt-ai-agent/*
+      - /Library/Application Support/ClaudeCode/*
+      - /Library/Application Support/opencode/plugins/jt-ai-agent*
+      - /Library/Application Support/Cursor/hooks.json*
+      - /Library/Application Support/GeminiCli/*
+    win:
+      file.path:
+      - ?:\Program Files\ClaudeCode\\*
+      - ?:\Program Files\jt-ai-agent\\*
+      - ?:\ProgramData\Cursor\hooks.json
+      - ?:\ProgramData\GitHub\Copilot\policy.d\\*
+      - ?:\ProgramData\OpenAI\codex\\*
+      - ?:\ProgramData\gemini-cli\\*
+      - ?:\program files\claudecode\\*
+      - ?:\program files\jt-ai-agent\\*
+      - ?:\programdata\cursor\hooks.json
+      - ?:\programdata\gemini-cli\\*
+      - ?:\programdata\github\copilot\policy.d\\*
+      - ?:\programdata\openai\codex\\*
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133722
+  - jt.pack.jt-ai-agent
+
+- metadata:
+    title: 'AI agent audit: {{file.path}} was deleted (the hook, the opencode plugin or the managed agent settings)'
+    author: Jason Tools
+    description: The hook, the opencode plugin or the managed agent settings (where the hook is made mandatory) were deleted, by anyone, not only by an agent. Needs the ai-agent agent group (real-time FIM
+      of these places); decoded by the standard wazuh-fim integration. Windows paths are matched in lower case and in the usual spelling (Sigma matching is case sensitive).
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133723 (level 12)
+  sigma_id: jt-ai-agent-133723
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel and (unix or win)
+    sel:
+      wazuh.integration.name: wazuh-fim
+      event.action: deleted
+    unix:
+      file.path:
+      - /etc/claude-code/*
+      - /etc/codex/*
+      - /etc/opencode/plugins/jt-ai-agent*
+      - /etc/cursor/hooks.json*
+      - /etc/gemini-cli/*
+      - /etc/github-copilot/policy.d/*
+      - /usr/local/lib/jt-ai-agent/*
+      - /Library/Application Support/ClaudeCode/*
+      - /Library/Application Support/opencode/plugins/jt-ai-agent*
+      - /Library/Application Support/Cursor/hooks.json*
+      - /Library/Application Support/GeminiCli/*
+    win:
+      file.path:
+      - ?:\Program Files\ClaudeCode\\*
+      - ?:\Program Files\jt-ai-agent\\*
+      - ?:\ProgramData\Cursor\hooks.json
+      - ?:\ProgramData\GitHub\Copilot\policy.d\\*
+      - ?:\ProgramData\OpenAI\codex\\*
+      - ?:\ProgramData\gemini-cli\\*
+      - ?:\program files\claudecode\\*
+      - ?:\program files\jt-ai-agent\\*
+      - ?:\programdata\cursor\hooks.json
+      - ?:\programdata\gemini-cli\\*
+      - ?:\programdata\github\copilot\policy.d\\*
+      - ?:\programdata\openai\codex\\*
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      - T1070
+      name:
+      - Impair Defenses
+      - Indicator Removal
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.133723
+  - jt.pack.jt-ai-agent

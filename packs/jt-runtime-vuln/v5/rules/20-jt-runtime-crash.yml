@@ -1,0 +1,91 @@
+# jt-runtime-vuln rules for Wazuh 5.x (Sigma, beta), part 2: Node.js and Python process crashes, read
+# from the standard linux integration's copy of the kernel line (process.name, file.name = the object
+# it crashed in, event.reason "segmentation fault"); detector.yml adds wazuh-events-v5-system-activity.
+# 133252 (three Node.js crashes in ten minutes) is a monitor (monitors/jt-runtime-vuln.yml).
+
+- metadata:
+    title: 'jt-runtime: a Node.js process segfaulted on {{host.hostname}} ({{process.name}} in {{file.name}})'
+    author: Jason Tools
+    description: 'The kernel logged a segmentation fault of a Node.js process, or of a process crashing inside libnode.
+      Node.js does not segfault in normal use: a native addon bug, or memory corruption such as the Brotli decoder
+      write of CVE-2026-111497. Read from the standard linux integration''s copy of the kernel line (4.x level 10).'
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133250
+  sigma_id: jt-runtime-vuln-133250
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    linux:
+      wazuh.integration.name: linux
+      event.reason: segmentation fault
+    node:
+      process.name:
+      - node
+      - nodejs
+      - 'node??'
+      - 'nodejs??'
+    libnode:
+      file.name|startswith: libnode
+      file.name|contains: .so
+    nodefile:
+      file.name: node
+    condition: linux and (node or libnode or nodefile)
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133250
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: a Python process segfaulted on {{host.hostname}} ({{process.name}} in {{file.name}})'
+    author: Jason Tools
+    description: The kernel logged a segmentation fault of a Python process (or inside libpython). C extensions
+      crash for ordinary reasons more often than from attacks (4.x level 7). A Node.js process is 133250.
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133251
+  sigma_id: jt-runtime-vuln-133251
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    linux:
+      wazuh.integration.name: linux
+      event.reason: segmentation fault
+    python:
+      process.name:
+      - python
+      - python2
+      - python3
+      - 'python2.*'
+      - 'python3.*'
+    libpython:
+      file.name|startswith: libpython
+      file.name|contains: .so
+    node:
+      process.name:
+      - node
+      - nodejs
+      - 'node??'
+      - 'nodejs??'
+    libnode:
+      file.name|startswith: libnode
+      file.name|contains: .so
+    nodefile:
+      file.name: node
+    condition: linux and (python or libpython) and not node and not libnode and not nodefile
+  tags:
+  - jt.rule.133251
+  - jt.pack.jt-runtime-vuln

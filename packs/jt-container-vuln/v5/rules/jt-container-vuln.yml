@@ -1,0 +1,481 @@
+# jt-container-vuln rules for Wazuh 5.x (Sigma, beta). One rule per 4.x rule of level 3 or more, tagged
+# jt.rule.<4.x id> and jt.pack.jt-container-vuln. The image and status rules read this pack's decoder
+# (event.action = image-<change> / status-<change>, error.code = the problem, tags for the numeric
+# conditions); the scanner integrity rules 132840-132842 read the standard wazuh-fim events.
+# Levels: 4.x 3 -> informational, 5 -> low, 7 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'Container image {{container.image.name}} has known exploited (CISA KEV) vulnerabilities: {{vulnerability.id}} ({{event.reason}})'
+    author: Jason Tools
+    description: An image used by a running container has a CVE listed in the CISA Known Exploited Vulnerabilities catalogue (any severity). Reported on the first scan, when the list grows, when a fix becomes
+      available and weekly while it stays (4.x level 12, mailed). The counts are in the message.
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132802
+  sigma_id: jt-container-vuln-132802
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    kev:
+      tags: jt-container-vuln.has-kev
+    alerting:
+      event.action:
+      - image-new
+      - image-grown
+      - image-fix-available
+      - image-reminder
+    condition: jtint and kev and alerting
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0008
+      name:
+      - Initial Access
+      - Lateral Movement
+    technique:
+      id:
+      - T1190
+      - T1210
+      name:
+      - Exploit Public-Facing Application
+      - Exploitation of Remote Services
+  tags:
+  - jt.rule.132802
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: Container image {{container.image.name}} has critical vulnerabilities ({{event.reason}})
+    author: Jason Tools
+    description: An image used by a running container has at least one critical CVE and no KEV CVE. Reported on the first scan, when a critical CVE is added, when a fix becomes available and weekly while
+      a fixable one stays (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132803
+  sigma_id: jt-container-vuln-132803
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    crit:
+      tags: jt-container-vuln.has-critical
+    kev:
+      tags: jt-container-vuln.has-kev
+    alerting:
+      event.action:
+      - image-new
+      - image-grown
+      - image-fix-available
+      - image-reminder
+    condition: jtint and crit and alerting and not kev
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      - TA0008
+      name:
+      - Initial Access
+      - Lateral Movement
+    technique:
+      id:
+      - T1190
+      - T1210
+      name:
+      - Exploit Public-Facing Application
+      - Exploitation of Remote Services
+  tags:
+  - jt.rule.132803
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: Container image {{container.image.name}} has high vulnerabilities with a fix, no critical (first scan)
+    author: Jason Tools
+    description: 'First scan of an image with no KEV and no critical CVE but at least one high CVE that updating the image would fix. Reported once: current distribution images usually carry high CVEs without
+      a fix.'
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132804
+  sigma_id: jt-container-vuln-132804
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    fixhigh:
+      tags: jt-container-vuln.has-fixable-high
+    worse:
+      tags:
+      - jt-container-vuln.has-kev
+      - jt-container-vuln.has-critical
+    first:
+      event.action: image-new
+    condition: jtint and fixhigh and first and not worse
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.132804
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: Container image {{container.image.name}} was updated; its critical vulnerabilities were already reported
+    author: Jason Tools
+    description: A new build of a tag that was already reported, with nothing new (visible, not mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132805
+  sigma_id: jt-container-vuln-132805
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    crit:
+      tags: jt-container-vuln.has-critical
+    rebuilt:
+      event.action: image-rebuilt
+    condition: jtint and crit and rebuilt
+  tags:
+  - jt.rule.132805
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: Docker daemon not reachable, no image was scanned: {{error.message}}'
+    author: Jason Tools
+    description: The scanner could not talk to the Docker daemon. Reported when it starts and every 3 days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132821
+  sigma_id: jt-container-vuln-132821
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code: docker_unreachable
+    a:
+      event.action:
+      - status-new
+      - status-reminder
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132821
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: the scanner is not available, no image was scanned: {{error.message}}'
+    author: Jason Tools
+    description: The Trivy scanner image could not be pulled or run. Reported when it starts and every 3 days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132822
+  sigma_id: jt-container-vuln-132822
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code: scanner_unavailable
+    a:
+      event.action:
+      - status-new
+      - status-reminder
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132822
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: vulnerability database missing or out of date, new CVEs are not found: {{message}}'
+    author: Jason Tools
+    description: No vulnerability database, or one older than 48 hours after failed downloads (event.reason has the database time). Reported when it starts and every 3 days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132823
+  sigma_id: jt-container-vuln-132823
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code:
+      - db_missing
+      - db_stale
+    a:
+      event.action:
+      - status-new
+      - status-reminder
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132823
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: image scans failed ({{container.image.name}}): {{error.message}}'
+    author: Jason Tools
+    description: One or more images could not be scanned. Reported when it starts and every 3 days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132824
+  sigma_id: jt-container-vuln-132824
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code: scan_failed
+    a:
+      event.action:
+      - status-new
+      - status-reminder
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132824
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: CISA KEV catalogue missing or older than 7 days, exploited CVEs are not marked: {{error.message}}'
+    author: Jason Tools
+    description: The KEV catalogue could not be refreshed. Reported when it starts and every 3 days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132825
+  sigma_id: jt-container-vuln-132825
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code: kev_stale
+    a:
+      event.action:
+      - status-new
+      - status-reminder
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132825
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}}: database update failed, an older copy was used ({{event.reason}})'
+    author: Jason Tools
+    description: 'The vulnerability database download failed but the copy is still under 48 hours old: results are still current.'
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132826
+  sigma_id: jt-container-vuln-132826
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code: db_update_failed
+    condition: jtint and p
+  tags:
+  - jt.rule.132826
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}} still failing ({{error.code}}): {{message}}'
+    author: Jason Tools
+    description: The same scanner problem on the days between the mailed alerts (4.x level 7).
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132827
+  sigma_id: jt-container-vuln-132827
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    p:
+      error.code:
+      - docker_unreachable
+      - scanner_unavailable
+      - db_missing
+      - db_stale
+      - scan_failed
+      - kev_stale
+    a:
+      event.action: status-same
+    condition: jtint and p and a
+  tags:
+  - jt.rule.132827
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scan on {{host.hostname}} works again: {{message}}'
+    author: Jason Tools
+    description: The scanner ran without a problem after a failure.
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132828
+  sigma_id: jt-container-vuln-132828
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-container-vuln
+    a:
+      event.action: status-recovered
+    none:
+      error.code: null
+    condition: jtint and a and none
+  tags:
+  - jt.rule.132828
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scanner removed or disabled: {{file.path}} deleted'
+    author: Jason Tools
+    description: 'The installed scanner, its settings, its systemd unit or timer (or the timer enable link that systemctl disable removes) or its cron file was deleted: the host stops scanning without any
+      other sign (4.x level 10, mailed).'
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132840
+  sigma_id: jt-container-vuln-132840
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: wazuh-fim
+    deleted:
+      event.action: deleted
+    dirs:
+      file.path|startswith:
+      - /usr/local/lib/jt-container-vuln/
+      - /etc/jt-container-vuln/
+    files:
+      file.path:
+      - /etc/systemd/system/jt-container-vuln.service
+      - /etc/systemd/system/jt-container-vuln.timer
+      - /etc/cron.d/jt-container-vuln
+      - /etc/systemd/system/timers.target.wants/jt-container-vuln.timer
+    condition: jtint and deleted and (dirs or files)
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.132840
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scanner changed: {{file.path}} (expected after running the installer again)'
+    author: Jason Tools
+    description: The installed scanner, its settings, its systemd unit or timer or its cron file was modified.
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132841
+  sigma_id: jt-container-vuln-132841
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: wazuh-fim
+    modified:
+      event.action: modified
+    dirs:
+      file.path|startswith:
+      - /usr/local/lib/jt-container-vuln/
+      - /etc/jt-container-vuln/
+    files:
+      file.path:
+      - /etc/systemd/system/jt-container-vuln.service
+      - /etc/systemd/system/jt-container-vuln.timer
+      - /etc/cron.d/jt-container-vuln
+    condition: jtint and modified and (dirs or files)
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - 'Impair Defenses: Disable or Modify Tools'
+  tags:
+  - jt.rule.132841
+  - jt.pack.jt-container-vuln
+- metadata:
+    title: 'Container vulnerability scanner installed or enabled: {{file.path}}'
+    author: Jason Tools
+    description: A scanner file, unit, timer enable link or cron file was created.
+    references:
+    - Migrated from jt-container-vuln 4.x rule 132842
+  sigma_id: jt-container-vuln-132842
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-container-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: wazuh-fim
+    created:
+      event.action: created
+    dirs:
+      file.path|startswith:
+      - /usr/local/lib/jt-container-vuln/
+      - /etc/jt-container-vuln/
+    files:
+      file.path:
+      - /etc/systemd/system/jt-container-vuln.service
+      - /etc/systemd/system/jt-container-vuln.timer
+      - /etc/cron.d/jt-container-vuln
+      - /etc/systemd/system/timers.target.wants/jt-container-vuln.timer
+    condition: jtint and created and (dirs or files)
+  tags:
+  - jt.rule.132842
+  - jt.pack.jt-container-vuln

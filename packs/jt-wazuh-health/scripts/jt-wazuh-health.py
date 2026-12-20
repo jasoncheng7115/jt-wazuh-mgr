@@ -32,6 +32,11 @@ when missing; every node reads its own copy):
 
 Events are the manager's own (1:jt-wazuh-health:{json}): analysisd drops queue events that
 claim an agent's identity. The agent is named in the event's own fields.
+
+Wazuh 5.x (beta; --wazuh-path /var/wazuh-manager, found by bin/wazuh-manager-analysisd): the agent
+table comes from wazuh-db through jt5.py (installed next to this script) and has no node column,
+so the master judges every agent and a worker does nothing; the events go to the engine through
+jt5.emit_many (same location, same JSON). Settings and state keep their places under that path.
     --list     print the judgement for every agent this node handles, send nothing
     --dry-run  print the events instead of sending them, keep no state
 """
@@ -144,8 +149,14 @@ def _int(v):
 
 
 def agents(wdb):
+    return agent_rows(wdb_query(wdb, AGENT_QUERY))
+
+
+def agent_rows(rows):
+    """Agent table rows (4.x wazuh-db, or 5.x through jt5.agents(): no node_name, no register_ip)
+    in the shape the judgement reads."""
     out = []
-    for a in wdb_query(wdb, AGENT_QUERY):
+    for a in rows:
         aid = _int(a.get('id', -1)) if a.get('id') is not None else -1
         if aid <= 0:
             continue
@@ -238,10 +249,12 @@ def write_template(path):
         with os.fdopen(fd, 'w', encoding='utf-8') as fh:
             fh.write(CONF_TEMPLATE)
         os.chmod(path, 0o640)          # whatever the umask (cron's, or a caller's)
-        try:
-            os.chown(path, 0, grp.getgrnam('wazuh').gr_gid)
-        except (KeyError, OSError):
-            pass
+        for group in ('wazuh', 'wazuh-manager'):    # 4.x, 5.x
+            try:
+                os.chown(path, 0, grp.getgrnam(group).gr_gid)
+                break
+            except (KeyError, OSError):
+                pass
     except OSError:
         pass
 
@@ -419,9 +432,12 @@ def error_events(state, error, now):
 
 # ---------------------------------------------------------------- output and state
 
+def event_body(event):
+    return json.dumps({'jt_wazuh_health': event}, sort_keys=True, separators=(',', ':'))
+
+
 def send(queue, event, dry=False):
-    body = json.dumps({'jt_wazuh_health': event}, sort_keys=True, separators=(',', ':'))
-    msg = '1:%s:%s' % (LOCATION, body)
+    msg = '1:%s:%s' % (LOCATION, event_body(event))
     if dry:
         print(msg)
         return
@@ -450,6 +466,35 @@ def save_state(path, state):
     os.replace(tmp, path)
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+def is_5x(wazuh):
+    """A 5.x manager tree (the same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    """jt5.py: installed next to this script; in the source tree, packs5-base/scripts."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(here, '..', '..', '..', 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+def send5(jt5, events, dry=False):
+    """Every event of a run in one request to the engine (agent 000, queue 1, location
+    jt-wazuh-health: what the 4.x script wrote to analysisd). Raises OSError when it fails."""
+    if dry:
+        for ev in events:
+            print('1:%s:%s' % (LOCATION, event_body(ev)))
+        return
+    ok, detail = jt5.emit_many(LOCATION, [event_body(ev) for ev in events])
+    if not ok:
+        raise OSError(detail)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--wazuh-path', default='/var/ossec')
@@ -458,6 +503,11 @@ def main(argv=None):
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
     quiet = args.dry_run or args.list
+    jt5 = load_jt5() if is_5x(wazuh) else None
+    if jt5 is not None and not jt5.is_master():
+        # 5.x: the agent table has no node column; the master judges every agent
+        log('Wazuh 5.x worker: the master judges every agent, nothing to do here')
+        return 0
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', STATE_NAME)
     now = int(time.time())
@@ -467,11 +517,21 @@ def main(argv=None):
     conf, warnings = read_conf(wazuh, create=not args.dry_run)
     for w in warnings:
         log('%s: %s' % (CONF_NAME, w))
-    node, node_type = cluster_info(wazuh)
+    if jt5 is None:
+        node, node_type = cluster_info(wazuh)
+        reporter = node or 'standalone'
+        where = node or 'standalone'
+    else:
+        node, node_type = None, None      # judge every agent, duplicates included
+        reporter = jt5.node_name()
+        where = '%s (5.x master)' % reporter
     events = run_checks(state, now)
     try:
-        all_agents = agents(os.path.join(wazuh, 'queue', 'db', 'wdb'))
-    except (OSError, ValueError) as exc:
+        if jt5 is None:
+            all_agents = agents(os.path.join(wazuh, 'queue', 'db', 'wdb'))
+        else:
+            all_agents = agent_rows(jt5.agents())
+    except (OSError, ValueError, RuntimeError) as exc:
         log('cannot read the agent table: %s' % exc)
         events += error_events(state, 'cannot read the agent table from wazuh-db: %s' % exc, now)
         all_agents = None
@@ -492,17 +552,25 @@ def main(argv=None):
                 if f['event'] == 'duplicate':
                     print('duplicate name %s: %s' % (f['agent_name'], f['statuses']))
             print('(node %s%s judges %d of %d agents; critical after %d minutes, others after %d hours)' % (
-                node or 'standalone', ' (%s)' % node_type if node else '', len(mine), len(all_agents),
+                where, ' (%s)' % node_type if node else '', len(mine), len(all_agents),
                 conf['critical_minutes'], conf['offline_hours']))
             return 0
         new_events, state['findings'] = evaluate(found, online, state.get('findings') or {}, conf, now)
         events += new_events
     for ev in events:
-        ev['reporter'] = node or 'standalone'
+        ev['reporter'] = reporter
+    if jt5 is None:
+        for ev in events:
+            try:
+                send(queue, ev, dry=args.dry_run)
+            except OSError as exc:
+                log('cannot write to the analysisd queue: %s' % exc)
+                return 2
+    else:
         try:
-            send(queue, ev, dry=args.dry_run)
+            send5(jt5, events, dry=args.dry_run)
         except OSError as exc:
-            log('cannot write to the analysisd queue: %s' % exc)
+            log('cannot hand the events to the engine: %s' % exc)
             return 2
     if not quiet:
         state['version'] = VERSION

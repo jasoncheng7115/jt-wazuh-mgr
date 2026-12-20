@@ -22182,6 +22182,72 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                          % (group['name'], group['name'], ', '.join(extra)))
         return steps
 
+    def _pack5_script_manifest(pack_id):
+        """The manifest with only the scripts that have a 5.x mode (listed in v5/manager.yml), or None.
+        Those scripts detect a 5.x tree from --wazuh-path and then use packs5-base/scripts/jt5.py for
+        the manager I/O (events into the engine, the indexer as the manager, the agent table)."""
+        import yaml
+        spec = os.path.join(PACKS_DIR, pack_id, 'v5', 'manager.yml')
+        if not os.path.isfile(spec):
+            return None
+        with open(spec, encoding='utf-8') as fh:
+            names = set((yaml.safe_load(fh) or {}).get('scripts') or [])
+        manifest = dict(_read_manifest(pack_id) or {})
+        manifest['scripts'] = [e for e in (manifest.get('scripts') or []) if e.get('name') in names]
+        return manifest if manifest['scripts'] else None
+
+    def _pack5_scripts(pack_id, remove=False):
+        """Put a pack's manager-side scripts (and jt5.py) on this 5.x manager and schedule them, or say
+        what to do when this tool does not run on the manager. Remove takes the schedule and the
+        pack's scripts away (jt5.py stays: other packs use it)."""
+        import shutil
+        manifest = _pack5_script_manifest(pack_id)
+        if not manifest:
+            return []
+        home = WAZUH_LAYOUTS[5]['home']
+        bindir = os.path.join(home, 'etc', 'jt-packs', 'bin')
+        names = [e['name'] for e in manifest['scripts']]
+        if remove:
+            steps = []
+            cron = _cron_path(pack_id)
+            if os.path.exists(cron):
+                os.remove(cron)
+                steps.append('schedule removed: %s' % cron)
+            for e in manifest['scripts']:
+                dest = os.path.join(home, e['dest'])
+                if os.path.isfile(dest):
+                    os.remove(dest)
+                    steps.append('script removed: %s' % dest)
+            return steps
+        if not os.path.isdir(home):
+            python = PACK_SYSTEM_PYTHON
+            lines = ['%s root %s %s %s' % (e['cron'], python, os.path.join(home, e['dest']),
+                                           (e.get('args') or '').format(wazuh_path=home))
+                     for e in manifest['scripts'] if e.get('cron')]
+            return ['manager scripts: this tool is not running on the 5.x manager, so copy %s and '
+                    'packs5-base/scripts/jt5.py to %s/ on the master node and add to /etc/cron.d/%s: %s'
+                    % (', '.join(names), bindir, os.path.basename(_cron_path(pack_id)), ' | '.join(lines))]
+        os.makedirs(bindir, exist_ok=True)
+        written = []
+        for src, dest in [(os.path.join(PACKS5_BASE_DIR, 'scripts', 'jt5.py'), os.path.join(bindir, 'jt5.py'))] + [
+                (os.path.join(PACKS_DIR, pack_id, 'scripts', e['name']), os.path.join(home, e['dest']))
+                for e in manifest['scripts']]:
+            if not _validate_dest(os.path.relpath(dest, home)) or not os.path.isfile(src):
+                raise ValueError('Refusing script %s' % os.path.basename(src))
+            shutil.copy2(src, dest)
+            os.chmod(dest, 0o750)
+            written.append(dest)
+        jobs = _schedule_scripts(manifest, home, written)
+        steps = ['manager scripts: %s (with jt5.py) in %s' % (', '.join(names), bindir)]
+        for j in jobs:
+            steps.append('scheduled %s %s%s' % (j['script'], j['schedule'],
+                                               '' if j['written'] else ' (not written: no /etc/cron.d; add: %s)'
+                                               % j['crontab_line']))
+        steps.append('these scripts report on every agent from the indexer and run on the master node only')
+        return steps
+
+    app.jtwm__pack5_scripts = _pack5_scripts        # for tests/test_jt5.py
+
     @app.route('/api/packs5/<pack_id>/install', methods=['POST'])
     @login_required
     @require_capability('rule_packs_v5')
@@ -22195,6 +22261,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             version = (_read_manifest(pack_id) or {}).get('version', '')
             steps = pack5.install(ix, PACKS_DIR, PACKS5_BASE_DIR, pack_id, version)
             steps += _pack5_agent_group(pack_id)
+            steps += _pack5_scripts(pack_id)
+        except (ValueError, OSError) as e:
+            logger.warning("5.x pack %s scripts failed for '%s': %s", pack_id, user, e)
+            return jsonify({'error': 'The pack was installed in the indexer, but its manager scripts were not: %s'
+                                     % e}), 500
         except pack5.Pack5Error as e:
             logger.warning("5.x pack %s install failed for '%s': %s", pack_id, user, e)
             return jsonify({'error': str(e)}), 400
@@ -22216,6 +22287,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         user = (session.get('api_session') or {}).get('username', 'unknown')
         try:
             steps = pack5.remove(_indexer_from_body(request.get_json(silent=True) or {}), PACKS_DIR, pack_id)
+            steps += _pack5_scripts(pack_id, remove=True)
+        except OSError as e:
+            return jsonify({'error': 'Removed from the indexer, but not its manager scripts: %s' % e}), 500
         except pack5.Pack5Error as e:
             return jsonify({'error': str(e)}), 400
         except http_requests.exceptions.RequestException as e:

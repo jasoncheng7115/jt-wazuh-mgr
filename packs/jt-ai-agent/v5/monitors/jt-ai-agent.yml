@@ -1,0 +1,60 @@
+# jt-ai-agent 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 5.0 rules evaluate one event and keep no state; a monitor counts documents over a window and raises
+# an alert per group. lib/pack5.py monitor_body builds each monitor (format: packs/jt-fail2ban/v5/monitors/,
+# with the metrics / condition extension of packs/jt-account-guard/v5/monitors/).
+#
+# All three count EVENTS (wazuh-events-v5-*) by the decoder's event.action: the decoder gives each audit
+# line exactly one action, chosen in the 4.x rule order, so the monitors see the same lines the 4.x
+# if_matched_sid / if_matched_group lists held, without waiting for the detector's findings.
+# The 4.x "same session" is process.session_leader.entity_id (jt_ai.session); a line without a session
+# has no bucket, so it never correlates (as on 4.x).
+
+# 4.x 133746 (level 12): four or more destructive commands (133712) within ten minutes in one session.
+# A destructive command sent over SSH (133716, a child of 133712 on 4.x) counts as well.
+- id: '133746'
+  title: "AI agent: four or more destructive commands within ten minutes in one session"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-ai-agent, event.action: [destructive-command, destructive-remote-command]}
+  window: 10m
+  group_by: [process.session_leader.entity_id]
+  count: 4
+
+# 4.x 133745 (level 13): data sent out (133724 curl / wget upload, 133725 file-sharing, tunnel or
+# out-of-band service, 133759 browser upload) after reading credentials (group jt_ai_agent_credentials:
+# 133711, 133715, 133727, 133728, 133729, 133765) in the same session within 15 minutes. The send must
+# not be older than the first credential read in the bucket.
+- id: '133745'
+  title: "AI agent: data sent out after reading credentials in the same session"
+  level: critical
+  source: events
+  match:
+    wazuh.integration.name: jt-ai-agent
+    event.action: [private-key-read, private-key-shell-read, credential-file-read, credential-shell-read,
+                   env-file-read, browser-secrets-read, file-upload, file-sharing-service, browser-upload]
+  window: 15m
+  group_by: [process.session_leader.entity_id]
+  metrics:
+    creds: {count: {event.action: [private-key-read, private-key-shell-read, credential-file-read, credential-shell-read, env-file-read, browser-secrets-read]}}
+    sends: {count: {event.action: [file-upload, file-sharing-service, browser-upload]}}
+    first_creds: {first: {event.action: [private-key-read, private-key-shell-read, credential-file-read, credential-shell-read, env-file-read, browser-secrets-read]}}
+    last_send: {last: {event.action: [file-upload, file-sharing-service, browser-upload]}}
+  condition: "creds >= 1 && sends >= 1 && last_send >= first_creds"
+
+# 4.x 133761 (level 8): JavaScript in a page (133748) or a password typed (133758) after the agent opened
+# an internal or administration page (133760) in the same session within 15 minutes.
+- id: '133761'
+  title: "AI agent: JavaScript or a password in the browser after opening an internal or administration page"
+  level: medium
+  source: events
+  match:
+    wazuh.integration.name: jt-ai-agent
+    event.action: [browser-internal-page, browser-javascript, browser-password]
+  window: 15m
+  group_by: [process.session_leader.entity_id]
+  metrics:
+    pages: {count: {event.action: browser-internal-page}}
+    acts: {count: {event.action: [browser-javascript, browser-password]}}
+    first_page: {first: {event.action: browser-internal-page}}
+    last_act: {last: {event.action: [browser-javascript, browser-password]}}
+  condition: "pages >= 1 && acts >= 1 && last_act >= first_page"

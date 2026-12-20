@@ -1,0 +1,109 @@
+# PHP-FPM's own log, the lines the standard space does not claim.
+#
+# The 5.0 standard space has decoder/php-fpm/0 (integration linux) for the worker lines of the log
+# file ("[22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 exited on signal 11 (SIGSEGV - core
+# dumped) after 3.5 seconds from start": service.type php-fpm, service.name the pool, event.reason the
+# signal). The rules 133122 / 133124 read those standard copies. This file takes what it leaves out:
+#   file shape   (error_log = /var/log/php8.2-fpm.log)
+#     [22-Oct-2026 10:00:01] WARNING: [pool www] server reached pm.max_children setting (5), consider raising it
+#     [22-Oct-2026 10:00:01] WARNING: [pool www] child 4242 said into stderr: "PHP Fatal error:  Allowed memory size of ... in Unknown on line 0"
+#     and a worker exit whose shape the standard decoder's check does not accept (another level,
+#     fractions of a second in the time)
+#   syslog shape (error_log = syslog, FreeBSD and some containers; the standard space has no decoder)
+#     php-fpm[812]: [WARNING] [pool www] child 4242 exited on signal 11 (SIGSEGV) after 3.5 seconds from start
+# Only the lines a rule uses are taken (worker exits on a signal, pool at its process limit, memory
+# exhausted before any script ran), so the rest of the log is not indexed a second time.
+#
+# Fields: service.type php-fpm, service.name the pool, process.pid the worker, event.reason the
+# signal name, log.level, message (the line after the level), event.dataset jt-php.fpm (file) or
+# jt-php.fpm-syslog, and one classification tag:
+#   jt-php.fpm-signal       a worker ended by a signal (the rules tell faults from restarts by event.reason)
+#   jt-php.fpm-max-children the pool reached pm.max_children
+#   jt-php.early-oom        "Allowed memory size of N bytes exhausted ... in Unknown on line 0"
+name: decoder/jt-php-fpm/0
+enabled: true
+metadata:
+  title: PHP-FPM log file lines
+  author: Jason Tools
+  description: PHP-FPM master log lines the standard php-fpm decoder does not claim (pool at its process limit, worker output with early memory exhaustion, unusual worker exit shapes).
+  references:
+    - https://github.com/php/php-src/blob/PHP-8.3/sapi/fpm/fpm/fpm_children.c
+    - https://www.php.net/manual/en/install.fpm.configuration.php
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^[[][0-9]{2}-[A-Za-z]{3}-[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?[]] (NOTICE|WARNING|ERROR|ALERT|DEBUG): ') AND (regex_match($event.original, 'reached (pm[.])?max_children setting') OR regex_match($event.original, 'Allowed memory size of [0-9]+ bytes exhausted.*? in Unknown on line 0') OR (regex_match($event.original, '[[]pool [^] ]+[]] child [0-9]+ exited on signal [0-9]+ [(]SIG[A-Z0-9]+') AND regex_not_match($event.original, '^[[][0-9]{2}-[A-Z][a-z]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2}[]] (NOTICE|WARNING): [[]pool [^]]+[]] child [0-9]+ exited on signal [0-9]+ [(]SIG[A-Z0-9]+( - core dumped)?[)] after [0-9]+[.][0-9]+ seconds from start$')))"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-php
+      - event.dataset: jt-php.fpm
+      - service.type: php-fpm
+      - _fpm.level: "regex_extract($event.original, '^[[][^]]+[]] ([A-Z]+): ')"
+      - message: "regex_extract($event.original, '^[[][^]]+[]] [A-Z]+: (.*)$')"
+  - check: exists($_fpm.level)
+    map:
+      - log.level: lowercase($_fpm.level)
+---
+name: decoder/jt-php-fpm-syslog/0
+enabled: true
+metadata:
+  title: PHP-FPM through syslog
+  author: Jason Tools
+  description: PHP-FPM master log lines delivered by syslog (error_log = syslog), which the standard space does not decode; only worker exits on a signal, the pool process limit and early memory exhaustion are taken.
+  references:
+    - https://github.com/php/php-src/blob/PHP-8.3/sapi/fpm/fpm/fpm_children.c
+parents:
+  - decoder/jt-syslog/0
+check: "regex_match($process.name, '^php-fpm') AND regex_match($message, '^[[](NOTICE|WARNING|ERROR|ALERT|DEBUG)[]] ') AND (regex_match($message, 'reached (pm[.])?max_children setting') OR regex_match($message, 'Allowed memory size of [0-9]+ bytes exhausted.*? in Unknown on line 0') OR regex_match($message, '[[]pool [^] ]+[]] child [0-9]+ exited on signal [0-9]+ [(]SIG[A-Z0-9]+'))"
+normalize:
+  - map:
+      - event.module: jt-php
+      - event.dataset: jt-php.fpm-syslog
+      - service.type: php-fpm
+      - _fpm.level: "regex_extract($message, '^[[]([A-Z]+)[]] ')"
+      - message: "regex_extract($message, '^[[][A-Z]+[]] (.*)$')"
+  - check: exists($_fpm.level)
+    map:
+      - log.level: lowercase($_fpm.level)
+---
+# What the line says, for both shapes above.
+name: decoder/jt-php-fpm-event/0
+enabled: true
+metadata:
+  title: PHP-FPM events
+  author: Jason Tools
+  description: Classifies PHP-FPM master log lines (worker ended by a signal, pool at its process limit, memory exhausted before any script ran) into WCS fields.
+  references:
+    - https://github.com/php/php-src/blob/PHP-8.3/sapi/fpm/fpm/fpm_children.c
+parents:
+  - decoder/jt-php-fpm/0
+  - decoder/jt-php-fpm-syslog/0
+check: exists($message)
+normalize:
+  - check: "regex_match($message, '^[[]pool [^] ]+[]] ')"
+    map:
+      - service.name: "regex_extract($message, '^[[]pool ([^] ]+)[]] ')"
+  - check: "regex_match($message, 'Allowed memory size of [0-9]+ bytes exhausted.*? in Unknown on line 0')"
+    map:
+      - tags: array_append(jt-php.early-oom)
+      - event.category: array_append(process)
+      - event.type: array_append(error)
+      - event.reason: memory exhausted before any script ran
+  - check: "regex_match($message, '[]] child [0-9]+ exited on signal [0-9]+ [(]SIG[A-Z0-9]+')"
+    map:
+      - tags: array_append(jt-php.fpm-signal)
+      - event.category: array_append(process)
+      - event.type: array_append(end)
+      - event.action: stopped
+      - event.outcome: failure
+      - event.reason: "regex_extract($message, ' exited on signal [0-9]+ [(](SIG[A-Z0-9]+)')"
+      - _fpm.pid: "regex_extract($message, '[]] child ([0-9]+) exited on signal ')"
+  - check: "regex_match($message, 'reached (pm[.])?max_children setting')"
+    map:
+      - tags: array_append(jt-php.fpm-max-children)
+      - event.category: array_append(process)
+      - event.type: array_append(info)
+      - event.reason: pool reached pm.max_children
+  - check: exists($_fpm.pid)
+    map:
+      - process.pid: parse_long($_fpm.pid)

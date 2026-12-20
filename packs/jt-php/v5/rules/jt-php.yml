@@ -1,0 +1,2691 @@
+# jt-php rules for Wazuh 5.x (Sigma, beta). One rule per 4.x rule of level 3 or more, tagged
+# jt.rule.<4.x id> and jt.pack.jt-php. Levels: 4.x 3 -> informational, 4-6 -> low, 7-9 -> medium,
+# 10-12 -> high. Sigma rules are independent (no if_sid): where a 4.x child rule replaced its parent,
+# the parent excludes the child's case, so an event gives one finding. The frequency rules 133128 and
+# 133134 are Alerting monitors (monitors/jt-php.yml).
+# Sources: this pack's decoders (version check, PHP-FPM syslog / pool / worker output, nginx and
+# Apache early memory exhaustion: wazuh.integration.name jt-php) and the standard space (kernel lines
+# and the PHP-FPM log file's worker exits: linux; file integrity: wazuh-fim; auditd; Sysmon: windows;
+# access logs: apache-http). Sigma on 5.0 GA: no working |re, case sensitive, a value with a newline
+# is mis-evaluated: the 4.x regexes became wildcard lists (see PORTING.md for what each one loses).
+# The wildcard lists were generated from the 4.x patterns (case variants, setting forms); when
+# editing by hand keep each list consistent across the rules that share it (133140-133143 diff lists,
+# 133150-133152 upload lists, 133170 / 133171 executable lists).
+- metadata:
+    title: 'PHP on {{host.name}} misses a php.net security release: {{message}}'
+    author: Jason Tools
+    description: 'The PHP that serves web requests on this agent (FPM, CGI, mod_php...) is behind the latest security release of its supported branch, and the package follows php.net
+      (deb.sury.org, Remi, FreeBSD, Alpine, Windows builds). New finding or changed (a newer release, a partial update). 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133102
+  sigma_id: jt-php-133102
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason: behind_security
+      tags: jt-php.sapi-web
+    condition: jtint and sel
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133102
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} is on a branch php.net no longer fixes: {{message}}'
+    author: Jason Tools
+    description: 'php.net no longer publishes security fixes for this PHP branch, the package follows php.net (it is not a distribution backport) and it serves web requests. 4.x level
+      12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133103
+  sigma_id: jt-php-133103
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason: eol
+      tags: jt-php.sapi-web
+    condition: jtint and sel
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133103
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} is {{event.reason}}, command line or workstation install: {{message}}'
+    author: Jason Tools
+    description: 'Behind a security release or on an unsupported branch, but only the command line is installed, or the host is a macOS workstation (Homebrew, MAMP): an update to schedule,
+      not an exposed service.'
+    references:
+    - Migrated from jt-php 4.x rule 133104
+  sigma_id: jt-php-133104
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason:
+      - behind_security
+      - eol
+      tags:
+      - jt-php.sapi-cli
+      - jt-php.sapi-desktop
+    condition: jtint and sel
+  tags:
+  - jt.rule.133104
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} still needs an update: {{message}}'
+    author: Jason Tools
+    description: 'Weekly reminder: the PHP of this agent is still behind a security release or on an unsupported branch.'
+    references:
+    - Migrated from jt-php 4.x rule 133105
+  sigma_id: jt-php-133105
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: version-reminder
+    condition: jtint and sel
+  tags:
+  - jt.rule.133105
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} is behind a bug-fix release: {{message}}'
+    author: Jason Tools
+    description: 'The installed PHP is behind the latest release of its branch, but no security release was missed.'
+    references:
+    - Migrated from jt-php 4.x rule 133106
+  sigma_id: jt-php-133106
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason: behind
+    condition: jtint and sel
+  tags:
+  - jt.rule.133106
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} comes from the distribution: {{message}}'
+    author: Jason Tools
+    description: 'Distribution packages (Debian, Ubuntu, RHEL...) keep their version and backport fixes: php.net cannot say whether they are fixed; the distribution advisories and the
+      vulnerability detection can.'
+    references:
+    - Migrated from jt-php 4.x rule 133107
+  sigma_id: jt-php-133107
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason: distro
+    condition: jtint and sel
+  tags:
+  - jt.rule.133107
+  - jt.pack.jt-php
+- metadata:
+    title: 'Distribution PHP on {{host.name}} is on an unsupported branch: {{message}}'
+    author: Jason Tools
+    description: 'A distribution PHP package on a branch php.net no longer supports: fixes depend on the distribution''s own long-term support.'
+    references:
+    - Migrated from jt-php 4.x rule 133108
+  sigma_id: jt-php-133108
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - version-new
+      - version-changed
+      event.reason: distro_eol
+    condition: jtint and sel
+  tags:
+  - jt.rule.133108
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP on {{host.name}} was updated or removed: {{message}}'
+    author: Jason Tools
+    description: A PHP branch that was behind or unsupported was updated or removed.
+    references:
+    - Migrated from jt-php 4.x rule 133109
+  sigma_id: jt-php-133109
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: version-fixed
+    condition: jtint and sel
+  tags:
+  - jt.rule.133109
+  - jt.pack.jt-php
+- metadata:
+    title: 'php.net release: {{message}}'
+    author: Jason Tools
+    description: php.net published a new PHP release (or stopped listing a branch as supported) since the last check.
+    references:
+    - Migrated from jt-php 4.x rule 133110
+  sigma_id: jt-php-133110
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: release
+    condition: jtint and sel
+  tags:
+  - jt.rule.133110
+  - jt.pack.jt-php
+- metadata:
+    title: 'jt-php version check: php.net unreachable ({{error.message}})'
+    author: Jason Tools
+    description: The version check could not read php.net's release data; the last copy is used for up to 48 hours.
+    references:
+    - Migrated from jt-php 4.x rule 133111
+  sigma_id: jt-php-133111
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: status-failing
+    condition: jtint and sel
+  tags:
+  - jt.rule.133111
+  - jt.pack.jt-php
+- metadata:
+    title: 'jt-php version check stopped: {{message}} ({{error.message}})'
+    author: Jason Tools
+    description: 'No php.net release data for two days or more: PHP versions are not being checked. 4.x level 10, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133112
+  sigma_id: jt-php-133112
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: status-stale
+    condition: jtint and sel
+  tags:
+  - jt.rule.133112
+  - jt.pack.jt-php
+- metadata:
+    title: 'jt-php version check: package inventory unreadable ({{error.message}})'
+    author: Jason Tools
+    description: 'The package inventory could not be read (4.x: wazuh-db; 5.x: the indexer''s wazuh-states-inventory-packages): PHP versions are not being checked. 4.x level 10, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133113
+  sigma_id: jt-php-133113
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action:
+      - status-wdb_error
+      - status-inventory_error
+    condition: jtint and sel
+  tags:
+  - jt.rule.133113
+  - jt.pack.jt-php
+- metadata:
+    title: 'jt-php version check: {{message}}'
+    author: Jason Tools
+    description: php.net release data could be read again.
+    references:
+    - Migrated from jt-php 4.x rule 133114
+  sigma_id: jt-php-133114
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.action: status-recovered
+    condition: jtint and sel
+  tags:
+  - jt.rule.133114
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-FPM worker crashed with {{event.reason}} (pool {{service.name}}, child {{process.pid}})'
+    author: Jason Tools
+    description: 'A PHP-FPM worker was killed by a fault signal (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGSYS, SIGTRAP): memory corruption, either a bug or an exploit attempt. Read
+      from the standard php-fpm decoder''s copy of the log file line, or from this pack''s decoder for the shapes it does not take.'
+    references:
+    - Migrated from jt-php 4.x rule 133122
+  sigma_id: jt-php-133122
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    std:
+      wazuh.integration.name: linux
+      service.type: php-fpm
+      event.action: stopped
+    own:
+      wazuh.integration.name: jt-php
+      event.dataset: jt-php.fpm
+      tags: jt-php.fpm-signal
+    fault:
+      event.reason:
+      - SIGSEGV
+      - SIGBUS
+      - SIGILL
+      - SIGFPE
+      - SIGABRT
+      - SIGSYS
+      - SIGTRAP
+    condition: (std or own) and fault
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133122
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-FPM worker crashed with {{event.reason}} (pool {{service.name}}, child {{process.pid}}, syslog)'
+    author: Jason Tools
+    description: 'A PHP-FPM worker was killed by a fault signal, PHP-FPM logging through syslog.'
+    references:
+    - Migrated from jt-php 4.x rule 133123
+  sigma_id: jt-php-133123
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.dataset: jt-php.fpm-syslog
+      tags: jt-php.fpm-signal
+    fault:
+      event.reason:
+      - SIGSEGV
+      - SIGBUS
+      - SIGILL
+      - SIGFPE
+      - SIGABRT
+      - SIGSYS
+      - SIGTRAP
+    condition: jtint and sel and fault
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133123
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-FPM worker ended by {{event.reason}} (pool {{service.name}})'
+    author: Jason Tools
+    description: 'A PHP-FPM worker ended by a signal that is not a fault (SIGTERM, SIGKILL, SIGQUIT: restart, request_terminate_timeout, memory limit).'
+    references:
+    - Migrated from jt-php 4.x rule 133124
+  sigma_id: jt-php-133124
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    std:
+      wazuh.integration.name: linux
+      service.type: php-fpm
+      event.action: stopped
+    stdsig:
+      event.reason: 'SIG*'
+    own:
+      wazuh.integration.name: jt-php
+      tags: jt-php.fpm-signal
+    fault:
+      event.reason:
+      - SIGSEGV
+      - SIGBUS
+      - SIGILL
+      - SIGFPE
+      - SIGABRT
+      - SIGSYS
+      - SIGTRAP
+    oom:
+      tags: jt-php.early-oom
+    condition: ((std and stdsig) or own) and not fault and not oom
+  tags:
+  - jt.rule.133124
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-FPM pool {{service.name}} reached its process limit; requests are queuing'
+    author: Jason Tools
+    description: 'The pool reached pm.max_children (load, or a flood of slow requests). 4.x reported it once per 10 minutes (ignore 600); 5.x has no ignore, every line is a finding.'
+    references:
+    - Migrated from jt-php 4.x rule 133125
+  sigma_id: jt-php-133125
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      tags: jt-php.fpm-max-children
+    other:
+      tags:
+      - jt-php.fpm-signal
+      - jt-php.early-oom
+    condition: jtint and sel and not other
+  tags:
+  - jt.rule.133125
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP ran out of memory before any script ran (PHP-FPM pool {{service.name}})'
+    author: Jason Tools
+    description: 'PHP-FPM worker output: "Allowed memory size ... exhausted ... in Unknown on line 0", memory ran out while PHP was still reading the request (headers, POST body, uploads).'
+    references:
+    - Migrated from jt-php 4.x rule 133132
+  sigma_id: jt-php-133132
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.dataset: jt-php.fpm
+      tags: jt-php.early-oom
+    crash:
+      tags: jt-php.fpm-signal
+      event.reason:
+      - SIGSEGV
+      - SIGBUS
+      - SIGILL
+      - SIGFPE
+      - SIGABRT
+      - SIGSYS
+      - SIGTRAP
+    condition: jtint and sel and not crash
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+    subtechnique:
+      id:
+      - T1499.004
+      name:
+      - Application or System Exploitation
+  tags:
+  - jt.rule.133132
+  - jt.pack.jt-php
+- metadata:
+    title: PHP ran out of memory before any script ran (PHP-FPM through syslog)
+    author: Jason Tools
+    description: 'PHP-FPM through syslog: memory exhausted before any script ran.'
+    references:
+    - Migrated from jt-php 4.x rule 133133
+  sigma_id: jt-php-133133
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.dataset: jt-php.fpm-syslog
+      tags: jt-php.early-oom
+    crash:
+      tags: jt-php.fpm-signal
+      event.reason:
+      - SIGSEGV
+      - SIGBUS
+      - SIGILL
+      - SIGFPE
+      - SIGABRT
+      - SIGSYS
+      - SIGTRAP
+    condition: jtint and sel and not crash
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+    subtechnique:
+      id:
+      - T1499.004
+      name:
+      - Application or System Exploitation
+  tags:
+  - jt.rule.133133
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP ran out of memory before any script ran (nginx, client {{source.address}}, {{http.request.method}} {{url.original}})'
+    author: Jason Tools
+    description: 'nginx error log: PHP reported "Allowed memory size ... exhausted ... in Unknown on line 0" through FastCGI, memory ran out while PHP was parsing the request. Ordinary
+      scripts that use too much memory name their own file and line and are not reported here.'
+    references:
+    - Migrated from jt-php 4.x rule 133130
+  sigma_id: jt-php-133130
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.dataset: jt-php.nginx-error
+      tags: jt-php.early-oom
+    condition: jtint and sel
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+    subtechnique:
+      id:
+      - T1499.004
+      name:
+      - Application or System Exploitation
+  tags:
+  - jt.rule.133130
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP ran out of memory before any script ran (Apache, client {{source.address}})'
+    author: Jason Tools
+    description: 'Apache 2.4 error log ([php:error]): memory exhausted before any script ran.'
+    references:
+    - Migrated from jt-php 4.x rule 133131
+  sigma_id: jt-php-133131
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    jtint:
+      wazuh.integration.name: jt-php
+    sel:
+      event.dataset: jt-php.apache-error
+      tags: jt-php.early-oom
+    condition: jtint and sel
+  mitre:
+    tactic:
+      id:
+      - TA0040
+      name:
+      - Impact
+    technique:
+      id:
+      - T1499
+      name:
+      - Endpoint Denial of Service
+    subtechnique:
+      id:
+      - T1499.004
+      name:
+      - Application or System Exploitation
+  tags:
+  - jt.rule.133131
+  - jt.pack.jt-php
+- metadata:
+    title: 'A PHP process segfaulted (kernel): {{process.name}}[{{process.pid}}] in {{file.name}}'
+    author: Jason Tools
+    description: 'The kernel''s record of a crash of a PHP process (FPM, CGI, LiteSpeed, FrankenPHP), or of a web server with mod_php crashing inside libphp.'
+    references:
+    - Migrated from jt-php 4.x rule 133126
+  sigma_id: jt-php-133126
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    kern:
+      wazuh.integration.name: linux
+      event.reason: segmentation fault
+    phpproc:
+      'process.name|startswith':
+      - php
+      - lsphp
+      - frankenphp
+    phplib:
+      file.name:
+      - 'libphp*.so'
+      - 'php*.so'
+    condition: kern and (phpproc or phplib)
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133126
+  - jt.pack.jt-php
+- metadata:
+    title: 'A PHP process was killed by a CPU fault (kernel): {{message}}'
+    author: Jason Tools
+    description: 'General protection fault, invalid opcode, divide error, stack segment or int3 trap in a PHP process, or in Apache / httpd inside libphp: what the kernel prints instead
+      of a segfault line.'
+    references:
+    - Migrated from jt-php 4.x rule 133127
+  sigma_id: jt-php-133127
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    kern:
+      wazuh.integration.name: linux
+      process.name: kernel
+    trap:
+      message:
+      - 'traps: php*] general protection fault *'
+      - 'traps: php*] trap invalid opcode *'
+      - 'traps: php*] trap divide error *'
+      - 'traps: php*] trap stack segment *'
+      - 'traps: php*] trap int3 *'
+      - 'traps: lsphp*] general protection fault *'
+      - 'traps: lsphp*] trap invalid opcode *'
+      - 'traps: lsphp*] trap divide error *'
+      - 'traps: lsphp*] trap stack segment *'
+      - 'traps: lsphp*] trap int3 *'
+      - 'traps: frankenphp*] general protection fault *'
+      - 'traps: frankenphp*] trap invalid opcode *'
+      - 'traps: frankenphp*] trap divide error *'
+      - 'traps: frankenphp*] trap stack segment *'
+      - 'traps: frankenphp*] trap int3 *'
+      - 'traps: apache2[*] general protection fault * in libphp*.so*'
+      - 'traps: apache2[*] general protection fault * in php*.so*'
+      - 'traps: apache2[*] trap invalid opcode * in libphp*.so*'
+      - 'traps: apache2[*] trap invalid opcode * in php*.so*'
+      - 'traps: apache2[*] trap divide error * in libphp*.so*'
+      - 'traps: apache2[*] trap divide error * in php*.so*'
+      - 'traps: apache2[*] trap stack segment * in libphp*.so*'
+      - 'traps: apache2[*] trap stack segment * in php*.so*'
+      - 'traps: apache2[*] trap int3 * in libphp*.so*'
+      - 'traps: apache2[*] trap int3 * in php*.so*'
+      - 'traps: httpd[*] general protection fault * in libphp*.so*'
+      - 'traps: httpd[*] general protection fault * in php*.so*'
+      - 'traps: httpd[*] trap invalid opcode * in libphp*.so*'
+      - 'traps: httpd[*] trap invalid opcode * in php*.so*'
+      - 'traps: httpd[*] trap divide error * in libphp*.so*'
+      - 'traps: httpd[*] trap divide error * in php*.so*'
+      - 'traps: httpd[*] trap stack segment * in libphp*.so*'
+      - 'traps: httpd[*] trap stack segment * in php*.so*'
+      - 'traps: httpd[*] trap int3 * in libphp*.so*'
+      - 'traps: httpd[*] trap int3 * in php*.so*'
+    condition: kern and trap
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133127
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP configuration changed: {{file.path}}'
+    author: Jason Tools
+    description: 'php.ini, conf.d or an FPM pool file was created or changed (Debian/Ubuntu /etc/php/<v>/..., RHEL /etc/php.ini /etc/php.d /etc/php-fpm.*, Remi SCL /etc/opt/remi/phpNN,
+      FreeBSD /usr/local/etc/php*).'
+    references:
+    - Migrated from jt-php 4.x rule 133140
+  sigma_id: jt-php-133140
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    act:
+      event.action:
+      - created
+      - modified
+    conf:
+      file.path:
+      - '/etc/php/*/*.ini'
+      - '/etc/php/*/*.conf'
+      - /etc/php.ini
+      - '/etc/php.d/*.ini'
+      - /etc/php-fpm.conf
+      - '/etc/php-fpm.d/*.conf'
+      - '/etc/opt/remi/php*/*.ini'
+      - '/etc/opt/remi/php*/*.conf'
+      - /usr/local/etc/php.ini
+      - '/usr/local/etc/php/*.ini'
+      - /usr/local/etc/php-fpm.conf
+      - '/usr/local/etc/php-fpm.d/*.conf'
+    prepend:
+      file.diff:
+      - '*> auto_prepend_file = *'
+      - '*> php_admin_value[auto_prepend_file] = *'
+      - '*> php_value[auto_prepend_file] = *'
+      - '*> php_admin_flag[auto_prepend_file] = *'
+      - '*> php_flag[auto_prepend_file] = *'
+      - '*> auto_prepend_file=/*'
+      - '*> auto_prepend_file="/*'
+      - '*> auto_prepend_file=''/*'
+      - '*> auto_prepend_file=C:*'
+      - '*> auto_prepend_file="C:*'
+      - '*> auto_append_file = *'
+      - '*> php_admin_value[auto_append_file] = *'
+      - '*> php_value[auto_append_file] = *'
+      - '*> php_admin_flag[auto_append_file] = *'
+      - '*> php_flag[auto_append_file] = *'
+      - '*> auto_append_file=/*'
+      - '*> auto_append_file="/*'
+      - '*> auto_append_file=''/*'
+      - '*> auto_append_file=C:*'
+      - '*> auto_append_file="C:*'
+    prepend_off:
+      file.diff:
+      - '*> auto_prepend_file = none*'
+      - '*> auto_prepend_file = None*'
+      - '*> auto_prepend_file = NONE*'
+      - '*> auto_prepend_file = ""*'
+      - '*> auto_prepend_file = ''''*'
+      - '*> php_admin_value[auto_prepend_file] = none*'
+      - '*> php_admin_value[auto_prepend_file] = None*'
+      - '*> php_admin_value[auto_prepend_file] = NONE*'
+      - '*> php_admin_value[auto_prepend_file] = ""*'
+      - '*> php_admin_value[auto_prepend_file] = ''''*'
+      - '*> php_value[auto_prepend_file] = none*'
+      - '*> php_value[auto_prepend_file] = None*'
+      - '*> php_value[auto_prepend_file] = NONE*'
+      - '*> php_value[auto_prepend_file] = ""*'
+      - '*> php_value[auto_prepend_file] = ''''*'
+      - '*> php_admin_flag[auto_prepend_file] = none*'
+      - '*> php_admin_flag[auto_prepend_file] = None*'
+      - '*> php_admin_flag[auto_prepend_file] = NONE*'
+      - '*> php_admin_flag[auto_prepend_file] = ""*'
+      - '*> php_admin_flag[auto_prepend_file] = ''''*'
+      - '*> php_flag[auto_prepend_file] = none*'
+      - '*> php_flag[auto_prepend_file] = None*'
+      - '*> php_flag[auto_prepend_file] = NONE*'
+      - '*> php_flag[auto_prepend_file] = ""*'
+      - '*> php_flag[auto_prepend_file] = ''''*'
+      - '*> auto_append_file = none*'
+      - '*> auto_append_file = None*'
+      - '*> auto_append_file = NONE*'
+      - '*> auto_append_file = ""*'
+      - '*> auto_append_file = ''''*'
+      - '*> php_admin_value[auto_append_file] = none*'
+      - '*> php_admin_value[auto_append_file] = None*'
+      - '*> php_admin_value[auto_append_file] = NONE*'
+      - '*> php_admin_value[auto_append_file] = ""*'
+      - '*> php_admin_value[auto_append_file] = ''''*'
+      - '*> php_value[auto_append_file] = none*'
+      - '*> php_value[auto_append_file] = None*'
+      - '*> php_value[auto_append_file] = NONE*'
+      - '*> php_value[auto_append_file] = ""*'
+      - '*> php_value[auto_append_file] = ''''*'
+      - '*> php_admin_flag[auto_append_file] = none*'
+      - '*> php_admin_flag[auto_append_file] = None*'
+      - '*> php_admin_flag[auto_append_file] = NONE*'
+      - '*> php_admin_flag[auto_append_file] = ""*'
+      - '*> php_admin_flag[auto_append_file] = ''''*'
+      - '*> php_flag[auto_append_file] = none*'
+      - '*> php_flag[auto_append_file] = None*'
+      - '*> php_flag[auto_append_file] = NONE*'
+      - '*> php_flag[auto_append_file] = ""*'
+      - '*> php_flag[auto_append_file] = ''''*'
+    urlinc:
+      file.diff:
+      - '*> allow_url_include = on*'
+      - '*> allow_url_include = "on*'
+      - '*> allow_url_include = On*'
+      - '*> allow_url_include = "On*'
+      - '*> allow_url_include = ON*'
+      - '*> allow_url_include = "ON*'
+      - '*> allow_url_include = 1*'
+      - '*> allow_url_include = "1*'
+      - '*> allow_url_include = true*'
+      - '*> allow_url_include = "true*'
+      - '*> allow_url_include = True*'
+      - '*> allow_url_include = "True*'
+      - '*> allow_url_include = TRUE*'
+      - '*> allow_url_include = "TRUE*'
+      - '*> allow_url_include = yes*'
+      - '*> allow_url_include = "yes*'
+      - '*> allow_url_include = Yes*'
+      - '*> allow_url_include = "Yes*'
+      - '*> allow_url_include = YES*'
+      - '*> allow_url_include = "YES*'
+      - '*> php_admin_value[allow_url_include] = on*'
+      - '*> php_admin_value[allow_url_include] = "on*'
+      - '*> php_admin_value[allow_url_include] = On*'
+      - '*> php_admin_value[allow_url_include] = "On*'
+      - '*> php_admin_value[allow_url_include] = ON*'
+      - '*> php_admin_value[allow_url_include] = "ON*'
+      - '*> php_admin_value[allow_url_include] = 1*'
+      - '*> php_admin_value[allow_url_include] = "1*'
+      - '*> php_admin_value[allow_url_include] = true*'
+      - '*> php_admin_value[allow_url_include] = "true*'
+      - '*> php_admin_value[allow_url_include] = True*'
+      - '*> php_admin_value[allow_url_include] = "True*'
+      - '*> php_admin_value[allow_url_include] = TRUE*'
+      - '*> php_admin_value[allow_url_include] = "TRUE*'
+      - '*> php_admin_value[allow_url_include] = yes*'
+      - '*> php_admin_value[allow_url_include] = "yes*'
+      - '*> php_admin_value[allow_url_include] = Yes*'
+      - '*> php_admin_value[allow_url_include] = "Yes*'
+      - '*> php_admin_value[allow_url_include] = YES*'
+      - '*> php_admin_value[allow_url_include] = "YES*'
+      - '*> php_value[allow_url_include] = on*'
+      - '*> php_value[allow_url_include] = "on*'
+      - '*> php_value[allow_url_include] = On*'
+      - '*> php_value[allow_url_include] = "On*'
+      - '*> php_value[allow_url_include] = ON*'
+      - '*> php_value[allow_url_include] = "ON*'
+      - '*> php_value[allow_url_include] = 1*'
+      - '*> php_value[allow_url_include] = "1*'
+      - '*> php_value[allow_url_include] = true*'
+      - '*> php_value[allow_url_include] = "true*'
+      - '*> php_value[allow_url_include] = True*'
+      - '*> php_value[allow_url_include] = "True*'
+      - '*> php_value[allow_url_include] = TRUE*'
+      - '*> php_value[allow_url_include] = "TRUE*'
+      - '*> php_value[allow_url_include] = yes*'
+      - '*> php_value[allow_url_include] = "yes*'
+      - '*> php_value[allow_url_include] = Yes*'
+      - '*> php_value[allow_url_include] = "Yes*'
+      - '*> php_value[allow_url_include] = YES*'
+      - '*> php_value[allow_url_include] = "YES*'
+      - '*> php_admin_flag[allow_url_include] = on*'
+      - '*> php_admin_flag[allow_url_include] = "on*'
+      - '*> php_admin_flag[allow_url_include] = On*'
+      - '*> php_admin_flag[allow_url_include] = "On*'
+      - '*> php_admin_flag[allow_url_include] = ON*'
+      - '*> php_admin_flag[allow_url_include] = "ON*'
+      - '*> php_admin_flag[allow_url_include] = 1*'
+      - '*> php_admin_flag[allow_url_include] = "1*'
+      - '*> php_admin_flag[allow_url_include] = true*'
+      - '*> php_admin_flag[allow_url_include] = "true*'
+      - '*> php_admin_flag[allow_url_include] = True*'
+      - '*> php_admin_flag[allow_url_include] = "True*'
+      - '*> php_admin_flag[allow_url_include] = TRUE*'
+      - '*> php_admin_flag[allow_url_include] = "TRUE*'
+      - '*> php_admin_flag[allow_url_include] = yes*'
+      - '*> php_admin_flag[allow_url_include] = "yes*'
+      - '*> php_admin_flag[allow_url_include] = Yes*'
+      - '*> php_admin_flag[allow_url_include] = "Yes*'
+      - '*> php_admin_flag[allow_url_include] = YES*'
+      - '*> php_admin_flag[allow_url_include] = "YES*'
+      - '*> php_flag[allow_url_include] = on*'
+      - '*> php_flag[allow_url_include] = "on*'
+      - '*> php_flag[allow_url_include] = On*'
+      - '*> php_flag[allow_url_include] = "On*'
+      - '*> php_flag[allow_url_include] = ON*'
+      - '*> php_flag[allow_url_include] = "ON*'
+      - '*> php_flag[allow_url_include] = 1*'
+      - '*> php_flag[allow_url_include] = "1*'
+      - '*> php_flag[allow_url_include] = true*'
+      - '*> php_flag[allow_url_include] = "true*'
+      - '*> php_flag[allow_url_include] = True*'
+      - '*> php_flag[allow_url_include] = "True*'
+      - '*> php_flag[allow_url_include] = TRUE*'
+      - '*> php_flag[allow_url_include] = "TRUE*'
+      - '*> php_flag[allow_url_include] = yes*'
+      - '*> php_flag[allow_url_include] = "yes*'
+      - '*> php_flag[allow_url_include] = Yes*'
+      - '*> php_flag[allow_url_include] = "Yes*'
+      - '*> php_flag[allow_url_include] = YES*'
+      - '*> php_flag[allow_url_include] = "YES*'
+      - '*> allow_url_include=on*'
+      - '*> allow_url_include="on*'
+      - '*> allow_url_include=On*'
+      - '*> allow_url_include="On*'
+      - '*> allow_url_include=ON*'
+      - '*> allow_url_include="ON*'
+      - '*> allow_url_include=1*'
+      - '*> allow_url_include="1*'
+      - '*> allow_url_include=true*'
+      - '*> allow_url_include="true*'
+      - '*> allow_url_include=True*'
+      - '*> allow_url_include="True*'
+      - '*> allow_url_include=TRUE*'
+      - '*> allow_url_include="TRUE*'
+      - '*> allow_url_include=yes*'
+      - '*> allow_url_include="yes*'
+      - '*> allow_url_include=Yes*'
+      - '*> allow_url_include="Yes*'
+      - '*> allow_url_include=YES*'
+      - '*> allow_url_include="YES*'
+    restrict:
+      file.diff:
+      - '*< disable_functions = ?*'
+      - '*< php_admin_value[disable_functions] = ?*'
+      - '*< php_value[disable_functions] = ?*'
+      - '*< php_admin_flag[disable_functions] = ?*'
+      - '*< php_flag[disable_functions] = ?*'
+      - '*< open_basedir = ?*'
+      - '*< php_admin_value[open_basedir] = ?*'
+      - '*< php_value[open_basedir] = ?*'
+      - '*< php_admin_flag[open_basedir] = ?*'
+      - '*< php_flag[open_basedir] = ?*'
+      - '*< security.limit_extensions = ?*'
+      - '*< php_admin_value[security.limit_extensions] = ?*'
+      - '*< php_value[security.limit_extensions] = ?*'
+      - '*< php_admin_flag[security.limit_extensions] = ?*'
+      - '*< php_flag[security.limit_extensions] = ?*'
+    nodiff:
+      file.diff: null
+    condition: fim and act and conf and (nodiff or ((not prepend or prepend_off) and not urlinc and not restrict))
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133140
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP configuration file deleted: {{file.path}}'
+    author: Jason Tools
+    description: 'A php.ini, conf.d or FPM pool file was deleted.'
+    references:
+    - Migrated from jt-php 4.x rule 133141
+  sigma_id: jt-php-133141
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    act:
+      event.action: deleted
+    conf:
+      file.path:
+      - '/etc/php/*/*.ini'
+      - '/etc/php/*/*.conf'
+      - /etc/php.ini
+      - '/etc/php.d/*.ini'
+      - /etc/php-fpm.conf
+      - '/etc/php-fpm.d/*.conf'
+      - '/etc/opt/remi/php*/*.ini'
+      - '/etc/opt/remi/php*/*.conf'
+      - /usr/local/etc/php.ini
+      - '/usr/local/etc/php/*.ini'
+      - /usr/local/etc/php-fpm.conf
+      - '/usr/local/etc/php-fpm.d/*.conf'
+    condition: fim and act and conf
+  tags:
+  - jt.rule.133141
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP configuration now runs a file before or after every script, or includes code from URLs: {{file.path}}'
+    author: Jason Tools
+    description: 'The diff of a PHP configuration file adds auto_prepend_file or auto_append_file with a value (also as php_admin_value[...] in a pool file), or turns allow_url_include
+      on: the classic way to keep a back door that survives deleting the web shell. 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133142
+  sigma_id: jt-php-133142
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    act:
+      event.action:
+      - created
+      - modified
+    conf:
+      file.path:
+      - '/etc/php/*/*.ini'
+      - '/etc/php/*/*.conf'
+      - /etc/php.ini
+      - '/etc/php.d/*.ini'
+      - /etc/php-fpm.conf
+      - '/etc/php-fpm.d/*.conf'
+      - '/etc/opt/remi/php*/*.ini'
+      - '/etc/opt/remi/php*/*.conf'
+      - /usr/local/etc/php.ini
+      - '/usr/local/etc/php/*.ini'
+      - /usr/local/etc/php-fpm.conf
+      - '/usr/local/etc/php-fpm.d/*.conf'
+    prepend:
+      file.diff:
+      - '*> auto_prepend_file = *'
+      - '*> php_admin_value[auto_prepend_file] = *'
+      - '*> php_value[auto_prepend_file] = *'
+      - '*> php_admin_flag[auto_prepend_file] = *'
+      - '*> php_flag[auto_prepend_file] = *'
+      - '*> auto_prepend_file=/*'
+      - '*> auto_prepend_file="/*'
+      - '*> auto_prepend_file=''/*'
+      - '*> auto_prepend_file=C:*'
+      - '*> auto_prepend_file="C:*'
+      - '*> auto_append_file = *'
+      - '*> php_admin_value[auto_append_file] = *'
+      - '*> php_value[auto_append_file] = *'
+      - '*> php_admin_flag[auto_append_file] = *'
+      - '*> php_flag[auto_append_file] = *'
+      - '*> auto_append_file=/*'
+      - '*> auto_append_file="/*'
+      - '*> auto_append_file=''/*'
+      - '*> auto_append_file=C:*'
+      - '*> auto_append_file="C:*'
+    prepend_off:
+      file.diff:
+      - '*> auto_prepend_file = none*'
+      - '*> auto_prepend_file = None*'
+      - '*> auto_prepend_file = NONE*'
+      - '*> auto_prepend_file = ""*'
+      - '*> auto_prepend_file = ''''*'
+      - '*> php_admin_value[auto_prepend_file] = none*'
+      - '*> php_admin_value[auto_prepend_file] = None*'
+      - '*> php_admin_value[auto_prepend_file] = NONE*'
+      - '*> php_admin_value[auto_prepend_file] = ""*'
+      - '*> php_admin_value[auto_prepend_file] = ''''*'
+      - '*> php_value[auto_prepend_file] = none*'
+      - '*> php_value[auto_prepend_file] = None*'
+      - '*> php_value[auto_prepend_file] = NONE*'
+      - '*> php_value[auto_prepend_file] = ""*'
+      - '*> php_value[auto_prepend_file] = ''''*'
+      - '*> php_admin_flag[auto_prepend_file] = none*'
+      - '*> php_admin_flag[auto_prepend_file] = None*'
+      - '*> php_admin_flag[auto_prepend_file] = NONE*'
+      - '*> php_admin_flag[auto_prepend_file] = ""*'
+      - '*> php_admin_flag[auto_prepend_file] = ''''*'
+      - '*> php_flag[auto_prepend_file] = none*'
+      - '*> php_flag[auto_prepend_file] = None*'
+      - '*> php_flag[auto_prepend_file] = NONE*'
+      - '*> php_flag[auto_prepend_file] = ""*'
+      - '*> php_flag[auto_prepend_file] = ''''*'
+      - '*> auto_append_file = none*'
+      - '*> auto_append_file = None*'
+      - '*> auto_append_file = NONE*'
+      - '*> auto_append_file = ""*'
+      - '*> auto_append_file = ''''*'
+      - '*> php_admin_value[auto_append_file] = none*'
+      - '*> php_admin_value[auto_append_file] = None*'
+      - '*> php_admin_value[auto_append_file] = NONE*'
+      - '*> php_admin_value[auto_append_file] = ""*'
+      - '*> php_admin_value[auto_append_file] = ''''*'
+      - '*> php_value[auto_append_file] = none*'
+      - '*> php_value[auto_append_file] = None*'
+      - '*> php_value[auto_append_file] = NONE*'
+      - '*> php_value[auto_append_file] = ""*'
+      - '*> php_value[auto_append_file] = ''''*'
+      - '*> php_admin_flag[auto_append_file] = none*'
+      - '*> php_admin_flag[auto_append_file] = None*'
+      - '*> php_admin_flag[auto_append_file] = NONE*'
+      - '*> php_admin_flag[auto_append_file] = ""*'
+      - '*> php_admin_flag[auto_append_file] = ''''*'
+      - '*> php_flag[auto_append_file] = none*'
+      - '*> php_flag[auto_append_file] = None*'
+      - '*> php_flag[auto_append_file] = NONE*'
+      - '*> php_flag[auto_append_file] = ""*'
+      - '*> php_flag[auto_append_file] = ''''*'
+    urlinc:
+      file.diff:
+      - '*> allow_url_include = on*'
+      - '*> allow_url_include = "on*'
+      - '*> allow_url_include = On*'
+      - '*> allow_url_include = "On*'
+      - '*> allow_url_include = ON*'
+      - '*> allow_url_include = "ON*'
+      - '*> allow_url_include = 1*'
+      - '*> allow_url_include = "1*'
+      - '*> allow_url_include = true*'
+      - '*> allow_url_include = "true*'
+      - '*> allow_url_include = True*'
+      - '*> allow_url_include = "True*'
+      - '*> allow_url_include = TRUE*'
+      - '*> allow_url_include = "TRUE*'
+      - '*> allow_url_include = yes*'
+      - '*> allow_url_include = "yes*'
+      - '*> allow_url_include = Yes*'
+      - '*> allow_url_include = "Yes*'
+      - '*> allow_url_include = YES*'
+      - '*> allow_url_include = "YES*'
+      - '*> php_admin_value[allow_url_include] = on*'
+      - '*> php_admin_value[allow_url_include] = "on*'
+      - '*> php_admin_value[allow_url_include] = On*'
+      - '*> php_admin_value[allow_url_include] = "On*'
+      - '*> php_admin_value[allow_url_include] = ON*'
+      - '*> php_admin_value[allow_url_include] = "ON*'
+      - '*> php_admin_value[allow_url_include] = 1*'
+      - '*> php_admin_value[allow_url_include] = "1*'
+      - '*> php_admin_value[allow_url_include] = true*'
+      - '*> php_admin_value[allow_url_include] = "true*'
+      - '*> php_admin_value[allow_url_include] = True*'
+      - '*> php_admin_value[allow_url_include] = "True*'
+      - '*> php_admin_value[allow_url_include] = TRUE*'
+      - '*> php_admin_value[allow_url_include] = "TRUE*'
+      - '*> php_admin_value[allow_url_include] = yes*'
+      - '*> php_admin_value[allow_url_include] = "yes*'
+      - '*> php_admin_value[allow_url_include] = Yes*'
+      - '*> php_admin_value[allow_url_include] = "Yes*'
+      - '*> php_admin_value[allow_url_include] = YES*'
+      - '*> php_admin_value[allow_url_include] = "YES*'
+      - '*> php_value[allow_url_include] = on*'
+      - '*> php_value[allow_url_include] = "on*'
+      - '*> php_value[allow_url_include] = On*'
+      - '*> php_value[allow_url_include] = "On*'
+      - '*> php_value[allow_url_include] = ON*'
+      - '*> php_value[allow_url_include] = "ON*'
+      - '*> php_value[allow_url_include] = 1*'
+      - '*> php_value[allow_url_include] = "1*'
+      - '*> php_value[allow_url_include] = true*'
+      - '*> php_value[allow_url_include] = "true*'
+      - '*> php_value[allow_url_include] = True*'
+      - '*> php_value[allow_url_include] = "True*'
+      - '*> php_value[allow_url_include] = TRUE*'
+      - '*> php_value[allow_url_include] = "TRUE*'
+      - '*> php_value[allow_url_include] = yes*'
+      - '*> php_value[allow_url_include] = "yes*'
+      - '*> php_value[allow_url_include] = Yes*'
+      - '*> php_value[allow_url_include] = "Yes*'
+      - '*> php_value[allow_url_include] = YES*'
+      - '*> php_value[allow_url_include] = "YES*'
+      - '*> php_admin_flag[allow_url_include] = on*'
+      - '*> php_admin_flag[allow_url_include] = "on*'
+      - '*> php_admin_flag[allow_url_include] = On*'
+      - '*> php_admin_flag[allow_url_include] = "On*'
+      - '*> php_admin_flag[allow_url_include] = ON*'
+      - '*> php_admin_flag[allow_url_include] = "ON*'
+      - '*> php_admin_flag[allow_url_include] = 1*'
+      - '*> php_admin_flag[allow_url_include] = "1*'
+      - '*> php_admin_flag[allow_url_include] = true*'
+      - '*> php_admin_flag[allow_url_include] = "true*'
+      - '*> php_admin_flag[allow_url_include] = True*'
+      - '*> php_admin_flag[allow_url_include] = "True*'
+      - '*> php_admin_flag[allow_url_include] = TRUE*'
+      - '*> php_admin_flag[allow_url_include] = "TRUE*'
+      - '*> php_admin_flag[allow_url_include] = yes*'
+      - '*> php_admin_flag[allow_url_include] = "yes*'
+      - '*> php_admin_flag[allow_url_include] = Yes*'
+      - '*> php_admin_flag[allow_url_include] = "Yes*'
+      - '*> php_admin_flag[allow_url_include] = YES*'
+      - '*> php_admin_flag[allow_url_include] = "YES*'
+      - '*> php_flag[allow_url_include] = on*'
+      - '*> php_flag[allow_url_include] = "on*'
+      - '*> php_flag[allow_url_include] = On*'
+      - '*> php_flag[allow_url_include] = "On*'
+      - '*> php_flag[allow_url_include] = ON*'
+      - '*> php_flag[allow_url_include] = "ON*'
+      - '*> php_flag[allow_url_include] = 1*'
+      - '*> php_flag[allow_url_include] = "1*'
+      - '*> php_flag[allow_url_include] = true*'
+      - '*> php_flag[allow_url_include] = "true*'
+      - '*> php_flag[allow_url_include] = True*'
+      - '*> php_flag[allow_url_include] = "True*'
+      - '*> php_flag[allow_url_include] = TRUE*'
+      - '*> php_flag[allow_url_include] = "TRUE*'
+      - '*> php_flag[allow_url_include] = yes*'
+      - '*> php_flag[allow_url_include] = "yes*'
+      - '*> php_flag[allow_url_include] = Yes*'
+      - '*> php_flag[allow_url_include] = "Yes*'
+      - '*> php_flag[allow_url_include] = YES*'
+      - '*> php_flag[allow_url_include] = "YES*'
+      - '*> allow_url_include=on*'
+      - '*> allow_url_include="on*'
+      - '*> allow_url_include=On*'
+      - '*> allow_url_include="On*'
+      - '*> allow_url_include=ON*'
+      - '*> allow_url_include="ON*'
+      - '*> allow_url_include=1*'
+      - '*> allow_url_include="1*'
+      - '*> allow_url_include=true*'
+      - '*> allow_url_include="true*'
+      - '*> allow_url_include=True*'
+      - '*> allow_url_include="True*'
+      - '*> allow_url_include=TRUE*'
+      - '*> allow_url_include="TRUE*'
+      - '*> allow_url_include=yes*'
+      - '*> allow_url_include="yes*'
+      - '*> allow_url_include=Yes*'
+      - '*> allow_url_include="Yes*'
+      - '*> allow_url_include=YES*'
+      - '*> allow_url_include="YES*'
+    condition: fim and act and conf and ((prepend and not prepend_off) or urlinc)
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133142
+  - jt.pack.jt-php
+- metadata:
+    title: 'A PHP restriction was removed or changed (disable_functions, open_basedir or security.limit_extensions): {{file.path}}'
+    author: Jason Tools
+    description: 'The diff of a PHP configuration file removes or rewrites a line that set disable_functions, open_basedir or FPM''s security.limit_extensions (which file names may run
+      as PHP).'
+    references:
+    - Migrated from jt-php 4.x rule 133143
+  sigma_id: jt-php-133143
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    act:
+      event.action:
+      - created
+      - modified
+    conf:
+      file.path:
+      - '/etc/php/*/*.ini'
+      - '/etc/php/*/*.conf'
+      - /etc/php.ini
+      - '/etc/php.d/*.ini'
+      - /etc/php-fpm.conf
+      - '/etc/php-fpm.d/*.conf'
+      - '/etc/opt/remi/php*/*.ini'
+      - '/etc/opt/remi/php*/*.conf'
+      - /usr/local/etc/php.ini
+      - '/usr/local/etc/php/*.ini'
+      - /usr/local/etc/php-fpm.conf
+      - '/usr/local/etc/php-fpm.d/*.conf'
+    prepend:
+      file.diff:
+      - '*> auto_prepend_file = *'
+      - '*> php_admin_value[auto_prepend_file] = *'
+      - '*> php_value[auto_prepend_file] = *'
+      - '*> php_admin_flag[auto_prepend_file] = *'
+      - '*> php_flag[auto_prepend_file] = *'
+      - '*> auto_prepend_file=/*'
+      - '*> auto_prepend_file="/*'
+      - '*> auto_prepend_file=''/*'
+      - '*> auto_prepend_file=C:*'
+      - '*> auto_prepend_file="C:*'
+      - '*> auto_append_file = *'
+      - '*> php_admin_value[auto_append_file] = *'
+      - '*> php_value[auto_append_file] = *'
+      - '*> php_admin_flag[auto_append_file] = *'
+      - '*> php_flag[auto_append_file] = *'
+      - '*> auto_append_file=/*'
+      - '*> auto_append_file="/*'
+      - '*> auto_append_file=''/*'
+      - '*> auto_append_file=C:*'
+      - '*> auto_append_file="C:*'
+    prepend_off:
+      file.diff:
+      - '*> auto_prepend_file = none*'
+      - '*> auto_prepend_file = None*'
+      - '*> auto_prepend_file = NONE*'
+      - '*> auto_prepend_file = ""*'
+      - '*> auto_prepend_file = ''''*'
+      - '*> php_admin_value[auto_prepend_file] = none*'
+      - '*> php_admin_value[auto_prepend_file] = None*'
+      - '*> php_admin_value[auto_prepend_file] = NONE*'
+      - '*> php_admin_value[auto_prepend_file] = ""*'
+      - '*> php_admin_value[auto_prepend_file] = ''''*'
+      - '*> php_value[auto_prepend_file] = none*'
+      - '*> php_value[auto_prepend_file] = None*'
+      - '*> php_value[auto_prepend_file] = NONE*'
+      - '*> php_value[auto_prepend_file] = ""*'
+      - '*> php_value[auto_prepend_file] = ''''*'
+      - '*> php_admin_flag[auto_prepend_file] = none*'
+      - '*> php_admin_flag[auto_prepend_file] = None*'
+      - '*> php_admin_flag[auto_prepend_file] = NONE*'
+      - '*> php_admin_flag[auto_prepend_file] = ""*'
+      - '*> php_admin_flag[auto_prepend_file] = ''''*'
+      - '*> php_flag[auto_prepend_file] = none*'
+      - '*> php_flag[auto_prepend_file] = None*'
+      - '*> php_flag[auto_prepend_file] = NONE*'
+      - '*> php_flag[auto_prepend_file] = ""*'
+      - '*> php_flag[auto_prepend_file] = ''''*'
+      - '*> auto_append_file = none*'
+      - '*> auto_append_file = None*'
+      - '*> auto_append_file = NONE*'
+      - '*> auto_append_file = ""*'
+      - '*> auto_append_file = ''''*'
+      - '*> php_admin_value[auto_append_file] = none*'
+      - '*> php_admin_value[auto_append_file] = None*'
+      - '*> php_admin_value[auto_append_file] = NONE*'
+      - '*> php_admin_value[auto_append_file] = ""*'
+      - '*> php_admin_value[auto_append_file] = ''''*'
+      - '*> php_value[auto_append_file] = none*'
+      - '*> php_value[auto_append_file] = None*'
+      - '*> php_value[auto_append_file] = NONE*'
+      - '*> php_value[auto_append_file] = ""*'
+      - '*> php_value[auto_append_file] = ''''*'
+      - '*> php_admin_flag[auto_append_file] = none*'
+      - '*> php_admin_flag[auto_append_file] = None*'
+      - '*> php_admin_flag[auto_append_file] = NONE*'
+      - '*> php_admin_flag[auto_append_file] = ""*'
+      - '*> php_admin_flag[auto_append_file] = ''''*'
+      - '*> php_flag[auto_append_file] = none*'
+      - '*> php_flag[auto_append_file] = None*'
+      - '*> php_flag[auto_append_file] = NONE*'
+      - '*> php_flag[auto_append_file] = ""*'
+      - '*> php_flag[auto_append_file] = ''''*'
+    urlinc:
+      file.diff:
+      - '*> allow_url_include = on*'
+      - '*> allow_url_include = "on*'
+      - '*> allow_url_include = On*'
+      - '*> allow_url_include = "On*'
+      - '*> allow_url_include = ON*'
+      - '*> allow_url_include = "ON*'
+      - '*> allow_url_include = 1*'
+      - '*> allow_url_include = "1*'
+      - '*> allow_url_include = true*'
+      - '*> allow_url_include = "true*'
+      - '*> allow_url_include = True*'
+      - '*> allow_url_include = "True*'
+      - '*> allow_url_include = TRUE*'
+      - '*> allow_url_include = "TRUE*'
+      - '*> allow_url_include = yes*'
+      - '*> allow_url_include = "yes*'
+      - '*> allow_url_include = Yes*'
+      - '*> allow_url_include = "Yes*'
+      - '*> allow_url_include = YES*'
+      - '*> allow_url_include = "YES*'
+      - '*> php_admin_value[allow_url_include] = on*'
+      - '*> php_admin_value[allow_url_include] = "on*'
+      - '*> php_admin_value[allow_url_include] = On*'
+      - '*> php_admin_value[allow_url_include] = "On*'
+      - '*> php_admin_value[allow_url_include] = ON*'
+      - '*> php_admin_value[allow_url_include] = "ON*'
+      - '*> php_admin_value[allow_url_include] = 1*'
+      - '*> php_admin_value[allow_url_include] = "1*'
+      - '*> php_admin_value[allow_url_include] = true*'
+      - '*> php_admin_value[allow_url_include] = "true*'
+      - '*> php_admin_value[allow_url_include] = True*'
+      - '*> php_admin_value[allow_url_include] = "True*'
+      - '*> php_admin_value[allow_url_include] = TRUE*'
+      - '*> php_admin_value[allow_url_include] = "TRUE*'
+      - '*> php_admin_value[allow_url_include] = yes*'
+      - '*> php_admin_value[allow_url_include] = "yes*'
+      - '*> php_admin_value[allow_url_include] = Yes*'
+      - '*> php_admin_value[allow_url_include] = "Yes*'
+      - '*> php_admin_value[allow_url_include] = YES*'
+      - '*> php_admin_value[allow_url_include] = "YES*'
+      - '*> php_value[allow_url_include] = on*'
+      - '*> php_value[allow_url_include] = "on*'
+      - '*> php_value[allow_url_include] = On*'
+      - '*> php_value[allow_url_include] = "On*'
+      - '*> php_value[allow_url_include] = ON*'
+      - '*> php_value[allow_url_include] = "ON*'
+      - '*> php_value[allow_url_include] = 1*'
+      - '*> php_value[allow_url_include] = "1*'
+      - '*> php_value[allow_url_include] = true*'
+      - '*> php_value[allow_url_include] = "true*'
+      - '*> php_value[allow_url_include] = True*'
+      - '*> php_value[allow_url_include] = "True*'
+      - '*> php_value[allow_url_include] = TRUE*'
+      - '*> php_value[allow_url_include] = "TRUE*'
+      - '*> php_value[allow_url_include] = yes*'
+      - '*> php_value[allow_url_include] = "yes*'
+      - '*> php_value[allow_url_include] = Yes*'
+      - '*> php_value[allow_url_include] = "Yes*'
+      - '*> php_value[allow_url_include] = YES*'
+      - '*> php_value[allow_url_include] = "YES*'
+      - '*> php_admin_flag[allow_url_include] = on*'
+      - '*> php_admin_flag[allow_url_include] = "on*'
+      - '*> php_admin_flag[allow_url_include] = On*'
+      - '*> php_admin_flag[allow_url_include] = "On*'
+      - '*> php_admin_flag[allow_url_include] = ON*'
+      - '*> php_admin_flag[allow_url_include] = "ON*'
+      - '*> php_admin_flag[allow_url_include] = 1*'
+      - '*> php_admin_flag[allow_url_include] = "1*'
+      - '*> php_admin_flag[allow_url_include] = true*'
+      - '*> php_admin_flag[allow_url_include] = "true*'
+      - '*> php_admin_flag[allow_url_include] = True*'
+      - '*> php_admin_flag[allow_url_include] = "True*'
+      - '*> php_admin_flag[allow_url_include] = TRUE*'
+      - '*> php_admin_flag[allow_url_include] = "TRUE*'
+      - '*> php_admin_flag[allow_url_include] = yes*'
+      - '*> php_admin_flag[allow_url_include] = "yes*'
+      - '*> php_admin_flag[allow_url_include] = Yes*'
+      - '*> php_admin_flag[allow_url_include] = "Yes*'
+      - '*> php_admin_flag[allow_url_include] = YES*'
+      - '*> php_admin_flag[allow_url_include] = "YES*'
+      - '*> php_flag[allow_url_include] = on*'
+      - '*> php_flag[allow_url_include] = "on*'
+      - '*> php_flag[allow_url_include] = On*'
+      - '*> php_flag[allow_url_include] = "On*'
+      - '*> php_flag[allow_url_include] = ON*'
+      - '*> php_flag[allow_url_include] = "ON*'
+      - '*> php_flag[allow_url_include] = 1*'
+      - '*> php_flag[allow_url_include] = "1*'
+      - '*> php_flag[allow_url_include] = true*'
+      - '*> php_flag[allow_url_include] = "true*'
+      - '*> php_flag[allow_url_include] = True*'
+      - '*> php_flag[allow_url_include] = "True*'
+      - '*> php_flag[allow_url_include] = TRUE*'
+      - '*> php_flag[allow_url_include] = "TRUE*'
+      - '*> php_flag[allow_url_include] = yes*'
+      - '*> php_flag[allow_url_include] = "yes*'
+      - '*> php_flag[allow_url_include] = Yes*'
+      - '*> php_flag[allow_url_include] = "Yes*'
+      - '*> php_flag[allow_url_include] = YES*'
+      - '*> php_flag[allow_url_include] = "YES*'
+      - '*> allow_url_include=on*'
+      - '*> allow_url_include="on*'
+      - '*> allow_url_include=On*'
+      - '*> allow_url_include="On*'
+      - '*> allow_url_include=ON*'
+      - '*> allow_url_include="ON*'
+      - '*> allow_url_include=1*'
+      - '*> allow_url_include="1*'
+      - '*> allow_url_include=true*'
+      - '*> allow_url_include="true*'
+      - '*> allow_url_include=True*'
+      - '*> allow_url_include="True*'
+      - '*> allow_url_include=TRUE*'
+      - '*> allow_url_include="TRUE*'
+      - '*> allow_url_include=yes*'
+      - '*> allow_url_include="yes*'
+      - '*> allow_url_include=Yes*'
+      - '*> allow_url_include="Yes*'
+      - '*> allow_url_include=YES*'
+      - '*> allow_url_include="YES*'
+    restrict:
+      file.diff:
+      - '*< disable_functions = ?*'
+      - '*< php_admin_value[disable_functions] = ?*'
+      - '*< php_value[disable_functions] = ?*'
+      - '*< php_admin_flag[disable_functions] = ?*'
+      - '*< php_flag[disable_functions] = ?*'
+      - '*< open_basedir = ?*'
+      - '*< php_admin_value[open_basedir] = ?*'
+      - '*< php_value[open_basedir] = ?*'
+      - '*< php_admin_flag[open_basedir] = ?*'
+      - '*< php_flag[open_basedir] = ?*'
+      - '*< security.limit_extensions = ?*'
+      - '*< php_admin_value[security.limit_extensions] = ?*'
+      - '*< php_value[security.limit_extensions] = ?*'
+      - '*< php_admin_flag[security.limit_extensions] = ?*'
+      - '*< php_flag[security.limit_extensions] = ?*'
+    condition: fim and act and conf and restrict and (not prepend or prepend_off) and not urlinc
+  mitre:
+    tactic:
+      id:
+      - TA0005
+      name:
+      - Defense Evasion
+    technique:
+      id:
+      - T1562
+      name:
+      - Impair Defenses
+    subtechnique:
+      id:
+      - T1562.001
+      name:
+      - Disable or Modify Tools
+  tags:
+  - jt.rule.133143
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP file created in an upload or media directory (possible web shell): {{file.path}}'
+    author: Jason Tools
+    description: 'A file PHP would run (.php, .phtml, .phar, .php5, double extensions such as .php.jpg) was created in a directory that should only hold uploaded data. Library trees
+      (vendor, node_modules, 3rdparty, libraries, app/code) are left out. 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133150
+  sigma_id: jt-php-133150
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    updir:
+      'file.path|contains':
+      - /upload/
+      - /uploads/
+      - /user_upload/
+      - /user_uploads/
+      - /userupload/
+      - /useruploads/
+      - /userfiles/
+      - /image/
+      - /images/
+      - /img/
+      - /media/
+      - /avatar/
+      - /avatars/
+      - /attachment/
+      - /attachments/
+      - /storage/app/public/
+      - /public/storage/
+    updir_sites:
+      file.path: '*/sites/*/files/*'
+    ext:
+      file.name:
+      - '*.php'
+      - '*.php.*'
+      - '*.php?'
+      - '*.php?.*'
+      - '*.phtml'
+      - '*.phtml.*'
+      - '*.pht'
+      - '*.pht.*'
+      - '*.phar'
+      - '*.phar.*'
+      - '*.pgif'
+      - '*.pgif.*'
+    lib:
+      'file.path|contains':
+      - /vendor/
+      - /node_modules/
+      - /3rdparty/
+      - /libraries/
+      - /app/code/
+    share:
+      file.path:
+      - '*/data/*/files/*'
+      - '*/data/*/files_versions/*'
+      - '*/data/*/files_trashbin/*'
+      - '*/data/*/uploads/*'
+      - '*/data/*/cache/*'
+    act:
+      event.action: created
+    condition: fim and act and (updir or updir_sites) and ext and not lib and not share
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133150
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP file changed in an upload or media directory (possible web shell): {{file.path}}'
+    author: Jason Tools
+    description: 'A file PHP would run was changed in an upload or media directory. 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133151
+  sigma_id: jt-php-133151
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    updir:
+      'file.path|contains':
+      - /upload/
+      - /uploads/
+      - /user_upload/
+      - /user_uploads/
+      - /userupload/
+      - /useruploads/
+      - /userfiles/
+      - /image/
+      - /images/
+      - /img/
+      - /media/
+      - /avatar/
+      - /avatars/
+      - /attachment/
+      - /attachments/
+      - /storage/app/public/
+      - /public/storage/
+    updir_sites:
+      file.path: '*/sites/*/files/*'
+    ext:
+      file.name:
+      - '*.php'
+      - '*.php.*'
+      - '*.php?'
+      - '*.php?.*'
+      - '*.phtml'
+      - '*.phtml.*'
+      - '*.pht'
+      - '*.pht.*'
+      - '*.phar'
+      - '*.phar.*'
+      - '*.pgif'
+      - '*.pgif.*'
+    lib:
+      'file.path|contains':
+      - /vendor/
+      - /node_modules/
+      - /3rdparty/
+      - /libraries/
+      - /app/code/
+    share:
+      file.path:
+      - '*/data/*/files/*'
+      - '*/data/*/files_versions/*'
+      - '*/data/*/files_trashbin/*'
+      - '*/data/*/uploads/*'
+      - '*/data/*/cache/*'
+    act:
+      event.action: modified
+    condition: fim and act and (updir or updir_sites) and ext and not lib and not share
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133151
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP file in a file-sharing user''s data directory (stored, not executed): {{file.path}}'
+    author: Jason Tools
+    description: 'Nextcloud and ownCloud user data: people store source code there, and the data directory is never executed.'
+    references:
+    - Migrated from jt-php 4.x rule 133152
+  sigma_id: jt-php-133152
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    updir:
+      'file.path|contains':
+      - /upload/
+      - /uploads/
+      - /user_upload/
+      - /user_uploads/
+      - /userupload/
+      - /useruploads/
+      - /userfiles/
+      - /image/
+      - /images/
+      - /img/
+      - /media/
+      - /avatar/
+      - /avatars/
+      - /attachment/
+      - /attachments/
+      - /storage/app/public/
+      - /public/storage/
+    updir_sites:
+      file.path: '*/sites/*/files/*'
+    ext:
+      file.name:
+      - '*.php'
+      - '*.php.*'
+      - '*.php?'
+      - '*.php?.*'
+      - '*.phtml'
+      - '*.phtml.*'
+      - '*.pht'
+      - '*.pht.*'
+      - '*.phar'
+      - '*.phar.*'
+      - '*.pgif'
+      - '*.pgif.*'
+    lib:
+      'file.path|contains':
+      - /vendor/
+      - /node_modules/
+      - /3rdparty/
+      - /libraries/
+      - /app/code/
+    share:
+      file.path:
+      - '*/data/*/files/*'
+      - '*/data/*/files_versions/*'
+      - '*/data/*/files_trashbin/*'
+      - '*/data/*/uploads/*'
+      - '*/data/*/cache/*'
+    act:
+      event.action:
+      - created
+      - modified
+    condition: fim and act and (updir or updir_sites) and ext and not lib and share
+  tags:
+  - jt.rule.133152
+  - jt.pack.jt-php
+- metadata:
+    title: '.user.ini created (per-directory PHP settings, a known persistence method): {{file.path}}'
+    author: Jason Tools
+    description: 'PHP-FPM and CGI read .user.ini in every directory a script runs from, and auto_prepend_file there turns every page into a back door. Nextcloud ships and rewrites its
+      own (left to jt-nextcloud). 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133153
+  sigma_id: jt-php-133153
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    name:
+      file.name: .user.ini
+    etc:
+      'file.path|startswith': /etc/
+    nc:
+      'file.directory|endswith':
+      - /nextcloud
+    act:
+      event.action: created
+    condition: fim and act and name and not etc and not nc
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133153
+  - jt.pack.jt-php
+- metadata:
+    title: '.user.ini changed (per-directory PHP settings): {{file.path}}'
+    author: Jason Tools
+    description: A .user.ini outside /etc and outside the Nextcloud directory was changed.
+    references:
+    - Migrated from jt-php 4.x rule 133154
+  sigma_id: jt-php-133154
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    name:
+      file.name: .user.ini
+    etc:
+      'file.path|startswith': /etc/
+    nc:
+      'file.directory|endswith':
+      - /nextcloud
+    act:
+      event.action: modified
+    condition: fim and act and name and not etc and not nc
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133154
+  - jt.pack.jt-php
+- metadata:
+    title: '.htaccess created or changed in an upload or media directory: {{file.path}}'
+    author: Jason Tools
+    description: 'AddType or SetHandler in an upload directory''s .htaccess makes an uploaded "image" run as PHP.'
+    references:
+    - Migrated from jt-php 4.x rule 133155
+  sigma_id: jt-php-133155
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    fim:
+      wazuh.integration.name: wazuh-fim
+    act:
+      event.action:
+      - created
+      - modified
+    name:
+      file.name: .htaccess
+    updir:
+      'file.path|contains':
+      - /upload/
+      - /uploads/
+      - /user_upload/
+      - /user_uploads/
+      - /userupload/
+      - /useruploads/
+      - /userfiles/
+      - /image/
+      - /images/
+      - /img/
+      - /media/
+      - /avatar/
+      - /avatars/
+      - /attachment/
+      - /attachments/
+      - /storage/app/public/
+      - /public/storage/
+    updir_sites:
+      file.path: '*/sites/*/files/*'
+    lib:
+      'file.path|contains':
+      - /vendor/
+      - /node_modules/
+      - /3rdparty/
+      - /libraries/
+    condition: fim and act and name and (updir or updir_sites) and not lib
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      name:
+      - Persistence
+    technique:
+      id:
+      - T1505
+      name:
+      - Server Software Component
+    subtechnique:
+      id:
+      - T1505.003
+      name:
+      - Web Shell
+  tags:
+  - jt.rule.133155
+  - jt.pack.jt-php
+- metadata:
+    title: 'The web server''s PHP started {{process.executable}}: {{process.command_line}}'
+    author: Jason Tools
+    description: 'Sysmon process creation: php-cgi.exe, php-win.exe, httpd.exe (mod_php) or lsphp.exe started a shell, script host or discovery tool: a web shell at work (PHP''s exec(),
+      system(), shell_exec() and backticks start cmd.exe /c). 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133160
+  sigma_id: jt-php-133160
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    sysmon:
+      wazuh.integration.name: windows
+      event.dataset: sysmon
+      event.code: '1'
+    parent:
+      process.parent.name:
+      - php-cgi.exe
+      - PHP-CGI.EXE
+      - Php-cgi.exe
+      - php-win.exe
+      - PHP-WIN.EXE
+      - Php-win.exe
+      - httpd.exe
+      - HTTPD.EXE
+      - Httpd.exe
+      - lsphp.exe
+      - LSPHP.EXE
+      - Lsphp.exe
+    child:
+      process.name:
+      - cmd.exe
+      - CMD.EXE
+      - Cmd.exe
+      - powershell.exe
+      - POWERSHELL.EXE
+      - Powershell.exe
+      - pwsh.exe
+      - PWSH.EXE
+      - Pwsh.exe
+      - wscript.exe
+      - WSCRIPT.EXE
+      - Wscript.exe
+      - cscript.exe
+      - CSCRIPT.EXE
+      - Cscript.exe
+      - mshta.exe
+      - MSHTA.EXE
+      - Mshta.exe
+      - rundll32.exe
+      - RUNDLL32.EXE
+      - Rundll32.exe
+      - regsvr32.exe
+      - REGSVR32.EXE
+      - Regsvr32.exe
+      - certutil.exe
+      - CERTUTIL.EXE
+      - Certutil.exe
+      - bitsadmin.exe
+      - BITSADMIN.EXE
+      - Bitsadmin.exe
+      - whoami.exe
+      - WHOAMI.EXE
+      - Whoami.exe
+      - net.exe
+      - NET.EXE
+      - Net.exe
+      - net1.exe
+      - NET1.EXE
+      - Net1.exe
+      - nltest.exe
+      - NLTEST.EXE
+      - Nltest.exe
+      - systeminfo.exe
+      - SYSTEMINFO.EXE
+      - Systeminfo.exe
+      - ipconfig.exe
+      - IPCONFIG.EXE
+      - Ipconfig.exe
+      - tasklist.exe
+      - TASKLIST.EXE
+      - Tasklist.exe
+      - quser.exe
+      - QUSER.EXE
+      - Quser.exe
+      - query.exe
+      - QUERY.EXE
+      - Query.exe
+      - wmic.exe
+      - WMIC.EXE
+      - Wmic.exe
+      - reg.exe
+      - REG.EXE
+      - Reg.exe
+      - schtasks.exe
+      - SCHTASKS.EXE
+      - Schtasks.exe
+      - sc.exe
+      - SC.EXE
+      - Sc.exe
+      - curl.exe
+      - CURL.EXE
+      - Curl.exe
+      - hostname.exe
+      - HOSTNAME.EXE
+      - Hostname.exe
+      - netstat.exe
+      - NETSTAT.EXE
+      - Netstat.exe
+      - arp.exe
+      - ARP.EXE
+      - Arp.exe
+      - route.exe
+      - ROUTE.EXE
+      - Route.exe
+      - nslookup.exe
+      - NSLOOKUP.EXE
+      - Nslookup.exe
+    condition: sysmon and parent and child
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0002
+      name:
+      - Persistence
+      - Execution
+    technique:
+      id:
+      - T1505
+      - T1059
+      name:
+      - Server Software Component
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1505.003
+      - T1059.003
+      name:
+      - Web Shell
+      - Windows Command Shell
+  tags:
+  - jt.rule.133160
+  - jt.pack.jt-php
+- metadata:
+    title: 'php.exe started {{process.executable}}: {{process.command_line}}'
+    author: Jason Tools
+    description: 'php.exe is also the command line (composer, artisan, scheduled jobs), which starts git and cmd as a matter of course: recorded, not mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133161
+  sigma_id: jt-php-133161
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-php
+  detection:
+    sysmon:
+      wazuh.integration.name: windows
+      event.dataset: sysmon
+      event.code: '1'
+    parent:
+      process.parent.name:
+      - php.exe
+      - PHP.EXE
+      - Php.exe
+    child:
+      process.name:
+      - cmd.exe
+      - CMD.EXE
+      - Cmd.exe
+      - powershell.exe
+      - POWERSHELL.EXE
+      - Powershell.exe
+      - pwsh.exe
+      - PWSH.EXE
+      - Pwsh.exe
+      - wscript.exe
+      - WSCRIPT.EXE
+      - Wscript.exe
+      - cscript.exe
+      - CSCRIPT.EXE
+      - Cscript.exe
+      - mshta.exe
+      - MSHTA.EXE
+      - Mshta.exe
+      - rundll32.exe
+      - RUNDLL32.EXE
+      - Rundll32.exe
+      - regsvr32.exe
+      - REGSVR32.EXE
+      - Regsvr32.exe
+      - certutil.exe
+      - CERTUTIL.EXE
+      - Certutil.exe
+      - bitsadmin.exe
+      - BITSADMIN.EXE
+      - Bitsadmin.exe
+      - whoami.exe
+      - WHOAMI.EXE
+      - Whoami.exe
+      - net.exe
+      - NET.EXE
+      - Net.exe
+      - net1.exe
+      - NET1.EXE
+      - Net1.exe
+      - nltest.exe
+      - NLTEST.EXE
+      - Nltest.exe
+      - systeminfo.exe
+      - SYSTEMINFO.EXE
+      - Systeminfo.exe
+      - tasklist.exe
+      - TASKLIST.EXE
+      - Tasklist.exe
+      - wmic.exe
+      - WMIC.EXE
+      - Wmic.exe
+      - schtasks.exe
+      - SCHTASKS.EXE
+      - Schtasks.exe
+    condition: sysmon and parent and child
+  mitre:
+    tactic:
+      id:
+      - TA0002
+      name:
+      - Execution
+    technique:
+      id:
+      - T1059
+      name:
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1059.003
+      name:
+      - Windows Command Shell
+  tags:
+  - jt.rule.133161
+  - jt.pack.jt-php
+- metadata:
+    title: 'The web server account ran {{process.executable}}'
+    author: Jason Tools
+    description: 'auditd (the agent group''s jt-php.rules, key jt_php_exec): a program started by the web server account outside a login session (auid unset: the web server, not a person
+      running sudo -u www-data or its cron jobs).'
+    references:
+    - Migrated from jt-php 4.x rule 133170
+  sigma_id: jt-php-133170
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-php
+  detection:
+    aud:
+      wazuh.integration.name: auditd
+      rule.name: jt_php_exec
+    shell:
+      'process.executable|endswith':
+      - /bash
+      - /dash
+      - /sh
+      - /zsh
+      - /ksh
+      - /busybox
+      - /id
+      - /whoami
+      - /uname
+      - /hostname
+      - /ifconfig
+      - /ip
+      - /netstat
+      - /ss
+      - /ps
+      - /w
+      - /who
+      - /last
+      - /nc
+      - /ncat
+      - /netcat
+      - /socat
+      - /telnet
+      - /wget
+      - /curl
+      - /base64
+      - /xxd
+      - /nslookup
+      - /dig
+      - /host
+      - /getent
+      - /crontab
+      - /at
+      - /nohup
+      - /setsid
+      - /chmod
+      - /chattr
+      - /useradd
+      - /passwd
+      - /ssh
+      - /scp
+    interp:
+      process.executable:
+      - '*/python'
+      - '*/python0*'
+      - '*/python1*'
+      - '*/python2*'
+      - '*/python3*'
+      - '*/python4*'
+      - '*/python5*'
+      - '*/python6*'
+      - '*/python7*'
+      - '*/python8*'
+      - '*/python9*'
+      - '*/perl'
+      - '*/perl0*'
+      - '*/perl1*'
+      - '*/perl2*'
+      - '*/perl3*'
+      - '*/perl4*'
+      - '*/perl5*'
+      - '*/perl6*'
+      - '*/perl7*'
+      - '*/perl8*'
+      - '*/perl9*'
+      - '*/ruby'
+      - '*/ruby0*'
+      - '*/ruby1*'
+      - '*/ruby2*'
+      - '*/ruby3*'
+      - '*/ruby4*'
+      - '*/ruby5*'
+      - '*/ruby6*'
+      - '*/ruby7*'
+      - '*/ruby8*'
+      - '*/ruby9*'
+    condition: aud and not shell and not interp
+  tags:
+  - jt.rule.133170
+  - jt.pack.jt-php
+- metadata:
+    title: 'The web server account ran {{process.executable}}: {{process.command_line}}'
+    author: Jason Tools
+    description: 'auditd: the web server account started a shell, a downloader, an interpreter or a discovery command, what a web shell runs first. PHP mail() starting "sh -c sendmail
+      ..." (4.x 133172, level 2) is left out. 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133171
+  sigma_id: jt-php-133171
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    aud:
+      wazuh.integration.name: auditd
+      rule.name: jt_php_exec
+    shell:
+      'process.executable|endswith':
+      - /bash
+      - /dash
+      - /sh
+      - /zsh
+      - /ksh
+      - /busybox
+      - /id
+      - /whoami
+      - /uname
+      - /hostname
+      - /ifconfig
+      - /ip
+      - /netstat
+      - /ss
+      - /ps
+      - /w
+      - /who
+      - /last
+      - /nc
+      - /ncat
+      - /netcat
+      - /socat
+      - /telnet
+      - /wget
+      - /curl
+      - /base64
+      - /xxd
+      - /nslookup
+      - /dig
+      - /host
+      - /getent
+      - /crontab
+      - /at
+      - /nohup
+      - /setsid
+      - /chmod
+      - /chattr
+      - /useradd
+      - /passwd
+      - /ssh
+      - /scp
+    interp:
+      process.executable:
+      - '*/python'
+      - '*/python0*'
+      - '*/python1*'
+      - '*/python2*'
+      - '*/python3*'
+      - '*/python4*'
+      - '*/python5*'
+      - '*/python6*'
+      - '*/python7*'
+      - '*/python8*'
+      - '*/python9*'
+      - '*/perl'
+      - '*/perl0*'
+      - '*/perl1*'
+      - '*/perl2*'
+      - '*/perl3*'
+      - '*/perl4*'
+      - '*/perl5*'
+      - '*/perl6*'
+      - '*/perl7*'
+      - '*/perl8*'
+      - '*/perl9*'
+      - '*/ruby'
+      - '*/ruby0*'
+      - '*/ruby1*'
+      - '*/ruby2*'
+      - '*/ruby3*'
+      - '*/ruby4*'
+      - '*/ruby5*'
+      - '*/ruby6*'
+      - '*/ruby7*'
+      - '*/ruby8*'
+      - '*/ruby9*'
+    mail:
+      process.args_count: 3
+      process.command_line:
+      - sh -c sendmail
+      - 'sh -c sendmail *'
+      - sh -c /usr/sbin/sendmail
+      - 'sh -c /usr/sbin/sendmail *'
+      - sh -c /usr/bin/sendmail
+      - 'sh -c /usr/bin/sendmail *'
+      - sh -c /usr/lib/sendmail
+      - 'sh -c /usr/lib/sendmail *'
+      - dash -c sendmail
+      - 'dash -c sendmail *'
+      - dash -c /usr/sbin/sendmail
+      - 'dash -c /usr/sbin/sendmail *'
+      - dash -c /usr/bin/sendmail
+      - 'dash -c /usr/bin/sendmail *'
+      - dash -c /usr/lib/sendmail
+      - 'dash -c /usr/lib/sendmail *'
+      - bash -c sendmail
+      - 'bash -c sendmail *'
+      - bash -c /usr/sbin/sendmail
+      - 'bash -c /usr/sbin/sendmail *'
+      - bash -c /usr/bin/sendmail
+      - 'bash -c /usr/bin/sendmail *'
+      - bash -c /usr/lib/sendmail
+      - 'bash -c /usr/lib/sendmail *'
+      - /bin/sh -c sendmail
+      - '/bin/sh -c sendmail *'
+      - /bin/sh -c /usr/sbin/sendmail
+      - '/bin/sh -c /usr/sbin/sendmail *'
+      - /bin/sh -c /usr/bin/sendmail
+      - '/bin/sh -c /usr/bin/sendmail *'
+      - /bin/sh -c /usr/lib/sendmail
+      - '/bin/sh -c /usr/lib/sendmail *'
+      - /bin/dash -c sendmail
+      - '/bin/dash -c sendmail *'
+      - /bin/dash -c /usr/sbin/sendmail
+      - '/bin/dash -c /usr/sbin/sendmail *'
+      - /bin/dash -c /usr/bin/sendmail
+      - '/bin/dash -c /usr/bin/sendmail *'
+      - /bin/dash -c /usr/lib/sendmail
+      - '/bin/dash -c /usr/lib/sendmail *'
+      - /bin/bash -c sendmail
+      - '/bin/bash -c sendmail *'
+      - /bin/bash -c /usr/sbin/sendmail
+      - '/bin/bash -c /usr/sbin/sendmail *'
+      - /bin/bash -c /usr/bin/sendmail
+      - '/bin/bash -c /usr/bin/sendmail *'
+      - /bin/bash -c /usr/lib/sendmail
+      - '/bin/bash -c /usr/lib/sendmail *'
+      - /usr/bin/sh -c sendmail
+      - '/usr/bin/sh -c sendmail *'
+      - /usr/bin/sh -c /usr/sbin/sendmail
+      - '/usr/bin/sh -c /usr/sbin/sendmail *'
+      - /usr/bin/sh -c /usr/bin/sendmail
+      - '/usr/bin/sh -c /usr/bin/sendmail *'
+      - /usr/bin/sh -c /usr/lib/sendmail
+      - '/usr/bin/sh -c /usr/lib/sendmail *'
+      - /usr/bin/dash -c sendmail
+      - '/usr/bin/dash -c sendmail *'
+      - /usr/bin/dash -c /usr/sbin/sendmail
+      - '/usr/bin/dash -c /usr/sbin/sendmail *'
+      - /usr/bin/dash -c /usr/bin/sendmail
+      - '/usr/bin/dash -c /usr/bin/sendmail *'
+      - /usr/bin/dash -c /usr/lib/sendmail
+      - '/usr/bin/dash -c /usr/lib/sendmail *'
+      - /usr/bin/bash -c sendmail
+      - '/usr/bin/bash -c sendmail *'
+      - /usr/bin/bash -c /usr/sbin/sendmail
+      - '/usr/bin/bash -c /usr/sbin/sendmail *'
+      - /usr/bin/bash -c /usr/bin/sendmail
+      - '/usr/bin/bash -c /usr/bin/sendmail *'
+      - /usr/bin/bash -c /usr/lib/sendmail
+      - '/usr/bin/bash -c /usr/lib/sendmail *'
+    nocmd:
+      process.command_line: null
+    condition: aud and (shell or interp) and (nocmd or not mail)
+  mitre:
+    tactic:
+      id:
+      - TA0003
+      - TA0002
+      name:
+      - Persistence
+      - Execution
+    technique:
+      id:
+      - T1505
+      - T1059
+      name:
+      - Server Software Component
+      - Command and Scripting Interpreter
+    subtechnique:
+      id:
+      - T1505.003
+      - T1059.004
+      name:
+      - Web Shell
+      - Unix Shell
+  tags:
+  - jt.rule.133171
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-CGI argument injection attempt from {{source.ip}}: {{url.original}}'
+    author: Jason Tools
+    description: 'A query string that starts with a dash, or its encodings (%2d, and the soft hyphen %ad that Windows turns into a dash, CVE-2024-4577), is read by php-cgi as command
+      line options (-d allow_url_include=1, -s for the source). Read from the standard apache-http copy of the access line (combined format, Apache and nginx).'
+    references:
+    - Migrated from jt-php 4.x rule 133180
+  sigma_id: jt-php-133180
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-php
+  detection:
+    web:
+      wazuh.integration.name: apache-http
+    q:
+      'url.query|startswith':
+      - '-'
+      - '%2d'
+      - '%2D'
+      - '%ad'
+      - '%AD'
+      - '%aD'
+      - '%Ad'
+    cgi:
+      'url.path|endswith':
+      - /php-cgi
+      - /PHP-CGI
+      - /Php-cgi
+      - /php-cgi.exe
+      - /PHP-CGI.EXE
+      - /Php-cgi.exe
+      - /php
+      - /PHP
+      - /Php
+      - /php.exe
+      - /PHP.EXE
+      - /Php.exe
+      - /php0
+      - /php1
+      - /php2
+      - /php3
+      - /php4
+      - /php5
+      - /php6
+      - /php7
+      - /php8
+      - /php9
+      - /php0.exe
+      - /php1.exe
+      - /php2.exe
+      - /php3.exe
+      - /php4.exe
+      - /php5.exe
+      - /php6.exe
+      - /php7.exe
+      - /php8.exe
+      - /php9.exe
+    ok:
+      'http.response.status_code|gte': 200
+    notok:
+      'http.response.status_code|gte': 300
+    condition: web and q and (not cgi or not ok or notok)
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133180
+  - jt.pack.jt-php
+- metadata:
+    title: 'PHP-CGI argument injection answered {{http.response.status_code}} by php-cgi itself: {{url.original}}'
+    author: Jason Tools
+    description: 'The same request to php-cgi itself was answered 2xx: the interpreter is reachable from the web, the configuration the vulnerability needs. 4.x level 12, mailed.'
+    references:
+    - Migrated from jt-php 4.x rule 133181
+  sigma_id: jt-php-133181
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-php
+  detection:
+    web:
+      wazuh.integration.name: apache-http
+    q:
+      'url.query|startswith':
+      - '-'
+      - '%2d'
+      - '%2D'
+      - '%ad'
+      - '%AD'
+      - '%aD'
+      - '%Ad'
+    cgi:
+      'url.path|endswith':
+      - /php-cgi
+      - /PHP-CGI
+      - /Php-cgi
+      - /php-cgi.exe
+      - /PHP-CGI.EXE
+      - /Php-cgi.exe
+      - /php
+      - /PHP
+      - /Php
+      - /php.exe
+      - /PHP.EXE
+      - /Php.exe
+      - /php0
+      - /php1
+      - /php2
+      - /php3
+      - /php4
+      - /php5
+      - /php6
+      - /php7
+      - /php8
+      - /php9
+      - /php0.exe
+      - /php1.exe
+      - /php2.exe
+      - /php3.exe
+      - /php4.exe
+      - /php5.exe
+      - /php6.exe
+      - /php7.exe
+      - /php8.exe
+      - /php9.exe
+    ok:
+      'http.response.status_code|gte': 200
+    notok:
+      'http.response.status_code|gte': 300
+    condition: web and q and cgi and ok and not notok
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133181
+  - jt.pack.jt-php

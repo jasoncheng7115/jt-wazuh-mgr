@@ -1,0 +1,602 @@
+[
+ {
+  "event": "wazuh-yara: INFO - Scan result: Webshell_PHP_Generic /var/www/html/uploads/x.php",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133401"
+  ],
+  "from4x": "133401 L12",
+  "note": "a YARA-Forge rule matched"
+ },
+ {
+  "event": "wazuh-yara: INFO - Scan result: JT_Wazuh_YARA_Test /var/www/html/.jt-yara-selftest/marker.php",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133402"
+  ],
+  "from4x": "133402 L5",
+  "note": "the pipeline self-test marker"
+ },
+ {
+  "event": "wazuh-yara: ERROR - yr exit 124 on /var/www/nextcloud/apps/recognize/node_modules/lodash/chunk.js: ",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133410"
+  ],
+  "from4x": "133410 L5",
+  "note": "a scan timed out"
+ },
+ {
+  "event": "wazuh-yara: ERROR - file name with control characters: /var/www/html/x\\nWebshell /var/www/html/index.php",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133411"
+  ],
+  "from4x": "133411 L10",
+  "note": "a file name with a newline (the forged-result trick)"
+ },
+ {
+  "event": "wazuh-yara: QUARANTINE - moved /var/www/html/uploads/x.php to /var/ossec/quarantine/20261122T010000-70a595db0fc3 (Webshell_PHP_Generic, sha256 70a595db0fc3)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133420"
+  ],
+  "from4x": "133420 L10",
+  "note": "quarantined"
+ },
+ {
+  "event": "wazuh-yara: QUARANTINE - refused /var/www/html/index.php: Webshell does not match it on a rescan",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133420"
+  ],
+  "from4x": "133420 L10",
+  "note": "a quarantine refused on rescan"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=26 scans=143 errors=0 hits=0 quarantine=yes problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133430"
+  ],
+  "from4x": "133430 L3",
+  "note": "daily status, all well"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=stale yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=41 scans=12 errors=0 hits=0 quarantine=yes problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133431"
+  ],
+  "from4x": "133431 L7",
+  "note": "rules older than 30 days"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=5 scans=300 errors=25 hits=0 quarantine=yes problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133433"
+  ],
+  "from4x": "133433 L7",
+  "note": "25 failed scans since the last status"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=broken yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=- scans=0 errors=0 hits=0 quarantine=yes problem=yr does not run (exit 132; a CPU without AVX2 needs an x86-64-v2 build); self-test: the compiled rules did not match the test marker",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133432"
+  ],
+  "from4x": "133432 L10",
+  "note": "cannot scan: the problem text with spaces and semicolons"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=broken yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=41 scans=0 errors=30 hits=0 quarantine=yes problem=compiled rules missing at /var/ossec/etc/yara/rules.yarc",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133432"
+  ],
+  "from4x": "133432 L10",
+  "note": "broken wins over stale and failures"
+ },
+ {
+  "event": "wazuh-yara: UPDATE - rules yara-forge-core-20261115 installed (5084 rules, was yara-forge-core-20261026)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133434"
+  ],
+  "from4x": "133434 L3",
+  "note": "1.1: weekly rules update installed a release"
+ },
+ {
+  "event": "wazuh-yara: ERROR - rules update failed: release 20261122: the zip does not match its published digest",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133412"
+  ],
+  "from4x": "133412 L7",
+  "note": "1.1: update refused, previous rules kept"
+ },
+ {
+  "event": "wazuh-yara: INFO - Scan result: Webshell_PHP_Generic /var/www/html/index.php",
+  "location": "/var/log/app/app.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "the same text in an application log: not the agent's active-responses.log, no alert and no quarantine"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"silent\",\"agent_id\":\"012\",\"agent_name\":\"web1\",\"hours\":40,\"last\":\"2026-11-20 04:17\",\"why\":\"agent group yara\",\"state\":\"ok\",\"change\":\"new\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133441"
+  ],
+  "from4x": "133441 L10",
+  "note": "an expected host stopped reporting"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"missing\",\"agent_id\":\"013\",\"agent_name\":\"mail9\",\"hours\":36,\"last\":\"never\",\"why\":\"listed in jt-yara.conf\",\"state\":\"-\",\"change\":\"new\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133442"
+  ],
+  "from4x": "133442 L8",
+  "note": "an expected host never reported (not installed)"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"unexpected\",\"agent_id\":\"014\",\"agent_name\":\"dev9\",\"hours\":0,\"last\":\"2026-11-22 04:17\",\"why\":\"-\",\"state\":\"ok\",\"change\":\"new\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133443"
+  ],
+  "from4x": "133443 L3",
+  "note": "a host reports but is not expected"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"back\",\"agent_name\":\"web1\",\"change\":\"gone\",\"was\":\"silent\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133444"
+  ],
+  "from4x": "133444 L3",
+  "note": "reports again"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"error\",\"detail\":\"wazuh-db: err\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133449"
+  ],
+  "from4x": "133449 L5",
+  "note": "the check failed"
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"silent\",\"agent_name\":\"web1\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "the same JSON from another location is not the checker"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/usr/local/bin/yr\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "the YARA-X binary deleted [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/usr/local/bin/yr",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/usr/local/bin/yr\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "the YARA-X binary deleted [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/usr/local/bin/yr",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/ossec/etc/yara/rules.yarc\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "the compiled rules deleted [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/var/ossec/etc/yara/rules.yarc",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/ossec/etc/yara/rules.yarc\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "the compiled rules deleted [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/var/ossec/etc/yara/rules.yarc",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/usr/local/bin/yr\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133451"
+  ],
+  "from4x": "133451 L8",
+  "note": "the binary replaced [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/usr/local/bin/yr",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/usr/local/bin/yr\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133451"
+  ],
+  "from4x": "133451 L8",
+  "note": "the binary replaced [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/usr/local/bin/yr",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/ossec/active-response/bin/jt-yara.sh\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133451"
+  ],
+  "from4x": "133451 L8",
+  "note": "the active response script changed [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/var/ossec/active-response/bin/jt-yara.sh",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/ossec/active-response/bin/jt-yara.sh\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133451"
+  ],
+  "from4x": "133451 L8",
+  "note": "the active response script changed [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/var/ossec/active-response/bin/jt-yara.sh",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/ossec/etc/yara/rules.yarc\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 100, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L?",
+  "note": "new compiled rules: an update, the built-in rule only [5.x: built-in FIM rule of another file: the standard wazuh-fim integration's business; no jt-yara finding] [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/var/ossec/etc/yara/rules.yarc",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/var/ossec/etc/yara/rules.yarc\", \"mode\": \"realtime\", \"previous\": {\"size\": 100}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L?",
+  "note": "new compiled rules: an update, the built-in rule only [5.x: built-in FIM rule of another file: the standard wazuh-fim integration's business; no jt-yara finding] [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/var/ossec/etc/yara/rules.yarc",
+   "event.action": "modified",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/usr/local/bin/yrx\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "553 L?",
+  "note": "another file in /usr/local/bin: built-in rule [5.x: built-in FIM rule of another file: the standard wazuh-fim integration's business; no jt-yara finding] [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/usr/local/bin/yrx",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/usr/local/bin/yrx\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "553 L?",
+  "note": "another file in /usr/local/bin: built-in rule [5.x: built-in FIM rule of another file: the standard wazuh-fim integration's business; no jt-yara finding] [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/usr/local/bin/yrx",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/etc/cron.d/jt-yara-update\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rwxr-xr-x\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 1312, \"mtime\": 1760173200, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "1.1: the weekly update schedule removed [5.x: 4.x agent syscheck JSON]",
+  "fields": {
+   "file.path": "/etc/cron.d/jt-yara-update",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rwxr-xr-x\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/cron.d/jt-yara-update\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "133450"
+  ],
+  "from4x": "133450 L10",
+  "note": "1.1: the weekly update schedule removed [5.x: 5.0 agent FIM event]",
+  "fields": {
+   "file.path": "/etc/cron.d/jt-yara-update",
+   "event.action": "deleted",
+   "wazuh.integration.name": "wazuh-fim"
+  }
+ },
+ {
+  "event": "wazuh-yara: INFO - Scan result: Webshell_PHP_Generic /var/www/html/uploads/x.php",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133401"
+  ],
+  "from4x": "133401 L12",
+  "note": "5.x: decoded fields",
+  "fields": {
+   "rule.name": "Webshell_PHP_Generic",
+   "file.path": "/var/www/html/uploads/x.php",
+   "event.dataset": "jt-yara.scan",
+   "event.action": "scan-match"
+  }
+ },
+ {
+  "event": "wazuh-yara: INFO - Scan result: Webshell_PHP_Generic /var/www/html/up loads/a b.php",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133401"
+  ],
+  "from4x": "133401 L12",
+  "note": "5.x: a path with spaces stays whole",
+  "fields": {
+   "file.path": "/var/www/html/up loads/a b.php"
+  }
+ },
+ {
+  "event": "wazuh-yara: ERROR - scan queue busy, skipped /var/www/html/app.js",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133410"
+  ],
+  "from4x": "133410 L5",
+  "note": "5.x: queue busy for 10 minutes",
+  "fields": {
+   "message": "scan queue busy, skipped /var/www/html/app.js",
+   "event.action": "scan-failed"
+  }
+ },
+ {
+  "event": "wazuh-yara: QUARANTINE - kept /var/www/html/vendor/tool.php: sha256 70a595db0fc3ab12 is in the allow list (Webshell_PHP_Generic)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133420"
+  ],
+  "from4x": "133420 L10",
+  "note": "5.x: kept by the allow list",
+  "fields": {
+   "event.action": "quarantine-kept",
+   "file.path": "/var/www/html/vendor/tool.php"
+  }
+ },
+ {
+  "event": "wazuh-yara: QUARANTINE - failed to move /var/www/html/uploads/x.php (Webshell_PHP_Generic, sha256 70a595db0fc3)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133420"
+  ],
+  "from4x": "133420 L10",
+  "note": "5.x: the move failed",
+  "fields": {
+   "event.action": "quarantine-failed",
+   "event.outcome": "failure",
+   "file.path": "/var/www/html/uploads/x.php"
+  }
+ },
+ {
+  "event": "wazuh-yara: QUARANTINE - refused a malformed request",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133420"
+  ],
+  "from4x": "133420 L10",
+  "note": "5.x: a request without a file",
+  "fields": {
+   "event.action": "quarantine",
+   "file.path": null
+  }
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=broken yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=- scans=0 errors=0 hits=0 quarantine=yes problem=compiled rules missing at /var/ossec/etc/yara/rules.yarc",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133432"
+  ],
+  "from4x": "133432 L10",
+  "note": "5.x: status fields",
+  "fields": {
+   "tags": "jt-yara.state-broken",
+   "event.reason": "compiled rules missing at /var/ossec/etc/yara/rules.yarc",
+   "service.version": "1.22.1",
+   "rule.ruleset": "yara-forge-core-20261026",
+   "rule.version": "8c1ddb28cf24",
+   "message": "yr 1.22.1, rules yara-forge-core-20261026 (age unknown), 0 scans, 0 failures and 0 matches since the last status, quarantine yes"
+  }
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=5 scans=300 errors=19 hits=0 quarantine=no problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133430"
+  ],
+  "from4x": "133430 L3",
+  "note": "5.x: 19 failures is below the 133433 threshold",
+  "fields": {
+   "tags": "jt-yara.state-ok",
+   "event.reason": null,
+   "message": "yr 1.22.1, rules yara-forge-core-20261026 (5 days old), 300 scans, 19 failures and 0 matches since the last status, quarantine no"
+  }
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=5 scans=300 errors=20 hits=0 quarantine=no problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133433"
+  ],
+  "from4x": "133433 L7",
+  "note": "5.x: 20 failures, the threshold"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=5 scans=300 errors=120 hits=0 quarantine=no problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133433"
+  ],
+  "from4x": "133433 L7",
+  "note": "5.x: three digits"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=stale yr=1.22.1 rules=8c1ddb28cf24 rules_name=yara-forge-core-20261026 rules_age=41 scans=300 errors=25 hits=0 quarantine=no problem=-",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133431"
+  ],
+  "from4x": "133431 L7",
+  "note": "5.x: stale and many failures: one finding, stale (4.x load order)"
+ },
+ {
+  "event": "wazuh-yara: INFO - something else",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "133400 L0",
+  "note": "5.x: an INFO line that is not a scan result: no finding"
+ },
+ {
+  "event": "wazuh-yara: STATUS - state=ok yr=1.22.1",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [],
+  "from4x": "133400 L0",
+  "note": "5.x: a truncated status line: no finding"
+ },
+ {
+  "event": "wazuh-yara: UPDATE - rules yara-forge-core-20261115 installed (5084 rules, was yara-forge-core-20261026)",
+  "location": "/var/ossec/logs/active-responses.log",
+  "rules": [
+   "133434"
+  ],
+  "from4x": "133434 L3",
+  "note": "5.x: update fields",
+  "fields": {
+   "rule.ruleset": "yara-forge-core-20261115",
+   "message": "5084 rules, was yara-forge-core-20261026"
+  }
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"silent\",\"agent_id\":\"012\",\"agent_name\":\"web1\",\"hours\":40,\"last\":\"2026-11-20 04:17\",\"why\":\"agent group yara\",\"state\":\"ok\",\"change\":\"new\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133441"
+  ],
+  "from4x": "133441 L10",
+  "note": "5.x: inventory fields",
+  "fields": {
+   "host.name": "web1",
+   "agent.id": "012",
+   "message": "no status for 40 hours (last: 2026-11-20 04:17)"
+  }
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"event\":\"missing\",\"agent_id\":\"013\",\"agent_name\":\"mail9\",\"hours\":36,\"last\":\"never\",\"why\":\"listed in jt-yara.conf\",\"state\":\"-\",\"change\":\"new\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133442"
+  ],
+  "from4x": "133442 L8",
+  "note": "5.x: missing host fields",
+  "fields": {
+   "host.name": "mail9",
+   "event.reason": "listed in jt-yara.conf"
+  }
+ },
+ {
+  "event": "{\"jt_yara_inv\":{\"agent_id\":\"001\",\"agent_name\":\"jt-ga-agent1\",\"change\":\"new\",\"event\":\"missing\",\"hours\":40,\"last\":\"never\",\"state\":\"-\",\"why\":\"listed in jt-yara.conf\"}}",
+  "location": "jt-yara-inventory",
+  "rules": [
+   "133442"
+  ],
+  "from4x": "133442 L8",
+  "from5x_script": true,
+  "note": "5.x: the exact message jt-yara-inventory.py emitted in its 5.x mode on the GA test manager (2026-12-20, through jt5.emit_many)",
+  "fields": {
+   "host.name": "jt-ga-agent1",
+   "agent.id": "001",
+   "event.action": "inventory-missing",
+   "event.reason": "listed in jt-yara.conf"
+  }
+ }
+]

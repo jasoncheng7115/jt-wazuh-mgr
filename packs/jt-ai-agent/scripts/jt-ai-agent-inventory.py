@@ -52,6 +52,14 @@ the agents connected to it, and the script handles only those.
     jt-ai-agent-inventory.py --wazuh-path /var/ossec            normal run (cron)
     jt-ai-agent-inventory.py --wazuh-path /var/ossec --dry-run  print, send and save nothing
     jt-ai-agent-inventory.py --wazuh-path /var/ossec --list     what was found, no events
+
+Wazuh 5.x (beta; --wazuh-path /var/wazuh-manager): a 5.0 manager has no syscollector tables in
+wazuh-db, no alerts.json and no analysisd queue. The same findings are made from the indexer through
+jt5.py (installed next to this script): the inventory (wazuh-states-inventory-packages / processes /
+ports), the file integrity state (wazuh-states-fim-files: is the hook there?) and this pack's own audit
+events (wazuh-events-v5-*, integration jt-ai-agent: when each agent was last heard from on each host);
+the events go to the engine as the manager's own (location jt-ai-agent-inventory). The indexer is
+cluster wide, so on 5.x the script runs on the master only (a worker exits quietly).
 """
 
 import argparse
@@ -517,6 +525,246 @@ def evaluate(found, previous, scanned, now):
     return events, state
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+_JT5 = None
+EVENTS_OVERLAP = 3600            # 5.x: re-read the last hour of audit events (late indexing)
+EVENTS_FIRST_READ = 30 * 86400   # 5.x first run: the audit events of the last 30 days
+
+
+def is_5x(wazuh):
+    """The same test as jt5.is_5x: the engine binary of the 5.x layout."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    """jt5.py is installed next to this script (in the repository: packs5-base/scripts)."""
+    global _JT5
+    if _JT5 is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        for d in (here, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), 'packs5-base', 'scripts')):
+            if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+                sys.path.insert(0, d)
+        import jt5
+        _JT5 = jt5
+    return _JT5
+
+
+def agents5(jt5):
+    """The agent table (5.x has no node_name: the master reports on every agent)."""
+    out = []
+    for a in jt5.agents():
+        try:
+            aid = int(a.get('id', -1))
+        except (TypeError, ValueError):
+            continue
+        if aid <= 0 or a.get('connection_status') == 'never_connected':
+            continue
+        groups = [g.strip() for g in str(a.get('group') or a.get('groups') or '').split(',') if g.strip()]
+        out.append({'id': '%03d' % aid, 'name': a.get('name') or '', 'ip': a.get('ip') or 'any',
+                    'status': a.get('connection_status') or '', 'platform': (a.get('os_platform') or '').lower(),
+                    'groups': groups})
+    return out
+
+
+def _get(d, path):
+    for p in path.split('.'):
+        if not isinstance(d, dict):
+            return None
+        d = d.get(p)
+    return d
+
+
+def _wild(fields, words):
+    return {'bool': {'should': [{'wildcard': {f: {'value': '*%s*' % w, 'case_insensitive': True}}}
+                                for f in fields for w in words], 'minimum_should_match': 1}}
+
+
+def _epoch(iso):
+    """2026-12-16T17:13:15.000Z -> epoch (the indexer's dates are UTC)."""
+    import calendar
+    try:
+        return calendar.timegm(time.strptime(str(iso)[:19], '%Y-%m-%dT%H:%M:%S'))
+    except (TypeError, ValueError):
+        return None
+
+
+def _first(v):
+    return v[0] if isinstance(v, list) and v else (None if isinstance(v, list) else v)
+
+
+def package5(doc):
+    """wazuh-states-inventory-packages -> the sys_programs columns the matching uses."""
+    return {'name': _get(doc, 'package.name') or '', 'version': _get(doc, 'package.version') or '',
+            'format': _get(doc, 'package.type') or ''}
+
+
+def process5(doc):
+    """wazuh-states-inventory-processes -> sys_processes columns. 5.x has the whole command line
+    (cmd) and no user of the process (euser stays empty)."""
+    cmd = _get(doc, 'process.command_line') or ''
+    args = _get(doc, 'process.args')
+    return {'pid': _get(doc, 'process.pid'), 'name': _get(doc, 'process.name') or '', 'cmd': cmd,
+            'argvs': '' if cmd else (args if isinstance(args, list) else (args or '')), 'euser': '',
+            'start_time': _epoch(_get(doc, 'process.start')),
+            'utime': _get(doc, 'process.utime') or 0, 'stime': _get(doc, 'process.stime') or 0}
+
+
+def port5(doc):
+    """wazuh-states-inventory-ports -> sys_ports columns (source is the local side)."""
+    return {'protocol': _get(doc, 'network.transport') or '', 'local_ip': _first(_get(doc, 'source.ip')) or '',
+            'local_port': _get(doc, 'source.port'), 'state': _get(doc, 'interface.state') or '',
+            'pid': _get(doc, 'process.pid'), 'process': _get(doc, 'process.name') or ''}
+
+
+def collect5(jt5, ix, agents):
+    """{agent id: data} for every agent, from the indexer (one query per kind for all agents).
+    Raises when the packages or processes cannot be read; the hook stays None (not judged) when the
+    file integrity state cannot be read, as on 4.x."""
+    ids = {a['id'] for a in agents}
+    datas = {aid: {'packages': [], 'processes': [], 'ports': [], 'hook': None} for aid in ids}
+    for doc in jt5.inventory(ix, 'packages', query=_wild(['package.name'], PKG_LIKE),
+                             source=['package.name', 'package.version', 'package.type', 'wazuh.agent.id']):
+        aid = _get(doc, 'wazuh.agent.id')
+        if aid in datas:
+            datas[aid]['packages'].append(package5(doc))
+    for doc in jt5.inventory(ix, 'processes', query=_wild(['process.name', 'process.command_line', 'process.args'],
+                                                             PROC_LIKE),
+                             source=['process', 'wazuh.agent.id']):
+        aid = _get(doc, 'wazuh.agent.id')
+        if aid in datas:
+            datas[aid]['processes'].append(process5(doc))
+    # listening sockets of the hosts that have a candidate (the model servers need them)
+    cand = sorted(aid for aid, d in datas.items() if d['packages'] or d['processes'])
+    for i in range(0, len(cand), 500):
+        q = {'bool': {'filter': [{'terms': {'wazuh.agent.id': cand[i:i + 500]}}],
+                      'should': [{'term': {'interface.state': 'listening'}}, {'prefix': {'network.transport': 'udp'}}],
+                      'minimum_should_match': 1}}
+        for doc in jt5.inventory(ix, 'ports', query=q, source=['network', 'source', 'interface', 'process', 'wazuh.agent.id']):
+            aid = _get(doc, 'wazuh.agent.id')
+            if aid in datas:
+                datas[aid]['ports'].append(port5(doc))
+    try:
+        have = {'linux': set(), 'windows': set()}
+        q = {'bool': {'should': [{'term': {'file.path': {'value': HOOK, 'case_insensitive': True}}},
+                                 {'term': {'file.path': {'value': HOOK_WINDOWS, 'case_insensitive': True}}}],
+                      'minimum_should_match': 1}}
+        for h in ix.scan('wazuh-states-fim-files*', query=q, source=['file.path', 'wazuh.agent.id']):
+            src = h.get('_source') or {}
+            kind = 'windows' if str(_get(src, 'file.path') or '').lower() == HOOK_WINDOWS else 'linux'
+            have[kind].add(_get(src, 'wazuh.agent.id'))
+        for a in agents:
+            datas[a['id']]['hook'] = a['id'] in have['windows' if a.get('platform') == 'windows' else 'linux']
+    except Exception as exc:                        # noqa: BLE001 - not judged, as on 4.x
+        log('cannot read the file integrity state: %s' % exc)
+    return datas
+
+
+def scan_events5(jt5, ix, pos, seen, now):
+    """5.x counterpart of scan_alerts: when each agent kind was last heard from on each host, from this
+    pack's audit events in the indexer. pos {'until', 'since'}: the events were read without gaps from
+    since to until. The indexer keeps the events, so a failed run leaves a gap that the next run fills
+    (it reads from the last until); only the first run starts the gapless reading now."""
+    pos = pos or {}
+    since = pos.get('since', now)
+    start = (pos['until'] - EVENTS_OVERLAP) if pos.get('until') else now - EVENTS_FIRST_READ
+    body = {'size': 0, 'query': {'bool': {'filter': [
+        {'term': {'wazuh.integration.name': 'jt-ai-agent'}}, {'term': {'event.dataset': 'jt-ai-agent.actions'}},
+        {'range': {'@timestamp': {'gte': start * 1000, 'lte': now * 1000, 'format': 'epoch_millis'}}}]}},
+        'aggs': {'pairs': {'composite': {'size': 1000, 'sources': [
+            {'host': {'terms': {'field': 'wazuh.agent.name'}}}, {'tool': {'terms': {'field': 'gen_ai.agent.name'}}}]},
+            'aggs': {'last': {'max': {'field': '@timestamp'}}}}}}
+    while True:
+        res = ix.search(jt5.EVENTS, body)
+        agg = (res.get('aggregations') or {}).get('pairs') or {}
+        for b in agg.get('buckets') or []:
+            key, last = b.get('key') or {}, (b.get('last') or {}).get('value')
+            if not key.get('host') or not key.get('tool') or last is None:
+                continue
+            ts = int(last // 1000)
+            k = '%s|%s' % (key['host'], key['tool'])
+            if ts > seen.get(k, 0):
+                seen[k] = ts
+        if not agg.get('after_key') or len(agg.get('buckets') or []) < 1000:
+            break
+        body['aggs']['pairs']['composite']['after'] = agg['after_key']
+    for key in [k for k, v in seen.items() if now - v > 30 * 86400]:
+        del seen[key]
+    return {'until': now, 'since': since}, since
+
+
+def send5(jt5, events, dry=False):
+    msgs = [json.dumps({'jt_ai_inv': ev}, sort_keys=True, separators=(',', ':')) for ev in events]
+    if dry:
+        for m in msgs:
+            print('1:%s:%s' % (LOCATION, m))
+        return True, ''
+    return jt5.emit_many(LOCATION, msgs)
+
+
+def main5(args, wazuh):
+    jt5 = load_jt5()
+    if not jt5.is_master():
+        log('a 5.x worker node: the inventory runs on the master (the indexer is cluster wide)')
+        return 0
+    state_path = os.path.join(wazuh, 'var', 'jt-ai-agent-inventory.state')
+    now = int(time.time())
+    try:
+        agents = agents5(jt5)
+    except Exception as exc:                        # noqa: BLE001
+        log('cannot read the agent list: %s' % exc)
+        if not args.dry_run and not args.list:
+            send5(jt5, [{'event': 'status', 'state': 'wdb_error', 'detail': str(exc)[:300]}])
+        return 2
+    state = load_state(state_path)
+    seen = dict(state.get('seen') or {})
+    ix, datas, problem = None, {}, ''
+    try:
+        ix = jt5.Indexer()
+    except Exception as exc:                        # noqa: BLE001
+        problem = 'cannot reach the indexer: %s' % exc
+    events_pos, since = state.get('events'), None
+    if ix is not None:
+        try:
+            events_pos, since = scan_events5(jt5, ix, state.get('events'), seen, now)
+        except Exception as exc:                    # noqa: BLE001
+            log('cannot read the audit events: %s' % exc)
+        try:
+            datas = collect5(jt5, ix, agents)
+        except Exception as exc:                    # noqa: BLE001
+            problem = 'cannot read the agent inventory: %s' % exc
+    if problem:
+        log(problem)
+    found, scanned = {}, set()
+    cpu_prev, cpu_now = state.get('cpu') or {}, {}
+    for agent in agents:
+        data = datas.get(agent['id'])
+        if data is None:
+            continue
+        scanned.add(agent['id'])
+        found.update(findings(agent, data, seen, now, since, cpu_prev, cpu_now))
+    if args.list:
+        for key, f in sorted(found.items()):
+            print('%s %-22s %-13s %-12s %s %s' % (f['agent_id'], f['agent_name'][:22], f['event'], f['tool'],
+                                                 '; '.join(f['evidence']), ', '.join(f.get('listen', []))))
+        return 0
+    events, new_state = evaluate(found, state.get('findings') or {}, scanned, now)
+    if agents and not scanned:
+        events.append({'event': 'status', 'state': 'indexer_error',
+                       'detail': (problem or 'no agent inventory could be read')[:300]})
+    ok, detail = send5(jt5, events, dry=args.dry_run)
+    if not ok:
+        log('cannot hand the events to the engine: %s' % detail)
+        return 2
+    if not args.dry_run:
+        cpu = {k: v for k, v in cpu_prev.items() if k.split(':', 1)[0] not in scanned}
+        cpu.update(cpu_now)
+        save_state(state_path, {'version': VERSION, 'findings': new_state, 'run': now, 'seen': seen,
+                                'events': events_pos, 'cpu': cpu})
+    log('%d agents, %d scanned, %d findings, %d events (5.x)' % (len(agents), len(scanned), len(found), len(events)))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--wazuh-path', default='/var/ossec')
@@ -524,6 +772,8 @@ def main(argv=None):
     ap.add_argument('--list', action='store_true')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args, wazuh)
     wdb = os.path.join(wazuh, 'queue', 'db', 'wdb')
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', 'jt-ai-agent-inventory.state')

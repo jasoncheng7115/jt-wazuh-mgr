@@ -1,0 +1,198 @@
+# The container image scanner's own lines (agent/jt-container-vuln.py, unchanged from 4.x). The pack's
+# agent group reads /var/log/jt-container-vuln.json with log_format json; every line is one object
+#   {"container_vuln":{"msg":"postgres:17-alpine: 1 critical (1 fixable), ...","type":"image",
+#     "change":"new","image":"postgres:17-alpine","image_id":"sha256:...","repo_digest":"postgres@sha256:...",
+#     "containers":"db1","critical":1,"high":24,"fixable_critical":1,"fixable_high":24,"kev_count":1,
+#     "kev":"CVE-2025-68121","new":"CVE-2025-68121","top":[...],"scanner":"trivy 0.75.0","host":"docker1",...}}
+#   {"container_vuln":{"msg":"Docker not reachable: ...","type":"status","problem":"docker_unreachable",
+#     "change":"new","error":"...","db_updated":"...","failed_images":"","scanner":"trivy 0.75.0",...}}
+# The shared root decoder parsed the line into _tmp_json. As in 4.x (the <location> condition of
+# 132800), only lines from the scanner's own file are taken: the same object in another log cannot
+# fake or hide a result.
+#
+# Fields (WCS; custom fields are refused by the engine):
+#   message                   msg (counts, KEV list, what changed: the scanner's own summary)
+#   event.action              image-new | image-grown | image-fix-available | image-reminder |
+#                             image-rebuilt | image-same | image-<other>   (4.x container_vuln.change)
+#                             status-new | status-same | status-reminder | status-recovered |
+#                             status-ok | status-<other>
+#   event.reason              image: the change text of msg ("first scan", "new since last report:
+#                             CVE-...", "fix now available for CVE-..."); status: the vulnerability
+#                             database time (db_updated) when the line has it
+#   event.outcome             status: success (status ok) | failure
+#   error.code                status: the problem (docker_unreachable, scanner_unavailable, db_missing,
+#                             db_stale, scan_failed, kev_stale, db_update_failed); absent for none
+#   error.message             status: error (when not empty)
+#   container.image.name      image: the image reference; status scan_failed: the failed images
+#   container.image.tag       image: the tag of the reference (when it has one)
+#   container.image.hash.all  image: image_id and repo_digest
+#   container.name            image: the containers that run it (containers, comma list)
+#   vulnerability.id          image: the KEV CVEs (kev), else the CVEs new since the last report (new)
+#   vulnerability.severity    image: Critical | High | Medium | Low (the highest count above zero)
+#   vulnerability.enumeration CVE;  vulnerability.scanner.vendor Trivy
+#   observer.product Trivy, observer.version (from scanner)
+#   host.hostname             host (the scanning host's name)
+#   tags                      jt-container-vuln.image | jt-container-vuln.status, and for an image
+#                             jt-container-vuln.has-kev (kev_count >= 1), .has-critical (critical >= 1),
+#                             .has-fixable-high (fixable_high >= 1): the numeric conditions of the 4.x
+#                             rules (the counts have no WCS field; they stay in message and
+#                             event.original)
+name: decoder/jt-container-vuln/0
+enabled: true
+metadata:
+  title: jt-container-vuln scanner results
+  author: Jason Tools
+  description: Container image vulnerability summaries and scanner status lines written by the jt-container-vuln scanner (Trivy), mapped to WCS vulnerability and container fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+    - https://trivy.dev/
+parents:
+  - decoder/jt-core/0
+check: "regex_match($wazuh.protocol.location, 'jt-container-vuln[.]json$') AND is_string($_tmp_json.container_vuln.type) AND ($_tmp_json.container_vuln.type == 'image' OR $_tmp_json.container_vuln.type == 'status')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-container-vuln
+      - observer.vendor: 'Aqua Security'
+      - observer.product: Trivy
+      - _cv.type: $_tmp_json.container_vuln.type
+  - check: "is_string($_tmp_json.container_vuln.msg)"
+    map:
+      - message: $_tmp_json.container_vuln.msg
+  - check: "is_string($_tmp_json.container_vuln.change)"
+    map:
+      - _cv.change: $_tmp_json.container_vuln.change
+  - check: "is_string($_tmp_json.container_vuln.host) AND $_tmp_json.container_vuln.host != ''"
+    map:
+      - host.hostname: $_tmp_json.container_vuln.host
+  - check: "is_string($_tmp_json.container_vuln.scanner) AND regex_match($_tmp_json.container_vuln.scanner, '^trivy [0-9]')"
+    map:
+      - observer.version: "regex_extract($_tmp_json.container_vuln.scanner, '^trivy ([^ ]+)')"
+
+  # ------------------------------------------------------------------ image summary
+  - check: "$_cv.type == 'image'"
+    map:
+      - event.dataset: jt-container-vuln.image
+      - event.category: array_append(vulnerability)
+      - event.type: array_append(info)
+      - vulnerability.enumeration: CVE
+      - vulnerability.scanner.vendor: Trivy
+      - tags: array_append(jt-container-vuln.image)
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.image) AND $_tmp_json.container_vuln.image != ''"
+    map:
+      - container.image.name: $_tmp_json.container_vuln.image
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.image) AND regex_match($_tmp_json.container_vuln.image, ':[^:/@]+$')"
+    map:
+      - container.image.tag: "regex_extract($_tmp_json.container_vuln.image, ':([^:/@]+)$')"
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.image_id) AND $_tmp_json.container_vuln.image_id != ''"
+    map:
+      - container.image.hash.all: array_append($_tmp_json.container_vuln.image_id)
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.repo_digest) AND $_tmp_json.container_vuln.repo_digest != ''"
+    map:
+      - container.image.hash.all: array_append($_tmp_json.container_vuln.repo_digest)
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.containers) AND $_tmp_json.container_vuln.containers != ''"
+    map:
+      - _cv.containers: "regex_extract($_tmp_json.container_vuln.containers, '^(.*?)(?:,[+][0-9]+)?$')"
+      - container.name: "split($_cv.containers, ',')"
+  # the change text that ends msg ("first scan", "new since last report: ...", ...)
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.msg) AND regex_match($_tmp_json.container_vuln.msg, '; [^;]+$')"
+    map:
+      - event.reason: "regex_extract($_tmp_json.container_vuln.msg, '; ([^;]+)$')"
+  # numeric conditions of the 4.x rules, as tags
+  - check: "$_cv.type == 'image' AND is_number($_tmp_json.container_vuln.kev_count) AND number_gte($_tmp_json.container_vuln.kev_count, 1)"
+    map:
+      - tags: array_append(jt-container-vuln.has-kev)
+  - check: "$_cv.type == 'image' AND is_number($_tmp_json.container_vuln.critical) AND number_gte($_tmp_json.container_vuln.critical, 1)"
+    map:
+      - tags: array_append(jt-container-vuln.has-critical)
+  - check: "$_cv.type == 'image' AND is_number($_tmp_json.container_vuln.fixable_high) AND number_gte($_tmp_json.container_vuln.fixable_high, 1)"
+    map:
+      - tags: array_append(jt-container-vuln.has-fixable-high)
+  # vulnerability.id: the KEV CVEs, else the CVEs new since the last report (",+N" removed)
+  - check: "$_cv.type == 'image' AND is_string($_tmp_json.container_vuln.kev) AND regex_match($_tmp_json.container_vuln.kev, '^CVE-')"
+    map:
+      - _cv.ids: "regex_extract($_tmp_json.container_vuln.kev, '^(.*?)(?:,[+][0-9]+)?$')"
+  - check: "$_cv.type == 'image' AND not_exists($_cv.ids) AND is_string($_tmp_json.container_vuln.new) AND regex_match($_tmp_json.container_vuln.new, '^[A-Z]')"
+    map:
+      - _cv.ids: "regex_extract($_tmp_json.container_vuln.new, '^(.*?)(?:,[+][0-9]+)?$')"
+  - check: "exists($_cv.ids)"
+    map:
+      - vulnerability.id: "split($_cv.ids, ',')"
+  # the highest severity present
+  - check: "$_cv.type == 'image' AND is_number($_tmp_json.container_vuln.critical) AND number_gte($_tmp_json.container_vuln.critical, 1)"
+    map:
+      - vulnerability.severity: Critical
+  - check: "$_cv.type == 'image' AND not_exists($vulnerability.severity) AND is_number($_tmp_json.container_vuln.high) AND number_gte($_tmp_json.container_vuln.high, 1)"
+    map:
+      - vulnerability.severity: High
+  - check: "$_cv.type == 'image' AND not_exists($vulnerability.severity) AND is_number($_tmp_json.container_vuln.medium) AND number_gte($_tmp_json.container_vuln.medium, 1)"
+    map:
+      - vulnerability.severity: Medium
+  - check: "$_cv.type == 'image' AND not_exists($vulnerability.severity) AND is_number($_tmp_json.container_vuln.low) AND number_gte($_tmp_json.container_vuln.low, 1)"
+    map:
+      - vulnerability.severity: Low
+  - check: "$_cv.type == 'image' AND $_cv.change == 'new'"
+    map:
+      - event.action: image-new
+  - check: "$_cv.type == 'image' AND $_cv.change == 'grown'"
+    map:
+      - event.action: image-grown
+  - check: "$_cv.type == 'image' AND $_cv.change == 'fix_available'"
+    map:
+      - event.action: image-fix-available
+  - check: "$_cv.type == 'image' AND $_cv.change == 'reminder'"
+    map:
+      - event.action: image-reminder
+  - check: "$_cv.type == 'image' AND $_cv.change == 'rebuilt'"
+    map:
+      - event.action: image-rebuilt
+  - check: "$_cv.type == 'image' AND $_cv.change == 'same'"
+    map:
+      - event.action: image-same
+  - check: "$_cv.type == 'image' AND not_exists($event.action)"
+    map:
+      - event.action: image-other
+
+  # ------------------------------------------------------------------ scanner status
+  - check: "$_cv.type == 'status'"
+    map:
+      - event.dataset: jt-container-vuln.status
+      - event.type: array_append(info)
+      - tags: array_append(jt-container-vuln.status)
+  - check: "$_cv.type == 'status' AND $_tmp_json.container_vuln.status == 'ok'"
+    map:
+      - event.outcome: success
+  - check: "$_cv.type == 'status' AND not_exists($event.outcome)"
+    map:
+      - event.outcome: failure
+  - check: "$_cv.type == 'status' AND is_string($_tmp_json.container_vuln.problem) AND $_tmp_json.container_vuln.problem != 'none' AND $_tmp_json.container_vuln.problem != ''"
+    map:
+      - error.code: $_tmp_json.container_vuln.problem
+  - check: "$_cv.type == 'status' AND is_string($_tmp_json.container_vuln.error) AND $_tmp_json.container_vuln.error != ''"
+    map:
+      - error.message: $_tmp_json.container_vuln.error
+  - check: "$_cv.type == 'status' AND is_string($_tmp_json.container_vuln.db_updated) AND $_tmp_json.container_vuln.db_updated != ''"
+    map:
+      - event.reason: "concat('vulnerability database updated ', $_tmp_json.container_vuln.db_updated)"
+  - check: "$_cv.type == 'status' AND is_string($_tmp_json.container_vuln.failed_images) AND $_tmp_json.container_vuln.failed_images != ''"
+    map:
+      - _cv.failed: "regex_extract($_tmp_json.container_vuln.failed_images, '^(.*?)(?:,[+][0-9]+)?$')"
+      - container.image.name: "split($_cv.failed, ',')"
+  - check: "$_cv.type == 'status' AND $_cv.change == 'new'"
+    map:
+      - event.action: status-new
+  - check: "$_cv.type == 'status' AND $_cv.change == 'same'"
+    map:
+      - event.action: status-same
+  - check: "$_cv.type == 'status' AND $_cv.change == 'reminder'"
+    map:
+      - event.action: status-reminder
+  - check: "$_cv.type == 'status' AND $_cv.change == 'recovered'"
+    map:
+      - event.action: status-recovered
+  - check: "$_cv.type == 'status' AND $_cv.change == 'ok'"
+    map:
+      - event.action: status-ok
+  - check: "$_cv.type == 'status' AND not_exists($event.action)"
+    map:
+      - event.action: status-other

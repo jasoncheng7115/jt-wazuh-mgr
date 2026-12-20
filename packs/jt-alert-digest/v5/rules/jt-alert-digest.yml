@@ -1,0 +1,823 @@
+# jt-alert-digest rules for Wazuh 5.x (Sigma). Each one carries the tag jt.rule.<id> of the 4.x rule it
+# replaces. 4.x 131110 (level 0 base) is not ported: an unknown event name gives no finding, as before.
+# 4.x 131100 (the plain text line of pre-1.4 copies) is not ported: only 1.17+ copies run on 5.x.
+# 4.x: 1311x1-1311x6 are children of 131111-131116 for one channel each. Sigma rules are independent, so
+# the generic rule (mail, or a channel this file does not know) excludes the known channels, and an
+# event gives one finding.
+# Levels: 4.x 3 -> informational, 10 and 12 -> high.
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot deliver by {{service.name}}: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131111"]
+  sigma_id: jt-alert-digest-131111
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131111, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Zulip: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131121"]
+  sigma_id: jt-alert-digest-131121
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: zulip}
+  tags: [jt.rule.131121, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Microsoft Teams: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131131"]
+  sigma_id: jt-alert-digest-131131
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: teams}
+  tags: [jt.rule.131131, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Telegram: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131141"]
+  sigma_id: jt-alert-digest-131141
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: telegram}
+  tags: [jt.rule.131141, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Slack: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131151"]
+  sigma_id: jt-alert-digest-131151
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: slack}
+  tags: [jt.rule.131151, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Discord: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131161"]
+  sigma_id: jt-alert-digest-131161
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: discord}
+  tags: [jt.rule.131161, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to Mattermost: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131171"]
+  sigma_id: jt-alert-digest-131171
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: mattermost}
+  tags: [jt.rule.131171, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to the webhook: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131181"]
+  sigma_id: jt-alert-digest-131181
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: webhook}
+  tags: [jt.rule.131181, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} cannot post to LINE: {{message}}"
+    author: Jason Tools
+    description: "A send failed. The script reports it when the failure starts or changes, then hourly; the alerts wait and are sent once delivery works again. (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131191"]
+  sigma_id: jt-alert-digest-131191
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: delivery_failed, service.name: line}
+  tags: [jt.rule.131191, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alerts from {{service.node.name}} by {{service.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131112"]
+  sigma_id: jt-alert-digest-131112
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131112, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Zulip from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131122"]
+  sigma_id: jt-alert-digest-131122
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: zulip}
+  tags: [jt.rule.131122, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Microsoft Teams from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131132"]
+  sigma_id: jt-alert-digest-131132
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: teams}
+  tags: [jt.rule.131132, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Telegram from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131142"]
+  sigma_id: jt-alert-digest-131142
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: telegram}
+  tags: [jt.rule.131142, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Slack from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131152"]
+  sigma_id: jt-alert-digest-131152
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: slack}
+  tags: [jt.rule.131152, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Discord from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131162"]
+  sigma_id: jt-alert-digest-131162
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: discord}
+  tags: [jt.rule.131162, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to Mattermost from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131172"]
+  sigma_id: jt-alert-digest-131172
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: mattermost}
+  tags: [jt.rule.131172, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to the webhook from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131182"]
+  sigma_id: jt-alert-digest-131182
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: webhook}
+  tags: [jt.rule.131182, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Posts to LINE from {{service.node.name}} have reached nobody: {{message}}"
+    author: Jason Tools
+    description: "Nothing has been delivered for two hours or more: alerts are reaching nobody on this channel. (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131192"]
+  sigma_id: jt-alert-digest-131192
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: undelivered, service.name: line}
+  tags: [jt.rule.131192, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be sent by {{service.name}}: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131113"]
+  sigma_id: jt-alert-digest-131113
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131113, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Zulip: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131123"]
+  sigma_id: jt-alert-digest-131123
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: zulip}
+  tags: [jt.rule.131123, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Microsoft Teams: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131133"]
+  sigma_id: jt-alert-digest-131133
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: teams}
+  tags: [jt.rule.131133, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Telegram: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131143"]
+  sigma_id: jt-alert-digest-131143
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: telegram}
+  tags: [jt.rule.131143, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Slack: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131153"]
+  sigma_id: jt-alert-digest-131153
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: slack}
+  tags: [jt.rule.131153, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Discord: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131163"]
+  sigma_id: jt-alert-digest-131163
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: discord}
+  tags: [jt.rule.131163, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to Mattermost: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131173"]
+  sigma_id: jt-alert-digest-131173
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: mattermost}
+  tags: [jt.rule.131173, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to the webhook: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131183"]
+  sigma_id: jt-alert-digest-131183
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: webhook}
+  tags: [jt.rule.131183, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} skipped alerts that will never be posted to LINE: {{message}}"
+    author: Jason Tools
+    description: "Alerts were skipped for good (a lost read position, a backlog bound, or a message the platform refused as malformed three times). (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131193"]
+  sigma_id: jt-alert-digest-131193
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: skipped, service.name: line}
+  tags: [jt.rule.131193, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is delivering by {{service.name}} again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131114"]
+  sigma_id: jt-alert-digest-131114
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131114, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Zulip again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131124"]
+  sigma_id: jt-alert-digest-131124
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: zulip}
+  tags: [jt.rule.131124, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Microsoft Teams again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131134"]
+  sigma_id: jt-alert-digest-131134
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: teams}
+  tags: [jt.rule.131134, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Telegram again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131144"]
+  sigma_id: jt-alert-digest-131144
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: telegram}
+  tags: [jt.rule.131144, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Slack again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131154"]
+  sigma_id: jt-alert-digest-131154
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: slack}
+  tags: [jt.rule.131154, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Discord again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131164"]
+  sigma_id: jt-alert-digest-131164
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: discord}
+  tags: [jt.rule.131164, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to Mattermost again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131174"]
+  sigma_id: jt-alert-digest-131174
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: mattermost}
+  tags: [jt.rule.131174, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to the webhook again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131184"]
+  sigma_id: jt-alert-digest-131184
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: webhook}
+  tags: [jt.rule.131184, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "Alert digest on {{service.node.name}} is posting to LINE again: {{message}}"
+    author: Jason Tools
+    description: "Delivery works again after a failure; the waiting alerts were sent late. (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131194"]
+  sigma_id: jt-alert-digest-131194
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: recovered, service.name: line}
+  tags: [jt.rule.131194, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] Alert digest on {{service.node.name}} crashed ({{service.name}}): {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131115"]
+  sigma_id: jt-alert-digest-131115
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131115, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Zulip channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131125"]
+  sigma_id: jt-alert-digest-131125
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: zulip}
+  tags: [jt.rule.131125, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Microsoft Teams channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131135"]
+  sigma_id: jt-alert-digest-131135
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: teams}
+  tags: [jt.rule.131135, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Telegram channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131145"]
+  sigma_id: jt-alert-digest-131145
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: telegram}
+  tags: [jt.rule.131145, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Slack channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131155"]
+  sigma_id: jt-alert-digest-131155
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: slack}
+  tags: [jt.rule.131155, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Discord channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131165"]
+  sigma_id: jt-alert-digest-131165
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: discord}
+  tags: [jt.rule.131165, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The Mattermost channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131175"]
+  sigma_id: jt-alert-digest-131175
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: mattermost}
+  tags: [jt.rule.131175, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The the webhook channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131185"]
+  sigma_id: jt-alert-digest-131185
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: webhook}
+  tags: [jt.rule.131185, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[WARN] The LINE channel of the alert digest on {{service.node.name}} crashed: {{message}}"
+    author: Jason Tools
+    description: "The script stopped with an unhandled exception; reported once per kind of crash, then hourly. (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131195"]
+  sigma_id: jt-alert-digest-131195
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: crashed, service.name: line}
+  tags: [jt.rule.131195, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot deliver by {{service.name}} with its configuration: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (mail, or a channel without a rule of its own)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131116"]
+  sigma_id: jt-alert-digest-131116
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status and not known
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error}
+    known: {service.name: [zulip, teams, telegram, slack, discord, mattermost, webhook, line]}
+  tags: [jt.rule.131116, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Zulip with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Zulip)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131126"]
+  sigma_id: jt-alert-digest-131126
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: zulip}
+  tags: [jt.rule.131126, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Microsoft Teams with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Microsoft Teams)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131136"]
+  sigma_id: jt-alert-digest-131136
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: teams}
+  tags: [jt.rule.131136, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Telegram with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Telegram)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131146"]
+  sigma_id: jt-alert-digest-131146
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: telegram}
+  tags: [jt.rule.131146, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Slack with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Slack)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131156"]
+  sigma_id: jt-alert-digest-131156
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: slack}
+  tags: [jt.rule.131156, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Discord with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Discord)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131166"]
+  sigma_id: jt-alert-digest-131166
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: discord}
+  tags: [jt.rule.131166, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to Mattermost with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (Mattermost)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131176"]
+  sigma_id: jt-alert-digest-131176
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: mattermost}
+  tags: [jt.rule.131176, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to the webhook with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (webhook)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131186"]
+  sigma_id: jt-alert-digest-131186
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: webhook}
+  tags: [jt.rule.131186, jt.pack.jt-alert-digest]
+
+- metadata:
+    title: "[HIGH] Alert digest on {{service.node.name}} cannot post to LINE with its configuration or credentials: {{message}}"
+    author: Jason Tools
+    description: "The configuration (or a credential the platform refused) makes delivery impossible; reported on change, then every six hours. (LINE)"
+    references: ["Migrated from jt-alert-digest 4.x rule 131196"]
+  sigma_id: jt-alert-digest-131196
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-alert-digest}
+  detection:
+    condition: status
+    status: {event.dataset: jt-alert-digest.status, event.action: config_error, service.name: line}
+  tags: [jt.rule.131196, jt.pack.jt-alert-digest]

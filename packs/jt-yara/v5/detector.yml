@@ -1,0 +1,8 @@
+# Indices the jt-yara detector reads (tools/pack5_dev.py detector).
+#   security         this pack's own events: the agent's active-responses.log lines (scan results,
+#                    quarantines, status, updates) and the manager inventory check
+#   system-activity  the file integrity events of the scanner's own files, decoded by the standard
+#                    wazuh-fim integration (rules 133450, 133451)
+indices:
+  - wazuh-events-v5-security
+  - wazuh-events-v5-system-activity

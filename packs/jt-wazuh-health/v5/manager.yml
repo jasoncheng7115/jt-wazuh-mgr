@@ -1,0 +1,6 @@
+# Manager scripts of this pack that have a working Wazuh 5.x mode (beta). jt-wazuh-mgr's 5.x install
+# copies these (plus jt5.py) to /var/wazuh-manager/etc/jt-packs/bin/ and writes their cron lines from
+# the manifest with --wazuh-path /var/wazuh-manager. On 5.x the script runs on the master only (the
+# agent table has no node column, the master judges every agent); on a worker it exits quietly.
+scripts:
+  - jt-wazuh-health.py

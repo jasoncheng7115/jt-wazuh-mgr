@@ -245,8 +245,8 @@ else
 fi
 
 # Wazuh 5.x (beta): the shared base integration every 5.x pack hangs off.
-PACKS5_BASE_FILES="integration.yml decoders/10-jt-core.yml decoders/20-jt-syslog.yml"
-mkdir -p "$INSTALL_DIR/packs5-base/decoders"
+PACKS5_BASE_FILES="integration.yml decoders/10-jt-core.yml decoders/20-jt-syslog.yml scripts/jt5.py"
+mkdir -p "$INSTALL_DIR/packs5-base/decoders" "$INSTALL_DIR/packs5-base/scripts"
 for file in $PACKS5_BASE_FILES; do
     fetch "packs5-base/$file" "$INSTALL_DIR/packs5-base/$file" 2>/dev/null || true
 done

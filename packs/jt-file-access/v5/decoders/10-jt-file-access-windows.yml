@@ -1,0 +1,52 @@
+# Windows Security events the standard space discards (decoder/windows-event/0 calls discard_event()
+# for every 4656 and 4907, among others), so without this decoder a refused open and a changed SACL
+# would never reach the indexer on 5.x:
+#   4656 with Audit Failure (Keywords 0x8010000000000000) on a File: an open was refused
+#   4907 on a File: the auditing settings (SACL) of a file or folder changed
+# The check reads the raw XML so that no other Windows event is taken from the decoders after this
+# one (jt-ioc and others read the same XML). 4663 is not taken: the standard space keeps it.
+# Fields as the standard windows-security decoder names them.
+name: decoder/jt-file-access-windows/0
+enabled: true
+metadata:
+  title: jt-file-access Windows refused opens and SACL changes
+  author: Jason Tools
+  description: Security events 4656 (audit failure) and 4907 on files, which the standard Windows decoder discards.
+  references:
+    - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4656
+    - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4907
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, '<Event xmlns=') AND contains($event.original, 'Microsoft-Windows-Security-Auditing') AND regex_match($event.original, '<Data Name=.ObjectType.>File</Data>') AND (regex_match($event.original, '<EventID>4907</EventID>') OR (regex_match($event.original, '<EventID>4656</EventID>') AND regex_match($event.original, '<Keywords>0x8010000000000000</Keywords>')))"
+normalize:
+  - map:
+      - _win: "parse_xml($event.original, windows)"
+      - event.code: $_win.System.EventID.#text
+      - event.start: $_win.System.TimeCreated.@SystemTime
+      - host.name: $_win.System.Computer.#text
+      - event.kind: event
+      - event.module: jt-file-access
+      - event.dataset: jt-file-access.windows
+      - event.category: array_append(file)
+      - user.name: $_win.EventData.SubjectUserName
+      - user.id: $_win.EventData.SubjectUserSid
+      - user.domain: $_win.EventData.SubjectDomainName
+      - related.user: array_append($_win.EventData.SubjectUserName)
+      - file.path: $_win.EventData.ObjectName
+      - process.executable: $_win.EventData.ProcessName
+  - check: "$event.code == '4656'"
+    map:
+      - event.action: access-refused
+      - event.outcome: failure
+      - event.type: array_append(denied)
+      - message: A handle to an object was requested
+      - event.reason: "concat('AccessMask=', $_win.EventData.AccessMask)"
+  - check: "$event.code == '4907'"
+    map:
+      - event.action: audit-policy-changed
+      - event.outcome: success
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - message: Auditing settings on object were changed
+  - map:
+      - _win: delete()

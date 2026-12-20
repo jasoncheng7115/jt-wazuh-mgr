@@ -43,6 +43,11 @@ it on every node of a cluster; each node handles the agents connected to it.
     jt-runtime-versions.py --wazuh-path /var/ossec            normal run (cron)
     jt-runtime-versions.py --wazuh-path /var/ossec --dry-run  print, send and save nothing
     jt-runtime-versions.py --wazuh-path /var/ossec --list     what the inventory holds now
+
+Wazuh 5.x (beta; --wazuh-path /var/wazuh-manager): the package inventory is read from the indexer
+(wazuh-states-inventory-packages) and the agent table from wazuh-db, the events go to the engine
+(location jt-runtime, the same JSON); the inventory is cluster wide, so it runs on the master only and
+exits quietly on a worker.
 """
 
 import argparse
@@ -390,19 +395,29 @@ def inventory(wdb, node):
         except OSError as exc:
             log('agent %03d: %s' % (aid, exc))
             continue
-        pkgs = []
-        for r in rows:
-            if ((r.get('format') or ''), (r.get('name') or '').lower()) in MINIMUMS:
-                pkgs.append(dict(r, runtime='package'))
-                continue
-            for rt, spec in RUNTIMES.items():
-                if spec['names'].match(r.get('name') or ''):
-                    pkgs.append(dict(r, runtime=rt))
+        pkgs = runtime_packages(rows)
         if pkgs:
-            out['%03d' % aid] = {'name': a.get('name') or '', 'ip': a.get('ip') or '',
-                                 'status': a.get('connection_status') or '', 'kind': host_kind(a),
-                                 'platform': (a.get('os_platform') or '').lower(), 'packages': pkgs}
+            out['%03d' % aid] = agent_entry(a, pkgs)
     return out
+
+
+def runtime_packages(rows):
+    """The inventory rows that are a runtime (or a MINIMUMS package), each with its runtime."""
+    pkgs = []
+    for r in rows:
+        if ((r.get('format') or ''), (r.get('name') or '').lower()) in MINIMUMS:
+            pkgs.append(dict(r, runtime='package'))
+            continue
+        for rt, spec in RUNTIMES.items():
+            if spec['names'].match(r.get('name') or ''):
+                pkgs.append(dict(r, runtime=rt))
+    return pkgs
+
+
+def agent_entry(a, pkgs):
+    return {'name': a.get('name') or '', 'ip': a.get('ip') or '',
+            'status': a.get('connection_status') or '', 'kind': host_kind(a),
+            'platform': (a.get('os_platform') or '').lower(), 'packages': pkgs}
 
 
 def package_version(p):
@@ -606,6 +621,8 @@ def main(argv=None):
     ap.add_argument('--force-fetch', action='store_true')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args)
     wdb = os.path.join(wazuh, 'queue', 'db', 'wdb')
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', 'jt-runtime.state')
@@ -662,6 +679,157 @@ def main(argv=None):
         except OSError as exc:
             log('cannot write to the analysisd queue: %s' % exc)
             return 2
+    if not args.dry_run:
+        save_state(state_path, state)
+    log('%d agents with Node.js, Python or OpenVPN, %d findings, %d events'
+        % (len(inv), len(finding_state), len(events)))
+    return 0
+
+
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+# The 4.x code above is unchanged in behaviour; main() hands a 5.x tree to main5(). The package
+# inventory is in the indexer (wazuh-states-inventory-packages, cluster wide, so the master checks every
+# agent and a worker exits quietly), the agent table in wazuh-db, and the events go to the engine
+# through jt5.emit (location jt-runtime, the same JSON body). jt5.py is installed next to this script
+# (in the repository: packs5-base/scripts/).
+#
+# 4.x sys_programs -> 5.x wazuh-states-inventory-packages:
+#   name -> package.name   version -> package.version   format -> package.type   location -> package.path
+#   (the agent: wazuh.agent.id; host kind from the agent table's os_platform / os_name, as in 4.x)
+
+INVENTORY_FIELDS = ['package.name', 'package.version', 'package.type', 'package.path', 'wazuh.agent.id']
+# The 4.x LIKE clauses (SQLite LIKE ignores ASCII case): name prefixes, matched case-insensitively
+NAME_PREFIXES = ('node', 'python3', 'python@3', 'python 3', 'openvpn')
+
+
+def is_5x(wazuh):
+    """A 5.x manager tree: the engine binary of the new layout is there (same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            break
+    import jt5
+    return jt5
+
+
+def inventory_query():
+    should = [{'prefix': {'package.name': {'value': p, 'case_insensitive': True}}} for p in NAME_PREFIXES]
+    for fmt, name in MINIMUMS:
+        should.append({'bool': {'filter': [{'term': {'package.type': fmt}}, {'term': {'package.name': name}}]}})
+    return {'bool': {'should': should, 'minimum_should_match': 1}}
+
+
+def inventory5(jt5, ix=None):
+    """The 4.x inventory() result from the indexer and the agent table: {'005': {name, ip, status, kind,
+    platform, packages}}."""
+    rows = {}
+    for src in jt5.inventory(ix or jt5.Indexer(), 'packages', query=inventory_query(), source=INVENTORY_FIELDS):
+        pkg = src.get('package') or {}
+        aid = str(((src.get('wazuh') or {}).get('agent') or {}).get('id') or '')
+        if aid:
+            rows.setdefault(aid, []).append({'name': pkg.get('name') or '', 'version': pkg.get('version') or '',
+                                             'format': pkg.get('type') or '', 'location': pkg.get('path') or ''})
+    out = {}
+    for a in jt5.agents():
+        try:
+            aid = int(a.get('id', -1))
+        except (TypeError, ValueError):
+            continue
+        if aid < 0 or a.get('connection_status') == 'never_connected':
+            continue
+        pkgs = runtime_packages(rows.get('%03d' % aid) or rows.get(str(aid)) or [])
+        if pkgs:
+            out['%03d' % aid] = agent_entry(a, pkgs)
+    return out
+
+
+def message5(event):
+    """The body a 4.x event had after "1:jt-runtime:"."""
+    return json.dumps({'jt_runtime': event}, sort_keys=True, separators=(',', ':'))
+
+
+def emit5(jt5, events, dry=False):
+    msgs = [message5(e) for e in events]
+    if dry:
+        for m in msgs:
+            print(m)
+        return
+    for i in range(0, len(msgs), 200):
+        ok, detail = jt5.emit_many(LOCATION, msgs[i:i + 200])
+        if not ok:
+            raise OSError(detail)
+
+
+def main5(args, jt5=None):
+    jt5 = jt5 or load_jt5()
+    wazuh = args.wazuh_path
+    if not jt5.is_master():
+        log('5.x cluster worker: the version check runs on the master (the inventory is cluster wide)')
+        return 0
+    state_path = os.path.join(wazuh, 'var', 'jt-runtime.state')
+    now = int(time.time())
+    today = datetime.date.today().isoformat()
+    try:
+        inv = inventory5(jt5)
+    except Exception as exc:
+        log('cannot read the inventory: %s' % exc)
+        if not args.dry_run and not args.list:
+            try:
+                emit5(jt5, [{'event': 'status', 'state': 'wdb_error', 'detail': ('indexer: %s: %s' % (
+                    type(exc).__name__, exc))[:300]}])
+            except OSError:
+                pass
+        return 2
+    if args.list:
+        for aid, a in sorted(inv.items()):
+            for p in a['packages']:
+                print('%s %-24s %-7s %-8s %-28s %-40s %s' % (aid, a['name'], a['kind'], p['runtime'], p['name'],
+                                                         p['version'], p.get('format') or ''))
+        return 0
+
+    state = load_state(state_path)
+    old_rel = state.get('releases') or {}
+    releases, error = old_rel, ''
+    if args.force_fetch or not old_rel or now - old_rel.get('fetched', 0) >= CACHE_HOURS * 3600 \
+            or any(rt not in old_rel for rt in RUNTIMES):
+        try:
+            releases = fetch_releases({k: getattr(args, k) for k in SOURCES}, today, old_rel)
+            error = releases.pop('partial_error', '')
+            if error:
+                log('release data: %s (the previous OpenVPN data is used)' % error)
+        except Exception as exc:
+            error = '%s: %s' % (type(exc).__name__, exc)
+            log('release data: %s' % error)
+        events = health(state, not error, error, now)
+    else:
+        events = []
+    if not args.dry_run:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+    if not releases or now - releases.get('fetched', 0) > STALE_HOURS * 3600:
+        try:
+            emit5(jt5, events, dry=args.dry_run)
+        except OSError as exc:
+            log('cannot hand events to the engine: %s' % exc)
+            return 2
+        if not args.dry_run:
+            save_state(state_path, state)
+        return 1
+    if releases is not old_rel:
+        events += release_events(old_rel, releases)
+    found_events, finding_state = evaluate(findings(inv), releases, state.get('findings') or {}, now)
+    events += found_events
+    state.update(findings=finding_state, releases=releases, version=VERSION)
+    try:
+        emit5(jt5, events, dry=args.dry_run)
+    except OSError as exc:
+        log('cannot hand events to the engine: %s' % exc)
+        return 2
     if not args.dry_run:
         save_state(state_path, state)
     log('%d agents with Node.js, Python or OpenVPN, %d findings, %d events'

@@ -1,0 +1,329 @@
+# jt-yara rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 4.x rules below level 3 are not ported (133400 and
+# 133440 were level 0 bases: here the decoders take only active-responses.log lines and the
+# jt-yara-inventory location). Sigma rules are independent (no if_sid): where a 4.x child replaced
+# its parent, the parent here excludes the child's case, so an event gives one finding.
+# Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10-12 -> high.
+
+# --- scan results (jt-yara.sh) -------------------------------------------------------------
+- metadata:
+    title: "YARA: {{rule.name}} matched {{file.path}}"
+    author: Jason Tools
+    description: "A rule of the installed YARA set matched a file that file integrity monitoring reported on a web, application or temporary path. On hosts installed with quarantine the file is rescanned and moved (see the quarantine finding)."
+    references: ["Migrated from jt-yara 4.x rule 133401 (level 12)"]
+  sigma_id: jt-yara-133401
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: match and not marker
+    match: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.scan, event.action: scan-match}
+    marker: {rule.name: JT_Wazuh_YARA_Test}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: ["Server Software Component: Web Shell"]}
+  tags: [jt.rule.133401, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: pipeline self-test marker found in {{file.path}}"
+    author: Jason Tools
+    description: "The harmless marker rule JT_Wazuh_YARA_Test matched: the FIM -> active response -> YARA-X -> manager pipeline works end to end on this host."
+    references: ["Migrated from jt-yara 4.x rule 133402 (level 5)"]
+  sigma_id: jt-yara-133402
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-yara}
+  detection:
+    condition: match and marker
+    match: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.scan, event.action: scan-match}
+    marker: {rule.name: JT_Wazuh_YARA_Test}
+  tags: [jt.rule.133402, jt.pack.jt-yara]
+
+# --- failures (any script) -------------------------------------------------------------------
+- metadata:
+    title: "YARA: scan failed: {{message}}"
+    author: Jason Tools
+    description: "The scanner could not scan one file (yr missing, rules missing, a crash, a timeout, the queue busy for more than 10 minutes): that file was not checked."
+    references: ["Migrated from jt-yara 4.x rule 133410 (level 5)"]
+  sigma_id: jt-yara-133410
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.error, event.action: scan-failed}
+  tags: [jt.rule.133410, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: file name with control characters under a scanned path: {{message}}"
+    author: Jason Tools
+    description: "A file or directory name with a newline or another control character under a scanned path. No normal tool writes those, and such a name was used to forge scan results. The file is still scanned (its path escaped) but never quarantined automatically."
+    references: ["Migrated from jt-yara 4.x rule 133411 (level 10)"]
+  sigma_id: jt-yara-133411
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.error, event.action: suspicious-file-name}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1036], name: [Masquerading]}
+  tags: [jt.rule.133411, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: {{message}} (the previous rules stay in use)"
+    author: Jason Tools
+    description: "The weekly rules update (jt-yara-update) refused or failed to install a new YARA-Forge release (download, published digest, compilation or self-test); the previous rules stay in place."
+    references: ["Migrated from jt-yara 4.x rule 133412 (level 7)"]
+  sigma_id: jt-yara-133412
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.update, event.action: rules-update-failed}
+  tags: [jt.rule.133412, jt.pack.jt-yara]
+
+# --- quarantine (jt-yara-quarantine.sh) -------------------------------------------------------
+- metadata:
+    title: "YARA quarantine: {{message}}"
+    author: Jason Tools
+    description: "jt-yara-quarantine.sh moved a matched file to the agent's quarantine directory (a meta file keeps its path, owner and mode), kept it (its sha256 is in the allow list), refused (outside the scanned paths, no longer matching on a rescan, a malformed request) or failed to move it. event.action says which."
+    references: ["Migrated from jt-yara 4.x rule 133420 (level 10)"]
+  sigma_id: jt-yara-133420
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-yara
+      event.dataset: jt-yara.quarantine
+  tags: [jt.rule.133420, jt.pack.jt-yara]
+
+# --- the daily status line of each host (jt-yara-status) --------------------------------------
+- metadata:
+    title: "YARA status: {{message}}"
+    author: Jason Tools
+    description: "The daily status line of a scanning host: the yr version, the rules and their age, the scans, failures and matches since the previous line, whether quarantine is installed; a self-test scan of the marker rule passed."
+    references: ["Migrated from jt-yara 4.x rule 133430 (level 3)"]
+  sigma_id: jt-yara-133430
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.status, tags: jt-yara.state-ok}
+  tags: [jt.rule.133430, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA rules on this host are old ({{rule.ruleset}}): {{message}}"
+    author: Jason Tools
+    description: "The installed YARA rules are older than 30 days: new malware families are not detected until they are updated (check the weekly jt-yara-update job, or run jt-yara-update --zip on a host without Internet access)."
+    references: ["Migrated from jt-yara 4.x rule 133431 (level 7)"]
+  sigma_id: jt-yara-133431
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.status, tags: jt-yara.state-stale}
+  tags: [jt.rule.133431, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: many failed scans since the last status: {{message}}"
+    author: Jason Tools
+    description: "20 or more scans failed since the previous status line (a scan queue that is always busy, timeouts on large deployments, a crashing yr): files are going unscanned."
+    references: ["Migrated from jt-yara 4.x rule 133433 (level 7)"]
+  sigma_id: jt-yara-133433
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.status, tags: jt-yara.many-failures}
+  tags: [jt.rule.133433, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA cannot scan on this host: {{event.reason}}"
+    author: Jason Tools
+    description: "The daily self-test failed: yr is missing or does not run (for example a CPU without AVX2 with the official build), the compiled rules are missing or do not match the test marker, or the active response script is missing. Files on this host are not scanned."
+    references: ["Migrated from jt-yara 4.x rule 133432 (level 10)"]
+  sigma_id: jt-yara-133432
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.status, tags: jt-yara.state-broken}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.133432, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA rules updated to {{rule.ruleset}} ({{message}})"
+    author: Jason Tools
+    description: "The weekly rules update installed a new YARA-Forge release after checking its published digest, compiling it and passing the self-test."
+    references: ["Migrated from jt-yara 4.x rule 133434 (level 3)"]
+  sigma_id: jt-yara-133434
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.update, event.action: rules-updated}
+  tags: [jt.rule.133434, jt.pack.jt-yara]
+
+# --- the manager's check (jt-yara-inventory.py) -------------------------------------------------
+- metadata:
+    title: "YARA: {{host.name}} should scan but has sent {{message}}"
+    author: Jason Tools
+    description: "An expected scanning host has sent no status line for 36 hours or more: the scanner may be removed or broken, or its schedule gone."
+    references: ["Migrated from jt-yara 4.x rule 133441 (level 10)"]
+  sigma_id: jt-yara-133441
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.inventory, event.action: inventory-silent}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.133441, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: {{host.name}} should scan ({{event.reason}}) but has never sent a status: YARA is not installed there"
+    author: Jason Tools
+    description: "A host in the agent group yara or listed in jt-yara.conf has never reported: the scanner was not installed, or the agent does not read active-responses.log."
+    references: ["Migrated from jt-yara 4.x rule 133442 (level 8)"]
+  sigma_id: jt-yara-133442
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.inventory, event.action: inventory-missing}
+  tags: [jt.rule.133442, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: {{host.name}} scans but is not on the list of hosts that should"
+    author: Jason Tools
+    description: "A host sends status lines but is neither in the agent group yara nor in expected in jt-yara.conf, so it is not checked if it stops: add it to one of them."
+    references: ["Migrated from jt-yara 4.x rule 133443 (level 3)"]
+  sigma_id: jt-yara-133443
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.inventory, event.action: inventory-unexpected}
+  tags: [jt.rule.133443, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA: {{host.name}} reports again"
+    author: Jason Tools
+    description: "A host that had stopped reporting sends status lines again."
+    references: ["Migrated from jt-yara 4.x rule 133444 (level 3)"]
+  sigma_id: jt-yara-133444
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.inventory, event.action: inventory-back}
+  tags: [jt.rule.133444, jt.pack.jt-yara]
+
+- metadata:
+    title: "jt-yara: the inventory check failed: {{event.reason}}"
+    author: Jason Tools
+    description: "The manager's inventory check could not run (reading the agent list or the alerts failed): hosts that stop scanning are not reported."
+    references: ["Migrated from jt-yara 4.x rule 133449 (level 5)"]
+  sigma_id: jt-yara-133449
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-yara}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-yara, event.dataset: jt-yara.inventory, event.action: inventory-error}
+  tags: [jt.rule.133449, jt.pack.jt-yara]
+
+# --- the scanner's own files (FIM of the agent group yara; standard wazuh-fim events) ----------
+- metadata:
+    title: "YARA scanner removed: {{file.path}} deleted, files on this host are no longer scanned"
+    author: Jason Tools
+    description: "The YARA-X binary, the compiled rules, the status or update script or schedule, or an active response script of jt-yara was deleted. Needs the agent group yara (real-time FIM of these files); decoded by the standard wazuh-fim integration."
+    references: ["Migrated from jt-yara 4.x rule 133450 (level 10)"]
+  sigma_id: jt-yara-133450
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-yara}
+  detection:
+    condition: fim and files
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: deleted
+    files:
+      file.path:
+        - /usr/local/bin/yr
+        - /usr/local/sbin/jt-yara-status
+        - /usr/local/sbin/jt-yara-update
+        - /etc/cron.d/jt-yara-status
+        - /etc/cron.d/jt-yara-update
+        - /var/ossec/active-response/bin/jt-yara.sh
+        - /var/ossec/active-response/bin/jt-yara-quarantine.sh
+        - /var/ossec/etc/yara/rules.yarc
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.133450, jt.pack.jt-yara]
+
+- metadata:
+    title: "YARA scanner file changed: {{file.path}} (an update, or someone tampering with the scanner)"
+    author: Jason Tools
+    description: "The YARA-X binary, the status script or an active response script of jt-yara was replaced in place. An update does this too: check that it was one. New compiled rules (the weekly update) are not reported here."
+    references: ["Migrated from jt-yara 4.x rule 133451 (level 8)"]
+  sigma_id: jt-yara-133451
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-yara}
+  detection:
+    condition: fim and files
+    fim:
+      wazuh.integration.name: wazuh-fim
+      event.action: modified
+    files:
+      file.path:
+        - /usr/local/bin/yr
+        - /usr/local/sbin/jt-yara-status
+        - /var/ossec/active-response/bin/jt-yara.sh
+        - /var/ossec/active-response/bin/jt-yara-quarantine.sh
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.133451, jt.pack.jt-yara]

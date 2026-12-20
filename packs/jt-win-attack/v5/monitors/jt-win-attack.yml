@@ -1,0 +1,17 @@
+# jt-win-attack 4.x frequency rule as an Alerting bucket-level monitor (Wazuh 5.x, beta).
+# 4.x 134096: five discovery tools (134095), each different from the one before, started by one
+# parent process (same_field parentProcessGuid) within 120 seconds. Here: the 134095 findings of one
+# host and one parent process (process.parent.entity_id = Sysmon ParentProcessGuid) holding five or
+# more different programs (process.executable) within the window. "Each different from the one
+# before" becomes "five different programs": the same tool five times still does not count, a
+# sequence like whoami, net, whoami, net, ipconfig (4.x: counted) needs five distinct tools here.
+# The window is 5 minutes, not 2: detectors write findings one or two minutes late, so a shorter
+# look-back misses bursts at its edge.
+- id: '134096'
+  title: "Windows: burst of discovery commands from one process (five different discovery tools)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-win-attack-134095}
+  window: 5m
+  group_by: [wazuh.agent.name, process.parent.entity_id]
+  distinct: {field: process.executable, gte: 5}

@@ -1,0 +1,572 @@
+[
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_name\":\"web1\",\"change\":\"new\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\",\"cve\":\"CVE-2024-4577\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"event\":\"kev_match\",\"kev\":\"PHP Group PHP (added 2024-06-12)\",\"package\":\"php8.3\",\"package_type\":\"deb\",\"score\":9.8,\"severity\":\"High\",\"version\":\"8.3.6-0ubuntu0.24.04.12\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133200"
+  ],
+  "from4x": "133200 L12",
+  "note": "KEV CVE rated High: 4.x raised 23505 (L10) to 12; 5.x: jt-kev-update.py match event",
+  "fields": {
+   "vulnerability.id": "CVE-2024-4577",
+   "vulnerability.severity": "High",
+   "vulnerability.score.base": 9.8,
+   "package.name": "php8.3",
+   "host.name": "web1",
+   "host.id": "005",
+   "event.action": "kev-listed",
+   "vulnerability.description": "PHP Group PHP (added 2024-06-12)",
+   "event.dataset": "jt-runtime.kev-match"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_name\":\"web1\",\"change\":\"new\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\",\"cve\":\"CVE-2024-4577\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"event\":\"kev_match\",\"kev\":\"PHP Group PHP (added 2024-06-12)\",\"package\":\"php8.3\",\"package_type\":\"deb\",\"severity\":\"-\",\"version\":\"8.3.6-0ubuntu0.24.04.12\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133200"
+  ],
+  "from4x": "133200 L12",
+  "note": "KEV CVE not yet scored"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_name\":\"web1\",\"change\":\"new\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\",\"cve\":\"CVE-2024-4577\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"event\":\"kev_match\",\"kev\":\"PHP Group PHP (added 2024-06-12)\",\"package\":\"php8.3\",\"package_type\":\"deb\",\"severity\":\"\",\"version\":\"8.3.6-0ubuntu0.24.04.12\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133200"
+  ],
+  "from4x": "133200 L12",
+  "note": "KEV CVE, empty severity (5.x: no severity field written)",
+  "fields": {
+   "vulnerability.severity": null
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_name\":\"web1\",\"change\":\"new\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\",\"cve\":\"CVE-2019-11043\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"event\":\"kev_match\",\"kev\":\"PHP FastCGI Process Manager (added 2022-03-25)\",\"package\":\"php8.3\",\"package_type\":\"deb\",\"score\":9.8,\"severity\":\"Critical\",\"version\":\"8.3.6-0ubuntu0.24.04.12\"}}",
+  "location": "jt-runtime",
+  "rules": [],
+  "from4x": "23506 L13",
+  "note": "KEV CVE rated Critical stays the standard critical finding (4.x: built-in 23506), no jt-runtime finding"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_name\":\"web1\",\"change\":\"new\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\",\"cve\":\"CVE-2024-4577\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"event\":\"kev_match\",\"kev\":\"PHP Group PHP (added 2024-06-12)\",\"package\":\"php8.3\",\"package_type\":\"deb\",\"score\":9.8,\"severity\":\"High\",\"version\":\"8.3.6-0ubuntu0.24.04.12\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "5.x: spoof, a KEV match object from an application log is not taken"
+ },
+ {
+  "event": "{\"collector\":\"packages\",\"module\":\"vulnerability-scanner\",\"data\":{\"event\":{\"type\":\"upsert\"},\"vulnerability\":{\"id\":\"CVE-2024-4577\",\"enumeration\":\"CVE\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"published_at\":\"2026-10-21T00:00:00Z\",\"scanner\":{\"vendor\":\"Wazuh\",\"source\":\"Canonical Security Tracker\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\"},\"severity\":\"High\"},\"package\":{\"name\":\"php8.3\",\"version\":\"8.3.6-0ubuntu0.24.04.12\",\"type\":\"deb\",\"architecture\":\"amd64\"}}}",
+  "location": "vulnerability-scanner",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133200 L12",
+  "note": "5.x standard VD event: High, in KEV: the standard high finding; jt-runtime adds 133200 through jt-kev-update.py, not from this event",
+  "fields": {
+   "wazuh.integration.name": "wazuh-vd",
+   "event.action": "vulnerability-detected"
+  }
+ },
+ {
+  "event": "{\"collector\":\"packages\",\"module\":\"vulnerability-scanner\",\"data\":{\"event\":{\"type\":\"upsert\"},\"vulnerability\":{\"id\":\"CVE-2026-109618\",\"enumeration\":\"CVE\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"published_at\":\"2026-10-21T00:00:00Z\",\"scanner\":{\"vendor\":\"Wazuh\",\"source\":\"Canonical Security Tracker\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\"},\"severity\":\"-\"},\"package\":{\"name\":\"php8.3\",\"version\":\"8.3.6-0ubuntu0.24.04.12\",\"type\":\"deb\",\"architecture\":\"amd64\"}}}",
+  "location": "vulnerability-scanner",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133201 L7",
+  "note": "5.x standard VD event: unscored: 4.x 133201 L7; 5.x: the standard wazuh-vd medium rule takes any severity that is not Critical, High or Low",
+  "fields": {
+   "wazuh.integration.name": "wazuh-vd",
+   "event.action": "vulnerability-detected"
+  }
+ },
+ {
+  "event": "{\"collector\":\"packages\",\"module\":\"vulnerability-scanner\",\"data\":{\"event\":{\"type\":\"upsert\"},\"vulnerability\":{\"id\":\"CVE-2026-109618\",\"enumeration\":\"CVE\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"published_at\":\"2026-10-21T00:00:00Z\",\"scanner\":{\"vendor\":\"Wazuh\",\"source\":\"Canonical Security Tracker\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\"},\"severity\":\"\"},\"package\":{\"name\":\"php8.3\",\"version\":\"8.3.6-0ubuntu0.24.04.12\",\"type\":\"deb\",\"architecture\":\"amd64\"}}}",
+  "location": "vulnerability-scanner",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133201 L7",
+  "note": "5.x standard VD event: unscored, empty severity: standard medium finding",
+  "fields": {
+   "wazuh.integration.name": "wazuh-vd",
+   "event.action": "vulnerability-detected"
+  }
+ },
+ {
+  "event": "{\"collector\":\"packages\",\"module\":\"vulnerability-scanner\",\"data\":{\"event\":{\"type\":\"upsert\"},\"vulnerability\":{\"id\":\"CVE-2026-109618\",\"enumeration\":\"CVE\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"published_at\":\"2026-10-21T00:00:00Z\",\"scanner\":{\"vendor\":\"Wazuh\",\"source\":\"Canonical Security Tracker\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\"}},\"package\":{\"name\":\"php8.3\",\"version\":\"8.3.6-0ubuntu0.24.04.12\",\"type\":\"deb\",\"architecture\":\"amd64\"}}}",
+  "location": "vulnerability-scanner",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "133201 L7",
+  "note": "5.x standard VD event: no severity at all: standard medium finding (checked with the standard rules, 2026-12-20)",
+  "fields": {
+   "wazuh.integration.name": "wazuh-vd",
+   "event.action": "vulnerability-detected"
+  }
+ },
+ {
+  "event": "{\"collector\":\"packages\",\"module\":\"vulnerability-scanner\",\"data\":{\"event\":{\"type\":\"upsert\"},\"vulnerability\":{\"id\":\"CVE-2026-109618\",\"enumeration\":\"CVE\",\"detected_at\":\"2026-10-21T00:00:00Z\",\"published_at\":\"2026-10-21T00:00:00Z\",\"scanner\":{\"vendor\":\"Wazuh\",\"source\":\"Canonical Security Tracker\",\"condition\":\"Package less than 8.3.6-0ubuntu0.24.04.13\"},\"severity\":\"Medium\"},\"package\":{\"name\":\"php8.3\",\"version\":\"8.3.6-0ubuntu0.24.04.12\",\"type\":\"deb\",\"architecture\":\"amd64\"}}}",
+  "location": "vulnerability-scanner",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "23504 L7",
+  "note": "5.x standard VD event: near miss: Medium (standard rule)",
+  "fields": {
+   "wazuh.integration.name": "wazuh-vd",
+   "event.action": "vulnerability-detected"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133212"
+  ],
+  "from4x": "133212 L12",
+  "note": "Node.js on a server behind a security release",
+  "fields": {
+   "host.type": "server",
+   "service.type": "node",
+   "service.name": "Node.js",
+   "service.version": "22.20.0",
+   "service.target.version": "22.23.4",
+   "package.name": "nodejs",
+   "package.type": "nodesource",
+   "host.ip": [
+    "192.0.2.5"
+   ],
+   "tags": "jt-runtime.change.new",
+   "event.action": "behind_security"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"changed\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"previous_status\":\"current\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133212"
+  ],
+  "from4x": "133212 L12",
+  "note": "Node.js: a new security release made it behind"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"20\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"20.20.2\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"20.20.2\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133213"
+  ],
+  "from4x": "133213 L12",
+  "note": "Node.js end-of-life line on a server"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"3.12\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"3.12.13\",\"kind\":\"upstream\",\"label\":\"Python\",\"latest\":\"3.12.15\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"deadsnakes\",\"packages\":\"python3.12\",\"runtime\":\"python\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133214"
+  ],
+  "from4x": "133214 L10",
+  "note": "Python (deadsnakes) behind a security release"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"3.9\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"3.9.25\",\"kind\":\"upstream\",\"label\":\"Python\",\"latest\":\"3.9.25\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"pkg\",\"packages\":\"python39\",\"runtime\":\"python\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133215"
+  ],
+  "from4x": "133215 L10",
+  "note": "Python end-of-life branch, upstream build"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"20\",\"change\":\"new\",\"event\":\"version\",\"host\":\"desktop\",\"installed\":\"20.4.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"20.20.2\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"pkg\",\"packages\":\"node\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133216"
+  ],
+  "from4x": "133216 L7",
+  "note": "Node.js on a macOS client"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"certifi\",\"change\":\"new\",\"event\":\"version\",\"host\":\"desktop\",\"installed\":\"2024.8.30\",\"kind\":\"package\",\"label\":\"certifi (pypi)\",\"latest\":\"2026.10.19\",\"location\":\"/usr/local/lib/python3.8/dist-packages\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"pypi\",\"packages\":\"certifi\",\"reason\":\"drops the emSign ECC Root CA - G3 root\",\"runtime\":\"package\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"below_minimum\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133216"
+  ],
+  "from4x": "133216 L7",
+  "note": "pip-installed certifi below the minimum, desktop"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"certifi\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2024.8.30\",\"kind\":\"package\",\"label\":\"certifi (pypi)\",\"latest\":\"2026.10.19\",\"location\":\"/usr/local/lib/python3.8/dist-packages\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"pypi\",\"packages\":\"certifi\",\"reason\":\"drops the emSign ECC Root CA - G3 root\",\"runtime\":\"package\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"below_minimum\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133227"
+  ],
+  "from4x": "133227 L10",
+  "note": "pip-installed certifi below the minimum, server"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"3.12\",\"change\":\"new\",\"event\":\"version\",\"host\":\"desktop\",\"installed\":\"3.12.10\",\"kind\":\"upstream\",\"label\":\"Python\",\"latest\":\"3.12.15\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"unknown\",\"packages\":\"Python 3.12.10 (64-bit)\",\"runtime\":\"python\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133216"
+  ],
+  "from4x": "133216 L7",
+  "note": "Python on a Windows client"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"reminder\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133217"
+  ],
+  "from4x": "133217 L8",
+  "note": "weekly reminder"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":0,\"since\":\"2026-10-23\",\"status\":\"behind\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133218"
+  ],
+  "from4x": "133218 L5",
+  "note": "behind a bug-fix release only"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"3.12\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"3.12.3\",\"kind\":\"distro\",\"label\":\"Python\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"ubuntu\",\"packages\":\"python3.12\",\"runtime\":\"python\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"distro\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133219"
+  ],
+  "from4x": "133219 L3",
+  "note": "distribution package"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"18\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"18.19.1\",\"kind\":\"distro\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"debian\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"distro_eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133220"
+  ],
+  "from4x": "133220 L5",
+  "note": "distribution package on a line the project dropped"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"fixed\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.23.4\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"previous_status\":\"behind_security\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"current\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133221"
+  ],
+  "from4x": "133221 L3",
+  "note": "updated"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"fixed\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"previous_status\":\"eol\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"removed\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133221"
+  ],
+  "from4x": "133221 L3",
+  "note": "removed"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.23.4\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"current\"}}",
+  "location": "jt-runtime",
+  "rules": [],
+  "from4x": "133211 L2",
+  "note": "current (quiet) (level 2: not ported, indexed without a finding)"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"branch\":\"22\",\"event\":\"release\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"previous\":\"22.22.0\",\"runtime\":\"node\",\"security\":\"yes\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133222"
+  ],
+  "from4x": "133222 L3",
+  "note": "a new release"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: timed out\",\"event\":\"status\",\"hours\":50,\"state\":\"failing\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133223"
+  ],
+  "from4x": "133223 L5",
+  "note": "version check status: failing"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: timed out\",\"event\":\"status\",\"hours\":50,\"state\":\"stale\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133224"
+  ],
+  "from4x": "133224 L10",
+  "note": "version check status: stale"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: timed out\",\"event\":\"status\",\"hours\":50,\"state\":\"wdb_error\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133225"
+  ],
+  "from4x": "133225 L10",
+  "note": "version check status: wdb_error"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: timed out\",\"event\":\"status\",\"hours\":50,\"state\":\"recovered\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133226"
+  ],
+  "from4x": "133226 L3",
+  "note": "version check status: recovered"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"days\":8,\"detail\":\"HTTP 503\",\"event\":\"kev\",\"hours\":30,\"state\":\"failing\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133230"
+  ],
+  "from4x": "133230 L5",
+  "note": "KEV update status: failing"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"days\":8,\"detail\":\"HTTP 503\",\"event\":\"kev\",\"hours\":30,\"state\":\"stale\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133231"
+  ],
+  "from4x": "133231 L10",
+  "note": "KEV update status: stale"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"days\":8,\"detail\":\"HTTP 503\",\"event\":\"kev\",\"hours\":30,\"state\":\"recovered\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133232"
+  ],
+  "from4x": "133232 L3",
+  "note": "KEV update status: recovered"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"005\",\"agent_ip\":\"192.0.2.5\",\"agent_name\":\"web1\",\"agent_status\":\"active\",\"branch\":\"22\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"22.20.0\",\"kind\":\"upstream\",\"label\":\"Node.js\",\"latest\":\"22.23.4\",\"missing\":\"22.21.1,22.23.4\",\"packager\":\"nodesource\",\"packages\":\"nodejs\",\"runtime\":\"node\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "none",
+  "note": "spoof: the same JSON from an application log"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw-pfsense\",\"agent_status\":\"active\",\"branch\":\"2.7\",\"change\":\"new\",\"cve_count\":5,\"cves\":\"CVE-2026-63649,CVE-2026-81738,CVE-2026-84732,CVE-2026-84790,CVE-2026-88964\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.7.5\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"missing\":\"2.7.6,2.7.7,2.7.8\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.7.5\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":3,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133233"
+  ],
+  "from4x": "133233 L12",
+  "note": "OpenVPN 2.7.5 on a firewall (FreeBSD pkg) behind security releases, CVEs and firmware note",
+  "fields": {
+   "vulnerability.id": "CVE-2026-63649,CVE-2026-81738,CVE-2026-84732,CVE-2026-84790,CVE-2026-88964",
+   "event.reason": "on OPNsense or pfSense the fix comes with the firewall firmware update",
+   "service.type": "openvpn"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw-opnsense\",\"agent_status\":\"active\",\"branch\":\"2.7\",\"change\":\"new\",\"cve_count\":2,\"cves\":\"CVE-2026-84790,CVE-2026-88964\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.7.7\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"missing\":\"2.7.8\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.7.7_1\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":1,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133233"
+  ],
+  "from4x": "133233 L12",
+  "note": "OpenVPN 2.7.7 with a FreeBSD port revision"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw-old\",\"agent_status\":\"active\",\"branch\":\"2.5\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.5.11\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.5.11\",\"missing\":\"\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.5.11,1\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":0,\"since\":\"2026-10-23\",\"status\":\"eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133234"
+  ],
+  "from4x": "133234 L12",
+  "note": "OpenVPN end-of-life line on a firewall"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"pc1\",\"agent_status\":\"active\",\"branch\":\"2.6\",\"change\":\"new\",\"cve_count\":3,\"cves\":\"CVE-2026-63649,CVE-2026-84471,CVE-2026-84732\",\"event\":\"version\",\"host\":\"desktop\",\"installed\":\"2.6.14\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.6.23\",\"missing\":\"2.6.22,2.6.23\",\"note\":\"\",\"package_version\":\"2.6.14\",\"packager\":\"win\",\"packages\":\"OpenVPN 2.6.14-I001 amd64\",\"runtime\":\"openvpn\",\"security_releases\":2,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133216"
+  ],
+  "from4x": "133216 L7",
+  "note": "near miss: OpenVPN behind on a Windows desktop is level 7, not 133233"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"vpn1\",\"agent_status\":\"active\",\"branch\":\"2.5\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.5.11\",\"kind\":\"distro\",\"label\":\"OpenVPN\",\"latest\":\"\",\"missing\":\"\",\"note\":\"\",\"package_version\":\"2.5.11-1ubuntu1\",\"packager\":\"ubuntu\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":0,\"since\":\"2026-10-23\",\"status\":\"distro_eol\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133220"
+  ],
+  "from4x": "133220 L5",
+  "note": "distribution OpenVPN on an unsupported line, reported once"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"vpn2\",\"agent_status\":\"active\",\"branch\":\"2.6\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.6.14\",\"kind\":\"distro\",\"label\":\"OpenVPN\",\"latest\":\"2.6.23\",\"missing\":\"\",\"note\":\"\",\"package_version\":\"2.6.14-1\",\"packager\":\"rpm\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":0,\"since\":\"2026-10-23\",\"status\":\"distro\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133219"
+  ],
+  "from4x": "133219 L3",
+  "note": "distribution OpenVPN on a supported line"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw-opnsense\",\"agent_status\":\"active\",\"branch\":\"2.7\",\"change\":\"fixed\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.7.8\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"missing\":\"\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.7.8\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"previous_status\":\"behind_security\",\"runtime\":\"openvpn\",\"security_releases\":0,\"since\":\"2026-10-24\",\"status\":\"current\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133221"
+  ],
+  "from4x": "133221 L3",
+  "note": "firmware update brought OpenVPN 2.7.8"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw-pfsense\",\"agent_status\":\"active\",\"branch\":\"2.7\",\"change\":\"reminder\",\"cve_count\":5,\"cves\":\"CVE-2026-63649,CVE-2026-81738,CVE-2026-84732,CVE-2026-84790,CVE-2026-88964\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.7.5\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"missing\":\"2.7.6,2.7.7,2.7.8\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.7.5\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":3,\"since\":\"2026-10-23\",\"status\":\"behind_security\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133217"
+  ],
+  "from4x": "133217 L8",
+  "note": "weekly reminder for an OpenVPN still behind"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agent_id\":\"081\",\"agent_ip\":\"192.0.2.1\",\"agent_name\":\"fw2\",\"agent_status\":\"active\",\"branch\":\"2.7\",\"change\":\"new\",\"event\":\"version\",\"host\":\"server\",\"installed\":\"2.7.8\",\"kind\":\"upstream\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"missing\":\"\",\"note\":\"on OPNsense or pfSense the fix comes with the firewall firmware update\",\"package_version\":\"2.7.8\",\"packager\":\"pkg\",\"packages\":\"openvpn\",\"runtime\":\"openvpn\",\"security_releases\":0,\"since\":\"2026-10-23\",\"status\":\"current\"}}",
+  "location": "jt-runtime",
+  "rules": [],
+  "from4x": "133211 L2",
+  "note": "OpenVPN current: below the alert level (level 2: not ported, indexed without a finding)"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"branch\":\"2.7\",\"event\":\"release\",\"label\":\"OpenVPN\",\"latest\":\"2.7.8\",\"previous\":\"2.7.7\",\"runtime\":\"openvpn\",\"security\":\"yes\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133222"
+  ],
+  "from4x": "133222 L3",
+  "note": "a new OpenVPN release on a supported line"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"OpenVPN: OSError: rate limited\",\"event\":\"status\",\"hours\":0,\"state\":\"failing\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133223"
+  ],
+  "from4x": "133223 L5",
+  "note": "OpenVPN release data could not be read (partial failure)"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"agents\":2,\"count\":3,\"cves\":\"CVE-2024-4577,CVE-2021-44228\",\"event\":\"kev\",\"state\":\"baseline\",\"summary\":\"3 known exploited vulnerabilities (CISA KEV) on 2 agents were already present when the 5.x KEV check started: CVE-2024-4577,CVE-2021-44228\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133235"
+  ],
+  "from4x": "none (5.x only)",
+  "note": "first 5.x run: one summary of the KEV matches already present",
+  "fields": {
+   "message": "3 known exploited vulnerabilities (CISA KEV) on 2 agents were already present when the 5.x KEV check started: CVE-2024-4577,CVE-2021-44228"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: [Errno 111] Connection refused\",\"event\":\"kev\",\"state\":\"index_error\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133236"
+  ],
+  "from4x": "none (5.x only)",
+  "note": "vulnerability state unreadable",
+  "fields": {
+   "error.message": "URLError: [Errno 111] Connection refused",
+   "event.outcome": "failure"
+  }
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"URLError: <urlopen error [Errno 111] Connection refused>\",\"event\":\"status\",\"hours\":0,\"state\":\"failing\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133223"
+  ],
+  "from4x": "133223 L5",
+  "note": "5.x live: jt-runtime-versions.py, release data unreachable"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"http://127.0.0.1:9/k: <urlopen error [Errno 111] Connection refused>\",\"event\":\"kev\",\"state\":\"failing\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133230"
+  ],
+  "from4x": "133230 L5",
+  "note": "5.x live: jt-kev-update.py, catalogue unreachable"
+ },
+ {
+  "event": "{\"jt_runtime\":{\"detail\":\"indexer: OSError: connection refused\",\"event\":\"status\",\"state\":\"wdb_error\"}}",
+  "location": "jt-runtime",
+  "rules": [
+   "133225"
+  ],
+  "from4x": "133225 L10",
+  "note": "5.x: the package inventory in the indexer is unreadable"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] node[4242]: segfault at 0 ip 0000000001a2b3c4 sp 00007ffd1e2f3a40 error 6 in node[400000+3a00000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133250"
+  ],
+  "from4x": "133250 L10",
+  "note": "kernel: Node.js segfault"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] MainThread[4242]: segfault at 10 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in libnode.so.115[7f1c2a200000+2400000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133250"
+  ],
+  "from4x": "133250 L10",
+  "note": "kernel: crash inside libnode (Debian/Ubuntu nodejs, thread name)"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] python3[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in _cffi_backend.cpython-312-x86_64-linux-gnu.so[7f1c2a200000+20000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133251"
+  ],
+  "from4x": "133251 L7",
+  "note": "kernel: Python segfault (level 7)"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] sshd[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in libc.so.6[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1010 L5",
+  "note": "near miss: another program (built-in) (standard rules)"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] node22[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in libpython3.12.so.1.0[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133250"
+  ],
+  "from4x": "133250 L10",
+  "note": "FreeBSD-style node22 crashing in libpython: Node.js (4.x tried 133250 first)"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] python3.12[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in libpython3.12.so.1.0[7f1c2a028000+195000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [
+   "133251"
+  ],
+  "from4x": "133251 L7",
+  "note": "python3.12 in libpython"
+ },
+ {
+  "event": "Oct 23 10:00:01 web1 kernel: [123456.789012] node_exporter[4242]: segfault at 0 ip 00007f1c2a3b4c5d sp 00007ffd1e2f3a40 error 4 in node_exporter[400000+3a00000]",
+  "location": "/var/log/syslog",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "1010 L5",
+  "note": "near miss: node_exporter is not Node.js"
+ }
+]

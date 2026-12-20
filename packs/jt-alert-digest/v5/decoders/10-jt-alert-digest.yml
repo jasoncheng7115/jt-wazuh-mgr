@@ -1,0 +1,94 @@
+# Status events of the digest script (4.x rules 131110-131196). On 5.x the script hands them to the
+# engine as the manager's own event, queue 1, location jt-alert-digest (the same JSON a 4.x copy writes
+# to queue/sockets/queue after "1:jt-alert-digest:"):
+#   {"jt_alert_digest":{"event":"delivery_failed","node":"node01","channel":"zulip",
+#                       "error_class":"http-502","error":"HTTP 502: Bad Gateway","server":"...",
+#                       "pending":6,"oldest":"...","age_minutes":17,"attempts":9,"failing_since":"..."}}
+#   event: delivery_failed | undelivered | skipped | recovered | crashed | config_error
+#   channel: absent for mail; zulip, teams, telegram, slack, discord, mattermost, webhook, line
+# Only that location is taken: the same JSON read from a file is not the digest (4.x near misses).
+# Fields: event.action the event; service.name the channel (mail when there is none);
+# service.node.name the manager node; error.type error_class (crashed: the exception);
+# error.message error (config_error: the problem); event.reason skipped's reason or the problem;
+# message a readable summary (the numbers of the 4.x descriptions).
+name: decoder/jt-alert-digest/0
+enabled: true
+metadata:
+  title: jt-alert-digest status
+  author: Jason Tools
+  description: Status events the jt-alert-digest script reports about its own deliveries (mail and chat channels).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-alert-digest' AND is_string($_tmp_json.jt_alert_digest.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-alert-digest
+      - event.dataset: jt-alert-digest.status
+      - event.action: $_tmp_json.jt_alert_digest.event
+      - service.name: mail
+      - service.type: notification
+      - event.outcome: failure
+      - message: $_tmp_json.jt_alert_digest.event
+  - check: "is_string($_tmp_json.jt_alert_digest.node)"
+    map:
+      - service.node.name: $_tmp_json.jt_alert_digest.node
+  - check: "is_string($_tmp_json.jt_alert_digest.channel)"
+    map:
+      - service.name: $_tmp_json.jt_alert_digest.channel
+  - check: "is_string($_tmp_json.jt_alert_digest.server)"
+    map:
+      - service.address: $_tmp_json.jt_alert_digest.server
+  - check: "is_string($_tmp_json.jt_alert_digest.error_class)"
+    map:
+      - error.type: $_tmp_json.jt_alert_digest.error_class
+  - check: "is_string($_tmp_json.jt_alert_digest.error)"
+    map:
+      - error.message: $_tmp_json.jt_alert_digest.error
+  - check: "is_string($_tmp_json.jt_alert_digest.reason)"
+    map:
+      - event.reason: $_tmp_json.jt_alert_digest.reason
+  - check: "is_string($_tmp_json.jt_alert_digest.problem)"
+    map:
+      - event.reason: $_tmp_json.jt_alert_digest.problem
+  - check: "is_string($_tmp_json.jt_alert_digest.exception)"
+    map:
+      - error.type: $_tmp_json.jt_alert_digest.exception
+  # the numbers, as text for the summary
+  - check: "is_number($_tmp_json.jt_alert_digest.pending)"
+    map:
+      - _ad.pending: to_string($_tmp_json.jt_alert_digest.pending)
+  - check: "is_number($_tmp_json.jt_alert_digest.age_minutes)"
+    map:
+      - _ad.age: to_string($_tmp_json.jt_alert_digest.age_minutes)
+  - check: "is_number($_tmp_json.jt_alert_digest.failed_minutes)"
+    map:
+      - _ad.failed: to_string($_tmp_json.jt_alert_digest.failed_minutes)
+  - check: "is_number($_tmp_json.jt_alert_digest.sent_late)"
+    map:
+      - _ad.late: to_string($_tmp_json.jt_alert_digest.sent_late)
+  # outcome
+  - check: "$event.action == 'recovered'"
+    map:
+      - event.outcome: success
+  # message: the readable part of the 4.x description of each event
+  - check: "$event.action == 'delivery_failed' AND is_string($_ad.pending) AND is_string($error.type) AND is_string($error.message)"
+    map:
+      - message: "concat($_ad.pending, ' alerts waiting (', $error.type, '): ', $error.message)"
+  - check: "$event.action == 'undelivered' AND is_string($_ad.pending) AND is_string($_ad.age) AND is_string($error.type)"
+    map:
+      - message: "concat('nothing delivered for ', $_ad.age, ' minutes, ', $_ad.pending, ' alerts waiting (', $error.type, ')')"
+  - check: "$event.action == 'skipped' AND is_string($event.reason)"
+    map:
+      - message: $event.reason
+  - check: "$event.action == 'recovered' AND is_string($_ad.failed) AND is_string($_ad.late) AND is_string($error.type)"
+    map:
+      - message: "concat('delivering again after ', $_ad.failed, ' minutes (', $error.type, '), ', $_ad.late, ' alerts sent late')"
+  - check: "$event.action == 'crashed' AND is_string($error.type) AND is_string($error.message)"
+    map:
+      - message: "concat($error.type, ': ', $error.message)"
+  - check: "$event.action == 'config_error' AND is_string($event.reason)"
+    map:
+      - message: $event.reason

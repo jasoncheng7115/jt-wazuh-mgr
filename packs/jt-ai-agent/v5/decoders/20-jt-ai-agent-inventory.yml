@@ -1,0 +1,64 @@
+# jt-ai-agent (Wazuh 5.x, beta): events of the inventory script scripts/jt-ai-agent-inventory.py.
+# On 5.x the script runs on the master only (every six hours), reads the indexer's inventory (packages,
+# processes, ports), file integrity state (is the hook there?) and this pack's own audit events (when an
+# agent was last heard from), and hands each finding to the engine as the manager's own event (agent
+# 000, queue 1, location jt-ai-agent-inventory), the same line the 4.x script wrote to analysisd's queue:
+#   {"jt_ai_inv":{"agent_id":"012","agent_ip":"any","agent_name":"build7","change":"new","event":"unaudited",
+#                 "evidence":"package @anthropic-ai/claude-code 2.1.0","in_group":false,"tool":"claude-code"}}
+# Fields: event.action inventory-<event> (unaudited, hook_missing, no_hook, unsupported, model_server,
+# model_exposed, silent, busy_silent, cleared, status); host.name the host the finding is about
+# (agent_name: the event itself is the manager's); gen_ai.agent.name the tool; event.reason the evidence
+# (status: the detail); destination.address the listening sockets of an exposed model server;
+# event.type change (new, reminder, changed, gone) as tag ai-agent.change.<change>.
+name: decoder/jt-ai-agent-inventory/0
+enabled: true
+metadata:
+  title: jt-ai-agent inventory
+  author: Jason Tools
+  description: Findings of the jt-ai-agent inventory script (AI coding agents without audit, local model servers).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-ai-agent-inventory' AND is_string($_tmp_json.jt_ai_inv.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ai-agent
+      - event.dataset: jt-ai-agent.inventory
+      - event.provider: jt-ai-agent-inventory
+      - event.category: array_append(host)
+      - _inv.ev: $_tmp_json.jt_ai_inv.event
+  - check: "regex_match($_inv.ev, '^[a-z_]{1,40}$')"
+    map:
+      - _inv.act: "concat('inventory-', $_inv.ev)"
+      - event.action: $_inv.act
+  - check: is_string($_tmp_json.jt_ai_inv.agent_name)
+    map:
+      - host.name: $_tmp_json.jt_ai_inv.agent_name
+      - related.hosts: array_append($_tmp_json.jt_ai_inv.agent_name)
+  - check: is_string($_tmp_json.jt_ai_inv.agent_id)
+    map:
+      - host.id: $_tmp_json.jt_ai_inv.agent_id
+  - check: "is_string($_tmp_json.jt_ai_inv.agent_ip) AND (is_ipv4($_tmp_json.jt_ai_inv.agent_ip) OR is_ipv6($_tmp_json.jt_ai_inv.agent_ip))"
+    map:
+      - host.ip: array_append($_tmp_json.jt_ai_inv.agent_ip)
+  - check: is_string($_tmp_json.jt_ai_inv.tool)
+    map:
+      - gen_ai.agent.name: $_tmp_json.jt_ai_inv.tool
+  - check: is_string($_tmp_json.jt_ai_inv.evidence)
+    map:
+      - event.reason: $_tmp_json.jt_ai_inv.evidence
+  - check: "not_exists($event.reason) AND is_string($_tmp_json.jt_ai_inv.detail)"
+    map:
+      - event.reason: $_tmp_json.jt_ai_inv.detail
+  - check: "is_string($_tmp_json.jt_ai_inv.was) AND is_string($_tmp_json.jt_ai_inv.tool)"
+    map:
+      - event.reason: "concat($_tmp_json.jt_ai_inv.was, ' for ', $_tmp_json.jt_ai_inv.tool)"
+  - check: is_string($_tmp_json.jt_ai_inv.listen)
+    map:
+      - destination.address: $_tmp_json.jt_ai_inv.listen
+  - check: "is_string($_tmp_json.jt_ai_inv.change) AND regex_match($_tmp_json.jt_ai_inv.change, '^[a-z]{1,20}$')"
+    map:
+      - _inv.ctag: "concat('ai-agent.change.', $_tmp_json.jt_ai_inv.change)"
+      - tags: array_append($_inv.ctag)

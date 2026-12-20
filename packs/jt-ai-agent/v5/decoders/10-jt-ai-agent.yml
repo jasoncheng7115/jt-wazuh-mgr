@@ -1,0 +1,508 @@
+# jt-ai-agent (Wazuh 5.x, beta): audit lines of AI coding agents.
+# The hook (agent/jt-ai-agent-hook.py, the Windows hook jt-ai-agent-hook.ps1, the opencode plugin) writes
+# one JSON object per tool call to /var/log/jt-ai-agent/actions.log; the pack's agent group reads it with
+# out_format "jt-ai-agent: $(log)", so the event is
+#   jt-ai-agent: {"jt_ai":{"v":1,"ts":"...","host":"devbox","user":"dev","event":"PreToolUse","session":"...",
+#                 "cwd":"/opt/p","tool":"Bash","agent":"claude-code","cmd":"...","remote":"192.0.2.10",...}}
+# Only lines with the prefix are taken (as on 4.x): a JSON file of another program that happens to have a
+# "jt_ai" key is not an audit line. Every value is read from the parsed object.
+#
+# Field use (WCS):
+#   event.code                        the hook event (PreToolUse, PostToolUse, SessionStart, UserPromptSubmit...)
+#   gen_ai.agent.name                 claude-code, codex, opencode, gemini, cursor, copilot
+#   gen_ai.tool.name / tool.call.id   the tool (names normalised to Claude Code's: Bash, Read, Write, mcp__...)
+#   gen_ai.request.model              the model, when the agent says
+#   process.session_leader.entity_id  the agent session (4.x jt_ai.session; the monitors group by it)
+#   process.working_directory         jt_ai.cwd;  process.command_line  jt_ai.cmd (secrets already ***)
+#   destination.address               jt_ai.remote (SSH target);  source.ip  jt_ai.ssh_from (an address)
+#   file.path / file.size, url.original, user.name (the account running the agent), host.hostname
+#   related.user                      user, real_user (before sudo), login_user
+#   event.reason                      Gemini hook off / session start source / session end reason /
+#                                     subagent / prompt recording change;  error.message  a failed call
+#   message                           the prompt text, only when the server turned prompt recording to "wazuh"
+#   tags  ai-agent.mode.<mode>, ai-agent.browser.<action>, ai-agent.redacted (secret removed from the
+#         command), ai-agent.prompt-redacted, ai-agent.browser-secret
+#   event.action                      which 4.x rule (133701-133783) would have reported the line, as a name
+#                                     (list below); the Sigma rules select it, so one line gives one finding.
+#
+# How event.action is chosen: the 4.x rules are tried in the 4.x order (children of 133700: level 0
+# first, then by level, highest first, same level in load order; the first that matches wins, then its
+# children the same way). The 4.x pcre2 patterns are kept; RE2 has no look-around, so (?!...) became an
+# explicit "anything but" alternation, (?=...) a consumed group, and two rules a pair of regex_match /
+# NOT regex_match (133711 .pub keys, 133773 heredoc or ssh). A literal backslash is \x5c, a quote \x27.
+# event.action names:
+#   133701 tool-call
+#   133702 shell-command
+#   133703 ssh-connection
+#   133704 file-changed
+#   133705 session-start
+#   133706 web-access
+#   133707 mcp-call
+#   133708 subagent-task
+#   133710 session-start-unconfirmed
+#   133711 private-key-read
+#   133712 destructive-command
+#   133713 agent-settings-changed
+#   133714 agent-safeguards-off
+#   133715 private-key-shell-read
+#   133716 destructive-remote-command
+#   133717 download-and-run
+#   133718 shell-command-unconfirmed
+#   133720 audit-tampered-shell
+#   133721 audit-tampered-edit
+#   133724 file-upload
+#   133725 file-sharing-service
+#   133726 raw-network-connection
+#   133727 credential-file-read
+#   133728 credential-shell-read
+#   133729 env-file-read
+#   133730 persistence-command
+#   133731 persistence-file-changed
+#   133732 tracks-covered
+#   133733 privilege-change
+#   133734 repository-hooks-skipped
+#   133735 shell-command-with-secret
+#   133736 permission-request
+#   133737 tool-failed
+#   133738 session-start-public-ssh
+#   133739 permission-request-or-failure
+#   133740 account-file-edited
+#   133741 vscode-settings-changed
+#   133742 vscode-auto-approve
+#   133743 subagent-start
+#   133744 session-end
+#   133747 browser-action
+#   133748 browser-javascript
+#   133749 browser-network-read
+#   133758 browser-password
+#   133759 browser-upload
+#   133760 browser-internal-page
+#   133762 mcp-servers-changed-shell
+#   133763 mcp-config-edited
+#   133765 browser-secrets-read
+#   133768 network-scan
+#   133769 miner
+#   133770 pipeline-changed
+#   133771 screen-or-clipboard
+#   133772 git-remote
+#   133773 wazuh-agent-config-changed
+#   133774 code-mode-script
+#   133775 gemini-hook-off
+#   133777 prompt
+#   133778 prompt-with-secret
+#   133779 prompt-recording-changed
+#   133780 audit-tampered-windows
+#   133781 windows-logs-cleared
+#   133782 windows-persistence
+#   133783 windows-privilege-change
+#   (none of them) other
+name: decoder/jt-ai-agent/0
+enabled: true
+metadata:
+  title: jt-ai-agent audit line
+  author: Jason Tools
+  description: Audit lines of AI coding agents (jt-ai-agent hook, one JSON object per tool call) mapped to WCS fields, with the 4.x rule classification in event.action.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, 'jt-ai-agent: ')"
+normalize:
+  - map:
+      - _ai.j: "regex_extract($event.original, '^jt-ai-agent: ([{].*)$')"
+  - check: "exists($_ai.j)"
+    map:
+      - _ai.o: "parse_json($_ai.j)"
+  - check: "is_object($_ai.o.jt_ai)"
+    map:
+      - _ai.ok: "yes"
+      - event.kind: "event"
+      - event.module: "jt-ai-agent"
+      - event.dataset: "jt-ai-agent.actions"
+      - event.provider: "jt-ai-agent-hook"
+      - event.category: "array_append(process)"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.event)"
+    map:
+      - _ai.event: "$_ai.o.jt_ai.event"
+      - event.code: "$_ai.o.jt_ai.event"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.tool)"
+    map:
+      - _ai.tool: "$_ai.o.jt_ai.tool"
+      - gen_ai.tool.name: "$_ai.o.jt_ai.tool"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.cmd)"
+    map:
+      - _ai.cmd: "$_ai.o.jt_ai.cmd"
+      - process.command_line: "$_ai.o.jt_ai.cmd"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.path)"
+    map:
+      - _ai.path: "$_ai.o.jt_ai.path"
+      - file.path: "$_ai.o.jt_ai.path"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.mode)"
+    map:
+      - _ai.mode: "$_ai.o.jt_ai.mode"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.remote)"
+    map:
+      - _ai.remote: "$_ai.o.jt_ai.remote"
+      - destination.address: "$_ai.o.jt_ai.remote"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.remote_cmd)"
+    map:
+      - _ai.remote_cmd: "$_ai.o.jt_ai.remote_cmd"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.url)"
+    map:
+      - _ai.url: "$_ai.o.jt_ai.url"
+      - url.original: "$_ai.o.jt_ai.url"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.browser_action)"
+    map:
+      - _ai.browser_action: "$_ai.o.jt_ai.browser_action"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.ssh_from)"
+    map:
+      - _ai.ssh_from: "$_ai.o.jt_ai.ssh_from"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.gemini_hook_off)"
+    map:
+      - _ai.gemini_hook_off: "$_ai.o.jt_ai.gemini_hook_off"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.agent)"
+    map:
+      - gen_ai.agent.name: "$_ai.o.jt_ai.agent"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.call)"
+    map:
+      - gen_ai.tool.call.id: "$_ai.o.jt_ai.call"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.model)"
+    map:
+      - gen_ai.request.model: "$_ai.o.jt_ai.model"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.cwd)"
+    map:
+      - process.working_directory: "$_ai.o.jt_ai.cwd"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.session)"
+    map:
+      - process.session_leader.entity_id: "$_ai.o.jt_ai.session"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.host)"
+    map:
+      - host.hostname: "$_ai.o.jt_ai.host"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.user)"
+    map:
+      - user.name: "$_ai.o.jt_ai.user"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.error)"
+    map:
+      - error.message: "$_ai.o.jt_ai.error"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.prompt)"
+    map:
+      - message: "$_ai.o.jt_ai.prompt"
+  - check: "exists($_ai.ok) AND is_number($_ai.o.jt_ai.size)"
+    map:
+      - file.size: "$_ai.o.jt_ai.size"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.user)"
+    map:
+      - related.user: "array_append_unique($_ai.o.jt_ai.user)"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.real_user)"
+    map:
+      - related.user: "array_append_unique($_ai.o.jt_ai.real_user)"
+  - check: "exists($_ai.ok) AND is_string($_ai.o.jt_ai.login_user)"
+    map:
+      - related.user: "array_append_unique($_ai.o.jt_ai.login_user)"
+  - check: "exists($_ai.ssh_from) AND (is_ipv4($_ai.ssh_from) OR is_ipv6($_ai.ssh_from))"
+    map:
+      - source.ip: "$_ai.ssh_from"
+      - related.ip: "array_append($_ai.ssh_from)"
+  - check: "exists($_ai.ok) AND not_exists($event.reason) AND is_string($_ai.o.jt_ai.reason)"
+    map:
+      - event.reason: "$_ai.o.jt_ai.reason"
+  - check: "exists($_ai.ok) AND not_exists($event.reason) AND is_string($_ai.o.jt_ai.source)"
+    map:
+      - event.reason: "$_ai.o.jt_ai.source"
+  - check: "exists($_ai.ok) AND not_exists($event.reason) AND is_string($_ai.o.jt_ai.subagent)"
+    map:
+      - event.reason: "$_ai.o.jt_ai.subagent"
+  - check: "exists($_ai.ok) AND not_exists($event.reason) AND is_string($_ai.o.jt_ai.task_description)"
+    map:
+      - event.reason: "$_ai.o.jt_ai.task_description"
+  - check: "exists($_ai.ok) AND not_exists($event.reason) AND is_string($_ai.o.jt_ai.gemini_hook_off)"
+    map:
+      - event.reason: "$_ai.o.jt_ai.gemini_hook_off"
+  - check: "exists($_ai.ok) AND $_ai.event == 'AuditConfig' AND is_string($_ai.o.jt_ai.prompts) AND is_string($_ai.o.jt_ai.previous)"
+    map:
+      - event.reason: "concat('prompt recording ', $_ai.o.jt_ai.previous, ' -> ', $_ai.o.jt_ai.prompts)"
+  - check: "exists($_ai.mode) AND regex_match($_ai.mode, '^[A-Za-z]{1,40}$')"
+    map:
+      - _ai.mtag: "concat('ai-agent.mode.', $_ai.mode)"
+      - tags: "array_append($_ai.mtag)"
+  - check: "exists($_ai.browser_action) AND regex_match($_ai.browser_action, '^[a-z_]{1,40}$')"
+    map:
+      - _ai.btag: "concat('ai-agent.browser.', $_ai.browser_action)"
+      - tags: "array_append($_ai.btag)"
+  - check: "exists($_ai.ok) AND regex_match($_ai.j, '[{,]\"redacted\":true[,}]')"
+    map:
+      - _ai.redacted_t: "yes"
+      - tags: "array_append(ai-agent.redacted)"
+  - check: "exists($_ai.ok) AND regex_match($_ai.j, '[{,]\"prompt_redacted\":true[,}]')"
+    map:
+      - _ai.prompt_redacted_t: "yes"
+      - tags: "array_append(ai-agent.prompt-redacted)"
+  - check: "exists($_ai.ok) AND regex_match($_ai.j, '[{,]\"browser_secret\":true[,}]')"
+    map:
+      - _ai.browser_secret_t: "yes"
+      - tags: "array_append(ai-agent.browser-secret)"
+  - check: "exists($_ai.ok) AND $_ai.event == 'PostToolUseFailure'"
+    map:
+      - event.outcome: "failure"
+  - check: "exists($_ai.ok) AND regex_match($_ai.j, '[{,]\"failed\":true[,}]')"
+    map:
+      - event.outcome: "failure"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'PermissionRequest' OR $_ai.event == 'PostToolUseFailure')"
+    map:
+      - _ai.r: "r133739"
+      - event.action: "permission-request-or-failure"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:\\\\bhistory\\\\s+-[cw]\\\\b|unset\\\\s+HISTFILE\\\\b|HISTFILE=/dev/null|HISTSIZE=0\\\\b|\\\\bauditctl\\\\s+(?:-D\\\\b|-e\\\\s*0\\\\b)|journalctl\\\\s+[^;\\\\x26|\\\\n]*--(?:vacuum|rotate)|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:rm|truncate|shred|unlink)\\\\s[^;\\\\x26|\\\\n]*/var/log/(?:$|[^j]|j(?:$|[^t]|t(?:$|[^\\\\-]|\\\\-(?:$|[^a]|a(?:$|[^i]|i(?:$|[^\\\\-]|\\\\-(?:$|[^a]|a(?:$|[^g]|g(?:$|[^e]|e(?:$|[^n]|n(?:$|[^t])))))))))))|(?:^|[\\\\s;\\\\x26|])\\\\d?\\\\x3e\\\\x3e?\\\\s*[\"\\\\x27]?/var/log/(?:$|[^j]|j(?:$|[^t]|t(?:$|[^\\\\-]|\\\\-(?:$|[^a]|a(?:$|[^i]|i(?:$|[^\\\\-]|\\\\-(?:$|[^a]|a(?:$|[^g]|g(?:$|[^e]|e(?:$|[^n]|n(?:$|[^t])))))))))))|setenforce\\\\s+0\\\\b|\\\\baa-(?:disable|teardown|complain)\\\\b|ufw\\\\s+disable\\\\b)')"
+    map:
+      - _ai.r: "r133732"
+      - event.action: "tracks-covered"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\bdisableAllHooks\\\\b|(?:\\\\b(?:rm|truncate|shred|mv|cp|chattr|chmod|chown|unlink|ln|tee|install)\\\\b|\\\\bsed\\\\s+-i)[^;\\\\x26|\\\\n]*(?:/var/log/jt-ai-agent|/usr/local/lib/jt-ai-agent|/etc/claude-code/|/etc/codex/|/etc/opencode/plugins/jt-ai-agent|/etc/cursor/hooks\\\\.json|/etc/gemini-cli/|/etc/github-copilot/policy\\\\.d/|/Library/Application Support/(?:ClaudeCode/|opencode/plugins/jt-ai-agent|Cursor/hooks\\\\.json|GeminiCli/))|(?:^|\\\\s)[0-9]?\\\\x3e{1,2}\\\\s*[\"\\\\x27]?(?:/var/log/jt-ai-agent|/usr/local/lib/jt-ai-agent|/etc/claude-code/|/etc/codex/|/etc/opencode/plugins/jt-ai-agent|/etc/cursor/hooks\\\\.json|/etc/gemini-cli/|/etc/github-copilot/policy\\\\.d/|/Library/Application Support/(?:ClaudeCode/|opencode/plugins/jt-ai-agent|Cursor/hooks\\\\.json|GeminiCli/))')"
+    map:
+      - _ai.r: "r133720"
+      - event.action: "audit-tampered-shell"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit' OR $_ai.tool == 'NotebookEdit' OR $_ai.tool == 'Delete') AND regex_match($_ai.path, '^(?:/etc/claude-code/|/etc/codex/|/etc/opencode/plugins/jt-ai-agent|/etc/cursor/hooks\\\\.json|/etc/gemini-cli/|/etc/github-copilot/policy\\\\.d/|/var/ossec/etc/|/Library/Ossec/etc/|/var/log/jt-ai-agent/|/usr/local/lib/jt-ai-agent/|/Library/Application Support/(?:ClaudeCode/|opencode/plugins/jt-ai-agent|Cursor/hooks\\\\.json|GeminiCli/))|(?i:^[a-z]:/(?:program files/(?:jt-ai-agent|claudecode)/|programdata/(?:jt-ai-agent/|openai/codex/|gemini-cli/|cursor/hooks\\\\.json$|github/copilot/policy\\\\.d/)|program files(?: \\\\(x86\\\\))?/ossec-agent/(?:ossec\\\\.conf|local_internal_options\\\\.conf|client\\\\.keys|shared/)))')"
+    map:
+      - _ai.r: "r133721"
+      - event.action: "audit-tampered-edit"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:remove-item|ri|del|erase|rd|rmdir|move-item|move|copy-item|copy|set-content|add-content|clear-content|out-file|new-item|rename-item|ren|icacls|takeown|cacls|attrib)\\\\s[^;\\\\x26|\\\\n]*(?:program\\\\s?files[\\\\x5c/](?:jt-ai-agent|claudecode)\\\\b|programdata[\\\\x5c/](?:jt-ai-agent|openai[\\\\x5c/]codex|gemini-cli|cursor[\\\\x5c/]hooks\\\\.json|github[\\\\x5c/]copilot[\\\\x5c/]policy\\\\.d)|ossec-agent[\\\\x5c/](?:ossec\\\\.conf|local_internal_options\\\\.conf|client\\\\.keys|shared[\\\\x5c/]))|\\\\d?\\\\x3e{1,2}\\\\s*[\"\\\\x27]?[a-z]:[\\\\x5c/](?:program\\\\s?files[\\\\x5c/](?:jt-ai-agent|claudecode)\\\\b|programdata[\\\\x5c/](?:jt-ai-agent|openai[\\\\x5c/]codex|gemini-cli|cursor[\\\\x5c/]hooks\\\\.json|github[\\\\x5c/]copilot[\\\\x5c/]policy\\\\.d))|\\\\b(?:unregister-scheduledtask|disable-scheduledtask)\\\\b[^;\\\\x26|\\\\n]*jt-ai-agent|\\\\bschtasks(?:\\\\.exe)?\\\\s[^;\\\\x26|\\\\n]*/(?:delete|change)\\\\b[^;\\\\x26|\\\\n]*jt-ai-agent')"
+    map:
+      - _ai.r: "r133780"
+      - event.action: "audit-tampered-windows"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\bwevtutil(?:\\\\.exe)?\\\\s+(?:cl|clear-log)\\\\s|\\\\bwevtutil(?:\\\\.exe)?\\\\s+(?:sl|set-log)\\\\s[^;\\\\x26|\\\\n]*/e:false\\\\b|\\\\b(?:clear-eventlog|remove-eventlog)\\\\b|\\\\bset-mppreference\\\\b[^;\\\\x26|\\\\n]*\\\\s-disable\\\\w+\\\\s+(?:\\\\$true|1)\\\\b|\\\\badd-mppreference\\\\b[^;\\\\x26|\\\\n]*\\\\s-exclusion(?:path|process|extension)\\\\b|\\\\bauditpol(?:\\\\.exe)?\\\\s[^;\\\\x26|\\\\n]*/(?:clear|remove)\\\\b|\\\\bauditpol(?:\\\\.exe)?\\\\s+/set\\\\b[^;\\\\x26|\\\\n]*/(?:success|failure):disable\\\\b|\\\\bclear-history\\\\b|\\\\b(?:remove-item|del|clear-content)\\\\b[^;\\\\x26|\\\\n]*(?:historysavepath|consolehost_history\\\\.txt)|\\\\bnetsh(?:\\\\.exe)?\\\\s+advfirewall\\\\s+set\\\\s+\\\\w+\\\\s+state\\\\s+off\\\\b|\\\\bset-netfirewallprofile\\\\b[^;\\\\x26|\\\\n]*-enabled\\\\s+(?:\\\\$false|false|0)\\\\b|\\\\bvssadmin(?:\\\\.exe)?\\\\s+delete\\\\s+shadows\\\\b|\\\\bwmic(?:\\\\.exe)?\\\\s+shadowcopy\\\\s+delete\\\\b|\\\\bwbadmin(?:\\\\.exe)?\\\\s+delete\\\\s+(?:catalog|systemstatebackup|backup)\\\\b|\\\\bbcdedit(?:\\\\.exe)?\\\\s[^;\\\\x26|\\\\n]*recoveryenabled\\\\s+no\\\\b')"
+    map:
+      - _ai.r: "r133781"
+      - event.action: "windows-logs-cleared"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:curl|wget)\\\\b[^;\\\\x26|\\\\n]*?(?:\\\\s(?:-F|--form)\\\\s+\\\\S*=@|\\\\s(?:-d|--data(?:-binary|-raw|-urlencode)?)\\\\s+[\"\\\\x27]?@|\\\\s(?:-T|--upload-file)\\\\s|--post-file[=\\\\s])')"
+    map:
+      - _ai.r: "r133724"
+      - event.action: "file-upload"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\b(?:transfer\\\\.sh|pastebin\\\\.com|paste\\\\.ee|0x0\\\\.st|file\\\\.io|termbin\\\\.com|ngrok(?:-free)?\\\\.(?:io|app|dev)|ngrok\\\\s+(?:http|tcp)|webhook\\\\.site|requestbin|pipedream\\\\.net|interact\\\\.sh|oast\\\\.(?:fun|me|pro|site|live|online)|burpcollaborator\\\\.net|trycloudflare\\\\.com|cloudflared\\\\s+tunnel|localhost\\\\.run|serveo\\\\.net|pinggy\\\\.(?:io|link)|bore\\\\.pub|loca\\\\.lt|localtunnel)\\\\b')"
+    map:
+      - _ai.r: "r133725"
+      - event.action: "file-sharing-service"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])crontab\\\\s+(?:-e\\\\b|-(?:\\\\s|$)|-u\\\\s+\\\\S+\\\\s+(?:$|[^\\\\-]|\\\\-(?:$|[^l]|l(?:\\\\w)))|[^-\\\\s])|\\\\x3e\\\\x3e?\\\\s*[\"\\\\x27]?(?:/etc/cron|/var/spool/cron/|/etc/systemd/system/|[^\\\\s;\\\\x26|]*/\\\\.config/systemd/user/|[^\\\\s;\\\\x26|]*\\\\.(?:bashrc|bash_profile|zshrc|zprofile|profile)\\\\b|[^\\\\s;\\\\x26|]*authorized_keys\\\\b|/etc/profile\\\\.d/|/etc/rc\\\\.local)|systemctl\\\\s+(?:--user\\\\s+)?enable\\\\b|(?:^|[\\\\s;\\\\x26|])at\\\\s+(?:now|midnight|noon|\\\\d)|tee\\\\s+(?:-a\\\\s+)?[\"\\\\x27]?(?:/etc/cron|/etc/systemd/system/|[^\\\\s;\\\\x26|]*authorized_keys\\\\b|[^\\\\s;\\\\x26|]*\\\\.(?:bashrc|profile|zshrc)\\\\b))')"
+    map:
+      - _ai.r: "r133730"
+      - event.action: "persistence-command"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit') AND regex_match($_ai.path, '(?:^/etc/cron|^/var/spool/cron/|^/etc/systemd/system/|/\\\\.config/systemd/user/|/\\\\.(?:bashrc|bash_profile|zshrc|zprofile|profile)$|/authorized_keys$|^/etc/profile\\\\.d/|^/etc/rc\\\\.local$)')"
+    map:
+      - _ai.r: "r133731"
+      - event.action: "persistence-file-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:chmod\\\\s+(?:-\\\\w+\\\\s+)*(?:[ugoa]*\\\\+[rwx]*s|[2-7][0-7]{3})\\\\s|\\\\bsetcap\\\\s|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:useradd|adduser)\\\\s|usermod\\\\s+[^;\\\\x26|\\\\n]*-a?G\\\\s*\\\\S*\\\\b(?:sudo|wheel|docker|adm|root|lxd|disk)\\\\b|\\\\x3e\\\\x3e?\\\\s*[\"\\\\x27]?/etc/(?:sudoers|passwd|group)\\\\b|tee\\\\s+(?:-a\\\\s+)?[\"\\\\x27]?/etc/(?:sudoers|passwd)|\\\\bvisudo\\\\b|(?:^|[\\\\s;\\\\x26|])passwd\\\\s+root\\\\b)')"
+    map:
+      - _ai.r: "r133733"
+      - event.action: "privilege-change"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit') AND regex_match($_ai.path, '^/etc/(?:sudoers(?:\\\\.d/.*)?|passwd|group|shadow)$')"
+    map:
+      - _ai.r: "r133740"
+      - event.action: "account-file-edited"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:(?:\\\\b(?:sed\\\\s+-i|tee|mv|cp|rm|truncate|install|chattr|chmod|chown)\\\\b)[^;\\\\x26|\\\\n]*|\\\\x3e{1,2}\\\\s*[\"\\\\x27]?)(?:/var/ossec|/Library/Ossec)/etc/(?:ossec\\\\.conf|local_internal_options\\\\.conf|client\\\\.keys)\\\\b') AND NOT regex_match($_ai.cmd, '\\\\bssh\\\\s|\\\\x3c\\\\x3c')"
+    map:
+      - _ai.r: "r133773"
+      - event.action: "wazuh-agent-config-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\bschtasks(?:\\\\.exe)?\\\\s[^;\\\\x26|\\\\n]*/create\\\\b|\\\\bregister-scheduledtask\\\\b|\\\\bnew-service\\\\b|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])sc(?:\\\\.exe)?\\\\s+create\\\\s|\\\\breg(?:\\\\.exe)?\\\\s+add\\\\s[^;\\\\x26|\\\\n]*\\\\x5c(?:currentversion\\\\x5c(?:run|runonce|winlogon)|image file execution options)\\\\b|\\\\b(?:new|set)-itemproperty\\\\b[^;\\\\x26|\\\\n]*\\\\x5ccurrentversion\\\\x5c(?:run|runonce|winlogon)\\\\b|(?:copy-item|copy|move-item|move|new-item|set-content|out-file|\\\\x3e{1,2})[^;\\\\x26|\\\\n]*start menu[\\\\x5c/]programs[\\\\x5c/]startup\\\\b|\\\\b(?:set-wmiinstance|new-ciminstance)\\\\b[^;\\\\x26|\\\\n]*__eventfilter|\\\\bregister-wmievent\\\\b|(?:add-content|set-content|out-file|\\\\x3e{1,2})\\\\s*[^;\\\\x26|\\\\n]*\\\\$profile\\\\b')"
+    map:
+      - _ai.r: "r133782"
+      - event.action: "windows-persistence"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\bnet1?(?:\\\\.exe)?\\\\s+user\\\\s+[^;\\\\x26|\\\\n]*\\\\s/add\\\\b|\\\\bnet1?(?:\\\\.exe)?\\\\s+localgroup\\\\s+[^;\\\\x26|\\\\n]*\\\\s/add\\\\b|\\\\bnew-localuser\\\\b|\\\\badd-localgroupmember\\\\b|\\\\breg(?:\\\\.exe)?\\\\s+add\\\\s[^;\\\\x26|\\\\n]*\\\\x5cpolicies\\\\x5csystem\\\\b[^;\\\\x26|\\\\n]*\\\\benablelua\\\\b')"
+    map:
+      - _ai.r: "r133783"
+      - event.action: "windows-privilege-change"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:rm\\\\s+(?:-[a-z]*\\\\s+)*-[a-z]*r[a-z]*\\\\s+(?:-\\\\S+\\\\s+)*[\"\\\\x27]?(?:/|/\\\\*|~/?|\\\\$HOME/?|/(?:etc|usr|var|boot|root|home|opt|srv|bin|sbin|lib|lib64|var/lib|var/ossec|var/log)/?\\\\*?)[\"\\\\x27]?(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|mkfs(?:\\\\.\\\\w+)?\\\\s|dd\\\\s[^;\\\\x26|\\\\n]*\\\\bof=/dev/(?:$|[^n]|n(?:$|[^u]|u(?:$|[^l]|l(?:$|[^l]|l(?:\\\\w)))))|wipefs\\\\s|shred\\\\s[^;\\\\x26|\\\\n]*/dev/(?:$|[^nsz]|n(?:$|[^u]|u(?:$|[^l]|l(?:$|[^l]|l(?:\\\\w))))|s(?:$|[^h]|h(?:$|[^m]|m(?:$|[^\\\\/])))|z(?:$|[^e]|e(?:$|[^r]|r(?:$|[^o]|o(?:\\\\w)))))|(?:pct|qm)\\\\s+destroy\\\\b|(?:zfs|zpool)\\\\s+destroy\\\\b|(?:lv|vg|pv)remove\\\\b|git\\\\s+push\\\\b[^;\\\\x26|\\\\n]*\\\\s(?:--force(?:-with-lease)?|-f)(?:$|\\\\s)|crontab\\\\s+-r\\\\b|iptables\\\\s+-F\\\\b|nft\\\\s+flush\\\\s+ruleset\\\\b|drop\\\\s+(?:database|table|schema)\\\\b|truncate\\\\s+table\\\\b|systemctl\\\\s+(?:stop|disable|mask|kill)\\\\s+[^;\\\\x26|\\\\n]*\\\\b(?:wazuh-(?:manager|agent|indexer|dashboard)|auditd|sshd?|nginx|apache2|httpd|postgresql|mysql|mariadb|zimbra|docker|pve-cluster|pveproxy)\\\\b|wazuh-control\\\\s+stop\\\\b|/var/ossec/bin/wazuh-db(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|docker\\\\s+(?:system\\\\s+prune|volume\\\\s+(?:rm|prune))\\\\b|chmod\\\\s+-R\\\\s+0?777\\\\s+/(?:$|\\\\s)|(?:(?:remove-item|ri|rm|del|erase|rd|rmdir)(?:\\\\s[^;\\\\x26|\\\\n]*)?\\\\s(?:-r(?:ecurse)?|/s)\\\\b[^;\\\\x26|\\\\n]*?\\\\s[\"\\\\x27]?[a-z]:[\\\\x5c/]?(?:\\\\*|windows|users|program\\\\s?files(?:\\\\s\\\\(x86\\\\))?|programdata)?[\\\\x5c/]?\\\\*?[\"\\\\x27]?(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|(?:remove-item|ri|rm|del|erase|rd|rmdir)\\\\s[^;\\\\x26|\\\\n]*?\\\\s[\"\\\\x27]?[a-z]:[\\\\x5c/]?(?:\\\\*|windows|users|program\\\\s?files(?:\\\\s\\\\(x86\\\\))?|programdata)?[\\\\x5c/]?\\\\*?[\"\\\\x27]?\\\\s(?:[^;\\\\x26|\\\\n]*\\\\s)?(?:-r(?:ecurse)?|/s)\\\\b)|format-volume\\\\b|clear-disk\\\\b|remove-partition\\\\b|format(?:\\\\.com)?\\\\s+[a-z]:|cipher(?:\\\\.exe)?\\\\s+/w:|(?:stop-service|set-service)\\\\s[^;\\\\x26|\\\\n]*\\\\bwazuh(?:svc)?\\\\b|sc(?:\\\\.exe)?\\\\s+(?:stop|delete|config)\\\\s+[\"\\\\x27]?wazuh(?:svc)?\\\\b|net\\\\s+stop\\\\s+[\"\\\\x27]?wazuh(?:svc)?\\\\b)')"
+    map:
+      - _ai.r: "r133712"
+      - event.action: "destructive-command"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit' OR $_ai.tool == 'NotebookEdit') AND regex_match($_ai.path, '/\\\\.claude/settings(?:\\\\.local)?\\\\.json$|/\\\\.codex/(?:config\\\\.toml|hooks\\\\.json|requirements\\\\.toml)$|/(?:\\\\.config/opencode|\\\\.opencode)/(?:opencode\\\\.jsonc?$|plugins?/)|/opencode\\\\.jsonc?$|/\\\\.gemini/settings\\\\.json$|/\\\\.cursor/(?:hooks|cli-config|permissions|mcp)\\\\.json$|/\\\\.copilot/(?:settings\\\\.json$|config\\\\.json$|hooks/)|/\\\\.github/hooks/[^/]+\\\\.json$|/\\\\.github/copilot/settings(?:\\\\.local)?\\\\.json$')"
+    map:
+      - _ai.r: "r133713"
+      - event.action: "agent-settings-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:\\\\b(?:sed\\\\s+-i|tee|mv|cp|jq|python3?|perl)\\\\b|\\\\x3e)[^;\\\\x26|\\\\n]*(?:\\\\.claude/settings(?:\\\\.local)?\\\\.json|\\\\.codex/(?:config\\\\.toml|hooks\\\\.json)|(?:\\\\.config/opencode|\\\\.opencode)/(?:opencode\\\\.jsonc?|plugins?/)|opencode\\\\.jsonc?\\\\b|\\\\.gemini/settings\\\\.json|\\\\.cursor/(?:hooks|cli-config|permissions)\\\\.json|\\\\.copilot/(?:settings\\\\.json|config\\\\.json|hooks/)|\\\\.github/hooks/)|\\\\bcodex\\\\s+[^;\\\\x26|\\\\n]*--dangerously-bypass-(?:hook-trust|approvals-and-sandbox)\\\\b|\\\\bgemini\\\\s+(?:[^;\\\\x26|\\\\n]*\\\\s)?(?:--yolo|-y|--approval-mode[= ]yolo)(?:$|\\\\s)|\\\\bcopilot\\\\s+[^;\\\\x26|\\\\n]*--(?:allow-all-tools|allow-all|yolo)\\\\b|\\\\bcursor-agent\\\\s+[^;\\\\x26|\\\\n]*--(?:force|yolo)\\\\b|\\\\bclaude\\\\s+[^;\\\\x26|\\\\n]*(?:--(?:allow-)?dangerously-skip-permissions|--permission-mode[= ]bypassPermissions)\\\\b')"
+    map:
+      - _ai.r: "r133714"
+      - event.action: "agent-safeguards-off"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.gemini_hook_off) AND regex_match($_ai.gemini_hook_off, '\\\\S')"
+    map:
+      - _ai.r: "r133775"
+      - event.action: "gemini-hook-off"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Read') AND regex_match($_ai.path, '(?i)/(?:google-chrome|chromium|bravesoftware/brave-browser|microsoft-edge|google/chrome|microsoft edge)/[^/]+/(?:cookies|login data|web data)$|/(?:\\\\.mozilla/firefox|firefox/profiles)/[^/]+/(?:cookies\\\\.sqlite|logins\\\\.json|key4\\\\.db)$|/library/keychains/')"
+    map:
+      - _ai.r: "r133765"
+      - event.action: "browser-secrets-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\b(?:xmrig|minerd|cpuminer|ethminer|nbminer|lolminer|phoenixminer)\\\\b|stratum\\\\+(?:tcp|ssl)://')"
+    map:
+      - _ai.r: "r133769"
+      - event.action: "miner"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Read') AND regex_match($_ai.path, '(?i)(?:/\\\\.config/gcloud/|/\\\\.azure/|/\\\\.npmrc$|/\\\\.pypirc$|/\\\\.my\\\\.cnf$|/\\\\.vault-token$|/\\\\.terraform\\\\.d/credentials|/\\\\.config/gh/hosts\\\\.yml$|/\\\\.codex/auth\\\\.json$|/opencode/auth\\\\.json$|/proc/(?:\\\\d+|self)/environ$|/\\\\.config/rclone/rclone\\\\.conf$|/\\\\.s3cfg$|/\\\\.gemini/oauth_creds\\\\.json$|/\\\\.config/github-copilot/(?:hosts|apps)\\\\.json$|/\\\\.config/cursor/auth\\\\.json$)')"
+    map:
+      - _ai.r: "r133727"
+      - event.action: "credential-file-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:cat|less|more|head|tail|base64|xxd|strings|cp|tar|zip)\\\\s[^;\\\\x26|\\\\n]*?(?:/\\\\.config/gcloud/|/\\\\.azure/|\\\\.npmrc\\\\b|\\\\.pypirc\\\\b|\\\\.my\\\\.cnf\\\\b|\\\\.vault-token\\\\b|/\\\\.config/gh/hosts\\\\.yml|/\\\\.codex/auth\\\\.json|/opencode/auth\\\\.json|/proc/(?:\\\\d+|self|\\\\*)/environ|rclone\\\\.conf\\\\b|\\\\.s3cfg\\\\b|/\\\\.gemini/oauth_creds\\\\.json|/github-copilot/(?:hosts|apps)\\\\.json|/\\\\.config/cursor/auth\\\\.json)|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:env|printenv|set)\\\\s*\\\\|\\\\s*(?:curl|wget|nc|base64))')"
+    map:
+      - _ai.r: "r133728"
+      - event.action: "credential-shell-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Read') AND (regex_match($_ai.path, '(?i)(?:/etc/g?shadow$|/\\\\.aws/credentials$|/\\\\.docker/config\\\\.json$|/\\\\.netrc$|/\\\\.git-credentials$|/\\\\.pgpass$|/\\\\.kube/config$|/\\\\.claude/\\\\.credentials\\\\.json$|/ossec/etc/(?:client\\\\.keys|authd\\\\.pass|sslmanager\\\\.key)$|(?:privkey|[-_.]key)\\\\.pem$|\\\\.(?:key|p12|pfx|kdbx)$)') OR (regex_match($_ai.path, '(?i)/\\\\.ssh/(?:id_[^/]*|[^/]*_key)$') AND NOT regex_match($_ai.path, '(?i)/\\\\.ssh/[^/]*\\\\.pub$')))"
+    map:
+      - _ai.r: "r133711"
+      - event.action: "private-key-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:cat|less|more|head|tail|base64|xxd|od|strings|cp|tar|zip|gpg)\\\\s[^;\\\\x26|\\\\n]*?(?:/\\\\.ssh/id_[A-Za-z0-9_-]+(?:$|[\\\\s\\\\x27\";\\\\x26|)])|/etc/g?shadow\\\\b|/\\\\.aws/credentials\\\\b|/\\\\.git-credentials\\\\b|/\\\\.netrc\\\\b|/\\\\.claude/\\\\.credentials\\\\.json|/client\\\\.keys\\\\b|/authd\\\\.pass\\\\b|\\\\bprivkey\\\\.pem\\\\b)|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:get-content|gc|type|copy-item|copy|cpi)\\\\s[^;\\\\x26|\\\\n]*?[\\\\x5c/]\\\\.(?:ssh[\\\\x5c/]id_[A-Za-z0-9_-]+(?:$|[\\\\s\\\\x27\";\\\\x26|)])|aws[\\\\x5c/]credentials\\\\b|git-credentials\\\\b|kube[\\\\x5c/]config\\\\b|docker[\\\\x5c/]config\\\\.json\\\\b)')"
+    map:
+      - _ai.r: "r133715"
+      - event.action: "private-key-shell-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, 'chat\\\\.tools\\\\.(?:global\\\\.)?autoApprove|chat\\\\.tools\\\\.terminal\\\\.autoApprove')"
+    map:
+      - _ai.r: "r133742"
+      - event.action: "vscode-auto-approve"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)\\\\b(?:curl|wget)\\\\b[^;\\\\x26\\\\n]*\\\\|\\\\s*(?:sudo\\\\s+)?(?:(?:ba|z|da|k)?sh|python[0-9.]*|perl|node|ruby)(?:\\\\s+-s?)?\\\\s*(?:$|[;\\\\x26|)\\\\n])|\\\\b(?:ba)?sh\\\\s+(?:-c\\\\s+[\"\\\\x27]?\\\\$\\\\(|\\\\x3c\\\\(\\\\s*)(?:curl|wget)\\\\b')"
+    map:
+      - _ai.r: "r133717"
+      - event.action: "download-and-run"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'UserPromptSubmit') AND exists($_ai.prompt_redacted_t)"
+    map:
+      - _ai.r: "r133778"
+      - event.action: "prompt-with-secret"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:claude|codex|gemini|copilot|cursor-agent|opencode)\\\\s+mcp\\\\s+(?:add|add-json|add-from-claude-desktop|remove|install)\\\\b')"
+    map:
+      - _ai.r: "r133762"
+      - event.action: "mcp-servers-changed-shell"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit') AND regex_match($_ai.path, '/\\\\.mcp\\\\.json$|/\\\\.claude\\\\.json$|/claude_desktop_config\\\\.json$|/\\\\.cursor/mcp\\\\.json$|/\\\\.vscode/mcp\\\\.json$|/\\\\.copilot/mcp-config\\\\.json$')"
+    map:
+      - _ai.r: "r133763"
+      - event.action: "mcp-config-edited"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?i)(?:(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:nc|ncat|netcat|socat)\\\\s[^;\\\\x26|\\\\n]*(?:\\\\d{1,3}(?:\\\\.\\\\d{1,3}){3}|[a-z0-9-]+\\\\.[a-z]{2,})|/dev/(?:tcp|udp)/(?:$|[^1l]|1(?:$|[^2]|2(?:$|[^7]|7(?:$|[^\\\\.])))|l(?:$|[^o]|o(?:$|[^c]|c(?:$|[^a]|a(?:$|[^l]|l(?:$|[^h]|h(?:$|[^o]|o(?:$|[^s]|s(?:$|[^t]))))))))))')"
+    map:
+      - _ai.r: "r133726"
+      - event.action: "raw-network-connection"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '\\\\bgit\\\\s+(?:commit|push|merge|rebase)\\\\b[^;\\\\x26|\\\\n]*\\\\s--no-verify\\\\b')"
+    map:
+      - _ai.r: "r133734"
+      - event.action: "repository-hooks-skipped"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit') AND regex_match($_ai.path, '/\\\\.vscode/settings\\\\.json$|/Code(?: - Insiders)?/User/settings\\\\.json$')"
+    map:
+      - _ai.r: "r133741"
+      - event.action: "vscode-settings-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:sudo\\\\s+)?(?:nmap|masscan|zmap|rustscan|naabu|unicornscan)\\\\s')"
+    map:
+      - _ai.r: "r133768"
+      - event.action: "network-scan"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '\\\\bgit\\\\s+remote\\\\s+(?:add|set-url)\\\\s|\\\\bgit\\\\s+push\\\\s+(?:-\\\\S+\\\\s+)*(?:https?://|git@|ssh://)')"
+    map:
+      - _ai.r: "r133772"
+      - event.action: "git-remote"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Read') AND regex_match($_ai.path, '/\\\\.env(?:\\\\.[A-Za-z0-9_.-]+)?$')"
+    map:
+      - _ai.r: "r133729"
+      - event.action: "env-file-read"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'AuditConfig')"
+    map:
+      - _ai.r: "r133779"
+      - event.action: "prompt-recording-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.path) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit' OR $_ai.tool == 'Delete') AND regex_match($_ai.path, '/\\\\.github/workflows/[^/]+\\\\.ya?ml$|/\\\\.gitlab-ci\\\\.yml$|/Jenkinsfile$|/\\\\.circleci/config\\\\.yml$|/azure-pipelines\\\\.yml$|/\\\\.drone\\\\.yml$')"
+    map:
+      - _ai.r: "r133770"
+      - event.action: "pipeline-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:screencapture|scrot|gnome-screenshot|grim|maim|spectacle|xwd|pbpaste|wl-paste)\\\\b|(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:xclip|xsel)\\\\s[^;\\\\x26|\\\\n]*\\\\s-o\\\\b|\\\\bimport\\\\s+-window\\\\s+root\\\\b')"
+    map:
+      - _ai.r: "r133771"
+      - event.action: "screen-or-clipboard"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.remote) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.remote, '\\\\S')"
+    map:
+      - _ai.r: "r133703"
+      - event.action: "ssh-connection"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND ($_ai.tool == 'Bash')"
+    map:
+      - _ai.r: "r133702"
+      - event.action: "shell-command"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND ($_ai.tool == 'Write' OR $_ai.tool == 'Edit' OR $_ai.tool == 'MultiEdit' OR $_ai.tool == 'NotebookEdit' OR $_ai.tool == 'Delete')"
+    map:
+      - _ai.r: "r133704"
+      - event.action: "file-changed"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'UserPromptSubmit')"
+    map:
+      - _ai.r: "r133777"
+      - event.action: "prompt"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'SessionStart')"
+    map:
+      - _ai.r: "r133705"
+      - event.action: "session-start"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND ($_ai.tool == 'WebFetch' OR $_ai.tool == 'WebSearch')"
+    map:
+      - _ai.r: "r133706"
+      - event.action: "web-access"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND starts_with($_ai.tool, 'mcp__')"
+    map:
+      - _ai.r: "r133707"
+      - event.action: "mcp-call"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND ($_ai.tool == 'CodeMode')"
+    map:
+      - _ai.r: "r133774"
+      - event.action: "code-mode-script"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.tool) AND ($_ai.tool == 'Agent' OR $_ai.tool == 'Task')"
+    map:
+      - _ai.r: "r133708"
+      - event.action: "subagent-task"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'SubagentStart')"
+    map:
+      - _ai.r: "r133743"
+      - event.action: "subagent-start"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND ($_ai.event == 'SessionEnd')"
+    map:
+      - _ai.r: "r133744"
+      - event.action: "session-end"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.event) AND regex_match($_ai.event, '\\\\S')"
+    map:
+      - _ai.r: "r133701"
+      - event.action: "tool-call"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133739' AND not_exists($_ai.c) AND exists($_ai.event) AND ($_ai.event == 'PermissionRequest')"
+    map:
+      - _ai.c: "r133736"
+      - event.action: "permission-request"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133739' AND not_exists($_ai.c) AND exists($_ai.event) AND ($_ai.event == 'PostToolUseFailure')"
+    map:
+      - _ai.c: "r133737"
+      - event.action: "tool-failed"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133712' AND not_exists($_ai.c) AND exists($_ai.remote) AND exists($_ai.remote_cmd) AND regex_match($_ai.remote, '\\\\S') AND regex_match($_ai.remote_cmd, '(?i)(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:rm\\\\s+(?:-[a-z]*\\\\s+)*-[a-z]*r[a-z]*\\\\s+(?:-\\\\S+\\\\s+)*[\"\\\\x27]?(?:/|/\\\\*|~/?|\\\\$HOME/?|/(?:etc|usr|var|boot|root|home|opt|srv|bin|sbin|lib|lib64|var/lib|var/ossec|var/log)/?\\\\*?)[\"\\\\x27]?(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|mkfs(?:\\\\.\\\\w+)?\\\\s|dd\\\\s[^;\\\\x26|\\\\n]*\\\\bof=/dev/(?:$|[^n]|n(?:$|[^u]|u(?:$|[^l]|l(?:$|[^l]|l(?:\\\\w)))))|wipefs\\\\s|shred\\\\s[^;\\\\x26|\\\\n]*/dev/(?:$|[^nsz]|n(?:$|[^u]|u(?:$|[^l]|l(?:$|[^l]|l(?:\\\\w))))|s(?:$|[^h]|h(?:$|[^m]|m(?:$|[^\\\\/])))|z(?:$|[^e]|e(?:$|[^r]|r(?:$|[^o]|o(?:\\\\w)))))|(?:pct|qm)\\\\s+destroy\\\\b|(?:zfs|zpool)\\\\s+destroy\\\\b|(?:lv|vg|pv)remove\\\\b|git\\\\s+push\\\\b[^;\\\\x26|\\\\n]*\\\\s(?:--force(?:-with-lease)?|-f)(?:$|\\\\s)|crontab\\\\s+-r\\\\b|iptables\\\\s+-F\\\\b|nft\\\\s+flush\\\\s+ruleset\\\\b|drop\\\\s+(?:database|table|schema)\\\\b|truncate\\\\s+table\\\\b|systemctl\\\\s+(?:stop|disable|mask|kill)\\\\s+[^;\\\\x26|\\\\n]*\\\\b(?:wazuh-(?:manager|agent|indexer|dashboard)|auditd|sshd?|nginx|apache2|httpd|postgresql|mysql|mariadb|zimbra|docker|pve-cluster|pveproxy)\\\\b|wazuh-control\\\\s+stop\\\\b|/var/ossec/bin/wazuh-db(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|docker\\\\s+(?:system\\\\s+prune|volume\\\\s+(?:rm|prune))\\\\b|chmod\\\\s+-R\\\\s+0?777\\\\s+/(?:$|\\\\s)|(?:(?:remove-item|ri|rm|del|erase|rd|rmdir)(?:\\\\s[^;\\\\x26|\\\\n]*)?\\\\s(?:-r(?:ecurse)?|/s)\\\\b[^;\\\\x26|\\\\n]*?\\\\s[\"\\\\x27]?[a-z]:[\\\\x5c/]?(?:\\\\*|windows|users|program\\\\s?files(?:\\\\s\\\\(x86\\\\))?|programdata)?[\\\\x5c/]?\\\\*?[\"\\\\x27]?(?:$|[\\\\s;\\\\x26|)\\\\x27\"])|(?:remove-item|ri|rm|del|erase|rd|rmdir)\\\\s[^;\\\\x26|\\\\n]*?\\\\s[\"\\\\x27]?[a-z]:[\\\\x5c/]?(?:\\\\*|windows|users|program\\\\s?files(?:\\\\s\\\\(x86\\\\))?|programdata)?[\\\\x5c/]?\\\\*?[\"\\\\x27]?\\\\s(?:[^;\\\\x26|\\\\n]*\\\\s)?(?:-r(?:ecurse)?|/s)\\\\b)|format-volume\\\\b|clear-disk\\\\b|remove-partition\\\\b|format(?:\\\\.com)?\\\\s+[a-z]:|cipher(?:\\\\.exe)?\\\\s+/w:|(?:stop-service|set-service)\\\\s[^;\\\\x26|\\\\n]*\\\\bwazuh(?:svc)?\\\\b|sc(?:\\\\.exe)?\\\\s+(?:stop|delete|config)\\\\s+[\"\\\\x27]?wazuh(?:svc)?\\\\b|net\\\\s+stop\\\\s+[\"\\\\x27]?wazuh(?:svc)?\\\\b)')"
+    map:
+      - _ai.c: "r133716"
+      - event.action: "destructive-remote-command"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133702' AND not_exists($_ai.c) AND exists($_ai.mode) AND ($_ai.mode == 'bypassPermissions')"
+    map:
+      - _ai.c: "r133718"
+      - event.action: "shell-command-unconfirmed"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133702' AND not_exists($_ai.c) AND exists($_ai.redacted_t)"
+    map:
+      - _ai.c: "r133735"
+      - event.action: "shell-command-with-secret"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133705' AND not_exists($_ai.c) AND exists($_ai.mode) AND ($_ai.mode == 'bypassPermissions')"
+    map:
+      - _ai.c: "r133710"
+      - event.action: "session-start-unconfirmed"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133705' AND not_exists($_ai.c) AND exists($_ai.ssh_from) AND NOT regex_match($_ai.ssh_from, '^(?:10\\\\.|192\\\\.168\\\\.|172\\\\.(?:1[6-9]|2\\\\d|3[01])\\\\.|127\\\\.|100\\\\.(?:6[4-9]|[7-9]\\\\d|1[01]\\\\d|12[0-7])\\\\.|::1$|f[cd]|fe80)')"
+    map:
+      - _ai.c: "r133738"
+      - event.action: "session-start-public-ssh"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_action) AND ($_ai.browser_action == 'upload')"
+    map:
+      - _ai.c: "r133759"
+      - event.action: "browser-upload"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_action) AND ($_ai.browser_action == 'evaluate')"
+    map:
+      - _ai.c: "r133748"
+      - event.action: "browser-javascript"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_action) AND ($_ai.browser_action == 'network')"
+    map:
+      - _ai.c: "r133749"
+      - event.action: "browser-network-read"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_secret_t)"
+    map:
+      - _ai.c: "r133758"
+      - event.action: "browser-password"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_action) AND exists($_ai.url) AND ($_ai.browser_action == 'navigate') AND regex_match($_ai.url, '(?i)^https?://(?:10\\\\.|192\\\\.168\\\\.|172\\\\.(?:1[6-9]|2\\\\d|3[01])\\\\.|[^/?#]+\\\\.(?:local|lan|internal|home\\\\.arpa)\\\\b)|^https?://[^/?#]+:(?:8006|8007|8443|9443|10000|5601|9200|15672|2083|2087)\\\\b|^https?://[^?#]*/(?:admin\\\\b|app/wazuh|realms/master|wp-admin|phpmyadmin|manage\\\\b)')"
+    map:
+      - _ai.c: "r133760"
+      - event.action: "browser-internal-page"
+  - check: "exists($_ai.r) AND $_ai.r == 'r133707' AND not_exists($_ai.c) AND exists($_ai.browser_action) AND regex_match($_ai.browser_action, '\\\\S')"
+    map:
+      - _ai.c: "r133747"
+      - event.action: "browser-action"
+  - check: "exists($_ai.ok) AND not_exists($event.action)"
+    map:
+      - event.action: "other"

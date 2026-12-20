@@ -1,0 +1,30 @@
+# jt-portable-detect 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: see packs/jt-fail2ban/v5/monitors/ (lib/pack5.py monitor_body). 4.x frequency counts only
+# events whose final rule is the counted one, so an approved tool (906140-906142, informational)
+# or an excluded path never adds to the count, as in 4.x.
+- id: '906150'
+  title: "Portable executables: repeated execution from user directories on one host, a portable toolkit run in bulk"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-portable-detect-906100}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 5
+
+- id: '906151'
+  title: "Portable executables: repeated execution from a non-system drive on one host, a toolkit run from removable media"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-portable-detect-906101}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 5
+
+- id: '906212'
+  title: "Portable executables: repeated execution from user-writable areas on one host (auditd)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-portable-detect-906210}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 6

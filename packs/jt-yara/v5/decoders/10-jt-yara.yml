@@ -1,0 +1,161 @@
+# Lines the agent side of jt-yara writes to the agent's active-responses.log (read by the agent as
+# a syslog-format localfile; a 5.0 agent still uses /var/ossec/logs/active-responses.log):
+#   wazuh-yara: INFO - Scan result: <rule> <file>                         jt-yara.sh       (133401, 133402)
+#   wazuh-yara: ERROR - <message>                                         any script       (133410-133412)
+#   wazuh-yara: QUARANTINE - moved|refused|... <message>                  jt-yara-quarantine.sh (133420)
+#   wazuh-yara: STATUS - state=ok|stale|broken yr=<v> rules=<sha prefix> rules_name=<name>
+#       rules_age=<days|-> scans=<n> errors=<n> hits=<n> quarantine=yes|no problem=<text|->
+#                                                                         jt-yara-status   (133430-133433)
+#   wazuh-yara: UPDATE - rules <name> installed (<n> rules, was <old>)    jt-yara-update   (133434)
+# Only lines read from a file named active-responses.log are taken (4.x 133400): the same text in
+# an application's log (user input) must not raise a match or look like one. There is no syslog
+# header: the scripts write the bare line.
+#
+# Fields:
+#   event.dataset   jt-yara.scan | jt-yara.error | jt-yara.quarantine | jt-yara.status | jt-yara.update
+#   event.action    scan-match | scan-failed | suspicious-file-name | rules-update-failed |
+#                   quarantine-moved | quarantine-refused | quarantine-kept | quarantine-failed |
+#                   quarantine (other) | status | rules-updated
+#   rule.name       the YARA rule that matched (scan result)
+#   file.path       the scanned file (scan result); the moved, refused, kept or not moved file (quarantine)
+#   message         the text after "<LEVEL> - " (error, quarantine); for a status line a readable
+#                   summary built here; for an update the text in parentheses
+#   rule.ruleset    the rule set name (status, update); rule.version the compiled rules' sha256 prefix
+#   service.name    yara-x, service.version the yr version (status)
+#   event.reason    the status line's problem text (when not "-")
+#   tags            jt-yara.state-ok | jt-yara.state-stale | jt-yara.state-broken and
+#                   jt-yara.many-failures (20 or more failed scans since the previous status);
+#                   one class per status line in the 4.x order: broken, stale, many failures, ok
+name: decoder/jt-yara/0
+enabled: true
+metadata:
+  title: jt-yara scanner messages
+  author: Jason Tools
+  description: Scan results, failures, quarantines, daily status lines and rule updates that the jt-yara active response scripts write to the agent's active-responses.log.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+    - https://virustotal.github.io/yara-x/docs/cli/commands/
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($wazuh.protocol.location, ''active-responses[.]log$'') AND starts_with($event.original, ''wazuh-yara: '')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: yara
+      - event.provider: jt-yara
+      - observer.vendor: VirusTotal
+      - observer.product: YARA-X
+      - _y.lv: 'regex_extract($event.original, ''^wazuh-yara: ([A-Z]+) - '')'
+  # scan result: the rule name has no space, the rest of the line is the path
+  - check: '$_y.lv == ''INFO'' AND regex_match($event.original, ''^wazuh-yara: INFO - Scan result: \\S+ .+$'')'
+    map:
+      - event.dataset: jt-yara.scan
+      - event.action: scan-match
+      - event.category: array_append(malware)
+      - event.category: array_append(file)
+      - event.type: array_append(indicator)
+      - event.outcome: success
+      - rule.name: 'regex_extract($event.original, ''^wazuh-yara: INFO - Scan result: (\\S+) '')'
+      - file.path: 'regex_extract($event.original, ''^wazuh-yara: INFO - Scan result: \\S+ (.+)$'')'
+  - check: '$_y.lv == ''ERROR'''
+    map:
+      - event.dataset: jt-yara.error
+      - event.action: scan-failed
+      - event.type: array_append(error)
+      - event.outcome: failure
+      - message: 'regex_extract($event.original, ''^wazuh-yara: ERROR - (.*)$'')'
+  - check: '$_y.lv == ''ERROR'' AND starts_with($event.original, ''wazuh-yara: ERROR - file name with control characters: '')'
+    map:
+      - event.action: suspicious-file-name
+      - event.category: array_append(file)
+  - check: '$_y.lv == ''ERROR'' AND starts_with($event.original, ''wazuh-yara: ERROR - rules update failed: '')'
+    map:
+      - event.dataset: jt-yara.update
+      - event.action: rules-update-failed
+      - event.category: array_append(configuration)
+  - check: '$_y.lv == ''QUARANTINE'''
+    map:
+      - event.dataset: jt-yara.quarantine
+      - event.action: quarantine
+      - event.category: array_append(malware)
+      - event.category: array_append(file)
+      - message: 'regex_extract($event.original, ''^wazuh-yara: QUARANTINE - (.*)$'')'
+  - check: '$_y.lv == ''QUARANTINE'' AND regex_match($event.original, ''^wazuh-yara: QUARANTINE - moved /.* to /'')'
+    map:
+      - event.action: quarantine-moved
+      - event.type: array_append(deletion)
+      - event.outcome: success
+      - file.path: 'regex_extract($event.original, ''^wazuh-yara: QUARANTINE - moved (/.*) to /[^ ]+ [(][^()]*[)]$'')'
+  - check: '$_y.lv == ''QUARANTINE'' AND regex_match($event.original, ''^wazuh-yara: QUARANTINE - refused /'')'
+    map:
+      - event.action: quarantine-refused
+      - event.outcome: failure
+      - file.path: 'regex_extract($event.original, ''^wazuh-yara: QUARANTINE - refused (/[^:]*): '')'
+  - check: '$_y.lv == ''QUARANTINE'' AND regex_match($event.original, ''^wazuh-yara: QUARANTINE - kept /.*: sha256 [0-9a-f]+ is in the allow list'')'
+    map:
+      - event.action: quarantine-kept
+      - event.outcome: success
+      - file.path: 'regex_extract($event.original, ''^wazuh-yara: QUARANTINE - kept (/.*): sha256 [0-9a-f]+ is in the allow list'')'
+  - check: '$_y.lv == ''QUARANTINE'' AND starts_with($event.original, ''wazuh-yara: QUARANTINE - failed to '')'
+    map:
+      - event.action: quarantine-failed
+      - event.outcome: failure
+  - check: '$_y.lv == ''QUARANTINE'' AND regex_match($event.original, ''^wazuh-yara: QUARANTINE - failed to move /.* [(][^()]*[)]$'')'
+    map:
+      - file.path: 'regex_extract($event.original, ''^wazuh-yara: QUARANTINE - failed to move (/.*) [(][^()]*[)]$'')'
+  # the daily status line: the fields come in this order; problem is the rest of the line
+  - check: '$_y.lv == ''STATUS'' AND regex_match($event.original, ''^wazuh-yara: STATUS - state=\\w+ yr=\\S+ rules=\\S+ rules_name=\\S+ rules_age=\\S+ scans=\\d+ errors=\\d+ hits=\\d+ quarantine=(?:yes|no) problem=.*$'')'
+    map:
+      - event.kind: state
+      - event.dataset: jt-yara.status
+      - event.action: status
+      - event.type: array_append(info)
+      - service.name: yara-x
+      - _y.state: 'regex_extract($event.original, '' state=(\\w+) yr='')'
+      - service.version: 'regex_extract($event.original, '' yr=(\\S+) rules='')'
+      - rule.version: 'regex_extract($event.original, '' rules=(\\S+) rules_name='')'
+      - rule.ruleset: 'regex_extract($event.original, '' rules_name=(\\S+) rules_age='')'
+      - _y.age: 'regex_extract($event.original, '' rules_age=(\\S+) scans='')'
+      - _y.scans: 'regex_extract($event.original, '' scans=(\\d+) errors='')'
+      - _y.errors: 'regex_extract($event.original, '' errors=(\\d+) hits='')'
+      - _y.hits: 'regex_extract($event.original, '' hits=(\\d+) quarantine='')'
+      - _y.q: 'regex_extract($event.original, '' quarantine=(yes|no) problem='')'
+      - _y.problem: 'regex_extract($event.original, '' quarantine=(?:yes|no) problem=(.*)$'')'
+      - _y.nerr: 'parse_long($_y.errors)'
+      - _y.agetxt: 'concat($_y.age, '' days old'')'
+  - check: '$_y.lv == ''STATUS'' AND $_y.age == ''-'''
+    map:
+      - _y.agetxt: 'age unknown'
+  - check: '$_y.lv == ''STATUS'' AND exists($_y.scans)'
+    map:
+      - message: 'concat(''yr '', $service.version, '', rules '', $rule.ruleset, '' ('', $_y.agetxt, ''), '', $_y.scans, '' scans, '', $_y.errors, '' failures and '', $_y.hits, '' matches since the last status, quarantine '', $_y.q)'
+  - check: '$_y.lv == ''STATUS'' AND exists($_y.problem) AND $_y.problem != ''-'''
+    map:
+      - event.reason: $_y.problem
+  # one class per status line, in the order the 4.x children of 133430 were tried
+  - check: '$_y.lv == ''STATUS'' AND $_y.state == ''broken'''
+    map:
+      - tags: array_append(jt-yara.state-broken)
+      - event.outcome: failure
+      - _y.c: broken
+  - check: '$_y.lv == ''STATUS'' AND not_exists($_y.c) AND $_y.state == ''stale'''
+    map:
+      - tags: array_append(jt-yara.state-stale)
+      - _y.c: stale
+  - check: '$_y.lv == ''STATUS'' AND not_exists($_y.c) AND exists($_y.nerr) AND number_gte($_y.nerr, 20)'
+    map:
+      - tags: array_append(jt-yara.many-failures)
+      - _y.c: failures
+  - check: '$_y.lv == ''STATUS'' AND not_exists($_y.c) AND exists($_y.state)'
+    map:
+      - tags: array_append(jt-yara.state-ok)
+  # the weekly rules update installed a release
+  - check: '$_y.lv == ''UPDATE'' AND regex_match($event.original, ''^wazuh-yara: UPDATE - rules \\S+ installed [(].+[)]$'')'
+    map:
+      - event.dataset: jt-yara.update
+      - event.action: rules-updated
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - event.outcome: success
+      - rule.ruleset: 'regex_extract($event.original, ''^wazuh-yara: UPDATE - rules (\\S+) installed '')'
+      - message: 'regex_extract($event.original, '' installed [(](.+)[)]$'')'

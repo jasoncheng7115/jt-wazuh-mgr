@@ -1,0 +1,722 @@
+# jt-runtime-vuln rules for Wazuh 5.x (Sigma, beta), part 1: the manager scripts' events
+# (decoders/10-jt-runtime.yml: event.dataset jt-runtime.*, event.action = status / state, tags for the
+# change, host.type, service.type). One rule per 4.x rule of level 3 or more, tagged jt.rule.<4.x id>.
+# In 4.x these were siblings under 133210 with conditions that exclude each other (status, change,
+# host kind), so one event gives one finding here too.
+#   133200  is now a KEV match event of jt-kev-update.py (5.x reads the vulnerability state in the
+#           indexer); 133201 (unscored finding) is not ported: the standard wazuh-vd medium rule already
+#           raises a finding for a severity that is not Critical, High or Low, or none (see PORTING.md).
+#   133235 / 133236 are 5.x only (KEV baseline, vulnerability state unreadable).
+# Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: 'jt-runtime: known exploited vulnerability (CISA KEV) {{vulnerability.id}} affects {{package.name}} {{package.version}}
+      on {{host.name}}'
+    author: Jason Tools
+    description: 'Wazuh vulnerability detection reports, on an agent, a CVE that is listed in the CISA Known Exploited
+      Vulnerabilities catalogue (exploited in the wild): raised to high whatever its CVSS severity, or none yet.
+      jt-kev-update.py compares the vulnerability state in the indexer with the catalogue and reports each agent,
+      CVE and package once (again after it was gone). A Critical one is left to the standard critical finding, as
+      4.x left it to 23506. The catalogue entry is in vulnerability.description, the fix in vulnerability.scanner.condition.'
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133200
+  sigma_id: jt-runtime-vuln-133200
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    kev:
+      event.dataset: jt-runtime.kev-match
+    critical:
+      vulnerability.severity: Critical
+    condition: jtint and kev and not critical
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133200
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: Node.js {{service.version}} is missing security release {{service.target.version}}
+      ({{package.name}}, {{package.type}})'
+    author: Jason Tools
+    description: Node.js on a server is behind a security release of its line (nodejs.org marks every release that
+      fixes a vulnerability). Node.js on a server is usually the listening service itself (4.x level 12, mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133212
+  sigma_id: jt-runtime-vuln-133212
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: behind_security
+      service.type: node
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133212
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: Node.js {{service.version}} is on an end-of-life line and gets no security
+      fixes ({{package.name}}, {{package.type}})'
+    author: Jason Tools
+    description: Node.js on a server is on a major line nodejs.org no longer supports (4.x level 12, mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133213
+  sigma_id: jt-runtime-vuln-133213
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: eol
+      service.type: node
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133213
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: OpenVPN {{service.version}} is missing security release {{service.target.version}}
+      (CVEs fixed since: {{vulnerability.id}}) {{event.reason}}'
+    author: Jason Tools
+    description: OpenVPN on a server or firewall is a listening VPN endpoint and is behind a release whose notes
+      name a CVE. On OPNsense and pfSense the fix comes with the firewall firmware (event.reason) (4.x level 12,
+      mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133233
+  sigma_id: jt-runtime-vuln-133233
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: behind_security
+      service.type: openvpn
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133233
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: OpenVPN {{service.version}} is on an unsupported line and gets no security
+      fixes; move to a supported line {{event.reason}}'
+    author: Jason Tools
+    description: OpenVPN on a server or firewall is on a branch OpenVPN no longer supports (4.x level 12, mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133234
+  sigma_id: jt-runtime-vuln-133234
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: eol
+      service.type: openvpn
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133234
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: Python {{service.version}} is missing security release {{service.target.version}}
+      ({{package.name}}, {{package.type}})'
+    author: Jason Tools
+    description: Python on a server is behind a security release of its branch. Python is more often a tool than
+      the listening service (4.x level 10, not mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133214
+  sigma_id: jt-runtime-vuln-133214
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: behind_security
+      service.type: python
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133214
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: Python {{service.version}} is on an end-of-life branch and gets no security
+      fixes ({{package.name}}, {{package.type}})'
+    author: Jason Tools
+    description: Python on a server is on a branch python.org lists as end of life (4.x level 10, not mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133215
+  sigma_id: jt-runtime-vuln-133215
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: eol
+      service.type: python
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133215
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: {{service.name}} {{service.version}} on a desktop is {{event.action}} (latest
+      {{service.target.version}}; {{package.name}})'
+    author: Jason Tools
+    description: 'A macOS or Windows client has Node.js, Python or OpenVPN behind a security release or on an end-of-life
+      line, or a pip-installed CA package below its minimum: a developer''s or user''s tool (4.x level 7).'
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133216
+  sigma_id: jt-runtime-vuln-133216
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action:
+      - behind_security
+      - eol
+      - below_minimum
+      host.type: desktop
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133216
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: {{service.name}} {{service.version}} is below {{service.target.version}},
+      which {{event.reason}} ({{package.path}})'
+    author: Jason Tools
+    description: 'A package installed with pip (format pypi) on a server is below a version that fixes something
+      no CVE feed matches (MINIMUMS in the script: certifi, pip, uv and sigstore after the emSign CA compromise
+      of October 2026) (4.x level 10, mailed).'
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133227
+  sigma_id: jt-runtime-vuln-133227
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: below_minimum
+      host.type: server
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      - TA0009
+      name:
+      - Credential Access
+      - Collection
+    technique:
+      id:
+      - T1557
+      name:
+      - Adversary-in-the-Middle
+  tags:
+  - jt.rule.133227
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: reminder, {{service.name}} {{service.version}} is still {{event.action}}
+      (latest {{service.target.version}}; {{package.name}})'
+    author: Jason Tools
+    description: Weekly reminder while a runtime stays behind a security release, on an end-of-life line or below
+      its minimum (4.x level 8).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133217
+  sigma_id: jt-runtime-vuln-133217
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action:
+      - behind_security
+      - eol
+      - below_minimum
+    ch:
+      tags:
+      - jt-runtime.change.reminder
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133217
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: {{service.name}} {{service.version}} is behind {{service.target.version}}
+      (no security release missed; {{package.name}})'
+    author: Jason Tools
+    description: A runtime is behind a bug-fix release of its line only (4.x level 5).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133218
+  sigma_id: jt-runtime-vuln-133218
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: behind
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133218
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: {{service.name}} {{service.version}} from the distribution ({{package.type}});
+      fixes come as distribution updates'
+    author: Jason Tools
+    description: A distribution package (Debian, Ubuntu, RHEL, Fedora) keeps its version and takes backported fixes,
+      so it is reported once (4.x level 3).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133219
+  sigma_id: jt-runtime-vuln-133219
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: distro
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133219
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: distribution {{service.name}} {{service.version}} is on a line the project
+      no longer supports; fixes depend on the distribution ({{package.type}})'
+    author: Jason Tools
+    description: A distribution package on a line its project dropped (4.x level 5).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133220
+  sigma_id: jt-runtime-vuln-133220
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+      event.action: distro_eol
+    ch:
+      tags:
+      - jt-runtime.change.new
+      - jt-runtime.change.changed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133220
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{host.name}}: {{service.name}} is no longer {{service.previous.state}} (now {{event.action}}
+      {{service.version}})'
+    author: Jason Tools
+    description: A runtime that was behind, end of life or below its minimum was updated or removed (4.x level 3).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133221
+  sigma_id: jt-runtime-vuln-133221
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    ver:
+      event.dataset: jt-runtime.version
+    ch:
+      tags: jt-runtime.change.fixed
+    condition: jtint and ver and ch
+  tags:
+  - jt.rule.133221
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{service.name}} {{service.target.version}} released (previous {{service.version}})'
+    author: Jason Tools
+    description: A new release of a supported Node.js, Python or OpenVPN line, or a line that left support (tag
+      jt-runtime.eol); tag jt-runtime.security.yes when it fixes vulnerabilities (4.x level 3).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133222
+  sigma_id: jt-runtime-vuln-133222
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    rel:
+      event.dataset: jt-runtime.release
+    condition: jtint and rel
+  tags:
+  - jt.rule.133222
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: release data (Node.js, Python, OpenVPN) could not be read; the last copy is used for up
+      to 48 hours ({{error.message}})'
+    author: Jason Tools
+    description: The version check could not read nodejs.org, python.org or OpenVPN's release data (4.x level 5).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133223
+  sigma_id: jt-runtime-vuln-133223
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    st:
+      event.dataset: jt-runtime.status
+      event.action: failing
+    condition: jtint and st
+  tags:
+  - jt.rule.133223
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: release data (Node.js, Python, OpenVPN) not read for 48 hours or more; versions are not
+      being checked ({{error.message}})'
+    author: Jason Tools
+    description: The version check has had no release data for two days (4.x level 10, mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133224
+  sigma_id: jt-runtime-vuln-133224
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    st:
+      event.dataset: jt-runtime.status
+      event.action: stale
+    condition: jtint and st
+  tags:
+  - jt.rule.133224
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: the package inventory could not be read; versions are not being checked ({{error.message}})'
+    author: Jason Tools
+    description: 'The version check could not read the package inventory (4.x: the wazuh-db socket; 5.x: the indexer''s
+      wazuh-states-inventory-packages, or the agent table) (4.x level 10, mailed).'
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133225
+  sigma_id: jt-runtime-vuln-133225
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    st:
+      event.dataset: jt-runtime.status
+      event.action: wdb_error
+    condition: jtint and st
+  tags:
+  - jt.rule.133225
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: release data (Node.js, Python, OpenVPN) read again'
+    author: Jason Tools
+    description: The version check read the release data again after a failure (4.x level 3).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133226
+  sigma_id: jt-runtime-vuln-133226
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    st:
+      event.dataset: jt-runtime.status
+      event.action: recovered
+    condition: jtint and st
+  tags:
+  - jt.rule.133226
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: the CISA KEV catalogue could not be updated; the current list stays in use ({{error.message}})'
+    author: Jason Tools
+    description: jt-kev-update.py could not download or refused the KEV catalogue (4.x level 5).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133230
+  sigma_id: jt-runtime-vuln-133230
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    k:
+      event.dataset: jt-runtime.kev
+      event.action: failing
+    condition: jtint and k
+  tags:
+  - jt.rule.133230
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: the CISA KEV list has not been updated for 7 days or more; newly exploited CVEs are not
+      being raised ({{error.message}})'
+    author: Jason Tools
+    description: The KEV list is a week old (4.x level 10, mailed).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133231
+  sigma_id: jt-runtime-vuln-133231
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    k:
+      event.dataset: jt-runtime.kev
+      event.action: stale
+    condition: jtint and k
+  tags:
+  - jt.rule.133231
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: the CISA KEV catalogue was updated again'
+    author: Jason Tools
+    description: jt-kev-update.py updated the catalogue again after a failure (4.x level 3).
+    references:
+    - Migrated from jt-runtime-vuln 4.x rule 133232
+  sigma_id: jt-runtime-vuln-133232
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    k:
+      event.dataset: jt-runtime.kev
+      event.action: recovered
+    condition: jtint and k
+  tags:
+  - jt.rule.133232
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: {{message}}'
+    author: Jason Tools
+    description: 'First 5.x run of the KEV check: the known exploited vulnerabilities already in the vulnerability
+      state are summarised in one finding (the CVEs in event.original) instead of one finding each, as 4.x did not
+      replay existing detections. New ones are reported one by one (133200). 5.x only.'
+    references:
+    - jt-runtime-vuln 5.x edition (no 4.x rule)
+  sigma_id: jt-runtime-vuln-133235
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    k:
+      event.dataset: jt-runtime.kev
+      event.action: baseline
+    condition: jtint and k
+  mitre:
+    tactic:
+      id:
+      - TA0001
+      name:
+      - Initial Access
+    technique:
+      id:
+      - T1190
+      name:
+      - Exploit Public-Facing Application
+  tags:
+  - jt.rule.133235
+  - jt.pack.jt-runtime-vuln
+- metadata:
+    title: 'jt-runtime: the vulnerability state could not be read from the indexer; known exploited vulnerabilities
+      are not being checked ({{error.message}})'
+    author: Jason Tools
+    description: jt-kev-update.py could not search wazuh-states-vulnerabilities (5.x only; 4.x matched the list
+      in analysisd).
+    references:
+    - jt-runtime-vuln 5.x edition (no 4.x rule)
+  sigma_id: jt-runtime-vuln-133236
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-runtime-vuln
+  detection:
+    jtint:
+      wazuh.integration.name: jt-runtime-vuln
+    k:
+      event.dataset: jt-runtime.kev
+      event.action: index_error
+    condition: jtint and k
+  tags:
+  - jt.rule.133236
+  - jt.pack.jt-runtime-vuln

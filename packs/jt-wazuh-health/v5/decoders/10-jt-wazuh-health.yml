@@ -1,0 +1,144 @@
+# The manager check (etc/jt-packs/bin/jt-wazuh-health.py, every 15 minutes; on 5.x on the master
+# only). It hands one JSON event per finding to the engine as the manager's own (agent 000, queue 1)
+# with location jt-wazuh-health, the same object the 4.x script wrote to analysisd:
+#   {"jt_wazuh_health":{"event":"critical_offline","change":"new","agent_id":"001",
+#     "agent_name":"web1","agent_ip":"192.0.2.10","node":"-","duration":"45 minutes",
+#     "offline_since":"2026-12-10 21:25","status":"disconnected","reporter":"manager",...}}
+#   event: critical_offline | offline | back | never_connected | duplicate | error | gap
+#   change: new | reminder | connected | reconnected and disconnected again
+# The shared root decoder parsed the body into _tmp_json. Only that location is taken: the same
+# JSON read from a log file is not the check (4.x 134100's <location>).
+#
+# Fields (WCS; the engine refuses custom fields):
+#   event.action        critical-offline | offline | back | never-connected | duplicate | error |
+#                       gap | other
+#   tags                jt-wazuh-health.change-new | -reminder | -connected | -reconnected |
+#                       -other (exactly one: the 4.x new / reminder split of 134101-134104)
+#   host.name, host.id  the reported agent's name and ID (the event itself is agent 000's)
+#   host.ip             the agent's address (when it has one)
+#   service.node.name   the node that ran the check (reporter)
+#   message             what was found, built from the duration and times the script wrote
+#   error.message       error: what failed; event.outcome failure
+#   event.dataset       jt-wazuh-health.agents (agent findings) | jt-wazuh-health.check (error, gap)
+name: decoder/jt-wazuh-health/0
+enabled: true
+metadata:
+  title: jt-wazuh-health agent check
+  author: Jason Tools
+  description: Findings of the jt-wazuh-health manager check (agents offline, back, never connected, sharing a name; the check failing or not running), mapped to WCS host, event and message fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-wazuh-health' AND is_string($_tmp_json.jt_wazuh_health.event)"
+normalize:
+  - map:
+      - event.kind: state
+      - event.module: jt-wazuh-health
+      - event.provider: jt-wazuh-health
+      - event.category: array_append(host)
+      - event.type: array_append(info)
+      - _wh.e: $_tmp_json.jt_wazuh_health.event
+  - check: "is_string($_tmp_json.jt_wazuh_health.change)"
+    map:
+      - _wh.c: $_tmp_json.jt_wazuh_health.change
+  - check: "is_string($_tmp_json.jt_wazuh_health.agent_name) AND $_tmp_json.jt_wazuh_health.agent_name != ''"
+    map:
+      - host.name: $_tmp_json.jt_wazuh_health.agent_name
+  - check: "is_string($_tmp_json.jt_wazuh_health.agent_id) AND $_tmp_json.jt_wazuh_health.agent_id != ''"
+    map:
+      - host.id: $_tmp_json.jt_wazuh_health.agent_id
+  - check: "is_string($_tmp_json.jt_wazuh_health.agent_ip) AND regex_match($_tmp_json.jt_wazuh_health.agent_ip, '^[0-9A-Fa-f:.]+$') AND regex_match($_tmp_json.jt_wazuh_health.agent_ip, '[.:]')"
+    map:
+      - host.ip: array_append($_tmp_json.jt_wazuh_health.agent_ip)
+  - check: "is_string($_tmp_json.jt_wazuh_health.reporter)"
+    map:
+      - service.node.name: $_tmp_json.jt_wazuh_health.reporter
+  - check: "is_string($_tmp_json.jt_wazuh_health.duration)"
+    map:
+      - _wh.dur: $_tmp_json.jt_wazuh_health.duration
+  - check: "is_string($_tmp_json.jt_wazuh_health.offline_since)"
+    map:
+      - _wh.since: $_tmp_json.jt_wazuh_health.offline_since
+  - check: "is_string($_tmp_json.jt_wazuh_health.status)"
+    map:
+      - _wh.status: $_tmp_json.jt_wazuh_health.status
+
+  # ---------------------------------------------------------------- which finding
+  - check: "$_wh.e == 'critical_offline'"
+    map:
+      - event.action: critical-offline
+      - event.dataset: jt-wazuh-health.agents
+  - check: "$_wh.e == 'offline'"
+    map:
+      - event.action: offline
+      - event.dataset: jt-wazuh-health.agents
+  - check: "$_wh.e == 'back'"
+    map:
+      - event.action: back
+      - event.dataset: jt-wazuh-health.agents
+  - check: "$_wh.e == 'never_connected'"
+    map:
+      - event.action: never-connected
+      - event.dataset: jt-wazuh-health.agents
+  - check: "$_wh.e == 'duplicate'"
+    map:
+      - event.action: duplicate
+      - event.dataset: jt-wazuh-health.agents
+  - check: "$_wh.e == 'error'"
+    map:
+      - event.action: error
+      - event.dataset: jt-wazuh-health.check
+      - event.outcome: failure
+  - check: "$_wh.e == 'gap'"
+    map:
+      - event.action: gap
+      - event.dataset: jt-wazuh-health.check
+  - check: "not_exists($event.action)"
+    map:
+      - event.action: other
+      - event.dataset: jt-wazuh-health.other
+
+  # ---------------------------------------------------------------- new or reminder (one tag)
+  - check: "$_wh.c == 'new'"
+    map:
+      - tags: array_append(jt-wazuh-health.change-new)
+  - check: "$_wh.c == 'reminder'"
+    map:
+      - tags: array_append(jt-wazuh-health.change-reminder)
+  - check: "$_wh.c == 'connected'"
+    map:
+      - tags: array_append(jt-wazuh-health.change-connected)
+  - check: "starts_with($_wh.c, 'reconnected')"
+    map:
+      - tags: array_append(jt-wazuh-health.change-reconnected)
+      - event.reason: $_wh.c
+  - check: "not_exists($tags)"
+    map:
+      - tags: array_append(jt-wazuh-health.change-other)
+
+  # ---------------------------------------------------------------- the readable summary
+  - check: "($_wh.e == 'critical_offline' OR $_wh.e == 'offline') AND $_wh.c == 'new' AND exists($_wh.dur) AND exists($_wh.since) AND exists($_wh.status)"
+    map:
+      - message: "concat('offline for ', $_wh.dur, ' (since ', $_wh.since, ', ', $_wh.status, ')')"
+  - check: "($_wh.e == 'critical_offline' OR $_wh.e == 'offline') AND $_wh.c == 'reminder' AND exists($_wh.dur) AND exists($_wh.since)"
+    map:
+      - message: "concat('still offline, for ', $_wh.dur, ' now (since ', $_wh.since, ')')"
+  - check: "$_wh.e == 'back' AND exists($_wh.dur) AND exists($_wh.since)"
+    map:
+      - message: "concat('connected again after ', $_wh.dur, ' offline (since ', $_wh.since, ')')"
+  - check: "$_wh.e == 'never_connected' AND exists($host.id) AND exists($_wh.dur) AND is_string($_tmp_json.jt_wazuh_health.registered)"
+    map:
+      - message: "concat('agent ', $host.id, ' was registered ', $_wh.dur, ' ago (', $_tmp_json.jt_wazuh_health.registered, ') and has never connected')"
+  - check: "$_wh.e == 'duplicate' AND is_string($_tmp_json.jt_wazuh_health.ids) AND is_string($_tmp_json.jt_wazuh_health.statuses)"
+    map:
+      - message: "concat('agent IDs ', $_tmp_json.jt_wazuh_health.ids, ' carry this name (', $_tmp_json.jt_wazuh_health.statuses, ')')"
+  - check: "$_wh.e == 'error' AND is_string($_tmp_json.jt_wazuh_health.detail)"
+    map:
+      - error.message: $_tmp_json.jt_wazuh_health.detail
+  - check: "$_wh.e == 'error' AND exists($error.message) AND exists($service.node.name)"
+    map:
+      - message: "concat('the agent check failed on node ', $service.node.name, ': ', $error.message)"
+  - check: "$_wh.e == 'gap' AND exists($_wh.dur) AND exists($service.node.name) AND is_string($_tmp_json.jt_wazuh_health.last_run)"
+    map:
+      - message: "concat('the agent check had not run for ', $_wh.dur, ' on node ', $service.node.name, ' (last run ', $_tmp_json.jt_wazuh_health.last_run, ')')"

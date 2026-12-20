@@ -1,0 +1,19 @@
+# jt-yara for Wazuh 5.x (beta): the integration that groups the pack's decoders and Sigma rules.
+# metadata.title is the integration's name in the engine and the logsource.product of every rule.
+# Category security: scan results, quarantines and the scanner's health. The file integrity rules
+# on the scanner's own files (133450, 133451) read events of Wazuh's standard wazuh-fim integration
+# (system-activity); see detector.yml.
+category: security
+enabled: true
+metadata:
+  title: jt-yara
+  author: Jason Tools
+  description: >-
+    YARA-X scans of the files file integrity monitoring reports on web, application and temporary
+    paths: matches, quarantines, failed scans, file names made to forge results, the daily status
+    line of every scanning host (stale or broken scanner), weekly rule updates, hosts that should
+    scan and do not, and the scanner's own files removed or changed (jt-wazuh-mgr pack jt-yara,
+    5.x edition, beta).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+    - https://virustotal.github.io/yara-x/

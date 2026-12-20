@@ -1,0 +1,229 @@
+# jt-wazuh-health rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 134100 (the level 0 base) is the decoders' check.
+# Levels: 4.x 3 -> informational, 5 -> low, 7-9 -> medium, 10-12 -> high.
+# 134120 (frequency: five 203 in an hour from one agent) is a monitor: monitors/jt-wazuh-health.yml.
+#
+# 202-205 are the 4.x STOCK rules on the agent's buffer messages. 5.0.0 GA ships nothing for these
+# messages (see decoders/20-jt-wazuh-health-buffer.yml), and 134120 counts 203, so this pack carries
+# them on 5.x, tagged with the 4.x stock IDs so tools that read findings by 4.x rule ID see 203 as
+# before. jt-alert-digest's mail flag (alert_by_email on 134101/134102) has no 5.x equivalent here:
+# the detector or a notification channel decides what is sent.
+
+# --- agents offline -------------------------------------------------------------------------------
+- metadata:
+    title: "{{host.name}}: critical Wazuh agent {{message}}: nothing from this host is being monitored"
+    author: Jason Tools
+    description: "A host listed as critical in etc/jt-packs/jt-wazuh-health.conf has been offline for critical_minutes or more. Wazuh itself reports a disconnection only once and never again, however long the agent stays away."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134101 (level 10, alert_by_email)"]
+  sigma_id: jt-wazuh-health-134101
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: critical-offline, tags: jt-wazuh-health.change-new}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.134101, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "{{host.name}}: critical Wazuh agent {{message}}"
+    author: Jason Tools
+    description: "Reminder every remind_hours (24 by default) while a critical host stays offline."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134102 (level 10, alert_by_email)"]
+  sigma_id: jt-wazuh-health-134102
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: critical-offline, tags: jt-wazuh-health.change-reminder}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.134102, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "{{host.name}}: Wazuh agent {{message}}: fix it, or remove or ignore a retired host"
+    author: Jason Tools
+    description: "A host not listed as critical has been offline for offline_hours (24 by default) or more."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134103 (level 7)"]
+  sigma_id: jt-wazuh-health-134103
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: offline, tags: jt-wazuh-health.change-new}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.134103, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "{{host.name}}: Wazuh agent {{message}} (daily reminder)"
+    author: Jason Tools
+    description: "Daily reminder while a host not listed as critical stays offline."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134104 (level 7)"]
+  sigma_id: jt-wazuh-health-134104
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: offline, tags: jt-wazuh-health.change-reminder}
+  tags: [jt.rule.134104, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "{{host.name}}: Wazuh agent {{message}}"
+    author: Jason Tools
+    description: "A host reported offline by this check is connected again; the finding says how long it was away."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134105 (level 3)"]
+  sigma_id: jt-wazuh-health-134105
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: back}
+  tags: [jt.rule.134105, jt.pack.jt-wazuh-health]
+
+# --- registrations --------------------------------------------------------------------------------
+- metadata:
+    title: "{{host.name}}: {{message}}: an install that failed, or a registration left behind"
+    author: Jason Tools
+    description: "An agent was registered more than offline_hours ago and has never connected. Reported once per agent."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134106 (level 5)"]
+  sigma_id: jt-wazuh-health-134106
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: never-connected}
+  tags: [jt.rule.134106, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "{{host.name}}: {{message}}: an old registration left behind, or two hosts with one name"
+    author: Jason Tools
+    description: "Two or more agent IDs carry the same name. Reported daily while it lasts."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134107 (level 5)"]
+  sigma_id: jt-wazuh-health-134107
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: duplicate}
+  tags: [jt.rule.134107, jt.pack.jt-wazuh-health]
+
+# --- the check itself -----------------------------------------------------------------------------
+- metadata:
+    title: "jt-wazuh-health: {{message}}"
+    author: Jason Tools
+    description: "The agent check could not read the agent table from wazuh-db. Repeated every six hours while it lasts; offline agents are not reported meanwhile."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134110 (level 7)"]
+  sigma_id: jt-wazuh-health-134110
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: error}
+  tags: [jt.rule.134110, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "jt-wazuh-health: {{message}}: offline agents went unreported meanwhile"
+    author: Jason Tools
+    description: "The agent check had not run for two hours or more (cron stopped, the host was down, or the script kept failing). Noticed by the next run."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134111 (level 5)"]
+  sigma_id: jt-wazuh-health-134111
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: gap}
+  tags: [jt.rule.134111, jt.pack.jt-wazuh-health]
+
+# --- the agent's event queue (4.x stock 202-205, not in the 5.0 stock content) ---------------------
+- metadata:
+    title: "Wazuh agent {{wazuh.agent.name}} near its queue limit: {{message}}"
+    author: Jason Tools
+    description: "The agent's event queue (client_buffer) passed its warning level (90 % by default). If it fills, events are dropped on the agent."
+    references: ["Replaces Wazuh 4.x stock rule 202 (level 7), which 5.0.0 does not ship"]
+  sigma_id: jt-wazuh-health-202
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.dataset: jt-wazuh-health.buffer, event.action: buffer-warning}
+  tags: [jt.rule.202, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "Wazuh agent {{wazuh.agent.name}} drops events: {{message}}"
+    author: Jason Tools
+    description: "The agent's event queue is full: events the agent cannot queue are dropped there and never reach the manager. Raise <client_buffer> queue_size or events_per_second on that agent, or cut its noisiest log. Five within an hour raise the monitor 134120."
+    references: ["Replaces Wazuh 4.x stock rule 203 (level 9), which 5.0.0 does not ship"]
+  sigma_id: jt-wazuh-health-203
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.dataset: jt-wazuh-health.buffer, event.action: buffer-full}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.006], name: ["Impair Defenses: Indicator Blocking"]}
+  tags: [jt.rule.203, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "Wazuh agent {{wazuh.agent.name}} is flooding: {{message}}"
+    author: Jason Tools
+    description: "The agent's event queue is flooded: it produces far more events than it can send and keeps dropping them. A flood is also how an attacker hides activity behind noise."
+    references: ["Replaces Wazuh 4.x stock rule 204 (level 12), which 5.0.0 does not ship"]
+  sigma_id: jt-wazuh-health-204
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.dataset: jt-wazuh-health.buffer, event.action: buffer-flooded}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.006], name: ["Impair Defenses: Indicator Blocking"]}
+  tags: [jt.rule.204, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "Wazuh agent {{wazuh.agent.name}} recovered: {{message}}"
+    author: Jason Tools
+    description: "The agent's event queue dropped below its warning level again."
+    references: ["Replaces Wazuh 4.x stock rule 205 (level 3), which 5.0.0 does not ship"]
+  sigma_id: jt-wazuh-health-205
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.dataset: jt-wazuh-health.buffer, event.action: buffer-normal}
+  tags: [jt.rule.205, jt.pack.jt-wazuh-health]

@@ -1,0 +1,622 @@
+# jt-file-access rules for Wazuh 5.x (beta; Sigma, evaluated by the indexer). Each rule carries the
+# tag jt.rule.<4.x id> and jt.pack.jt-file-access. Generated from readable tables (see PORTING.md);
+# keep the generated lists in step when editing by hand.
+#
+#   Linux    auditd events decoded by the standard auditd integration (key in rule.name, login uid in
+#            user.id / user.name, the file in file.path, the program in process.executable).
+#   Windows  4663 decoded by the standard windows integration (access rights and AccessMask in
+#            event.reason); 4656 audit failures and 4907, which the standard space discards, are decoded
+#            by this pack's decoder decoder/jt-file-access-windows/0 (wazuh.integration.name
+#            jt-file-access).
+#
+# Sigma rules are independent (no if_sid): where a 4.x child replaced its parent, the parent excludes
+# the child's case, so one event gives one finding. Out-of-hours, weekend and frequency rules are
+# Alerting monitors (monitors/jt-file-access.yml); Sigma has no time condition.
+#
+# Quiet lists (4.x etc/lists/jt-file-access-quiet and jt-file-access-quiet-accounts): the selections
+# named "quiet" below, shipped with the 4.x placeholders. A site replaces the placeholder with its
+# backup or indexing binaries (full path) and backup service accounts.
+# Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: "Confidential file read: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "A file under an audit watch with the key jt_file_read was opened for reading. Every read is recorded so that \"who opened this file\" can be answered; out-of-hours, weekend and bulk reads are raised by the pack's monitors (133805, 133806, 133807, 133808, 133816). Listing the folder itself gives no finding."
+    references: ["Migrated from jt-file-access 4.x rule 133800"]
+  sigma_id: jt-file-access-133800
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and read and ok and not quiet and (nomode or not folder) and not nettool and not sshcopy and not archiver
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    read:
+      rule.name: ["jt_file_read", "\"jt_file_read\"", "\"jt_file_read\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    nomode:
+      file.mode: null
+    folder:
+      file.mode|startswith: "040"
+    nettool:
+      process.executable|endswith: ["/curl", "/wget", "/nc", "/ncat", "/netcat", "/socat", "/rclone", "/smbclient", "/ftp", "/lftp", "/tftp", "/aws", "/gsutil", "/azcopy", "/s3cmd", "/mc"]
+    sshcopy:
+      process.executable|endswith: ["/scp", "/sftp", "/sftp-server", "/rsync"]
+    archiver:
+      process.executable|endswith: ["/tar", "/zip", "/7z", "/7za", "/7zz", "/gzip", "/pigz", "/bzip2", "/xz", "/zstd", "/rar"]
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1005], name: ["Data from Local System"]}
+  tags: [jt.rule.133800, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file read by a network transfer tool: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "A network transfer program (curl, wget, nc, socat, rclone, smbclient, ftp, aws, gsutil, azcopy, s3cmd, mc...) read a file of a confidential folder: an upload or exfiltration."
+    references: ["Migrated from jt-file-access 4.x rule 133803"]
+  sigma_id: jt-file-access-133803
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and read and ok and not quiet and nettool
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    read:
+      rule.name: ["jt_file_read", "\"jt_file_read\"", "\"jt_file_read\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    nettool:
+      process.executable|endswith: ["/curl", "/wget", "/nc", "/ncat", "/netcat", "/socat", "/rclone", "/smbclient", "/ftp", "/lftp", "/tftp", "/aws", "/gsutil", "/azcopy", "/s3cmd", "/mc"]
+  mitre:
+    tactic: {id: [TA0010], name: ["Exfiltration"]}
+    technique: {id: [T1048], name: ["Exfiltration Over Alternative Protocol"]}
+  tags: [jt.rule.133803, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file copied with an SSH or rsync transfer: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "scp, sftp, sftp-server or rsync read a file of a confidential folder. These run on the server side of a remote copy too (scp -f, rsync --server); sftp-server serves SFTP downloads (WinSCP, FileZilla)."
+    references: ["Migrated from jt-file-access 4.x rule 133814"]
+  sigma_id: jt-file-access-133814
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and read and ok and not quiet and sshcopy and not nettool
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    read:
+      rule.name: ["jt_file_read", "\"jt_file_read\"", "\"jt_file_read\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    sshcopy:
+      process.executable|endswith: ["/scp", "/sftp", "/sftp-server", "/rsync"]
+    nettool:
+      process.executable|endswith: ["/curl", "/wget", "/nc", "/ncat", "/netcat", "/socat", "/rclone", "/smbclient", "/ftp", "/lftp", "/tftp", "/aws", "/gsutil", "/azcopy", "/s3cmd", "/mc"]
+  mitre:
+    tactic: {id: [TA0010], name: ["Exfiltration"]}
+    technique: {id: [T1048], name: ["Exfiltration Over Alternative Protocol"]}
+  tags: [jt.rule.133814, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file packed into an archive: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "An archiver or compressor (tar, zip, 7z, gzip, pigz, bzip2, xz, zstd, rar) read a file of a confidential folder."
+    references: ["Migrated from jt-file-access 4.x rule 133804"]
+  sigma_id: jt-file-access-133804
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and read and ok and not quiet and archiver and not nettool and not sshcopy
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    read:
+      rule.name: ["jt_file_read", "\"jt_file_read\"", "\"jt_file_read\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    archiver:
+      process.executable|endswith: ["/tar", "/zip", "/7z", "/7za", "/7zz", "/gzip", "/pigz", "/bzip2", "/xz", "/zstd", "/rar"]
+    nettool:
+      process.executable|endswith: ["/curl", "/wget", "/nc", "/ncat", "/netcat", "/socat", "/rclone", "/smbclient", "/ftp", "/lftp", "/tftp", "/aws", "/gsutil", "/azcopy", "/s3cmd", "/mc"]
+    sshcopy:
+      process.executable|endswith: ["/scp", "/sftp", "/sftp-server", "/rsync"]
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1560], name: ["Archive Collected Data"]}
+    subtechnique: {id: [T1560.001], name: ["Archive via Utility"]}
+  tags: [jt.rule.133804, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Access to a confidential file refused: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "An open of a file under a jt_file_read or jt_file_write audit watch failed (permission denied). Ten in five minutes by one login uid are raised by the monitor 133815."
+    references: ["Migrated from jt-file-access 4.x rule 133801"]
+  sigma_id: jt-file-access-133801
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and anykey and refused and not quiet
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    anykey:
+      rule.name: ["jt_file_read", "\"jt_file_read\"", "\"jt_file_read\"*", "jt_file_write", "\"jt_file_write\"", "\"jt_file_write\"*"]
+    refused:
+      event.outcome: failure
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+  mitre:
+    tactic: {id: [TA0007], name: ["Discovery"]}
+    technique: {id: [T1083], name: ["File and Directory Discovery"]}
+  tags: [jt.rule.133801, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file written or created: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "A file under an audit watch with the key jt_file_write was written, created, truncated or linked."
+    references: ["Migrated from jt-file-access 4.x rule 133810"]
+  sigma_id: jt-file-access-133810
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and write and ok and not quiet and ((noaction and not acltool) or (not noaction and not permchange and not removed))
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    write:
+      rule.name: ["jt_file_write", "\"jt_file_write\"", "\"jt_file_write\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    noaction:
+      event.action: null
+    acltool:
+      process.name: ["setfacl", "setfattr", "chacl", "attr"]
+    permchange:
+      event.action: permission-changed
+    removed:
+      event.action: ["deleted", "renamed"]
+  tags: [jt.rule.133810, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Permissions or owner of a confidential file changed: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "chmod, chown or an ACL tool (setfacl, setfattr, chacl, attr) changed a file of a confidential folder. The standard auditd decoder gives xattr system calls no action and no file path, so an xattr change by any other program is recorded as a write (133810)."
+    references: ["Migrated from jt-file-access 4.x rule 133812"]
+  sigma_id: jt-file-access-133812
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and write and ok and not quiet and (permchange or (noaction and acltool))
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    write:
+      rule.name: ["jt_file_write", "\"jt_file_write\"", "\"jt_file_write\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    permchange:
+      event.action: permission-changed
+    noaction:
+      event.action: null
+    acltool:
+      process.name: ["setfacl", "setfattr", "chacl", "attr"]
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1222], name: ["File and Directory Permissions Modification"]}
+    subtechnique: {id: [T1222.002], name: ["Linux and Mac File and Directory Permissions Modification"]}
+  tags: [jt.rule.133812, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file deleted or moved away: {{file.path}} by {{process.executable}}, login uid {{user.id}} ({{user.name}})"
+    author: Jason Tools
+    description: "A file of a confidential folder was deleted or renamed. Twenty in five minutes by one login uid are raised by the monitor 133813."
+    references: ["Migrated from jt-file-access 4.x rule 133811"]
+  sigma_id: jt-file-access-133811
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: auditd and write and ok and not quiet and removed
+    auditd:
+      wazuh.integration.name: auditd
+      event.code: SYSCALL
+    write:
+      rule.name: ["jt_file_write", "\"jt_file_write\"", "\"jt_file_write\"*"]
+    ok:
+      event.outcome: success
+    quiet:
+      process.executable: ["/FULL/PATH/OF/A/BACKUP-OR-INDEXING-BINARY"]
+    removed:
+      event.action: ["deleted", "renamed"]
+  mitre:
+    tactic: {id: [TA0040], name: ["Impact"]}
+    technique: {id: [T1485], name: ["Data Destruction"]}
+  tags: [jt.rule.133811, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Audit watch on confidential files removed (key {{rule.name}}): file access is no longer recorded"
+    author: Jason Tools
+    description: "auditctl -W / -D, a rules reload without the watches, or the kernel dropping the watch (the watched folder was moved or deleted) removed an audit rule with the key jt_file_read or jt_file_write."
+    references: ["Migrated from jt-file-access 4.x rule 133840"]
+  sigma_id: jt-file-access-133840
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: config and cfgkey and removedrule
+    config:
+      wazuh.integration.name: auditd
+      event.code: CONFIG_CHANGE
+    cfgkey:
+      rule.name: ["jt_file_read", "jt_file_write", "\"jt_file_read\"", "\"jt_file_write\""]
+    removedrule:
+      event.action: ["config-deleted", "config-modified"]
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1562], name: ["Impair Defenses"]}
+    subtechnique: {id: [T1562.001], name: ["Disable or Modify Tools"]}
+  tags: [jt.rule.133840, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Permissions or owner of a confidential file changed: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4663 with WRITE_DAC (0x40000) or WRITE_OWNER (0x80000) on a file or folder that carries a SACL."
+    references: ["Migrated from jt-file-access 4.x rule 133823"]
+  sigma_id: jt-file-access-133823
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and permmask and not system and not computer and not quiet
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1222], name: ["File and Directory Permissions Modification"]}
+    subtechnique: {id: [T1222.001], name: ["Windows File and Directory Permissions Modification"]}
+  tags: [jt.rule.133823, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file deleted: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4663 with DELETE (0x10000) on a file or folder that carries a SACL. Twenty in five minutes by one account are raised by the monitor 133831."
+    references: ["Migrated from jt-file-access 4.x rule 133822"]
+  sigma_id: jt-file-access-133822
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and deletemask and not permmask and not system and not computer and not quiet
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+  mitre:
+    tactic: {id: [TA0040], name: ["Impact"]}
+    technique: {id: [T1485], name: ["Data Destruction"]}
+  tags: [jt.rule.133822, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file read: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4663 with ReadData (0x1) on a file that carries a SACL. Accounts SYSTEM, LOCAL SERVICE, NETWORK SERVICE and computer accounts are not reported. Out-of-hours, weekend and bulk reads are raised by the pack's monitors (133827, 133828, 133829, 133830, 133838)."
+    references: ["Migrated from jt-file-access 4.x rule 133820"]
+  sigma_id: jt-file-access-133820
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and readmask and not deletemask and not permmask and not system and not computer and not quiet and not nettool and not copytool and not archiver
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    readmask:
+      event.reason: ["*AccessMask=0x1 *", "*AccessMask=0x1", "*AccessMask=0x3 *", "*AccessMask=0x3", "*AccessMask=0x5 *", "*AccessMask=0x5", "*AccessMask=0x7 *", "*AccessMask=0x7", "*AccessMask=0x9 *", "*AccessMask=0x9", "*AccessMask=0xb *", "*AccessMask=0xb", "*AccessMask=0xd *", "*AccessMask=0xd", "*AccessMask=0xf *", "*AccessMask=0xf", "*AccessMask=0x?1 *", "*AccessMask=0x?1", "*AccessMask=0x?3 *", "*AccessMask=0x?3", "*AccessMask=0x?5 *", "*AccessMask=0x?5", "*AccessMask=0x?7 *", "*AccessMask=0x?7", "*AccessMask=0x?9 *", "*AccessMask=0x?9", "*AccessMask=0x?b *", "*AccessMask=0x?b", "*AccessMask=0x?d *", "*AccessMask=0x?d", "*AccessMask=0x?f *", "*AccessMask=0x?f", "*AccessMask=0x??1 *", "*AccessMask=0x??1", "*AccessMask=0x??3 *", "*AccessMask=0x??3", "*AccessMask=0x??5 *", "*AccessMask=0x??5", "*AccessMask=0x??7 *", "*AccessMask=0x??7", "*AccessMask=0x??9 *", "*AccessMask=0x??9", "*AccessMask=0x??b *", "*AccessMask=0x??b", "*AccessMask=0x??d *", "*AccessMask=0x??d", "*AccessMask=0x??f *", "*AccessMask=0x??f", "*AccessMask=0x???1 *", "*AccessMask=0x???1", "*AccessMask=0x???3 *", "*AccessMask=0x???3", "*AccessMask=0x???5 *", "*AccessMask=0x???5", "*AccessMask=0x???7 *", "*AccessMask=0x???7", "*AccessMask=0x???9 *", "*AccessMask=0x???9", "*AccessMask=0x???b *", "*AccessMask=0x???b", "*AccessMask=0x???d *", "*AccessMask=0x???d", "*AccessMask=0x???f *", "*AccessMask=0x???f", "*AccessMask=0x????1 *", "*AccessMask=0x????1", "*AccessMask=0x????3 *", "*AccessMask=0x????3", "*AccessMask=0x????5 *", "*AccessMask=0x????5", "*AccessMask=0x????7 *", "*AccessMask=0x????7", "*AccessMask=0x????9 *", "*AccessMask=0x????9", "*AccessMask=0x????b *", "*AccessMask=0x????b", "*AccessMask=0x????d *", "*AccessMask=0x????d", "*AccessMask=0x????f *", "*AccessMask=0x????f", "*AccessMask=0x?????1 *", "*AccessMask=0x?????1", "*AccessMask=0x?????3 *", "*AccessMask=0x?????3", "*AccessMask=0x?????5 *", "*AccessMask=0x?????5", "*AccessMask=0x?????7 *", "*AccessMask=0x?????7", "*AccessMask=0x?????9 *", "*AccessMask=0x?????9", "*AccessMask=0x?????b *", "*AccessMask=0x?????b", "*AccessMask=0x?????d *", "*AccessMask=0x?????d", "*AccessMask=0x?????f *", "*AccessMask=0x?????f", "*AccessMask=0x??????1 *", "*AccessMask=0x??????1", "*AccessMask=0x??????3 *", "*AccessMask=0x??????3", "*AccessMask=0x??????5 *", "*AccessMask=0x??????5", "*AccessMask=0x??????7 *", "*AccessMask=0x??????7", "*AccessMask=0x??????9 *", "*AccessMask=0x??????9", "*AccessMask=0x??????b *", "*AccessMask=0x??????b", "*AccessMask=0x??????d *", "*AccessMask=0x??????d", "*AccessMask=0x??????f *", "*AccessMask=0x??????f"]
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+    nettool:
+      process.name: ["curl.exe", "CURL.EXE", "Curl.exe", "wget.exe", "WGET.EXE", "Wget.exe", "rclone.exe", "RCLONE.EXE", "Rclone.exe", "ftp.exe", "FTP.EXE", "Ftp.exe", "tftp.exe", "TFTP.EXE", "Tftp.exe", "ncat.exe", "NCAT.EXE", "Ncat.exe", "nc.exe", "NC.EXE", "Nc.exe", "nc64.exe", "NC64.EXE", "Nc64.exe", "socat.exe", "SOCAT.EXE", "Socat.exe", "aws.exe", "AWS.EXE", "Aws.exe", "gsutil.exe", "GSUTIL.EXE", "Gsutil.exe", "azcopy.exe", "AZCOPY.EXE", "Azcopy.exe", "certutil.exe", "CERTUTIL.EXE", "Certutil.exe", "bitsadmin.exe", "BITSADMIN.EXE", "Bitsadmin.exe", "CertUtil.exe", "BITSAdmin.exe", "AzCopy.exe"]
+    copytool:
+      process.name: ["scp.exe", "SCP.EXE", "Scp.exe", "sftp.exe", "SFTP.EXE", "Sftp.exe", "pscp.exe", "PSCP.EXE", "Pscp.exe", "psftp.exe", "PSFTP.EXE", "Psftp.exe", "winscp.exe", "WINSCP.EXE", "Winscp.exe", "filezilla.exe", "FILEZILLA.EXE", "Filezilla.exe", "robocopy.exe", "ROBOCOPY.EXE", "Robocopy.exe", "rsync.exe", "RSYNC.EXE", "Rsync.exe", "WinSCP.exe", "FileZilla.exe", "PSCP.exe", "PSFTP.exe"]
+    archiver:
+      process.name: ["7z.exe", "7Z.EXE", "7za.exe", "7ZA.EXE", "7zg.exe", "7ZG.EXE", "7zfm.exe", "7ZFM.EXE", "winrar.exe", "WINRAR.EXE", "Winrar.exe", "rar.exe", "RAR.EXE", "Rar.exe", "bandizip.exe", "BANDIZIP.EXE", "Bandizip.exe", "peazip.exe", "PEAZIP.EXE", "Peazip.exe", "winzip.exe", "WINZIP.EXE", "Winzip.exe", "winzip32.exe", "WINZIP32.EXE", "Winzip32.exe", "winzip64.exe", "WINZIP64.EXE", "Winzip64.exe", "tar.exe", "TAR.EXE", "Tar.exe", "7zG.exe", "7zFM.exe", "WinRAR.exe", "PeaZip.exe", "WinZip.exe", "WinZip32.exe", "WinZip64.exe"]
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1005], name: ["Data from Local System"]}
+  tags: [jt.rule.133820, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file read by a network transfer tool: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "curl, wget, rclone, ftp, tftp, ncat, nc, socat, aws, gsutil, azcopy, certutil or bitsadmin read a file of a confidential folder: an upload or exfiltration."
+    references: ["Migrated from jt-file-access 4.x rule 133824"]
+  sigma_id: jt-file-access-133824
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and readmask and not deletemask and not permmask and not system and not computer and not quiet and nettool
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    readmask:
+      event.reason: ["*AccessMask=0x1 *", "*AccessMask=0x1", "*AccessMask=0x3 *", "*AccessMask=0x3", "*AccessMask=0x5 *", "*AccessMask=0x5", "*AccessMask=0x7 *", "*AccessMask=0x7", "*AccessMask=0x9 *", "*AccessMask=0x9", "*AccessMask=0xb *", "*AccessMask=0xb", "*AccessMask=0xd *", "*AccessMask=0xd", "*AccessMask=0xf *", "*AccessMask=0xf", "*AccessMask=0x?1 *", "*AccessMask=0x?1", "*AccessMask=0x?3 *", "*AccessMask=0x?3", "*AccessMask=0x?5 *", "*AccessMask=0x?5", "*AccessMask=0x?7 *", "*AccessMask=0x?7", "*AccessMask=0x?9 *", "*AccessMask=0x?9", "*AccessMask=0x?b *", "*AccessMask=0x?b", "*AccessMask=0x?d *", "*AccessMask=0x?d", "*AccessMask=0x?f *", "*AccessMask=0x?f", "*AccessMask=0x??1 *", "*AccessMask=0x??1", "*AccessMask=0x??3 *", "*AccessMask=0x??3", "*AccessMask=0x??5 *", "*AccessMask=0x??5", "*AccessMask=0x??7 *", "*AccessMask=0x??7", "*AccessMask=0x??9 *", "*AccessMask=0x??9", "*AccessMask=0x??b *", "*AccessMask=0x??b", "*AccessMask=0x??d *", "*AccessMask=0x??d", "*AccessMask=0x??f *", "*AccessMask=0x??f", "*AccessMask=0x???1 *", "*AccessMask=0x???1", "*AccessMask=0x???3 *", "*AccessMask=0x???3", "*AccessMask=0x???5 *", "*AccessMask=0x???5", "*AccessMask=0x???7 *", "*AccessMask=0x???7", "*AccessMask=0x???9 *", "*AccessMask=0x???9", "*AccessMask=0x???b *", "*AccessMask=0x???b", "*AccessMask=0x???d *", "*AccessMask=0x???d", "*AccessMask=0x???f *", "*AccessMask=0x???f", "*AccessMask=0x????1 *", "*AccessMask=0x????1", "*AccessMask=0x????3 *", "*AccessMask=0x????3", "*AccessMask=0x????5 *", "*AccessMask=0x????5", "*AccessMask=0x????7 *", "*AccessMask=0x????7", "*AccessMask=0x????9 *", "*AccessMask=0x????9", "*AccessMask=0x????b *", "*AccessMask=0x????b", "*AccessMask=0x????d *", "*AccessMask=0x????d", "*AccessMask=0x????f *", "*AccessMask=0x????f", "*AccessMask=0x?????1 *", "*AccessMask=0x?????1", "*AccessMask=0x?????3 *", "*AccessMask=0x?????3", "*AccessMask=0x?????5 *", "*AccessMask=0x?????5", "*AccessMask=0x?????7 *", "*AccessMask=0x?????7", "*AccessMask=0x?????9 *", "*AccessMask=0x?????9", "*AccessMask=0x?????b *", "*AccessMask=0x?????b", "*AccessMask=0x?????d *", "*AccessMask=0x?????d", "*AccessMask=0x?????f *", "*AccessMask=0x?????f", "*AccessMask=0x??????1 *", "*AccessMask=0x??????1", "*AccessMask=0x??????3 *", "*AccessMask=0x??????3", "*AccessMask=0x??????5 *", "*AccessMask=0x??????5", "*AccessMask=0x??????7 *", "*AccessMask=0x??????7", "*AccessMask=0x??????9 *", "*AccessMask=0x??????9", "*AccessMask=0x??????b *", "*AccessMask=0x??????b", "*AccessMask=0x??????d *", "*AccessMask=0x??????d", "*AccessMask=0x??????f *", "*AccessMask=0x??????f"]
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+    nettool:
+      process.name: ["curl.exe", "CURL.EXE", "Curl.exe", "wget.exe", "WGET.EXE", "Wget.exe", "rclone.exe", "RCLONE.EXE", "Rclone.exe", "ftp.exe", "FTP.EXE", "Ftp.exe", "tftp.exe", "TFTP.EXE", "Tftp.exe", "ncat.exe", "NCAT.EXE", "Ncat.exe", "nc.exe", "NC.EXE", "Nc.exe", "nc64.exe", "NC64.EXE", "Nc64.exe", "socat.exe", "SOCAT.EXE", "Socat.exe", "aws.exe", "AWS.EXE", "Aws.exe", "gsutil.exe", "GSUTIL.EXE", "Gsutil.exe", "azcopy.exe", "AZCOPY.EXE", "Azcopy.exe", "certutil.exe", "CERTUTIL.EXE", "Certutil.exe", "bitsadmin.exe", "BITSADMIN.EXE", "Bitsadmin.exe", "CertUtil.exe", "BITSAdmin.exe", "AzCopy.exe"]
+  mitre:
+    tactic: {id: [TA0010], name: ["Exfiltration"]}
+    technique: {id: [T1048], name: ["Exfiltration Over Alternative Protocol"]}
+  tags: [jt.rule.133824, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file copied with a file transfer tool: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "scp, sftp, pscp, psftp, WinSCP, FileZilla, robocopy or rsync read a file of a confidential folder."
+    references: ["Migrated from jt-file-access 4.x rule 133825"]
+  sigma_id: jt-file-access-133825
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and readmask and not deletemask and not permmask and not system and not computer and not quiet and copytool and not nettool
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    readmask:
+      event.reason: ["*AccessMask=0x1 *", "*AccessMask=0x1", "*AccessMask=0x3 *", "*AccessMask=0x3", "*AccessMask=0x5 *", "*AccessMask=0x5", "*AccessMask=0x7 *", "*AccessMask=0x7", "*AccessMask=0x9 *", "*AccessMask=0x9", "*AccessMask=0xb *", "*AccessMask=0xb", "*AccessMask=0xd *", "*AccessMask=0xd", "*AccessMask=0xf *", "*AccessMask=0xf", "*AccessMask=0x?1 *", "*AccessMask=0x?1", "*AccessMask=0x?3 *", "*AccessMask=0x?3", "*AccessMask=0x?5 *", "*AccessMask=0x?5", "*AccessMask=0x?7 *", "*AccessMask=0x?7", "*AccessMask=0x?9 *", "*AccessMask=0x?9", "*AccessMask=0x?b *", "*AccessMask=0x?b", "*AccessMask=0x?d *", "*AccessMask=0x?d", "*AccessMask=0x?f *", "*AccessMask=0x?f", "*AccessMask=0x??1 *", "*AccessMask=0x??1", "*AccessMask=0x??3 *", "*AccessMask=0x??3", "*AccessMask=0x??5 *", "*AccessMask=0x??5", "*AccessMask=0x??7 *", "*AccessMask=0x??7", "*AccessMask=0x??9 *", "*AccessMask=0x??9", "*AccessMask=0x??b *", "*AccessMask=0x??b", "*AccessMask=0x??d *", "*AccessMask=0x??d", "*AccessMask=0x??f *", "*AccessMask=0x??f", "*AccessMask=0x???1 *", "*AccessMask=0x???1", "*AccessMask=0x???3 *", "*AccessMask=0x???3", "*AccessMask=0x???5 *", "*AccessMask=0x???5", "*AccessMask=0x???7 *", "*AccessMask=0x???7", "*AccessMask=0x???9 *", "*AccessMask=0x???9", "*AccessMask=0x???b *", "*AccessMask=0x???b", "*AccessMask=0x???d *", "*AccessMask=0x???d", "*AccessMask=0x???f *", "*AccessMask=0x???f", "*AccessMask=0x????1 *", "*AccessMask=0x????1", "*AccessMask=0x????3 *", "*AccessMask=0x????3", "*AccessMask=0x????5 *", "*AccessMask=0x????5", "*AccessMask=0x????7 *", "*AccessMask=0x????7", "*AccessMask=0x????9 *", "*AccessMask=0x????9", "*AccessMask=0x????b *", "*AccessMask=0x????b", "*AccessMask=0x????d *", "*AccessMask=0x????d", "*AccessMask=0x????f *", "*AccessMask=0x????f", "*AccessMask=0x?????1 *", "*AccessMask=0x?????1", "*AccessMask=0x?????3 *", "*AccessMask=0x?????3", "*AccessMask=0x?????5 *", "*AccessMask=0x?????5", "*AccessMask=0x?????7 *", "*AccessMask=0x?????7", "*AccessMask=0x?????9 *", "*AccessMask=0x?????9", "*AccessMask=0x?????b *", "*AccessMask=0x?????b", "*AccessMask=0x?????d *", "*AccessMask=0x?????d", "*AccessMask=0x?????f *", "*AccessMask=0x?????f", "*AccessMask=0x??????1 *", "*AccessMask=0x??????1", "*AccessMask=0x??????3 *", "*AccessMask=0x??????3", "*AccessMask=0x??????5 *", "*AccessMask=0x??????5", "*AccessMask=0x??????7 *", "*AccessMask=0x??????7", "*AccessMask=0x??????9 *", "*AccessMask=0x??????9", "*AccessMask=0x??????b *", "*AccessMask=0x??????b", "*AccessMask=0x??????d *", "*AccessMask=0x??????d", "*AccessMask=0x??????f *", "*AccessMask=0x??????f"]
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+    copytool:
+      process.name: ["scp.exe", "SCP.EXE", "Scp.exe", "sftp.exe", "SFTP.EXE", "Sftp.exe", "pscp.exe", "PSCP.EXE", "Pscp.exe", "psftp.exe", "PSFTP.EXE", "Psftp.exe", "winscp.exe", "WINSCP.EXE", "Winscp.exe", "filezilla.exe", "FILEZILLA.EXE", "Filezilla.exe", "robocopy.exe", "ROBOCOPY.EXE", "Robocopy.exe", "rsync.exe", "RSYNC.EXE", "Rsync.exe", "WinSCP.exe", "FileZilla.exe", "PSCP.exe", "PSFTP.exe"]
+    nettool:
+      process.name: ["curl.exe", "CURL.EXE", "Curl.exe", "wget.exe", "WGET.EXE", "Wget.exe", "rclone.exe", "RCLONE.EXE", "Rclone.exe", "ftp.exe", "FTP.EXE", "Ftp.exe", "tftp.exe", "TFTP.EXE", "Tftp.exe", "ncat.exe", "NCAT.EXE", "Ncat.exe", "nc.exe", "NC.EXE", "Nc.exe", "nc64.exe", "NC64.EXE", "Nc64.exe", "socat.exe", "SOCAT.EXE", "Socat.exe", "aws.exe", "AWS.EXE", "Aws.exe", "gsutil.exe", "GSUTIL.EXE", "Gsutil.exe", "azcopy.exe", "AZCOPY.EXE", "Azcopy.exe", "certutil.exe", "CERTUTIL.EXE", "Certutil.exe", "bitsadmin.exe", "BITSADMIN.EXE", "Bitsadmin.exe", "CertUtil.exe", "BITSAdmin.exe", "AzCopy.exe"]
+  mitre:
+    tactic: {id: [TA0010], name: ["Exfiltration"]}
+    technique: {id: [T1048], name: ["Exfiltration Over Alternative Protocol"]}
+  tags: [jt.rule.133825, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file packed into an archive: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "7-Zip, WinRAR, Bandizip, PeaZip, WinZip or tar read a file of a confidential folder."
+    references: ["Migrated from jt-file-access 4.x rule 133826"]
+  sigma_id: jt-file-access-133826
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and readmask and not deletemask and not permmask and not system and not computer and not quiet and archiver and not nettool and not copytool
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    readmask:
+      event.reason: ["*AccessMask=0x1 *", "*AccessMask=0x1", "*AccessMask=0x3 *", "*AccessMask=0x3", "*AccessMask=0x5 *", "*AccessMask=0x5", "*AccessMask=0x7 *", "*AccessMask=0x7", "*AccessMask=0x9 *", "*AccessMask=0x9", "*AccessMask=0xb *", "*AccessMask=0xb", "*AccessMask=0xd *", "*AccessMask=0xd", "*AccessMask=0xf *", "*AccessMask=0xf", "*AccessMask=0x?1 *", "*AccessMask=0x?1", "*AccessMask=0x?3 *", "*AccessMask=0x?3", "*AccessMask=0x?5 *", "*AccessMask=0x?5", "*AccessMask=0x?7 *", "*AccessMask=0x?7", "*AccessMask=0x?9 *", "*AccessMask=0x?9", "*AccessMask=0x?b *", "*AccessMask=0x?b", "*AccessMask=0x?d *", "*AccessMask=0x?d", "*AccessMask=0x?f *", "*AccessMask=0x?f", "*AccessMask=0x??1 *", "*AccessMask=0x??1", "*AccessMask=0x??3 *", "*AccessMask=0x??3", "*AccessMask=0x??5 *", "*AccessMask=0x??5", "*AccessMask=0x??7 *", "*AccessMask=0x??7", "*AccessMask=0x??9 *", "*AccessMask=0x??9", "*AccessMask=0x??b *", "*AccessMask=0x??b", "*AccessMask=0x??d *", "*AccessMask=0x??d", "*AccessMask=0x??f *", "*AccessMask=0x??f", "*AccessMask=0x???1 *", "*AccessMask=0x???1", "*AccessMask=0x???3 *", "*AccessMask=0x???3", "*AccessMask=0x???5 *", "*AccessMask=0x???5", "*AccessMask=0x???7 *", "*AccessMask=0x???7", "*AccessMask=0x???9 *", "*AccessMask=0x???9", "*AccessMask=0x???b *", "*AccessMask=0x???b", "*AccessMask=0x???d *", "*AccessMask=0x???d", "*AccessMask=0x???f *", "*AccessMask=0x???f", "*AccessMask=0x????1 *", "*AccessMask=0x????1", "*AccessMask=0x????3 *", "*AccessMask=0x????3", "*AccessMask=0x????5 *", "*AccessMask=0x????5", "*AccessMask=0x????7 *", "*AccessMask=0x????7", "*AccessMask=0x????9 *", "*AccessMask=0x????9", "*AccessMask=0x????b *", "*AccessMask=0x????b", "*AccessMask=0x????d *", "*AccessMask=0x????d", "*AccessMask=0x????f *", "*AccessMask=0x????f", "*AccessMask=0x?????1 *", "*AccessMask=0x?????1", "*AccessMask=0x?????3 *", "*AccessMask=0x?????3", "*AccessMask=0x?????5 *", "*AccessMask=0x?????5", "*AccessMask=0x?????7 *", "*AccessMask=0x?????7", "*AccessMask=0x?????9 *", "*AccessMask=0x?????9", "*AccessMask=0x?????b *", "*AccessMask=0x?????b", "*AccessMask=0x?????d *", "*AccessMask=0x?????d", "*AccessMask=0x?????f *", "*AccessMask=0x?????f", "*AccessMask=0x??????1 *", "*AccessMask=0x??????1", "*AccessMask=0x??????3 *", "*AccessMask=0x??????3", "*AccessMask=0x??????5 *", "*AccessMask=0x??????5", "*AccessMask=0x??????7 *", "*AccessMask=0x??????7", "*AccessMask=0x??????9 *", "*AccessMask=0x??????9", "*AccessMask=0x??????b *", "*AccessMask=0x??????b", "*AccessMask=0x??????d *", "*AccessMask=0x??????d", "*AccessMask=0x??????f *", "*AccessMask=0x??????f"]
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+    archiver:
+      process.name: ["7z.exe", "7Z.EXE", "7za.exe", "7ZA.EXE", "7zg.exe", "7ZG.EXE", "7zfm.exe", "7ZFM.EXE", "winrar.exe", "WINRAR.EXE", "Winrar.exe", "rar.exe", "RAR.EXE", "Rar.exe", "bandizip.exe", "BANDIZIP.EXE", "Bandizip.exe", "peazip.exe", "PEAZIP.EXE", "Peazip.exe", "winzip.exe", "WINZIP.EXE", "Winzip.exe", "winzip32.exe", "WINZIP32.EXE", "Winzip32.exe", "winzip64.exe", "WINZIP64.EXE", "Winzip64.exe", "tar.exe", "TAR.EXE", "Tar.exe", "7zG.exe", "7zFM.exe", "WinRAR.exe", "PeaZip.exe", "WinZip.exe", "WinZip32.exe", "WinZip64.exe"]
+    nettool:
+      process.name: ["curl.exe", "CURL.EXE", "Curl.exe", "wget.exe", "WGET.EXE", "Wget.exe", "rclone.exe", "RCLONE.EXE", "Rclone.exe", "ftp.exe", "FTP.EXE", "Ftp.exe", "tftp.exe", "TFTP.EXE", "Tftp.exe", "ncat.exe", "NCAT.EXE", "Ncat.exe", "nc.exe", "NC.EXE", "Nc.exe", "nc64.exe", "NC64.EXE", "Nc64.exe", "socat.exe", "SOCAT.EXE", "Socat.exe", "aws.exe", "AWS.EXE", "Aws.exe", "gsutil.exe", "GSUTIL.EXE", "Gsutil.exe", "azcopy.exe", "AZCOPY.EXE", "Azcopy.exe", "certutil.exe", "CERTUTIL.EXE", "Certutil.exe", "bitsadmin.exe", "BITSADMIN.EXE", "Bitsadmin.exe", "CertUtil.exe", "BITSAdmin.exe", "AzCopy.exe"]
+    copytool:
+      process.name: ["scp.exe", "SCP.EXE", "Scp.exe", "sftp.exe", "SFTP.EXE", "Sftp.exe", "pscp.exe", "PSCP.EXE", "Pscp.exe", "psftp.exe", "PSFTP.EXE", "Psftp.exe", "winscp.exe", "WINSCP.EXE", "Winscp.exe", "filezilla.exe", "FILEZILLA.EXE", "Filezilla.exe", "robocopy.exe", "ROBOCOPY.EXE", "Robocopy.exe", "rsync.exe", "RSYNC.EXE", "Rsync.exe", "WinSCP.exe", "FileZilla.exe", "PSCP.exe", "PSFTP.exe"]
+  mitre:
+    tactic: {id: [TA0009], name: ["Collection"]}
+    technique: {id: [T1560], name: ["Archive Collected Data"]}
+    subtechnique: {id: [T1560.001], name: ["Archive via Utility"]}
+  tags: [jt.rule.133826, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Confidential file written: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4663 with WriteData (0x2) or AppendData (0x4) on a file that carries a SACL."
+    references: ["Migrated from jt-file-access 4.x rule 133821"]
+  sigma_id: jt-file-access-133821
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-file-access}
+  detection:
+    condition: access and writemask and not readmask and not deletemask and not permmask and not system and not computer and not quiet
+    access:
+      wazuh.integration.name: windows
+      event.code: "4663"
+      event.category: file
+    writemask:
+      event.reason: ["*AccessMask=0x2 *", "*AccessMask=0x2", "*AccessMask=0x4 *", "*AccessMask=0x4", "*AccessMask=0x6 *", "*AccessMask=0x6", "*AccessMask=0xa *", "*AccessMask=0xa", "*AccessMask=0xc *", "*AccessMask=0xc", "*AccessMask=0xe *", "*AccessMask=0xe", "*AccessMask=0x?2 *", "*AccessMask=0x?2", "*AccessMask=0x?4 *", "*AccessMask=0x?4", "*AccessMask=0x?6 *", "*AccessMask=0x?6", "*AccessMask=0x?a *", "*AccessMask=0x?a", "*AccessMask=0x?c *", "*AccessMask=0x?c", "*AccessMask=0x?e *", "*AccessMask=0x?e", "*AccessMask=0x??2 *", "*AccessMask=0x??2", "*AccessMask=0x??4 *", "*AccessMask=0x??4", "*AccessMask=0x??6 *", "*AccessMask=0x??6", "*AccessMask=0x??a *", "*AccessMask=0x??a", "*AccessMask=0x??c *", "*AccessMask=0x??c", "*AccessMask=0x??e *", "*AccessMask=0x??e", "*AccessMask=0x???2 *", "*AccessMask=0x???2", "*AccessMask=0x???4 *", "*AccessMask=0x???4", "*AccessMask=0x???6 *", "*AccessMask=0x???6", "*AccessMask=0x???a *", "*AccessMask=0x???a", "*AccessMask=0x???c *", "*AccessMask=0x???c", "*AccessMask=0x???e *", "*AccessMask=0x???e", "*AccessMask=0x????2 *", "*AccessMask=0x????2", "*AccessMask=0x????4 *", "*AccessMask=0x????4", "*AccessMask=0x????6 *", "*AccessMask=0x????6", "*AccessMask=0x????a *", "*AccessMask=0x????a", "*AccessMask=0x????c *", "*AccessMask=0x????c", "*AccessMask=0x????e *", "*AccessMask=0x????e", "*AccessMask=0x?????2 *", "*AccessMask=0x?????2", "*AccessMask=0x?????4 *", "*AccessMask=0x?????4", "*AccessMask=0x?????6 *", "*AccessMask=0x?????6", "*AccessMask=0x?????a *", "*AccessMask=0x?????a", "*AccessMask=0x?????c *", "*AccessMask=0x?????c", "*AccessMask=0x?????e *", "*AccessMask=0x?????e", "*AccessMask=0x??????2 *", "*AccessMask=0x??????2", "*AccessMask=0x??????4 *", "*AccessMask=0x??????4", "*AccessMask=0x??????6 *", "*AccessMask=0x??????6", "*AccessMask=0x??????a *", "*AccessMask=0x??????a", "*AccessMask=0x??????c *", "*AccessMask=0x??????c", "*AccessMask=0x??????e *", "*AccessMask=0x??????e"]
+    readmask:
+      event.reason: ["*AccessMask=0x1 *", "*AccessMask=0x1", "*AccessMask=0x3 *", "*AccessMask=0x3", "*AccessMask=0x5 *", "*AccessMask=0x5", "*AccessMask=0x7 *", "*AccessMask=0x7", "*AccessMask=0x9 *", "*AccessMask=0x9", "*AccessMask=0xb *", "*AccessMask=0xb", "*AccessMask=0xd *", "*AccessMask=0xd", "*AccessMask=0xf *", "*AccessMask=0xf", "*AccessMask=0x?1 *", "*AccessMask=0x?1", "*AccessMask=0x?3 *", "*AccessMask=0x?3", "*AccessMask=0x?5 *", "*AccessMask=0x?5", "*AccessMask=0x?7 *", "*AccessMask=0x?7", "*AccessMask=0x?9 *", "*AccessMask=0x?9", "*AccessMask=0x?b *", "*AccessMask=0x?b", "*AccessMask=0x?d *", "*AccessMask=0x?d", "*AccessMask=0x?f *", "*AccessMask=0x?f", "*AccessMask=0x??1 *", "*AccessMask=0x??1", "*AccessMask=0x??3 *", "*AccessMask=0x??3", "*AccessMask=0x??5 *", "*AccessMask=0x??5", "*AccessMask=0x??7 *", "*AccessMask=0x??7", "*AccessMask=0x??9 *", "*AccessMask=0x??9", "*AccessMask=0x??b *", "*AccessMask=0x??b", "*AccessMask=0x??d *", "*AccessMask=0x??d", "*AccessMask=0x??f *", "*AccessMask=0x??f", "*AccessMask=0x???1 *", "*AccessMask=0x???1", "*AccessMask=0x???3 *", "*AccessMask=0x???3", "*AccessMask=0x???5 *", "*AccessMask=0x???5", "*AccessMask=0x???7 *", "*AccessMask=0x???7", "*AccessMask=0x???9 *", "*AccessMask=0x???9", "*AccessMask=0x???b *", "*AccessMask=0x???b", "*AccessMask=0x???d *", "*AccessMask=0x???d", "*AccessMask=0x???f *", "*AccessMask=0x???f", "*AccessMask=0x????1 *", "*AccessMask=0x????1", "*AccessMask=0x????3 *", "*AccessMask=0x????3", "*AccessMask=0x????5 *", "*AccessMask=0x????5", "*AccessMask=0x????7 *", "*AccessMask=0x????7", "*AccessMask=0x????9 *", "*AccessMask=0x????9", "*AccessMask=0x????b *", "*AccessMask=0x????b", "*AccessMask=0x????d *", "*AccessMask=0x????d", "*AccessMask=0x????f *", "*AccessMask=0x????f", "*AccessMask=0x?????1 *", "*AccessMask=0x?????1", "*AccessMask=0x?????3 *", "*AccessMask=0x?????3", "*AccessMask=0x?????5 *", "*AccessMask=0x?????5", "*AccessMask=0x?????7 *", "*AccessMask=0x?????7", "*AccessMask=0x?????9 *", "*AccessMask=0x?????9", "*AccessMask=0x?????b *", "*AccessMask=0x?????b", "*AccessMask=0x?????d *", "*AccessMask=0x?????d", "*AccessMask=0x?????f *", "*AccessMask=0x?????f", "*AccessMask=0x??????1 *", "*AccessMask=0x??????1", "*AccessMask=0x??????3 *", "*AccessMask=0x??????3", "*AccessMask=0x??????5 *", "*AccessMask=0x??????5", "*AccessMask=0x??????7 *", "*AccessMask=0x??????7", "*AccessMask=0x??????9 *", "*AccessMask=0x??????9", "*AccessMask=0x??????b *", "*AccessMask=0x??????b", "*AccessMask=0x??????d *", "*AccessMask=0x??????d", "*AccessMask=0x??????f *", "*AccessMask=0x??????f"]
+    deletemask:
+      event.reason: ["*AccessMask=0x1???? *", "*AccessMask=0x1????", "*AccessMask=0x3???? *", "*AccessMask=0x3????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?1???? *", "*AccessMask=0x?1????", "*AccessMask=0x?3???? *", "*AccessMask=0x?3????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??1???? *", "*AccessMask=0x??1????", "*AccessMask=0x??3???? *", "*AccessMask=0x??3????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    permmask:
+      event.reason: ["*AccessMask=0x4???? *", "*AccessMask=0x4????", "*AccessMask=0x5???? *", "*AccessMask=0x5????", "*AccessMask=0x6???? *", "*AccessMask=0x6????", "*AccessMask=0x7???? *", "*AccessMask=0x7????", "*AccessMask=0x8???? *", "*AccessMask=0x8????", "*AccessMask=0x9???? *", "*AccessMask=0x9????", "*AccessMask=0xa???? *", "*AccessMask=0xa????", "*AccessMask=0xb???? *", "*AccessMask=0xb????", "*AccessMask=0xc???? *", "*AccessMask=0xc????", "*AccessMask=0xd???? *", "*AccessMask=0xd????", "*AccessMask=0xe???? *", "*AccessMask=0xe????", "*AccessMask=0xf???? *", "*AccessMask=0xf????", "*AccessMask=0x?4???? *", "*AccessMask=0x?4????", "*AccessMask=0x?5???? *", "*AccessMask=0x?5????", "*AccessMask=0x?6???? *", "*AccessMask=0x?6????", "*AccessMask=0x?7???? *", "*AccessMask=0x?7????", "*AccessMask=0x?8???? *", "*AccessMask=0x?8????", "*AccessMask=0x?9???? *", "*AccessMask=0x?9????", "*AccessMask=0x?a???? *", "*AccessMask=0x?a????", "*AccessMask=0x?b???? *", "*AccessMask=0x?b????", "*AccessMask=0x?c???? *", "*AccessMask=0x?c????", "*AccessMask=0x?d???? *", "*AccessMask=0x?d????", "*AccessMask=0x?e???? *", "*AccessMask=0x?e????", "*AccessMask=0x?f???? *", "*AccessMask=0x?f????", "*AccessMask=0x??4???? *", "*AccessMask=0x??4????", "*AccessMask=0x??5???? *", "*AccessMask=0x??5????", "*AccessMask=0x??6???? *", "*AccessMask=0x??6????", "*AccessMask=0x??7???? *", "*AccessMask=0x??7????", "*AccessMask=0x??8???? *", "*AccessMask=0x??8????", "*AccessMask=0x??9???? *", "*AccessMask=0x??9????", "*AccessMask=0x??a???? *", "*AccessMask=0x??a????", "*AccessMask=0x??b???? *", "*AccessMask=0x??b????", "*AccessMask=0x??c???? *", "*AccessMask=0x??c????", "*AccessMask=0x??d???? *", "*AccessMask=0x??d????", "*AccessMask=0x??e???? *", "*AccessMask=0x??e????", "*AccessMask=0x??f???? *", "*AccessMask=0x??f????"]
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    computer:
+      user.name|endswith: "$"
+    quiet:
+      user.name: ["BACKUP-SERVICE-ACCOUNT"]
+  tags: [jt.rule.133821, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Access to a confidential file refused: {{file.path}} for {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4656 with Audit Failure on a file: an open of a file that carries a SACL was refused. Ten in five minutes by one account are raised by the monitor 133833."
+    references: ["Migrated from jt-file-access 4.x rule 133832"]
+  sigma_id: jt-file-access-133832
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-file-access}
+  detection:
+    condition: refused and not system
+    refused:
+      wazuh.integration.name: jt-file-access
+      event.code: "4656"
+      event.outcome: failure
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+  mitre:
+    tactic: {id: [TA0007], name: ["Discovery"]}
+    technique: {id: [T1083], name: ["File and Directory Discovery"]}
+  tags: [jt.rule.133832, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Windows audit failure event: {{file.path}} refused to a system account ({{user.name}})"
+    author: Jason Tools
+    description: "Event 4656 with Audit Failure on a file, for SYSTEM, LOCAL SERVICE or NETWORK SERVICE (the level Wazuh 4.x gave every audit failure)."
+    references: ["Migrated from jt-file-access 4.x rule 133837"]
+  sigma_id: jt-file-access-133837
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-file-access}
+  detection:
+    condition: refused and system
+    refused:
+      wazuh.integration.name: jt-file-access
+      event.code: "4656"
+      event.outcome: failure
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+  tags: [jt.rule.133837, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Audit settings (SACL) of a file or folder changed: {{file.path}} by {{user.domain}}\\{{user.name}} with {{process.executable}}"
+    author: Jason Tools
+    description: "Event 4907 on a file or folder: its SACL was changed or removed, so access to it may no longer be recorded."
+    references: ["Migrated from jt-file-access 4.x rule 133841"]
+  sigma_id: jt-file-access-133841
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-file-access}
+  detection:
+    condition: sacl and not system and not service
+    sacl:
+      wazuh.integration.name: jt-file-access
+      event.code: "4907"
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    service:
+      user.id|startswith: "S-1-5-80-"
+  mitre:
+    tactic: {id: [TA0005], name: ["Defense Evasion"]}
+    technique: {id: [T1562], name: ["Impair Defenses"]}
+    subtechnique: {id: [T1562.002], name: ["Disable Windows Event Logging"]}
+  tags: [jt.rule.133841, jt.pack.jt-file-access]
+
+- metadata:
+    title: "Windows Audit Policy changed: SACL of {{file.path}} changed by a system account ({{user.name}})"
+    author: Jason Tools
+    description: "Event 4907 on a file or folder by SYSTEM, LOCAL SERVICE, NETWORK SERVICE or a service SID (Windows Update rewrites the SACLs of system files); the level Wazuh 4.x gave every 4907."
+    references: ["Migrated from jt-file-access 4.x rule 133842"]
+  sigma_id: jt-file-access-133842
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-file-access}
+  detection:
+    condition: sacl and (system or service)
+    sacl:
+      wazuh.integration.name: jt-file-access
+      event.code: "4907"
+    system:
+      user.id: ["S-1-5-18", "S-1-5-19", "S-1-5-20"]
+    service:
+      user.id|startswith: "S-1-5-80-"
+  tags: [jt.rule.133842, jt.pack.jt-file-access]

@@ -4,6 +4,19 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.63.0（2026-12-20）
+
+**Wazuh 5.0（ベータ）：38 のルールパックすべてが 5.x の内容を持つようになりました。** 今回追加：jt-portable-detect、jt-win-attack、jt-file-access、jt-linux-integrity、jt-yara、jt-container-vuln、jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-ai-agent、jt-malware-hash（ログテスト 1,447 件、5.0.0 GA ですべて合格）。38 パック合計 5,402 件が合格。
+
+- **Windows、ファイル整合性、auditd**：5.0 ではこれらのイベントを Wazuh 自身の統合（windows、wazuh-fim、auditd）が ECS フィールドにデコードし、パックの Sigma ルールはその出力を読みます。Windows のケースは 5.0 エージェントが送るイベント XML を再生し、ファイル整合性のケースは 4.14 エージェントの syscheck イベントと 5.0 エージェントの FIM イベントの両方で再生します。jt-portable-detect、jt-win-attack、jt-linux-integrity、jt-php のルールは 4.x のルールツリーから生成（`v5/build_rules.py`、`gen_rules.py`）し、1 つのイベントから 4.x と同じ 1 件の finding になります。
+- **5.x のマネージャー側スクリプト**：5.0 マネージャーには analysisd のキューソケット、alerts.json、syscollector テーブルがありません。新しい `packs5-base/scripts/jt5.py` はイベントをエンジンに渡し（`engine-ingest-http.sock` の `/events/enriched`）、マネージャー自身のアカウント（キーストア）でインデクサーを読み、エージェント表を読みます。jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-ai-agent、jt-yara、jt-malware-hash のスクリプトは `--wazuh-path` が 5.x のツリーのときにこれを使い、マスターでのみ動きます。4.x での動作は変わりません（4.x のテストはそのまま合格）。5.x でパックをインストールすると、`v5/manager.yml` にあるスクリプトと jt5.py を `/var/wazuh-manager/etc/jt-packs/bin/` に置いてスケジュールし、削除時に取り除きます。
+- **5.x の jt-alert-digest** は findings（`wazuh-findings-v5-*`）をチャンネルごとのカーソルで読みます。5.x のマネージャー設定にはメール設定がないため、`jt-alert-digest.conf`（`smtp_server`、`email_from`、`email_to`、`email_alert_level`）に書きます。
+- **5.x の jt-malware-hash**：5.0 の KVDB は約 1,100 ハッシュ（100 KB、変更不可）しか入らず、大きなリストは移せません。ファイル整合性と Sysmon のハッシュは Wazuh 内蔵の脅威インテリジェンス（約 5.4 万ハッシュ）で照合し、そこにないキー不要のフィード（signature-base、LOLDrivers の脆弱なドライバー）は分割した KVDB に入れます。更新スクリプトが作る KVDB ファイルを jt-wazuh-mgr からアップロードする機能はまだありません。
+- **5.x の jt-runtime-vuln**：5.0 の脆弱性スキャナーには KEV の印がないため、KEV チェックは CISA のリストを脆弱性の状態と照合し、新しいエージェントと CVE ごとに報告します。スコアのない脆弱性は Wazuh 自身のルールが報告するので、こちらのルールは不要です。
+- **インストーラー**：全パックを入れると monitor は約 300 になり、OpenSearch 既定の mustache テンプレートキャッシュ（100）とコンパイル速度（5 分 75 回）を超えて、すべての monitor の実行が「Failed to compile inline script」で失敗していました。5.x のインストールで `script.context.template.cache_max_size` と `max_compilations_rate` を引き上げます（上げるだけで下げません）。さらに `search.query.max_query_string_length`（既定 32,000）を 200,000 にします。全パックを入れると一部のディテクターのルールが変換された Lucene クエリ文字列がこの上限を超え、ディテクターが毎分拒否してそれらのルールが一致しませんでした。GA テスト機でインストーラーにより 38 パックをまとめて入れ、実イベントをエンジンに送って確認しました：jt-linux-integrity、jt-portable-detect、jt-win-attack の正規表現ルールはログテストだけでなくディテクター自体で finding を出します。
+- 既知の制限（各パックの PORTING.md）：まだ 4.14 の Windows エージェントのイベントは 5.0 の Windows 統合でデコードされません（Windows エージェントをアップグレードしてください）。`event.original` はインデックスされないため、どのルールも照合しません。jt-file-access の時間外ルールは monitor で、タイムゾーン（Asia/Taipei）が書き込まれています。一部のイベントは Wazuh 自身のルールとこちらのルールの両方で finding になります。5.x のアクティブレスポンスはルール駆動ではないため、jt-yara の「変更時にスキャン」はダッシュボードのチャンネルと monitor が必要です。
+- スクリプトに 5.x モードが加わったパックのバージョン（4.x は変更なし）：jt-yara 1.1.2、jt-runtime-vuln 1.1.1、jt-ai-agent 1.7.1、jt-alert-digest 1.16.1、jt-wazuh-health 1.0.1、jt-malware-hash 1.7.1、jt-php 1.3.2。
+
 ## v1.62.0（2026-12-20）
 
 **Wazuh 5.0（ベータ）：38 のルールパックのうち 26 が 5.x の内容を持つようになりました。** 今回追加：jt-keycloak、jt-nextcloud、jt-zpush、jt-ucs、jt-opnsense、jt-pmg、jt-jitsi、jt-odoo、jt-ipam、jt-vc-portal、jt-rustdesk、jt-zulip、jt-sharetech、jt-docker（ログテスト 2,242 件、5.0.0 GA ですべて通過）。26 パック合計で 3,955 件が通過します。

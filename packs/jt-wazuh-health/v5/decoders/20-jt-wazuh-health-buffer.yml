@@ -1,0 +1,81 @@
+# The agent's own event queue (client buffer) messages. 4.x had them in the stock ruleset (decoder
+# agent-buffer, rules 201-205: 202 at 90 %, 203 full, 204 flooded, 205 back to normal); this pack's
+# 134120 counted 203. The 5.0.0 GA stock content has no decoder or rule for them (its
+# decoder/wazuh-agent-start/0 says so: "Other wazuh-agent messages (event.dataset
+# wazuh-agent.buffer, actions normal, warning, full, flooded) are not decoded here"), so on 5.x a full
+# agent buffer raises nothing at all. This decoder takes them.
+#
+# 5.0 agent (wazuh-agentd 5.0.0, bridge_on_buffer_level in src/client-agent, read from the binary):
+# queue 1, location wazuh-agent, a flat JSON object whose keys contain dots:
+#   {"event.module":"wazuh-agent","event.category":"change","event.dataset":"wazuh-agent.buffer",
+#    "event.severity":2,"event.action":"full"}
+#   event.action warning (severity 1) | full (2) | flooded (3) | normal (0)
+# 4.x agent still connected to a 5.0 manager (stock 4.x decoder agent-buffer):
+#   wazuh: Agent buffer: 'full'.      ('90%' | 'full' | 'flooded' | 'normal')
+#
+# Fields: event.action buffer-warning | buffer-full | buffer-flooded | buffer-normal;
+# event.dataset jt-wazuh-health.buffer; message a readable sentence; event.severity the agent's
+# number (5.0 agent). The agent is the one the envelope names (wazuh.agent).
+name: decoder/jt-wazuh-health-buffer/0
+enabled: true
+metadata:
+  title: Wazuh agent event queue (client buffer) messages
+  author: Jason Tools
+  description: The agent's own messages about its event queue (warning, full, flooded, back to normal), from 5.0 agents (JSON, event.dataset wazuh-agent.buffer) and 4.x agents (wazuh, Agent buffer). The 5.0.0 stock content does not decode them.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+    - https://documentation.wazuh.com/current/user-manual/agent/agent-management/antiflooding.html
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'wazuh-agent' AND (contains($event.original, '\"event.dataset\":\"wazuh-agent.buffer\"') OR starts_with($event.original, 'wazuh: Agent buffer: '))"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-wazuh-health
+      - event.provider: wazuh-agentd
+      - event.dataset: jt-wazuh-health.buffer
+      - event.category: array_append(host)
+      - event.type: array_append(info)
+  # 5.0 agent: JSON with dotted keys (lookup reads a key that contains dots)
+  - check: "exists($_tmp_json)"
+    map:
+      - _wb.a: "lookup($_tmp_json, 'event.action')"
+      - _wb.sev: "lookup($_tmp_json, 'event.severity')"
+  - check: "is_number($_wb.sev)"
+    map:
+      - event.severity: $_wb.sev
+  # 4.x agent: wazuh: Agent buffer: '<level>'.
+  - check: "starts_with($event.original, 'wazuh: Agent buffer: ')"
+    map:
+      # the level between the two quote characters (any one character each: no quote escape needed)
+      - _wb.l: "regex_extract($event.original, '^wazuh: Agent buffer: .([0-9a-z%]+).')"
+  - check: "$_wb.l == 'full' OR $_wb.l == 'flooded' OR $_wb.l == 'normal'"
+    map:
+      - _wb.a: $_wb.l
+  - check: "is_string($_wb.l) AND regex_match($_wb.l, '^[0-9]+%$')"
+    map:
+      - _wb.a: warning
+      - _wb.pct: "regex_extract($_wb.l, '^([0-9]+)%$')"
+
+  - check: "$_wb.a == 'warning'"
+    map:
+      - event.action: buffer-warning
+      - message: "agent event queue is filling up, 90 percent or more of the client buffer is in use"
+  - check: "$_wb.a == 'warning' AND exists($_wb.pct)"
+    map:
+      - message: "concat('agent event queue is ', $_wb.pct, ' percent full')"
+  - check: "$_wb.a == 'full'"
+    map:
+      - event.action: buffer-full
+      - message: "agent event queue is full: events are dropped on the agent"
+  - check: "$_wb.a == 'flooded'"
+    map:
+      - event.action: buffer-flooded
+      - message: "agent event queue is flooded: the agent produces more events than it can send, events are dropped"
+  - check: "$_wb.a == 'normal'"
+    map:
+      - event.action: buffer-normal
+      - message: "agent event queue is back to normal"
+  - check: "not_exists($event.action)"
+    map:
+      - event.action: buffer-other

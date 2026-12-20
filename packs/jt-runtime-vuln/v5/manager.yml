@@ -1,0 +1,7 @@
+# Manager scripts of jt-runtime-vuln that have a working Wazuh 5.x mode (beta). jt-wazuh-mgr's 5.x
+# install copies these and jt5.py to /var/wazuh-manager/etc/jt-packs/bin/ and writes their cron lines
+# from the manifest with --wazuh-path /var/wazuh-manager. On 5.x both run on the master only (the
+# indexer's inventory and vulnerability state are cluster wide) and exit quietly on a worker.
+scripts:
+  - jt-kev-update.py
+  - jt-runtime-versions.py

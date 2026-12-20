@@ -2,7 +2,7 @@
  "id": "jt-runtime-vuln",
  "name": "Runtime Vulnerabilities (Node.js, Python, OpenVPN, KEV)",
  "name_zh": "執行環境弱點（Node.js、Python、OpenVPN、KEV）",
- "version": "1.1",
+ "version": "1.1.1",
  "summary": "Closes three gaps in Wazuh's vulnerability alerts: any finding listed in CISA's Known Exploited Vulnerabilities catalogue becomes level 12 and mailed (a High one was level 10 and never mailed); a finding the feed has not scored yet becomes level 7 instead of producing no alert at all; and every agent's Node.js, Python and OpenVPN is compared with nodejs.org's, python.org's and OpenVPN's own release data, so a missed security release or an end-of-life line is reported the day after release, without waiting for the CVE feed. Also Node.js and Python process crashes.",
  "summary_zh": "補上 Wazuh 弱點告警的三個缺口：列在 CISA 已知遭利用弱點目錄（KEV）中的弱點一律升為 level 12 並寄出（原本 High 只有 level 10、不會寄出）；弱點資料尚未評分的弱點改發 level 7，原本完全不產生告警；並把每台 agent 的 Node.js、Python、OpenVPN 與 nodejs.org、python.org、OpenVPN 自己的發行資料比對，少了安全性版本或分支已停止支援，發布隔天就回報，不必等 CVE 資料。另外偵測 Node.js 與 Python 程序當掉。",
  "rule_id_range": "133200-133299",
@@ -56,7 +56,7 @@
   {
    "name": "jt-runtime-versions.py",
    "dest": "etc/jt-packs/bin/jt-runtime-versions.py",
-   "sha256": "a8150a79c154fc073b3518f1e387083b0b2434bed21a668ec056e934c03e6b6f",
+   "sha256": "1fc699861c491495d059e49c356e365835e2e93a3e89953ef29757514ae8ae45",
    "cron": "11 */6 * * *",
    "args": "--wazuh-path {wazuh_path}",
    "description": "Compares the Node.js, Python and OpenVPN that syscollector found on each agent of this node with nodejs.org's, python.org's and OpenVPN's release data and reports outdated and unsupported versions to the manager"
@@ -64,7 +64,7 @@
   {
    "name": "jt-kev-update.py",
    "dest": "etc/jt-packs/bin/jt-kev-update.py",
-   "sha256": "e47df112ee9f5e348519218be2e121e18a96d6840f0b4f19e55d698ad941d23b",
+   "sha256": "dbf26f6d30cc170c261278921e9f019ec119df068a2d968e3e1eb3f35db8c46a",
    "cron": "27 */6 * * *",
    "args": "--wazuh-path {wazuh_path}",
    "description": "Keeps the CDB list jt-kev from CISA's Known Exploited Vulnerabilities catalogue (downloads at most once a day) and reloads this node's ruleset after a change"

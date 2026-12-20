@@ -1,0 +1,17 @@
+# jt-runtime-vuln 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in the
+# jt-fail2ban format (tools/pack5_dev.py monitors|monrun turns each entry into a monitor):
+#   source      findings (wazuh-findings-v5-*); findings are picked by the rule's sigma_id
+#   window      look-back; at least 5m because detectors write findings one or two minutes late
+#   group_by    the composite buckets
+#   count       alert when a bucket holds at least this many documents
+# 4.x 133252 counted 133250 events (frequency 3, timeframe 600, no same_* option; the description
+# says "on this host"): here per agent that sent the kernel line.
+
+- id: '133252'
+  title: "jt-runtime: Node.js processes segfaulted 3 or more times in 10 minutes on one host: possible exploitation of a memory-corruption bug, update Node.js"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-runtime-vuln-133250}
+  window: 10m
+  group_by: [wazuh.agent.name]
+  count: 3

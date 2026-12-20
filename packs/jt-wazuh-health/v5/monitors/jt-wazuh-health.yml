@@ -1,0 +1,13 @@
+# jt-wazuh-health 4.x frequency rule as an Alerting bucket-level monitor (Wazuh 5.x, beta).
+# 4.x 134120: five stock 203 (agent event queue full) within an hour from one agent. On 5.x the 203
+# finding is this pack's jt-wazuh-health-203 (decoders/20-jt-wazuh-health-buffer.yml); the monitor
+# counts those findings per agent. Same format as packs/jt-fail2ban/v5/monitors/ (lib/pack5.py
+# monitor_body).
+- id: '134120'
+  title: "Wazuh agent event queue full 5 times within an hour: this agent keeps dropping events"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-wazuh-health-203}
+  window: 60m
+  group_by: [wazuh.agent.id, wazuh.agent.name]
+  count: 5

@@ -52,6 +52,11 @@ Once this is delivering, turn wazuh-maild off, or both will send: set
 email_alert_level for that purpose; this script reads it too.
 
 Runs on the manager's own python3 (3.8 or later), standard library only.
+
+Wazuh 5.x (beta): when --wazuh-path is a 5.x manager (bin/wazuh-manager-analysisd), the same
+digest is built from the findings in the indexer instead of alerts.json, the mail settings come
+from the settings file (5.x has none), status events go to the engine, and only the master sends.
+See the "Wazuh 5.x" section below and v5/PORTING.md.
 """
 
 import argparse
@@ -737,6 +742,8 @@ def stat_alerts(path):
 
 def end_position(alerts_path):
     """The end of the last complete line: where a first run starts."""
+    if isinstance(alerts_path, FindingSource):
+        return alerts_path.end()
     info = stat_alerts(alerts_path)
     rel = find_by_inode(os.path.dirname(alerts_path), info.st_ino, info.st_dev)
     offset = info.st_size
@@ -769,6 +776,8 @@ def plan(alerts_path, position):
     rotated in between (several days of failing, or size rotation), then the
     current one.
     """
+    if isinstance(alerts_path, FindingSource):
+        return alerts_path.plan(position)
     alerts_dir = os.path.dirname(alerts_path)
     info = stat_alerts(alerts_path)
     cur_rel = find_by_inode(alerts_dir, info.st_ino, info.st_dev, position.get("path"))
@@ -851,6 +860,8 @@ def plan(alerts_path, position):
 
 
 def where(segment, offset):
+    if segment.get("v5"):
+        return copy.deepcopy(segment["pos"])
     position = {"ino": segment["ino"], "dev": segment["dev"], "path": segment["rel"], "offset": offset}
     if segment.get("size") is not None:
         position["size"] = max(segment["size"], offset)
@@ -1320,6 +1331,8 @@ def read_alerts(segments, batch, limit=None):
     taken whole.
     """
     limit = MAX_ALERTS if limit is None else limit
+    if segments and segments[0].get("v5"):
+        return segments[0]["source"].read(segments[0]["pos"], batch, limit)
     position = where(segments[0], segments[0]["offset"])
     for segment in segments:
         offset = segment["offset"]
@@ -4764,6 +4777,12 @@ def emit(event, **fields):
         body[key] = value if isinstance(value, (int, float)) else trim(redact(value), 300)
     payload = "1:jt-alert-digest:" + json.dumps({"jt_alert_digest": body},
                                                 ensure_ascii=False, separators=(",", ":"))
+    if _EMIT5 is not None:
+        # Wazuh 5.x: the engine's ingest socket, same location and JSON (decoded by the 5.x integration)
+        ok, detail = _EMIT5("jt-alert-digest", payload[len("1:jt-alert-digest:"):])
+        if not ok:
+            sys.stderr.write("jt-alert-digest: engine refused (%s): %s\n" % (detail, payload))
+        return
     if not _QUEUE:
         sys.stderr.write("jt-alert-digest: no event queue for: %s\n" % payload)
         return
@@ -5310,6 +5329,8 @@ def make_context(config, options):
 
 def run(args):
     wazuh = os.path.abspath(args.wazuh_path)
+    if is_5x_tree(wazuh):
+        return run5(args, wazuh)
     global _QUEUE, _NODE
     queue = os.path.join(wazuh, "queue", "sockets", "queue")
     quiet = args.dry_run or args.check or args.test
@@ -5356,6 +5377,450 @@ def run(args):
 
 
 # --------------------------------------------------------------------------
+# Wazuh 5.x (beta): findings in the indexer instead of alerts.json
+# --------------------------------------------------------------------------
+# A 5.0 manager has no alerts.json, no ossec.conf and no queue/sockets/queue. Its detections are
+# findings in the indexer (wazuh-findings-v5-*). Here they are read in (@timestamp, _id) order after a
+# saved cursor and turned into alerts of the 4.x shape (jt5.finding_as_alert plus the few ECS fields
+# the cards print), so grouping, holds, the daily summary and every channel work as on 4.x. Each
+# channel's read position becomes its own cursor; a failed send leaves it alone, as before.
+#
+# A finding is written by its detector a minute or two after its event and carries the event's
+# @timestamp, so a cursor right at "now" would step over findings that are still to come. The reader
+# stays findings_settle_minutes (5) behind, and also takes, within findings_lookback_minutes (60)
+# before the cursor, the qualifying findings (at the channel's level) that arrived even later; the ids
+# of qualifying findings read in that window are kept with the cursor, so none is sent twice.
+#
+# 5.x has no mail settings (wazuh-maild was removed with <global>'s email_*): smtp_server,
+# email_from, email_to and email_alert_level (and email_reply_to, email_idsname) are read from
+# etc/jt-packs/jt-alert-digest.conf instead. Status events go to the engine (jt5.emit) with the 4.x
+# location and JSON; the pack's 5.x integration decodes them (v5/, rules 131111-131196).
+# Findings are cluster wide: the digest runs on the master only; on a worker this only watches the
+# node's own wazuh-manager-analysisd.
+
+JT5 = None             # the jt5 helper module, once a 5.x manager is found
+V5 = None              # FindingSource of this run (5.x master)
+_EMIT5 = None          # jt5.emit while events may be reported (not in --check/--test/--dry-run)
+V5_AGENT_IPS = {}      # agent id -> registered address (wazuh-db), to name source addresses
+KEYS5 = ("email_from", "email_to", "email_alert_level", "email_reply_to", "email_idsname",
+         "findings_settle_minutes", "findings_lookback_minutes")
+SETTLE = 5 * 60
+LOOKBACK = 60 * 60
+SEEN_MAX = 5000        # ids of qualifying findings kept per cursor
+FINDINGS_PAGE = 1000
+FINDINGS_MAX = 50000   # findings (any level) read in one run; the rest wait for the next
+SORT5 = [{"@timestamp": {"order": "asc", "numeric_type": "date_nanos"}}, {"_id": "asc"}]
+START_HINT5 = ("Start it with: /var/wazuh-manager/bin/wazuh-manager-control start (starts only what "
+               "is not running), then check the last lines of /var/wazuh-manager/logs/wazuh-manager.log.")
+CONF5_NOTE = " in etc/jt-packs/jt-alert-digest.conf (Wazuh 5.x has no mail settings of its own)"
+
+
+def is_5x_tree(wazuh):
+    """The same test as jt5.is_5x: the engine binary of the 5.x layout."""
+    return os.path.exists(os.path.join(wazuh, "bin", "wazuh-manager-analysisd"))
+
+
+def load_jt5():
+    """jt5.py is installed next to this script; in the repository it is in packs5-base/scripts."""
+    global JT5
+    if JT5 is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        repo = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(here))), "packs5-base", "scripts")
+        for path in (repo, here):
+            if os.path.isfile(os.path.join(path, "jt5.py")) and path not in sys.path:
+                sys.path.insert(0, path)
+        import jt5
+        JT5 = jt5
+    return JT5
+
+
+def read_global_config5(site):
+    """The 4.x read_global_config() answer, from the settings file and wazuh-manager.conf."""
+    warnings = []
+    level = 12
+    raw = (site.get("email_alert_level") or "").strip()
+    if raw:
+        try:
+            level = int(raw)
+            if not 0 <= level <= 16:
+                raise ValueError(raw)
+        except ValueError:
+            level = 12
+            warnings.append("email_alert_level = %s ignored, using 12" % raw)
+    return {
+        "smtp_server": (site.get("smtp_server") or "").strip() or None,
+        "email_from": (site.get("email_from") or "").strip() or None,
+        "email_to": dedupe(split_list(site.get("email_to"))),
+        "reply_to": (site.get("email_reply_to") or "").strip() or None,
+        "idsname": (site.get("email_idsname") or "").strip() or None,
+        "level": level,
+        "node": JT5.node_name(),
+        "node_type": "master" if JT5.is_master() else "worker",
+    }, warnings
+
+
+def _minutes(site, key, default, top, warnings):
+    raw = (site.get(key) or "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+        if not 0 <= value <= top:
+            raise ValueError(raw)
+        return value * 60
+    except ValueError:
+        warnings.append("%s = %s ignored, using %d" % (key, raw, default // 60))
+        return default
+
+
+def ns_iso(ns):
+    sec, frac = divmod(int(ns), 10 ** 9)
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(sec)) + ".%09dZ" % frac
+
+
+def local_stamp(value):
+    """2026-12-20T09:37:30.128575677Z -> 2026-12-20T17:37:30.128+0800, the 4.x alert time format."""
+    m = re.match(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:?\d\d)?$", str(value or ""))
+    if not m:
+        return str(value or "")
+    zone_text = m.group(3) or "Z"
+    offset = 0
+    if zone_text != "Z":
+        sign = -1 if zone_text[0] == "-" else 1
+        digits = zone_text[1:].replace(":", "")
+        offset = sign * (int(digits[:2]) * 60 + int(digits[2:]))
+    moment = datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(
+        tzinfo=timezone(timedelta(minutes=offset)))
+    epoch = moment.timestamp()
+    lt = time.localtime(epoch)
+    return "%s.%s%s" % (time.strftime("%Y-%m-%dT%H:%M:%S", lt), (m.group(2) or "0")[:3].ljust(3, "0"),
+                        time.strftime("%z", lt))
+
+
+def _dig(d, path):
+    for part in path.split("."):
+        if not isinstance(d, dict):
+            return None
+        d = d.get(part)
+    return d
+
+
+def finding_alert(hit):
+    """A finding hit as an alert of the 4.x shape, keys in the order Batch.take's quick checks expect."""
+    src = hit.get("_source") or {}
+    a = JT5.finding_as_alert(src, hit.get("_id", ""))
+    wrule = _dig(src, "wazuh.rule") or {}
+    integration = _dig(src, "wazuh.integration.name") or ""
+    groups = [str(g) for g in a["rule"].get("groups") or []]
+    if integration:
+        groups.append(integration)
+        if integration.startswith("jt-"):
+            groups.append(integration[3:])      # daily_groups = modsecurity, as on 4.x
+    rule = OrderedDict((("level", a["rule"]["level"]),
+                        ("id", a["rule"]["id"] or str(wrule.get("id") or "?")),
+                        ("description", a["rule"]["description"]),
+                        ("groups", groups)))
+    techniques = _dig(wrule, "mitre.technique.id") or []
+    tactics = _dig(wrule, "mitre.tactic.name") or []
+    if techniques or tactics:
+        rule["mitre"] = {"id": list(techniques), "tactic": list(tactics)}
+    agent = OrderedDict((("id", a["agent"]["id"]), ("name", a["agent"]["name"] or "?")))
+    if V5_AGENT_IPS.get(agent["id"]):
+        agent["ip"] = V5_AGENT_IPS[agent["id"]]
+    alert = OrderedDict((("timestamp", local_stamp(a["timestamp"])), ("rule", rule), ("agent", agent),
+                         ("manager", a["manager"]), ("decoder", a["decoder"]), ("id", a["id"]),
+                         ("location", a["location"])))
+    data = OrderedDict()
+    for field, key in (("source.ip", "srcip"), ("source.port", "srcport"), ("destination.ip", "dstip"),
+                       ("destination.port", "dstport"), ("user.name", "dstuser"), ("url.original", "url"),
+                       ("http.response.status_code", "http_status")):
+        value = _dig(src, field)
+        if value not in (None, "", []):
+            data[key] = value if not isinstance(value, list) else value[0]
+    file = src.get("file") if isinstance(src.get("file"), dict) else None
+    if file and file.get("path") and (integration == "wazuh-fim" or _dig(src, "event.category") == ["file"]):
+        mode = file.get("mode")
+        alert["syscheck"] = {
+            "path": file.get("path"), "event": _dig(src, "event.action") or "?",
+            "perm_after": " ".join(mode) if isinstance(mode, list) else mode,
+            "uname_after": file.get("owner"), "gname_after": file.get("group"),
+            "size_after": file.get("size"), "sha256_after": _dig(file, "hash.sha256"),
+            "changed_attributes": _dig(src, "event.changed_fields") or []}
+        alert["syscheck"] = {k: v for k, v in alert["syscheck"].items() if v not in (None, "", [])}
+    if data:
+        alert["data"] = data
+    alert["full_log"] = a["full_log"] or src.get("message") or ""
+    return alert
+
+
+def finding_level(hit):
+    return JT5.level_number(_dig(hit.get("_source") or {}, "wazuh.rule.level"))
+
+
+class FindingSource(object):
+    """5.x: what plan()/read_alerts()/end_position() do with alerts.json, for findings.
+
+    A position is {"v5": 1, "after": [ns, _id], "since": ns, "seen": {_id: ns}}: the sort key of the
+    last finding read, where the record of qualifying findings ("seen") is complete from, and that
+    record (see the section comment)."""
+
+    def __init__(self, ix, settle=SETTLE, lookback=LOOKBACK, error=None, index=None):
+        self.ix, self.settle, self.lookback, self.error = ix, settle, lookback, error
+        self.index = index or JT5.FINDINGS
+
+    def problem(self):
+        if self.error:
+            return "the indexer cannot be read: %s" % redact(self.error)
+        try:
+            self.ix.search(self.index, {"size": 0, "query": {"match_all": {}}})
+        except Exception as exc:
+            return "the indexer (%s) cannot be read: %s" % (getattr(self.ix, "url", "?"), redact(str(exc)))
+        return None
+
+    def upper(self):
+        return int((now() - self.settle) * 10 ** 9)
+
+    def cursor(self, after):
+        return {"v5": 1, "after": [int(after[0]), str(after[1])], "since": int(after[0]), "seen": {}}
+
+    def unknown(self):
+        return {"v5": 1, "after": None, "since": None, "seen": {}}
+
+    def end(self):
+        """The newest finding old enough to read: where a first run starts."""
+        upper = self.upper()
+        res = self.ix.search(self.index, {"size": 1, "_source": False,
+                                          "sort": [{"@timestamp": {"order": "desc", "numeric_type": "date_nanos"}},
+                                                   {"_id": "desc"}],
+                                          "query": {"range": {"@timestamp": {"lte": ns_iso(upper)}}}})
+        hits = res["hits"]["hits"]
+        return self.cursor(hits[0]["sort"] if hits else [upper, ""])
+
+    def start_of_day(self):
+        lt = time.localtime(now())
+        midnight = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+        return self.cursor([int(midnight * 10 ** 9), ""])
+
+    def plan(self, position):
+        lost = []
+        after = position.get("after") if position.get("v5") else None
+        if not (isinstance(after, list) and len(after) == 2):
+            if not position.get("v5") or position.get("after") is not None:
+                lost.append("the saved read position is not a Wazuh 5.x findings cursor; "
+                            "reading from the newest finding")
+            position = self.end()
+        return [{"v5": True, "source": self, "pos": position, "current": False, "offset": 0}], lost
+
+    def _search_all(self, query, after, take):
+        """Feed every hit after `after` to take(hit); stops when take returns False."""
+        while True:
+            body = {"size": FINDINGS_PAGE, "sort": SORT5, "query": query}
+            if after is not None:
+                body["search_after"] = after
+            hits = self.ix.search(self.index, body)["hits"]["hits"]
+            for hit in hits:
+                if take(hit) is False:
+                    return
+            if len(hits) < FINDINGS_PAGE:
+                return
+            after = hits[-1]["sort"]
+
+    def read(self, position, batch, limit):
+        level = batch.options.get("level", 12)
+        after = [int(position["after"][0]), str(position["after"][1])]
+        since = int(position.get("since") or after[0])
+        seen = {k: int(v) for k, v in (position.get("seen") or {}).items()}
+        floor = max(since, after[0] - int(self.lookback * 10 ** 9))
+        seen = {k: v for k, v in seen.items() if v >= floor}
+        state = {"n": 0, "stop": False}
+
+        def result():
+            kept = seen
+            low = since
+            if len(kept) > SEEN_MAX:
+                kept = dict(sorted(kept.items(), key=lambda kv: kv[1])[-SEEN_MAX:])
+                low = max(low, min(kept.values()))
+            return {"v5": 1, "after": list(after), "since": low, "seen": kept}
+
+        def feed(hit):
+            raw = json.dumps(finding_alert(hit), ensure_ascii=False).encode("utf-8")
+            state["n"] += 1
+            if batch.take(raw) and batch.total >= limit:
+                batch.more, state["stop"] = True, True
+            elif state["n"] >= FINDINGS_MAX:
+                batch.more, state["stop"] = True, True
+            return not state["stop"]
+
+        # 1. qualifying findings that arrived after the cursor had passed their time
+        if self.lookback and floor < after[0]:
+            late = []
+            names = JT5.severities_from(level)
+            query = {"bool": {"filter": [{"range": {"@timestamp": {"gte": ns_iso(floor), "lte": ns_iso(after[0])}}},
+                                         {"terms": {"wazuh.rule.level": names}}]}}
+            self._search_all(query, None, lambda hit: late.append(hit))
+            for hit in late:
+                key = (int(hit["sort"][0]), str(hit["sort"][1]))
+                # newer than the cursor: the main read takes it; at "since": the start marker itself
+                if key > (after[0], after[1]) or key[0] <= since or hit["_id"] in seen:
+                    continue
+                seen[hit["_id"]] = key[0]
+                if not feed(hit):
+                    return result()
+
+        # 2. everything after the cursor that is old enough to be complete
+        def take(hit):
+            after[:] = [int(hit["sort"][0]), str(hit["sort"][1])]
+            if finding_level(hit) >= level:
+                seen[hit["_id"]] = after[0]
+            return feed(hit)
+        query = {"range": {"@timestamp": {"lte": ns_iso(self.upper())}}}
+        self._search_all(query, list(after), take)
+        return result()
+
+    def newest_event_age(self):
+        """Seconds since the newest event reached the indexer, or None."""
+        res = self.ix.search(JT5.EVENTS, {"size": 1, "_source": ["@timestamp"],
+                                          "sort": [{"@timestamp": {"order": "desc", "numeric_type": "date_nanos"}}],
+                                          "query": {"match_all": {}}})
+        hits = res["hits"]["hits"]
+        if not hits:
+            return None
+        return now() - int(hits[0]["sort"][0]) / 10 ** 9
+
+
+def analysisd5_running(proc="/proc"):
+    """/proc/<pid>/comm is cut to 15 characters ("wazuh-manager-a" is authd, apid and analysisd
+    alike), so the program name is read from cmdline."""
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return True
+    readable = False
+    for pid in pids:
+        try:
+            with open(os.path.join(proc, pid, "cmdline"), "rb") as fh:
+                argv0 = fh.read().split(b"\0", 1)[0]
+        except OSError:
+            continue
+        readable = True
+        if os.path.basename(argv0) == b"wazuh-manager-analysisd":
+            return True
+    return not readable                  # cannot tell: never cry wolf
+
+
+def pipeline_problem5(wazuh, site, proc="/proc"):
+    if not analysisd5_running(proc):
+        return ("wazuh-manager-analysisd is not running: no event is decoded and no finding is written "
+                "from this node")
+    try:
+        stall = int(site.get("pipeline_stall_minutes") or 0)
+    except ValueError:
+        stall = 0
+    if stall > 0 and V5 is not None:
+        try:
+            age = V5.newest_event_age()
+        except Exception:
+            age = None
+        if age is not None and age > stall * 60:
+            return ("no new event reached the indexer for %d minutes: the analysis or the indexer may be "
+                    "stuck" % (age // 60))
+    return None
+
+
+def check_findings5(config):
+    """--check on 5.x: where findings are read from, instead of alerts.json."""
+    if config.get("node_type") != "master":
+        print("  findings: this node is a worker; on Wazuh 5.x findings are cluster wide and the digest "
+              "runs on the master only (here only wazuh-manager-analysisd is watched)")
+        return True
+    problem = V5.problem() if V5 is not None else "no findings reader"
+    if problem:
+        print("  PROBLEM: %s" % problem)
+        return False
+    try:
+        day = V5.ix.count(V5.index, {"range": {"@timestamp": {"gte": ns_iso(int((now() - 86400) * 10 ** 9))}}})
+        print("  findings: %s (indexer %s), {:,} in the last 24 hours; reading %d minutes behind, "
+              "late findings taken for %d minutes".format(day)
+              % (V5.index, getattr(V5.ix, "url", "?"), V5.settle // 60, V5.lookback // 60))
+    except Exception as exc:
+        print("  PROBLEM: findings: %s" % redact(str(exc)))
+        return False
+    return True
+
+
+def run5(args, wazuh):
+    """run() on a Wazuh 5.x manager (beta)."""
+    global _QUEUE, _NODE, _EMIT5, V5
+    j = load_jt5()
+    quiet = args.dry_run or args.check or args.test
+    _QUEUE = None
+    _EMIT5 = None if quiet else j.emit
+    site = read_site_settings(wazuh)
+    config, warnings5 = read_global_config5(site)
+    _NODE = config["node"]
+    master = config["node_type"] == "master"
+    # The 5.x-only keys are read above; build_options() sees the 4.x keys, as on 4.x.
+    options, fatal, warnings = build_options({k: v for k, v in site.items()
+                                              if k not in KEYS5 and k != "exclude_rules"}, config, args)
+    fatal = [f.replace(" in <global> of ossec.conf", CONF5_NOTE) for f in fatal]
+    warnings = warnings5 + warnings
+    # Findings of the stock 5.x rules have no number: a Sigma id or a rule UUID is accepted too.
+    for value in split_list(site.get("exclude_rules")):
+        if re.match(r"^[A-Za-z0-9_.:-]{1,80}$", value):
+            options["exclude_rules"].add(value)
+        else:
+            warnings.append("exclude_rules entry %r is not a rule id" % value)
+    if (site.get("link") or "auto").strip().lower() == "auto":
+        options["link"] = None   # the 4.x deep link (threat-hunting, rule.id) does not fit 5.x findings
+    settle = _minutes(site, "findings_settle_minutes", SETTLE, 60, warnings)
+    lookback = _minutes(site, "findings_lookback_minutes", LOOKBACK, 1440, warnings)
+    warnings.extend(load_names(site, wazuh))
+    context = make_context(config, options)
+
+    if args.test and args.test != "mail":
+        return send_test_channel(options, context, args.test)
+    if args.test:
+        return send_test(options, fatal, context)
+    if master:
+        try:
+            V5 = FindingSource(j.Indexer(), settle, lookback)
+        except Exception as exc:
+            V5 = FindingSource(None, settle, lookback, error=str(exc))
+        try:
+            for row in j.agents():
+                if row.get("ip") and str(row.get("ip")).lower() != "any":
+                    V5_AGENT_IPS["%03d" % int(row["id"])] = str(row["ip"])
+        except Exception:
+            pass                         # only names a source address; never stops the digest
+    if args.check:
+        return check(wazuh, config, options, fatal, warnings)
+    if args.dry_run:
+        if not master:
+            print("this node is a worker: on Wazuh 5.x the digest runs on the master only")
+            return 0
+        return digest(wazuh, options, fatal, warnings, context, dry_run=True, html=args.html)
+
+    lock = take_lock(os.path.join(wazuh, "var", "jt-alert-digest.lock"))
+    if lock is None:
+        return 0
+    agents_path = os.path.join(wazuh, "var", "jt-alert-digest.agents")
+    try:
+        trim_log(os.path.join(wazuh, "logs", "jt-alert-digest.log"))
+        try:
+            pipeline_watch(wazuh, site, options, fatal, context)
+        except Exception as exc:      # the watch never stops the digest
+            log("pipeline watch failed: %s" % redact(str(exc)))
+        if not master:
+            return 0
+        load_agents(agents_path)
+        return digest(wazuh, options, fatal, warnings, context)
+    finally:
+        if master:
+            save_agents(agents_path)
+        os.close(lock)
+
+
+# --------------------------------------------------------------------------
 # Pipeline watch: when this node's analysisd is not running, no rule can say so - the program
 # that would raise the alert is the one that stopped. This script runs from cron and mails
 # directly, so it tells the people instead: after two runs in a row see the problem (a restart
@@ -5363,6 +5828,8 @@ def run(args):
 # Optional: pipeline_stall_minutes = N also counts N minutes without a new alert as a problem.
 
 PIPELINE_REMIND = 3600
+START_HINT = ("Start it with: /var/ossec/bin/wazuh-control start "
+              "(starts only what is not running), then check the last lines of ossec.log.")
 
 
 def analysisd_running(proc="/proc"):
@@ -5436,7 +5903,8 @@ def pipeline_notice(options, fatal, context, title, detail, level):
 
 
 def pipeline_watch(wazuh, site, options, fatal, context, proc="/proc"):
-    if not os.path.exists(os.path.join(wazuh, "bin", "wazuh-analysisd")):
+    five = JT5 is not None and is_5x_tree(wazuh)
+    if not five and not os.path.exists(os.path.join(wazuh, "bin", "wazuh-analysisd")):
         return None                      # not a manager (a copy of the tree, a test): nothing to watch
     path = os.path.join(wazuh, "var", "jt-alert-digest.pipeline")
     try:
@@ -5446,7 +5914,7 @@ def pipeline_watch(wazuh, site, options, fatal, context, proc="/proc"):
         st = {}
     if not isinstance(st, dict):
         st = {}
-    problem = pipeline_problem(wazuh, site, proc)
+    problem = (pipeline_problem5 if five else pipeline_problem)(wazuh, site, proc)
     t = now()
     if problem:
         st.setdefault("since", t)
@@ -5454,9 +5922,8 @@ def pipeline_watch(wazuh, site, options, fatal, context, proc="/proc"):
         if st["seen"] >= 2 and t - float(st.get("sent") or 0) >= PIPELINE_REMIND:
             minutes = int((t - st["since"]) // 60)
             sent = pipeline_notice(options, fatal, context, "Wazuh alert pipeline stopped",
-                                   "%s (noticed %d minutes ago). Start it with: /var/ossec/bin/wazuh-control start "
-                                   "(starts only what is not running), then check the last lines of ossec.log."
-                                   % (problem, minutes), 14)
+                                   ("%s (noticed %d minutes ago). " % (problem, minutes))
+                                   + (START_HINT5 if five else START_HINT), 14)
             st["sent"] = t
             log("pipeline: %s; notice sent by %s" % (problem, ", ".join(sent) or "nothing (no way out configured)"))
     elif st.get("since"):
@@ -5491,16 +5958,21 @@ def digest(wazuh, options, fatal, warnings, context, dry_run=False, html=False):
     record under its name ("zulip", "teams", "telegram", ...). No channel's
     failure or crash moves, loses or repeats another's work.
     """
-    alerts_path = os.path.join(wazuh, "logs", "alerts", "alerts.json")
+    alerts_path = V5 or os.path.join(wazuh, "logs", "alerts", "alerts.json")
     state_path = os.path.join(wazuh, "var", "jt-alert-digest.state")
     channels = options.get("channels") or []
-    try:
-        stat_alerts(alerts_path)
-        unreadable = None if os.access(alerts_path, os.R_OK) else "permission denied"
-    except OSError as exc:
-        unreadable = exc.strerror or str(exc)
-    if unreadable:
-        fatal = fatal + ["cannot read %s: %s" % (alerts_path, unreadable)]
+    if V5 is not None:
+        unreadable = V5.problem()
+        if unreadable:
+            fatal = fatal + [unreadable]
+    else:
+        try:
+            stat_alerts(alerts_path)
+            unreadable = None if os.access(alerts_path, os.R_OK) else "permission denied"
+        except OSError as exc:
+            unreadable = exc.strerror or str(exc)
+        if unreadable:
+            fatal = fatal + ["cannot read %s: %s" % (alerts_path, unreadable)]
 
     state, problem = load_state(state_path)
     if state is None and problem is None:
@@ -5508,7 +5980,7 @@ def digest(wazuh, options, fatal, warnings, context, dry_run=False, html=False):
             print("first run: would start at the end of alerts.json and send nothing")
             return 0
         start = end_position(alerts_path) if not unreadable else \
-            {"ino": None, "dev": None, "path": None, "offset": 0}
+            (V5.unknown() if V5 is not None else {"ino": None, "dev": None, "path": None, "offset": 0})
         state = fresh_state(start)
         state["daily"] = init_daily(options)
         for ch in channels:
@@ -5524,7 +5996,9 @@ def digest(wazuh, options, fatal, warnings, context, dry_run=False, html=False):
         # since the last good position, so start at the top of today's file.
         lost.append("%s; reading again from the start of the current alert file" % problem)
         state = fresh_state({"ino": None, "dev": None, "path": None, "offset": 0})
-        if not unreadable:
+        if V5 is not None:
+            state["pos"] = V5.unknown() if unreadable else V5.start_of_day()
+        elif not unreadable:
             info = stat_alerts(alerts_path)
             state["pos"] = {"ino": info.st_ino, "dev": info.st_dev, "offset": 0,
                             "path": find_by_inode(os.path.dirname(alerts_path),
@@ -6002,15 +6476,18 @@ def check_mail(wazuh, config, options, fatal, warnings):
             print("  warning: %s" % warning)
 
     alerts_path = os.path.join(wazuh, "logs", "alerts", "alerts.json")
-    try:
-        info = os.stat(alerts_path)
-        print("  alerts.json: %s bytes, inode %d, is %s" % (
-            "{:,}".format(info.st_size), info.st_ino,
-            find_by_inode(os.path.dirname(alerts_path), info.st_ino, info.st_dev)
-            or "(no dated name found)"))
-    except OSError as exc:
-        print("  PROBLEM: alerts.json: %s" % (exc.strerror or exc))
-        ok = False
+    if JT5 is not None:
+        ok = check_findings5(config) and ok
+    else:
+        try:
+            info = os.stat(alerts_path)
+            print("  alerts.json: %s bytes, inode %d, is %s" % (
+                "{:,}".format(info.st_size), info.st_ino,
+                find_by_inode(os.path.dirname(alerts_path), info.st_ino, info.st_dev)
+                or "(no dated name found)"))
+        except OSError as exc:
+            print("  PROBLEM: alerts.json: %s" % (exc.strerror or exc))
+            ok = False
     state, problem = load_state(os.path.join(wazuh, "var", "jt-alert-digest.state"))
     if problem:
         print("  PROBLEM: %s" % problem)
@@ -6024,8 +6501,13 @@ def check_mail(wazuh, config, options, fatal, warnings):
                                                                   failure.get("kind")))
             if isinstance(failure, dict) else "last send succeeded"))
     queue = os.path.join(wazuh, "queue", "sockets", "queue")
-    print("  event queue: %s" % ("present" if os.path.exists(queue)
-                                 else "MISSING, failures would reach only this log"))
+    if JT5 is not None:
+        queue = getattr(JT5, "INGEST", os.path.join(wazuh, "queue", "sockets", "engine-ingest-http.sock"))
+        print("  event queue (engine ingest socket): %s" % ("present" if os.path.exists(queue)
+                                                            else "MISSING, failures would reach only this log"))
+    else:
+        print("  event queue: %s" % ("present" if os.path.exists(queue)
+                                     else "MISSING, failures would reach only this log"))
     if fatal:
         return 1
     if server.startswith("/"):

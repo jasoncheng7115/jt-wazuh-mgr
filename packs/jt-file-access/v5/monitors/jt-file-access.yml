@@ -1,0 +1,177 @@
+# jt-file-access 4.x frequency and time-of-day rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Sigma rules have no time condition and no frequency, so these run over the pack's findings
+# (format: see packs/jt-fail2ban/v5/monitors/, built by lib/pack5.py monitor_body).
+#
+# Time of day and weekday: "latest" is the newest finding of a group (@timestamp, max), converted to
+# the site's time zone in the condition. 4.x used the manager's local time; 5.x has no such thing, so
+# the zone is written here: Asia/Taipei. Change ZoneId.of('Asia/Taipei') in every condition (and the
+# hours 20 / 7, the weekend = Saturday and Sunday) for another site.
+#   night    20:00-07:00                               (4.x <time>8 pm - 7 am</time>)
+#   weekend  Saturday or Sunday, outside night hours   (4.x <weekday>weekends</weekday>; at night
+#            4.x gave the night rule, loaded first)
+# A bucket whose newest finding falls in the night or weekend counts as a night or weekend group: a
+# window that crosses 20:00 is judged by its last read.
+#
+# Windows: 4.x used 2 minutes; findings are written one or two minutes after the event, so every
+# window is 5 minutes (counts per 5 minutes, slightly more sensitive than 4.x).
+# Groups: Linux by host and login uid (user.id = auid; reads by daemons without a login uid have no
+# user.id and are not counted), Windows by host and account (4.x same_location + same_field).
+# ---------------------------------------------------------------- Linux (findings of 133800, 133801, 133811)
+
+- id: '133805'
+  title: "Confidential files read out of hours (20:00-07:00) by one login uid"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133800}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* night: newest read 20:00-07:00 */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 1 && night;"
+
+- id: '133806'
+  title: "Confidential files read at the weekend by one login uid"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133800}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* weekend: newest read on Saturday or Sunday */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 1 && wkend && !night;"
+
+- id: '133807'
+  title: "Forty or more confidential files read in 5 minutes by one login uid: bulk copy or collection"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133800}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 40 or more files, working hours */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 40 && !night && !wkend;"
+
+- id: '133808'
+  title: "Twenty or more confidential files read out of hours in 5 minutes by one login uid: bulk copy at night"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133800}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 20 or more files, newest 20:00-07:00 */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 20 && night;"
+
+- id: '133816'
+  title: "Twenty or more confidential files read at the weekend in 5 minutes by one login uid: bulk copy at the weekend"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133800}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 20 or more files, newest on Saturday or Sunday */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 20 && wkend && !night;"
+
+- id: '133815'
+  title: "Ten or more refused accesses to confidential files in 5 minutes by one login uid: someone is trying files they may not open"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133801}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  count: 10
+
+- id: '133813'
+  title: "Twenty or more confidential files deleted in 5 minutes by one login uid: mass deletion"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133811}
+  window: 5m
+  group_by: [wazuh.agent.name, user.id]
+  count: 20
+
+# ---------------------------------------------------------------- Windows (findings of 133820, 133822, 133832)
+
+- id: '133827'
+  title: "Confidential files read out of hours (20:00-07:00) by one Windows account"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133820}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* night: newest read 20:00-07:00 */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 1 && night;"
+
+- id: '133828'
+  title: "Confidential files read at the weekend by one Windows account"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133820}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* weekend: newest read on Saturday or Sunday */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 1 && wkend && !night;"
+
+- id: '133829'
+  title: "Forty or more confidential files read in 5 minutes by one Windows account: bulk copy or collection"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133820}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 40 or more files, working hours */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 40 && !night && !wkend;"
+
+- id: '133830'
+  title: "Twenty or more confidential files read out of hours in 5 minutes by one Windows account: bulk copy at night"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133820}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 20 or more files, newest 20:00-07:00 */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 20 && night;"
+
+- id: '133838'
+  title: "Twenty or more confidential files read at the weekend in 5 minutes by one Windows account: bulk copy at the weekend"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133820}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  metrics:
+    reads: {count: {}}
+    latest: {last: {}}
+  condition: "/* 20 or more files, newest on Saturday or Sunday */ def t = ZonedDateTime.ofInstant(Instant.ofEpochMilli((long) latest), ZoneId.of('Asia/Taipei')); def h = t.getHour(); def wkend = t.getDayOfWeek().getValue() >= 6; def night = h >= 20 || h < 7; return reads >= 20 && wkend && !night;"
+
+- id: '133831'
+  title: "Twenty or more confidential files deleted in 5 minutes by one Windows account: mass deletion"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133822}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  count: 20
+
+- id: '133833'
+  title: "Ten or more refused accesses to confidential files in 5 minutes by one Windows account"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-file-access-133832}
+  window: 5m
+  group_by: [wazuh.agent.name, user.name]
+  count: 10

@@ -1,0 +1,48 @@
+# The manager's check of which hosts scan (4.x etc/jt-packs/bin/jt-yara-inventory.py, rules
+# 133441-133449). The 4.x script writes one JSON event per finding to the manager's own queue with
+# location jt-yara-inventory:
+#   {"jt_yara_inv":{"event":"silent","agent_id":"012","agent_name":"web1","hours":40,
+#                   "last":"2026-11-20 04:17","why":"agent group yara","state":"ok","change":"new"}}
+#   event: silent | missing | unexpected | back | error (detail)
+# On 5.x the same script (its 5.x mode, master only) sends the same JSON through the engine ingest
+# socket as the manager's own event (queue 1, agent 000, this location).
+# Only that location is taken: the same JSON read from a file is not the checker (4.x 133440).
+# Fields: event.action inventory-<event>; host.name the agent name; agent.id; event.reason why the
+# host is expected (missing) or the error detail; message a readable summary.
+name: decoder/jt-yara-inventory/0
+enabled: true
+metadata:
+  title: jt-yara inventory check
+  author: Jason Tools
+  description: Events of the jt-yara inventory check on the manager (expected hosts that never reported, stopped reporting, report again, or report without being expected).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-yara-inventory' AND is_string($_tmp_json.jt_yara_inv.event)"
+normalize:
+  - map:
+      - event.kind: state
+      - event.module: yara
+      - event.provider: jt-yara-inventory
+      - event.dataset: jt-yara.inventory
+      - event.action: "concat('inventory-', $_tmp_json.jt_yara_inv.event)"
+      - host.name: $_tmp_json.jt_yara_inv.agent_name
+      - agent.id: $_tmp_json.jt_yara_inv.agent_id
+      - _yi.why: $_tmp_json.jt_yara_inv.why
+      - _yi.last: $_tmp_json.jt_yara_inv.last
+      - _yi.hours: $_tmp_json.jt_yara_inv.hours
+      - _yi.detail: $_tmp_json.jt_yara_inv.detail
+  - check: "is_number($_yi.hours)"
+    map:
+      - _yi.hours: to_string($_yi.hours)
+  - check: "$_tmp_json.jt_yara_inv.event == 'missing' AND is_string($_yi.why)"
+    map:
+      - event.reason: $_yi.why
+  - check: "$_tmp_json.jt_yara_inv.event == 'error' AND is_string($_yi.detail)"
+    map:
+      - event.reason: $_yi.detail
+      - event.outcome: failure
+  - check: "$_tmp_json.jt_yara_inv.event == 'silent' AND is_string($_yi.hours) AND is_string($_yi.last)"
+    map:
+      - message: "concat('no status for ', $_yi.hours, ' hours (last: ', $_yi.last, ')')"

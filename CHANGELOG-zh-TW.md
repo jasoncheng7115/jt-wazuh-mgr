@@ -4,6 +4,19 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.63.0（2026-12-20）
+
+**Wazuh 5.0（beta）：38 個規則套件全部都有 5.x 內容了。** 本版新增：jt-portable-detect、jt-win-attack、jt-file-access、jt-linux-integrity、jt-yara、jt-container-vuln、jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-ai-agent、jt-malware-hash（1,447 個記錄測試案例，在 5.0.0 GA 全部通過）。38 個套件合計 5,402 個案例全過。
+
+- **Windows、檔案完整性與 auditd**：5.0 由 Wazuh 自己的整合（windows、wazuh-fim、auditd）把這些事件解成 ECS 欄位，套件的 Sigma 規則讀它們的輸出。Windows 案例重放 5.0 agent 送出的事件 XML；每個檔案完整性案例都重放兩次，一次是 4.14 agent 的 syscheck 事件，一次是 5.0 agent 的 FIM 事件。jt-portable-detect、jt-win-attack、jt-linux-integrity、jt-php 的規則由 4.x 規則樹產生（`v5/build_rules.py`、`gen_rules.py`），一個事件得到的 finding 與 4.x 相同而且只有一筆。
+- **5.x 上的 manager 端腳本**：5.0 manager 沒有 analysisd 的佇列 socket、沒有 alerts.json，也沒有 syscollector 資料表。新的 `packs5-base/scripts/jt5.py` 把事件送進引擎（`engine-ingest-http.sock` 的 `/events/enriched`）、以 manager 自己的帳號（keystore 裡的）讀 indexer、讀 agent 表。jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-ai-agent、jt-yara、jt-malware-hash 的腳本在 `--wazuh-path` 指向 5.x 樹時改用它，只在 master 執行；在 4.x 上行為不變（4.x 測試照原樣通過）。在 5.x 安裝套件時，也會把 `v5/manager.yml` 列出的腳本與 jt5.py 複製到 `/var/wazuh-manager/etc/jt-packs/bin/` 並排程；移除套件時一併移除。
+- **jt-alert-digest 在 5.x** 讀 findings（`wazuh-findings-v5-*`），每個管道各有讀取位置；5.x 的 manager 設定已沒有寄信設定，改寫在 `jt-alert-digest.conf`（`smtp_server`、`email_from`、`email_to`、`email_alert_level`）。
+- **jt-malware-hash 在 5.x**：5.0 的 KVDB 約只能放 1,100 個雜湊（100 KB，不能調），大清單搬不過去。檔案完整性與 Sysmon 的雜湊交給 Wazuh 內建的威脅情資比對（約 5.4 萬個雜湊），情資裡沒有的免 key 來源（signature-base、LOLDrivers 的有弱點驅動）放進分片的 KVDB；從 jt-wazuh-mgr 上傳更新程式產生的 KVDB 檔案還沒做。
+- **jt-runtime-vuln 在 5.x**：5.0 的弱點掃描沒有 KEV 標記，所以 KEV 檢查改成拿 CISA 清單比對弱點狀態，逐一回報新出現的 agent 與 CVE。未評分的弱點不需要我們的規則：Wazuh 自己的規則就會報。
+- **安裝程式**：全部套件裝上後約有 300 個 monitor，超過 OpenSearch 預設的 mustache 樣板快取（100 個）與編譯速率（5 分鐘 75 次），每個 monitor 執行都失敗（Failed to compile inline script）。5.x 安裝時會調高 `script.context.template.cache_max_size` 與 `max_compilations_rate`（只調高、不調低）。另外把 `search.query.max_query_string_length`（預設 32,000）調到 200,000：全部套件裝上後，部分偵測器的規則轉成的 Lucene 查詢字串超過上限，偵測器每分鐘都拒絕，那些規則永遠不會命中。已在 GA 測試機以安裝程式一起裝上 38 個套件、把真實事件送進引擎驗證：jt-linux-integrity、jt-portable-detect、jt-win-attack 的正規表示式規則在偵測器本身也會產生 finding，不只是記錄測試。
+- 已知限制寫在各套件的 PORTING.md：還是 4.14 的 Windows agent 送的事件，5.0 的 Windows 整合解不出來（要升級 Windows agent）；`event.original` 不建索引，沒有規則比對它；jt-file-access 的下班時段規則是 monitor，時區寫在裡面（Asia/Taipei）；部分事件會同時有 Wazuh 內建規則與本套件的 finding；5.x 的主動回應不由規則觸發，jt-yara 的「檔案變動就掃描」要在 Dashboard 設管道與 monitor。
+- 腳本加上 5.x 模式的套件版本（4.x 不變）：jt-yara 1.1.2、jt-runtime-vuln 1.1.1、jt-ai-agent 1.7.1、jt-alert-digest 1.16.1、jt-wazuh-health 1.0.1、jt-malware-hash 1.7.1、jt-php 1.3.2。
+
 ## v1.62.0（2026-12-20）
 
 **Wazuh 5.0（beta）：38 個規則套件裡已有 26 個提供 5.x 內容。** 本版新增：jt-keycloak、jt-nextcloud、jt-zpush、jt-ucs、jt-opnsense、jt-pmg、jt-jitsi、jt-odoo、jt-ipam、jt-vc-portal、jt-rustdesk、jt-zulip、jt-sharetech、jt-docker（2,242 個記錄測試案例，在 5.0.0 GA 全部通過）。26 個套件合計 3,955 個案例全過。

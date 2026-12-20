@@ -1,0 +1,62 @@
+# Sysmon events 4 (service state change) and 255 (driver or service error), as a 5.x agent sends them
+# (the event XML, read the way the standard decoder/windows-event/0 reads it).
+#
+# Every other Windows event this pack looks at is decoded by the STANDARD windows integration and the
+# pack's Sigma rules read that output. These two are decoded here because the standard decoder does
+# not map the fields the 4.x rules need: event 4 loses its State (started / stopped are the same
+# event), event 255 loses its ID (IMAGE_LOAD, DriverCommunication, ...). The standard space still
+# indexes its own copy; this copy carries service.state, error.id and error.message.
+#
+# Only Sysmon 4 and 255 are accepted (one decoder takes an event among its siblings, so a broader
+# check would take events other packs decode, such as jt-ioc's Sysmon 3). Kept: event 4 with state
+# Stopped (rule 134026) and every 255 except the IMAGE_LOAD "Failed to find process image name" race,
+# which 4.x rule 134027 quieted (level 2, not ported): that one and Sysmon starting are discarded.
+name: decoder/jt-win-attack-sysmon/0
+enabled: true
+metadata:
+  title: jt-win-attack Sysmon state and errors
+  author: Jason Tools
+  description: Sysmon service state changes (event 4) and driver or service errors (event 255).
+  references:
+    - https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+parents:
+  - decoder/jt-core/0
+check: "starts_with($event.original, '<Event xmlns=') AND contains($event.original, 'Microsoft-Windows-Sysmon') AND (contains($event.original, '<EventID>4</EventID>') OR contains($event.original, '<EventID>255</EventID>'))"
+normalize:
+  - map:
+      - _win: "parse_xml($event.original, windows)"
+      - event.code: $_win.System.EventID.#text
+      - host.name: $_win.System.Computer.#text
+      - event.kind: event
+      - event.module: sysmon
+      - event.provider: Microsoft-Windows-Sysmon
+      - event.dataset: jt-win-attack.sysmon
+  - check: "$event.code == '4'"
+    map:
+      - event.category: array_append(process)
+      - event.type: array_append(change)
+      - event.action: sysmon-state-changed
+      - service.name: Sysmon
+      - service.state: lowercase($_win.EventData.State)
+      - service.version: $_win.EventData.Version
+  - check: "$event.code == '255'"
+    map:
+      - event.category: array_append(process)
+      - event.type: array_append(error)
+      - event.action: sysmon-error
+      - error.id: $_win.EventData.ID
+      - error.message: $_win.EventData.Description
+      - _tmp.id: lowercase($_win.EventData.ID)
+      - _tmp.msg: lowercase($_win.EventData.Description)
+  - check: "$_win.System.Provider.@Name != 'Microsoft-Windows-Sysmon'"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - check: "$event.code == '4' AND $service.state != 'stopped'"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - check: "$event.code == '255' AND $_tmp.id == 'image_load' AND starts_with($_tmp.msg, 'failed to find process image name')"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _win: delete()
+      - _tmp: delete()

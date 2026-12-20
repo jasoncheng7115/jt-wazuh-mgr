@@ -1,0 +1,652 @@
+[
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node02\",\"error_class\":\"rcpt-450\",\"error\":\"recipients refused: soc@example.com: 450 4.7.1 Client host rejected: cannot find your reverse hostname, [192.0.2.37] ERROR\",\"server\":\"192.0.2.25:25\",\"pending\":6,\"oldest\":\"2026-10-09T23:41:02.113+0800\",\"age_minutes\":17,\"attempts\":9,\"failing_since\":\"2026-10-09 23:41:02\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131111"
+  ],
+  "from4x": "131111 L10",
+  "note": "the 1.4 script's delivery failure, shaped like the worker's real PTR refusal (sanitised); contains ERROR but must not fall to 131100",
+  "fields": {
+   "service.name": "mail",
+   "service.node.name": "node02",
+   "error.type": "rcpt-450",
+   "event.outcome": "failure",
+   "message": "6 alerts waiting (rcpt-450): recipients refused: soc@example.com: 450 4.7.1 Client host rejected: cannot find your reverse hostname, [192.0.2.37] ERROR"
+  }
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node02\",\"error_class\":\"rcpt-450\",\"error\":\"recipients refused: soc@example.com: 450 4.7.1 Client host rejected\",\"server\":\"192.0.2.25:25\",\"pending\":164,\"oldest\":\"2026-10-06T09:36:12.201+0800\",\"age_minutes\":121,\"attempts\":61,\"failing_since\":\"2026-10-06 09:36:12\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131112"
+  ],
+  "from4x": "131112 L12",
+  "note": "two hours without delivery escalates",
+  "fields": {
+   "message": "nothing delivered for 121 minutes, 164 alerts waiting (rcpt-450)"
+  }
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node02\",\"reason\":\"the rotated alert file 2026/Oct/ossec-alerts-10.json is gone, so the alerts written after byte 52311 of it were not read\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131113"
+  ],
+  "from4x": "131113 L12",
+  "note": "alerts lost for good"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node02\",\"sent_late\":164,\"failed_minutes\":725,\"failing_since\":\"2026-10-06 09:36:12\",\"attempts\":363,\"error_class\":\"rcpt-450\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131114"
+  ],
+  "from4x": "131114 L3",
+  "note": "delivery recovered, visible but not a warning"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"exception\":\"PermissionError at jt-alert-digest.py:991\",\"error\":\"[Errno 13] Permission denied: '/var/ossec/var/jt-alert-digest.state.tmp'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131115"
+  ],
+  "from4x": "131115 L10",
+  "note": "unhandled exception in the script",
+  "fields": {
+   "error.type": "PermissionError at jt-alert-digest.py:991",
+   "message": "PermissionError at jt-alert-digest.py:991: [Errno 13] Permission denied: '/var/ossec/var/jt-alert-digest.state.tmp'"
+  }
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"problem\":\"a password is only sent over TLS: set tls = required, verify or implicit\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131116"
+  ],
+  "from4x": "131116 L12",
+  "note": "configuration that cannot deliver"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"problem\":\"no email_to in <global> of ossec.conf\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131116"
+  ],
+  "from4x": "131116 L12",
+  "note": "configuration that cannot deliver: a fresh manager without mail settings"
+ },
+ {
+  "event": "jt-alert-digest: ERROR could not send 6 alerts through 192.0.2.25: SMTPRecipientsRefused: {'soc@example.com': (450, b'4.7.1 Client host rejected: cannot find your reverse hostname, [192.0.2.37]')}",
+  "location": "jt-alert-digest",
+  "rules": [],
+  "from4x": "131100 L10",
+  "note": "not ported (pre-1.4 plain text line; only 1.17+ copies run on 5.x): no finding. 4.x: real 1.3 payload from the worker (sanitised): an old copy still raises its failure"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"heartbeat\",\"node\":\"node01\"}}",
+  "location": "jt-alert-digest",
+  "rules": [],
+  "from4x": "no alert",
+  "note": "near miss: an event this rule file does not know stops at the level 0 base 131110"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed_later\",\"node\":\"node01\",\"error\":\"x\"}}",
+  "location": "jt-alert-digest",
+  "rules": [],
+  "from4x": "no alert",
+  "note": "near miss: event names are anchored"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node02\",\"pending\":164,\"age_minutes\":121}}",
+  "location": "/var/log/app/events.json",
+  "rules": [],
+  "from4x": "no alert",
+  "note": "near miss: the same JSON from any other location (a monitored file) is not the digest"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node02\",\"reason\":\"x\"}}",
+  "location": "/var/ossec/logs/jt-alert-digest.log",
+  "rules": [],
+  "from4x": "no alert",
+  "note": "near miss: location is anchored, so a monitored copy of the cron log does not match"
+ },
+ {
+  "event": "{\"other\":{\"event\":\"delivery_failed\"}}",
+  "location": "jt-alert-digest",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "near miss: JSON without the jt_alert_digest object is not ours (built-in 1002 takes the word \"failed\" at level 2, no alert)"
+ },
+ {
+  "event": "jt-alert-digest: sent 3 alerts in 2 groups, <176031@example.com>",
+  "location": "jt-alert-digest",
+  "rules": [],
+  "from4x": "no alert",
+  "note": "near miss: a non-error text line at the digest location"
+ },
+ {
+  "event": "jt-alert-digest: ERROR could not send 6 alerts through 192.0.2.25: ConnectionRefusedError: [Errno 111] Connection refused",
+  "location": "/var/ossec/logs/jt-alert-digest.log",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "near miss: the 1.3 text read from the cron log file by a localfile is not 131100 (location anchored); built-in 1002 records it at level 2"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node02\",\"channel\":\"zulip\",\"error_class\":\"http-502\",\"error\":\"HTTP 502: Bad Gateway\",\"server\":\"https://chat.example.com\",\"pending\":4,\"oldest\":\"2026-10-18T09:12:00.000+0800\",\"age_minutes\":12,\"attempts\":6,\"failing_since\":\"2026-10-18 09:12:30\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131121"
+  ],
+  "from4x": "131121 L10",
+  "note": "1.5: Zulip transient failure (5xx) is the Zulip child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node02\",\"channel\":\"zulip\",\"error_class\":\"timeout\",\"error\":\"chat.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131122"
+  ],
+  "from4x": "131122 L12",
+  "note": "1.5: Zulip posts undelivered for two hours"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node02\",\"channel\":\"zulip\",\"reason\":\"412 alerts from 2026-10-16T01:00:00.000+0800 to 2026-10-17T02:00:00.000+0800 were older than 24 hours and were not posted to Zulip\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131123"
+  ],
+  "from4x": "131123 L12",
+  "note": "1.5: Zulip backlog bound reached"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node02\",\"channel\":\"zulip\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-18 09:12:30\",\"attempts\":19,\"error_class\":\"http-502\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131124"
+  ],
+  "from4x": "131124 L3",
+  "note": "1.5: Zulip posting again",
+  "fields": {
+   "service.name": "zulip",
+   "event.outcome": "success",
+   "message": "delivering again after 37 minutes (http-502), 4 alerts sent late"
+  }
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"zulip\",\"exception\":\"KeyError at jt-alert-digest.py:2101\",\"error\":\"'stream_id'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131125"
+  ],
+  "from4x": "131125 L10",
+  "note": "1.5: crash in the Zulip channel only"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"zulip\",\"problem\":\"HTTP 401 INVALID_API_KEY: Invalid API key\",\"error_class\":\"http-401-INVALID_API_KEY\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131126"
+  ],
+  "from4x": "131126 L12",
+  "note": "1.5: Zulip refused the key (401) is a configuration failure"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"zulip\",\"problem\":\"HTTP 400 STREAM_DOES_NOT_EXIST: Channel 'wazuh' does not exist\",\"error_class\":\"http-400-STREAM_DOES_NOT_EXIST\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131126"
+  ],
+  "from4x": "131126 L12",
+  "note": "1.5: the bot cannot see the channel"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"zulip\",\"problem\":\"zulip_api_key_file /var/ossec/etc/jt-packs/zulip.key must belong to root and be readable by root only (chmod 600)\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131126"
+  ],
+  "from4x": "131126 L12",
+  "note": "1.5: key file with loose permissions"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"pagerduty\",\"error_class\":\"x\",\"pending\":1}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131111"
+  ],
+  "from4x": "131111 L10",
+  "note": "near miss: an unknown channel stays at the generic rule"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"zulipx\",\"sent_late\":1}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131114"
+  ],
+  "from4x": "131114 L3",
+  "note": "near miss: channel is anchored"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"teams\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131131"
+  ],
+  "from4x": "131131 L10",
+  "note": "1.13: teams delivery_failed is the teams child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"teams\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131132"
+  ],
+  "from4x": "131132 L12",
+  "note": "1.13: teams undelivered is the teams child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"teams\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131133"
+  ],
+  "from4x": "131133 L12",
+  "note": "1.13: teams skipped is the teams child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"teams\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131134"
+  ],
+  "from4x": "131134 L3",
+  "note": "1.13: teams recovered is the teams child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"teams\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131135"
+  ],
+  "from4x": "131135 L10",
+  "note": "1.13: teams crashed is the teams child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"teams\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131136"
+  ],
+  "from4x": "131136 L12",
+  "note": "1.13: teams config_error is the teams child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"telegram\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131141"
+  ],
+  "from4x": "131141 L10",
+  "note": "1.13: telegram delivery_failed is the telegram child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"telegram\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131142"
+  ],
+  "from4x": "131142 L12",
+  "note": "1.13: telegram undelivered is the telegram child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"telegram\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131143"
+  ],
+  "from4x": "131143 L12",
+  "note": "1.13: telegram skipped is the telegram child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"telegram\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131144"
+  ],
+  "from4x": "131144 L3",
+  "note": "1.13: telegram recovered is the telegram child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"telegram\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131145"
+  ],
+  "from4x": "131145 L10",
+  "note": "1.13: telegram crashed is the telegram child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"telegram\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131146"
+  ],
+  "from4x": "131146 L12",
+  "note": "1.13: telegram config_error is the telegram child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"slack\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131151"
+  ],
+  "from4x": "131151 L10",
+  "note": "1.13: slack delivery_failed is the slack child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"slack\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131152"
+  ],
+  "from4x": "131152 L12",
+  "note": "1.13: slack undelivered is the slack child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"slack\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131153"
+  ],
+  "from4x": "131153 L12",
+  "note": "1.13: slack skipped is the slack child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"slack\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131154"
+  ],
+  "from4x": "131154 L3",
+  "note": "1.13: slack recovered is the slack child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"slack\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131155"
+  ],
+  "from4x": "131155 L10",
+  "note": "1.13: slack crashed is the slack child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"slack\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131156"
+  ],
+  "from4x": "131156 L12",
+  "note": "1.13: slack config_error is the slack child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"discord\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131161"
+  ],
+  "from4x": "131161 L10",
+  "note": "1.13: discord delivery_failed is the discord child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"discord\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131162"
+  ],
+  "from4x": "131162 L12",
+  "note": "1.13: discord undelivered is the discord child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"discord\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131163"
+  ],
+  "from4x": "131163 L12",
+  "note": "1.13: discord skipped is the discord child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"discord\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131164"
+  ],
+  "from4x": "131164 L3",
+  "note": "1.13: discord recovered is the discord child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"discord\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131165"
+  ],
+  "from4x": "131165 L10",
+  "note": "1.13: discord crashed is the discord child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"discord\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131166"
+  ],
+  "from4x": "131166 L12",
+  "note": "1.13: discord config_error is the discord child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"mattermost\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131171"
+  ],
+  "from4x": "131171 L10",
+  "note": "1.13: mattermost delivery_failed is the mattermost child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"mattermost\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131172"
+  ],
+  "from4x": "131172 L12",
+  "note": "1.13: mattermost undelivered is the mattermost child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"mattermost\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131173"
+  ],
+  "from4x": "131173 L12",
+  "note": "1.13: mattermost skipped is the mattermost child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"mattermost\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131174"
+  ],
+  "from4x": "131174 L3",
+  "note": "1.13: mattermost recovered is the mattermost child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"mattermost\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131175"
+  ],
+  "from4x": "131175 L10",
+  "note": "1.13: mattermost crashed is the mattermost child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"mattermost\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131176"
+  ],
+  "from4x": "131176 L12",
+  "note": "1.13: mattermost config_error is the mattermost child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"webhook\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131181"
+  ],
+  "from4x": "131181 L10",
+  "note": "1.13: webhook delivery_failed is the webhook child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"webhook\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131182"
+  ],
+  "from4x": "131182 L12",
+  "note": "1.13: webhook undelivered is the webhook child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"webhook\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131183"
+  ],
+  "from4x": "131183 L12",
+  "note": "1.13: webhook skipped is the webhook child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"webhook\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131184"
+  ],
+  "from4x": "131184 L3",
+  "note": "1.13: webhook recovered is the webhook child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"webhook\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131185"
+  ],
+  "from4x": "131185 L10",
+  "note": "1.13: webhook crashed is the webhook child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"webhook\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131186"
+  ],
+  "from4x": "131186 L12",
+  "note": "1.13: webhook config_error is the webhook child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"line\",\"error_class\":\"http-503\",\"error\":\"api.example.com: HTTP 503: Service Unavailable\",\"server\":\"api.example.com\",\"pending\":4,\"age_minutes\":6,\"attempts\":3}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131191"
+  ],
+  "from4x": "131191 L10",
+  "note": "1.13: line delivery_failed is the line child of 131111"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"undelivered\",\"node\":\"node01\",\"channel\":\"line\",\"error_class\":\"timeout\",\"error\":\"api.example.com: timed out\",\"pending\":31,\"age_minutes\":125}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131192"
+  ],
+  "from4x": "131192 L12",
+  "note": "1.13: line undelivered is the line child of 131112"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"skipped\",\"node\":\"node01\",\"channel\":\"line\",\"reason\":\"Discord refused a message as malformed 3 times, so it was dropped (HTTP 400 50035: Invalid Form Body); 3 alerts were in it, and the mail digest has them\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131193"
+  ],
+  "from4x": "131193 L12",
+  "note": "1.13: line skipped is the line child of 131113"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"recovered\",\"node\":\"node01\",\"channel\":\"line\",\"sent_late\":4,\"failed_minutes\":37,\"failing_since\":\"2026-10-28 09:12:30\",\"attempts\":19,\"error_class\":\"http-503\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131194"
+  ],
+  "from4x": "131194 L3",
+  "note": "1.13: line recovered is the line child of 131114"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"crashed\",\"node\":\"node01\",\"channel\":\"line\",\"exception\":\"KeyError at jt-alert-digest.py:3400\",\"error\":\"'url'\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131195"
+  ],
+  "from4x": "131195 L10",
+  "note": "1.13: line crashed is the line child of 131115"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"line\",\"problem\":\"HTTP 401: Unauthorized\",\"error_class\":\"http-401\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131196"
+  ],
+  "from4x": "131196 L12",
+  "note": "1.13: line config_error is the line child of 131116"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"node01\",\"channel\":\"slackx\",\"problem\":\"x\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131116"
+  ],
+  "from4x": "131116 L12",
+  "note": "near miss: a channel name that only starts like a known one stays at the generic rule (anchored)"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"node01\",\"channel\":\"line\",\"pending\":1}}",
+  "location": "/var/log/app/notify.json",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "near miss: a channel event from any other location is not the digest (built-in 1002 takes the word \"failed\" at level 2, no alert)"
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"config_error\",\"node\":\"manager\",\"problem\":\"smtp_server /opt/example/no-such-program is not an executable program\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131116"
+  ],
+  "from4x": "131116 L12",
+  "note": "emitted by the 5.x script on the GA manager (jt5.emit, 2026-12-20; path sanitised)",
+  "fields": {
+   "service.name": "mail",
+   "service.node.name": "manager",
+   "event.reason": "smtp_server /opt/example/no-such-program is not an executable program"
+  }
+ },
+ {
+  "event": "{\"jt_alert_digest\":{\"event\":\"delivery_failed\",\"node\":\"manager\",\"channel\":\"zulip\",\"error_class\":\"timeout\",\"error\":\"chat.example.com: timed out\",\"server\":\"https://chat.example.com\",\"pending\":3,\"oldest\":\"\",\"age_minutes\":0,\"attempts\":1,\"failing_since\":\"2026-12-20 09:59:03\"}}",
+  "location": "jt-alert-digest",
+  "rules": [
+   "131121"
+  ],
+  "from4x": "131121 L10",
+  "note": "emitted by the 5.x script on the GA manager (jt5.emit, 2026-12-20)",
+  "fields": {
+   "service.name": "zulip",
+   "service.address": "https://chat.example.com",
+   "message": "3 alerts waiting (timeout): chat.example.com: timed out"
+  }
+ }
+]

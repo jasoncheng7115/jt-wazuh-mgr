@@ -2,7 +2,7 @@
   "id": "jt-yara",
   "name": "YARA-X File Scanning",
   "name_zh": "YARA-X 檔案掃描",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "summary": "Scans every file that file integrity monitoring reports on web, application and temporary paths with YARA-X (YARA-Forge rules) through an active response, quarantines matches on hosts that allow it, and shows which hosts scan: each sends a daily status line that also proves the engine and rules work (a self-test scan), and the manager reports hosts that should scan but never did, stopped, run rules older than 30 days or cannot scan.",
   "summary_zh": "以主動回應用 YARA-X（YARA-Forge 規則）掃描檔案完整性監控在網站、應用程式與暫存路徑上回報的每個檔案，允許的主機會隔離命中的檔案，並看得到哪些主機在掃描：每台每天送一行狀態，其中的自我測試掃描證明引擎與規則能用；manager 端回報應該掃描卻從未回報、停止回報、規則超過 30 天或無法掃描的主機。",
   "rule_id_range": "133400-133499",
@@ -52,7 +52,7 @@
     {
       "name": "jt-yara-inventory.py",
       "dest": "etc/jt-packs/bin/jt-yara-inventory.py",
-      "sha256": "c0e6d04f7b8702e7b4553d04d88c1223972e1ec07a2fb410b49df6435ea66d9a",
+      "sha256": "3989ad94dd4cf2acee5fa89522a786c998c8cb9a7436e8b74310dae258a71fde",
       "cron": "41 * * * *",
       "args": "--wazuh-path {wazuh_path}",
       "description": "Reports hosts that should scan with YARA but never sent a status line, stopped sending it, or send it without being expected, from this node's alerts"

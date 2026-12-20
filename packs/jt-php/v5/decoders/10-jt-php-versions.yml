@@ -1,0 +1,174 @@
+# The manager's PHP version check (etc/jt-packs/bin/jt-php-versions.py; on 5.x it reads the package
+# inventory from the indexer on the master and hands each finding to the engine as the manager's own
+# event, queue 1, location jt-php, as the 4.x script wrote to analysisd's queue):
+#   {"jt_php":{"event":"version","change":"new","status":"behind_security","agent_id":"005",
+#     "agent_name":"web1","agent_ip":"192.0.2.5","branch":"8.2","kind":"upstream","installed":"8.2.29",
+#     "latest":"8.2.35","security_releases":6,"packages":"php8.2-fpm","packager":"deb.sury.org",
+#     "sapi":"web","since":"2026-10-22"}}
+#   {"jt_php":{"event":"release","branch":"8.3","latest":"8.3.36","previous":"8.3.35","security":"yes"}}
+#   {"jt_php":{"event":"status","state":"failing|stale|recovered|wdb_error|inventory_error","hours":0,"detail":"..."}}
+# Only that location is taken (4.x 133100 <location>^jt-php$): the same JSON in an application log
+# is not the checker.
+#
+# Fields (WCS; custom fields are refused by the engine):
+#   event.action    version-<change> (new, changed, reminder, fixed), release, status-<state>
+#   event.reason    version: the status (behind_security, eol, behind, current, distro, distro_eol,
+#                   removed); status: the error detail
+#   tags            jt-php.sapi-web | jt-php.sapi-cli | jt-php.sapi-desktop (what the install serves)
+#   host.name       the agent the finding is about (agent_name); agent.id its id
+#   package.name    the PHP packages (comma list); package.version the installed (or released)
+#                   version; package.vendor the packager (deb.sury.org, remi, ubuntu, debian, ...)
+#   message         a readable summary (latest release, how many security releases behind, branch)
+#   error.message   status: the detail; event.outcome failure | success
+name: decoder/jt-php-versions/0
+enabled: true
+metadata:
+  title: jt-php version check
+  author: Jason Tools
+  description: Events of the jt-php version check on the manager (PHP behind a php.net security release, on an unsupported branch, distribution packages, php.net releases, the check's own health).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+    - https://www.php.net/releases/
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-php' AND is_string($_tmp_json.jt_php.event)"
+normalize:
+  - map:
+      - event.module: jt-php
+      - event.provider: jt-php-versions
+      - event.dataset: jt-php.versions
+      - _pv.event: $_tmp_json.jt_php.event
+  - check: "is_string($_tmp_json.jt_php.installed)"
+    map:
+      - _pv.installed: $_tmp_json.jt_php.installed
+  - check: "is_string($_tmp_json.jt_php.latest) AND $_tmp_json.jt_php.latest != ''"
+    map:
+      - _pv.latest: $_tmp_json.jt_php.latest
+  - check: "is_string($_tmp_json.jt_php.branch)"
+    map:
+      - _pv.branch: $_tmp_json.jt_php.branch
+  - check: "is_string($_tmp_json.jt_php.packages) AND $_tmp_json.jt_php.packages != ''"
+    map:
+      - _pv.packages: $_tmp_json.jt_php.packages
+      - package.name: $_tmp_json.jt_php.packages
+  - check: "is_string($_tmp_json.jt_php.packager) AND $_tmp_json.jt_php.packager != ''"
+    map:
+      - _pv.packager: $_tmp_json.jt_php.packager
+      - package.vendor: $_tmp_json.jt_php.packager
+  - check: "is_number($_tmp_json.jt_php.security_releases)"
+    map:
+      - _pv.sec: to_string($_tmp_json.jt_php.security_releases)
+  - check: "is_string($_tmp_json.jt_php.agent_name) AND $_tmp_json.jt_php.agent_name != ''"
+    map:
+      - host.name: $_tmp_json.jt_php.agent_name
+  - check: "is_string($_tmp_json.jt_php.agent_id) AND $_tmp_json.jt_php.agent_id != ''"
+    map:
+      - agent.id: $_tmp_json.jt_php.agent_id
+
+  # ------------------------------------------------------------------ version findings
+  - check: "$_pv.event == 'version' AND is_string($_tmp_json.jt_php.change) AND is_string($_tmp_json.jt_php.status)"
+    map:
+      - event.kind: state
+      - event.category: array_append(package)
+      - event.type: array_append(info)
+      - event.action: "concat('version-', $_tmp_json.jt_php.change)"
+      - event.reason: $_tmp_json.jt_php.status
+      - _pv.status: $_tmp_json.jt_php.status
+  - check: "$_pv.event == 'version' AND exists($_pv.installed)"
+    map:
+      - package.version: $_pv.installed
+  - check: "$_pv.event == 'version' AND is_string($_tmp_json.jt_php.sapi) AND regex_match($_tmp_json.jt_php.sapi, '^(web|cli|desktop)$')"
+    map:
+      - _pv.tag: "concat('jt-php.sapi-', $_tmp_json.jt_php.sapi)"
+      - tags: array_append($_pv.tag)
+  # summary, one per status (the 4.x rule descriptions)
+  - check: "$_pv.status == 'behind_security' AND exists($_pv.installed) AND exists($_pv.latest) AND exists($_pv.sec)"
+    map:
+      - _pv.msg: "concat('PHP ', $_pv.installed, ' is missing security release ', $_pv.latest, ' (', $_pv.sec, ' security releases behind)')"
+  - check: "$_pv.status == 'eol' AND exists($_pv.installed) AND exists($_pv.branch)"
+    map:
+      - _pv.msg: "concat('PHP branch ', $_pv.branch, ' (', $_pv.installed, ') no longer receives security fixes from php.net')"
+  - check: "$_pv.status == 'behind' AND exists($_pv.installed) AND exists($_pv.latest)"
+    map:
+      - _pv.msg: "concat('PHP ', $_pv.installed, ' is behind bug-fix release ', $_pv.latest, ' (no security release missed)')"
+  - check: "$_pv.status == 'current' AND exists($_pv.installed) AND exists($_pv.branch)"
+    map:
+      - _pv.msg: "concat('PHP ', $_pv.installed, ' is the latest release of branch ', $_pv.branch)"
+  - check: "$_pv.status == 'distro' AND exists($_pv.installed)"
+    map:
+      - _pv.msg: "concat('PHP ', $_pv.installed, ' from the distribution; fixes come as distribution updates')"
+  - check: "$_pv.status == 'distro_eol' AND exists($_pv.installed) AND exists($_pv.branch)"
+    map:
+      - _pv.msg: "concat('distribution PHP ', $_pv.installed, ' is on branch ', $_pv.branch, ', which php.net no longer supports')"
+  - check: "$_pv.status == 'removed' AND exists($_pv.installed) AND exists($_pv.branch)"
+    map:
+      - _pv.msg: "concat('PHP branch ', $_pv.branch, ' (', $_pv.installed, ') is no longer installed')"
+  - check: "$_pv.event == 'version' AND not_exists($_pv.msg) AND exists($_pv.installed) AND exists($_pv.status)"
+    map:
+      - _pv.msg: "concat('PHP ', $_pv.installed, ' is ', $_pv.status)"
+  - check: "exists($_pv.msg) AND exists($_pv.packages) AND exists($_pv.packager)"
+    map:
+      - _pv.msg: "concat($_pv.msg, '; ', $_pv.packages, ', ', $_pv.packager)"
+  - check: "exists($_pv.msg) AND exists($_pv.packages) AND not_exists($_pv.packager)"
+    map:
+      - _pv.msg: "concat($_pv.msg, '; ', $_pv.packages)"
+  - check: "$_tmp_json.jt_php.change == 'reminder' AND exists($_pv.msg) AND is_string($_tmp_json.jt_php.since)"
+    map:
+      - _pv.msg: "concat('reminder, still so since ', $_tmp_json.jt_php.since, ': ', $_pv.msg)"
+  - check: "$_tmp_json.jt_php.change == 'fixed' AND exists($_pv.msg) AND is_string($_tmp_json.jt_php.previous_status)"
+    map:
+      - _pv.msg: "concat('no longer ', $_tmp_json.jt_php.previous_status, ': ', $_pv.msg)"
+
+  # ------------------------------------------------------------------ php.net releases
+  - check: "$_pv.event == 'release'"
+    map:
+      - event.kind: event
+      - event.category: array_append(package)
+      - event.type: array_append(info)
+      - event.action: release
+      - package.name: php
+  - check: "$_pv.event == 'release' AND exists($_pv.latest)"
+    map:
+      - package.version: $_pv.latest
+  - check: "$_pv.event == 'release' AND exists($_pv.latest) AND exists($_pv.branch) AND is_string($_tmp_json.jt_php.security) AND is_string($_tmp_json.jt_php.previous)"
+    map:
+      - _pv.msg: "concat('php.net released PHP ', $_pv.latest, ' (branch ', $_pv.branch, ', security: ', $_tmp_json.jt_php.security, ', previous ', $_tmp_json.jt_php.previous, ')')"
+  - check: "$_pv.event == 'release' AND not_exists($_pv.latest) AND exists($_pv.branch)"
+    map:
+      - _pv.msg: "concat('php.net no longer lists branch ', $_pv.branch, ' as supported')"
+
+  # ------------------------------------------------------------------ the check's own health
+  - check: "$_pv.event == 'status' AND is_string($_tmp_json.jt_php.state)"
+    map:
+      - event.kind: event
+      - event.action: "concat('status-', $_tmp_json.jt_php.state)"
+      - _pv.state: $_tmp_json.jt_php.state
+  - check: "$_pv.event == 'status' AND is_string($_tmp_json.jt_php.detail) AND $_tmp_json.jt_php.detail != ''"
+    map:
+      - event.reason: $_tmp_json.jt_php.detail
+      - error.message: $_tmp_json.jt_php.detail
+  - check: "$_pv.state == 'recovered'"
+    map:
+      - event.outcome: success
+  - check: "exists($_pv.state) AND $_pv.state != 'recovered'"
+    map:
+      - event.outcome: failure
+  - check: "exists($_pv.state) AND is_number($_tmp_json.jt_php.hours)"
+    map:
+      - _pv.hours: to_string($_tmp_json.jt_php.hours)
+  - check: "$_pv.state == 'failing'"
+    map:
+      - _pv.msg: php.net release data could not be read; the last copy is used for up to 48 hours
+  - check: "$_pv.state == 'stale' AND exists($_pv.hours)"
+    map:
+      - _pv.msg: "concat('no php.net release data for ', $_pv.hours, ' hours; PHP versions are not being checked')"
+  - check: "$_pv.state == 'wdb_error' OR $_pv.state == 'inventory_error'"
+    map:
+      - _pv.msg: the package inventory could not be read; PHP versions are not being checked
+  - check: "$_pv.state == 'recovered' AND exists($_pv.hours)"
+    map:
+      - _pv.msg: "concat('php.net release data read again after ', $_pv.hours, ' hours')"
+
+  - check: "exists($_pv.msg)"
+    map:
+      - message: $_pv.msg

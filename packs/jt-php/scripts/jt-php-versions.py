@@ -23,6 +23,13 @@ those (by the node name in the agent table).
     jt-php-versions.py --wazuh-path /var/ossec            normal run (cron)
     jt-php-versions.py --wazuh-path /var/ossec --dry-run  print, send and save nothing
     jt-php-versions.py --wazuh-path /var/ossec --list     what the inventory holds now
+
+Wazuh 5.x (beta): with --wazuh-path /var/wazuh-manager the script finds a 5.x manager and uses
+jt5.py (installed next to it) for the manager I/O only: the package inventory comes from the
+indexer (wazuh-states-inventory-packages, cluster wide, so only the master reports and a worker
+exits quietly), agent addresses and states from the wazuh-db agent table, and the events go to
+the engine as the manager's own (queue 1, location jt-php, the same JSON). The comparison with
+php.net, the state file and the events are those of 4.x.
 """
 
 import argparse
@@ -36,7 +43,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = '1.0.2'
+VERSION = '1.1.0'
 PROG = 'jt-php-versions'
 LOCATION = 'jt-php'
 PHPNET = 'https://www.php.net/releases/'
@@ -407,6 +414,143 @@ def health(state, ok, error, now):
     return out
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+def is_5x(wazuh):
+    """A 5.x manager tree (the same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    """jt5.py: next to this script once installed, packs5-base/scripts in the repository."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(here, '..', '..', '..', 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+# syscollector's sys_programs (name, version, format) as the 5.x indexer inventory has them
+INVENTORY5_SOURCE = ['package.name', 'package.version', 'package.type', 'wazuh.agent.id', 'wazuh.agent.name',
+                     'wazuh.agent.host.os.platform']
+INVENTORY5_QUERY = {'bool': {'should': [{'wildcard': {'package.name': {'value': '*php*', 'case_insensitive': True}}}],
+                             'minimum_should_match': 1}}
+
+
+def inventory5(jt5, ix):
+    """The same shape as inventory(): {agent id: {name, ip, status, packages, platform}}, for every agent
+    (the indexer inventory is cluster wide). The agent table gives address and connection state; when it
+    cannot be read the inventory alone is used (address 'any')."""
+    try:
+        table = {int(a.get('id', -1)): a for a in jt5.agents()}
+    except Exception as exc:          # wazuh-db unreachable: names come with the inventory documents
+        log('agent table: %s' % exc)
+        table = {}
+    out = {}
+    for doc in jt5.inventory(ix, 'packages', query=INVENTORY5_QUERY, source=INVENTORY5_SOURCE):
+        p = doc.get('package') or {}
+        agent = (doc.get('wazuh') or {}).get('agent') or {}
+        try:
+            aid = int(agent.get('id'))
+        except (TypeError, ValueError):
+            continue
+        row = table.get(aid) or {}
+        if aid < 0 or row.get('connection_status') == 'never_connected':
+            continue
+        name, version = p.get('name') or '', p.get('version') or ''
+        if not (RUNTIME.match(name) and vkey(version)):
+            continue
+        platform = (((agent.get('host') or {}).get('os') or {}).get('platform') or row.get('os_platform') or '')
+        a = out.setdefault('%03d' % aid, {'name': agent.get('name') or row.get('name') or '', 'ip': row.get('ip') or 'any',
+                                          'status': row.get('connection_status') or '', 'packages': [],
+                                          'platform': platform.lower()})
+        a['packages'].append({'name': name, 'version': version, 'format': p.get('type') or ''})
+    return out
+
+
+def body(event):
+    return json.dumps({'jt_php': event}, sort_keys=True, separators=(',', ':'))
+
+
+def emit5(jt5, events, dry=False):
+    """Hand events to the 5.x engine (queue 1, location jt-php, as the manager); dry: print them."""
+    if not events:
+        return
+    if dry:
+        for ev in events:
+            print('1:%s:%s' % (LOCATION, body(ev)))
+        return
+    ok, detail = jt5.emit_many(LOCATION, [body(ev) for ev in events])
+    if not ok:
+        raise OSError(detail)
+
+
+def main5(args):
+    """main() for a 5.x manager: same checks, state and events; the inventory from the indexer."""
+    wazuh = args.wazuh_path
+    jt5 = load_jt5()
+    if not jt5.is_master():
+        log('worker node: the 5.x inventory is cluster wide and the master reports it; nothing to do here')
+        return 0
+    state_path = os.path.join(wazuh, 'var', 'jt-php.state')
+    now = int(time.time())
+    try:
+        inv = inventory5(jt5, jt5.Indexer())
+    except Exception as exc:          # keystore, TLS, HTTP, a partial answer: no inventory this run
+        log('cannot read the inventory from the indexer: %s' % exc)
+        if not args.dry_run and not args.list:
+            try:
+                emit5(jt5, [{'event': 'status', 'state': 'inventory_error', 'detail': ('indexer: %s' % exc)[:300]}])
+            except OSError:
+                pass
+        return 2
+    if args.list:
+        for aid, a in sorted(inv.items()):
+            for p in a['packages']:
+                print('%s %-24s %-28s %-50s %s' % (aid, a['name'], p['name'], p['version'], p.get('format') or ''))
+        return 0
+
+    state = load_state(state_path)
+    old_rel = state.get('releases') or {}
+    found = findings(inv)
+    branches = {f['branch'] for f in found.values()}
+    releases, error = old_rel, ''
+    need = args.force_fetch or not old_rel or now - old_rel.get('fetched', 0) >= CACHE_HOURS * 3600 \
+        or not branches <= set(old_rel.get('branches', {}))
+    if need:
+        try:
+            releases = fetch_releases(args.source, branches)
+        except Exception as exc:
+            error = '%s: %s' % (type(exc).__name__, exc)
+            log('php.net: %s' % error)
+    events = health(state, not error, error, now) if need else []
+    if not releases or now - releases.get('fetched', 0) > STALE_HOURS * 3600:
+        try:
+            emit5(jt5, events, dry=args.dry_run)
+        except OSError as exc:
+            log('cannot hand events to the engine: %s' % exc)
+        if not args.dry_run:
+            save_state(state_path, state)
+        return 1
+    if releases is not old_rel:
+        events += release_events(old_rel, releases)
+    found_events, finding_state = evaluate(found, releases, state.get('findings') or {}, now)
+    events += [ev for ev, _ in found_events]
+    state['findings'] = finding_state
+    state['releases'] = releases
+    state['version'] = VERSION
+    try:
+        emit5(jt5, events, dry=args.dry_run)
+    except OSError as exc:
+        log('cannot hand events to the engine: %s' % exc)
+        return 2
+    if not args.dry_run:
+        save_state(state_path, state)
+    log('%d agents with PHP, %d findings, %d events' % (len(inv), len(found), len(events)))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--wazuh-path', default='/var/ossec')
@@ -416,6 +560,8 @@ def main(argv=None):
     ap.add_argument('--force-fetch', action='store_true')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args)
     wdb = os.path.join(wazuh, 'queue', 'db', 'wdb')
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', 'jt-php.state')

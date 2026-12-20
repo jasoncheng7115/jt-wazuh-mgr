@@ -1,0 +1,10 @@
+# Indices the jt-php detector reads (tools/pack5_dev.py detector).
+#   applications     this pack's own events (version check, PHP-FPM syslog / pool / worker output,
+#                    nginx and Apache early memory exhaustion) and the standard apache-http access
+#                    lines (PHP-CGI argument injection, 133180 / 133181)
+#   system-activity  events the standard space decodes: the kernel's segfault and trap lines (linux),
+#                    PHP-FPM worker exits of the log file (linux, decoder/php-fpm/0), file integrity
+#                    (wazuh-fim), auditd execve records (auditd) and Sysmon process creation (windows)
+indices:
+  - wazuh-events-v5-applications
+  - wazuh-events-v5-system-activity

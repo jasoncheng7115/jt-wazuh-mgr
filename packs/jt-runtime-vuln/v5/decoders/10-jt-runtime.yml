@@ -1,0 +1,206 @@
+# The manager scripts' own events (scripts/jt-runtime-versions.py and scripts/jt-kev-update.py). On 5.x
+# they reach the engine through jt5.emit() as the manager's own (agent 000), queue 1, location
+# "jt-runtime", the same JSON body the 4.x scripts wrote to analysisd's queue:
+#   {"jt_runtime":{"event":"version","agent_id":"005","agent_name":"web1","agent_ip":"192.0.2.5",
+#     "host":"server","runtime":"node","label":"Node.js","branch":"22","kind":"upstream",
+#     "installed":"22.20.0","latest":"22.23.4","packages":"nodejs","packager":"nodesource",
+#     "status":"behind_security","change":"new","security_releases":2,"missing":"...","since":"..."}}
+#   {"jt_runtime":{"event":"release","runtime":"node","label":"Node.js","branch":"22",
+#     "latest":"22.23.4","previous":"22.22.0","security":"yes"}}
+#   {"jt_runtime":{"event":"status","state":"failing|stale|wdb_error|recovered","detail":"..."}}
+#   {"jt_runtime":{"event":"kev","state":"failing|stale|recovered|baseline|index_error","detail":"..."}}
+#   {"jt_runtime":{"event":"kev_match","agent_id":"005","agent_name":"web1","cve":"CVE-...",
+#     "severity":"High","score":8.1,"package":"php8.3","version":"...","package_type":"deb",
+#     "condition":"Package less than ...","kev":"PHP Group PHP (added 2024-06-12)"}}   (5.x only)
+# As in 4.x (<location>^jt-runtime$ in 133210) only events with that location are taken: the same
+# object in an application's log cannot fake or hide a result.
+#
+# Fields (WCS; custom fields are refused by the engine):
+#   event.dataset   jt-runtime.version | .release | .status | .kev | .kev-match
+#   event.action    version: the status (current, behind_security, eol, behind, distro, distro_eol,
+#                   below_minimum, removed); release: release; status / kev: the state;
+#                   kev_match: kev-listed
+#   tags            jt-runtime.change.<new|changed|reminder|fixed>, jt-runtime.security.<yes|no>,
+#                   jt-runtime.eol (a release event for a line that left support)
+#   host.type       server | desktop (4.x jt_runtime.host)
+#   host.id / host.name / host.ip   the agent the event is about (agent_id, agent_name, agent_ip)
+#   service.type    node | python | openvpn | package (4.x runtime)
+#   service.name    Node.js | Python | OpenVPN | "certifi (pypi)" (4.x label)
+#   service.version the installed version (release: the previous latest)
+#   service.target.version  the latest release of the line (below_minimum: the required minimum)
+#   service.state / service.previous.state   status / previous_status
+#   package.name / .version / .type / .path   packages, package_version, packager, location
+#   vulnerability.id  version: the CVEs fixed since (OpenVPN); kev_match: the CVE
+#   event.reason    the firewall-firmware note (OpenVPN) or why a minimum is required (MINIMUMS)
+#   error.message   status / kev: detail;  message: kev baseline summary
+name: decoder/jt-runtime/0
+enabled: true
+metadata:
+  title: jt-runtime-vuln manager events
+  author: Jason Tools
+  description: Version, known exploited vulnerability and health events the jt-runtime-vuln manager scripts write (location jt-runtime), mapped to WCS host, service, package and vulnerability fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-runtime' AND is_string($_tmp_json.jt_runtime.event)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-runtime-vuln
+      - _r.event: $_tmp_json.jt_runtime.event
+  - check: "$_r.event == 'version'"
+    map:
+      - event.dataset: jt-runtime.version
+      - event.category: array_append(package)
+      - event.type: array_append(info)
+  - check: "$_r.event == 'release'"
+    map:
+      - event.dataset: jt-runtime.release
+      - event.category: array_append(package)
+      - event.type: array_append(info)
+      - event.action: release
+  - check: "$_r.event == 'status'"
+    map:
+      - event.dataset: jt-runtime.status
+      - event.category: array_append(configuration)
+  - check: "$_r.event == 'kev'"
+    map:
+      - event.dataset: jt-runtime.kev
+      - event.category: array_append(configuration)
+  - check: "$_r.event == 'kev_match'"
+    map:
+      - event.dataset: jt-runtime.kev-match
+      - event.category: array_append(vulnerability)
+      - event.type: array_append(info)
+      - event.action: kev-listed
+      - vulnerability.enumeration: CVE
+      - vulnerability.classification: CISA KEV
+
+  # ------------------------------------------------------------------ states
+  - check: "($_r.event == 'version') AND is_string($_tmp_json.jt_runtime.status)"
+    map:
+      - event.action: $_tmp_json.jt_runtime.status
+      - service.state: $_tmp_json.jt_runtime.status
+  - check: "($_r.event == 'status' OR $_r.event == 'kev') AND is_string($_tmp_json.jt_runtime.state)"
+    map:
+      - event.action: $_tmp_json.jt_runtime.state
+  - check: "is_string($_tmp_json.jt_runtime.previous_status)"
+    map:
+      - service.previous.state: $_tmp_json.jt_runtime.previous_status
+  - check: "is_string($_tmp_json.jt_runtime.state) AND ($_tmp_json.jt_runtime.state == 'failing' OR $_tmp_json.jt_runtime.state == 'stale' OR $_tmp_json.jt_runtime.state == 'wdb_error' OR $_tmp_json.jt_runtime.state == 'index_error')"
+    map:
+      - event.outcome: failure
+      - event.type: array_append(error)
+  - check: "is_string($_tmp_json.jt_runtime.state) AND ($_tmp_json.jt_runtime.state == 'recovered' OR $_tmp_json.jt_runtime.state == 'baseline')"
+    map:
+      - event.outcome: success
+  - check: "is_string($_tmp_json.jt_runtime.detail) AND $_tmp_json.jt_runtime.detail != ''"
+    map:
+      - error.message: $_tmp_json.jt_runtime.detail
+  - check: "is_string($_tmp_json.jt_runtime.summary) AND $_tmp_json.jt_runtime.summary != ''"
+    map:
+      - message: $_tmp_json.jt_runtime.summary
+
+  # ------------------------------------------------------------------ change and release tags
+  - check: "$_tmp_json.jt_runtime.change == 'new'"
+    map:
+      - tags: array_append(jt-runtime.change.new)
+  - check: "$_tmp_json.jt_runtime.change == 'changed'"
+    map:
+      - tags: array_append(jt-runtime.change.changed)
+  - check: "$_tmp_json.jt_runtime.change == 'reminder'"
+    map:
+      - tags: array_append(jt-runtime.change.reminder)
+  - check: "$_tmp_json.jt_runtime.change == 'fixed'"
+    map:
+      - tags: array_append(jt-runtime.change.fixed)
+  - check: "$_tmp_json.jt_runtime.security == 'yes'"
+    map:
+      - tags: array_append(jt-runtime.security.yes)
+  - check: "$_tmp_json.jt_runtime.security == 'no'"
+    map:
+      - tags: array_append(jt-runtime.security.no)
+  - check: "$_tmp_json.jt_runtime.eol == 'yes'"
+    map:
+      - tags: array_append(jt-runtime.eol)
+
+  # ------------------------------------------------------------------ the agent it is about
+  - check: "$_tmp_json.jt_runtime.host == 'server' OR $_tmp_json.jt_runtime.host == 'desktop'"
+    map:
+      - host.type: $_tmp_json.jt_runtime.host
+  - check: "is_string($_tmp_json.jt_runtime.agent_id) AND $_tmp_json.jt_runtime.agent_id != ''"
+    map:
+      - host.id: $_tmp_json.jt_runtime.agent_id
+  - check: "is_string($_tmp_json.jt_runtime.agent_name) AND $_tmp_json.jt_runtime.agent_name != ''"
+    map:
+      - host.name: $_tmp_json.jt_runtime.agent_name
+  - check: "is_string($_tmp_json.jt_runtime.agent_ip) AND regex_match($_tmp_json.jt_runtime.agent_ip, '^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$')"
+    map:
+      - host.ip: array_append($_tmp_json.jt_runtime.agent_ip)
+
+  # ------------------------------------------------------------------ runtime and package
+  - check: "is_string($_tmp_json.jt_runtime.runtime) AND $_tmp_json.jt_runtime.runtime != ''"
+    map:
+      - service.type: $_tmp_json.jt_runtime.runtime
+  - check: "is_string($_tmp_json.jt_runtime.label) AND $_tmp_json.jt_runtime.label != ''"
+    map:
+      - service.name: $_tmp_json.jt_runtime.label
+  - check: "$_r.event == 'version' AND is_string($_tmp_json.jt_runtime.installed) AND $_tmp_json.jt_runtime.installed != ''"
+    map:
+      - service.version: $_tmp_json.jt_runtime.installed
+  - check: "$_r.event == 'release' AND is_string($_tmp_json.jt_runtime.previous) AND $_tmp_json.jt_runtime.previous != ''"
+    map:
+      - service.version: $_tmp_json.jt_runtime.previous
+  - check: "is_string($_tmp_json.jt_runtime.latest) AND $_tmp_json.jt_runtime.latest != ''"
+    map:
+      - service.target.version: $_tmp_json.jt_runtime.latest
+  - check: "$_r.event == 'version' AND is_string($_tmp_json.jt_runtime.packages) AND $_tmp_json.jt_runtime.packages != ''"
+    map:
+      - package.name: $_tmp_json.jt_runtime.packages
+  - check: "$_r.event == 'version' AND is_string($_tmp_json.jt_runtime.package_version) AND $_tmp_json.jt_runtime.package_version != ''"
+    map:
+      - package.version: $_tmp_json.jt_runtime.package_version
+  - check: "$_r.event == 'version' AND is_string($_tmp_json.jt_runtime.packager) AND $_tmp_json.jt_runtime.packager != ''"
+    map:
+      - package.type: $_tmp_json.jt_runtime.packager
+  - check: "is_string($_tmp_json.jt_runtime.location) AND $_tmp_json.jt_runtime.location != ''"
+    map:
+      - package.path: $_tmp_json.jt_runtime.location
+  - check: "$_r.event == 'version' AND is_string($_tmp_json.jt_runtime.cves) AND $_tmp_json.jt_runtime.cves != ''"
+    map:
+      - vulnerability.id: $_tmp_json.jt_runtime.cves
+  - check: "is_string($_tmp_json.jt_runtime.note) AND $_tmp_json.jt_runtime.note != ''"
+    map:
+      - event.reason: $_tmp_json.jt_runtime.note
+  - check: "is_string($_tmp_json.jt_runtime.reason) AND $_tmp_json.jt_runtime.reason != ''"
+    map:
+      - event.reason: $_tmp_json.jt_runtime.reason
+
+  # ------------------------------------------------------------------ known exploited vulnerability
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.cve)"
+    map:
+      - vulnerability.id: $_tmp_json.jt_runtime.cve
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.severity) AND $_tmp_json.jt_runtime.severity != ''"
+    map:
+      - vulnerability.severity: $_tmp_json.jt_runtime.severity
+  - check: "$_r.event == 'kev_match' AND is_number($_tmp_json.jt_runtime.score)"
+    map:
+      - vulnerability.score.base: $_tmp_json.jt_runtime.score
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.kev) AND $_tmp_json.jt_runtime.kev != ''"
+    map:
+      - vulnerability.description: $_tmp_json.jt_runtime.kev
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.condition) AND $_tmp_json.jt_runtime.condition != ''"
+    map:
+      - vulnerability.scanner.condition: $_tmp_json.jt_runtime.condition
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.package) AND $_tmp_json.jt_runtime.package != ''"
+    map:
+      - package.name: $_tmp_json.jt_runtime.package
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.version) AND $_tmp_json.jt_runtime.version != ''"
+    map:
+      - package.version: $_tmp_json.jt_runtime.version
+  - check: "$_r.event == 'kev_match' AND is_string($_tmp_json.jt_runtime.package_type) AND $_tmp_json.jt_runtime.package_type != ''"
+    map:
+      - package.type: $_tmp_json.jt_runtime.package_type
+  - map:
+      - _r: delete()
