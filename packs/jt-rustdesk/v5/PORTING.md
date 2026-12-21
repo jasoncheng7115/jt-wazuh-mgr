@@ -54,6 +54,19 @@ rules compare `source.geo.country_iso_code` with a list (`[TW]`, the 4.x default
 - If the GeoIP data were missing on a manager, `source.geo` stays absent and every public
   registration becomes 133608 (noisy, but not silent).
 
+## The manager script `jt-rustdesk-geo.py` on 5.x: not needed (decision 2026-12-21)
+
+- On 4.x it builds the CDB list `jt-rustdesk-home` from APNIC's delegated statistics. On 5.x the decoder
+  places the client address with the engine's own `geoip()` (above), so there is nothing to build: no
+  CDB lists exist, and a KVDB could not hold the list anyway (727 CIDR blocks, no prefix lookup).
+- Therefore **no `v5/manager.yml`**: jt-wazuh-mgr does not install the script on 5.x and writes no cron
+  line for it.
+- Run there anyway (by hand or a copied cron line, `--wazuh-path /var/wazuh-manager`), it logs
+  "Wazuh 5.x manager: nothing to do" and exits 0: no download, no files (the 4.x path is unchanged;
+  `tests/test_pack5_rustdesk.py`).
+- What the site set in `etc/jt-packs/jt-rustdesk.conf` (`countries = ...`) does not carry over: on 5.x
+  the home countries are the selection `home` in Sigma rules 133607 and 133608 (see above).
+
 ## Not ported, and why
 
 - Level 0-2 rules: 133600 (base), 133601 (relayed session, counted by monitor 133602), 133606

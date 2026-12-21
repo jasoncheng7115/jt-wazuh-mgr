@@ -30,6 +30,15 @@ to every node by the cluster.
     jt-zimbra-baseline-check.py --wazuh-path /var/ossec            normal run (cron)
     jt-zimbra-baseline-check.py --wazuh-path /var/ossec --dry-run  print, send and save nothing
     jt-zimbra-baseline-check.py --wazuh-path /var/ossec --list     what the inventory and list hold
+
+Wazuh 5.x (beta): with --wazuh-path /var/wazuh-manager the script finds a 5.x manager and uses
+jt5.py (installed next to it) for the manager I/O only: the Zimbra packages come from the indexer
+(wazuh-states-inventory-packages, cluster wide, so only the master reports and a worker exits
+quietly), agent addresses and states from the wazuh-db agent table, and the events go to the
+engine as the manager's own (queue 1, location jt-zimbra-baseline, the same JSON). The list is read
+from the same place under that path (etc/lists/zimbra-webfiles); the state file and the events are
+those of 4.x. An unreadable indexer is reported as 4.x reports an unreadable wazuh-db (wdb_error,
+detail "indexer: ...").
 """
 
 import argparse
@@ -255,6 +264,155 @@ def evaluate(inv, covered, entries, source, previous, now):
     return events, state
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+def is_5x(wazuh):
+    """A 5.x manager tree (the same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    """jt5.py: next to this script once installed, packs5-base/scripts in the repository."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(here, '..', '..', '..', 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+# syscollector's sys_programs (name, version) as the 5.x indexer inventory has them
+INVENTORY5_SOURCE = ['package.name', 'package.version', 'wazuh.agent.id', 'wazuh.agent.name']
+INVENTORY5_QUERY = {'prefix': {'package.name': 'zimbra-'}}
+
+
+def inventory5(jt5, ix):
+    """The same shape as inventory(): {agent id: {name, ip, status, packages}} for the agents with
+    Zimbra packages, every agent of the cluster (the indexer inventory is cluster wide). The agent
+    table gives address and connection state; when it cannot be read the inventory alone is used
+    (address 'any')."""
+    try:
+        table = {int(a.get('id', -1)): a for a in jt5.agents()}
+    except Exception as exc:          # wazuh-db unreachable: names come with the inventory documents
+        log('agent table: %s' % exc)
+        table = {}
+    out = {}
+    for doc in jt5.inventory(ix, 'packages', query=INVENTORY5_QUERY, source=INVENTORY5_SOURCE):
+        p = doc.get('package') or {}
+        agent = (doc.get('wazuh') or {}).get('agent') or {}
+        try:
+            aid = int(agent.get('id'))
+        except (TypeError, ValueError):
+            continue
+        row = table.get(aid) or {}
+        if aid < 0 or row.get('connection_status') == 'never_connected':
+            continue
+        name = p.get('name') or ''
+        if not name.startswith('zimbra-'):
+            continue
+        a = out.setdefault('%03d' % aid, {'name': agent.get('name') or row.get('name') or '',
+                                          'ip': row.get('ip') or 'any',
+                                          'status': row.get('connection_status') or '', 'packages': []})
+        a['packages'].append({'name': name, 'version': p.get('version') or ''})
+    return out
+
+
+def body(event):
+    return json.dumps({FIELD: event}, sort_keys=True, separators=(',', ':'))
+
+
+def emit5(jt5, events, dry=False):
+    """Hand events to the 5.x engine (queue 1, location jt-zimbra-baseline, as the manager); dry:
+    print them as 4.x does."""
+    if not events:
+        return
+    if dry:
+        for ev in events:
+            print('1:%s:%s' % (LOCATION, body(ev)))
+        return
+    ok, detail = jt5.emit_many(LOCATION, [body(ev) for ev in events])
+    if not ok:
+        raise OSError(detail)
+
+
+def main5(args):
+    """main() for a 5.x manager: the same list, state and events; the inventory from the indexer,
+    the events to the engine (all of a run at once: if the engine refuses them the state is kept,
+    so the next run reports them again)."""
+    wazuh = args.wazuh_path
+    jt5 = load_jt5()
+    if not jt5.is_master():
+        log('worker node: the 5.x inventory is cluster wide and the master reports it; nothing to do here')
+        return 0
+    list_path = os.path.join(wazuh, 'etc', 'lists', LIST)
+    state_path = os.path.join(wazuh, 'var', 'jt-zimbra-baseline.state')
+    now = int(time.time())
+    events = []
+
+    def flush():
+        if args.list:
+            return True
+        try:
+            emit5(jt5, events, dry=args.dry_run)
+            return True
+        except OSError as exc:
+            log('cannot hand events to the engine: %s' % exc)
+            return False
+
+    try:
+        inv = inventory5(jt5, jt5.Indexer())
+    except Exception as exc:          # keystore, TLS, HTTP, a partial answer: no inventory this run
+        log('cannot read the inventory from the indexer: %s' % exc)
+        events.append({'event': 'status', 'state': 'wdb_error', 'detail': ('indexer: %s' % exc)[:300]})
+        flush()
+        return 2
+    if not inv:
+        log('no agent has Zimbra packages')
+        return 0
+
+    state = load_state(state_path)
+    try:
+        lines = read_list(list_path)
+        covered, entries, source = covered_releases(lines)
+        error = '' if covered else 'the list names no Zimbra release (no marker key, no version-stamped jar)'
+    except OSError as exc:
+        covered, entries, source, error = set(), 0, '', '%s: %s' % (type(exc).__name__, exc)
+
+    if args.list:
+        print('list: %d entries, covers %s (from %s)%s' % (
+            entries, ', '.join(text(k) for k in sorted(covered)) or 'nothing', source or '-',
+            ' -- ' + error if error else ''))
+        for aid, a in sorted(inv.items()):
+            release, pkgs = server_release(a['packages'])
+            print('%s %-20s %-8s %s' % (aid, a['name'], text(release) if release else '-', '; '.join(pkgs)))
+        return 0
+
+    if error:
+        h = state.get('list_error') or {}
+        if not h or now - h.get('reported', 0) >= 86400:
+            events.append({'event': 'status', 'state': 'list_error', 'detail': error[:300],
+                           'servers': ','.join(sorted(a['name'] for a in inv.values()))[:300]})
+            h = {'reported': now, 'since': h.get('since') or now}
+        state['list_error'] = h
+        if flush() and not args.dry_run:
+            save_state(state_path, state)
+        return 1
+    if state.pop('list_error', None):
+        events.append({'event': 'status', 'state': 'list_ok', 'detail': 'the list is readable again'})
+
+    found, servers = evaluate(inv, covered, entries, source, state.get('servers') or {}, now)
+    events += found
+    state['servers'] = servers
+    state['version'] = VERSION
+    if not flush():
+        return 2
+    if not args.dry_run:
+        save_state(state_path, state)
+    log('%d Zimbra servers, list covers %s, %d events' % (
+        len(servers), ', '.join(text(k) for k in sorted(covered)), len(events)))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--wazuh-path', default='/var/ossec')
@@ -262,6 +420,8 @@ def main(argv=None):
     ap.add_argument('--list', action='store_true')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if is_5x(wazuh):
+        return main5(args)
     wdb = os.path.join(wazuh, 'queue', 'db', 'wdb')
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     list_path = os.path.join(wazuh, 'etc', 'lists', LIST)

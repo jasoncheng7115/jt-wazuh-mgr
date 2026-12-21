@@ -1,0 +1,465 @@
+# The threat list lookup of every address slot the shape decoders filled (IPv4 only, ::ffff:
+# removed): _tmp.ioc_src, _tmp.ioc_dst, _tmp.ioc_any, _tmp.ioc_wr, _tmp.ioc_wc (see
+# decoder/jt-ioc-match/0 for what each slot is).
+#
+# The list is sharded: a KVDB is refused above 100,000 bytes (about 4,000 keys), so the updater
+# (etc/jt-packs/bin/update-threat-ip-list.py, 5.x mode) splits it by first octet into the 16 KVDBs
+# jt-ioc-threat-ip-00 ... -15 and writes jt-ioc-threat-ip-shards, which names the shard of each
+# first octet ("185." -> "07"). kvdb_lookup takes a literal KVDB name, so there is one block per
+# shard and slot below; they differ only in the shard number (16 must match V5_SHARDS in the
+# updater; a unit test checks it). Each slot is looked up as the address and as its /24 and /16
+# prefix keys ending in a dot (the 4.x address_match_key key format; 4.x also tried the /8 key,
+# which no feed produces in practice and the 5.x updater does not write).
+# A value is the tier and the feed codes ("hbc": high, blocklist_de and cins); decoder/jt-ioc-match/0
+# reads it. Results: _tmp.<slot>k0 (address), k3 (/24), k2 (/16).
+name: decoder/jt-ioc-lookup/0
+enabled: true
+metadata:
+  title: jt-ioc threat list lookup (sharded KVDBs)
+  author: Jason Tools
+  description: Looks the event's addresses and their /24 and /16 prefixes up in the shard of jt-ioc-threat-ip-NN that holds their first octet.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-ioc-sshd/0
+  - decoder/jt-ioc-suricata/0
+  - decoder/jt-ioc-json/0
+  - decoder/jt-ioc-access/0
+  - decoder/jt-ioc-windows/0
+check: exists($_tmp.ioc_shape)
+normalize:
+  # --- slot src: prefixes and shard ---
+  - check: exists($_tmp.ioc_src)
+    map:
+      - _tmp.srcp3: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.srcp2: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.srcp1: "regex_extract($_tmp.ioc_src, '^([0-9]+[.])')"
+      - _tmp.srcsh: "kvdb_lookup('jt-ioc-threat-ip-shards', $_tmp.srcp1)"
+  - check: "$_tmp.srcsh == '00'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '01'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '02'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '03'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '04'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '05'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '06'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '07'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '08'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '09'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '10'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '11'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '12'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '13'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '14'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.ioc_src)"
+  - check: "$_tmp.srcsh == '15'"
+    map:
+      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.srcp2)"
+      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.srcp3)"
+      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.ioc_src)"
+  # --- slot dst: prefixes and shard ---
+  - check: exists($_tmp.ioc_dst)
+    map:
+      - _tmp.dstp3: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.dstp2: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.dstp1: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.])')"
+      - _tmp.dstsh: "kvdb_lookup('jt-ioc-threat-ip-shards', $_tmp.dstp1)"
+  - check: "$_tmp.dstsh == '00'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '01'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '02'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '03'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '04'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '05'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '06'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '07'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '08'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '09'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '10'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '11'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '12'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '13'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '14'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.ioc_dst)"
+  - check: "$_tmp.dstsh == '15'"
+    map:
+      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.dstp2)"
+      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.dstp3)"
+      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.ioc_dst)"
+  # --- slot any: prefixes and shard ---
+  - check: exists($_tmp.ioc_any)
+    map:
+      - _tmp.anyp3: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.anyp2: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.anyp1: "regex_extract($_tmp.ioc_any, '^([0-9]+[.])')"
+      - _tmp.anysh: "kvdb_lookup('jt-ioc-threat-ip-shards', $_tmp.anyp1)"
+  - check: "$_tmp.anysh == '00'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '01'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '02'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '03'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '04'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '05'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '06'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '07'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '08'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '09'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '10'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '11'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '12'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '13'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '14'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.ioc_any)"
+  - check: "$_tmp.anysh == '15'"
+    map:
+      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.anyp2)"
+      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.anyp3)"
+      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.ioc_any)"
+  # --- slot wr: prefixes and shard ---
+  - check: exists($_tmp.ioc_wr)
+    map:
+      - _tmp.wrp3: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.wrp2: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.wrp1: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.])')"
+      - _tmp.wrsh: "kvdb_lookup('jt-ioc-threat-ip-shards', $_tmp.wrp1)"
+  - check: "$_tmp.wrsh == '00'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '01'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '02'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '03'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '04'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '05'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '06'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '07'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '08'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '09'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '10'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '11'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '12'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '13'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '14'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.ioc_wr)"
+  - check: "$_tmp.wrsh == '15'"
+    map:
+      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.wrp2)"
+      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.wrp3)"
+      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.ioc_wr)"
+  # --- slot wc: prefixes and shard ---
+  - check: exists($_tmp.ioc_wc)
+    map:
+      - _tmp.wcp3: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
+      - _tmp.wcp2: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.])')"
+      - _tmp.wcp1: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.])')"
+      - _tmp.wcsh: "kvdb_lookup('jt-ioc-threat-ip-shards', $_tmp.wcp1)"
+  - check: "$_tmp.wcsh == '00'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-00', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '01'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-01', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '02'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-02', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '03'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-03', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '04'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-04', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '05'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-05', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '06'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-06', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '07'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-07', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '08'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-08', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '09'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-09', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '10'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-10', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '11'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-11', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '12'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-12', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '13'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-13', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '14'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-14', $_tmp.ioc_wc)"
+  - check: "$_tmp.wcsh == '15'"
+    map:
+      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.wcp2)"
+      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.wcp3)"
+      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip-15', $_tmp.ioc_wc)"

@@ -2,8 +2,8 @@
 
 Ported from jt-zimbra 3.8.2 (4.x; rules 100800-100999 and 133300-133399) by hand: the official
 migration tool crashed on this pack, so nothing here comes from its output. Tested on the shared
-Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-zimbra`: **321/321 cases pass**
-(307 converted from the 4.x case file, 14 synthesized; 173 expect a finding). 91 of the 108 rules have a positive case;
+Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-zimbra`: **325/325 cases pass**
+(307 converted from the 4.x case file, 14 synthesized, 4 lines of the 5.x baseline script; 177 expect a finding). 91 of the 108 rules have a positive case;
 the other 17 are one-field selections of the same shape as a tested one (state audit event names
 100882-100893, 100902, 100992; auditd keys 100861, 100863, 100864).
 5.x support is beta.
@@ -105,9 +105,8 @@ the other 17 are one-field selections of the same shape as a tested one (state a
   program the shared syslog header decoder accepts (kernel lines are).
 - **Active response** `block-zimbra-bruteforce` (firewall-drop on 100859 / 100836): 5.x active
   response is a dashboard channel plus a monitor; not part of this port.
-- **Manager script** `jt-zimbra-baseline-check.py` reads the 4.x wazuh-db; on 5.x the package
-  inventory is in the indexer. Its events are decoded and the rules 133301-133306 ported, but the
-  script itself is not.
+- **Manager script** `jt-zimbra-baseline-check.py`: has a 5.x mode since 2026-12-21 (see
+  "Manager script on 5.x" below; declared in `manager.yml`).
 - **4.x FIM cases** (11 of 12): 236-242 are jt-linux-integrity rules, 244 / 245 need the web-file
   list (100803 / 100802), 246 / 247 are the built-in hash rule 99901. 243 (100943) is a case here,
   through standard decoding (legacy FIM event, queue 8).
@@ -160,3 +159,41 @@ list entry, and the service-account cases the placeholder `service-account@examp
   decoded; the shape a 5.0 agent produces for these files was not checked with a live agent.
 - Postfix lines are unclassified in 5.0's standard space, so the built-in 4.x Postfix rules (3302,
   3303, 3332, 3357, 3398, ...) have no 5.x equivalent at all; this pack covers only its own rules.
+
+## Manager script on 5.x (2026-12-21)
+
+`scripts/jt-zimbra-baseline-check.py` runs on 5.x as well (listed in `v5/manager.yml`, so the 5.x
+install copies it with `packs5-base/scripts/jt5.py` and schedules it with
+`--wazuh-path /var/wazuh-manager`). It finds a 5.x tree by `bin/wazuh-manager-analysisd` (the
+test of `jt5.is_5x`) and then changes only the manager I/O; the release logic, the list parsing, the
+state file (`<wazuh-path>/var/jt-zimbra-baseline.state`) and the JSON events are the 4.x ones, and the
+4.x path is unchanged (tests/test_zimbra_baseline.py).
+
+- **Inventory**: 4.x reads `sys_programs` (name, version) of each agent from wazuh-db, plus
+  `agent` (id, name, ip, node_name, connection_status). 5.x reads
+  `wazuh-states-inventory-packages*` through `jt5.inventory(ix, 'packages')` with the query
+  `prefix package.name zimbra-`: `package.name` -> sys_programs.name, `package.version` ->
+  sys_programs.version, `wazuh.agent.id` / `wazuh.agent.name` -> agent id / name; address and
+  connection state from `jt5.agents()` (wazuh-db agent table; never_connected skipped as on 4.x;
+  agents missing from the table keep the inventory name and address `any`).
+- **Master only**: the indexer inventory is cluster wide, so a 5.x worker logs a line and exits 0
+  (4.x: each node checks the agents connected to it; the 5.x agent table has no node_name).
+- **Events**: `jt5.emit_many('jt-zimbra-baseline', ...)`, queue 1, agent 000: the same location and
+  JSON body 4.x wrote after `1:jt-zimbra-baseline:`, so `decoder/jt-zimbra-baseline/0` and rules
+  133301-133306 apply unchanged. All events of a run go in one request; if the engine refuses them the
+  state is not saved, so the next run sends them again (4.x sends one datagram per event).
+- **Inventory failure**: an indexer error (keystore, TLS, HTTP 401, partial answer) is sent as the 4.x
+  inventory failure, `state: wdb_error`, with `detail: "indexer: ..."` (133306). No new state name,
+  so the 4.x rule set and its test (every state the script sends has a 4.x rule) still hold.
+- **The list**: read from `<wazuh-path>/etc/lists/zimbra-webfiles` as on 4.x. The 5.x install does not
+  copy CDB lists and 5.x has no `etc/lists`; without the file every run reports 133304 once a day.
+  On 5.x the list is only the record of which releases have a baseline (100802, which uses it, is a
+  FIM rule not ported here), so a site that wants the check copies its 4.x list (or the
+  `jt-zimbra-baseline.sh` output) to that path.
+- **Live check** (CT 207, container python, 2026-12-21): with the real indexer and engine, the one
+  test agent (no Zimbra) had two of its packages renamed to Zimbra packages in a wrapper; the script
+  sent stale (133301), after adding the marker covered/fixed (133302), with the list removed
+  list_error (133304) and with a wrong indexer password wdb_error (133306). All four were decoded by
+  the installed jt-zimbra integration and each produced its finding (wazuh-findings-v5-*). A second
+  run sent nothing. The lines in cases.json (`5.x script` in the note) are those bodies with the
+  test agent's name and address replaced.

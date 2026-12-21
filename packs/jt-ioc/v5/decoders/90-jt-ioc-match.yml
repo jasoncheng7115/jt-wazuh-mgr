@@ -1,16 +1,17 @@
-# The threat list lookup and the classification, shared by every shape decoder of this pack.
-# The parent leaves the addresses to look up in up to five slots (IPv4 only, ::ffff: removed),
-# each with the name of the field it came from:
+# The threat list classification, shared by every shape decoder of this pack (through
+# decoder/jt-ioc-lookup/0, which looks the slots up in the sharded KVDBs jt-ioc-threat-ip-NN).
+# The shape decoders leave the addresses to look up in up to five slots (IPv4 only, ::ffff:
+# removed), each with the name of the field it came from:
 #   _tmp.ioc_src / _srcf   a source (login client, inbound peer, JSON source field, web client)
 #   _tmp.ioc_dst / _dstf   a destination (Suricata server, outbound Sysmon peer, JSON destination)
 #   _tmp.ioc_any / _anyf   a JSON "ip" field (no direction)
 #   _tmp.ioc_wr  / _wrf    a JSON web log's remote_addr
 #   _tmp.ioc_wc  / _wcf    a JSON web log's client_ip
-# and the shape in _tmp.ioc_shape. Each slot is looked up as the address and as its /24, /16 and
-# /8 prefixes ending in a dot (the 4.x address_match_key behaviour; 4.x CDB keys never held CIDR
-# notation, and the 5.x in_cidr helper only takes literal networks, not a KVDB).
-# A slot's tier is "high" if any matching key is high, else "listed"; the feeds come from the most
-# specific matching key.
+# and the shape in _tmp.ioc_shape. The lookup decoder leaves the values found for the address and
+# its /24 and /16 prefix keys (_tmp.<slot>k0, k3, k2). A value is the tier and the feed codes
+# ("hbc" = high, blocklist_de and cins). A slot's tier is "high" if any matching key is high, else
+# "listed"; the feeds come from the most specific matching key and are turned back into names with
+# the KVDB jt-ioc-feeds.
 #
 # Classification (one per event, the 4.x rule that would have fired), in tags:
 #   jt-ioc.<class>          login, windows-login, sysmon-in, sysmon-dns, sysmon-out-tcp,
@@ -28,115 +29,66 @@ enabled: true
 metadata:
   title: jt-ioc threat list lookup
   author: Jason Tools
-  description: Looks the event's addresses up in the KVDB jt-ioc-threat-ip and classifies the event by the 4.x jt-ioc rule it would have raised.
+  description: Grades the addresses decoder/jt-ioc-lookup/0 found in the threat list and classifies the event by the 4.x jt-ioc rule it would have raised.
   references:
     - https://github.com/jasoncheng7115/jt-wazuh-mgr
 parents:
-  - decoder/jt-ioc-sshd/0
-  - decoder/jt-ioc-suricata/0
-  - decoder/jt-ioc-json/0
-  - decoder/jt-ioc-access/0
-  - decoder/jt-ioc-windows/0
+  - decoder/jt-ioc-lookup/0
 check: exists($_tmp.ioc_shape)
 normalize:
   # --- slot src ---
-  - check: exists($_tmp.ioc_src)
-    map:
-      - _tmp.srcp3: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
-      - _tmp.srcp2: "regex_extract($_tmp.ioc_src, '^([0-9]+[.][0-9]+[.])')"
-      - _tmp.srcp1: "regex_extract($_tmp.ioc_src, '^([0-9]+[.])')"
-      - _tmp.srck1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp1)"
-      - _tmp.srck2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp2)"
-      - _tmp.srck3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.srcp3)"
-      - _tmp.srck0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_src)"
-      - _tmp.srcv: $_tmp.srck1
+  - map:
       - _tmp.srcv: $_tmp.srck2
       - _tmp.srcv: $_tmp.srck3
       - _tmp.srcv: $_tmp.srck0
   - check: exists($_tmp.srcv)
     map:
       - _tmp.srct: listed
-  - check: "$_tmp.srck0.tier == 'high' OR $_tmp.srck1.tier == 'high' OR $_tmp.srck2.tier == 'high' OR $_tmp.srck3.tier == 'high'"
+  - check: "starts_with($_tmp.srck0, 'h') OR starts_with($_tmp.srck2, 'h') OR starts_with($_tmp.srck3, 'h')"
     map:
       - _tmp.srct: high
   # --- slot dst ---
-  - check: exists($_tmp.ioc_dst)
-    map:
-      - _tmp.dstp3: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
-      - _tmp.dstp2: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.][0-9]+[.])')"
-      - _tmp.dstp1: "regex_extract($_tmp.ioc_dst, '^([0-9]+[.])')"
-      - _tmp.dstk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp1)"
-      - _tmp.dstk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp2)"
-      - _tmp.dstk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.dstp3)"
-      - _tmp.dstk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_dst)"
-      - _tmp.dstv: $_tmp.dstk1
+  - map:
       - _tmp.dstv: $_tmp.dstk2
       - _tmp.dstv: $_tmp.dstk3
       - _tmp.dstv: $_tmp.dstk0
   - check: exists($_tmp.dstv)
     map:
       - _tmp.dstt: listed
-  - check: "$_tmp.dstk0.tier == 'high' OR $_tmp.dstk1.tier == 'high' OR $_tmp.dstk2.tier == 'high' OR $_tmp.dstk3.tier == 'high'"
+  - check: "starts_with($_tmp.dstk0, 'h') OR starts_with($_tmp.dstk2, 'h') OR starts_with($_tmp.dstk3, 'h')"
     map:
       - _tmp.dstt: high
   # --- slot any ---
-  - check: exists($_tmp.ioc_any)
-    map:
-      - _tmp.anyp3: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
-      - _tmp.anyp2: "regex_extract($_tmp.ioc_any, '^([0-9]+[.][0-9]+[.])')"
-      - _tmp.anyp1: "regex_extract($_tmp.ioc_any, '^([0-9]+[.])')"
-      - _tmp.anyk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp1)"
-      - _tmp.anyk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp2)"
-      - _tmp.anyk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.anyp3)"
-      - _tmp.anyk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_any)"
-      - _tmp.anyv: $_tmp.anyk1
+  - map:
       - _tmp.anyv: $_tmp.anyk2
       - _tmp.anyv: $_tmp.anyk3
       - _tmp.anyv: $_tmp.anyk0
   - check: exists($_tmp.anyv)
     map:
       - _tmp.anyt: listed
-  - check: "$_tmp.anyk0.tier == 'high' OR $_tmp.anyk1.tier == 'high' OR $_tmp.anyk2.tier == 'high' OR $_tmp.anyk3.tier == 'high'"
+  - check: "starts_with($_tmp.anyk0, 'h') OR starts_with($_tmp.anyk2, 'h') OR starts_with($_tmp.anyk3, 'h')"
     map:
       - _tmp.anyt: high
   # --- slot wr ---
-  - check: exists($_tmp.ioc_wr)
-    map:
-      - _tmp.wrp3: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
-      - _tmp.wrp2: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.][0-9]+[.])')"
-      - _tmp.wrp1: "regex_extract($_tmp.ioc_wr, '^([0-9]+[.])')"
-      - _tmp.wrk1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp1)"
-      - _tmp.wrk2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp2)"
-      - _tmp.wrk3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wrp3)"
-      - _tmp.wrk0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_wr)"
-      - _tmp.wrv: $_tmp.wrk1
+  - map:
       - _tmp.wrv: $_tmp.wrk2
       - _tmp.wrv: $_tmp.wrk3
       - _tmp.wrv: $_tmp.wrk0
   - check: exists($_tmp.wrv)
     map:
       - _tmp.wrt: listed
-  - check: "$_tmp.wrk0.tier == 'high' OR $_tmp.wrk1.tier == 'high' OR $_tmp.wrk2.tier == 'high' OR $_tmp.wrk3.tier == 'high'"
+  - check: "starts_with($_tmp.wrk0, 'h') OR starts_with($_tmp.wrk2, 'h') OR starts_with($_tmp.wrk3, 'h')"
     map:
       - _tmp.wrt: high
   # --- slot wc ---
-  - check: exists($_tmp.ioc_wc)
-    map:
-      - _tmp.wcp3: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.][0-9]+[.])')"
-      - _tmp.wcp2: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.][0-9]+[.])')"
-      - _tmp.wcp1: "regex_extract($_tmp.ioc_wc, '^([0-9]+[.])')"
-      - _tmp.wck1: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp1)"
-      - _tmp.wck2: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp2)"
-      - _tmp.wck3: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.wcp3)"
-      - _tmp.wck0: "kvdb_lookup('jt-ioc-threat-ip', $_tmp.ioc_wc)"
-      - _tmp.wcv: $_tmp.wck1
+  - map:
       - _tmp.wcv: $_tmp.wck2
       - _tmp.wcv: $_tmp.wck3
       - _tmp.wcv: $_tmp.wck0
   - check: exists($_tmp.wcv)
     map:
       - _tmp.wct: listed
-  - check: "$_tmp.wck0.tier == 'high' OR $_tmp.wck1.tier == 'high' OR $_tmp.wck2.tier == 'high' OR $_tmp.wck3.tier == 'high'"
+  - check: "starts_with($_tmp.wck0, 'h') OR starts_with($_tmp.wck2, 'h') OR starts_with($_tmp.wck3, 'h')"
     map:
       - _tmp.wct: high
   # --- classification by shape ---
@@ -279,6 +231,7 @@ normalize:
       - _tmp.ioc_tag1: "concat('jt-ioc.', $_tmp.ioc_class)"
       - _tmp.ioc_tag2: "concat('jt-ioc.', $_tmp.ioc_ht)"
       - _tmp.ioc_tag3: "concat('jt-ioc.field.', $_tmp.ioc_hf)"
+      - _tmp.ioc_codes: "regex_extract($_tmp.ioc_hv, '^[hl](.+)$')"
       - tags: array_append($_tmp.ioc_tag1)
       - tags: array_append($_tmp.ioc_tag2)
       - tags: array_append($_tmp.ioc_tag3)
@@ -286,7 +239,7 @@ normalize:
       - threat.feed.name: jt-ioc
       - threat.indicator.type: ipv4-addr
       - threat.indicator.ip: $_tmp.ioc_hit
-      - threat.indicator.provider: $_tmp.ioc_hv.feeds
+      - threat.indicator.provider: "kvdb_lookup('jt-ioc-feeds', $_tmp.ioc_codes)"
       - related.ip: array_append($_tmp.ioc_hit)
   - check: NOT exists($_tmp.ioc_class)
     map:

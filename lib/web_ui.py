@@ -8649,7 +8649,8 @@ HTML_TEMPLATE = '''
                 const can = d.can_install && p5.status;
                 const acts = '<button class="btn btn-sm" onclick="p5Notes(' + "'" + escapeHtml(p.id) + "'" + ')"' + (p.notes_file ? '' : ' disabled') + '><svg class="icon"><use href="#icon-file-text"/></svg>Porting notes</button>' +
                     (can ? '<button class="btn btn-sm btn-success" onclick="p5Install(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-download"/></svg>' + (inst ? 'Update' : 'Install') + '</button>' : '') +
-                    (can && inst ? '<button class="btn btn-sm btn-danger" onclick="p5Remove(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-trash"/></svg>Remove</button>' : '');
+                    (can && inst ? '<button class="btn btn-sm btn-danger" onclick="p5Remove(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-trash"/></svg>Remove</button>' : '') +
+                    (can && inst && (d.kvdb_pending || {})[p.id] ? '<button class="btn btn-sm btn-warning" onclick="p5Kvdbs(' + "'" + escapeHtml(p.id) + "'" + ')"><svg class="icon"><use href="#icon-upload"/></svg>Upload lists</button>' : '');
                 return '<tr><td><b>' + escapeHtml(zh && p.name_zh ? p.name_zh : p.name) + '</b><div class="arx-muted">' + escapeHtml(p.id) + '</div></td>' +
                     '<td>' + escapeHtml(zh && p.summary_zh ? p.summary_zh : p.summary) + '</td>' +
                     '<td class="num">' + p.decoders + '</td><td class="num">' + p.rules + '</td><td class="num">' + p.monitors + '</td><td class="num">' + p.kvdbs + '</td>' +
@@ -8682,6 +8683,36 @@ HTML_TEMPLATE = '''
             const f = document.getElementById('modalFooter');
             if (f) f.innerHTML = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             p5Connect();
+        }
+
+        // A pack's updater on this 5.x manager refreshed its lists (KVDBs); upload them with the indexer
+        // administrator and promote only those KVDBs.
+        async function p5Kvdbs(id) {
+            if (!p5.conn) return;
+            const footer = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            showModal('Refreshed lists', '<div class="loading"><div class="spinner"></div>Loading...</div>', footer, true);
+            const r = await api('/packs5/' + encodeURIComponent(id) + '/kvdbs');
+            const body = document.getElementById('modalBody');
+            if (!body) return;
+            if (!r || r.error) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
+            const rows = (r.files || []).map(f => '<tr><td>' + escapeHtml(f.kvdb || f.file) + '</td><td class="num">' + f.keys + '</td><td>' +
+                escapeHtml(new Date(f.modified * 1000).toLocaleString()) + '</td><td>' +
+                (f.problem ? '<span class="ai-bad">' + escapeHtml(f.problem) + '</span>' : f.pending ? '<span class="pack-badge upd">Waiting</span>' : '<span class="pack-badge ok">Uploaded</span>') + '</td></tr>').join('');
+            body.innerHTML = '<p class="arx-muted">' + escapeHtml(r.directory || '') + '</p><div class="table-container"><table class="data-table"><thead><tr><th>List</th><th>Keys</th><th>Refreshed</th><th>Status</th></tr></thead><tbody>' +
+                (rows || '<tr><td colspan="4">No list files.</td></tr>') + '</tbody></table></div>';
+            const f = document.getElementById('modalFooter');
+            if (f) f.innerHTML = footer + '<button class="btn btn-warning" onclick="p5KvdbsUpload(' + "'" + escapeHtml(id) + "'" + ')"><svg class="icon"><use href="#icon-upload"/></svg>Upload</button>';
+        }
+
+        async function p5KvdbsUpload(id) {
+            const body = document.getElementById('modalBody');
+            if (body) body.innerHTML = '<div class="loading"><div class="spinner"></div>Uploading...</div>';
+            const r = await api('/packs5/' + encodeURIComponent(id) + '/kvdbs', 'POST', p5.conn);
+            if (body) body.innerHTML = (r && !r.error ? '<div class="alert alert-success">' + escapeHtml(r.message || 'Uploaded') + '</div>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>') +
+                ((r && r.steps) ? '<pre class="p5-notes">' + escapeHtml(r.steps.concat(r.skipped || []).join('\\n')) + '</pre>' : '');
+            const f = document.getElementById('modalFooter');
+            if (f) f.innerHTML = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            loadPacks5();
         }
 
         async function p5Remove(id) {
@@ -13559,6 +13590,14 @@ _I18N_SCRIPT = r"""
       'The password is used for each request and is not stored.': '密碼只在每次請求時使用，不會儲存。',
       'Connecting...': '連線中…',
       'Porting notes': '移植說明',
+      'Upload lists': '上傳清單',
+      'Refreshed lists': '已更新的清單',
+      'Refreshed': '更新時間',
+      'Waiting': '待上傳',
+      'Uploaded': '已上傳',
+      'Uploading...': '上傳中...',
+      'No list files.': '沒有清單檔。',
+      'Upload': '上傳',
       'Detector': '偵測器',
       'Monitor': 'Monitor',
       'Monitors': 'Monitors',
@@ -15231,6 +15270,14 @@ _I18N_SCRIPT = r"""
       'The password is used for each request and is not stored.': 'パスワードはリクエストごとに使い、保存しません。',
       'Connecting...': '接続中…',
       'Porting notes': '移植メモ',
+      'Upload lists': 'リストをアップロード',
+      'Refreshed lists': '更新されたリスト',
+      'Refreshed': '更新日時',
+      'Waiting': 'アップロード待ち',
+      'Uploaded': 'アップロード済み',
+      'Uploading...': 'アップロード中...',
+      'No list files.': 'リストファイルはありません。',
+      'Upload': 'アップロード',
       'Detector': '検出器',
       'Monitor': 'モニター',
       'Monitors': 'モニター',
@@ -16100,6 +16147,8 @@ _I18N_SCRIPT = r"""
       [/^never_connected: (\d+) \(([\d.]+%)\)$/, function (m) { return '從未連線：' + m[1] + ' (' + m[2] + ')'; }],
       [/^Installed (.+)\. Reload the ruleset for it to take effect\.$/, function (m) { return '已安裝 ' + m[1] + '，請重新載入規則集使其生效。'; }],
       [/^Removed (.+)\. Reload the ruleset for it to take effect\.$/, function (m) { return '已移除 ' + m[1] + '，請重新載入規則集使其生效。'; }],
+      [/^Uploaded (\d+) list\(s\) of (.+)\.$/, function (m) { return '已上傳 ' + m[2] + ' 的 ' + m[1] + ' 份清單。'; }],
+      [/^No list files to upload for (.+)$/, function (m) { return m[1] + ' 沒有可上傳的清單檔'; }],
       [/^Reload the ruleset on "(.+)"\? Running services are not restarted\.$/, function (m) { return '要在「' + m[1] + '」重新載入規則集嗎？執行中的服務不會重新啟動。'; }],
       [/^Command sent to (\d+) agent\(s\)$/, function (m) { return '指令已送出至 ' + m[1] + ' 個代理程式'; }],
       [/^Run "(.+)" on (\d+) agent\(s\)\?$/, function (m) { return '要在 ' + m[2] + ' 個代理程式上執行「' + m[1] + '」嗎？'; }],
@@ -16392,6 +16441,8 @@ _I18N_SCRIPT = r"""
       [/^never_connected: (\d+) \(([\d.]+%)\)$/, function (m) { return '未接続：' + m[1] + ' (' + m[2] + ')'; }],
       [/^Installed (.+)\. Reload the ruleset for it to take effect\.$/, function (m) { return m[1] + ' をインストールしました。反映するにはルールセットを再読み込みしてください。'; }],
       [/^Removed (.+)\. Reload the ruleset for it to take effect\.$/, function (m) { return m[1] + ' を削除しました。反映するにはルールセットを再読み込みしてください。'; }],
+      [/^Uploaded (\d+) list\(s\) of (.+)\.$/, function (m) { return m[2] + ' のリストを ' + m[1] + ' 件アップロードしました。'; }],
+      [/^No list files to upload for (.+)$/, function (m) { return m[1] + ' にアップロードするリストファイルはありません'; }],
       [/^Reload the ruleset on "(.+)"\? Running services are not restarted\.$/, function (m) { return '「' + m[1] + '」でルールセットを再読み込みしますか？ 稼働中のサービスは再起動されません。'; }],
       [/^Command sent to (\d+) agent\(s\)$/, function (m) { return m[1] + ' 件のエージェントへコマンドを送信しました'; }],
       [/^Run "(.+)" on (\d+) agent\(s\)\?$/, function (m) { return m[2] + ' 件のエージェントで「' + m[1] + '」を実行しますか？'; }],
@@ -22126,8 +22177,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             packs = pack5.catalog(PACKS_DIR)
         except (OSError, ValueError) as e:
             return jsonify({'error': 'Could not read the 5.x packs: %s' % e}), 500
+        kvdb_pending = {}
+        if major >= 5:
+            for p in packs:
+                n = sum(1 for f in _pack5_kvdb_files(p.get('id', '')) if f['pending'] and not f['problem'])
+                if n:
+                    kvdb_pending[p['id']] = n
         return jsonify({'packs': packs, 'beta': True, 'server_version': current_server_version(),
-                        'server_major': major, 'can_install': major >= 5,
+                        'server_major': major, 'can_install': major >= 5, 'kvdb_pending': kvdb_pending,
                         'default_indexer_url': 'https://%s:9200' % (api_sess.get('host') or 'localhost'),
                         'ca': _dashboard_ca()})
 
@@ -22191,9 +22248,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if not os.path.isfile(spec):
             return None
         with open(spec, encoding='utf-8') as fh:
-            names = set((yaml.safe_load(fh) or {}).get('scripts') or [])
+            doc = yaml.safe_load(fh) or {}
+        names = set(doc.get('scripts') or [])
         manifest = dict(_read_manifest(pack_id) or {})
         manifest['scripts'] = [e for e in (manifest.get('scripts') or []) if e.get('name') in names]
+        # list files a script reads (4.x keeps them in etc/lists): copied once, a site's copy is kept
+        manifest['v5_lists'] = [n for n in (doc.get('lists') or []) if re.match(r'^[A-Za-z0-9._-]+$', str(n))]
         return manifest if manifest['scripts'] else None
 
     def _pack5_scripts(pack_id, remove=False):
@@ -22239,6 +22299,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             written.append(dest)
         jobs = _schedule_scripts(manifest, home, written)
         steps = ['manager scripts: %s (with jt5.py) in %s' % (', '.join(names), bindir)]
+        for name in manifest.get('v5_lists') or []:
+            src, dest = os.path.join(PACKS_DIR, pack_id, 'lists', name), os.path.join(home, 'etc', 'lists', name)
+            if os.path.exists(dest):
+                steps.append('list %s: kept the copy already on this manager' % dest)
+            elif os.path.isfile(src):
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.copy2(src, dest)
+                os.chmod(dest, 0o640)
+                steps.append('list %s: installed (the script reads it; keep it up to date as on 4.x)' % dest)
         for j in jobs:
             steps.append('scheduled %s %s%s' % (j['script'], j['schedule'],
                                                '' if j['written'] else ' (not written: no /etc/cron.d; add: %s)'
@@ -22247,6 +22316,69 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         return steps
 
     app.jtwm__pack5_scripts = _pack5_scripts        # for tests/test_jt5.py
+
+    def _pack5_kvdb_files(pack_id):
+        """Refreshed KVDB files a pack's updater left on this 5.x manager, with whether each is newer
+        than its last upload (recorded in .uploaded next to them)."""
+        from . import pack5
+        if not _pack5_known(pack_id):
+            return []
+        home = WAZUH_LAYOUTS[5]['home']
+        try:
+            files = pack5.pending_kvdbs(home, PACKS_DIR, pack_id)
+        except (OSError, ValueError, pack5.Pack5Error):
+            return []
+        mark = os.path.join(home, 'var', pack_id, 'kvdbs', '.uploaded')
+        try:
+            with open(mark, encoding='utf-8') as fh:
+                done = json.load(fh)
+        except (OSError, ValueError):
+            done = {}
+        out = []
+        for path, res, problem in files:
+            mtime = os.path.getmtime(path)
+            out.append({'file': os.path.basename(path), 'path': path, 'kvdb': pack5.kvdb_title(res),
+                        'keys': len((res or {}).get('content') or {}), 'problem': problem,
+                        'modified': int(mtime), 'uploaded': done.get(os.path.basename(path)),
+                        'pending': done.get(os.path.basename(path)) != int(mtime), 'resource': res})
+        return out
+
+    @app.route('/api/packs5/<pack_id>/kvdbs', methods=['GET', 'POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def packs5_kvdbs(pack_id):
+        """GET: the refreshed list files waiting on this manager. POST (indexer administrator in the
+        body, as for install): upload the valid ones and promote only those KVDBs."""
+        from . import pack5
+        if not _pack5_known(pack_id):
+            return jsonify({'error': 'Unknown pack or no Wazuh 5.x content'}), 404
+        files = _pack5_kvdb_files(pack_id)
+        listing = [{k: v for k, v in f.items() if k not in ('resource', 'path')} for f in files]
+        if request.method == 'GET':
+            return jsonify({'files': listing, 'directory': os.path.join(WAZUH_LAYOUTS[5]['home'], 'var', pack_id, 'kvdbs')})
+        todo = [f for f in files if not f['problem']]
+        if not todo:
+            return jsonify({'error': 'No list files to upload for %s' % pack_id, 'files': listing}), 400
+        user = (session.get('api_session') or {}).get('username', 'unknown')
+        try:
+            steps = pack5.upload_kvdbs(_indexer_from_body(request.get_json(silent=True) or {}), PACKS_DIR,
+                                       pack_id, [f['resource'] for f in todo])
+        except pack5.Pack5Error as e:
+            return jsonify({'error': str(e)}), 400
+        except http_requests.exceptions.RequestException as e:
+            return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        mark = os.path.join(WAZUH_LAYOUTS[5]['home'], 'var', pack_id, 'kvdbs', '.uploaded')
+        try:
+            with open(mark, encoding='utf-8') as fh:
+                done = json.load(fh)
+        except (OSError, ValueError):
+            done = {}
+        done.update({f['file']: f['modified'] for f in todo})
+        with open(mark, 'w', encoding='utf-8') as fh:
+            json.dump(done, fh)
+        logger.info("5.x pack %s: %d list(s) uploaded by '%s'", pack_id, len(todo), user)
+        return jsonify({'message': 'Uploaded %d list(s) of %s.' % (len(todo), pack_id), 'steps': steps,
+                        'skipped': [f['file'] + ': ' + f['problem'] for f in files if f['problem']]})
 
     @app.route('/api/packs5/<pack_id>/install', methods=['POST'])
     @login_required

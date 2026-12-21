@@ -1,9 +1,9 @@
 # jt-nextcloud on Wazuh 5.x (beta) - porting notes
 
 Ported by hand from jt-nextcloud 1.3.1 (4.x, rules 131700-131799) and tested on the shared Wazuh
-5.0.0 GA test machine with `tools/pack5_dev.py all jt-nextcloud`: **197/197 cases pass**
-(186 converted one to one from `tests/pack_cases/jt-nextcloud.json`, 11 synthesized near misses;
-117 expect a finding). Every one of the 53 Sigma rules has at least one positive case. The official
+5.0.0 GA test machine with `tools/pack5_dev.py all jt-nextcloud`: **200/200 cases pass**
+(186 converted one to one from `tests/pack_cases/jt-nextcloud.json`, 11 synthesized near misses,
+3 lines of the 5.x names script; 120 expect a finding). Every one of the 53 Sigma rules has at least one positive case. The official
 migration tool (rmig) translated 6 of 96 items and sent the rest to recipes; nothing of its output is
 used. 5.x support is beta.
 
@@ -79,9 +79,8 @@ used. 5.x support is beta.
   no equivalent in Sigma rules; 131722, 131723 and 131789 give a finding for every line (throttling
   belongs to the dashboard / alerting side). For monitors an active alert is not raised again while the
   bucket still matches.
-- **Manager script** jt-nextcloud-names.py: it writes to the 4.x queue socket and feeds
-  jt-alert-digest's names map; it is not adapted to 5.x. Its two rules (131783, 131784) and decoder are
-  ported for a site that sends the same events.
+- **Manager script** jt-nextcloud-names.py: has a 5.x mode since 2026-12-21 (see "Manager script on
+  5.x" below; declared in `manager.yml`).
 - **Windows / eventchannel cases**: none in this pack.
 
 ## WCS field choices
@@ -120,3 +119,31 @@ used. 5.x support is beta.
 - The first-time-seen monitors read the first 1,000 account and address pairs of a 7-day window per
   run; a large installation needs a shorter window, or Alerting's own deduplication settings checked.
 - The end-of-life pattern (32 and older) has to follow Nextcloud's release schedule, as on 4.x.
+
+## Manager script on 5.x (2026-12-21)
+
+`scripts/jt-nextcloud-names.py` runs on 5.x as well (listed in `v5/manager.yml`; the 5.x install
+copies it with `packs5-base/scripts/jt5.py` and schedules it with `--wazuh-path /var/wazuh-manager`).
+It finds a 5.x tree by `bin/wazuh-manager-analysisd` (the test of `jt5.is_5x`).
+
+- **Unchanged**: the OCS provisioning API calls, the settings file
+  (`<wazuh-path>/etc/jt-packs/jt-nextcloud.conf`), the root-only app password file, the names map
+  `<wazuh-path>/etc/jt-packs/jt-alert-digest-names.d/nextcloud` (where the 5.x jt-alert-digest reads
+  it), the shrink guard, the state file `<wazuh-path>/var/jt-nextcloud-names.state` and the JSON of the
+  status events. The 4.x path is unchanged (tests/test_nextcloud_names.py).
+- **Changed**: the status events (failed -> 131783, stale -> 131784) go to the engine through
+  `jt5.emit('jt-nextcloud-names', ...)` (queue 1, agent 000) instead of the 4.x queue socket; the same
+  location and body, so `decoder/jt-nextcloud-names/0` and the two rules apply unchanged. If the
+  engine refuses the event the run logs it and keeps the failure in the state, as 4.x does when the
+  queue cannot be written.
+- **Master only**: jt-alert-digest runs on the 5.x master only (findings are cluster wide), so a 5.x
+  worker logs a line and exits 0 without asking Nextcloud; `--check` still works on a worker.
+- No syscollector or alerts data is used, so there is no field mapping.
+- **Live check** (CT 207, container python, 2026-12-21; the box has no Nextcloud, so only the failing
+  paths): not configured -> nothing; `--check` reports the connection problem; a run against an
+  unreachable https address sent `failed` (131783); with the last success set three days back,
+  `stale` (131784); a plain-http url to another host, `failed` (131783). All three were decoded by the
+  installed jt-nextcloud integration (`event.action` names-failed / names-stale, `file.path` the
+  names file) and produced their findings. The successful path (names map written) is covered by the
+  unit tests with the stand-in OCS server only. The three cases.json lines (`5.x script` in the note)
+  are those bodies with the 5.x paths.

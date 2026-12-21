@@ -530,6 +530,84 @@ def remove(ix, packs_dir, pack_id):
     return log
 
 
+# --- list (KVDB) content refreshed by a pack's updater on the manager -------------------------------
+# A 5.x updater (jt-malware-hash, jt-ioc, ...) cannot write the Content Manager: the manager's own
+# indexer account has no content_manager permissions. It writes each refreshed KVDB as a full resource
+# (the shape of the pack's v5/kvdbs/*.yml) to <home>/var/<pack>/kvdbs/<title>.json; jt-wazuh-mgr uploads
+# them with the indexer administrator's account. Only those KVDBs are promoted (draft -> test -> custom):
+# an update keeps the KVDB's id, so promoting it alone does not leave same-named copies behind, and
+# nobody else's pending draft work is published with it.
+
+KVDB_MAX_BYTES = 100000      # the 5.0 engine refuses a bigger KVDB (HTTP 413); not adjustable
+
+
+def kvdb_title(resource):
+    return ((resource or {}).get('metadata') or {}).get('title') or ''
+
+
+def pending_kvdbs(home, packs_dir, pack_id):
+    """The refreshed KVDB files an updater left for this pack: [(path, resource, problem)].
+    problem is '' when the file can be uploaded."""
+    directory = os.path.join(home, 'var', pack_id, 'kvdbs')
+    if not os.path.isdir(directory):
+        return []
+    allowed = {kvdb_title(k) for k in load(os.path.join(packs_dir, pack_id, 'v5'))['kvdbs']}
+    out = []
+    for name in sorted(os.listdir(directory)):
+        if not name.endswith('.json'):
+            continue
+        path = os.path.join(directory, name)
+        try:
+            with open(path, encoding='utf-8') as fh:
+                res = json.load(fh)
+        except (OSError, ValueError) as e:
+            out.append((path, None, 'unreadable: %s' % e))
+            continue
+        title, problem = kvdb_title(res), ''
+        if title not in allowed:
+            problem = 'not a KVDB of this pack (%s)' % (title or 'no metadata.title')
+        elif not isinstance(res.get('content'), dict):
+            problem = 'no content'
+        elif len(json.dumps(res, separators=(', ', ': ')).encode('utf-8')) > KVDB_MAX_BYTES:
+            problem = 'larger than %d bytes' % KVDB_MAX_BYTES
+        out.append((path, res, problem))
+    return out
+
+
+def _promote_only(ix, space, ids, log):
+    preview = ix.call('GET', CM + '/promote?space=' + space)
+    changes = preview.get('changes') or (preview.get('message') or {}).get('changes') or {}
+    mine = {k: [c for c in v if c.get('id') in ids] for k, v in changes.items() if k != 'policy'}
+    if not any(mine.values()):
+        return 0
+    mine['policy'] = []
+    ix.call('POST', CM + '/promote', {'space': space, 'changes': mine})
+    n = sum(len(v) for v in mine.values())
+    log.append('promoted %s -> %s (%d KVDB)' % (space, 'test' if space == 'draft' else 'custom', n))
+    return n
+
+
+def upload_kvdbs(ix, packs_dir, pack_id, resources):
+    """Replace the content of this pack's KVDBs (already installed) with refreshed resources."""
+    title = load(os.path.join(packs_dir, pack_id, 'v5'))['integration']['metadata']['title']
+    if not integration(ix, title, 'custom'):
+        raise Pack5Error('%s is not installed (no integration in the custom space)' % pack_id)
+    log, ids = [], set()
+    for res in resources:
+        name = kvdb_title(res)
+        docs = [d for d in _space_docs(ix, 'kvdbs', 'draft', {'match_phrase': {'document.metadata.title': name}})
+                if kvdb_title(d) == name]
+        if len(docs) != 1:
+            raise Pack5Error('KVDB %s: %d copies in the draft space, expected one; reinstall the pack' % (name, len(docs)))
+        ix.call('PUT', CM + '/kvdbs/' + docs[0]['id'], {'resource': res})
+        ids.add(docs[0]['id'])
+        log.append('draft: %s updated (%d keys)' % (name, len(res.get('content') or {})))
+    if ids:
+        _promote_only(ix, 'draft', ids, log)
+        _promote_only(ix, 'test', ids, log)
+    return log
+
+
 # --- browsing the 5.x ruleset and log test (the Rules tab on a 5.x server) -------------------------
 
 BROWSE_KINDS = ('integrations', 'decoders', 'rules', 'kvdbs')

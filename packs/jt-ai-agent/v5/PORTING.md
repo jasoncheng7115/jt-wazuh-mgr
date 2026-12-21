@@ -1,7 +1,7 @@
 # jt-ai-agent on Wazuh 5.x (beta) - porting notes
 
 Ported by hand from jt-ai-agent 1.7 (4.x, rules 133700-133799; inventory script 1.3) and tested on the
-shared Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-ai-agent`: **281/281 cases pass** (267 expect a finding; every one of the 71 Sigma rules has at least one positive case)
+shared Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-ai-agent`: **295/295 cases pass** (281 expect a finding; every one of the 72 Sigma rules has at least one positive case; 1.7.2 added 14 heredoc cases, the same as on 4.x)
 (235 converted one to one from `tests/pack_cases/jt-ai-agent.json`, 8 from its correlation sequences
 (their last line alone), 38 near misses written for the 5.x rewrite). 5.x support is beta. The official
 migration tool (rmig) translated 12 of 83 items and asked 66 questions; nothing of its output is used.
@@ -39,7 +39,7 @@ migration tool (rmig) translated 12 of 83 items and asked 66 questions; nothing 
     (location `jt-ai-agent-inventory`, queue 1, the manager's own agent 000). `event.action`
     `inventory-<event>`; the host the finding is about is `host.name` / `host.id` (the event itself is the
     manager's), the tool `gen_ai.agent.name`, the evidence `event.reason`.
-- **Rules** (`rules/jt-ai-agent.yml`, 71 Sigma rules): every single-event 4.x rule of level 3 or more
+- **Rules** (`rules/jt-ai-agent.yml`, 72 Sigma rules): every single-event 4.x rule of level 3 or more
   (59 on audit lines, 10 on inventory events, 133722 / 133723 on file integrity). They select
   `wazuh.integration.name` and one `event.action`. Titles carry the fields 4.x put in the description.
   - File integrity of the audit itself (133722 added / changed, 133723 deleted): the agent's FIM events
@@ -56,6 +56,27 @@ migration tool (rmig) translated 12 of 83 items and asked 66 questions; nothing 
   test machine (`monitors` is outside this port's brief).
 - **Manager script** (`scripts/jt-ai-agent-inventory.py`, listed in `manager.yml`): dual mode, see below.
 - The agent side (hooks, plugin, group `ai-agent`, logrotate, the config sync) is unchanged.
+
+## 1.7.2: text written with a quoted heredoc
+
+4.x 133786 (level 0, a child of 133725 / 133732 / 133781) takes a match of those rules when the whole
+command only writes text to a file: cd / mkdir steps, then one or more `cat > file <<'EOF'`,
+`cat <<'EOF' > file` or `tee [-a] file <<'EOF'` blocks (quoted delimiter EOF, EOT, END or PY, so nothing
+in the text is expanded), each ending at its delimiter line or at the end of the record (the hook cuts
+command lines at 2,000 characters), with nothing after them, into a plain path (no dot segments;
+absolute only under /tmp, /var/tmp, /home, /root, /opt, /srv, /Users). Its child 133787 (level 3) is the
+record. In the decoder this is one more child check after those three: `event.action`
+`heredoc-file-write`, Sigma rule 133787 (informational). The pattern is written without look-around
+and back-references (the delimiter list is fixed and "a line that is not the delimiter" is spelled
+out per delimiter), so 4.x and 5.x use the same text; it was generated once, not retyped.
+
+Deliberately not taken: a heredoc fed to an interpreter (`python3 - <<'EOF'`, `bash <<'EOF'`) is run,
+even when the code only edits a file (three of the five real false positives were of this kind and stay
+alerts: a Python string holding "wevtutil cl" or "pastebin.com" cannot be told apart from one passed to
+os.system); an unquoted delimiter (`$(...)` in the text is run); running the written file or any other
+command in the same call; writing into /etc, cron, systemd or a shell start-up file. On 5.x 133745 is a
+monitor counting `file-sharing-service`, so a heredoc that only names a paste service no longer counts
+there either (on 4.x 133786 is level 0 and is taken before 133745 for the same reason).
 
 ## The inventory script on 5.x
 

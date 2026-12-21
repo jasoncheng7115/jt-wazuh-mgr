@@ -1,0 +1,109 @@
+{
+ "id": "jt-oxidized",
+ "name": "Oxidized Configuration Backup",
+ "name_zh": "Oxidized 網路設備設定備份",
+ "version": "1.0",
+ "summary": "Oxidized, the network-device configuration backup: devices it can no longer log in to or reach (so their configuration is no longer backed up), SSH host keys that changed, failed hooks, configuration changes on a device, and Oxidized itself crashing.",
+ "summary_zh": "Oxidized 網路設備設定備份：登入不了或連不到的設備（設定從此沒有備份）、SSH 主機金鑰變了、hook 失敗、設備設定變更，以及 Oxidized 本身當掉。",
+ "rule_id_range": "134200-134299",
+ "notes": [
+  "Without this pack the only alert from Oxidized was the generic syslog rule 2501 (level 5, \"User authentication failure\"), raised for every SSH login failure of a backup job because the message contains \"Authentication failed\"; one Oxidized server raised 453 of those a week. Unreachable devices raised nothing. The pack's decoder takes all Oxidized lines away from 2501.",
+  "One failed collection gives one \"<ip> raised <exception>\" line per attempt (level 3: 134202 SSH login failed, 134203 not reachable, 134201 other) and a worker status line per attempt (134206, level 2, quiet), the last one \"retries exhausted, giving up\" (134205, level 3). 134220 (level 7) is the same node given up three times in 12 hours, 134221 (level 8) SSH login to one device failing six times in 12 hours, 134222 (level 10) ten nodes given up within 30 minutes (the whole service failing: network, credentials, authentication server). The correlations are silenced as a whole for 6 hours (2 hours for 134222) after they fire, not per node.",
+  "134204 (level 8): the device's SSH host key no longer matches (only with secure: true in Oxidized's ssh input; the default does not check keys). 134208 (level 3): \"Configuration updated for <group>/<node>\", a device configuration changed. 134213 (level 7): a hook failed (for example githubrepo could not push). 134214 (level 5): a node in the source cannot be loaded. 134209 (level 5): an unexpected exception, saved to a crash file. 134216 / 134217 / 134218 (level 10): Oxidized crashed or stopped with an error. 134215 (level 3): Oxidized started.",
+  "Line shapes: the SSH login failure is a real line (Oxidized 0.31 SemanticLogger format through the journal, names changed). The other messages (worker status, Configuration updated, hook failure, node load errors, crash file, \"Oxidized crashed\", \"Oxidized starting\", the Ruby Logger format of Oxidized before 0.31) follow Oxidized's source (lib/oxidized/node.rb, worker.rb, hook.rb, nodes.rb, cli.rb) and have not yet been seen on a real server.",
+  "The node load error line holds the node's entry from the source as Ruby prints it, which can include per-node credentials; the decoder does not extract it, but the full line is in the alert."
+ ],
+ "notes_zh": [
+  "沒有這個套件時，Oxidized 唯一的告警是通用 syslog 規則 2501（level 5，「User authentication failure」）：備份工作的 SSH 登入失敗訊息含「Authentication failed」，一台 Oxidized 伺服器一週 453 筆；連不到的設備則完全沒有告警。套件的解碼器把所有 Oxidized 記錄從 2501 接走。",
+  "一次收集失敗會有：每次嘗試一行「<ip> raised <例外>」（level 3：134202 SSH 登入失敗、134203 連不到、134201 其他），以及 worker 每次嘗試一行狀態（134206，level 2，不告警），最後一行是「retries exhausted, giving up」（134205，level 3）。134220（level 7）＝同一個節點 12 小時內三次放棄；134221（level 8）＝同一台設備 12 小時內 SSH 登入失敗六次；134222（level 10）＝30 分鐘內放棄十個節點（整個備份服務出問題：網路、帳密或驗證伺服器）。關聯規則觸發後整條靜音 6 小時（134222 為 2 小時），不是每個節點各自計算。",
+  "134204（level 8）：設備的 SSH 主機金鑰對不上（Oxidized 的 ssh input 設 secure: true 才會檢查，預設不檢查）。134208（level 3）：「Configuration updated for <群組>/<節點>」，設備設定有變更。134213（level 7）：hook 失敗（例如 githubrepo 推不上去）。134214（level 5）：來源裡的節點無法載入。134209（level 5）：非預期的例外，已存成 crash 檔。134216／134217／134218（level 10）：Oxidized 當掉或因錯誤停止。134215（level 3）：Oxidized 啟動。",
+  "記錄格式：SSH 登入失敗那行是真實記錄（Oxidized 0.31 的 SemanticLogger 格式、經 journal，名稱已換）。其他訊息（worker 狀態、Configuration updated、hook 失敗、節點載入錯誤、crash 檔、「Oxidized crashed」、「Oxidized starting」、0.31 以前的 Ruby Logger 格式）依 Oxidized 原始碼（lib/oxidized/node.rb、worker.rb、hook.rb、nodes.rb、cli.rb）撰寫，尚未在真實伺服器上看到。",
+  "節點載入錯誤那一行會印出來源中該節點的整筆資料（Ruby 格式），可能含個別節點的帳密；解碼器不擷取它，但整行仍在告警裡。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.10"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-oxidized_decoders.xml",
+   "dest": "etc/decoders/jt-oxidized_decoders.xml",
+   "sha256": "8acc3c30ea2513a03094475fa38052aaeee8befd0748564c4b7fd22424634e7d"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134200-jt_oxidized_rules.xml",
+   "dest": "etc/rules/zz-134200-jt_oxidized_rules.xml",
+   "sha256": "6f0af4fc78755b75cb0b1383fad8619eb082cec2a6bc4c53bf8369f1b693d19f"
+  }
+ ],
+ "agent_group": {
+  "name": "oxidized",
+  "config": "agent.conf",
+  "files": [],
+  "description": "Oxidized's own log file (/var/log/oxidized/oxidized.log); not needed when the journal or /var/log/syslog is already read"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_oxidized lists the rules of zz-134200-jt_oxidized_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_oxidized，會列出 zz-134200-jt_oxidized_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Make sure the agent reads Oxidized's log",
+   "title_zh": "確認 agent 有讀到 Oxidized 的記錄",
+   "body": "Oxidized logs in one of two places; check which one on the Oxidized host.\n1. Journal / syslog (Oxidized 0.31 and later run as a systemd service with the default logger, or use_syslog: true before 0.31): the lines carry the program name oxidized. Nothing to do when the agent already reads /var/log/syslog or the journal (agents 4.9 and later read the journal by default). Otherwise add a journald entry limited to the unit, shown below, to the agent's ossec.conf. Do not add it when one of the two is already read: every line would arrive twice.\n2. A log file (a SemanticLogger file appender in the Oxidized config, or the log: file before 0.31): on the Groups tab, add the agent to the group oxidized. It reads /var/log/oxidized/oxidized.log; if the config names another file, change the location in the group's agent.conf. The agent restarts once to load the group.\nIn docker, either run the container with --log-driver journald --log-opt tag=oxidized (case 1), or mount the log file's directory on the host (case 2).",
+   "body_zh": "Oxidized 的記錄會在兩個地方之一，請先在 Oxidized 主機上確認是哪一種。\n1. journal／syslog（Oxidized 0.31 以後以 systemd 服務執行且用預設 logger，或 0.31 以前設 use_syslog: true）：記錄的程式名稱是 oxidized。agent 已經讀 /var/log/syslog 或 journal 時不用做任何事（4.9 以後的 agent 預設會讀 journal）；兩者都沒讀時，在 agent 的 ossec.conf 加下面這段只限該服務的 journald 設定。已經讀其中一個時不要加，否則每行會收到兩次。\n2. 記錄檔（Oxidized 設定裡的 SemanticLogger file appender，或 0.31 以前的 log: 檔案）：到「群組」分頁把 agent 加入 oxidized 群組。群組讀 /var/log/oxidized/oxidized.log；設定寫的是別的檔案時，請改群組 agent.conf 的 location。agent 會重新啟動一次以載入群組設定。\ndocker：用 --log-driver journald --log-opt tag=oxidized 執行容器（第 1 種），或把記錄檔的目錄掛到主機上（第 2 種）。",
+   "code": "<localfile>\n  <log_format>journald</log_format>\n  <location>journald</location>\n  <filter field=\"_SYSTEMD_UNIT\">^oxidized.service$</filter>\n</localfile>\n\n# file log instead:\n/var/ossec/bin/agent_groups -a -i <agent_id> -g oxidized",
+   "verify": "After the next failed backup of a device, the alert is rule 134202 or 134203 (and 134205 when Oxidized gives up), not rule 2501.",
+   "verify_zh": "下一次設備備份失敗時，告警是規則 134202 或 134203（放棄時另有 134205），而不是規則 2501。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: check SSH host keys",
+   "title_zh": "選用：檢查 SSH 主機金鑰",
+   "body": "Oxidized does not check device SSH host keys by default (input ssh secure: false), so a device replaced or someone in between goes unnoticed. With secure: true in the Oxidized config (input: ssh: secure: true) and the keys in the Oxidized user's known_hosts, a changed key stops the backup of that device and raises rule 134204 (level 8).",
+   "body_zh": "Oxidized 預設不檢查設備的 SSH 主機金鑰（input ssh 的 secure: false），設備被換掉或有人在中間都不會察覺。在 Oxidized 設定加 secure: true（input: ssh: secure: true），並把金鑰放進 Oxidized 帳號的 known_hosts 後，金鑰變了就會停止備份該設備並觸發規則 134204（level 8）。",
+   "code": "input:\n  ssh:\n    secure: true",
+   "verify": "A device whose key is not in known_hosts raises rule 134204 at the next collection.",
+   "verify_zh": "known_hosts 中沒有金鑰的設備，下次收集時會觸發規則 134204。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.oxidized.node",
+    "title": "Node",
+    "title_zh": "節點"
+   },
+   {
+    "field": "data.oxidized.target",
+    "title": "Device address",
+    "title_zh": "設備位址"
+   },
+   {
+    "field": "data.oxidized.exception",
+    "title": "Exception",
+    "title_zh": "例外"
+   }
+  ],
+  "columns": [
+   "data.oxidized.node",
+   "data.oxidized.target",
+   "data.oxidized.exception"
+  ]
+ }
+}

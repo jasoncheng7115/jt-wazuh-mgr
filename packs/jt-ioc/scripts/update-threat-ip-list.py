@@ -172,6 +172,7 @@ IPV4_RE = re.compile(r'^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$')
 
 _QUEUE = None
 _SECRET = None
+_EMIT = None         # set by main_v5: jt5.emit for the 'jt-ioc' location (Wazuh 5.x)
 
 
 def log(msg):
@@ -189,6 +190,11 @@ def report_failure(kind, message):
     """
     text = 'ERROR %s: %s' % (kind, message)
     log(text)
+    if _EMIT:
+        if _SECRET:
+            text = text.replace(_SECRET, '***')
+        _EMIT('jt-ioc: %s' % re.sub(r'\s+', ' ', text)[:500])
+        return
     if not _QUEUE:
         return
     if _SECRET:
@@ -703,7 +709,46 @@ def reload_ruleset(wazuh):
     result = (out.stdout or '').strip().splitlines()
     result = result[-1] if result else (out.stderr or '').strip()[-200:]
     log('ruleset reload: %s' % result)
+    ensure_analysisd(wazuh)
     return result.startswith('ok')
+
+
+# analysisd has ended silently right after this reload on a busy manager (Wazuh 4.14, 2026-11-25,
+# 2026-12-20, 2026-12-22: each time 12-58 minutes without alerts until someone noticed). Check it after
+# every reload and start it again, which only starts the daemons that are not running.
+RELOAD_SETTLE_SECONDS = 10
+
+
+def analysisd_running(wazuh):
+    import glob
+    for pidfile in glob.glob(os.path.join(wazuh, 'var', 'run', 'wazuh-analysisd-*.pid')):
+        try:
+            pid = int(os.path.basename(pidfile).rsplit('-', 1)[1].split('.')[0])
+            with open('/proc/%d/comm' % pid, encoding='utf-8') as fh:
+                if fh.read().strip() == 'wazuh-analysisd':
+                    return True
+        except (OSError, ValueError, IndexError):
+            continue
+    return False
+
+
+def ensure_analysisd(wazuh, settle=None):
+    time.sleep(RELOAD_SETTLE_SECONDS if settle is None else settle)
+    if analysisd_running(wazuh):
+        return True
+    log('analysisd is not running after the ruleset reload; starting the stopped daemons')
+    import subprocess
+    try:
+        subprocess.run([os.path.join(wazuh, 'bin', 'wazuh-control'), 'start'],
+                       capture_output=True, text=True, timeout=300)
+    except Exception as e:
+        log('wazuh-control start failed: %s' % e)
+    time.sleep(RELOAD_SETTLE_SECONDS if settle is None else settle)
+    up = analysisd_running(wazuh)
+    report_failure('failed', 'analysisd stopped after the ruleset reload; %s' %
+                   ('started it again, alerts in between were not analysed' if up
+                    else 'starting it again did not work, no alerts are being analysed'))
+    return up
 
 
 def reload_if_stale(wazuh, settings):
@@ -861,6 +906,8 @@ def main():
     args = ap.parse_args()
 
     wazuh = os.path.abspath(args.wazuh_path)
+    if is_5x(wazuh):
+        return main_v5(args, wazuh)
     settings = read_conf(wazuh)
     _SECRET = settings.get('auth_key') or None
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
@@ -952,6 +999,375 @@ def main():
     report_failure('failed', 'the lists were written but the ruleset reload failed; the compiled '
                    'lists in use are the previous ones until the next reload')
     return 1
+
+# --------------------------------------------------------------------------
+# Wazuh 5.x (beta)
+# --------------------------------------------------------------------------
+# A 5.x manager has no CDB lists and no analysisd queue. The engine looks the
+# addresses up in KVDBs, which have no prefix or CIDR lookup (the pack's
+# decoders look up the address and its /24 and /16 prefix keys one by one) and
+# which the indexer refuses above 100,000 bytes (about 4,000 keys with the
+# compact values below). So on 5.x:
+#
+# - Feeds, guards, exclusions and research scanners are exactly as on 4.x.
+#   No ::ffff: keys (the decoders strip the prefix) and no /8 keys (a feed
+#   would have to list a whole /8; the decoders do not look /8 up).
+# - The keys are ranked: every high-confidence key first, then the listed-only
+#   keys by feed (Tor exits, ET compromised, blocklist.de, CINS, DShield,
+#   matthewroberts, blocklist.net.ua last: mostly month-old bans), networks
+#   before single addresses. What fits V5_SHARDS KVDBs is kept.
+# - Sharded by first octet: the octets are packed into the shards by size
+#   (largest first, into the emptiest shard), and the small KVDB
+#   jt-ioc-threat-ip-shards tells the decoder which shard holds an octet
+#   ("185." -> "07"). kvdb_lookup takes a literal KVDB name, so the decoder
+#   has one block per shard; V5_SHARDS must match decoders/85-jt-ioc-lookup.yml.
+# - A value is the tier (h or l) and one letter per feed ("hbc"); the KVDB
+#   jt-ioc-feeds turns the letters back into feed names ("bc" ->
+#   "blocklist_de,cins") for threat.indicator.provider.
+# - The resources are written to <wazuh>/var/jt-ioc/kvdbs/<name>.json for
+#   jt-wazuh-mgr to upload (writing the Content Manager needs an indexer
+#   account the manager does not have). jt-ioc-threat-ip-shards carries the
+#   refresh time (jt-ioc-refreshed) and what was kept (jt-ioc-coverage).
+# - 906091 compares that refresh time in the KVDB the indexer holds with
+#   stale_hours, so files written but never uploaded are reported too.
+#   Failures go to the engine as the manager's own event (jt5.emit).
+# - Only the master runs it (the KVDBs are cluster wide); a worker exits.
+
+V5_SHARDS = 16
+V5_SHARD = 'jt-ioc-threat-ip-%02d'
+V5_INDEX = 'jt-ioc-threat-ip-shards'
+V5_FEEDS = 'jt-ioc-feeds'
+V5_KVDB_MAX = 95000          # bytes of a KVDB resource; the indexer refuses a body above 100,000
+V5_FILL = 0.98               # share of the shards' room the selection aims at (octets do not pack exactly)
+V5_HEARTBEAT = 'jt-ioc-refreshed'
+V5_COVERAGE = 'jt-ioc-coverage'
+V5_MARK = 'jt-ioc-shard'
+V5_KVDB_INDEX = 'wazuh-threatintel-kvdbs-a'
+FEED_CODES = {
+    'blocklist_de': 'b', 'cins': 'c', 'net_ua': 'n', 'et_compromised': 'e', 'spamhaus_drop': 's',
+    'tor_exit': 't', 'threatfox': 'f', 'feodo': 'o', 'dshield': 'd', 'matthewroberts': 'm',
+}
+# Listed-only keys, most useful first (a curated feed always makes a key high).
+V5_LISTED_ORDER = ('tor_exit', 'et_compromised', 'blocklist_de', 'cins', 'dshield', 'matthewroberts', 'net_ua')
+
+
+def is_5x(wazuh):
+    """Same test as jt5.is_5x: the engine binary of the 5.x layout is there."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def _jt5():
+    """jt5.py is installed next to this script; in the source tree it is in packs5-base/scripts."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(here, '..', '..', '..', 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+def v5_codes(names):
+    return ''.join(FEED_CODES.get(n, '') for n in sorted(names))
+
+
+def v5_rank(key, names, is_high):
+    """Sort key: high first, then by the best feed; networks before addresses; then the key."""
+    if is_high:
+        tier = 0
+    else:
+        tier = 1 + min([V5_LISTED_ORDER.index(n) for n in names if n in V5_LISTED_ORDER]
+                       or [len(V5_LISTED_ORDER)])
+    return (tier, -len(names), 0 if key.endswith('.') else 1, key)
+
+
+def v5_entries(main_keys, high_keys):
+    """{key: (value, rank)} for the KVDBs, and the number of keys left out by design (/8, ::ffff:)."""
+    out, skipped = {}, 0
+    for key, names in main_keys.items():
+        if key.startswith('::ffff:') or key.count('.') < 2:
+            skipped += 1
+            continue
+        is_high = key in high_keys
+        names = set(high_keys.get(key) or names) | set(names)
+        out[key] = (('h' if is_high else 'l') + v5_codes(names), v5_rank(key, names, is_high))
+    return out, skipped
+
+
+def v5_cost(key, value):
+    """Bytes one entry adds to a resource serialized with ', ' and ': ' (as v5_size does)."""
+    return len(json.dumps(key)) + len(json.dumps(value)) + 4
+
+
+def v5_resource(title, description, content):
+    return {'metadata': {'title': title, 'author': 'Jason Tools',
+                         'description': description + ' Written by update-threat-ip-list.py.'},
+            'enabled': True, 'content': content}
+
+
+def v5_size(resource):
+    return len(json.dumps(resource, separators=(', ', ': ')).encode('utf-8'))
+
+
+def _shard_resource(i, content, shards=V5_SHARDS):
+    return v5_resource(V5_SHARD % i, 'Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), '
+                       'shard %d of %d; jt-ioc-threat-ip-shards names the first octets it holds. Value: '
+                       'tier (h high, l listed) and one letter per feed (jt-ioc-feeds).' % (i, shards),
+                       content)
+
+
+def v5_build(main_keys, high_keys, shards=V5_SHARDS, budget=V5_KVDB_MAX, heartbeat=None):
+    """main/high CDB key tables (build_lists) -> (KVDB resources, stats).
+
+    Every resource fits `budget` bytes; the shards are filled in rank order.
+    """
+    entries, skipped = v5_entries(main_keys, high_keys)
+    order = sorted(entries, key=lambda k: entries[k][1])
+    room = budget - v5_size(_shard_resource(shards - 1, {V5_MARK: '%02d' % (shards - 1)}, shards))
+    # 1. the global selection: what the shards can hold, in rank order
+    total, chosen = 0, []
+    for key in order:
+        cost = v5_cost(key, entries[key][0])
+        if total + cost > room * shards * V5_FILL:
+            break
+        total += cost
+        chosen.append(key)
+    # 2. pack the first octets into the shards, largest first into the emptiest
+    groups = {}
+    for key in chosen:
+        groups.setdefault(key.split('.', 1)[0], []).append(key)
+    sizes = {o: sum(v5_cost(k, entries[k][0]) for k in ks) for o, ks in groups.items()}
+    load = [0] * shards
+    where = {}
+    for octet in sorted(groups, key=lambda o: (-sizes[o], int(o) if o.isdigit() else 999, o)):
+        i = min(range(shards), key=lambda n: (load[n], n))
+        where[octet] = i
+        load[i] += sizes[octet]
+    # 3. fill each shard in rank order; what does not fit is left out
+    parts = [[] for _ in range(shards)]
+    for key in chosen:                       # chosen is in rank order
+        parts[where[key.split('.', 1)[0]]].append(key)
+    resources, kept, index = [], set(), {}
+    for i in range(shards):
+        content, used = {V5_MARK: '%02d' % i}, 0
+        for key in parts[i]:
+            cost = v5_cost(key, entries[key][0])
+            if used + cost > room:
+                continue
+            content[key] = entries[key][0]
+            used += cost
+        res = _shard_resource(i, content, shards)
+        while v5_size(res) > budget and len(content) > 1:      # never expected: the estimate is exact
+            content.pop(next(k for k in reversed(list(content)) if k != V5_MARK))
+            res = _shard_resource(i, content, shards)
+        for key in content:
+            if key != V5_MARK:
+                kept.add(key)
+                index[key.split('.', 1)[0] + '.'] = '%02d' % i
+        resources.append(res)
+    high_all = sum(1 for k in entries if entries[k][0][0] == 'h')
+    high_kept = sum(1 for k in kept if entries[k][0][0] == 'h')
+    stats = {'keys': len(entries), 'kept': len(kept), 'high': high_all, 'high_kept': high_kept,
+             'skipped': skipped, 'octets': len(index),
+             'shard_bytes': [v5_size(r) for r in resources]}
+    index[V5_COVERAGE] = '%d of %d keys (%d of %d high-confidence)' % (
+        len(kept), len(entries), high_kept, high_all)
+    if heartbeat:
+        index[V5_HEARTBEAT] = heartbeat
+    resources.append(v5_resource(V5_INDEX, 'Which jt-ioc-threat-ip-NN shard holds a first octet ("185." -> '
+                                 '"07"), the time of the last refresh and what was kept (jt-ioc).', index))
+    feeds = {}
+    for key in kept:
+        codes = entries[key][0][1:]
+        if codes not in feeds:
+            feeds[codes] = ','.join(n for n in sorted(FEED_CODES) if FEED_CODES[n] in codes)
+    feeds[V5_MARK] = 'feeds'
+    resources.append(v5_resource(V5_FEEDS, 'Feed names of the one-letter codes in the jt-ioc-threat-ip-NN '
+                                 'values (jt-ioc).', feeds))
+    for r in resources[-2:]:
+        if v5_size(r) > budget:
+            raise ValueError('%s would be %d bytes, more than a KVDB takes' % (r['metadata']['title'], v5_size(r)))
+    return resources, stats
+
+
+def v5_heartbeat(now=None):
+    return time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now or time.time()))
+
+
+def _parse_heartbeat(value):
+    import calendar
+    try:
+        return float(calendar.timegm(time.strptime(str(value), '%Y%m%dT%H%M%SZ')))
+    except (ValueError, OverflowError):
+        return None
+
+
+def v5_write(outdir, resources):
+    """Atomic per file: written next to its final name and moved in."""
+    os.makedirs(outdir, exist_ok=True)
+    for res in resources:
+        path = os.path.join(outdir, res['metadata']['title'] + '.json')
+        with open(path + '.new', 'w', encoding='utf-8') as fh:
+            json.dump(res, fh, sort_keys=True, indent=0)
+        os.chmod(path + '.new', 0o640)
+        os.replace(path + '.new', path)
+    log('wrote %d KVDB resources to %s for jt-wazuh-mgr to upload' % (len(resources), outdir))
+
+
+def v5_installed_kvdb(ix, title):
+    """The content of a KVDB as the indexer holds it in the custom space (the one the engine uses), or None."""
+    res = ix.search(V5_KVDB_INDEX, {'size': 1, 'query': {'bool': {'filter': [
+        {'term': {'space.name': 'custom'}}, {'term': {'document.metadata.title': title}}]}}})
+    hits = res['hits']['hits']
+    if not hits:
+        return None
+    return ((hits[0].get('_source') or {}).get('document') or {}).get('content') or {}
+
+
+def v5_check_stale(ix, state, settings, workdir, now=None):
+    """906091 on 5.x: the refresh time in the KVDB the indexer holds, against stale_hours.
+
+    Before any refresh was uploaded (the shipped sample, or no KVDB), the time the
+    updater first wrote its files counts: written but never uploaded is stale too.
+    At most once every STALE_REPORT_EVERY seconds. Returns True if stale.
+    """
+    now = now or time.time()
+    limit = _int(settings.get('stale_hours'), STALE_HOURS_DEFAULT) * 3600
+    installed, where = None, 'the KVDB in the indexer'
+    try:
+        content = v5_installed_kvdb(ix, V5_INDEX) if ix is not None else None
+        if content is not None:
+            installed = _parse_heartbeat(content.get(V5_HEARTBEAT))
+    except Exception as e:
+        log('could not read %s from the indexer: %s' % (V5_INDEX, e))
+        return False
+    if installed is None:
+        installed = float(state.get('v5_first_written') or 0) or None
+        where = 'no refresh was uploaded to the indexer yet (files in var/jt-ioc/kvdbs/)'
+        if installed is None:
+            return False         # nothing written yet either: the first run is not stale
+    if now - installed <= limit:
+        return False
+    stamp = os.path.join(workdir, 'last-stale-report')
+    try:
+        if now - os.path.getmtime(stamp) < STALE_REPORT_EVERY:
+            return True
+    except OSError:
+        pass
+    report_failure('stale', '%s has not been refreshed for %.0f h (limit %d h): %s; new threat addresses '
+                   'are not being matched' % (V5_INDEX, (now - installed) / 3600, limit // 3600, where))
+    with open(stamp, 'w') as fh:
+        fh.write('%d\n' % now)
+    return True
+
+
+def run_v5(args, settings, state, statefile, workdir, outdir):
+    """Feeds -> KVDB resources. Exit status as on 4.x."""
+    names = enabled_feeds(settings)
+    if any(FEEDS[n].get('abuse_ch') for n in names) and not settings.get('auth_key'):
+        log('note: abuse.ch documents an Auth-Key as required (auth_key in %s)' % CONF_NAME)
+    nets, failures = update_feeds(workdir, names, settings, state, args.force, args.skip_download)
+    scanners = set()
+    if not _no(settings.get('research_scanners')):
+        scanners, scan_failed = update_scanners(workdir, state, args.force, args.skip_download)
+        if scan_failed:
+            failures.append(('feed', 'research scanner ranges',
+                             'no MISP warninglist could be downloaded; previous copies kept'))
+    save_state(statefile, state)
+    for kind, name, why in failures:
+        if kind == 'refused':
+            report_failure('refused', 'abuse.ch refused the %s download (%s). Set auth_key in '
+                           'etc/jt-packs/%s; the previous copy is used' % (name, why, CONF_NAME))
+        else:
+            report_failure('feed', '%s: %s; its previous copy is used' % (name, why))
+    if not nets:
+        report_failure('failed', 'no feed has a usable copy; the KVDB files are unchanged')
+        return 1
+    exclusions = load_exclusions(os.path.join(workdir, 'exclusions.txt'))
+    main_keys, high_keys, stats = build_lists(nets, dict(settings, mapped_v6_keys='no'), exclusions, scanners)
+    log('%d entries from %d feeds (%s); %d excluded, %d research scanners, %d oversized; '
+        '%d keys, %d high-confidence keys'
+        % (stats['entries'], len(nets), ', '.join('%s %d' % (n, len(v)) for n, v in sorted(nets.items())),
+           stats['excluded'], stats['scanners'], stats['oversized'], stats['main'], stats['high']))
+    if not main_keys:
+        report_failure('failed', 'the new list would be empty; the KVDB files are unchanged')
+        return 1
+    previous = int(state.get('v5_keys') or 0)
+    if state.get('upgraded_from'):
+        log('first run after upgrading from %s: the size guard is skipped once' % state['upgraded_from'])
+    elif previous and not args.force:
+        if len(main_keys) < previous * 0.5:
+            report_failure('failed', 'the new list has %d keys against %d before, a drop of more than '
+                           'half; refusing to replace it (check the feeds, then run with --force)'
+                           % (len(main_keys), previous))
+            return 1
+        if previous >= GROWTH_FLOOR and len(main_keys) > previous * MAX_GROWTH:
+            report_failure('failed', 'the new list has %d keys against %d before, more than %.0f '
+                           'times; refusing to replace it (check the feeds, then run with --force)'
+                           % (len(main_keys), previous, MAX_GROWTH))
+            return 1
+    try:
+        resources, kv = v5_build(main_keys, high_keys, heartbeat=v5_heartbeat())
+    except ValueError as e:
+        report_failure('failed', '%s; the KVDB files are unchanged' % e)
+        return 1
+    log('5.x: %d of %d keys fit %d KVDBs (%d of %d high-confidence; %d first octets; %d /8 or ::ffff: '
+        'keys are not used on 5.x); largest shard %d bytes'
+        % (kv['kept'], kv['keys'], V5_SHARDS, kv['high_kept'], kv['high'], kv['octets'], kv['skipped'],
+           max(kv['shard_bytes'])))
+    if args.dry_run:
+        log('dry run: would write %d KVDB resources to %s' % (len(resources), outdir))
+        return 0
+    if kv['high_kept'] < kv['high']:
+        report_failure('feed', 'kvdb capacity: %d of %d high-confidence keys do not fit the %d KVDBs '
+                       'and were left out; the others were written'
+                       % (kv['high'] - kv['high_kept'], kv['high'], V5_SHARDS))
+    v5_write(outdir, resources)
+    state['last_success'] = int(time.time())
+    state['v5_keys'] = len(main_keys)
+    state['v5_kept'] = kv['kept']
+    state.setdefault('v5_first_written', state['last_success'])
+    state.pop('upgraded_from', None)
+    save_state(statefile, state)
+    return 0
+
+
+def main_v5(args, wazuh):
+    global _SECRET, _EMIT
+    jt5 = _jt5()
+    settings = read_conf(wazuh)
+    _SECRET = settings.get('auth_key') or None
+    if not jt5.is_master():
+        log('Wazuh 5.x worker: the KVDBs are cluster wide and refreshed on the master; nothing to do')
+        return 0
+    if args.reload_if_stale:
+        log('Wazuh 5.x: no CDB lists to reload (the engine reads the KVDBs from the indexer)')
+        return 0
+    if not args.dry_run:
+        def _emit(message):
+            ok, detail = jt5.emit('jt-ioc', message)
+            if not ok:
+                log('could not hand the failure to the engine: %s' % detail)
+        _EMIT = _emit
+    workdir = os.path.join(wazuh, 'etc', 'jt-packs', 'ioc-cache')
+    statefile = os.path.join(workdir, 'feed-state.json')
+    outdir = os.path.join(wazuh, 'var', 'jt-ioc', 'kvdbs')
+    os.makedirs(workdir, exist_ok=True)
+    for old in OBSOLETE_CACHE:
+        try:
+            os.remove(os.path.join(workdir, old))
+        except OSError:
+            pass
+    state = load_state(statefile)
+    rc = run_v5(args, settings, state, statefile, workdir, outdir)
+    if not args.dry_run:
+        try:
+            ix = jt5.Indexer()
+        except Exception as e:
+            log('no indexer access (%s): the refresh time in the indexer is not checked' % e)
+            ix = None
+        if v5_check_stale(ix, state, settings, workdir):
+            rc = rc or 1
+    return rc
 
 
 if __name__ == '__main__':

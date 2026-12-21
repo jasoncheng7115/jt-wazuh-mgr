@@ -2,7 +2,7 @@
   "id": "jt-nextcloud",
   "name": "Nextcloud Detection Suite",
   "name_zh": "Nextcloud 偵測套組",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "summary": "Failed logins and brute force per address (also for Nextcloud 35, which logs client failures only in the audit log), second-factor failures, administrator logins, logins from public and new addresses, impersonation, administrator rights, security apps switched off, risky apps, occ commands that weaken protection, public links, ransomware-like renames, mass deletions, antivirus detections and changes of the configuration files, from the Nextcloud log, the audit log and file integrity monitoring, with the client address decoded as srcip.",
   "summary_zh": "從 Nextcloud 記錄、稽核記錄與檔案完整性監控偵測：依來源位址計算的登入失敗與暴力破解（含 Nextcloud 35，其用戶端登入失敗只寫在稽核記錄）、第二因素驗證失敗、管理者登入、來自公開位址與新位址的登入、以他人身分操作、管理者權限、關閉安全 App、高風險 App、削弱防護的 occ 指令、公開連結、類勒索軟體的大量更名、大量刪除、防毒偵測與設定檔變更，並把來源位址解成 srcip。",
   "rule_id_range": "131700-131799",
@@ -80,7 +80,7 @@
     {
       "name": "jt-nextcloud-names.py",
       "dest": "etc/jt-packs/bin/jt-nextcloud-names.py",
-      "sha256": "7d1bdb5342c5cc2e89eb574d9ee7435e2be2fcdba08347aafd0270709de0118b",
+      "sha256": "17cce285abb54c427d4793ff48e86d5041056ee4e0de3583ccb206ff08e91410",
       "cron": "17 4 * * *",
       "args": "--wazuh-path {wazuh_path}",
       "description": "Writes the names of Nextcloud's accounts (an LDAP user's id is the entry's UUID) for jt-alert-digest's account names map, from the OCS provisioning API; does nothing until etc/jt-packs/jt-nextcloud.conf exists"

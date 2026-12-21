@@ -264,3 +264,57 @@ class TestIocWindowsRules(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAnalysisdAfterReload(unittest.TestCase):
+    """analysisd ended silently right after the list reload three times on a live 4.14 manager; the
+    updater now checks it after every reload, starts the stopped daemons and reports it (906091)."""
+
+    def setUp(self):
+        import tempfile
+        self.home = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.home, 'var', 'run'))
+        os.makedirs(os.path.join(self.home, 'bin'))
+        self.reports, self.started = [], []
+        self._saved = (mod.report_failure, mod.subprocess if hasattr(mod, 'subprocess') else None)
+        mod.report_failure = lambda kind, msg: self.reports.append((kind, msg))
+
+    def tearDown(self):
+        mod.report_failure = self._saved[0]
+
+    def _pid(self, pid):
+        open(os.path.join(self.home, 'var', 'run', 'wazuh-analysisd-%d.pid' % pid), 'w').close()
+
+    def test_running_needs_nothing(self):
+        self._pid(os.getpid())
+        orig = mod.analysisd_running
+        mod.analysisd_running = lambda wazuh: True
+        try:
+            self.assertTrue(mod.ensure_analysisd(self.home, settle=0))
+        finally:
+            mod.analysisd_running = orig
+        self.assertEqual(self.reports, [])
+
+    def test_stale_pid_file_is_not_running(self):
+        self._pid(2 ** 22 + 12345)       # no such process
+        self.assertFalse(mod.analysisd_running(self.home))
+        self._pid(os.getpid())           # a process, but not analysisd
+        self.assertFalse(mod.analysisd_running(self.home))
+
+    def test_stopped_is_started_and_reported(self):
+        ctl = os.path.join(self.home, 'bin', 'wazuh-control')
+        marker = os.path.join(self.home, 'started')
+        with open(ctl, 'w') as fh:
+            fh.write('#!/bin/sh\n[ "$1" = start ] && touch %s\n' % marker)
+        os.chmod(ctl, 0o755)
+        states = iter([False, True])
+        orig = mod.analysisd_running
+        mod.analysisd_running = lambda wazuh: next(states)
+        try:
+            self.assertTrue(mod.ensure_analysisd(self.home, settle=0))
+        finally:
+            mod.analysisd_running = orig
+        self.assertTrue(os.path.exists(marker))
+        self.assertEqual(len(self.reports), 1)
+        self.assertEqual(self.reports[0][0], 'failed')
+        self.assertIn('started it again', self.reports[0][1])

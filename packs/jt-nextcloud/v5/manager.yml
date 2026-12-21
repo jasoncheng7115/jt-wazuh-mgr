@@ -1,0 +1,8 @@
+# Manifest scripts that have a working Wazuh 5.x mode (jt-wazuh-mgr's 5.x install copies these and
+# jt5.py to /var/wazuh-manager/etc/jt-packs/bin/ and writes their cron lines with
+# --wazuh-path /var/wazuh-manager). jt-nextcloud-names.py asks Nextcloud's OCS API as on 4.x, writes
+# the names map for jt-alert-digest under <wazuh-path>/etc/jt-packs/jt-alert-digest-names.d/nextcloud
+# and hands its status events to the engine as the manager's own (location jt-nextcloud-names);
+# on a 5.x worker it does nothing (the digest runs on the master only).
+scripts:
+  - jt-nextcloud-names.py

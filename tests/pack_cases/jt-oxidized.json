@@ -1,0 +1,286 @@
+{
+ "pack": "jt-oxidized",
+ "cases": [
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+   "location": "journald",
+   "expect_rule": "134202",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.level": "W",
+    "oxidized.node": "sw1.example.com",
+    "oxidized.target": "sw1.example.com",
+    "oxidized.exception": "Net::SSH::AuthenticationFailed",
+    "oxidized.logger": "Oxidized::Node"
+   },
+   "note": "real line (names changed), through the journal: SSH login failure taken away from 2501"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+   "location": "/var/log/oxidized/oxidized.log",
+   "expect_rule": "134202",
+   "expect_level": 3,
+   "note": "same line from the file log through the group's out_format header"
+  },
+  {
+   "log": "2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+   "location": "/var/log/oxidized/oxidized.log",
+   "expect_rule": "134202",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.pid": "1755",
+    "oxidized.target": "sw1.example.com"
+   },
+   "note": "file log read without the out_format header (SemanticLogger shape, Oxidized:: logger)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized: W, [2026-12-20T00:13:54.210600 #1755]  WARN -- : 192.0.2.10 raised Timeout::Error with msg \"execution expired\"",
+   "location": "/var/log/oxidized/oxidized.log",
+   "expect_rule": "134203",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.level": "W",
+    "oxidized.target": "192.0.2.10",
+    "oxidized.exception": "Timeout::Error"
+   },
+   "note": "source shape: Oxidized before 0.31 (Ruby Logger file) through the out_format header"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 192.0.2.10 raised Errno::EHOSTUNREACH with msg \"No route to host - connect(2) for 192.0.2.10:22\"",
+   "location": "journald",
+   "expect_rule": "134203",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.message": "192.0.2.10 raised Errno::EHOSTUNREACH with msg \"No route to host - connect(2) for 192.0.2.10:22\""
+   },
+   "note": "source shape: Oxidized before 0.31 with use_syslog (bare message)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- 192.0.2.10 raised Net::SSH::ConnectionTimeout (rescued RuntimeError) with msg \"Net::SSH::ConnectionTimeout\"",
+   "location": "journald",
+   "expect_rule": "134203",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.exception": "Net::SSH::ConnectionTimeout"
+   },
+   "note": "source shape: exception rescued through its ancestor (node.rb rescue_fail)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- 192.0.2.10 raised Oxidized::PromptUndetect with msg \"sw1> not matching configured prompt (?-mix:^([\\w.@-]+[#>]\\s?)$)\"",
+   "location": "journald",
+   "expect_rule": "134201",
+   "expect_level": 3,
+   "note": "source shape: other collection failure"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- 192.0.2.10 raised Net::SSH::HostKeyMismatch (rescued RuntimeError) with msg \"fingerprint SHA256:Abc123 does not match for \\\"192.0.2.10\\\"\"",
+   "location": "journald",
+   "expect_rule": "134204",
+   "expect_level": 8,
+   "note": "source shape: host key changed (input ssh secure: true)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 E [1755:Job 'sw1.example.com'] Oxidized::Node -- 192.0.2.10 raised NoMethodError with msg \"undefined method 'each' for nil\", /home/oxidized/.config/oxidized/crash/192.0.2.10 saved",
+   "location": "journald",
+   "expect_rule": "134209",
+   "expect_level": 5,
+   "expect_fields": {
+    "oxidized.crash_file": "/home/oxidized/.config/oxidized/crash/192.0.2.10"
+   },
+   "note": "source shape: unexpected exception with crash file"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw1.example.com status no_connection, retries exhausted, giving up",
+   "location": "journald",
+   "expect_rule": "134205",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.group": "core",
+    "oxidized.node": "sw1.example.com",
+    "oxidized.status": "no_connection"
+   },
+   "note": "source shape: worker gives up on the node"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- /sw1.example.com status no_connection, retry attempt 1",
+   "location": "journald",
+   "expect_rule": "134206",
+   "expect_level": 2,
+   "expect_fields": {
+    "oxidized.retry": "1",
+    "oxidized.node": "sw1.example.com"
+   },
+   "note": "source shape: retry status line, quiet (source without groups: empty group)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 I [1755:main] Oxidized::Worker -- Configuration updated for core/sw1.example.com",
+   "location": "journald",
+   "expect_rule": "134208",
+   "expect_level": 3,
+   "expect_fields": {
+    "oxidized.group": "core",
+    "oxidized.node": "sw1.example.com"
+   },
+   "note": "source shape: device configuration changed"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 E [1755:main] Oxidized::HookManager -- Hook push_to_remote (#<GithubRepo:0x00007f0c2a1b2c30>) failed (#<Rugged::NetworkError: failed to resolve address for git.example.com: Name or service not known>) for event :post_store",
+   "location": "journald",
+   "expect_rule": "134213",
+   "expect_level": 7,
+   "expect_fields": {
+    "oxidized.hook": "push_to_remote",
+    "oxidized.hook_event": "post_store"
+   },
+   "note": "source shape: hook failed"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 E [1755:main] Oxidized::Nodes -- node {name: \"sw9.example.com\", model: \"nosuchmodel\"} raised Oxidized::ModelNotFound with message 'nosuchmodel not found for node sw9.example.com'",
+   "location": "journald",
+   "expect_rule": "134214",
+   "expect_level": 5,
+   "expect_fields": {
+    "oxidized.exception": "Oxidized::ModelNotFound"
+   },
+   "note": "source shape: node cannot be loaded (model)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 E [1755:main] Oxidized::Nodes -- node {name: \"sw9.example.com\", model: \"ios\"} is not resolvable, raised Resolv::ResolvError with message 'no address for sw9.example.com'",
+   "location": "journald",
+   "expect_rule": "134214",
+   "expect_level": 5,
+   "note": "source shape: node cannot be loaded (name)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 F [1755:main] Oxidized::CLI -- Oxidized crashed, crashfile written in /home/oxidized/.config/oxidized/crash",
+   "location": "journald",
+   "expect_rule": "134216",
+   "expect_level": 10,
+   "note": "source shape: Oxidized crashed (cli.rb)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: /var/lib/gems/3.3.0/gems/oxidized-0.31.0/lib/oxidized/core.rb:21:in 'initialize': source returns no usable nodes (Oxidized::NoNodesFound)",
+   "location": "journald",
+   "expect_rule": "134217",
+   "expect_level": 10,
+   "note": "Ruby's report of an unhandled exception on stderr (journal)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 F [1755:main] Oxidized::Core -- something went badly wrong",
+   "location": "journald",
+   "expect_rule": "134218",
+   "expect_level": 10,
+   "note": "any fatal line (made-up message)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 I [1755:main] Oxidized::CLI -- Oxidized starting, running as pid 1755",
+   "location": "journald",
+   "expect_rule": "134215",
+   "expect_level": 3,
+   "note": "source shape: start"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 E [1755:main] Oxidized::Output::Git -- example error text",
+   "location": "journald",
+   "expect_rule": "134219",
+   "expect_level": 3,
+   "note": "any other error (made-up message)"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 I [1755:main] Oxidized::Nodes -- Loaded 42 nodes",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "info lines stay quiet"
+  },
+  {
+   "log": "Dec 20 00:13:54 host1 someapp[42]: Authentication failed for user bob",
+   "location": "journald",
+   "expect_rule": "2501",
+   "expect_level": 5,
+   "note": "other programs still reach 2501"
+  },
+  {
+   "log": "2026-12-20 00:13:54.210600 W [99:main] Rails -- Authentication failed for user bob",
+   "location": "/var/log/app.log",
+   "expect_rule": "2501",
+   "expect_level": 5,
+   "note": "a SemanticLogger line of another application is not taken by the file decoder"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw1.example.com status no_connection, retries exhausted, giving up",
+   "location": "journald",
+   "expect_rule": "134220",
+   "expect_level": 7,
+   "repeat": 3,
+   "note": "same node given up three times"
+  },
+  {
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+   "location": "journald",
+   "expect_rule": "134221",
+   "expect_level": 8,
+   "repeat": 6,
+   "note": "SSH login to one device failed six times"
+  },
+  {
+   "before": [
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw2.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw3.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw4.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw5.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw6.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw7.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw8.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw9.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw10.example.com status no_connection, retries exhausted, giving up"
+   ],
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw11.example.com status no_connection, retries exhausted, giving up",
+   "location": "journald",
+   "expect_rule": "134222",
+   "expect_level": 10,
+   "note": "ten different nodes given up within 30 minutes"
+  },
+  {
+   "before": [
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw2.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw3.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw4.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw5.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw6.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw7.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw8.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw9.example.com status no_connection, retries exhausted, giving up"
+   ],
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw11.example.com status no_connection, retries exhausted, giving up",
+   "location": "journald",
+   "expect_rule": "134205",
+   "expect_level": 3,
+   "note": "nine different nodes given up: no 134222"
+  },
+  {
+   "before": [
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw2.example.com status no_connection, retries exhausted, giving up",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw3.example.com status no_connection, retries exhausted, giving up"
+   ],
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:main] Oxidized::Worker -- core/sw4.example.com status no_connection, retries exhausted, giving up",
+   "location": "journald",
+   "expect_rule": "134205",
+   "expect_level": 3,
+   "note": "three different nodes given up once each: no 134220"
+  },
+  {
+   "before": [
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw2.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw3.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw4.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw5.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+    "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw6.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\""
+   ],
+   "log": "Dec 20 00:13:54 oxhost oxidized[1755]: 2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised Net::SSH::AuthenticationFailed with msg \"Authentication failed for user oxidized@sw1.example.com\"",
+   "location": "journald",
+   "expect_rule": "134202",
+   "expect_level": 3,
+   "note": "six SSH failures on six different devices: no 134221"
+  }
+ ]
+}

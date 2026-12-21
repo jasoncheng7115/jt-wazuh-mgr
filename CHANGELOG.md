@@ -4,6 +4,17 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.64.0 (2026-12-22)
+
+- **New pack jt-oxidized 1.0** (rules 134200-134299, Wazuh 4.x and 5.x beta): Oxidized network-device configuration backups. Its own decoder takes Oxidized's lines away from Wazuh's generic rule 2501, which used to report every failed device login as an authentication failure. Each failed attempt is level 3. Repeated failures are raised: one node given up 3 times in 12 hours (7), repeated SSH login failures to one device (8), 10 nodes given up within 30 minutes (10). A changed SSH host key is level 8, and Oxidized crashing is level 10. It reads both log formats (SemanticLogger since 0.31, Ruby Logger before), from the journal/syslog or from `/var/log/oxidized/oxidized.log`. Only the SSH login failure line comes from a live server; the other shapes follow Oxidized's source, as the pack notes say.
+- **jt-ai-agent 1.7.2**: a command that only writes a file from a quoted heredoc (`cat > f <<'EOF'`, `tee`, after `cd`/`mkdir` at most) is no longer read as clearing logs or exfiltrating data because of the text it writes: new rules 133786/133787 (level 3). A heredoc fed to an interpreter (`python3 - <<EOF`, `bash <<EOF`) still alerts, since it runs. The same change is in the 5.x decoder.
+- **Wazuh 5.x (beta): uploading refreshed lists.** A 5.0 manager's own indexer account cannot write the Content Manager, so the 5.x updaters write their KVDBs to `<wazuh>/var/<pack>/kvdbs/*.json`. The 5.x Rule packs page now shows "Upload lists" when those files are newer than the last upload. It checks each file (a KVDB of that pack, at most 100,000 bytes), updates those KVDBs with the indexer administrator's account and promotes only them, so nothing else pending in the draft space is published along with them. Verified on 5.0.0 GA.
+- **jt-ioc 1.5.2 (4.x)**: after each list reload the updater checks that analysisd is still running; if not, it starts the stopped daemons (`wazuh-control start`) and reports it (rule 906091, level 10). On a busy 4.14 manager analysisd ended silently right after this reload three times (12 to 58 minutes without alerts each time).
+- **jt-ioc 1.5.2 on 5.x**: the updater has a 5.x mode. The threat list is split into 16 KVDBs by first octet plus a shard map and a feed-name table (about 63,000 addresses fit, every high-confidence one kept, about 60% of the 4.x list). The decoder looks up full addresses, /24 and /16.
+- **5.x modes for the remaining manager scripts**: jt-zimbra 3.8.3 (baseline check reads the package inventory from the indexer), jt-nextcloud 1.3.2 (names map), jt-rustdesk 1.1.2 (its geo list is not needed on 5.x: the engine's GeoIP is used). `v5/manager.yml` may list the list files a script reads; the 5.x install copies them once and keeps a site's copy.
+- Decided: an event that Wazuh's own 5.x rules and one of our packs both report keeps both findings (the pack's carries its 4.x level).
+- `tools/win_replay.py --rules <file>` adds a site rule file to the replay, for checking a tuning change against real Windows events.
+
 ## v1.63.0 (2026-12-20)
 
 **Wazuh 5.0 (beta): all 38 rule packs now have 5.x content.** New in this release: jt-portable-detect, jt-win-attack, jt-file-access, jt-linux-integrity, jt-yara, jt-container-vuln, jt-alert-digest, jt-wazuh-health, jt-php, jt-runtime-vuln, jt-ai-agent and jt-malware-hash (1,447 log-test cases, all passing on 5.0.0 GA). Across the 38 packs, 5,402 cases pass.

@@ -2527,5 +2527,131 @@
   "rules": [],
   "from4x": "no rule",
   "note": "an audit-shaped JSON line without the jt-ai-agent prefix is not decoded"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cd /home/user/proj/scratch && cat > equiv.py <<'EOF'\\n# offline check: rewrites match the same strings\\nimport json, re\\nextra = ['crontab -l', 'rm -f /var/log/jt-ai-agent/x', 'rm -f /var/log/', 'echo > /var/log/messages',\\n         'git push -f', 'chmod -R 777 /', 'shred /dev/sda']\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\ncorpus = set(extra)\\n...\",\"cmd_len\":4011}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133787"
+  ],
+  "from4x": "133787 L3",
+  "note": "1.7.2 heredoc: a test script written with cat > file <<'EOF' whose text lists log-deleting commands (record cut at 2,000 characters, no closing EOF): data, not run"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cd /home/user/proj && cat >> gen_cases.py <<'EOF'\\n\\nEXTRA_CMD = ['rm -f /var/log/x', 'echo > /var/log/messages', 'history -c']\\nEOF\",\"cmd_len\":129}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133787"
+  ],
+  "from4x": "133787 L3",
+  "note": "1.7.2 heredoc: cat >> file <<'EOF' appending test data that mentions clearing logs and history"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat > docs/windows.md <<'EOF'\\n# What the rules catch\\n- wevtutil cl Security\\n- auditpol /clear\\nEOF\",\"cmd_len\":97}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133787"
+  ],
+  "from4x": "133787 L3",
+  "note": "1.7.2 heredoc: documentation mentioning wevtutil cl written with cat <<'EOF'"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"mkdir -p notes && tee -a notes/services.txt >/dev/null <<'EOF'\\npastebin.com\\ntransfer.sh\\nngrok http 8080\\nEOF\",\"cmd_len\":107}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133787"
+  ],
+  "from4x": "133787 L3",
+  "note": "1.7.2 heredoc: tee -a file <<'EOF' writing a list of paste and tunnel services"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat <<\\\"EOF\\\" > /tmp/build-1/notes.txt\\nhistory -c\\nufw disable\\nEOF\\n\",\"cmd_len\":64}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133787"
+  ],
+  "from4x": "133787 L3",
+  "note": "1.7.2 heredoc: cat <<\"EOF\" > /tmp/... (double-quoted delimiter, redirection after it)"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cd /home/user/proj && python3 - <<'EOF'\\np = 'gen.py'; s = open(p).read()\\ns = s.replace('DOMAINS = []', \\\"DOMAINS = ['pastebin.com', 'transfer.sh']\\\")\\nopen(p, 'w').write(s)\\nEOF\\npython3 gen.py\",\"cmd_len\":188}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133725"
+  ],
+  "from4x": "133725 L10",
+  "note": "1.7.2 heredoc fed to an interpreter (python3 - <<EOF) is run, not data: still counts even when the code only edits a file"
+ },
+ {
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133781"
+  ],
+  "from4x": "133781 L12",
+  "note": "1.7.2 heredoc: a cat heredoc followed by a python3 heredoc: the python part is run, still counts (line in base64: antivirus scanners quarantine the file for it in plain text)",
+  "event_b64": "anQtYWktYWdlbnQ6IHsianRfYWkiOnsidiI6MSwidHMiOiIyMDI2LTEyLTIwVDE4OjAwOjAwKzA4MDAiLCJob3N0IjoiZGV2Ym94IiwidXNlciI6ImRldiIsImV2ZW50IjoiUHJlVG9vbFVzZSIsInNlc3Npb24iOiJzLWhkIiwiY3dkIjoiL2hvbWUvdXNlci9wcm9qIiwibW9kZSI6ImF1dG8iLCJ0b29sIjoiQmFzaCIsImFnZW50IjoiY2xhdWRlLWNvZGUiLCJwbGF0Zm9ybSI6ImxpbnV4IiwiY21kIjoibWtkaXIgLXAgL2hvbWUvdXNlci9wcm9qL3Y1ICYmIGNkIC9ob21lL3VzZXIvcHJvai92NSAmJiBjYXQgPiBpbnRlZ3JhdGlvbi55bWwgPDwnRU9GJ1xuY2F0ZWdvcnk6IHN5c3RlbS1hY3Rpdml0eVxuRU9GXG5weXRob24zIC0gPDwnRU9GJ1xucHJvYmVzID0geydQMic6ICd2c3NhZG1pbi5leGUgZGVsZXRlIHNoYWRvd3MgL2FsbCAvcXVpZXQnfVxucHJpbnQocHJvYmVzKVxuRU9GIiwiY21kX2xlbiI6MjEwfX0="
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat > wipe.sh <<'EOF'\\nhistory -c\\nEOF\\nbash wipe.sh\",\"cmd_len\":49}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc: the file written is run in the same command: still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat > notes.txt <<EOF\\n$(rm -f /var/log/auth.log)\\nEOF\",\"cmd_len\":52}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc: unquoted delimiter, $(...) in the text is run: still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat > /etc/cron.d/cleanup <<'EOF'\\n* * * * * root rm -f /var/log/auth.log\\nEOF\",\"cmd_len\":76}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc into /etc/cron.d: not a plain file, still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat >> ~/.bashrc <<'EOF'\\nunset HISTFILE\\nEOF\",\"cmd_len\":43}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc into a shell start-up file (dot path): still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"cat > f.txt <<'EOF'\\nnotes\\nEOF\\nrm -f /var/log/auth.log\\nEOF\",\"cmd_len\":57}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc: the text ends at the first EOF line, the rm after it is run: still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"bash <<'EOF'\\nufw disable\\nEOF\",\"cmd_len\":28}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc fed to bash is run: still counts"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-20T18:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-hd\",\"cwd\":\"/home/user/proj\",\"mode\":\"auto\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"platform\":\"linux\",\"cmd\":\"rm -f /var/log/auth.log; cat > f.txt <<'EOF'\\nok\\nEOF\",\"cmd_len\":51}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133732"
+  ],
+  "from4x": "133732 L12",
+  "note": "1.7.2 heredoc: a command before the heredoc clears a log: still counts"
  }
 ]

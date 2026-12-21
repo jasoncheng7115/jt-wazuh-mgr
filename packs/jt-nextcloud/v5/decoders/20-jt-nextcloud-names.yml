@@ -3,9 +3,8 @@
 # jt-nextcloud-names:
 #   {"jt_nextcloud_names":{"age_days":1,"detail":"cloud.example.com: HTTP 503: Service Unavailable","event":"failed","file":"...","last_success":"2026-10-30 04:17"}}
 # event.action names-failed | names-stale | names-<other event>; event.reason the detail; file.path
-# the names file. The script is a 4.x manager script (it writes to the 4.x queue socket and feeds
-# jt-alert-digest's names map); it has not been adapted to 5.x, so on 5.x these rules only apply where
-# a site sends the same events.
+# the names file. The script has a 5.x mode: the same events go to the engine through jt5.emit (see
+# PORTING.md); it feeds jt-alert-digest's names map on 4.x and 5.x alike.
 name: decoder/jt-nextcloud-names/0
 enabled: true
 metadata:

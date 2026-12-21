@@ -47,6 +47,13 @@ digest itself runs on every node).
     jt-nextcloud-names.py --wazuh-path /var/ossec --dry-run  fetch and count, write nothing
 
 Runs on the system python3 (3.8 or later), standard library only.
+
+Wazuh 5.x (beta): with --wazuh-path /var/wazuh-manager the script finds a 5.x manager. The
+settings, the app password, the names file and the state stay where 4.x has them under that path
+(etc/jt-packs/..., var/); only the status events change transport: they go to the engine through
+jt5.py (installed next to the script) as the manager's own (queue 1, location jt-nextcloud-names,
+the same JSON). jt-alert-digest runs on the 5.x master only, so a 5.x worker exits quietly
+(--check still works there).
 """
 
 import argparse
@@ -405,6 +412,31 @@ def send(queue, event):
         s.close()
 
 
+# ---------------------------------------------------------------- Wazuh 5.x (beta)
+
+def is_5x(wazuh):
+    """A 5.x manager tree (the same test as jt5.is_5x)."""
+    return os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd'))
+
+
+def load_jt5():
+    """jt5.py: next to this script once installed, packs5-base/scripts in the repository."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (here, os.path.join(here, '..', '..', '..', 'packs5-base', 'scripts')):
+        if os.path.isfile(os.path.join(d, 'jt5.py')) and d not in sys.path:
+            sys.path.insert(0, d)
+    import jt5
+    return jt5
+
+
+def send5(event):
+    """The 4.x event, handed to the 5.x engine as the manager's own (location jt-nextcloud-names)."""
+    ok, detail = load_jt5().emit(LOCATION, json.dumps({FIELD: event}, sort_keys=True,
+                                                      separators=(',', ':')))
+    if not ok:
+        raise OSError(detail)
+
+
 def iso(epoch):
     return time.strftime('%Y-%m-%d %H:%M', time.localtime(epoch)) if epoch else 'never'
 
@@ -482,6 +514,11 @@ def run(args):
              'names': os.path.join(wazuh, 'etc', 'jt-packs', 'jt-alert-digest-names.d', 'nextcloud'),
              'state': os.path.join(wazuh, 'var', 'jt-nextcloud-names.state'),
              'queue': os.path.join(wazuh, 'queue', 'sockets', 'queue')}
+    if is_5x(wazuh):
+        paths['v5'] = True
+        if not args.check and not load_jt5().is_master():
+            log('worker node: on 5.x jt-alert-digest runs on the master only; nothing to do here')
+            return 0
     try:
         settings = read_settings(paths['settings'])
     except Failure as exc:
@@ -541,9 +578,13 @@ def failed(paths, args, problem):
              'last_success': iso(state.get('last_success')), 'age_days': int((t - since) // 86400),
              'file': paths['names']}
     try:
-        send(paths['queue'], event)
+        if paths.get('v5'):
+            send5(event)
+        else:
+            send(paths['queue'], event)
     except OSError as exc:
-        log('cannot write to the analysisd queue: %s' % (exc.strerror or exc))
+        log('cannot write to the %s: %s' % ('engine' if paths.get('v5') else 'analysisd queue',
+                                            exc.strerror or exc))
     state['first_failure'] = first
     try:
         save_state(paths['state'], state)

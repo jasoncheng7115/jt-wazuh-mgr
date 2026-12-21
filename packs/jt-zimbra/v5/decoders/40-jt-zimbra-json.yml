@@ -6,7 +6,7 @@
 # event.action baseline-stale | baseline-covered | list-error | list-ok | wdb-error; host.name the
 # Zimbra server (agent_name); package.version the Zimbra release; event.reason what the baseline
 # covers, or the detail of a status event; tags zimbra.baseline-fixed (change=fixed).
-# The script is a 4.x manager script (it reads wazuh-db); on 5.x it needs the inventory from the indexer.
+# The script has a 5.x mode (inventory from the indexer, events through jt5.emit_many; see PORTING.md).
 name: decoder/jt-zimbra-baseline/0
 enabled: true
 metadata:

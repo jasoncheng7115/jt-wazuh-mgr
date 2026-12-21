@@ -2261,6 +2261,27 @@
   - jt.pack.jt-ai-agent
 
 - metadata:
+    title: AI agent {{gen_ai.agent.name}} ({{user.name}} on {{host.hostname}}) wrote a file with a quoted heredoc in {{process.working_directory}}; its text mentions log clearing, security controls or a file-sharing service, but this command does not run it
+    author: Jason Tools
+    description: AI agent ... (... on ...) wrote a file with a quoted heredoc in ...; its text mentions log clearing, security controls or a file-sharing service, but this command does not run it.
+    references:
+    - Migrated from jt-ai-agent 4.x rule 133787 (level 3, 1.7.2)
+  sigma_id: jt-ai-agent-133787
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ai-agent
+  detection:
+    condition: sel
+    sel:
+      wazuh.integration.name: jt-ai-agent
+      event.module: jt-ai-agent
+      event.action: heredoc-file-write
+  tags:
+  - jt.rule.133787
+  - jt.pack.jt-ai-agent
+- metadata:
     title: 'AI agent audit: {{file.path}} was added or changed (the hook, the opencode plugin or the managed agent settings)'
     author: Jason Tools
     description: The hook, the opencode plugin or the managed agent settings (where the hook is made mandatory) were added or changed, by anyone, not only by an agent. Needs the ai-agent agent group (real-time

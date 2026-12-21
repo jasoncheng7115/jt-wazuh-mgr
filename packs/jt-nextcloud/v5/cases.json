@@ -2213,5 +2213,42 @@
   "fields": {
    "event.action": "occ-change"
   }
+ },
+ {
+  "event": "{\"jt_nextcloud_names\":{\"age_days\":0,\"detail\":\"cloud.example.com: [Errno -2] Name or service not known\",\"event\":\"failed\",\"file\":\"/var/wazuh-manager/etc/jt-packs/jt-alert-digest-names.d/nextcloud\",\"last_success\":\"never\"}}",
+  "location": "jt-nextcloud-names",
+  "rules": [
+   "131783"
+  ],
+  "from4x": "131783 L5",
+  "note": "5.x script (GA run): the daily run failed (Nextcloud not reachable); the event goes to the engine as the manager's own",
+  "fields": {
+   "event.action": "names-failed",
+   "file.path": "/var/wazuh-manager/etc/jt-packs/jt-alert-digest-names.d/nextcloud"
+  }
+ },
+ {
+  "event": "{\"jt_nextcloud_names\":{\"age_days\":3,\"detail\":\"cloud.example.com: HTTP 401: the login or app password was refused\",\"event\":\"stale\",\"file\":\"/var/wazuh-manager/etc/jt-packs/jt-alert-digest-names.d/nextcloud\",\"last_success\":\"2026-12-18 04:17\"}}",
+  "location": "jt-nextcloud-names",
+  "rules": [
+   "131784"
+  ],
+  "from4x": "131784 L7",
+  "note": "5.x script (GA run): three days without a successful run",
+  "fields": {
+   "event.action": "names-stale"
+  }
+ },
+ {
+  "event": "{\"jt_nextcloud_names\":{\"age_days\":0,\"detail\":\"url must be the https:// address of Nextcloud, for example https://cloud.example.com\",\"event\":\"failed\",\"file\":\"/var/wazuh-manager/etc/jt-packs/jt-alert-digest-names.d/nextcloud\",\"last_success\":\"never\"}}",
+  "location": "jt-nextcloud-names",
+  "rules": [
+   "131783"
+  ],
+  "from4x": "131783 L5",
+  "note": "5.x script (GA run): a settings file the script refuses (plain http to another host)",
+  "fields": {
+   "event.action": "names-failed"
+  }
  }
 ]

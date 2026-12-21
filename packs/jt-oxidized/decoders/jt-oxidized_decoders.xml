@@ -1,0 +1,136 @@
+<!--
+  jt-oxidized: decoders for the Oxidized network-device configuration backup
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Oxidized (github.com/ytti/oxidized) logs through two libraries, depending on
+  its version, and the record reaches Wazuh in three ways.
+
+  Oxidized 0.31 and later (SemanticLogger, default text formatter), to stdout
+  (systemd puts it in the journal and syslog) or to a file appender:
+    2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node &#45;&#45; sw1.example.com raised Net::SSH::AuthenticationFailed with msg "Authentication failed for user oxidized@sw1.example.com"
+  time, level letter (T D I W E F), [pid:thread], logger name, " &#45;&#45; ", message
+  (&#45;&#45; stands for two dashes here: an XML comment cannot hold them).
+  Collection runs in one thread per node named "Job '<node>'"; the worker's
+  status lines come from the main thread.
+
+  Oxidized before 0.31 (Ruby Logger), to its log file:
+    W, [2026-12-20T00:13:54.210600 #1755]  WARN &#45;&#45; : sw1.example.com raised ...
+  or, with use_syslog: true, to syslog with the bare message (no level).
+
+  Through syslog or the journal the pre-decoder takes the syslog header and
+  program_name is "oxidized"; the first decoder below takes those lines. The
+  pack's agent group reads Oxidized's log file with an out_format that adds
+  the same header ("<time> <host> oxidized: <line>"), so file lines arrive
+  the same way. A file line read without that header is taken by the second
+  decoder when it is in the SemanticLogger format and comes from one of
+  Oxidized's own loggers (Oxidized::*). The Ruby Logger file format cannot be
+  read without the header: Wazuh's built-in GitLab decoder
+  (gitlab-shell-stderr) takes every "W, [time #pid]  WARN &#45;&#45; :" line first
+  (measured on 4.14.10).
+
+  These decoders take the lines away from the generic syslog rule 2501, which
+  raised every SSH login failure of a backup job as "User authentication
+  failure" (level 5).
+
+  Fields
+    oxidized.level      level letter (T D I W E F; A for Ruby's "ANY")
+    oxidized.pid        process id
+    oxidized.thread     thread name (SemanticLogger)
+    oxidized.logger     logger name (Oxidized::Node, Oxidized::Worker, ...)
+    oxidized.node       node name: the collecting thread's "Job '<node>'", or the
+                        node of a status / "Configuration updated" line
+    oxidized.group      the node's group (empty when the source has no groups)
+    oxidized.message    the message after the header
+    oxidized.target     the address or name before "raised" (the node's ip)
+    oxidized.exception  the exception class (Net::SSH::AuthenticationFailed, ...)
+    oxidized.error      the exception message, or a hook's error
+    oxidized.crash_file the crash file an unexpected exception was saved to
+    oxidized.status     job status (no_connection, fail)
+    oxidized.retry      retry attempt number
+    oxidized.hook       hook name of a failed hook
+    oxidized.hook_event hook event (node_success, node_fail, post_store, nodes_done)
+-->
+
+<decoder name="jt-oxidized">
+  <program_name>^oxidized$</program_name>
+</decoder>
+
+<decoder name="jt-oxidized">
+  <prematch type="pcre2">^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ [TDIWEF] \[\d+:[^\]]*\] Oxidized::\S+ -- </prematch>
+</decoder>
+
+<!-- Header (SemanticLogger), with or without the time (the syslog appender leaves it out). -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">^(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ )?([TDIWEF]) \[(\d+):([^\]]*)\] (\S+) -- </regex>
+  <order>oxidized.level, oxidized.pid, oxidized.thread, oxidized.logger</order>
+</decoder>
+
+<!-- Header (Ruby Logger). -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">^([DIWEFA]), \[\S+ #(\d+)\] +[A-Z]+ -- : </regex>
+  <order>oxidized.level, oxidized.pid</order>
+</decoder>
+
+<!-- The node a collection thread works on. -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">^(?:\S+ \S+ )?[TDIWEF] \[\d+:Job '([^']+)'\] </regex>
+  <order>oxidized.node</order>
+</decoder>
+
+<!-- The message: after the first " &#45;&#45; " (and Ruby Logger's ": "), else the whole line. -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">^(?:.*? -- (?:: )?)?(.+)$</regex>
+  <order>oxidized.message</order>
+</decoder>
+
+<!-- lib/oxidized/node.rb: '<ip> raised <class>[ (rescued <ancestor>)] with msg "<message>"[, <file> saved]' -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">(\S+) raised ([A-Z][\w:]*)(?: \(rescued [\w:]+\))? with msg "(.*)"</regex>
+  <order>oxidized.target, oxidized.exception, oxidized.error</order>
+</decoder>
+
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2"> with msg ".*", (\S+) saved$</regex>
+  <order>oxidized.crash_file</order>
+</decoder>
+
+<!-- lib/oxidized/worker.rb: '<group>/<node> status <status>, retry attempt <n>' or ', retries exhausted, giving up' -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">(?:^| -- (?:: )?)([^/\s]*)/(\S+) status (\w+), </regex>
+  <order>oxidized.group, oxidized.node, oxidized.status</order>
+</decoder>
+
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2"> status \w+, retry attempt (\d+)$</regex>
+  <order>oxidized.retry</order>
+</decoder>
+
+<!-- lib/oxidized/worker.rb: 'Configuration updated for <group>/<node>' -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">(?:^| -- (?:: )?)Configuration updated for ([^/\s]*)/(\S+)$</regex>
+  <order>oxidized.group, oxidized.node</order>
+</decoder>
+
+<!-- lib/oxidized/hook.rb: 'Hook <name> (<hook>) failed (<exception inspect>) for event :<event>' -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">(?:^| -- (?:: )?)Hook (\S+) \(.*?\) failed \((.*)\) for event :?(\w+)$</regex>
+  <order>oxidized.hook, oxidized.error, oxidized.hook_event</order>
+</decoder>
+
+<!-- lib/oxidized/nodes.rb: "node <hash> [is not resolvable, ]raised <class> with message '<message>'"
+     (the hash can hold the node's credentials from the source, so it is not decoded) -->
+<decoder name="jt-oxidized-fields">
+  <parent>jt-oxidized</parent>
+  <regex type="pcre2">(?:^| -- (?:: )?)node .* raised ([A-Z][\w:]*) with message '(.*)'$</regex>
+  <order>oxidized.exception, oxidized.error</order>
+</decoder>

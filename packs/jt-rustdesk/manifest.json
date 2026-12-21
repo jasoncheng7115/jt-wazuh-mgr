@@ -2,7 +2,7 @@
   "id": "jt-rustdesk",
   "name": "RustDesk Server (relay abuse, registrations from abroad)",
   "name_zh": "RustDesk 伺服器（中繼濫用、國外註冊）",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "summary": "RustDesk server (hbbs / hbbr): relay requests without the server key per address, client registrations and address changes from outside the home countries (CDB list built from a regional internet registry, Taiwan by default), surges of relayed sessions, service starts and stops, from the server's own log files.",
   "summary_zh": "RustDesk 伺服器（hbbs／hbbr）：沒有伺服器金鑰的中繼請求（依來源位址）、從本國以外註冊或換位址的用戶端（以區域網際網路註冊管理機構資料建立的 CDB 清單，預設台灣）、中繼連線暴增、服務啟停，讀伺服器自己的記錄檔。",
   "rule_id_range": "133600-133699",
@@ -40,7 +40,7 @@
     {
       "name": "jt-rustdesk-geo.py",
       "dest": "etc/jt-packs/bin/jt-rustdesk-geo.py",
-      "sha256": "d2cbb593b58e13178a572651efe1c65fdc3edc20ce93e875656eb1b86b57af65",
+      "sha256": "530ada5405259a5dbf42dbe8bea3e2400018c80ff130b65d319df394dd6161f9",
       "cron": "41 5 * * *",
       "args": "--wazuh-path {wazuh_path}",
       "description": "Keeps the CDB list jt-rustdesk-home (IPv4 prefixes of the home countries in etc/jt-packs/jt-rustdesk.conf, Taiwan by default) from APNIC's delegated statistics, at most one download a day, and reloads this node's ruleset after a change"

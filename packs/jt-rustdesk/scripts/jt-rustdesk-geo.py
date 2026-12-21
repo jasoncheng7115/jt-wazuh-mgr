@@ -228,6 +228,12 @@ def main(argv=None):
                     help='cluster worker: no download; reload when the list the master synced changed')
     args = ap.parse_args(argv)
     wazuh = args.wazuh_path
+    if os.path.exists(os.path.join(wazuh, 'bin', 'wazuh-manager-analysisd')):
+        # Wazuh 5.x (beta): no CDB lists; the pack's 5.x decoder places a client address with the
+        # engine's geoip() instead (v5/PORTING.md), so this script is not installed there.
+        log('Wazuh 5.x manager: nothing to do (jt-rustdesk 5.x uses the engine\'s GeoIP data, not '
+            'the %s list)' % LIST_NAME)
+        return 0
     path = os.path.join(wazuh, 'etc', 'lists', LIST_NAME)
     state_path = os.path.join(wazuh, 'var', 'jt-rustdesk-geo.state')
     state = load_state(state_path)

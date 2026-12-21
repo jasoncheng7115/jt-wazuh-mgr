@@ -210,7 +210,10 @@ class TestPack5ScriptInstall(unittest.TestCase):
                 {'name': 'a.py', 'dest': 'etc/jt-packs/bin/a.py', 'cron': '5 * * * *', 'args': '--wazuh-path {wazuh_path}'},
                 {'name': 'b.py', 'dest': 'etc/jt-packs/bin/b.py', 'cron': '6 * * * *', 'args': ''}]}, fh)
         with open(os.path.join(pd, 'v5', 'manager.yml'), 'w') as fh:
-            fh.write('scripts: [a.py]\n')
+            fh.write('scripts: [a.py]\nlists: [demo-list]\n')
+        os.makedirs(os.path.join(pd, 'lists'))
+        with open(os.path.join(pd, 'lists', 'demo-list'), 'w') as fh:
+            fh.write('shipped:1\n')
         self.saved = (web_ui.PACK_CRON_DIR, web_ui.PACKS_DIR, dict(web_ui.WAZUH_LAYOUTS[5]))
         web_ui.PACK_CRON_DIR = self.cron
         web_ui.PACKS_DIR = self.packs
@@ -241,6 +244,15 @@ class TestPack5ScriptInstall(unittest.TestCase):
         self.assertIn('%s/etc/jt-packs/bin/a.py --wazuh-path %s' % (self.home, self.home), cron)
         self.assertNotIn('b.py', cron)
         self.assertTrue(any('master node only' in s for s in steps))
+        lst = os.path.join(self.home, 'etc', 'lists', 'demo-list')
+        with open(lst) as fh:
+            self.assertEqual(fh.read(), 'shipped:1\n')
+        with open(lst, 'w') as fh:
+            fh.write('site:1\n')
+        steps = fn('jt-demo')                                           # an update keeps the site's list
+        with open(lst) as fh:
+            self.assertEqual(fh.read(), 'site:1\n')
+        self.assertTrue(any('kept the copy' in s for s in steps))
         fn('jt-demo', remove=True)
         self.assertFalse(os.path.exists(os.path.join(self.cron, 'jt-jt-demo')))
         self.assertFalse(os.path.exists(os.path.join(bindir, 'a.py')))

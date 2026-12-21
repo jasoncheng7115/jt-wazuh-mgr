@@ -1,0 +1,161 @@
+# What Oxidized logged, from the message left by either decoder above. Header formats:
+#   SemanticLogger (0.31+):  [time ]L [pid:thread] Logger -- message    (L = T D I W E F)
+#   Ruby Logger (< 0.31):    L, [time #pid]  LEVEL -- : message
+#   use_syslog (< 0.31):     message
+# Collection runs in a thread named "Job '<node>'"; the worker's status lines come from the main thread.
+# Fields
+#   log.level           trace | debug | info | warning | error | fatal
+#   log.logger          SemanticLogger logger name (Oxidized::Node, Oxidized::Worker, ...)
+#   process.pid         Oxidized's pid
+#   service.target.name the node: the collecting thread's node, or the node of a status / update line
+#   destination.address the address or name before "raised" (the node's ip); destination.ip when an IP
+#   error.type          exception class; error.message its message (or a hook's error)
+#   file.path           crash file of an unexpected exception
+#   event.reason        job status (no_connection, fail)
+#   event.sequence      retry attempt
+#   event.action        collect-failed | collect-crashed | node-retry | node-given-up | config-updated |
+#                       hook-failed | node-load-failed | crashed | unhandled-error | started | log
+#   message             the message without the header
+name: decoder/jt-oxidized/0
+enabled: true
+metadata:
+  title: Oxidized events
+  author: Jason Tools
+  description: Classifies Oxidized messages (collection failures, node status, configuration changes, hooks, crashes) into WCS fields.
+  references:
+    - https://github.com/ytti/oxidized/blob/master/lib/oxidized/node.rb
+    - https://github.com/ytti/oxidized/blob/master/lib/oxidized/worker.rb
+    - https://github.com/ytti/oxidized/blob/master/lib/oxidized/hook.rb
+parents:
+  - decoder/jt-oxidized-syslog/0
+  - decoder/jt-oxidized-file/0
+check: exists($message)
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: oxidized
+      - event.dataset: oxidized.log
+      - service.type: oxidized
+      - _tmp.ox_body: $message
+
+  # Header: SemanticLogger
+  - check: "regex_match($message, '^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?[TDIWEF] [[][0-9]+:[^]]*[]] [^ ]+ -- ')"
+    map:
+      - _tmp.ox_l: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?([TDIWEF]) [[]')"
+      - _tmp.ox_pid: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?[TDIWEF] [[]([0-9]+):')"
+      - _tmp.ox_thread: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?[TDIWEF] [[][0-9]+:([^]]*)[]]')"
+      - log.logger: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?[TDIWEF] [[][0-9]+:[^]]*[]] ([^ ]+) -- ')"
+      - _tmp.ox_body: "regex_extract($message, '^(?:[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:.]+ )?[TDIWEF] [[][0-9]+:[^]]*[]] [^ ]+ -- (.*)$')"
+  # Header: Ruby Logger
+  - check: "regex_match($message, '^[DIWEFA], [[][^ ]+ #[0-9]+[]] +[A-Z]+ -- : ')"
+    map:
+      - _tmp.ox_l: "regex_extract($message, '^([DIWEFA]), ')"
+      - _tmp.ox_pid: "regex_extract($message, '^[DIWEFA], [[][^ ]+ #([0-9]+)[]]')"
+      - _tmp.ox_body: "regex_extract($message, '^[DIWEFA], [[][^ ]+ #[0-9]+[]] +[A-Z]+ -- : (.*)$')"
+  - check: exists($_tmp.ox_pid)
+    map:
+      - process.pid: parse_long($_tmp.ox_pid)
+  - check: "$_tmp.ox_l == 'T'"
+    map:
+      - log.level: trace
+  - check: "$_tmp.ox_l == 'D'"
+    map:
+      - log.level: debug
+  - check: "$_tmp.ox_l == 'I'"
+    map:
+      - log.level: info
+  - check: "$_tmp.ox_l == 'W'"
+    map:
+      - log.level: warning
+  - check: "$_tmp.ox_l == 'E'"
+    map:
+      - log.level: error
+  - check: "$_tmp.ox_l == 'F'"
+    map:
+      - log.level: fatal
+  - check: "regex_match($_tmp.ox_thread, '^Job \\\\x27[^\\\\x27]+\\\\x27$')"
+    map:
+      - service.target.name: "regex_extract($_tmp.ox_thread, '^Job \\\\x27([^\\\\x27]+)\\\\x27$')"
+  - map:
+      - message: $_tmp.ox_body
+      - event.action: log
+
+  # lib/oxidized/node.rb: '<ip> raised <class>[ (rescued <ancestor>)] with msg "<message>"[, <file> saved]'
+  - check: "regex_match($message, '^[^ ]+ raised [A-Z][A-Za-z0-9_:]*( [(]rescued [A-Za-z0-9_:]+[)])? with msg \"')"
+    map:
+      - event.action: collect-failed
+      - event.outcome: failure
+      - destination.address: "regex_extract($message, '^([^ ]+) raised ')"
+      - error.type: "regex_extract($message, '^[^ ]+ raised ([A-Z][A-Za-z0-9_:]*)')"
+      - error.message: "regex_extract($message, ' with msg \"(.*)\"')"
+  - check: "$event.action == 'collect-failed' AND regex_match($message, ' with msg \".*\", [^ ]+ saved$')"
+    map:
+      - event.action: collect-crashed
+      - error.message: "regex_extract($message, ' with msg \"(.*)\", [^ ]+ saved$')"
+      - file.path: "regex_extract($message, ' with msg \".*\", ([^ ]+) saved$')"
+  - check: "regex_match($destination.address, '^[0-9]{1,3}([.][0-9]{1,3}){3}$') OR regex_match($destination.address, '^[0-9A-Fa-f]*:[0-9A-Fa-f:.]+$')"
+    map:
+      - destination.ip: $destination.address
+
+  # lib/oxidized/worker.rb: '<group>/<node> status <status>, retry attempt <n>' | ', retries exhausted, giving up'
+  - check: "regex_match($message, '^[^/ ]*/[^ ]+ status [a-z_]+, (retry attempt [0-9]+|retries exhausted, giving up)$')"
+    map:
+      - service.target.name: "regex_extract($message, '^[^/ ]*/([^ ]+) status ')"
+      - event.reason: "regex_extract($message, ' status ([a-z_]+), ')"
+      - event.outcome: failure
+  - check: "regex_match($message, ' status [a-z_]+, retries exhausted, giving up$')"
+    map:
+      - event.action: node-given-up
+  - check: "regex_match($message, ' status [a-z_]+, retry attempt [0-9]+$')"
+    map:
+      - event.action: node-retry
+      - _tmp.ox_retry: "regex_extract($message, ' retry attempt ([0-9]+)$')"
+  - check: exists($_tmp.ox_retry)
+    map:
+      - event.sequence: parse_long($_tmp.ox_retry)
+
+  # lib/oxidized/worker.rb: 'Configuration updated for <group>/<node>'
+  - check: "regex_match($message, '^Configuration updated for [^/ ]*/[^ ]+$')"
+    map:
+      - event.action: config-updated
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - event.outcome: success
+      - service.target.name: "regex_extract($message, '^Configuration updated for [^/ ]*/([^ ]+)$')"
+
+  # lib/oxidized/hook.rb: 'Hook <name> (<hook>) failed (<exception inspect>) for event :<event>'
+  - check: "regex_match($message, '^Hook [^ ]+ [(].*[)] failed [(].*[)] for event :?[a-z_]+$')"
+    map:
+      - event.action: hook-failed
+      - event.outcome: failure
+      - rule.name: "regex_extract($message, '^Hook ([^ ]+) ')"
+      - error.message: "regex_extract($message, '^Hook [^ ]+ [(].*?[)] failed [(](.*)[)] for event ')"
+      - event.reason: "regex_extract($message, ' for event :?([a-z_]+)$')"
+
+  # lib/oxidized/nodes.rb: "node <hash> [is not resolvable, ]raised <class> with message '<message>'"
+  # (the hash can hold the node's credentials from the source; it stays only in message)
+  - check: "regex_match($message, '^node .* raised [A-Z][A-Za-z0-9_:]* with message \\\\x27.*\\\\x27$')"
+    map:
+      - event.action: node-load-failed
+      - event.outcome: failure
+      - error.type: "regex_extract($message, ' raised ([A-Z][A-Za-z0-9_:]*) with message \\\\x27')"
+      - error.message: "regex_extract($message, ' with message \\\\x27(.*)\\\\x27$')"
+
+  # lib/oxidized/cli.rb
+  - check: "starts_with($message, 'Oxidized crashed, crashfile written in ')"
+    map:
+      - event.action: crashed
+      - event.outcome: failure
+      - file.path: "regex_extract($message, 'crashfile written in ([^ ]+)')"
+  - check: "starts_with($message, 'Oxidized starting, running as pid ')"
+    map:
+      - event.action: started
+      - event.outcome: success
+  # Ruby's report of an unhandled exception on stderr: <file>.rb:<line>:in '<method>': <message> (<Class>)
+  - check: "regex_match($message, '[.]rb:[0-9]+:in .+: .* [(][A-Z][A-Za-z0-9_:]*[)]$')"
+    map:
+      - event.action: unhandled-error
+      - event.outcome: failure
+      - error.type: "regex_extract($message, ' [(]([A-Z][A-Za-z0-9_:]*)[)]$')"
+  - map:
+      - _tmp: delete()

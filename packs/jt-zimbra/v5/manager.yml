@@ -1,0 +1,11 @@
+# Manifest scripts that have a working Wazuh 5.x mode (jt-wazuh-mgr's 5.x install copies these and
+# jt5.py to /var/wazuh-manager/etc/jt-packs/bin/ and writes their cron lines with
+# --wazuh-path /var/wazuh-manager). jt-zimbra-baseline-check.py reads the Zimbra packages from the
+# indexer inventory (master only), reads the web-file list from <wazuh-path>/etc/lists/zimbra-webfiles
+# as on 4.x, and hands its events to the engine as the manager's own (location jt-zimbra-baseline).
+scripts:
+  - jt-zimbra-baseline-check.py
+# List files the script reads; the 5.x install copies them to /var/wazuh-manager/etc/lists/ once
+# (an existing copy, which the site maintains, is kept).
+lists:
+  - zimbra-webfiles

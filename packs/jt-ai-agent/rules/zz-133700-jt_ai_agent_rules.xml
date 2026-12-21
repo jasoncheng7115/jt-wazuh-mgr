@@ -768,6 +768,31 @@
     <group>jt_ai_agent_exfil,</group>
   </rule>
 
+  <!--
+    1.7.2: text written to a file with a quoted heredoc is data, not a command. An agent writing a
+    script, a test case or documentation with "cat > file <<'EOF'" (or tee) whose text mentions
+    clearing logs, wevtutil, vssadmin or a paste / tunnel service matched 133725 / 133732 / 133781
+    (level 10 / 12). Taken here (level 0, so before 133745) only when the whole command is: cd /
+    mkdir steps, then one or more cat / tee heredocs with a quoted delimiter (EOF, EOT, END or PY:
+    no $(...) or `...` is expanded in the text), each ending at its delimiter line or at the end
+    of the record, and nothing after them. The file must be a plain path (no dot segments, so no
+    .bashrc, .ssh, ..; absolute only under /tmp, /var/tmp, /home, /root, /opt, /srv, /Users), so
+    writing into /etc/cron.d or a shell start-up file still counts. A command that runs the
+    file afterwards, or anything else on the line, still counts. A heredoc fed to an interpreter
+    (python3 - <<EOF, bash <<EOF) is run, so it still counts too. Same pattern in the 5.x decoder.
+  -->
+  <rule id="133786" level="0">
+    <if_sid>133725,133732,133781</if_sid>
+    <field name="jt_ai.cmd" type="pcre2">\A\s*(?:(?:cd[ \t]+(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*/?|mkdir(?:[ \t]+-p)?(?:[ \t]+(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*/?)+)[ \t]*(?:\x26\x26|;|\n)\s*)*(?:(?:(?:(?:cat[ \t]*\x3e\x3e?[ \t]*|tee(?:[ \t]+-a)?[ \t]+)(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*(?:[ \t]*\x3e[ \t]*/dev/null)?[ \t]*\x3c\x3c-?[ \t]*(?:\x27EOF\x27|\x22EOF\x22)(?:[ \t]*\x3e[ \t]*/dev/null)?|cat[ \t]*\x3c\x3c-?[ \t]*(?:\x27EOF\x27|\x22EOF\x22)[ \t]*\x3e\x3e?[ \t]*(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*)[ \t]*\n(?:[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^O\n][^\n]*)?|EO(?:[^F\n][^\n]*)?|EOF[ \t]*[^ \t\n][^\n]*)?\n)*(?:[ \t]*EOF[ \t]*(?:\n|\z)|[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^O\n][^\n]*)?|EO(?:[^F\n][^\n]*)?)?\z)|(?:(?:cat[ \t]*\x3e\x3e?[ \t]*|tee(?:[ \t]+-a)?[ \t]+)(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*(?:[ \t]*\x3e[ \t]*/dev/null)?[ \t]*\x3c\x3c-?[ \t]*(?:\x27EOT\x27|\x22EOT\x22)(?:[ \t]*\x3e[ \t]*/dev/null)?|cat[ \t]*\x3c\x3c-?[ \t]*(?:\x27EOT\x27|\x22EOT\x22)[ \t]*\x3e\x3e?[ \t]*(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*)[ \t]*\n(?:[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^O\n][^\n]*)?|EO(?:[^T\n][^\n]*)?|EOT[ \t]*[^ \t\n][^\n]*)?\n)*(?:[ \t]*EOT[ \t]*(?:\n|\z)|[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^O\n][^\n]*)?|EO(?:[^T\n][^\n]*)?)?\z)|(?:(?:cat[ \t]*\x3e\x3e?[ \t]*|tee(?:[ \t]+-a)?[ \t]+)(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*(?:[ \t]*\x3e[ \t]*/dev/null)?[ \t]*\x3c\x3c-?[ \t]*(?:\x27END\x27|\x22END\x22)(?:[ \t]*\x3e[ \t]*/dev/null)?|cat[ \t]*\x3c\x3c-?[ \t]*(?:\x27END\x27|\x22END\x22)[ \t]*\x3e\x3e?[ \t]*(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*)[ \t]*\n(?:[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^N\n][^\n]*)?|EN(?:[^D\n][^\n]*)?|END[ \t]*[^ \t\n][^\n]*)?\n)*(?:[ \t]*END[ \t]*(?:\n|\z)|[ \t]*(?:[^ \t\nE][^\n]*|E(?:[^N\n][^\n]*)?|EN(?:[^D\n][^\n]*)?)?\z)|(?:(?:cat[ \t]*\x3e\x3e?[ \t]*|tee(?:[ \t]+-a)?[ \t]+)(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*(?:[ \t]*\x3e[ \t]*/dev/null)?[ \t]*\x3c\x3c-?[ \t]*(?:\x27PY\x27|\x22PY\x22)(?:[ \t]*\x3e[ \t]*/dev/null)?|cat[ \t]*\x3c\x3c-?[ \t]*(?:\x27PY\x27|\x22PY\x22)[ \t]*\x3e\x3e?[ \t]*(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*)[ \t]*\n(?:[ \t]*(?:[^ \t\nP][^\n]*|P(?:[^Y\n][^\n]*)?|PY[ \t]*[^ \t\n][^\n]*)?\n)*(?:[ \t]*PY[ \t]*(?:\n|\z)|[ \t]*(?:[^ \t\nP][^\n]*|P(?:[^Y\n][^\n]*)?)?\z))\s*(?:(?:cd[ \t]+(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*/?|mkdir(?:[ \t]+-p)?(?:[ \t]+(?:/(?:tmp|var/tmp|home|root|opt|srv|Users|private/tmp)/|~/)?[\w%+,=@-][\w.%+,=@-]*(?:/[\w%+,=@-][\w.%+,=@-]*)*/?)+)[ \t]*(?:\x26\x26|;|\n)\s*)*)+\z</field>
+    <description>AI agent wrote text to a file with a quoted heredoc (not run by this command)</description>
+  </rule>
+
+  <rule id="133787" level="3">
+    <if_sid>133786</if_sid>
+    <description>AI agent $(jt_ai.agent) ($(jt_ai.user) on $(jt_ai.host)) wrote a file with a quoted heredoc in $(jt_ai.cwd); its text mentions log clearing, security controls or a file-sharing service, but this command does not run it</description>
+    <group>jt_ai_agent_command,</group>
+  </rule>
+
 </group>
 
 <!--

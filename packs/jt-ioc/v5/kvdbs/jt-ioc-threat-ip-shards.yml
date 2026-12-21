@@ -1,0 +1,18 @@
+# Which shard jt-ioc-threat-ip-NN holds the keys of a first octet ("185." -> "07"), read by
+# decoder/jt-ioc-lookup/0. Written with the shards by etc/jt-packs/bin/update-threat-ip-list.py on a
+# 5.x manager (<wazuh>/var/jt-ioc/kvdbs/), uploaded by jt-wazuh-mgr; the updater packs the octets
+# into the shards by size, so the map changes with the lists. Two more keys:
+#   jt-ioc-refreshed   UTC time of the last refresh (the updater reads it back from the indexer
+#                      for 906091, list stale)
+#   jt-ioc-coverage    how many of the list's keys fit the shards
+# SAMPLE ONLY: the shipped shards hold documentation and benchmarking addresses for the test cases.
+metadata:
+  title: jt-ioc-threat-ip-shards
+  author: Jason Tools
+  description: Which jt-ioc-threat-ip-NN shard holds a first octet, the time of the last refresh and what was kept (jt-ioc). Sample content only.
+enabled: true
+content:
+  "198.": "00"
+  "203.": "01"
+  "jt-ioc-refreshed": "sample"
+  "jt-ioc-coverage": "sample"

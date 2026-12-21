@@ -3,7 +3,7 @@
 
     tools/win_replay.py --events alerts.json [--events archives.json ...]
                         [--ruleset rules.tgz --ruleset-xml ruleset.xml]
-                        [--pack jt-file-access ...] [--keep]
+                        [--pack jt-file-access ...] [--rules site_rules.xml ...] [--keep]
 
 wazuh-logtest cannot replay Windows eventchannel events. An agent sends them to
 analysisd as queue type 'f' with the event's XML, and analysisd's own
@@ -132,6 +132,10 @@ def prepare(args):
     for pack in args.pack or []:
         sb.name_of(pack)
         sb.copy_pack(NAME, pack, lists)
+    for path in args.rules or []:                       # a site rule file, e.g. a tuning change to check
+        dest = '/var/ossec/etc/rules/' + os.path.basename(path)
+        sb.run(['docker', 'cp', path, NAME + ':' + dest])
+        sb.run(['docker', 'exec', NAME, 'chown', 'wazuh:wazuh', dest])
     conf = sb.run(['docker', 'exec', NAME, 'cat', '/var/ossec/etc/ossec.conf']).stdout
     if args.ruleset_xml:
         section = open(args.ruleset_xml, encoding='utf-8').read().strip()
@@ -157,6 +161,7 @@ def main():
     ap.add_argument('--ruleset', help="tar.gz of a manager's etc/rules, etc/decoders, etc/lists")
     ap.add_argument('--ruleset-xml', help="that manager's <ruleset> section")
     ap.add_argument('--pack', action='append', help='a pack from packs/ to add on top')
+    ap.add_argument('--rules', action='append', help='a rule file to add to etc/rules (site rules under test)')
     ap.add_argument('--keep', action='store_true', help='leave the container running')
     ap.add_argument('--show', type=int, default=3, help='examples per difference')
     args = ap.parse_args()

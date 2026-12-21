@@ -4,6 +4,17 @@
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.64.0（2026-12-22）
+
+- **新套件 jt-oxidized 1.0**（規則 134200-134299，Wazuh 4.x 與 5.x beta）：Oxidized 網路設備設定備份。自帶的解碼器把 Oxidized 的記錄從 Wazuh 通用規則 2501 接走，原本每次登入設備失敗都被當成認證失敗告警。每次失敗嘗試是 L3；反覆失敗才升級：同一節點 12 小時內放棄 3 次 L7、對同一設備反覆 SSH 登入失敗 L8、30 分鐘內 10 個節點被放棄 L10。SSH 主機金鑰改變是 L8，Oxidized 當掉是 L10。兩種記錄格式都支援（0.31 起的 SemanticLogger 與之前的 Ruby Logger），來源可以是 journal／syslog 或 `/var/log/oxidized/oxidized.log`。只有 SSH 登入失敗那一行取自真實伺服器，其餘格式依 Oxidized 原始碼撰寫，套件說明裡有寫明。
+- **jt-ai-agent 1.7.2**：只用加引號的 heredoc 寫檔的指令（`cat > f <<'EOF'`、`tee`，前面最多有 `cd`／`mkdir`），不會再因為寫入的文字被判成清除記錄或資料外洩；新規則 133786／133787（L3）。交給直譯器的 heredoc（`python3 - <<EOF`、`bash <<EOF`）會被執行，照樣告警。5.x 解碼器同步修改。
+- **Wazuh 5.x（beta）：上傳更新後的清單。** 5.0 manager 自己的 indexer 帳號不能寫 Content Manager，所以 5.x 的更新程式把 KVDB 寫成 `<wazuh>/var/<套件>/kvdbs/*.json`。5.x 規則套件頁在這些檔案比上次上傳新時會出現「上傳清單」。上傳前會檢查每個檔案（必須是該套件的 KVDB，最大 100,000 bytes），以 indexer 管理者帳號更新，並且只推升這些 KVDB，草稿空間裡其他還沒完成的內容不會被一起發佈。已在 5.0.0 GA 驗證。
+- **jt-ioc 1.5.2（4.x）**：更新程式每次重載清單後檢查 analysisd 是否還在；不在就啟動沒在跑的 daemon（`wazuh-control start`）並回報（規則 906091，L10）。在負載高的 4.14 manager 上，analysisd 曾三次在這個重載後無聲結束，每次 12 到 58 分鐘沒有告警。
+- **jt-ioc 1.5.2 在 5.x**：更新程式有 5.x 模式。威脅清單依第一個位元組分成 16 個 KVDB，另有分片對照表與來源名稱表（約可放 6.3 萬個位址，高信心的全部保留，約為 4.x 清單的 60%）。解碼器會查完整位址、/24 與 /16。
+- **其餘 manager 腳本的 5.x 模式**：jt-zimbra 3.8.3（基準檢查改從 indexer 讀套件清單）、jt-nextcloud 1.3.2（帳號名稱對照）、jt-rustdesk 1.1.2（5.x 改用引擎的 GeoIP，不需要它的國別清單）。`v5/manager.yml` 可以列出腳本要讀的清單檔，5.x 安裝時只會複製一次，不覆蓋站台自己的版本。
+- 決定：同一個事件同時被 Wazuh 5.x 內建規則與本工具的套件判出時，兩筆 finding 都保留（套件那筆帶有 4.x 的等級）。
+- `tools/win_replay.py --rules <檔案>` 可以把站台規則檔加進重放，用真實 Windows 事件驗證調校。
+
 ## v1.63.0（2026-12-20）
 
 **Wazuh 5.0（beta）：38 個規則套件全部都有 5.x 內容了。** 本版新增：jt-portable-detect、jt-win-attack、jt-file-access、jt-linux-integrity、jt-yara、jt-container-vuln、jt-alert-digest、jt-wazuh-health、jt-php、jt-runtime-vuln、jt-ai-agent、jt-malware-hash（1,447 個記錄測試案例，在 5.0.0 GA 全部通過）。38 個套件合計 5,402 個案例全過。

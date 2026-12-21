@@ -1,0 +1,6 @@
+# Manager scripts with a working Wazuh 5.x mode (jt-wazuh-mgr installs these and jt5.py into
+# /var/wazuh-manager/etc/jt-packs/bin/ and writes their cron lines from the manifest).
+# update-threat-ip-list.py on 5.x: the same feeds and grading as 4.x -> KVDB resources (16 shards by
+# first octet, the shard map, the feed names) in var/jt-ioc/kvdbs/ for jt-wazuh-mgr to upload;
+# master only; failures and a stale KVDB through jt5.emit (PORTING.md).
+scripts: [update-threat-ip-list.py]

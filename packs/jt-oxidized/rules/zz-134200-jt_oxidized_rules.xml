@@ -1,0 +1,166 @@
+<!--
+  jt-oxidized: Oxidized network-device configuration backup
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 134200-134299.
+
+  Oxidized logs in to every network device on a schedule (default every hour)
+  and keeps the configuration in git. When a device stops answering or its
+  credentials no longer work, there is no backup from then on and nobody notices
+  unless someone reads the log. Without this pack the only alert was the
+  generic syslog rule 2501 (level 5, "User authentication failure") for SSH
+  login failures, because Oxidized's message contains "Authentication failed";
+  one Oxidized server raised 453 of those a week, and nothing at all for
+  unreachable devices.
+
+  One failed collection gives several lines: one "<ip> raised <exception>" per
+  attempt (from the node's thread) and one "<group>/<node> status ..." per
+  attempt from the worker, the last one saying "retries exhausted, giving up"
+  (default retries: 3). Exceptions Oxidized logs at debug level
+  (Errno::ECONNREFUSED, Net::SSH::Disconnect) leave only the status lines.
+
+  Levels: each attempt 3 (the retry status line 2, quiet but counted), giving up
+  on a node 3, the same node given up three times in twelve hours 7, SSH login
+  to one device failing six times in twelve hours 8, ten devices given up within
+  half an hour 10, Oxidized crashing 10.
+
+  The correlations use if_matched_sid; analysisd keeps the last memory_size
+  events per rule, so twelve hours of these low-volume rules fit.
+  ignore= silences a correlation rule as a whole (not per node).
+-->
+
+<group name="oxidized,">
+
+  <rule id="134200" level="0">
+    <decoded_as>jt-oxidized</decoded_as>
+    <description>Oxidized log</description>
+  </rule>
+
+  <!-- Oxidized itself. -->
+  <rule id="134216" level="10">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.message" type="pcre2">^Oxidized crashed, crashfile written in </field>
+    <description>[ALERT] Oxidized crashed and stopped: no device configuration is backed up until it runs again ($(oxidized.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134217" level="10">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.message" type="pcre2">\.rb:\d+:in .+: .* \([A-Z][\w:]*\)$</field>
+    <description>[ALERT] Oxidized stopped with an unhandled error: $(oxidized.message)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134218" level="10">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.level" type="pcre2">^F$</field>
+    <description>[ALERT] Oxidized fatal error: $(oxidized.message)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134215" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.message" type="pcre2">^Oxidized starting, running as pid \d+</field>
+    <description>Oxidized started ($(oxidized.message))</description>
+  </rule>
+
+  <!-- Hooks (git push to a remote, exec, http): the backup is taken but not delivered. -->
+  <rule id="134213" level="7">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.hook" type="pcre2">\S</field>
+    <description>Oxidized hook $(oxidized.hook) failed on $(oxidized.hook_event): $(oxidized.error)</description>
+  </rule>
+
+  <!-- A node the source lists but Oxidized cannot use (model not found, name not resolvable). -->
+  <rule id="134214" level="5">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.message" type="pcre2">^node .* raised [\w:]+ with message '</field>
+    <description>Oxidized could not load a node from its source ($(oxidized.exception): $(oxidized.error)); it is not backed up</description>
+  </rule>
+
+  <!-- One collection attempt. -->
+  <rule id="134209" level="5">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.crash_file" type="pcre2">\S</field>
+    <description>Oxidized: unexpected error collecting $(oxidized.target) ($(oxidized.exception): $(oxidized.error)), crash file $(oxidized.crash_file)</description>
+  </rule>
+
+  <rule id="134204" level="8">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.exception" type="pcre2">^Net::SSH::HostKey(?:Mismatch|Unknown|Error)$</field>
+    <description>Oxidized: the SSH host key of $(oxidized.target) does not match the known one (device replaced, or someone in between): $(oxidized.error)</description>
+    <mitre>
+      <id>T1557</id>
+    </mitre>
+  </rule>
+
+  <rule id="134202" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.exception" type="pcre2">^Net::SSH::Authentication</field>
+    <description>Oxidized: SSH login to $(oxidized.target) failed, its configuration was not backed up ($(oxidized.error))</description>
+  </rule>
+
+  <rule id="134203" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.exception" type="pcre2">^(?:Timeout::Error|Net::SSH::ConnectionTimeout|Net::SSH::Disconnect|Errno::(?:ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ECONNREFUSED|ECONNRESET|EPIPE)|SocketError)$</field>
+    <description>Oxidized could not reach $(oxidized.target) ($(oxidized.exception): $(oxidized.error))</description>
+  </rule>
+
+  <rule id="134201" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.exception" type="pcre2">\S</field>
+    <description>Oxidized could not collect $(oxidized.target) ($(oxidized.exception): $(oxidized.error))</description>
+  </rule>
+
+  <!-- The worker's verdict on the node. -->
+  <rule id="134205" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.status" type="pcre2">\S</field>
+    <field name="oxidized.message" type="pcre2">, retries exhausted, giving up$</field>
+    <description>Oxidized gave up on $(oxidized.group)/$(oxidized.node) (status $(oxidized.status)): no backup in this cycle</description>
+  </rule>
+
+  <rule id="134206" level="2">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.status" type="pcre2">\S</field>
+    <description>Oxidized: $(oxidized.group)/$(oxidized.node) status $(oxidized.status), retrying</description>
+  </rule>
+
+  <!-- A device configuration changed: worth seeing who changed what on a switch or firewall. -->
+  <rule id="134208" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.message" type="pcre2">^Configuration updated for </field>
+    <description>Oxidized: the configuration of $(oxidized.group)/$(oxidized.node) changed</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <!-- Any other error Oxidized logs. -->
+  <rule id="134219" level="3">
+    <if_sid>134200</if_sid>
+    <field name="oxidized.level" type="pcre2">^E$</field>
+    <description>Oxidized error: $(oxidized.message)</description>
+  </rule>
+
+  <!-- Correlations, after the rules they count. -->
+  <rule id="134220" level="7" frequency="3" timeframe="43200" ignore="21600">
+    <if_matched_sid>134205</if_matched_sid>
+    <same_location />
+    <same_field>oxidized.node</same_field>
+    <description>[WARN] Oxidized gave up on $(oxidized.group)/$(oxidized.node) three times in 12 hours: this device is not being backed up</description>
+  </rule>
+
+  <rule id="134221" level="8" frequency="6" timeframe="43200" ignore="21600">
+    <if_matched_sid>134202</if_matched_sid>
+    <same_location />
+    <same_field>oxidized.target</same_field>
+    <description>[WARN] Oxidized: SSH login to $(oxidized.target) failed 6 times in 12 hours (password changed or account locked on the device?)</description>
+  </rule>
+
+  <rule id="134222" level="10" frequency="10" timeframe="1800" ignore="7200">
+    <if_matched_sid>134205</if_matched_sid>
+    <same_location />
+    <different_field>oxidized.node</different_field>
+    <description>[ALERT] Oxidized gave up on 10 nodes within 30 minutes: the backup service is failing (network, credentials or authentication server)</description>
+  </rule>
+
+</group>

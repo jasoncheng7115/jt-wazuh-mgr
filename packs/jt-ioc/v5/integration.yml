@@ -3,8 +3,9 @@
 #
 # 4.x looked addresses up with CDB lists from rules hung under other rule chains (sshd, Sysmon,
 # Suricata, web access logs, generic JSON). A 5.x rule cannot look anything up, so here the
-# decoders read the address-bearing shapes themselves, look the address and its /24, /16 and /8
-# prefixes up in the KVDB jt-ioc-threat-ip and classify the event; the Sigma rules only read the
+# decoders read the address-bearing shapes themselves, look the address and its /24 and /16
+# prefixes up in the sharded KVDBs jt-ioc-threat-ip-NN (jt-ioc-threat-ip-shards names the shard of
+# a first octet) and classify the event; the Sigma rules only read the
 # classification. Events with no listed address are discarded in this space (the standard space
 # keeps its own copy), so this integration indexes threat-list hits and the updater's health only.
 category: security

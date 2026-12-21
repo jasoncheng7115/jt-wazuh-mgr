@@ -1,0 +1,150 @@
+# Threat-listed IPv4 addresses (4.x CDB lists etc/lists/jason_tools_threat_ip and
+# jason_tools_threat_ip_high, merged), split by first octet into 16 KVDBs: a KVDB is refused above
+# 100,000 bytes, about 4,000 keys of this shape. jt-ioc-threat-ip-shards names the shard of each first
+# octet; decoder/jt-ioc-lookup/0 looks the address, its /24 key ("203.0.113.") and its /16 key
+# ("198.18.") up in that shard only.
+# Value: the tier and one letter per feed (jt-ioc-feeds turns the letters into names):
+#   h  high    two independent providers, or a curated list (Spamhaus DROP; ThreatFox and Feodo
+#              when enabled)
+#   l  listed  everything else (one provider; Tor exits are never high on their own)
+# Key jt-ioc-shard: the shard's number (keeps an empty shard a valid KVDB).
+# Written by etc/jt-packs/bin/update-threat-ip-list.py on a 5.x manager (<wazuh>/var/jt-ioc/kvdbs/),
+# uploaded by jt-wazuh-mgr.
+#
+# SAMPLE ONLY. These keys are in the RFC 5737 documentation ranges and the RFC 2544 benchmarking
+# range and never occur in real traffic; they make the pack's test cases work. Shard 02 holds a key
+# of the octet 198 on purpose: the map sends 198 to shard 00, so it must never match (a case).
+---
+metadata:
+  title: jt-ioc-threat-ip-00
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 0 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "00"
+  "198.51.100.10": lb
+  "198.51.100.20": hbc
+  "198.51.100.30": lt
+  "198.18.": ln
+---
+metadata:
+  title: jt-ioc-threat-ip-01
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 1 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "01"
+  "203.0.113.": hs
+---
+metadata:
+  title: jt-ioc-threat-ip-02
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 2 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "02"
+  "198.51.100.99": hb
+---
+metadata:
+  title: jt-ioc-threat-ip-03
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 3 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "03"
+---
+metadata:
+  title: jt-ioc-threat-ip-04
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 4 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "04"
+---
+metadata:
+  title: jt-ioc-threat-ip-05
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 5 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "05"
+---
+metadata:
+  title: jt-ioc-threat-ip-06
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 6 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "06"
+---
+metadata:
+  title: jt-ioc-threat-ip-07
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 7 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "07"
+---
+metadata:
+  title: jt-ioc-threat-ip-08
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 8 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "08"
+---
+metadata:
+  title: jt-ioc-threat-ip-09
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 9 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "09"
+---
+metadata:
+  title: jt-ioc-threat-ip-10
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 10 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "10"
+---
+metadata:
+  title: jt-ioc-threat-ip-11
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 11 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "11"
+---
+metadata:
+  title: jt-ioc-threat-ip-12
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 12 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "12"
+---
+metadata:
+  title: jt-ioc-threat-ip-13
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 13 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "13"
+---
+metadata:
+  title: jt-ioc-threat-ip-14
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 14 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "14"
+---
+metadata:
+  title: jt-ioc-threat-ip-15
+  author: Jason Tools
+  description: Threat-listed IPv4 addresses and /24 and /16 prefix keys (jt-ioc), shard 15 of 16. Sample content only.
+enabled: true
+content:
+  "jt-ioc-shard": "15"

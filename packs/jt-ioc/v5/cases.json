@@ -634,5 +634,72 @@
   ],
   "from4x": "906052 L14",
   "note": "5.x addition: OpenSSH 9.8+ logs logins as sshd-session"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.18.7.7 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [
+   "906050"
+  ],
+  "from4x": "906050 L10",
+  "fields": {
+   "threat.indicator.ip": "198.18.7.7",
+   "threat.indicator.provider": "net_ua",
+   "tags": "jt-ioc.listed"
+  },
+  "note": "5.x sharding: /16 prefix key (198.18.) in the shard jt-ioc-threat-ip-shards names for octet 198"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 198.51.100.99 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "none (not listed)",
+  "note": "5.x sharding: 198.51.100.99 is only in shard 02, but the map sends octet 198 to shard 00, so it is never looked up there"
+ },
+ {
+  "event": "Oct 11 10:00:00 host1 sshd[2211]: Accepted publickey for alice from 192.0.2.44 port 50122 ssh2: ED25519 SHA256:AbCdEf0123456789",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "none (not listed)",
+  "note": "5.x sharding: a first octet the map does not name (192.) is not looked up at all"
+ },
+ {
+  "event": "jt-ioc: ERROR failed: no feed has a usable copy; the KVDB files are unchanged",
+  "location": "jt-ioc",
+  "rules": [
+   "906090"
+  ],
+  "from4x": "906090 L5",
+  "note": "5.x updater (jt5.emit): no feed could be read, the KVDB files were not rewritten"
+ },
+ {
+  "event": "jt-ioc: ERROR feed: tor_exit: timed out; its previous copy is used",
+  "location": "jt-ioc",
+  "rules": [
+   "906092"
+  ],
+  "from4x": "906092 L4",
+  "note": "5.x updater: one feed failed (same text as 4.x)"
+ },
+ {
+  "event": "jt-ioc: ERROR stale: jt-ioc-threat-ip-shards has not been refreshed for 61 h (limit 48 h): no refresh was uploaded to the indexer yet (files in var/jt-ioc/kvdbs/); new threat addresses are not being matched",
+  "location": "jt-ioc",
+  "rules": [
+   "906091"
+  ],
+  "from4x": "906091 L10",
+  "fields": {
+   "event.action": "list-stale"
+  },
+  "note": "5.x updater: KVDB files written but jt-wazuh-mgr never uploaded them (refresh time read back from the indexer)"
+ },
+ {
+  "event": "jt-ioc: ERROR feed: kvdb capacity: 1200 of 25000 high-confidence keys do not fit the 16 KVDBs and were left out; the others were written",
+  "location": "jt-ioc",
+  "rules": [
+   "906092"
+  ],
+  "from4x": "906092 L4",
+  "note": "5.x updater: more high-confidence keys than the sharded KVDBs hold"
  }
 ]

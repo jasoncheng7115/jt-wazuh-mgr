@@ -1,0 +1,14 @@
+# Oxidized through syslog or the journal (program name oxidized); the shared syslog header decoder
+# already set host, process and message. The pack's agent group gives Oxidized's own log file the same
+# header (out_format "$(timestamp) $(hostname) oxidized: $(log)"), so file lines arrive this way too.
+name: decoder/jt-oxidized-syslog/0
+enabled: true
+metadata:
+  title: Oxidized through syslog or the journal
+  author: Jason Tools
+  description: Oxidized lines with the program name oxidized; the message is decoded by decoder/jt-oxidized/0.
+  references:
+    - https://github.com/ytti/oxidized
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'oxidized'"

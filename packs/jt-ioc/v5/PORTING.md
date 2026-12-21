@@ -1,11 +1,12 @@
 # jt-ioc on Wazuh 5.x (beta) - porting notes
 
 Source: jt-ioc 1.5.1 (4.x). Tested on the 5.0.0 GA test machine with
-`tools/pack5_dev.py all jt-ioc`: **69/69 cases pass** (all 64 cases of
-`tests/pack_cases/jt-ioc.json`, including the 12 Windows ones, plus 5 added for 5.x).
+`tools/pack5_dev.py all jt-ioc`: **76/76 cases pass** (all 64 cases of
+`tests/pack_cases/jt-ioc.json`, including the 12 Windows ones, plus 12 added for 5.x: sharding and
+the 5.x updater's health lines).
 5.x support is beta until it has run against real 5.0 agents.
 
-## Design: lookups in the decoders, one KVDB with the tier in its value
+## Design: lookups in the decoders, sharded KVDBs with the tier in the value
 
 4.x hung CDB lookups under other rule chains (sshd, Sysmon, Suricata, web access logs, generic
 JSON under rule 1). A 5.x Sigma rule cannot look anything up and cannot see another space's
@@ -20,23 +21,42 @@ decoding, so this integration decodes the address-bearing shapes itself:
 - `decoder/jt-ioc-access/0` (jt-core): combined / common format access log lines.
 - `decoder/jt-ioc-windows/0` (jt-core): the event XML a 5.x agent sends (same check as the standard
   `decoder/windows-event/0`, `parse_xml(..., windows)`): Sysmon event 3 and Security 4624.
-- `decoder/jt-ioc-match/0` (child of all five shape decoders): looks up to five address slots up
-  (address, then /24, /16, /8 prefix keys ending in a dot, the 4.x `address_match_key` key format),
-  classifies the event by the 4.x rule that would have fired and writes tags `jt-ioc.<class>`,
-  `jt-ioc.high` | `jt-ioc.listed`, `jt-ioc.field.<4.x field>` plus `threat.indicator.ip / .type /
-  .provider`, `threat.feed.name: jt-ioc`, `related.ip`. **An event with no listed address is
-  discarded in this space** (the standard space keeps its copy), so this integration indexes only
-  threat-list hits and updater health, not every login, flow and web request a second time.
+- `decoder/jt-ioc-lookup/0` (child of all five shape decoders): looks up to five address slots up
+  (the address, then its /24 and /16 prefix keys ending in a dot, the 4.x `address_match_key` key
+  format) in the shard that holds the address's first octet (below).
+- `decoder/jt-ioc-match/0` (child of the lookup decoder): grades each slot, classifies the event by
+  the 4.x rule that would have fired and writes tags `jt-ioc.<class>`, `jt-ioc.high` | `jt-ioc.listed`,
+  `jt-ioc.field.<4.x field>` plus `threat.indicator.ip / .type / .provider`, `threat.feed.name: jt-ioc`,
+  `related.ip`. **An event with no listed address is discarded in this space** (the standard space
+  keeps its copy), so this integration indexes only threat-list hits and updater health, not every
+  login, flow and web request a second time.
 
-KVDB **`jt-ioc-threat-ip`** replaces both 4.x lists. The value is `{tier: high|listed, feeds: ...}`:
-`kvdb_lookup` returns the object and `$x.tier == 'high'` works, so the tier no longer needs a list of
-its own (4.x `address_match_key_value` is inverted, wazuh/wazuh#8269). IPv4-mapped addresses
-(`::ffff:a.b.c.d`) are reduced to IPv4 in the decoders, so the 4.x duplicate `::ffff:` keys are gone.
-`in_cidr` was not used: it takes literal networks only (IPv4), not a KVDB.
+### KVDBs (18)
 
-**The shipped KVDB is a sample**: four keys in the RFC 5737 documentation ranges (198.51.100.10 /
-.20 / .30 and the prefix 203.0.113.), the same as the 4.x sandbox lists, so the cases run. They never
-occur in real traffic. Real content comes from an updater (below).
+- **`jt-ioc-threat-ip-00` ... `-15`**: the list, split by first octet. A KVDB is refused above
+  100,000 bytes and has no prefix lookup, and `kvdb_lookup` takes a literal KVDB name, so the lookup
+  decoder has one block per shard and slot (80 blocks, 21.7 KB of the 50,000-byte decoder limit).
+  Value: the tier and one letter per feed, `hbc` = high, blocklist_de + cins (`h` high = two
+  independent providers or a curated list; `l` listed = everything else; Tor exits are never high on
+  their own). This replaces both 4.x lists (4.x `address_match_key_value` is inverted,
+  wazuh/wazuh#8269, so the tier needed a second list there). Key `jt-ioc-shard`: the shard number.
+- **`jt-ioc-threat-ip-shards`**: first octet -> shard (`"185." -> "07"`). The updater packs the
+  octets into the shards by size, so the map changes with the lists; the lookup decoder reads it
+  first and only consults that shard. Also `jt-ioc-refreshed` (UTC time of the refresh, read back for
+  906091) and `jt-ioc-coverage` (how many keys fit).
+- **`jt-ioc-feeds`**: the letters back to names (`"bc" -> "blocklist_de,cins"`) for
+  `threat.indicator.provider`.
+
+IPv4-mapped addresses (`::ffff:a.b.c.d`) are reduced to IPv4 in the decoders, so the 4.x duplicate
+`::ffff:` keys are gone; /8 prefix keys are not looked up or written (a feed would have to list a
+whole /8; none does, Spamhaus DROP's largest is a /12, which becomes /16 keys). `in_cidr` was not
+used: it takes literal networks only (IPv4), not a KVDB.
+
+**The shipped KVDBs are a sample**: keys in the RFC 5737 documentation ranges and the RFC 2544
+benchmarking range (198.51.100.10 / .20 / .30, the /24 key 203.0.113., the /16 key 198.18.), the same
+as the 4.x sandbox lists plus the sharding cases, mapped to shards 00 and 01; shard 02 holds a key of
+octet 198 on purpose (the map sends 198 to 00, so it must never match). They never occur in real
+traffic. Real content comes from the updater (below).
 
 ## The 5.0 GA IoC enrichment (investigated read-only on the test machine, 2026-12-18)
 
@@ -122,41 +142,71 @@ source on one feed (indexed, no finding), another address inside the /24 prefix 
 `sshd-session` (OpenSSH 9.8+). Several cases also check fields (`tags`, `threat.indicator.*`,
 `source.ip`, `user.name`, ...), and the near miss checks that nothing of this pack is written.
 
-## A 5.x updater (design; the 4.x `update-threat-ip-list.py` stays 4.x for now)
+## The 5.x updater (`scripts/update-threat-ip-list.py`, declared in `manager.yml`)
 
-- Collection, scoring and guards stay as in 4.x (same feeds and terms, MISP warninglist scanner
-  removal, exclusions, reserved ranges, the half / triple size guard, never an empty list, a failed
-  feed keeps its previous copy). Output becomes KVDB content `{key: {tier, feeds}}` instead of two
-  CDB files; no `::ffff:` keys.
-- **Size limit, measured on GA: a KVDB document above 100,000 bytes is refused** (HTTP 413, "Request
-  body exceeds maximum allowed document size of 100000 bytes"); no cluster setting for it was found.
-  With object values a key costs about 59 bytes (measured: 2,600 keys = 152,684 bytes, so about
-  1,700 keys per KVDB); with a compact string value (`h:spamhaus_drop` / `l:blocklist_de`) about 35
-  (about 2,800). The 1.5 list (106,251 keys, 19,619 high) would need 38 to 63 KVDBs, against 100
-  KVDBs per space for every pack together. So
-  the updater must shard and/or shrink:
-  - shard by first octet into a fixed set (for example 16 KVDBs `jt-ioc-threat-ip-00` ... `-15`, each
-    holding a range of first octets, sized from the real distribution); the match decoder then guards
-    each lookup with a regex on the first octet. Fixed names, because `kvdb_lookup` takes a literal
-    KVDB name;
-  - and/or keep only what grades: the high tier (19,619 keys, about 7 KVDBs) plus the listed tier for
-    the sources that produce findings (logins, outbound, accepted writes); the single-feed tier is
-    mostly scanners that 4.x already records at level 2.
-- **Writing**: through the indexer's Content Manager API (`PUT /_plugins/_content_manager/kvdbs/<id>`
-  in the draft space, then promote draft -> test -> custom). Promotion moves every pending change of
-  the space, not only the KVDBs, so an unattended updater would also publish someone's unfinished
-  draft: open question (a KVDB-only promotion, or a dedicated space, would be needed).
-- **Credentials**: an indexer account that may write the Content Manager, kept root 600 on the
-  manager; the 4.x updater needed none.
-- **Health**: on 4.x the updater writes `1:jt-ioc:<line>` to the analysisd queue. On 5.x the
-  manager layout is `/var/wazuh-manager/`; whether a local process can still inject an event with a
-  chosen location (so `decoder/jt-ioc-update/0` takes it) was not tested. Until then the updater
-  could log through syslog with a fixed program name, and the update decoder would take that shape.
-- **Freshness** (906091): the KVDB has no timestamp of its own; the updater could write a heartbeat
-  key (`jt-ioc-refreshed: <epoch>`), and a scheduled check compare it with now.
+The same script, with a 5.x branch (`main_v5`) when `--wazuh-path` holds
+`bin/wazuh-manager-analysisd`; the 4.x path is unchanged (tests/test_ioc_pack.py).
+
+- Collection, scoring and guards stay as on 4.x: same feeds and settings (`etc/jt-packs/jt-ioc.conf`),
+  MISP warninglist scanner removal, exclusions, reserved ranges, a failed feed keeps its previous copy,
+  the half / triple size guard (against the full list size of the last run, kept in the state file as
+  `v5_keys`), never an empty list. Cache and state in `<wazuh>/etc/jt-packs/ioc-cache/` as on 4.x.
+- Output: `<wazuh>/var/jt-ioc/kvdbs/<KVDB name>.json` (18 files, each a full KVDB resource in the shape
+  of `v5/kvdbs/*.yml`, written atomically: temp file + rename, mode 640), **for jt-wazuh-mgr to
+  upload**: the manager's own indexer account can read the Content Manager's index but cannot write it.
+  The script never uploads and never reloads anything.
+- **What fits (measured).** Every resource stays under 95,000 bytes (the indexer refuses a body above
+  100,000; the margin covers the upload request around the resource). A key with its compact value
+  costs about 24 bytes, so a shard holds about **4,000 keys** and the 16 shards about **63,000**. A
+  near-full shard (4,045 keys, 94,995 bytes, built by `v5_build`) was accepted by the 5.0 GA Content
+  Manager and the lookups found a high key at the end of it and a listed key at the start
+  (2026-12-21). With object values (`{tier, feeds}`, the first design) a shard held only about 1,700.
+- **What is kept.** Keys are ranked: all high-confidence keys first, then listed-only keys by feed
+  (Tor exits, ET compromised, blocklist.de, CINS, DShield, matthewroberts, blocklist.net.ua last:
+  mostly month-old bans), more feeds before fewer, networks before single addresses. The selection
+  fills about 98 % of the shards in rank order, octets are packed largest first into the emptiest
+  shard, and a shard that still overflows leaves out its lowest-ranked keys.
+  Coverage against the last 4.x numbers (1.5 list: 106,251 keys without `::ffff:`, 19,619 high):
+  **every high-confidence key and about 60 % of all keys** (a synthetic list of that size and tier mix
+  kept 63,471 of 105,595, all 19,597 high). What is left out is the tail of blocklist.net.ua and CINS
+  single-feed addresses, which 4.x graded the lowest (906050-style findings for a login from them are
+  lost; high-tier findings are not). If high-confidence keys ever do not fit, the updater says so
+  (`jt-ioc: ERROR feed: kvdb capacity: ...`, 906092) and writes the rest. `jt-ioc-coverage` in the map
+  KVDB holds the numbers of the last run.
+- Health through `jt5.emit('jt-ioc', 'jt-ioc: ERROR <kind>: ...')` (agent 000, queue 1), taken by
+  `decoder/jt-ioc-update/0` as on 4.x: `failed` -> 906090, `stale` -> 906091, `feed` -> 906092,
+  `refused` -> 906093. **Stale** compares `jt-ioc-refreshed` in the KVDB **the indexer holds** (custom
+  space, `wazuh-threatintel-kvdbs-a`) with `stale_hours`; before any upload, the time the updater first
+  wrote its files counts, so "written but never uploaded" is reported too; at most once every 6 hours.
+  The exact lines the 5.x updater emits are cases.
+- Master only (the KVDBs are cluster wide): a worker exits quietly; `--reload-if-stale` (the 4.x
+  worker cron) is a no-op on 5.x. `--dry-run` builds and logs sizes, writes and emits nothing.
+- Unit tests: `tests/test_pack5_ioc.py` (offline: fake jt5, fake downloads, fake indexer answers in the
+  GA shape; also checks that the lookup decoder has one block per shard and slot, stays under 50,000
+  bytes, and that every KVDB a decoder reads is shipped).
+- Live check on CT 207 (2026-12-21), script and jt5.py copied into the manager container, run with
+  `/var/wazuh-manager/framework/python/bin/python3 ... --wazuh-path /var/wazuh-manager`:
+  - `--skip-download` with small made-up feed files in `ioc-cache/` (that python has no CA store, so
+    no download was tried): 8 keys (5 high, a /23 and a /15 of Spamhaus DROP as /24 and /16 keys), the
+    18 KVDB files written, the map and the feed names as expected.
+  - every feed off: `jt-ioc: ERROR failed: no feed has a usable copy; the KVDB files are unchanged`
+    handed to the engine (ingest socket 200); state set to "written 61 h ago": the stale line emitted;
+    the manager's own indexer account read `wazuh-threatintel-kvdbs-a` (27 KVDBs in the custom
+    space). Both lines are cases. `--reload-if-stale`: no-op. Everything removed afterwards (also
+    `/var/wazuh-manager/etc/`, which a 5.0 manager does not have until jt-wazuh-mgr creates it).
+  - Not run live: the upload (jt-wazuh-mgr's job) and a download from the real feeds.
 
 ## Open questions
 
+- **Uploading the refreshed lists** (jt-wazuh-mgr 1.64.0): the 5.x Rule packs page shows "Upload lists" when
+  `var/jt-ioc/kvdbs/*.json` on this manager is newer than its last upload; it checks each file (a KVDB of
+  this pack, at most 100,000 bytes), updates those KVDBs in the draft space with the indexer
+  administrator's account and promotes **only those KVDBs** (draft -> test -> custom), so no other
+  pending draft work is published with them (verified on the GA test box 2026-12-22 with jt-ioc: an
+  address added to shard 02 matched after the upload). Upload all files of one run together (the shard map and the shards must match).
+- KVDB count: with the 18 KVDBs of this pack, all packs together have 44 KVDBs, under the default
+  `plugins.content_manager.max_kvdbs` of 100 in the draft space. More shards would need a bigger lookup
+  decoder (one block of about 270 bytes per shard and slot; 32 shards would reach about 43 KB of 50 KB).
 - **Decoder order in a combined policy.** `jt-ioc-json` (any JSON with one of 24 address field
   names) and `jt-ioc-access` (any combined-format line) are broad. With all jt- packs in one policy
   an event goes to the first accepting child of jt-core; if jt-ioc's decoder is tried first it takes

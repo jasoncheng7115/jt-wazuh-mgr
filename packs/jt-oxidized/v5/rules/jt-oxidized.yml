@@ -1,0 +1,231 @@
+# jt-oxidized rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. 134200 (level 0 base) and 134206 (level 2, retry status line)
+# are not ported: on 5.x every decoded event is indexed anyway. The decoder classifies every line into
+# event.action (always set, "log" for the rest), so the rules are exclusive the way the 4.x siblings
+# were: one finding per event. The frequency rules 134220-134222 are monitors (monitors/jt-oxidized.yml).
+# Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10 -> high.
+
+- metadata:
+    title: "Oxidized crashed and stopped: {{message}}"
+    author: Jason Tools
+    description: "Oxidized crashed and wrote a crash file; no device configuration is backed up until it runs again."
+    references: ["Migrated from jt-oxidized 4.x rule 134216"]
+  sigma_id: jt-oxidized-134216
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: crashed
+    crashed: {event.action: crashed}
+  tags: [jt.rule.134216, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized stopped with an unhandled error: {{message}}"
+    author: Jason Tools
+    description: "Ruby reported an unhandled exception on Oxidized's standard error; the process exited."
+    references: ["Migrated from jt-oxidized 4.x rule 134217"]
+  sigma_id: jt-oxidized-134217
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: err
+    err: {event.action: unhandled-error}
+  tags: [jt.rule.134217, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized fatal error: {{message}}"
+    author: Jason Tools
+    description: "Oxidized logged a fatal error."
+    references: ["Migrated from jt-oxidized 4.x rule 134218"]
+  sigma_id: jt-oxidized-134218
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: fatal
+    fatal: {log.level: fatal, event.action: log}
+  tags: [jt.rule.134218, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized started: {{message}}"
+    author: Jason Tools
+    description: "Oxidized started (after a restart, a crash or a host boot)."
+    references: ["Migrated from jt-oxidized 4.x rule 134215"]
+  sigma_id: jt-oxidized-134215
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: start
+    start: {event.action: started}
+  tags: [jt.rule.134215, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized hook {{rule.name}} failed on {{event.reason}}: {{error.message}}"
+    author: Jason Tools
+    description: "An Oxidized hook failed (for example githubrepo could not push to the remote): the backup is taken but not delivered."
+    references: ["Migrated from jt-oxidized 4.x rule 134213"]
+  sigma_id: jt-oxidized-134213
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: hook
+    hook: {event.action: hook-failed}
+  tags: [jt.rule.134213, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized could not load a node from its source ({{error.type}}: {{error.message}})"
+    author: Jason Tools
+    description: "A node listed by Oxidized's source cannot be used (model not found, name not resolvable); it is not backed up."
+    references: ["Migrated from jt-oxidized 4.x rule 134214"]
+  sigma_id: jt-oxidized-134214
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: load
+    load: {event.action: node-load-failed}
+  tags: [jt.rule.134214, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized: unexpected error collecting {{destination.address}} ({{error.type}}: {{error.message}}), crash file {{file.path}}"
+    author: Jason Tools
+    description: "An unexpected exception while collecting a node; Oxidized saved it to a crash file. Often a model that does not understand the device's output."
+    references: ["Migrated from jt-oxidized 4.x rule 134209"]
+  sigma_id: jt-oxidized-134209
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: crash
+    crash: {event.action: collect-crashed}
+  tags: [jt.rule.134209, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized: the SSH host key of {{destination.address}} does not match the known one: {{error.message}}"
+    author: Jason Tools
+    description: "The device's SSH host key changed (device replaced, or someone in between). Only with secure: true in Oxidized's ssh input."
+    references: ["Migrated from jt-oxidized 4.x rule 134204"]
+  sigma_id: jt-oxidized-134204
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: fail and hostkey
+    fail: {event.action: collect-failed}
+    hostkey:
+      error.type: [Net::SSH::HostKeyMismatch, Net::SSH::HostKeyUnknown, Net::SSH::HostKeyError]
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1557], name: [Adversary-in-the-Middle]}
+  tags: [jt.rule.134204, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized: SSH login to {{destination.address}} failed, its configuration was not backed up ({{error.message}})"
+    author: Jason Tools
+    description: "Oxidized could not log in to the device over SSH (password changed, account locked, authentication server down)."
+    references: ["Migrated from jt-oxidized 4.x rule 134202"]
+  sigma_id: jt-oxidized-134202
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: fail and auth
+    fail: {event.action: collect-failed}
+    auth:
+      error.type|startswith: "Net::SSH::Authentication"
+  tags: [jt.rule.134202, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized could not reach {{destination.address}} ({{error.type}}: {{error.message}})"
+    author: Jason Tools
+    description: "Oxidized could not connect to the device (timeout, unreachable, refused)."
+    references: ["Migrated from jt-oxidized 4.x rule 134203"]
+  sigma_id: jt-oxidized-134203
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: fail and reach
+    fail: {event.action: collect-failed}
+    reach:
+      error.type: ["Timeout::Error", "Net::SSH::ConnectionTimeout", "Net::SSH::Disconnect", "Errno::ETIMEDOUT", "Errno::EHOSTUNREACH", "Errno::ENETUNREACH", "Errno::ECONNREFUSED", "Errno::ECONNRESET", "Errno::EPIPE", "SocketError"]
+  tags: [jt.rule.134203, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized could not collect {{destination.address}} ({{error.type}}: {{error.message}})"
+    author: Jason Tools
+    description: "A collection attempt failed for another reason (prompt not detected, ...)."
+    references: ["Migrated from jt-oxidized 4.x rule 134201"]
+  sigma_id: jt-oxidized-134201
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: fail and not auth and not hostkey and not reach
+    fail: {event.action: collect-failed}
+    auth:
+      error.type|startswith: "Net::SSH::Authentication"
+    hostkey:
+      error.type: [Net::SSH::HostKeyMismatch, Net::SSH::HostKeyUnknown, Net::SSH::HostKeyError]
+    reach:
+      error.type: ["Timeout::Error", "Net::SSH::ConnectionTimeout", "Net::SSH::Disconnect", "Errno::ETIMEDOUT", "Errno::EHOSTUNREACH", "Errno::ENETUNREACH", "Errno::ECONNREFUSED", "Errno::ECONNRESET", "Errno::EPIPE", "SocketError"]
+  tags: [jt.rule.134201, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized gave up on {{service.target.name}} (status {{event.reason}}): no backup in this cycle"
+    author: Jason Tools
+    description: "The worker gave up on the node after its retries; there is no backup of it in this cycle."
+    references: ["Migrated from jt-oxidized 4.x rule 134205"]
+  sigma_id: jt-oxidized-134205
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: given
+    given: {event.action: node-given-up}
+  tags: [jt.rule.134205, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized: the configuration of {{service.target.name}} changed"
+    author: Jason Tools
+    description: "Oxidized stored a changed configuration of a network device: worth seeing who changed what on a switch or firewall."
+    references: ["Migrated from jt-oxidized 4.x rule 134208"]
+  sigma_id: jt-oxidized-134208
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: upd
+    upd: {event.action: config-updated}
+  tags: [jt.rule.134208, jt.pack.jt-oxidized]
+
+- metadata:
+    title: "Oxidized error: {{message}}"
+    author: Jason Tools
+    description: "Any other error Oxidized logged."
+    references: ["Migrated from jt-oxidized 4.x rule 134219"]
+  sigma_id: jt-oxidized-134219
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-oxidized}
+  detection:
+    condition: err
+    err: {log.level: error, event.action: log}
+  tags: [jt.rule.134219, jt.pack.jt-oxidized]

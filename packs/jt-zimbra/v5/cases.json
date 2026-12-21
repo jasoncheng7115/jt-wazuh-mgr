@@ -2641,5 +2641,55 @@
   "from4x": "100865 L14",
   "note": "synthesized: auditd key zimbra_config",
   "decode": "standard"
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.31\",\"agent_name\":\"zcs3\",\"change\":\"new\",\"covered\":\"10.1.20\",\"covered_from\":\"markers\",\"event\":\"baseline\",\"list_entries\":507,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.r9\",\"release\":\"10.1.21\",\"since\":\"2026-12-21\",\"status\":\"stale\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133301"
+  ],
+  "from4x": "133301 L10",
+  "note": "5.x script (GA run, inventory from wazuh-states-inventory-packages): a server's release is not in the list; names and address replaced",
+  "fields": {
+   "event.action": "baseline-stale",
+   "host.name": "zcs3",
+   "package.version": "10.1.21"
+  }
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.31\",\"agent_name\":\"zcs3\",\"change\":\"fixed\",\"covered\":\"10.1.20,10.1.21\",\"covered_from\":\"markers\",\"event\":\"baseline\",\"list_entries\":508,\"packages\":\"zimbra-mbox-webclient-war 10.1.21.1789476131-1.r9\",\"release\":\"10.1.21\",\"since\":\"2026-12-21\",\"status\":\"covered\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133302"
+  ],
+  "from4x": "133302 L3",
+  "note": "5.x script (GA run): the regenerated list covers the release again",
+  "fields": {
+   "event.action": "baseline-covered"
+  }
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"detail\":\"FileNotFoundError: [Errno 2] No such file or directory: '/var/wazuh-manager/etc/lists/zimbra-webfiles'\",\"event\":\"status\",\"servers\":\"zcs3\",\"state\":\"list_error\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133304"
+  ],
+  "from4x": "133304 L10",
+  "note": "5.x script (GA run): no list under the 5.x manager path (the 5.x install does not copy CDB lists)",
+  "fields": {
+   "event.action": "list-error"
+  }
+ },
+ {
+  "event": "{\"jt_zimbra_baseline\":{\"detail\":\"indexer: HTTP Error 401: Unauthorized\",\"event\":\"status\",\"state\":\"wdb_error\"}}",
+  "location": "jt-zimbra-baseline",
+  "rules": [
+   "133306"
+  ],
+  "from4x": "133306 L10",
+  "note": "5.x script (GA run): the indexer inventory cannot be read; sent as the 4.x inventory failure (wdb_error) with the detail naming the indexer",
+  "fields": {
+   "event.action": "wdb-error"
+  }
  }
 ]

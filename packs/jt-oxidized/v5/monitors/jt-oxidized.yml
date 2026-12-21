@@ -1,0 +1,36 @@
+# jt-oxidized 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta), in the jt-fail2ban
+# format (tools/pack5_dev.py monitors|monrun turns each entry into a monitor):
+#   source      findings (wazuh-findings-v5-*)
+#   match       findings picked by the rule's sigma_id
+#   window      look-back (4.x timeframe)
+#   group_by    4.x same_location = agent + log file (wazuh.protocol.location), plus the node
+#   count       alert when a bucket holds at least this many findings
+#   distinct    alert when a bucket holds at least gte different values of field (4.x different_field)
+# 4.x ignore= has no equivalent: a monitor raises its alert on every run while the bucket stays over the
+# threshold. A 12-hour window is no problem here (4.x keeps the events in analysisd's memory instead).
+- id: '134220'
+  title: "Oxidized gave up on the same node three times in 12 hours: this device is not being backed up"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-oxidized-134205}
+  window: 12h
+  group_by: [wazuh.agent.name, wazuh.protocol.location, service.target.name]
+  count: 3
+
+- id: '134221'
+  title: "Oxidized: SSH login to one device failed 6 times in 12 hours (password changed or account locked on the device?)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-oxidized-134202}
+  window: 12h
+  group_by: [wazuh.agent.name, wazuh.protocol.location, destination.address]
+  count: 6
+
+- id: '134222'
+  title: "Oxidized gave up on 10 nodes within 30 minutes: the backup service is failing (network, credentials or authentication server)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-oxidized-134205}
+  window: 30m
+  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  distinct: {field: service.target.name, gte: 10}
