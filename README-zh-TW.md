@@ -165,7 +165,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 可以連線 Wazuh 5.0 的 Manager，在 5.0 使用一段時間之前標示為 **beta**。登入時讀取伺服器版本，介面依版本調整：
 - **5.0 可用：** 代理程式、群組、節點（服務狀態、記錄、`/etc/wazuh-manager/wazuh-manager.conf` 設定）、API 使用者、統計；5.0 新增：**註冊權杖**（建立、列出、撤銷）、**重新載入**代理程式或 Manager、**立即弱點掃描**。
 - **資產清單：** 5.0 只存在 Wazuh indexer；資產清單分頁透過唯讀的 indexer 連線（`/etc/jt-wazuh-mgr/indexer-ai.json`）讀 `wazuh-states-inventory-*`。4.x 照舊使用 API。
-- **5.0 不可用：** 規則、解碼器、CDB 清單、記錄測試與 4.x 規則套件（5.0 把規則集移到 indexer）、重新連線、主動回應與電子郵件告警（5.0 已移除）。AI 應變與 AI 問答讀的是 `wazuh-alerts-*`，5.0 改為 `wazuh-findings-v5-*`，所以目前在 5.0 上還不能用。
+- **5.0 的規則在 indexer 裡：** 規則分頁列出那裡的 Sigma 規則與解碼器，記錄測試可以選擇要測哪個空間。全部規則套件都有 5.x 內容（beta），在規則套件分頁安裝、更新與移除；每次都要輸入 indexer 管理者帳密，只用這一次、不會儲存。少數沒有移植的規則列在各套件的 `v5/PORTING.md`。
+- **AI 應變與 AI 問答**可以在 5.0 使用：讀取 findings（`wazuh-findings-v5-*`）與事件（`wazuh-events-v5-*`）。
+- **5.0 不可用：** CDB 清單、電子郵件告警、代理程式重新連線（Wazuh 5.0 已移除），以及由本工具封鎖位址。5.0 的主動回應要在 Wazuh Dashboard 設定，這裡只能檢視。
 - 以 5.0.0 的 API 規格與一台以權杖註冊代理程式的 5.0.0 單機 Manager 驗證。
 
 ### 安裝

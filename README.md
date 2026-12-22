@@ -165,7 +165,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 Connecting to a Wazuh 5.0 manager works and is marked **beta** until 5.0 has been in use for a while. The server version is read when you log in and the interface follows it:
 - **Works on 5.0:** agents, groups, nodes (daemon states, logs, configuration in `/etc/wazuh-manager/wazuh-manager.conf`), API users, statistics; new on 5.0: **enrollment tokens** (create, list, revoke), **reload** agents or the manager, **on-demand vulnerability scans**.
 - **Inventory:** 5.0 keeps it in the Wazuh indexer only; the Inventory tab reads `wazuh-states-inventory-*` through the read-only indexer connection (`/etc/jt-wazuh-mgr/indexer-ai.json`). 4.x still uses the API.
-- **Not on 5.0:** the rules, decoders, CDB lists, log test and 4.x rule packs (5.0 moved the ruleset into the indexer), reconnect, active response and e-mail alerts (removed in 5.0). The AI response and chat read `wazuh-alerts-*`, which 5.0 replaced with `wazuh-findings-v5-*`, so they do not work on 5.0 yet.
+- **Rules on 5.0 live in the indexer:** the Rules tab lists the Sigma rules and decoders there, and the log test runs against the space you choose. All rule packs have 5.x content (beta) and are installed, updated and removed from the Rule packs tab; that needs the login of an indexer administrator each time, which is used once and never stored. The few rules a pack does not carry over are listed in its `v5/PORTING.md`.
+- **AI response and AI chat** work on 5.0: they read findings (`wazuh-findings-v5-*`) and events (`wazuh-events-v5-*`).
+- **Not on 5.0:** CDB lists, e-mail alerts, agent reconnect (all removed from Wazuh) and blocking an address from this tool. Active response is set up in the Wazuh Dashboard on 5.0; here it is view only.
 - Checked against the 5.0.0 API specification and a 5.0.0 single-node manager with an agent enrolled by token.
 
 ### Install
