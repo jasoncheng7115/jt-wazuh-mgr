@@ -19,6 +19,20 @@ port); their definitions are in `monitors/jt-adguard.yml` and `detector.yml`.
   130929, 130963; first-time-seen rules 130905, 130913, 130924, 130951, 130953, 130955, 130957,
   130959, 130961, 130966, 130968; "success after failures / after lockout" 130939, 130944.
 
+## Which host the monitors count (2026-12-22)
+
+5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. All 19 monitors
+therefore group by `host.hostname` (the syslog header) instead. A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+`wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+composite aggregation silently leaves out documents that miss a field).
+
+Verified on the 5.0.0 GA indexer (2026-12-22) for all 19: one device over the
+threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards. For
+the monitors with count 1, two devices behind one agent give two buckets instead of one.
+
 ## Not ported, and why
 
 - Level 0 / 2 rules (bases 130900/130907/130908/130916/130930/130927/130938/130926, repeats 130902,
@@ -31,7 +45,7 @@ port); their definitions are in `monitors/jt-adguard.yml` and `detector.yml`.
 - **Flood control** (`ignore=`) of 130918, 130917, 130920, 130925, 130964, 130932, 130970: no 5.x
   equivalent. Every event is a finding.
 - **First-time-seen** (`<if_fts />`): no 5.x equivalent. Done as monitors with count 1 per
-  (agent, client, domain) over 24 hours (see the monitors file header), except 130942 (first login of
+  (AdGuard Home host, client, domain) over 24 hours (see the monitors file header), except 130942 (first login of
   a user from a private address): logins are few, so every private login is an informational
   130942 finding; 4.x level-2 repeats (130933) now also give 130942 (cases say so).
 - **130939** is looser than 4.x: the monitor format has one condition (count *or* distinct), so it

@@ -1,0 +1,27 @@
+{
+ "pack": "jt-syslog-relay",
+ "cases": [
+  {"log": "Dec 22 10:00:00 fw-hq jt-relay-test: id=7KQ2M4XB device=\"fw-hq\" proto=udp", "location": "/var/log/jt-syslog-relay/fw-hq.log",
+   "expect_rule": "134301", "expect_level": 3, "expect_fields": {"relay.test_id": "7KQ2M4XB", "relay.device": "fw-hq", "relay.proto": "udp"}, "note": "a test record in the file of its device"},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=silent device=\"fw-hq\" ip=192.0.2.1,192.0.2.2 minutes=65", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134302", "expect_level": 7, "expect_fields": {"relay.event": "silent", "relay.device": "fw-hq", "relay.ip": "192.0.2.1,192.0.2.2", "relay.minutes": "65"}},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=resumed device=\"fw-hq\" ip=192.0.2.1", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134303", "expect_level": 3},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=unlisted ip=2001:db8::7", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134304", "expect_level": 5, "expect_fields": {"relay.ip": "2001:db8::7"}},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=disk free=6", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134305", "expect_level": 8, "expect_fields": {"relay.free": "6"}},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=installed devices=12 port=514", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134306", "expect_level": 3, "expect_fields": {"relay.devices": "12"}},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=uninstalled", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134307", "expect_level": 5},
+  {"log": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=all-silent devices=12", "location": "/var/log/jt-syslog-relay/_relay.log",
+   "expect_rule": "134308", "expect_level": 10},
+  {"log": "Dec 22 10:00:00 fw-hq jt-syslog-relay: event=uninstalled", "location": "/var/log/jt-syslog-relay/fw-hq.log",
+   "expect_rule": "134300", "expect_level": 0, "note": "a device cannot forge the relay's own events"},
+  {"log": "Dec 22 10:00:00 fw-hq {\"event_type\":\"login\",\"user\":\"alice\"}", "location": "/var/log/jt-syslog-relay/fw-hq.log",
+   "expect_rule": "none", "expect_level": 0, "expect_fields": {"event_type": "login"}, "note": "a JSON device behind the added header still reaches the built-in JSON decoder"},
+  {"log": "Dec 22 10:00:00 sw1 sshd[311]: Failed password for root from 203.0.113.9 port 22 ssh2", "location": "/var/log/jt-syslog-relay/sw1.log",
+   "expect_rule": "5760", "expect_level": 5, "note": "Wazuh's own rules read the devices' records as usual"}
+ ]
+}

@@ -4,6 +4,9 @@
 #   2026-10-11 03:00:00,123 1234 INFO prod odoo.addons.base.models.res_users: Login failed for db:prod login:admin from 203.0.113.5
 # The pack's agent group joins a traceback to its record (multi-line-regex, replace="wspace"), so one
 # event is one record. The whole line goes to message; decoder/jt-odoo/0 reads it.
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-odoo-file/0
 enabled: true
 metadata:
@@ -25,3 +28,9 @@ normalize:
     map:
       - process.pid: parse_long($_o.pid)
       - process.name: odoo
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

@@ -31,6 +31,7 @@
 #   user_agent.original  the User-agent line;  source.user.name  who requested a remote wipe
 #   event.reason         "Found <n> changes for folder <f>" for a bulk download (5,000 items or more)
 #   log.level, process.pid, message (the text after the prefix)
+#   host.hostname        the Z-Push host (syslog header, or the agent that read the log file)
 #   tags                 zpush.* classification read by the rules and the monitors (see the steps)
 # The regexes are RE2. Inside a helper string a backslash is doubled and a quote is written \\x27
 # (or \\x22): the helper argument is itself single-quoted.
@@ -391,5 +392,18 @@ normalize:
   - check: 'not_exists($event.action)'
     map:
       - event.action: log
+
+  # The Z-Push host, which the monitors group by: from the syslog header of the copies that do not hang
+  # under jt-syslog (tag without a colon, program z-push/core); Z-Push's own log file names no host, so
+  # there it is the agent that read it.
+  - check: 'not_exists($host.hostname) AND regex_match($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) [^ ]+ '')'
+    map:
+      - host.hostname: 'regex_extract($event.original, ''^(?:<[0-9]+>)?(?:[A-Z][a-z]{2} +[0-9]+ [0-9]{2}:[0-9]{2}:[0-9]{2}|[0-9]{4}-[0-9]{2}-[0-9]{2}T[^ ]+) ([^ ]+) '')'
+  - check: 'not_exists($host.hostname) AND exists($wazuh.agent.host.hostname)'
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: 'not_exists($host.hostname) AND exists($wazuh.agent.name)'
+    map:
+      - host.hostname: $wazuh.agent.name
   - map:
       - _zp: delete()

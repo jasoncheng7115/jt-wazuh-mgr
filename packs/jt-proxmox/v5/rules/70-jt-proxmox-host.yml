@@ -1,0 +1,38 @@
+# API token failures and undeliverable notifications (4.x 131235 and 131238). Eight token failures or
+# three lost notifications on one host are the monitors 131236 and 131239.
+- metadata:
+    title: "Proxmox VE: API request with an invalid, unknown or expired token on {{host.hostname}}"
+    author: Jason Tools
+    description: pveproxy refused an API token and logs neither the address nor the secret. Usually a script or integration that still uses a deleted or regenerated token; otherwise someone guessing a token secret.
+    references: ["Migrated from jt-proxmox 4.x rule 131235"]
+  sigma_id: jt-proxmox-131235
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-proxmox}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: proxmox.auth
+      event.action: api-token-failure
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.131235, jt.pack.jt-proxmox]
+
+- metadata:
+    title: "Proxmox VE: a notification could not be delivered via {{orchestrator.resource.name}}: {{error.message}}"
+    author: Jason Tools
+    description: Proxmox VE could not hand a notification to one of its targets. Backup, fencing and update alerts of this host may be reaching nobody.
+    references: ["Migrated from jt-proxmox 4.x rule 131238"]
+  sigma_id: jt-proxmox-131238
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-proxmox}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: proxmox.notification
+      event.action: notification-failed
+  tags: [jt.rule.131238, jt.pack.jt-proxmox]

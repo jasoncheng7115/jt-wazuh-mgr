@@ -20,6 +20,9 @@
 #   jt-php.fpm-signal       a worker ended by a signal (the rules tell faults from restarts by event.reason)
 #   jt-php.fpm-max-children the pool reached pm.max_children
 #   jt-php.early-oom        "Allowed memory size of N bytes exhausted ... in Unknown on line 0"
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-php-fpm/0
 enabled: true
 metadata:
@@ -43,6 +46,12 @@ normalize:
   - check: exists($_fpm.level)
     map:
       - log.level: lowercase($_fpm.level)
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name
 ---
 name: decoder/jt-php-fpm-syslog/0
 enabled: true

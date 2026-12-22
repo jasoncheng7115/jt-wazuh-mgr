@@ -1,0 +1,82 @@
+<!--
+  jt-syslog-relay: the syslog relay made with jt-wazuh-mgr
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 134300-134399.
+
+  Behind a relay a device that stops sending looks like a quiet day: the agent is
+  connected and other devices keep writing. The relay checks every device every five
+  minutes and reports silence, senders nobody listed, and its own disk space.
+
+  The relay's events only count from its own file _relay.log. A device could send a
+  line with the program name jt-syslog-relay, but it lands in the device's file.
+-->
+
+<group name="syslog_relay,">
+
+  <rule id="134300" level="0">
+    <decoded_as>jt-syslog-relay</decoded_as>
+    <description>Syslog relay</description>
+  </rule>
+
+  <rule id="134301" level="3">
+    <if_sid>134300</if_sid>
+    <field name="relay.test_id" type="pcre2">\S</field>
+    <description>Syslog relay test $(relay.test_id): the record for $(relay.device) over $(relay.proto) arrived</description>
+    <group>syslog_relay_test,</group>
+  </rule>
+
+  <rule id="134302" level="7">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^silent$</field>
+    <description>Syslog relay: $(relay.device) ($(relay.ip)) has sent nothing for $(relay.minutes) minutes</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134303" level="3">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^resumed$</field>
+    <description>Syslog relay: $(relay.device) ($(relay.ip)) is sending again</description>
+  </rule>
+
+  <rule id="134304" level="5">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^unlisted$</field>
+    <description>Syslog relay: $(relay.ip) sends syslog here but is not in the device list; its records are not collected</description>
+  </rule>
+
+  <rule id="134305" level="8">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^disk$</field>
+    <description>Syslog relay: only $(relay.free)% of the disk for the collected logs is free</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134306" level="3">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^installed$</field>
+    <description>Syslog relay installed or updated: $(relay.devices) devices</description>
+  </rule>
+
+  <rule id="134307" level="5">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^uninstalled$</field>
+    <description>Syslog relay removed from this host: its devices are no longer collected</description>
+  </rule>
+
+  <!-- Every device at once is not the devices: the network, a firewall, or the relay's address. -->
+  <rule id="134308" level="10">
+    <if_sid>134300</if_sid>
+    <location type="pcre2">/_relay\.log$</location>
+    <field name="relay.event" type="pcre2">^all-silent$</field>
+    <description>[ALERT] Syslog relay: all $(relay.devices) devices stopped sending</description>
+    <group>service_availability,</group>
+  </rule>
+
+</group>

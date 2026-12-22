@@ -103,6 +103,13 @@ def _tree_stamp(path):
     return n, newest
 
 
+def version_of(manifest):
+    """The version of a pack's 5.x content: the pack's version, plus "-5x.N" for the N-th change that only
+    concerned 5.x (manifest "v5_revision"), so that 4.x managers are not offered an update without content."""
+    rev = manifest.get('v5_revision')
+    return '%s%s' % (manifest.get('version', ''), '-5x.%d' % rev if rev else '')
+
+
 def catalog(packs_dir):
     """Packs that have 5.x content, with what a person needs to choose them.
 
@@ -125,7 +132,7 @@ def catalog(packs_dir):
             _CATALOG_CACHE[v5] = (stamp, c)
         out.append({'id': pid, 'name': m.get('name', pid), 'name_zh': m.get('name_zh', ''),
                     'summary': m.get('summary', ''), 'summary_zh': m.get('summary_zh', ''),
-                    'version': m.get('version', ''), 'beta': True,
+                    'version': version_of(m), 'beta': True,
                     'decoders': len(c['decoders']), 'rules': len(c['rules']), 'monitors': len(c['monitors']),
                     'kvdbs': len(c['kvdbs']), 'rules_only': not c['decoders'],
                     'agent_group': bool(m.get('agent_group')),
@@ -269,6 +276,21 @@ def _create(ix, content, version, pack_id, log):
     log.append('draft: created %s (%d decoders, %d kvdbs, %d rules)' % (
         title, len(content['decoders']), len(content['kvdbs']), len(content['rules'])))
     return iid, ids, names
+
+
+def _update_base(ix, base, log):
+    """Bring the shared decoders of an earlier jt-wazuh-mgr up to date, in place (their ids stay, so the
+    packs under them are not affected). Returns the ids changed."""
+    have = {d.get('name'): d for d in _space_docs(ix, 'decoders', 'draft')}
+    changed = set()
+    for d in base['decoders']:
+        old = have.get(d['name'])
+        if not old or all(old.get(k) == v for k, v in d.items() if k != 'metadata'):
+            continue
+        ix.call('PUT', '%s/decoders/%s' % (CM, old['id']), {'resource': d})
+        changed.add(old['id'])
+        log.append('draft: updated the shared decoder %s' % d['name'])
+    return changed
 
 
 def _promote(ix, space, ids, log):
@@ -439,8 +461,11 @@ def _delete_detector(ix, title):
 # The engine tries the decoders of a policy in the order of its integrations, and one decoder takes a
 # line: a pack that decodes broad shapes for its own purpose (every web access, sshd and JSON line for
 # the threat lists; every Docker event) would take lines a product pack needs (checked on 5.0.0 GA with
-# all 26 packs: jt-ioc first took jt-web's, jt-pmg's and jt-vc-portal's lines). These go last.
-GENERIC_LAST = ('jt-docker', 'jt-ioc')
+# all 26 packs: jt-ioc first took jt-web's, jt-pmg's and jt-vc-portal's lines). These go last, and
+# jt-syslog-relay after them: it keeps the JSON records behind a relay that nobody else took.
+# jt-malware-hash goes after the product packs (its file integrity decoder would take jt-zimbra's web
+# files) and before jt-ioc, whose decoder takes every Windows event, the Sysmon hashes included.
+GENERIC_LAST = ('jt-docker', 'jt-malware-hash', 'jt-ioc', 'jt-syslog-relay')
 
 
 def _ordered(ix, ids):
@@ -480,6 +505,7 @@ def install(ix, packs_dir, base_dir, pack_id, version):
         bid = base_integ['id']
         root_id = next((d['id'] for d in _space_docs(ix, 'decoders', 'draft', {'match_phrase': {'document.name': ROOT_DECODER}})
                         if d.get('name') == ROOT_DECODER), None)
+        touched |= _update_base(ix, base, log)
     if root and root != root_id:
         raise Pack5Error('the custom space already has a root decoder of its own (%s); jt-wazuh-mgr packs need '
                          'their root %s, so they cannot be installed next to it in this beta' % (root, ROOT_DECODER))
@@ -623,7 +649,9 @@ def browse(ix, kind, space, text='', offset=0, size=100):
         filt.append({'multi_match': {'query': text, 'type': 'phrase_prefix', 'lenient': True,
                                      'fields': ['document.metadata.title', 'document.name', 'document.sigma_id',
                                                 'document.tags', 'document.metadata.description']}})
+    # a key-value database can be large: its text is not sent here (kvdb_entries pages through it)
     body = {'size': max(1, min(int(size), 200)), 'from': max(0, int(offset)), 'track_total_hits': True,
+            '_source': {'includes': ['document'] if kind == 'kvdbs' else ['document', 'yaml']},
             'query': {'bool': {'filter': filt}}, 'sort': [{'document.metadata.title': {'order': 'asc', 'unmapped_type': 'keyword'}}]}
     res = ix.call('POST', '/wazuh-threatintel-%s-a/_search' % kind, body, ok=(200, 404))
     hits = (res.get('hits') or {})
@@ -650,6 +678,65 @@ def browse(ix, kind, space, text='', offset=0, size=100):
     total = hits.get('total') or {}
     return {'rows': rows, 'total': total.get('value', len(rows)) if isinstance(total, dict) else total,
             'offset': offset, 'kind': kind, 'space': space}
+
+
+def _document(ix, kind, space, doc_id, fields):
+    if kind not in BROWSE_KINDS or space not in BROWSE_SPACES or not doc_id:
+        raise Pack5Error('Unknown kind or space')
+    res = ix.call('POST', '/wazuh-threatintel-%s-a/_search' % kind,
+                  {'size': 1, '_source': fields, 'query': {'bool': {'filter': [
+                      {'term': {'space.name': space}}, {'term': {'document.id': doc_id}}]}}}, ok=(200, 404))
+    hits = ((res.get('hits') or {}).get('hits')) or []
+    if not hits:
+        raise Pack5Error('This item is no longer in the space; load the list again')
+    return hits[0].get('_source') or {}
+
+
+def item(ix, kind, space, doc_id):
+    """One document as text."""
+    src = _document(ix, kind, space, doc_id, ['yaml', 'document.name', 'document.metadata.title'])
+    d = src.get('document') or {}
+    return {'title': (d.get('metadata') or {}).get('title') or d.get('name') or doc_id, 'yaml': (src.get('yaml') or '')[:200000]}
+
+
+def decoder_parents(ix, space):
+    """Every decoder of a space: name, parents, title. The hierarchy needs all of them at once."""
+    if space not in BROWSE_SPACES:
+        raise Pack5Error('Unknown kind or space')
+    rows, after = [], None
+    while True:
+        body = {'size': 1000, '_source': ['document.id', 'document.name', 'document.parents', 'document.enabled',
+                                          'document.metadata.title'],
+                'query': {'bool': {'filter': [{'term': {'space.name': space}}]}}, 'sort': [{'document.id': 'asc'}]}
+        if after:
+            body['search_after'] = after
+        res = ix.call('POST', '/wazuh-threatintel-decoders-a/_search', body, ok=(200, 404))
+        hits = ((res.get('hits') or {}).get('hits')) or []
+        for h in hits:
+            d = (h.get('_source') or {}).get('document') or {}
+            parents = d.get('parents') or []
+            rows.append({'id': d.get('id') or h.get('_id'), 'name': d.get('name') or '',
+                         'parents': [parents] if isinstance(parents, str) else list(parents),
+                         'title': (d.get('metadata') or {}).get('title') or '', 'enabled': d.get('enabled', True)})
+        after = hits[-1].get('sort') if hits else None
+        if len(hits) < 1000 or not after or len(rows) >= 20000:
+            return rows
+
+
+def kvdb_entries(ix, space, doc_id, text='', field='both', offset=0, limit=100):
+    """One page of a key-value database, in the shape of cdblist.page."""
+    if field not in ('both', 'key', 'value'):
+        raise Pack5Error('Unknown search field')
+    content = (_document(ix, 'kvdbs', space, doc_id, ['document.content']).get('document') or {}).get('content') or {}
+    pairs = content.items() if isinstance(content, dict) else enumerate(content)
+    entries, low = len(content), text.lower()
+    rows = [{'key': str(k), 'value': v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)} for k, v in pairs]
+    if low:
+        rows = [r for r in rows if (field != 'value' and low in r['key'].lower()) or
+                (field != 'key' and low in r['value'].lower())]
+    offset, limit = max(0, offset), max(1, min(limit, 500))
+    return {'rows': rows[offset:offset + limit], 'total': len(rows), 'entries': entries, 'complete': True,
+            'offset': offset, 'limit': limit}
 
 
 def logtest(ix, event, location, space='standard', queue=1):
@@ -687,6 +774,29 @@ def logtest(ix, event, location, space='standard', queue=1):
                             'conditions': (m.get('matched_conditions') or []) if isinstance(m, dict) else []})
     return {'output': out, 'integration': title, 'detection': {k: v for k, v in det.items() if k != 'matches'}
             if isinstance(det, dict) else det, 'matches': matches}
+
+
+def decode_line(ix, event, location):
+    """The log test in the custom space, then in the standard space; the answer of the space that
+    recognised the line, or None. The catch-all integrations of both spaces do not count."""
+    for space in ('custom', 'standard'):
+        r = logtest(ix, event, location, space=space)
+        if r['integration'] and r['integration'] not in ('jt-base', 'wazuh-core'):
+            return dict(r, space=space)
+    return None
+
+
+def standard_enabled(ix, name):
+    """Whether one of Wazuh's own integrations is switched on; None when there is no such integration."""
+    integ = integration(ix, name, 'standard')
+    return None if integ is None else bool(integ.get('enabled', True))
+
+
+def enable_standard(ix, name):
+    integ = integration(ix, name, 'standard')
+    if integ is None:
+        raise Pack5Error('Wazuh has no integration called %s' % name)
+    ix.call('PUT', CM + '/integrations/' + integ['id'], {'resource': {'enabled': True}})
 
 
 # --- active response on 5.x (beta) ------------------------------------------------------------------

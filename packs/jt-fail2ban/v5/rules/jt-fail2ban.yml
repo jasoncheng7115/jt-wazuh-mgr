@@ -504,6 +504,7 @@
     jtint: {wazuh.integration.name: jt-fail2ban}
     condition: (error and not 1 of known_*) and jtint
     error:
+      event.dataset: fail2ban.log
       log.level: [error, critical]
     known_action:
       event.action: [action-failed, jail-skipped]
@@ -633,3 +634,111 @@
     technique: {id: [T1562], name: [Impair Defenses]}
     subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
   tags: [jt.rule.131053, jt.pack.jt-fail2ban]
+
+# --- liveness check (a <localfile> command with the alias fail2ban-health, every hour) -----------
+
+- metadata:
+    title: "fail2ban is not running on this host (liveness check): {{message}}"
+    author: Jason Tools
+    description: The hourly fail2ban-client status could not reach the server. Nothing is being banned on this host until fail2ban is started again.
+    references: ["Migrated from jt-fail2ban 4.x rule 131072"]
+  sigma_id: jt-fail2ban-131072
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-fail2ban}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: fail2ban.health
+      event.action: health-not-running
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.131072, jt.pack.jt-fail2ban]
+
+- metadata:
+    title: "fail2ban runs with no jail at all (liveness check)"
+    author: Jason Tools
+    description: fail2ban answers, but no jail is active, so it protects nothing on this host.
+    references: ["Migrated from jt-fail2ban 4.x rule 131073"]
+  sigma_id: jt-fail2ban-131073
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-fail2ban}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: fail2ban.health
+      event.action: health-no-jail
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.131073, jt.pack.jt-fail2ban]
+
+- metadata:
+    title: "fail2ban liveness check reported an error: {{message}}"
+    author: Jason Tools
+    description: fail2ban-client status printed an error other than "not running" (131072), for example a socket the agent may not open. The check says nothing about fail2ban until that is fixed.
+    references: ["Migrated from jt-fail2ban 4.x rule 131071"]
+  sigma_id: jt-fail2ban-131071
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-fail2ban}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: fail2ban.health
+      event.action: health-error
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.131071, jt.pack.jt-fail2ban]
+
+# --- jt-waf-block: fail2ban asking jt-waf-mgr to block the address at the reverse proxy -----------
+# A failed call means the attacker is not blocked where it matters (the proxy), even if the local
+# ban worked. 4.x 131076 (an unban, an address that was skipped) is level 2 and has no rule.
+
+- metadata:
+    title: "fail2ban blocked {{source.ip}} at the reverse proxy through jt-waf-mgr ({{rule.name}})"
+    author: Jason Tools
+    description: jt-waf-mgr accepted the block that fail2ban asked for; the address is refused at the reverse proxy.
+    references: ["Migrated from jt-fail2ban 4.x rule 131075"]
+  sigma_id: jt-fail2ban-131075
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-fail2ban}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: fail2ban.waf-block
+      event.action: proxy-ban
+      event.outcome: success
+  tags: [jt.rule.131075, jt.pack.jt-fail2ban]
+
+- metadata:
+    title: "fail2ban could not update the block of {{source.address}} at the reverse proxy ({{event.action}}): {{event.reason}}"
+    author: Jason Tools
+    description: jt-waf-mgr could not be reached or refused the request. After a failed proxy-ban the address is NOT blocked at the reverse proxy; after a failed proxy-unban it stays blocked there.
+    references: ["Migrated from jt-fail2ban 4.x rule 131077"]
+  sigma_id: jt-fail2ban-131077
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-fail2ban}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: fail2ban.waf-block
+      event.outcome: failure
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.131077, jt.pack.jt-fail2ban]

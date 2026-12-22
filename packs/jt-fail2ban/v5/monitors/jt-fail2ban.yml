@@ -5,7 +5,9 @@
 #   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
 #   match       term filters (a list value is "any of"); findings are picked by the rule's sigma_id
 #   window      look-back; at least 5m because detectors write findings one or two minutes late
-#   group_by    the composite buckets (4.x same_* options)
+#   group_by    the composite buckets (4.x same_* options). "One host" is host.hostname, not the agent:
+#               devices behind one syslog relay share the relay's agent. Both fail2ban header decoders
+#               set it on every event (the file decoder from the agent); an event without it would drop.
 #   count       alert when a bucket holds at least this many documents, or
 #   distinct    alert when a bucket holds at least gte different values of field
 #   level       informational | low | medium | high | critical (alert severity 5..1)
@@ -15,7 +17,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-fail2ban-131001}
   window: 30m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 4
 
 - id: '131017'
@@ -25,7 +27,7 @@
   match: {wazuh.rule.sigma_id: [jt-fail2ban-131001, jt-fail2ban-131012]}
   window: 60m
   group_by: [source.ip]
-  distinct: {field: wazuh.agent.name, gte: 3}
+  distinct: {field: host.hostname, gte: 3}
 
 - id: '131018'
   title: "fail2ban: one address was banned by several jails of one host within an hour"
@@ -33,7 +35,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-fail2ban-131001, jt-fail2ban-131012]}
   window: 60m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   distinct: {field: rule.name, gte: 3}
 
 - id: '131019'
@@ -42,7 +44,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-fail2ban-131001, jt-fail2ban-131002, jt-fail2ban-131012, jt-fail2ban-131013]}
   window: 5m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 20
 
 - id: '131011'
@@ -51,7 +53,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-fail2ban-131002, jt-fail2ban-131013]}
   window: 30m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 3
 
 - id: '131016'
@@ -61,7 +63,7 @@
   match: {wazuh.rule.sigma_id: [jt-fail2ban-131002, jt-fail2ban-131013]}
   window: 60m
   group_by: [source.ip]
-  distinct: {field: wazuh.agent.name, gte: 2}
+  distinct: {field: host.hostname, gte: 2}
 
 # These two count events the per-event rules do not raise (4.x level 2), so they read the events.
 - id: '131021'
@@ -70,7 +72,7 @@
   source: events
   match: {wazuh.integration.name: jt-fail2ban, event.action: ignore}
   window: 10m
-  group_by: [wazuh.agent.name, rule.name, source.ip]
+  group_by: [host.hostname, rule.name, source.ip]
   count: 10
 
 - id: '131024'
@@ -79,5 +81,5 @@
   source: events
   match: {wazuh.integration.name: jt-fail2ban, event.action: already-banned, log.level: warning}
   window: 10m
-  group_by: [wazuh.agent.name, rule.name, source.ip]
+  group_by: [host.hostname, rule.name, source.ip]
   count: 3

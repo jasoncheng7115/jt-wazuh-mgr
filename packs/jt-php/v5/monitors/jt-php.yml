@@ -1,12 +1,26 @@
 # jt-php 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta). 4.x counted the
 # rule group (if_matched_group) on one host within ten minutes; here the monitor counts the findings
-# of the rules that carried that group, per agent. Findings come from this pack's decoders and from
-# the standard copies (kernel lines, PHP-FPM log file), all carry wazuh.agent.name.
+# of the rules that carried that group, per host.
+#
+# "Per host" is host.hostname wherever the finding has one: the host in the syslog header (hosts behind
+# one syslog relay share wazuh.agent.name), or for the log files this pack decodes the agent that read
+# them. Worker exits in PHP-FPM's log file (133122) are decoded by the standard space, which sets no
+# host.hostname; a bucket over a missing field drops the document, so 133128 is two monitors: the
+# log file per agent (it is always read on the host itself), kernel and syslog lines per host.hostname.
 - id: '133128'
   title: "jt-php: PHP processes crashed 3 or more times in 10 minutes on one host (exploit attempts on memory corruption look like this)"
   level: high
   source: findings
-  match: {wazuh.rule.sigma_id: [jt-php-133122, jt-php-133123, jt-php-133126, jt-php-133127]}
+  match: {wazuh.rule.sigma_id: [jt-php-133123, jt-php-133126, jt-php-133127]}
+  window: 10m
+  group_by: [host.hostname]
+  count: 3
+
+- id: '133128'
+  title: "jt-php: PHP-FPM's log file reported 3 or more crashed workers in 10 minutes on one host (exploit attempts on memory corruption look like this)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-php-133122}
   window: 10m
   group_by: [wazuh.agent.name]
   count: 3
@@ -17,5 +31,5 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-php-133130, jt-php-133131, jt-php-133132, jt-php-133133]}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 5

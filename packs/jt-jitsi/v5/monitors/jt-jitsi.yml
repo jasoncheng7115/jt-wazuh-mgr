@@ -1,8 +1,10 @@
 # jt-jitsi 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
 # 5.0 has no frequency / if_matched_sid / if_matched_group in rules; a monitor counts findings (or
 # events) over a window and raises an alert per group (format: see packs/jt-fail2ban/v5/monitors/).
-# 4.x <same_location /> is wazuh.agent.name plus wazuh.protocol.location (the log file or the journal
-# of one agent), so a restart of the whole stack, which the syslog shape writes to one file, still
+# 4.x <same_location /> is host.hostname plus wazuh.protocol.location (the log file or the journal of
+# one host). host.hostname is the host in the syslog header, which tells several Jitsi hosts behind one
+# syslog relay apart, or for a log file or docker's json-file the agent that read it. Only 132581 keeps
+# wazuh.agent.name: it reads the web server's own access log, which names no host. So a restart of the whole stack, which the syslog shape writes to one file, still
 # counts each component on its own: the monitors match one event.action each, as the 4.x rules
 # counted one rule each.
 # Windows: as 4.x, but at least 5 minutes (detectors write findings a minute or two late), so the
@@ -21,7 +23,7 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: prosody-started}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 - id: '132509'
@@ -30,7 +32,7 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: jicofo-started}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 - id: '132559'
@@ -39,7 +41,7 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: jvb-started}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 # Repeated JWT failures: forgery attempts, or a token issuer whose secret no longer matches. 4.x
@@ -53,7 +55,7 @@
   match: {wazuh.rule.sigma_id: [jt-jitsi-132512, jt-jitsi-132513, jt-jitsi-132514, jt-jitsi-132515,
                                 jt-jitsi-132516, jt-jitsi-132519]}
   window: 5m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 8
 
 # Availability of the XMPP connections, the videobridges and the web server in front.
@@ -63,7 +65,7 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: xmpp-connect-retry}
   window: 5m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 10
 
 - id: '132557'
@@ -72,7 +74,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-jitsi-132540}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 - id: '132551'
@@ -81,7 +83,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-jitsi-132550}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 - id: '132553'
@@ -90,7 +92,7 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: ice-failed}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 5
 
 - id: '132581'
@@ -109,7 +111,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-jitsi-132555}
   window: 5m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 3
 
 - id: '132595'
@@ -118,7 +120,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-jitsi-132594}
   window: 5m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 10
 
 - id: '132597'
@@ -127,5 +129,5 @@
   source: events
   match: {wazuh.integration.name: jt-jitsi, event.action: invalid-jid}
   window: 5m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 10

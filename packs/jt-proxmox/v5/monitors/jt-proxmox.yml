@@ -2,6 +2,8 @@
 # 5.0 has no frequency / same_* / if_matched_* in rules; a monitor counts findings (or events) over a
 # window and raises an alert per group. Format: see packs/jt-fail2ban/v5/monitors/jt-fail2ban.yml.
 # Windows are at least 5m because detectors write findings one or two minutes late.
+# "One host" is host.hostname, not the agent: nodes behind one syslog relay share the relay's agent.
+# Every event counted per host comes from a syslog line, which always names the host.
 
 # Six failed logins for one account within five minutes (4.x: if_matched_sid 87201, same_user).
 - id: '131202'
@@ -13,18 +15,44 @@
   group_by: [user.name]
   count: 6
 
-# 4.x: a successful login within 15 minutes after 131202 for the same account. A monitor cannot
-# order events or require six failures and a success together, so this is an approximation: a
-# failed and a successful login for one account within 15 minutes. Ordinary accounts' logins give
-# no finding (4.x level 2), so it reads the events.
+# A successful login after six failed ones for the same account within 15 minutes. Ordinary accounts'
+# logins give no finding (4.x level 2), so it reads the events. In order: the last success is later
+# than the first failure, so a login before the burst does not count. Wrong second factors and API
+# token failures are other actions and are not counted, as in 4.x. 4.x wanted the six failures within
+# five minutes; here they may be spread over the window.
 - id: '131206'
-  title: "Proxmox VE: failed and successful logins for one account within 15 minutes (password possibly guessed)"
-  level: medium
+  title: "Proxmox VE: login after repeated failures for one account (password possibly guessed)"
+  level: high
   source: events
   match: {wazuh.integration.name: jt-proxmox, event.dataset: proxmox.auth, event.action: [login-failure, login-success]}
   window: 15m
   group_by: [user.name]
-  distinct: {field: event.action, gte: 2}
+  metrics:
+    fails: {count: {event.action: login-failure}}
+    first_fail: {first: {event.action: login-failure}}
+    logins: {count: {event.action: login-success}}
+    last_login: {last: {event.action: login-success}}
+  condition: "fails >= 6 && logins >= 1 && last_login >= first_fail"
+
+# API token failures name neither the token nor the address, only the node is known (4.x: 8 in two
+# minutes at the same location; 5m is the shortest useful window here).
+- id: '131236'
+  title: "Proxmox VE: repeated API token failures on one node (a guessed token secret, or a script with a revoked token)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-proxmox-131235}
+  window: 5m
+  group_by: [host.hostname]
+  count: 8
+
+- id: '131239'
+  title: "Proxmox VE: notifications keep failing on one node, job and fencing alerts are not reaching anyone"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-proxmox-131238}
+  window: 60m
+  group_by: [host.hostname]
+  count: 3
 
 # A node dropping out of the cluster six times in an hour (4.x: frequency 6 / 3600 s, same_field).
 - id: '131234'
@@ -44,7 +72,7 @@
   source: events
   match: {wazuh.integration.name: jt-proxmox, event.dataset: proxmox.corosync, event.action: corosync-link-down}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 20
 
 # Six failed web logins from one address (4.x: two minutes; 5m is the shortest useful window here).
@@ -59,13 +87,20 @@
   group_by: [source.ip]
   count: 6
 
-# 4.x: a login from a public address within 10 minutes after 131267 for that address. Approximation
-# as for 131206: a failed and a successful login from one public address within 10 minutes.
+# A login from a public address after six failed ones from it within 10 minutes, in order as in
+# 131206. It reads the events of the web access log (pvedaemon's own success line has no address) and
+# leaves out the private ranges that rule 131269 leaves out.
 - id: '131270'
-  title: "Proxmox VE: failed and successful logins from one public address within 10 minutes"
-  level: medium
-  source: findings
-  match: {wazuh.rule.sigma_id: [jt-proxmox-131266, jt-proxmox-131269]}
+  title: "Proxmox VE: login after repeated failures from one public address (password possibly guessed)"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-proxmox, event.dataset: proxmox.api, event.action: login}
+  exclude: {source.ip: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10"]}
   window: 10m
   group_by: [source.ip]
-  distinct: {field: wazuh.rule.sigma_id, gte: 2}
+  metrics:
+    fails: {count: {http.response.status_code: 401}}
+    first_fail: {first: {http.response.status_code: 401}}
+    logins: {count: {event.outcome: success}}
+    last_login: {last: {event.outcome: success}}
+  condition: "fails >= 6 && logins >= 1 && last_login >= first_fail"

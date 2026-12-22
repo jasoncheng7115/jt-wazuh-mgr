@@ -25,6 +25,9 @@ normalize:
       - message: >-
           regex_extract($message, '^[^[]*[[][a-z]+[]] (.*)$')
 ---
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-adguard-home-file/0
 enabled: true
 metadata:
@@ -44,3 +47,9 @@ normalize:
           regex_extract($event.original, '^[^[]*[[]([a-z]+)[]] ')
       - message: >-
           regex_extract($event.original, '^[^[]*[[][a-z]+[]] (.*)$')
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

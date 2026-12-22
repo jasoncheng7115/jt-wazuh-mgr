@@ -1,0 +1,37 @@
+# The relay's own events (/var/log/jt-syslog-relay/_relay.log) and its test records.
+#   Dec 22 10:00:00 relay1 jt-syslog-relay: event=silent device="fw-hq" ip=192.0.2.1 minutes=65
+#   Dec 22 10:00:00 fw-hq jt-relay-test: id=7KQ2M4XB device="fw-hq" proto=udp
+# Fields
+#   event.action         test | silent | resumed | unlisted | disk | installed | uninstalled | all-silent
+#   service.target.name  the device
+#   source.address       its address, or several separated by commas
+#   event.id             the test ID; network.transport its protocol
+#   event.reason         minutes silent, percent of the disk free, or number of devices
+name: decoder/jt-syslog-relay/0
+enabled: true
+metadata:
+  title: Syslog relay events
+  author: Jason Tools
+  description: Events and test records of the syslog relay made with jt-wazuh-mgr.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-relay-test' OR $process.name == 'jt-syslog-relay'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-syslog-relay
+      - event.dataset: jt-syslog-relay.events
+      - service.target.name: "regex_extract($message, ' device=\"([A-Za-z0-9._-]+)\"')"
+      - source.address: "regex_extract($message, ' ip=([0-9A-Fa-f:.,]+)')"
+      - event.reason: "regex_extract($message, ' (?:minutes|free|devices)=([0-9]+)')"
+  - check: "$process.name == 'jt-relay-test'"
+    map:
+      - event.action: test
+      - event.id: "regex_extract($message, '^id=([A-Z0-9]{8}) ')"
+      - network.transport: "regex_extract($message, ' proto=(udp|tcp)$')"
+  # Only from the relay's own file: a device could send a line with this program name.
+  - check: "$process.name == 'jt-syslog-relay' AND ends_with($wazuh.protocol.location, '/_relay.log')"
+    map:
+      - event.action: "regex_extract($message, '^event=([a-z-]+)')"

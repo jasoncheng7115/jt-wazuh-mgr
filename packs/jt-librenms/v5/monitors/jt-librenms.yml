@@ -2,6 +2,8 @@
 # packs/jt-fail2ban/v5/monitors (tools/pack5_dev.py monitors). Windows are at least 5 minutes because
 # detectors write findings one or two minutes late, so the 2-minute 4.x windows become 5 minutes
 # (the count thresholds are kept, which makes the monitors slightly more sensitive than 4.x).
+# They group by wazuh.agent.name, not host.hostname: librenms.log and access log lines have no syslog
+# header, so neither kind of event carries host.hostname (checked with logtest).
 - id: '131911'
   title: "LibreNMS: repeated logins with unknown user names from one address (user name guessing)"
   level: high
@@ -46,3 +48,91 @@
   window: 5m
   group_by: [wazuh.agent.name, source.ip]
   count: 6
+
+# --- a web login after failures (4.x 131947-131949) ---------------------------------------------
+# Failures are the findings of 131942. A finding keeps the time of its event, so findings and events can
+# be put in order in one bucket. One login gives one alert, as on 4.x: three or four failures are 131947
+# (private address) or 131948 (external address), a burst is 131949 for either.
+#
+# A login from a private address is not a finding (4.x 131945 is level 2), and a monitor cannot test
+# "the Referer ends in /login". 131947 and 131949 therefore recognise the login by its order: the last
+# submitted form (POST /login, answered by a redirect) is later than the last login page, so the form did
+# not come back, and the home page or the two-factor page was loaded after it. The five seconds
+# allow for the two lines of one login, which arrive together, being indexed in the other order.
+
+# 4.x 131947 (L10): three failed web logins from a private address in ten minutes, then a login.
+- id: '131947'
+  title: "LibreNMS: web login from an internal address succeeded after repeated failures"
+  level: high
+  source: [findings, events]
+  match:
+    wazuh.integration.name: apache-http
+    source.ip: &internal ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "fc00::/7", "fe80::/10", "::1/128"]
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    fails: {count: &web_failure {wazuh.rule.sigma_id: jt-librenms-131942}}
+    last_form: {last: {http.request.method: GET, url.original: /login, http.response.status_code: 200}}
+    last_submit: {last: &submit {http.request.method: POST, url.original: /login, http.response.status_code: 302}}
+    homes: {count: &home {http.request.method: GET, url.original: ['/', '/2fa'], http.response.status_code: 200}}
+    last_home: {last: *home}
+  condition: "fails >= 3 && fails < 5 && homes >= 1 && last_submit >= last_form && last_home >= last_submit - 5000"
+
+# 4.x 131948 (L12): the same from an external address. That login is a finding (131946, which does check
+# the Referer), so this one needs findings only.
+- id: '131948'
+  title: "LibreNMS: web login from an external address succeeded after repeated failures"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: [jt-librenms-131942, jt-librenms-131946]}
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    fails: {count: *web_failure}
+    first_fail: {first: *web_failure}
+    logins: {count: &external_login {wazuh.rule.sigma_id: jt-librenms-131946}}
+    last_login: {last: *external_login}
+  condition: "fails >= 3 && fails < 5 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 131949 (L12): a login within ten minutes of a burst from the address, 131943 (five failed web
+# logins) or 131911 (six unknown user names, librenms.log). The failures are counted again here, over
+# the ten minutes (4.x: five in three minutes, six in two).
+- id: '131949'
+  title: "LibreNMS: web login succeeded after a burst of failed logins from the same address"
+  level: high
+  source: [findings, events]
+  match: {wazuh.integration.name: [apache-http, jt-librenms]}
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    fails: {count: *web_failure}
+    unknown: {count: {wazuh.rule.sigma_id: jt-librenms-131910}}
+    last_form:
+      last:
+        - {http.request.method: GET, url.original: /login, http.response.status_code: 200}
+        - {wazuh.rule.sigma_id: jt-librenms-131910}
+    last_submit: {last: *submit}
+    homes: {count: *home}
+    last_home: {last: *home}
+  condition: "(fails >= 5 || unknown >= 6) && homes >= 1 && last_submit >= last_form && last_home >= last_submit - 5000"
+
+# --- a changed program is run (4.x 131976, L13) ---------------------------------------------------
+# After the path of a program LibreNMS runs was changed (finding 131975), a page that runs it was loaded
+# from the same address: /about (snmpget -V, rrdtool) or /ajax/netcmd (CVE-2026-6204). Only answers
+# with 200 count: a request sent back to the login page runs nothing.
+- id: '131976'
+  title: "LibreNMS: a page that runs a program was loaded right after its path was changed, from the same address (command execution)"
+  level: high
+  source: [findings, events]
+  match: {wazuh.integration.name: apache-http}
+  window: 10m
+  group_by: [wazuh.agent.name, source.ip]
+  metrics:
+    changes: {count: &path_change {wazuh.rule.sigma_id: jt-librenms-131975}}
+    first_change: {first: *path_change}
+    runs:
+      count: &run
+        - {http.request.method: GET, url.original: [/about, /about/], http.response.status_code: 200}
+        - {http.request.method: GET, url.path: /ajax/netcmd, http.response.status_code: 200}
+    last_run: {last: *run}
+  condition: "changes >= 1 && runs >= 1 && last_run >= first_change"

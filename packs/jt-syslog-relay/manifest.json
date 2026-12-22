@@ -1,0 +1,96 @@
+{
+  "id": "jt-syslog-relay",
+  "name": "Syslog Relay",
+  "name_zh": "syslog 中繼",
+  "version": "1.0",
+  "summary": "For the syslog relay made on the Syslog relay page: one Linux host receives syslog from devices that cannot run an agent, writes one file per device, and its Wazuh agent sends them on. This pack has the agent group that reads those files, and alerts when a device stops sending, an unlisted sender appears, or the relay runs out of disk.",
+  "summary_zh": "搭配「syslog 中繼」頁面產生的中繼主機使用：一台 Linux 主機接收不能裝 agent 的設備送來的 syslog，每台設備寫一個檔案，再由它的 Wazuh agent 送出。本套件提供讀取這些檔案的 agent 群組，並在設備停止送記錄、出現未列入清單的來源、或中繼主機磁碟將滿時告警。",
+  "rule_id_range": "134300-134399",
+  "notes": [
+    "Behind a relay the agent is always connected, so a device that stops sending is invisible to Wazuh itself. The relay checks each device every five minutes and reports it once when it has been silent longer than the time set on the page (134302), once when it sends again (134303), and as one event when every device is silent (134308).",
+    "The devices' own records are decoded by Wazuh's decoders and the other packs, with the device name as the host name. The agent of these alerts is the relay; search by host name (predecoder.hostname on 4.x, host.hostname on 5.x) to find a device.",
+    "The relay's events only count from its own file: a device that sends a line with the relay's program name raises nothing.",
+    "Nothing here checks that a sender is who it claims to be. Syslog over UDP can be forged by anyone who can reach the port, so allow the port only from the devices' networks."
+  ],
+  "notes_zh": [
+    "經過中繼後 agent 一直是連線狀態，設備停止送記錄時 Wazuh 本身看不出來。中繼主機每五分鐘檢查每台設備：超過頁面上設定的時間沒有記錄時報一次（134302），恢復時報一次（134303），全部設備都沒有記錄時合併成一筆（134308）。",
+    "設備自己的記錄由 Wazuh 的解碼器與其他套件處理，主機名稱就是設備名稱。這些告警的 agent 是中繼主機；要找某台設備請用主機名稱查（4.x 是 predecoder.hostname，5.x 是 host.hostname）。",
+    "中繼主機的事件只認它自己的檔案：設備送來冒用該程式名稱的記錄不會觸發任何規則。",
+    "這裡無法確認來源的真偽。能連到這個埠的人都能偽造 UDP syslog，請只對設備所在的網段開放。"
+  ],
+  "author": "Jason Tools",
+  "license": "AGPL-3.0-or-later",
+  "requires": {
+    "wazuh": ">=4.8"
+  },
+  "tested_with": [
+    "4.14.7"
+  ],
+  "files": [
+    {
+      "type": "decoder",
+      "name": "jt-syslog-relay_decoders.xml",
+      "dest": "etc/decoders/jt-syslog-relay_decoders.xml",
+      "sha256": "5468116fce5ca6140b7b3d35425a57065cbe8d0dfa312e526935ee6d156e9f2a"
+    },
+    {
+      "type": "rule",
+      "name": "zz-134300-jt_syslog_relay_rules.xml",
+      "dest": "etc/rules/zz-134300-jt_syslog_relay_rules.xml",
+      "sha256": "5eb4f850d148258e0d82144a9e83d21566f9026c80d7ceb540eb66805dbe0e87"
+    }
+  ],
+  "agent_group": {
+    "name": "syslog-relay",
+    "config": "agent.conf",
+    "files": [],
+    "description": "The files a syslog relay made with jt-wazuh-mgr writes (/var/log/jt-syslog-relay/*.log) and a larger agent queue"
+  },
+  "setup": [
+    {
+      "platform": "manager",
+      "required": true,
+      "title": "Install the pack and reload every node",
+      "title_zh": "安裝套件並重新載入所有節點",
+      "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+      "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+      "verify": "On the Rules tab, a hierarchy search for jt_syslog_relay lists the rules of zz-134300-jt_syslog_relay_rules.xml.",
+      "verify_zh": "在「規則」分頁的階層模式搜尋 jt_syslog_relay，會列出 zz-134300-jt_syslog_relay_rules.xml 的規則。"
+    },
+    {
+      "platform": "linux",
+      "required": true,
+      "title": "Make the relay on the Syslog relay page",
+      "title_zh": "在「syslog 中繼」分頁建立中繼主機",
+      "body": "1. Choose a Linux host with a Wazuh agent and rsyslog, reachable from the devices. It should not be the Wazuh manager.\n2. On the Syslog relay tab, choose that agent, enter one device per line (address, name) and save.\n3. Click Add to group: the agent joins the group syslog-relay and restarts by itself within a minute. If step 4 of that tab still says it does not read the files, click Restart the agent.\n4. Download the script and run it on the relay as root, then point the devices at the relay.\n5. Wazuh 5.x only: its own integrations for devices (Fortinet, Cisco and others) are switched off by default. Test a line of the device on the Syslog relay tab and switch on the integration it names. After upgrading the manager from 4.x to 5.x, download the script and install it again: some devices need another line form.",
+      "body_zh": "1. 選一台設備連得到、已安裝 Wazuh agent 與 rsyslog 的 Linux 主機。不要用 Wazuh manager 本身。\n2. 到「syslog 中繼」分頁選擇這個 agent，每行輸入一台設備（位址、名稱）後儲存。\n3. 按「加入群組」：agent 會加入 syslog-relay 群組，並在一分鐘內自行重新啟動。若該分頁的第 4 步仍顯示沒有讀取檔案，請按「重新啟動 agent」。\n4. 下載腳本，在中繼主機以 root 執行，再把設備的 syslog 指向中繼主機。\n5. 僅限 Wazuh 5.x：內建的設備整合（Fortinet、Cisco 等）預設為停用。請在「syslog 中繼」分頁測試一筆設備的記錄行，並啟用它指出的整合。manager 由 4.x 升級到 5.x 後，請重新下載腳本並再安裝一次：部分設備的寫法不同。",
+      "code": "bash jt-syslog-relay.sh install\njt-syslog-relay check\njt-syslog-relay test",
+      "verify": "jt-syslog-relay test prints a test ID for each device; looking the ID up on the Syslog relay tab finds rule 134301.",
+      "verify_zh": "jt-syslog-relay test 會列出每台設備的測試代碼；在「syslog 中繼」分頁查這個代碼，會找到規則 134301。"
+    }
+  ],
+  "dashboard": {
+    "fields": [
+      {
+        "field": "data.relay.device",
+        "title": "Device",
+        "title_zh": "設備"
+      },
+      {
+        "field": "data.relay.ip",
+        "title": "Address",
+        "title_zh": "位址"
+      },
+      {
+        "field": "data.relay.event",
+        "title": "Event",
+        "title_zh": "事件"
+      }
+    ],
+    "columns": [
+      "data.relay.device",
+      "data.relay.ip",
+      "data.relay.event"
+    ]
+  }
+}

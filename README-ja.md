@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.64.0
+# jt-wazuh-mgr v1.65.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.64.0-blue)
+![Version](https://img.shields.io/badge/version-1.65.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -107,6 +107,8 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **すべてのルールの一覧**（ソート・検索・ページ送り対応）。レベル範囲、ファイル、種類（カスタム／組み込み）で絞り込み
 - **ルール階層の可視化**（`if_sid`、`if_matched_sid` による親子関係を折りたたみ可能なツリーで表示）
 - ルール ID をクリックすると階層表示へ移動。展開するとシンタックスハイライト付きでルールの XML 全体を確認できます
+- 同じ画面の**デコーダー階層**：ルートデコーダーとその下のデコーダーを表示し、デコーダー名またはファイル名で検索
+- **大きさを問わない CDB リスト**：ページごとに表示し、キーと値を検索、1 件ずつ追加・変更・削除
 
 ### ルールパック
 - Jason Tools が保守する**検知ルール群のカタログ**。UI からインストールできます
@@ -118,11 +120,12 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - マネージャー以外での設定（Sysmon のフィルター、auditd、エージェントグループ、syslog 転送）が必要なパックには**セットアップガイド**を同梱：番号付きの手順、コピーできるコマンド、各手順の確認方法、表示・ダウンロードできるエージェント側ファイル
 - 手作業でファイルを配置したパックは**インストール済み（未登録）**として認識し、自分自身との競合とは報告しません
 - **「アクティブレスポンス」タブ：** 何を保護しているか（レスポンスごとのカードで、きっかけ、動作、期間、実行ホスト、発動回数を分かりやすく表示）、現在ブロック中のアドレスと残り時間、1 日あたりのブロックと隔離ファイルの数、最近のアクションを 1 ページで確認できます。jt-waf-mgr のブロックと YARA の隔離も含み、AI の読み取り専用 indexer 接続があればクラスターの全ノードの履歴を表示します。「ブロックしない（例外）」で例外（脆弱性スキャナー、監視ホスト）を一か所で管理し、全ノードの `white_list` と AI のブロック禁止リストにメモ付きで登録します
+- **「syslog 中継」タブ（エージェントを導入できない機器向け）**（ファイアウォール、スイッチ、NAS）：Wazuh エージェントを導入した Linux ホスト 1 台が syslog を受信し、機器ごとに 1 つのファイルに書き込み、エージェントがマネージャーに送ります。このページで機器の一覧（アドレス、名前、ログの形式）を管理し、rsyslog、ファイルのローテーション、5 分ごとの確認を設定するスクリプトを作成し、各機器の記録が届いているかを表示します。機器ごとにテスト記録を送って ID で検索でき、設定を始める前に機器のログ行を貼り付けて、中継ホストが何を書き込み、Wazuh が認識するかを確認することもできます。機器の送信停止、一覧にない送信元、ディスク残量の不足はアラートになります。Wazuh 5.x 自体は syslog を受信しなくなったため、中継ホストで収集します。機器に必要な Wazuh 5.x の統合（初期状態では無効）を有効にすることもできます
 - **アクティブレスポンス（任意）：** パックはレスポンス（例：ブルートフォースの送信元をブロック）を提供できます。インストールしても有効にはならず、それぞれ何をどこでブロックするか、リスクを明記しています。有効にすると印を付けたブロックをクラスターの全ノードの `ossec.conf` に書き込み、ノードごとに検証し、いずれかが受け付けなければ全ノードを元に戻します。無効にするとファイルは完全に元どおりになります。各ノードの `white_list` と、再起動が必要なマネージャーも表示します
 - **インストール直後から静か：** 大量のアラートを止めるためにサイトのリストを登録する必要のあるパックはありません。ログインの成功は意味のあるときだけアラートにします（組み込みの管理者、パブリックアドレス、失敗直後の成功、あるアカウントがあるアドレスから初めて現れたとき）。許可リストは任意の調整です
 - **サービスをまたぐアカウントの安全：** 各パックがログインの試行を同じ方法でタグ付けするため、1 つのアドレスが SSO・メールサーバー・Nextcloud に同時にパスワードスプレーを行い、直後にログインしても、無関係な 3 件ではなく 1 件のアラートになります。メールアカウントには乗っ取りの連鎖（新しいアドレスからのログイン後の転送設定、パスワードや二要素認証の変更）、SMTP／ActiveSync のパスワードスプレー、メールボックスの吸い出しの検知もあります
 - **すべてのパックに Wazuh ダッシュボード**（Explore → Dashboards）：アラート数、レベル別の推移、上位のルール、エージェント、送信元アドレスとアカウント、最新のアラートを、そのパックのルール ID に絞って表示。パックのダイアログからダッシュボードのユーザーでインポートするか、ファイルをダウンロードして Saved objects でインポートします（オフライン可）
-- 同梱パック 38 個: Wazuh の評価が低すぎる、または通知されない脆弱性（CISA KEV に載る脆弱性をレベル 12 に、未評価の脆弱性も通知）と、nodejs.org・python.org と照合する Node.js／Python のバージョン、サービスをまたぐアカウントの安全、Web の探索と露出（機密ファイルや脆弱性エンドポイント、実際に取得されたか。Apache、nginx、IIS に対応し、IIS／ASP.NET の攻撃手法も検知）、PHP（CVE フィードを待たずに php.net のセキュリティリリースが未適用、またはサポート終了ブランチのホストを検出。ワーカーのクラッシュ、設定のバックドア、アップロードディレクトリの Web シェル、PHP が起動したコマンド）、Linux ホストの完全性（アカウント、sudo、すべてのスケジュール場所、systemd、PAM、preload、SSH 鍵）、稼働中の Docker コンテナのイメージの脆弱性（Trivy、毎日、CISA KEV 付き）、可搬実行ファイルの検知（Windows／Linux／macOS）、IP 脅威インテリジェンス、マルウェアのハッシュ照合、読みやすいアラート要約メール、Zimbra、Z-Push、Proxmox VE と Ceph、Proxmox Backup Server、Proxmox Mail Gateway、OPNsense、ShareTech（眾至）防火牆、ModSecurity WAF 監査ログ、Zenarmor、AdGuard Home、fail2ban、Keycloak、Univention Corporate Server／Samba AD、Nextcloud、LibreNMS、Synology DSM、Odoo、Jitsi Meet、Zulip（送信できなかったメール）、Docker、RustDesk サーバー、jt-ipam、jt-vc-portal、FIM が Web と一時パスで報告したファイルの YARA-X スキャン（隔離と、ホストごとの毎日の稼働報告付き）、機密フォルダーのアクセス記録（誰がどのプログラムでどのファイルを読み、変更し、削除したか。Linux の auditd と Windows のオブジェクトアクセス監査）、Sysmon と Defender には見えるのに Wazuh の標準ルールでは通知されない Windows の攻撃手法（シャドウコピー削除、イベントログ消去、LSASS ダンプ、セキュリティツール停止、Defender 除外の追加、LOLBin による代理実行、Office からのシェル起動、C2 の既定のパイプ名、未署名ドライバー、探索コマンドの連続実行）、Wazuh 自体の健全性（重要なエージェントのオフライン、1 日報告のないエージェント、イベントキューのあふれ）、そして AI コーディングエージェント（Claude Code、Codex、opencode、Gemini CLI、Cursor、GitHub Copilot）がホスト上で行った操作の監査記録。どのパックも、ベンダーのドキュメント、製品のソースコードにある実際のログ形式、セキュリティアドバイザリ（CISA KEV を含む）、MITRE ATT&CK と照らし合わせ、使い捨ての Wazuh マネージャーコンテナで 1 件ずつテストしています
+- 同梱パック 40 個: Wazuh の評価が低すぎる、または通知されない脆弱性（CISA KEV に載る脆弱性をレベル 12 に、未評価の脆弱性も通知）と、nodejs.org・python.org と照合する Node.js／Python のバージョン、サービスをまたぐアカウントの安全、Web の探索と露出（機密ファイルや脆弱性エンドポイント、実際に取得されたか。Apache、nginx、IIS に対応し、IIS／ASP.NET の攻撃手法も検知）、PHP（CVE フィードを待たずに php.net のセキュリティリリースが未適用、またはサポート終了ブランチのホストを検出。ワーカーのクラッシュ、設定のバックドア、アップロードディレクトリの Web シェル、PHP が起動したコマンド）、Linux ホストの完全性（アカウント、sudo、すべてのスケジュール場所、systemd、PAM、preload、SSH 鍵）、稼働中の Docker コンテナのイメージの脆弱性（Trivy、毎日、CISA KEV 付き）、可搬実行ファイルの検知（Windows／Linux／macOS）、IP 脅威インテリジェンス、マルウェアのハッシュ照合、読みやすいアラート要約メール、Zimbra、Z-Push、Proxmox VE と Ceph、Proxmox Backup Server、Proxmox Mail Gateway、OPNsense、ShareTech（眾至）防火牆、ModSecurity WAF 監査ログ、Zenarmor、AdGuard Home、fail2ban、Keycloak、Univention Corporate Server／Samba AD、Nextcloud、LibreNMS、Oxidized、Synology DSM、Odoo、Jitsi Meet、Zulip（送信できなかったメール）、Docker、RustDesk サーバー、jt-ipam、jt-vc-portal、FIM が Web と一時パスで報告したファイルの YARA-X スキャン（隔離と、ホストごとの毎日の稼働報告付き）、機密フォルダーのアクセス記録（誰がどのプログラムでどのファイルを読み、変更し、削除したか。Linux の auditd と Windows のオブジェクトアクセス監査）、Sysmon と Defender には見えるのに Wazuh の標準ルールでは通知されない Windows の攻撃手法（シャドウコピー削除、イベントログ消去、LSASS ダンプ、セキュリティツール停止、Defender 除外の追加、LOLBin による代理実行、Office からのシェル起動、C2 の既定のパイプ名、未署名ドライバー、探索コマンドの連続実行）、Wazuh 自体の健全性（重要なエージェントのオフライン、1 日報告のないエージェント、イベントキューのあふれ）、そして AI コーディングエージェント（Claude Code、Codex、opencode、Gemini CLI、Cursor、GitHub Copilot）がホスト上で行った操作の監査記録、上記の syslog 中継ホスト。どのパックも、ベンダーのドキュメント、製品のソースコードにある実際のログ形式、セキュリティアドバイザリ（CISA KEV を含む）、MITRE ATT&CK と照らし合わせ、使い捨ての Wazuh マネージャーコンテナで 1 件ずつテストしています
 
 ### セキュリティ
 - すべてのパラメーターに対する入力検証。コマンドインジェクションとパストラバーサルへの対策
@@ -150,6 +153,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | エージェントのアップグレード | ![Upgrade 1](screenshots/11_upgrade_agent_1.png) ![Upgrade 2](screenshots/11.5_upgrade_agent_2.png) ![Upgrade 3](screenshots/12_upgrade_agent_3.png) |
 | エージェントの詳細 | ![Agent Detail](screenshots/13_agent_detail.png) |
 | インベントリ（全エージェント横断検索） | ![Inventory](screenshots/14_inventory.png) |
+| syslog 中継（エージェントを導入できない機器） | ![Syslog relay](screenshots/22_syslog_relay.png) |
 | ルールパック | ![Rule Packs](screenshots/15_rule_packs.png) |
 | ルールパックの詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | ファイル名別のルール | ![Rules by file](screenshots/17_rules_by_file.png) |

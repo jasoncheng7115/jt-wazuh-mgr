@@ -28,6 +28,18 @@ Ported from jt-pbs 1.2.1 (4.x) and tested on the shared 5.0.0-rc2 test machine w
   space's business (those cases expect no finding of this pack).
 - **Monitors** (`monitors/jt-pbs.yml`): 131805, 131806, 131809, 131812, 131819, 131823, 131836, 131866,
   131877, 131880, 131881.
+  5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+  Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. 131805, 131806,
+  131812, 131819 and 131836 count journal lines, so they group by `host.hostname` (the syslog header).
+  api/auth.log names no host; its decoder sets `host.hostname` from `wazuh.agent.host.hostname`, else
+  `wazuh.agent.name`, so its failures still count (a composite aggregation silently leaves out documents
+  that miss a field). The other six stay on `wazuh.agent.name`: 131866, 131880, 131881 and the login half of
+  131809, 131823 and 131877 come from api/access.log or api/auth.log, local files that only an agent on the
+  PBS host itself can read, and pairing them needs one field that both halves share.
+  Verified on the 5.0.0 GA indexer (2026-12-22) for the 5 changed monitors: one device over the
+  threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+  grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+  field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 - The agent side (`packs/jt-pbs/agent/agent.conf`, group `pbs`) is unchanged.
 
 ## Not ported, and why
@@ -67,8 +79,8 @@ Ported from jt-pbs 1.2.1 (4.x) and tested on the shared 5.0.0-rc2 test machine w
 
 ## Open questions
 
-- The `df -P` line shape (`ossec: output: 'df -P': ...`) is the 4.x agent's; not verified with a 5.0
-  agent.
+- The `df -P` line starts with `ossec: output: 'df -P':` from a 4.x agent and with `wazuh: output: ...`
+  from a 5.0 agent; both are read (the 5.0 prefix was seen on a real 5.0.0 agent).
 - 4.x relied on the agent group to drop GET/HEAD and routine lines of the access log and the task
   archive; the agent.conf is unchanged, so this still holds.
 - Detector size: 71 rules, more than the default `plugins.security_analytics.max_rules_per_detector`

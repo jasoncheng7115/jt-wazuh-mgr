@@ -1,0 +1,49 @@
+# jt-waf-block (agent/jt-waf-block.py), the fail2ban action that asks jt-waf-mgr to block an address
+# at the reverse proxy. It writes through syslog:
+#   INFO ban 203.0.113.7 source=mail2/zimbra-webmail: done (HTTP 201)
+#   INFO unban 203.0.113.7 source=mail2/zimbra-webmail: done (HTTP 200)
+#   INFO ban 10.0.5.20 skipped: not a public address
+#   ERROR ban 203.0.113.7 source=mail2/zimbra-webmail: jt-waf-mgr answered HTTP 409 blocks_off
+#   ERROR ban 203.0.113.7: bad source 'x y'
+#   ERROR ban: not an address: 'nonsense'
+# event.action is proxy-ban / proxy-unban, not ban / unban: the local ban is its own event and the
+# monitors that count bans must not count it twice. rule.name is the jail (after the slash of
+# source=host/jail), event.reason the text after the address and the source.
+name: decoder/jt-fail2ban-waf-block/0
+enabled: true
+metadata:
+  title: jt-waf-block (blocks at the reverse proxy)
+  author: Jason Tools
+  description: Result of fail2ban's calls to jt-waf-mgr (address blocked or released at the reverse proxy).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-waf-block' AND regex_match($message, '^(INFO|ERROR) (ban|unban)[ :]')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: fail2ban
+      - event.dataset: fail2ban.waf-block
+      - event.category: array_append(network)
+      - observer.vendor: Jason Tools
+      - observer.product: jt-waf-block
+      - event.action: proxy-ban
+      - log.level: info
+      - source.address: "regex_extract($message, '^(?:INFO|ERROR) (?:ban|unban) ([0-9A-Fa-f.:]*[0-9A-Fa-f])[: ]')"
+      - rule.name: "regex_extract($message, '^(?:INFO|ERROR) (?:ban|unban) [^ ]+ source=(?:[^ :]*/)?([^ :/]+): ')"
+      - event.reason: "regex_extract($message, '^(?:INFO|ERROR) (?:ban|unban)(?: [0-9A-Fa-f.:]+)?:? (?:source=[^ ]+: )?(.*)$')"
+  - check: "regex_match($message, '^(INFO|ERROR) unban')"
+    map:
+      - event.action: proxy-unban
+  - check: "starts_with($message, 'ERROR ')"
+    map:
+      - log.level: error
+      - event.outcome: failure
+  - check: "starts_with($message, 'INFO ') AND exists($event.reason) AND starts_with($event.reason, 'done (HTTP ')"
+    map:
+      - event.outcome: success
+  - check: "exists($source.address) AND (is_ipv4($source.address) OR is_ipv6($source.address))"
+    map:
+      - source.ip: $source.address
+      - related.ip: array_append($source.address)

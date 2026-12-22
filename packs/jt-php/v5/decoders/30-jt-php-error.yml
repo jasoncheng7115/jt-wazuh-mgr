@@ -14,6 +14,9 @@
 # Fields: source.ip / source.address (the client), log.level, process.pid, url.original and
 # http.request.method (nginx: the request), message (the PHP message), event.dataset
 # jt-php.nginx-error or jt-php.apache-error, tag jt-php.early-oom.
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-php-error/0
 enabled: true
 metadata:
@@ -67,3 +70,9 @@ normalize:
   - check: "exists($_pe.client) AND regex_match($_pe.client, '^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$')"
     map:
       - source.ip: $_pe.client
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

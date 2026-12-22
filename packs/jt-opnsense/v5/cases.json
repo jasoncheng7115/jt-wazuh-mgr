@@ -2,6 +2,9 @@
  {
   "event": "Oct  9 16:41:57 fw1.example.com audit[17624]: /index.php: Successful login for user 'root' from: 10.0.0.200",
   "location": "/var/ossec/logs/opnsense_syslog.log",
+  "fields": {
+   "host.hostname": "fw1.example.com"
+  },
   "rules": [
    "131533"
   ],
@@ -468,6 +471,9 @@
  {
   "event": "Oct  6 07:09:31 fw1.example.com configd.py[965]: action allowed firmware.update for user root",
   "location": "/var/ossec/logs/opnsense_syslog.log",
+  "fields": {
+   "host.hostname": "fw1.example.com"
+  },
   "rules": [
    "131541"
   ],
@@ -744,6 +750,9 @@
  {
   "event": "Oct 11 10:00:00 fw1.example.com charon[456]: 10[IKE] <con1|3> IKE_SA con1[3] established between 192.0.2.1[fw1.example.com]...198.51.100.8[peer.example.net]",
   "location": "/var/ossec/logs/opnsense_syslog.log",
+  "fields": {
+   "host.hostname": "fw1.example.com"
+  },
   "rules": [
    "131581"
   ],
@@ -1388,6 +1397,15 @@
   "note": "1.2.2: agent-side awk folds pkg audit (freebsd/pkg src/audit.c) into one line; OPNsense 26.7 package names, epoch ',1' kept"
  },
  {
+  "event": "wazuh: output: 'jt-opnsense-pkg-audit': 6 problem(s) in 6 package(s) found. Vulnerable: openvpn-2.7.7; openssl35-3.5.9; php85-8.5.11; lighttpd-1.4.85; strongswan-6.1.0; sqlite3-3.53.4,1. CVEs: 9.",
+  "location": "jt-opnsense-pkg-audit",
+  "rules": [
+   "131578"
+  ],
+  "from4x": "131578 L5",
+  "note": "1.2.2: agent-side awk folds pkg audit (freebsd/pkg src/audit.c) into one line; OPNsense 26.7 package names, epoch ',1' kept (5.0 agent)"
+ },
+ {
   "event": "ossec: output: 'jt-opnsense-pkg-audit': 14 problem(s) in 8 package(s) found. Vulnerable: openvpn-2.7.5; openssl-3.0.16,1; php83-8.3.23; nginx-1.26.3_2,3; curl-8.14.1; unbound-1.23.0; strongswan-6.0.1; libxml2-2.14.4. CVEs: 21.",
   "location": "jt-opnsense-pkg-audit",
   "rules": [
@@ -1429,6 +1447,15 @@
   ],
   "from4x": "131579 L7",
   "note": "synthesized; an older series"
+ },
+ {
+  "event": "wazuh: output: 'jt-opnsense-version': OPNsense 24.7.12_4 (amd64)",
+  "location": "jt-opnsense-version",
+  "rules": [
+   "131579"
+  ],
+  "from4x": "131579 L7",
+  "note": "synthesized; an older series (5.0 agent)"
  },
  {
   "event": "ossec: output: 'jt-opnsense-version': OPNsense 26.1.8 (amd64)",

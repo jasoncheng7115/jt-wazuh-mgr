@@ -235,7 +235,8 @@
   "fields": {
    "service.target.name": "usb",
    "event.action": "datastore-not-mounted",
-   "process.name": "proxmox-backup-proxy"
+   "process.name": "proxmox-backup-proxy",
+   "host.hostname": "pbs1"
   }
  },
  {
@@ -297,6 +298,9 @@
  {
   "event": "Oct  3 03:33:01 pbs1 proxmox-backup-api[3400750]: could not notify via target `smtp-relay`: could not notify via endpoint(s): smtp-relay: Connection error: error:0A000086:SSL routines:tls_post_process_server_certificate:certificate verify failed:../ssl/statem/statem_clnt.c:2124: (IP address mismatch)",
   "location": "/var/log/syslog",
+  "fields": {
+   "host.hostname": "pbs1"
+  },
   "rules": [
    "131816"
   ],
@@ -1214,6 +1218,20 @@
   }
  },
  {
+  "event": "wazuh: output: 'df -P': /dev/sdb1                    10574932480 6638660736 3936271744      95% /mnt/datastore/store3",
+  "location": "df -P",
+  "rules": [
+   "131892"
+  ],
+  "from4x": "131892 L10",
+  "note": "PBS-formatted disk, no list needed (5.0 agent)",
+  "fields": {
+   "volume.mount_name": "/mnt/datastore/store3",
+   "event.reason": "95% full",
+   "event.action": "datastore-usage-high"
+  }
+ },
+ {
   "event": "ossec: output: 'df -P': /dev/sdc1                    10574932480 6638660736 3936271744      100% /mnt/datastore/usb",
   "location": "df -P",
   "rules": [
@@ -1253,6 +1271,15 @@
   ],
   "from4x": "131893 L12",
   "note": "optional command, 99%"
+ },
+ {
+  "event": "wazuh: output: 'jt-pbs-datastores': tank                         10574932480 6638660736 3936271744      99% /tank",
+  "location": "jt-pbs-datastores",
+  "rules": [
+   "131893"
+  ],
+  "from4x": "131893 L12",
+  "note": "optional command, 99% (5.0 agent)"
  },
  {
   "event": "ossec: output: 'jt-pbs-datastores': tank                         10574932480 6638660736 3936271744      65% /tank",

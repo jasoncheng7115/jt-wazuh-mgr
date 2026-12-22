@@ -299,7 +299,13 @@
   "location": "/var/log/zimbra.log",
   "rules": [],
   "from4x": "3332 L5",
-  "note": "4.x case 38: synthesized: SMTP AUTH failures are the built-in 3332/3357"
+  "note": "4.x case 38: synthesized: SMTP AUTH failures are the built-in 3332/3357 [5.x: counted by monitor 100998]",
+  "fields": {
+   "event.action": "sasl-failed",
+   "source.ip": "203.0.113.5",
+   "host.hostname": "zcs1",
+   "event.outcome": "failure"
+  }
  },
  {
   "event": "Oct 10 10:00:00 zcs1 amavis[12345]: (12345-05) Blocked INFECTED (Eicar-Signature) {DiscardedInbound,Quarantined}, [203.0.113.5]:40000 [203.0.113.5] <a@example.org> -> <user1@example.com>, quarantine: virus-abc, Queue-ID: 4B1C2D3E4F, Message-ID: <x@example.org>, mail_id: abc, Hits: -, size: 1234, 120 ms",
@@ -794,7 +800,23 @@
    "100930"
   ],
   "from4x": "100930 L7",
-  "note": "4.x case 99: synthesized | 3.2: level 7"
+  "note": "4.x case 99: synthesized | 3.2: level 7",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
+ },
+ {
+  "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/ModifyPrefsRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZPZB/71;soapId=1;] soap - ModifyPrefsRequest elapsed=20",
+  "location": "/opt/zimbra/log/mailbox.log",
+  "rules": [],
+  "fields": {
+   "tags": [
+    "zimbra.zpush"
+   ]
+  },
+  "from4x": "100816 negative",
+  "note": "near miss: Z-Push saves a preference for the account; not a settings change for monitor 100816 (4.x leaves user agents starting ZPZB/ out)"
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/EnableTwoFactorAuthRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - EnableTwoFactorAuthRequest elapsed=120",
@@ -803,7 +825,11 @@
    "100851"
   ],
   "from4x": "100851 L12",
-  "note": "4.x case 100: synthesized"
+  "note": "4.x case 100: synthesized",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/CreateAppSpecificPasswordRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - CreateAppSpecificPasswordRequest elapsed=120",
@@ -812,7 +838,10 @@
    "100851"
   ],
   "from4x": "100851 L12",
-  "note": "4.x case 101: synthesized"
+  "note": "4.x case 101: synthesized",
+  "fields": {
+   "tags": "zimbra.settings-change"
+  }
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs2.example.com:22443/service/soap/ChangePasswordRequest] [name=user1@example.com;mid=13;oip=198.51.100.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ChangePasswordRequest elapsed=120",
@@ -821,7 +850,11 @@
    "100932"
   ],
   "from4x": "100932 L3",
-  "note": "4.x case 102: synthesized"
+  "note": "4.x case 102: synthesized",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com:7071/service/admin/soap/CreateAccountRequest] [name=admin@example.com;oip=10.0.0.25;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - CreateAccountRequest elapsed=40",
@@ -1489,7 +1522,11 @@
    "100814"
   ],
   "from4x": "100814 L3",
-  "note": "4.x case 182: 3.2: sending identity created"
+  "note": "4.x case 182: 3.2: sending identity created",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyIdentityRequest] [name=user1@example.com;aname=zimbra;mid=13;ua=zmprov/10.1.20_GA_10120;soapId=1;] soap - ModifyIdentityRequest elapsed=120",
@@ -1503,7 +1540,11 @@
   "location": "/opt/zimbra/log/mailbox.log",
   "rules": [],
   "from4x": "100815 L2",
-  "note": "4.x case 184: 3.2: preferences saved: recorded only"
+  "note": "4.x case 184: 3.2: preferences saved: recorded only",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-11 10:00:00,100 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyFilterRulesRequest] [name=user1@example.com;mid=13;oip=10.0.0.60;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - ModifyFilterRulesRequest elapsed=120",
@@ -1512,7 +1553,11 @@
    "100930"
   ],
   "from4x": "100930 L7",
-  "note": "4.x case 185: 3.2: filter rules changed from a private address: level 7"
+  "note": "4.x case 185: 3.2: filter rules changed from a private address: level 7",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "2026-10-11 12:00:00,000 INFO  [qtp350068407-9:https://zcs1.example.com/service/soap/AuthRequest] [] misc - Access from IP 203.0.113.5 suspended, for repeated failed login.",
@@ -2071,7 +2116,7 @@
    "100837"
   ],
   "from4x": "100998 L14",
-  "note": "4.x case 264: 3.3: eight Postfix SASL failures from one address (built-in 3357), then an SMTP AUTH success from it (audit.log); Postfix line shape from Postfix smtpd_sasl_glue.c; 4.x with a preceding line; 4.x correlation (Postfix 3357 then a login from that address) not ported; the case tests the last event"
+  "note": "4.x case 264: 3.3: eight Postfix SASL failures from one address (built-in 3357), then an SMTP AUTH success from it (audit.log); Postfix line shape from Postfix smtpd_sasl_glue.c; 4.x with a preceding line; monitor 100998 on 5.x; the case tests the last event"
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:smtp://zcs1.example.com:7073/service/admin/soap/] [name=user33@example.com;oip=203.0.113.87;oport=40113;oproto=smtp;soapId=1;] security - cmd=Auth; account=user33@example.com; protocol=soap;",
@@ -2087,7 +2132,13 @@
   "location": "/var/log/zimbra.log",
   "rules": [],
   "from4x": "3332 L5",
-  "note": "4.x case 266: 3.3: the Postfix copy of an SMTP AUTH failure is the built-in 3332 (not changed by the pack)"
+  "note": "4.x case 266: 3.3: the Postfix copy of an SMTP AUTH failure is the built-in 3332 (not changed by the pack) [5.x: counted by monitor 100998]",
+  "fields": {
+   "event.action": "sasl-failed",
+   "source.ip": "203.0.113.86",
+   "host.hostname": "zcs1",
+   "event.outcome": "failure"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/AuthRequest] [name=user34@example.com;mid=9;oip=203.0.113.88;ua=ZimbraWebClient - GC152 (Win)/10.1.20_GA_4893;] SoapEngine - handler exception: authentication failed for [user34@example.com], invalid two-factor code",
@@ -2144,7 +2195,11 @@
    "100935"
   ],
   "from4x": "100935 L5",
-  "note": "4.x case 273: 3.3: recovery address set (service/mail/SetRecoveryAccount.java, 10.1.20; mailbox.log names the operation only)"
+  "note": "4.x case 273: 3.3: recovery address set (service/mail/SetRecoveryAccount.java, 10.1.20; mailbox.log names the operation only)",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/GrantRightsRequest] [name=user37@example.com;mid=13;oip=10.0.0.62;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - GrantRightsRequest elapsed=12",
@@ -2153,7 +2208,11 @@
    "100935"
   ],
   "from4x": "100935 L5",
-  "note": "4.x case 274: 3.3: rights on the account granted (send-as, send-on-behalf, free/busy)"
+  "note": "4.x case 274: 3.3: rights on the account granted (send-as, send-on-behalf, free/busy)",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/RevokeRightsRequest] [name=user37@example.com;mid=13;oip=10.0.0.62;ua=ZimbraWebClient - FF152 (Mac)/10.1.20_GA_4893;soapId=1;] soap - RevokeRightsRequest elapsed=12",
@@ -2176,7 +2235,11 @@
    "100932"
   ],
   "from4x": "100816 L12",
-  "note": "4.x case 277: 3.3: first login from a new public address, then password changed by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+  "note": "4.x case 277: 3.3: first login from a new public address, then password changed by the same account: account takeover chain; 4.x with a preceding line; the correlation is monitor 100816; the case tests the tag of the last event it counts",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/DisableTwoFactorAuthRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - DisableTwoFactorAuthRequest elapsed=12",
@@ -2185,7 +2248,11 @@
    "100851"
   ],
   "from4x": "100816 L12",
-  "note": "4.x case 278: 3.3: first login from a new public address, then two-factor turned off by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+  "note": "4.x case 278: 3.3: first login from a new public address, then two-factor turned off by the same account: account takeover chain; 4.x with a preceding line; the correlation is monitor 100816; the case tests the tag of the last event it counts",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/CreateAppSpecificPasswordRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - CreateAppSpecificPasswordRequest elapsed=12",
@@ -2194,7 +2261,10 @@
    "100851"
   ],
   "from4x": "100816 L12",
-  "note": "4.x case 279: 3.3: first login from a new public address, then application password created by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+  "note": "4.x case 279: 3.3: first login from a new public address, then application password created by the same account: account takeover chain; 4.x with a preceding line; the correlation is monitor 100816; the case tests the tag of the last event it counts",
+  "fields": {
+   "tags": "zimbra.settings-change"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/SetRecoveryAccountRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - SetRecoveryAccountRequest elapsed=12",
@@ -2203,7 +2273,11 @@
    "100935"
   ],
   "from4x": "100816 L12",
-  "note": "4.x case 280: 3.3: first login from a new public address, then recovery address set by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+  "note": "4.x case 280: 3.3: first login from a new public address, then recovery address set by the same account: account takeover chain; 4.x with a preceding line; the correlation is monitor 100816; the case tests the tag of the last event it counts",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ModifyFilterRulesRequest] [name=user39@example.com;mid=13;oip=203.0.113.91;ua=Mozilla/5.0;soapId=2;] soap - ModifyFilterRulesRequest elapsed=12",
@@ -2212,7 +2286,11 @@
    "100930"
   ],
   "from4x": "100816 L12",
-  "note": "4.x case 281: 3.3: first login from a new public address, then filter rules changed by the same account: account takeover chain; 4.x with a preceding line; 4.x correlation (new public login then a settings change) not ported; the case tests the last event"
+  "note": "4.x case 281: 3.3: first login from a new public address, then filter rules changed by the same account: account takeover chain; 4.x with a preceding line; the correlation is monitor 100816; the case tests the tag of the last event it counts",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "2026-10-15 10:00:00,000 INFO  [qtp350068407-1:https://zcs1.example.com/service/soap/ChangePasswordRequest] [name=user40@example.com;mid=13;oip=203.0.113.92;ua=Mozilla/5.0;soapId=2;] soap - ChangePasswordRequest elapsed=12",
@@ -2221,7 +2299,11 @@
    "100932"
   ],
   "from4x": "100932 L3",
-  "note": "4.x case 282: 3.3 near miss: the new-address login was another account; 4.x with a preceding line"
+  "note": "4.x case 282: 3.3 near miss: the new-address login was another account; 4.x with a preceding line",
+  "fields": {
+   "tags": "zimbra.settings-change",
+   "network.direction": "external"
+  }
  },
  {
   "event": "203.0.113.93:62030 - - [15/Oct/2026:10:00:00 +0800]  \"GET https://zcs1.example.com/home/user1%40example.com/?fmt=tgz&types=message,contact&emptyname=No+Data&charset=UTF-8&callback=ZmImportExportController.exportDone HTTP/2.0\" 200 497 \"https://zcs1.example.com/\" \"Mozilla/5.0\" \"127.0.1.1:8443\" \"10.0.0.34:22443\"",
@@ -2690,6 +2772,567 @@
   "note": "5.x script (GA run): the indexer inventory cannot be read; sent as the 4.x inventory failure (wdb_error) with the detail naming the indexer",
   "fields": {
    "event.action": "wdb-error"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100803"
+  ],
+  "from4x": "100803 L15",
+  "note": "webfile: 4.x case 244: unknown JSP written, writer known (whodata) (5.0 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/bash",
+   "user.effective.name": "zimbra",
+   "user.name": "user1",
+   "event.action": "created",
+   "file.name": "shell.jsp"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100803"
+  ],
+  "from4x": "100803 L15",
+  "note": "webfile: 4.x case 244: unknown JSP written, writer known (whodata) (4.14 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/bash",
+   "user.effective.name": "zimbra",
+   "user.name": "user1",
+   "event.action": "created",
+   "file.name": "shell.jsp"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: 4.x case 245: the same without whodata (5.0 agent shape)",
+  "fields": {
+   "file.path": "/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp",
+   "event.dataset": "zimbra.webfile",
+   "tags": "zimbra.webfile-nonstock"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: 4.x case 245: the same without whodata (4.14 agent shape)",
+  "fields": {
+   "file.path": "/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp",
+   "event.dataset": "zimbra.webfile",
+   "tags": "zimbra.webfile-nonstock"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty/webapps/service/x.war\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: the older jetty path, a war file (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty/webapps/service/x.war\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: the older jetty path, a war file (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\", \"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100803"
+  ],
+  "from4x": "100803 L15",
+  "note": "webfile: unknown JSP rewritten (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\", \"mtime\"], \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100803"
+  ],
+  "from4x": "100803 L15",
+  "note": "webfile: unknown JSP rewritten (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\", \"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: unknown JSP rewritten, writer unknown (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\", \"mtime\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: unknown JSP rewritten, writer unknown (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: unknown JSP removed (4.x takes deletions too) (5.0 agent shape)",
+  "fields": {
+   "event.action": "deleted"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: unknown JSP removed (4.x takes deletions too) (4.14 agent shape)",
+  "fields": {
+   "event.action": "deleted"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/up.jspx\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/cpio\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100979"
+  ],
+  "from4x": "100979 L15",
+  "note": "webfile: written by cpio: mail-triggered drop (5.0 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/cpio"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/up.jspx\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/cpio\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100979"
+  ],
+  "from4x": "100979 L15",
+  "note": "webfile: written by cpio: mail-triggered drop (4.14 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/cpio"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/up.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/opt/zimbra/common/sbin/amavisd\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100979"
+  ],
+  "from4x": "100979 L15",
+  "note": "webfile: written by amavisd (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/up.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/opt/zimbra/common/sbin/amavisd\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100979"
+  ],
+  "from4x": "100979 L15",
+  "note": "webfile: written by amavisd (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100960"
+  ],
+  "from4x": "100960 L13",
+  "note": "webfile: only the time changed on an unknown JSP: timestomping (5.0 agent shape)",
+  "fields": {
+   "event.action": "modified"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"mtime\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100960"
+  ],
+  "from4x": "100960 L13",
+  "note": "webfile: only the time changed on an unknown JSP: timestomping (4.14 agent shape)",
+  "fields": {
+   "event.action": "modified"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/touch\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100960"
+  ],
+  "from4x": "100960 L13",
+  "note": "webfile: the same with the writer known: 100960 is tried before 100802/100803 (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"mtime\"], \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/touch\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100960"
+  ],
+  "from4x": "100960 L13",
+  "note": "webfile: the same with the writer known: 100960 is tried before 100802/100803 (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.permissions\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: permissions changed on an unknown JSP: not timestomping (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"permission\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100802"
+  ],
+  "from4x": "100802 L14",
+  "note": "webfile: permissions changed on an unknown JSP: not timestomping (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/lib/ext/evil/evil.jar\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: unknown jar in lib/ext, one finding whether or not the writer is known (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/lib/ext/evil/evil.jar\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: unknown jar in lib/ext, one finding whether or not the writer is known (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/lib/ext/evil/evil.conf\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: any file type in lib/ext (5.0 agent shape)",
+  "fields": {
+   "file.path": "/opt/zimbra/lib/ext/evil/evil.conf"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/lib/ext/evil/evil.conf\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: any file type in lib/ext (4.14 agent shape)",
+  "fields": {
+   "file.path": "/opt/zimbra/lib/ext/evil/evil.conf"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/lib/ext/evil/evil.jar\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: time-only change in lib/ext: 100960 covers the web applications only (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/lib/ext/evil/evil.jar\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"mtime\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100806"
+  ],
+  "from4x": "100806 L15",
+  "note": "webfile: time-only change in lib/ext: 100960 covers the web applications only (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\", \"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock JSP rewritten (5.0 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/bash",
+   "tags": "zimbra.webfile-stock-changed"
+  }
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\", \"mtime\"], \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock JSP rewritten (4.14 agent shape)",
+  "fields": {
+   "process.executable": "/usr/bin/bash",
+   "tags": "zimbra.webfile-stock-changed"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.hash.sha256\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty/webapps/zimbra/public/login.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock JSP under the older jetty path, only SHA256 reported (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock JSP under the older jetty path, only SHA256 reported (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\", \"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/lib/ext/network/zimbranetwork.jar\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock extension jar rewritten (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/lib/ext/network/zimbranetwork.jar\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\", \"mtime\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [
+   "100808"
+  ],
+  "from4x": "100808 L13",
+  "note": "webfile: stock extension jar rewritten (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.permissions\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100801 L0",
+  "note": "webfile: near miss: stock file, permissions only (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"permission\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100801 L0",
+  "note": "webfile: near miss: stock file, permissions only (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.mtime\"]}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100801 L0",
+  "note": "webfile: near miss: stock file, time only (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"changed_attributes\": [\"mtime\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100801 L0",
+  "note": "webfile: near miss: stock file, time only (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock file added (an upgrade with a current list) (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock file added (an upgrade with a current list) (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock file removed (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/login.jsp\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock file removed (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/lib/ext/network/zimbranetwork.jar\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock extension jar added (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/lib/ext/network/zimbranetwork.jar\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: stock extension jar added (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/notes.html\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: not an executable type in the web applications (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/notes.html\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: not an executable type in the web applications (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp.bak\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: the extension must be at the end (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/zimbra/jetty_base/webapps/zimbra/public/shell.jsp.bak\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "100800 L1",
+  "note": "webfile: near miss: the extension must be at the end (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/var/www/html/shell.jsp\", \"mode\": \"whodata\", \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "webfile: near miss: a JSP outside Zimbra (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/www/html/shell.jsp\", \"version\": 2.0, \"mode\": \"whodata\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"audit\": {\"user_id\": \"0\", \"user_name\": \"root\", \"process_name\": \"/usr/bin/bash\", \"process_id\": 4242, \"ppid\": 4200, \"effective_uid\": \"999\", \"effective_name\": \"zimbra\", \"group_id\": \"999\", \"group_name\": \"zimbra\", \"audit_uid\": \"1000\", \"audit_name\": \"user1\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "webfile: near miss: a JSP outside Zimbra (4.14 agent shape)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 1234, \"permissions\": [\"rw-r--r--\"], \"uid\": \"999\", \"owner\": \"zimbra\", \"gid\": \"999\", \"group\": \"zimbra\", \"inode\": \"3437466\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}, \"path\": \"/srv/backup/opt/zimbra/lib/ext/evil/evil.jar\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "webfile: near miss: a copy of the tree elsewhere (5.0 agent shape)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/srv/backup/opt/zimbra/lib/ext/evil/evil.jar\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1791684000, \"attributes\": {\"type\": \"file\", \"size\": 1234, \"perm\": \"rw-r--r--\", \"uid\": \"999\", \"gid\": \"999\", \"user_name\": \"zimbra\", \"group_name\": \"zimbra\", \"inode\": 1312, \"mtime\": 1791684000, \"hash_md5\": \"0cc175b9c0f1b6a831c399e269772661\", \"hash_sha1\": \"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8\", \"hash_sha256\": \"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "webfile: near miss: a copy of the tree elsewhere (4.14 agent shape)"
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/smtpd[12345]: warning: SASL authentication failure: Password verification failed",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "sasl: near miss, a line without a client address is not counted",
+  "fields": {
+   "event.action": "postfix"
+  }
+ },
+ {
+  "event": "Oct 10 10:00:00 zcs1 postfix/smtps/smtpd[12345]: warning: mail.example.net[2001:db8::25]: SASL PLAIN authentication failed: authentication failure, sasl_username=user1@example.com",
+  "location": "/var/log/zimbra.log",
+  "rules": [],
+  "from4x": "3332 L5",
+  "note": "sasl: named IPv6 client",
+  "fields": {
+   "event.action": "sasl-failed",
+   "source.ip": "2001:db8::25"
   }
  }
 ]

@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.64.0
+# jt-wazuh-mgr v1.65.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.64.0-blue)
+![Version](https://img.shields.io/badge/version-1.65.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -105,6 +105,8 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **瀏覽所有規則**：可排序、可搜尋、分頁的規則表格；可依等級範圍、檔案、類型（自訂／內建）篩選
 - **規則階層視覺化**：以可收合的樹狀圖呈現父子關係（`if_sid`、`if_matched_sid`）
 - 點選任一規則 ID 跳至其階層檢視；展開可檢視完整規則 XML 並語法上色
+- **解碼器階層**在同一個檢視中：根解碼器與其下的解碼器，可用解碼器名稱或檔名搜尋
+- **任何大小的 CDB 清單**：分頁顯示，可搜尋鍵與值，並可逐筆新增、修改、刪除
 
 ### 規則套件
 - Jason Tools 維護的**偵測規則系列目錄**，可直接從介面安裝
@@ -116,11 +118,12 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - 需要管理端以外設定（Sysmon 過濾條件、auditd、agent 群組、syslog 轉送）的套件附**部署說明**：逐步編號、可複製的指令、每一步的確認方式，以及可檢視或下載的 agent 端檔案
 - 檔案是手動複製進去的套件會顯示為**已安裝（未登記）**，不再被判成和自己衝突
 - **「主動回應」分頁：** 一頁看到防護了哪些項目（每項一張卡片，白話寫出什麼情況會觸發、會做什麼、持續多久、在哪台主機執行、觸發了幾次）、目前封鎖中的位址與剩餘時間、每天的封鎖與隔離檔案數，以及最近的動作。jt-waf-mgr 的封鎖與 YARA 隔離也包含在內；設定 AI 唯讀 indexer 連線時，紀錄涵蓋叢集所有節點。「永不封鎖（例外）」在同一處管理例外（弱點掃描器、監控主機）：寫進每個節點的 `white_list` 與 AI 的永不封鎖清單，並可加備註
+- **「syslog 中繼」分頁，給不能安裝 agent 的設備用**（防火牆、交換器、NAS）：由一台已安裝 Wazuh agent 的 Linux 主機接收 syslog，每台設備寫成一個檔案，再由 agent 送到 manager。本頁管理設備清單（位址、名稱、記錄格式），產生設定 rsyslog、檔案輪替與每五分鐘檢查一次的腳本，並顯示每台設備的記錄是否送達。可以替每台設備送出測試記錄再用代碼查詢；也可以在設定之前先貼上設備的記錄行，看中繼主機會寫成什麼、Wazuh 能否辨識。設備停止送出、出現不在清單的來源、磁碟快滿都會告警。Wazuh 5.x 本身不再接收 syslog，要透過中繼主機收集；本頁也能啟用設備需要的 Wazuh 5.x 內建整合（預設都是停用）
 - **主動回應（選用）：** 套件可以提供回應（例如封鎖暴力破解的來源）。安裝時一項都不啟用；每一項都寫明封鎖什麼、在哪裡封鎖與風險。啟用會把加了標記的區塊寫進叢集每個節點的 `ossec.conf`、逐一驗證，任一節點不接受就全部還原；停用會把檔案完整還原。頁面也會顯示各節點的 `white_list`，以及哪些 manager 還需要重新啟動
 - **裝上去就安靜：** 沒有任何套件需要先填站台清單才不洗版。登入成功只在有意義時告警（內建管理帳號、公開位址、多次失敗後的成功、帳號第一次從某位址出現）；允許清單只是選用的微調
 - **跨服務的帳號安全：** 各套件以同一種方式標記每一次登入嘗試，所以同一個位址同時對 SSO、郵件伺服器與 Nextcloud 噴灑密碼、或緊接著登入成功，會是一則告警而不是三則互不相干的告警；郵件帳號另有接管鏈（新位址登入後設定轉寄、改密碼或關閉兩步驟驗證）、SMTP／ActiveSync 密碼噴灑與信箱被大量拉取的偵測
 - **每個套件都附 Wazuh 看板**（Explore → Dashboards）：告警數、各等級趨勢、最常觸發的規則、代理程式、來源位址與帳號、最新告警，只看該套件自己的規則編號。可在套件視窗以 dashboard 使用者匯入，或下載檔案到 Saved objects 匯入（離線可用）
-- 內建 38 個套件：Wazuh 評得太低或根本不告警的弱點（CISA KEV 弱點升為 level 12、未評分的弱點不再沉默）以及 Node.js／Python 版本與 nodejs.org、python.org 比對、跨服務帳號安全、網頁探測與外洩（敏感檔案與漏洞端點，以及是否真的被取走；Apache、nginx 與 IIS，含 IIS／ASP.NET 的攻擊手法）、PHP（不必等 CVE 資料，直接找出少了 php.net 安全性版本或分支已停止支援的主機；工作程序當掉、設定後門、上傳目錄的 web shell、由 PHP 啟動的指令）、Linux 主機完整性（帳號檔、sudo、所有排程位置、systemd、PAM、preload、SSH 金鑰）、執行中 Docker 容器映像的弱點（Trivy，每日掃描，含 CISA KEV）、可攜式程式偵測（Windows/Linux/macOS）、IP 威脅情資、惡意程式雜湊比對、可讀的告警摘要信、Zimbra、Z-Push、Proxmox VE 與 Ceph、Proxmox Backup Server、Proxmox Mail Gateway、OPNsense、ShareTech（眾至）防火牆、ModSecurity WAF 稽核記錄、Zenarmor、AdGuard Home、fail2ban、Keycloak、Univention Corporate Server／Samba AD、Nextcloud、LibreNMS、Synology DSM、Odoo、Jitsi Meet、Zulip（寄不出去的信）、Docker、RustDesk 伺服器、jt-ipam 與 jt-vc-portal、以 YARA-X 掃描 FIM 在網站與暫存路徑回報的檔案（含隔離，以及每台主機每日的健康回報）、機密資料夾的存取軌跡（誰用什麼程式讀取、修改或刪除了哪個檔案；Linux auditd 與 Windows 物件存取稽核）、Sysmon 與 Defender 看得到但 Wazuh 內建規則不告警的 Windows 攻擊手法（刪除陰影複本、清除事件記錄、傾印 LSASS、停用安全工具、新增 Defender 排除項、LOLBin 代理執行、Office 開出 shell、C2 預設具名管道、未簽章驅動程式、偵察指令爆量）、Wazuh 自身的健康（重要代理程式離線、代理程式一天沒有回報、事件佇列溢出），以及 AI 程式代理（Claude Code、Codex、opencode、Gemini CLI、Cursor、GitHub Copilot）在主機上動作的稽核記錄。每個套件都依廠商文件、產品原始碼中的實際記錄格式、資安公告（含 CISA KEV）與 MITRE ATT&CK 檢查過，並在拋棄式 Wazuh manager 容器裡逐案測試
+- 內建 40 個套件：Wazuh 評得太低或根本不告警的弱點（CISA KEV 弱點升為 level 12、未評分的弱點不再沉默）以及 Node.js／Python 版本與 nodejs.org、python.org 比對、跨服務帳號安全、網頁探測與外洩（敏感檔案與漏洞端點，以及是否真的被取走；Apache、nginx 與 IIS，含 IIS／ASP.NET 的攻擊手法）、PHP（不必等 CVE 資料，直接找出少了 php.net 安全性版本或分支已停止支援的主機；工作程序當掉、設定後門、上傳目錄的 web shell、由 PHP 啟動的指令）、Linux 主機完整性（帳號檔、sudo、所有排程位置、systemd、PAM、preload、SSH 金鑰）、執行中 Docker 容器映像的弱點（Trivy，每日掃描，含 CISA KEV）、可攜式程式偵測（Windows/Linux/macOS）、IP 威脅情資、惡意程式雜湊比對、可讀的告警摘要信、Zimbra、Z-Push、Proxmox VE 與 Ceph、Proxmox Backup Server、Proxmox Mail Gateway、OPNsense、ShareTech（眾至）防火牆、ModSecurity WAF 稽核記錄、Zenarmor、AdGuard Home、fail2ban、Keycloak、Univention Corporate Server／Samba AD、Nextcloud、LibreNMS、Oxidized、Synology DSM、Odoo、Jitsi Meet、Zulip（寄不出去的信）、Docker、RustDesk 伺服器、jt-ipam 與 jt-vc-portal、以 YARA-X 掃描 FIM 在網站與暫存路徑回報的檔案（含隔離，以及每台主機每日的健康回報）、機密資料夾的存取軌跡（誰用什麼程式讀取、修改或刪除了哪個檔案；Linux auditd 與 Windows 物件存取稽核）、Sysmon 與 Defender 看得到但 Wazuh 內建規則不告警的 Windows 攻擊手法（刪除陰影複本、清除事件記錄、傾印 LSASS、停用安全工具、新增 Defender 排除項、LOLBin 代理執行、Office 開出 shell、C2 預設具名管道、未簽章驅動程式、偵察指令爆量）、Wazuh 自身的健康（重要代理程式離線、代理程式一天沒有回報、事件佇列溢出），以及 AI 程式代理（Claude Code、Codex、opencode、Gemini CLI、Cursor、GitHub Copilot）在主機上動作的稽核記錄，以及上述 syslog 中繼主機。每個套件都依廠商文件、產品原始碼中的實際記錄格式、資安公告（含 CISA KEV）與 MITRE ATT&CK 檢查過，並在拋棄式 Wazuh manager 容器裡逐案測試
 
 ### 安全性
 - 所有參數皆做輸入驗證；防範指令注入與路徑穿越
@@ -148,6 +151,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Agent 升級 | ![Upgrade 1](screenshots/11_upgrade_agent_1.png) ![Upgrade 2](screenshots/11.5_upgrade_agent_2.png) ![Upgrade 3](screenshots/12_upgrade_agent_3.png) |
 | Agent 詳細資訊 | ![Agent Detail](screenshots/13_agent_detail.png) |
 | 資產清單（跨所有 agent 搜尋） | ![Inventory](screenshots/14_inventory.png) |
+| syslog 中繼（不能安裝 agent 的設備） | ![Syslog relay](screenshots/22_syslog_relay.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |
 | 規則套件詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | 依檔名檢視規則 | ![Rules by file](screenshots/17_rules_by_file.png) |

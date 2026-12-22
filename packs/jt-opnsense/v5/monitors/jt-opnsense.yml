@@ -8,6 +8,8 @@
 # without a session, unknown IKE peers) that have no finding on 5.x: those monitors count this pack's
 # events by tag. 4.x ignore= has no equivalent: a bucket-level monitor keeps one active alert per
 # bucket while it keeps matching.
+# Where a monitor counts per firewall it groups by host.hostname, the name in the syslog header: firewalls
+# send syslog, so they normally share the agent of one relay (wazuh.agent.name).
 # Levels: 4.x 5-6 -> low, 8 -> medium, 10-12 -> high.
 
 # ---- web interface -----------------------------------------------------------------------------
@@ -58,7 +60,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-opnsense-131517}
   window: 5m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10
 
 # 4.x: eight failures for one account in two minutes (SSH with a password, the console, IPsec users;
@@ -118,7 +120,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-opnsense-131583}
   window: 5m
-  group_by: [wazuh.agent.name, network.name]
+  group_by: [host.hostname, network.name]
   count: 8
 
 # 4.x: ten IKE requests from one address that is not a configured peer in ten minutes (131587, level 2).

@@ -1,0 +1,28 @@
+# A notification that Proxmox VE could not deliver (proxmox-notify), logged by whichever program sent
+# it. The host's backup, fencing and update alerts are not reaching anyone while this goes on.
+#   could not notify via target `mail1`: SMTP request failed: Connection error
+# Field use: orchestrator.resource.name (the notification target), orchestrator.resource.type
+# notification-target, error.message (why), event.action notification-failed.
+name: decoder/jt-proxmox-notify/0
+enabled: true
+metadata:
+  title: Proxmox VE notification failures
+  author: Jason Tools
+  description: Notifications that Proxmox VE could not deliver through one of its targets.
+  references:
+    - https://git.proxmox.com/?p=proxmox.git
+parents:
+  - decoder/jt-syslog/0
+check: "regex_match($process.name, '^(pve-notify-worker|pvescheduler|pveupdate|vzdump|pvesh)$') AND regex_match($message, '^could not notify via target `[^`]+`: ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: proxmox
+      - event.dataset: proxmox.notification
+      - observer.vendor: Proxmox
+      - observer.product: Proxmox VE
+      - event.action: notification-failed
+      - event.outcome: failure
+      - orchestrator.resource.type: notification-target
+      - orchestrator.resource.name: "regex_extract($message, '^could not notify via target `([^`]+)`: ')"
+      - error.message: "regex_extract($message, '^could not notify via target `[^`]+`: (.*)$')"

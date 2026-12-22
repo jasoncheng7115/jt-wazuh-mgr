@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -433,6 +434,23 @@ class TestPeerDeclaration(WebUITestCase):
                         'the worker was never written to: %s' % endpoints)
         self.assertIn('node-02', originals)
 
+    def test_a_worker_that_answers_late_is_asked_again(self):
+        """A worker compiling a large list answers after the API's ten seconds."""
+        self._install_api()
+        good, tries = web_ui.WazuhAPISession.request_raw, []
+
+        def slow(_self, method, endpoint, **kwargs):
+            tries.append(method)
+            if len(tries) in (1, 3):
+                return False, 'Timeout executing API request'
+            return good(_self, method, endpoint, **kwargs)
+        web_ui.WazuhAPISession.request_raw = slow
+        with self.app.test_request_context(), mock.patch.object(web_ui.time, 'sleep') as pause:
+            originals, failures = self._run(self._peers_fn(), ['etc/lists/x'])
+        self.assertEqual((failures, list(originals)), ([], ['node-02']))
+        self.assertEqual(tries, ['GET', 'GET', 'PUT', 'PUT', 'GET'])
+        self.assertEqual(pause.call_count, 2)
+
     def test_a_failing_peer_is_reported_rather_than_ignored(self):
         self._install_api(put_ok=False)
         with self.app.test_request_context():
@@ -700,6 +718,7 @@ class TestCapabilityGuardedRoutes(WebUITestCase):
 
     GUARDED = [
         ('get', '/api/rules'), ('get', '/api/decoders'), ('get', '/api/lists'),
+        ('get', '/api/decoders/hierarchy'), ('get', '/api/lists/entries'), ('post', '/api/lists/entry'),
         ('post', '/api/logtest'), ('get', '/api/packs'),
         ('post', '/api/agents/reconnect'), ('post', '/api/cluster/reload-ruleset'),
     ]

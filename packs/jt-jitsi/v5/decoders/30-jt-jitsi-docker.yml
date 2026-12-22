@@ -3,6 +3,9 @@
 #   {"log":"2026-10-11 03:00:00 meet.jitsi:auth_token  warn\tError verifying token ...\n","stream":"stdout","time":"..."}
 # decoder/jt-core/0 has parsed the JSON into _tmp_json. Only Jitsi's own line shapes are taken, so the
 # other containers in the same wildcard stay with their own decoders. The trailing newline is dropped.
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-jitsi-docker/0
 enabled: true
 metadata:
@@ -17,3 +20,9 @@ check: 'exists($_tmp_json.log) AND is_string($_tmp_json.log) AND (regex_match($_
 normalize:
   - map:
       - _tmp.jline: regex_extract($_tmp_json.log, '^([^\\n]*)')
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

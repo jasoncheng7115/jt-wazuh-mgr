@@ -723,5 +723,282 @@
   "rules": [],
   "from4x": "none L0",
   "note": "synthesized from fail2ban 1.1.1 source, near miss: healthy status"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': fail2ban-client failed",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "from4x": "131072 L10",
+  "fields": {
+   "event.dataset": "fail2ban.health",
+   "event.action": "health-not-running",
+   "message": "fail2ban-client failed"
+  },
+  "note": "4.x agent: the command failed"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': 2026-10-11 10:00:00,000 fail2ban                [4242]: ERROR   Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "from4x": "131072 L10",
+  "fields": {
+   "event.action": "health-not-running"
+  },
+  "note": "4.x agent: server not running; one finding, not 131071 and not 131060"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': Unable to contact server. Is it running?",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "note": "4.x agent: older client wording"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': |- Number of jail:\t0",
+  "location": "fail2ban-health",
+  "rules": [
+   "131073"
+  ],
+  "from4x": "131073 L10",
+  "fields": {
+   "event.action": "health-no-jail"
+  },
+  "note": "4.x agent: no jail"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': 2026-10-11 10:00:00,000 fail2ban                [4242]: ERROR   Permission denied to socket: /var/run/fail2ban/fail2ban.sock, (you must be root)",
+  "location": "fail2ban-health",
+  "rules": [
+   "131071"
+  ],
+  "from4x": "131071 L5",
+  "fields": {
+   "event.action": "health-error"
+  },
+  "note": "4.x agent: other error"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': |- Number of jail:\t10",
+  "location": "fail2ban-health",
+  "rules": [],
+  "fields": {
+   "event.action": "health-status"
+  },
+  "note": "4.x agent: near miss, the count ends in 0"
+ },
+ {
+  "event": "ossec: output: 'fail2ban-health': Status",
+  "location": "fail2ban-health",
+  "rules": [],
+  "fields": {
+   "event.action": "health-status"
+  },
+  "note": "4.x agent: first line of the output"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': fail2ban-client failed",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "from4x": "131072 L10",
+  "fields": {
+   "event.dataset": "fail2ban.health",
+   "event.action": "health-not-running",
+   "message": "fail2ban-client failed"
+  },
+  "note": "5.0 agent header: the command failed"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': 2026-10-11 10:00:00,000 fail2ban                [4242]: ERROR   Failed to access socket path: /var/run/fail2ban/fail2ban.sock. Is fail2ban running?",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "from4x": "131072 L10",
+  "fields": {
+   "event.action": "health-not-running"
+  },
+  "note": "5.0 agent header: server not running; one finding, not 131071 and not 131060"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': Unable to contact server. Is it running?",
+  "location": "fail2ban-health",
+  "rules": [
+   "131072"
+  ],
+  "note": "5.0 agent header: older client wording"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': |- Number of jail:\t0",
+  "location": "fail2ban-health",
+  "rules": [
+   "131073"
+  ],
+  "from4x": "131073 L10",
+  "fields": {
+   "event.action": "health-no-jail"
+  },
+  "note": "5.0 agent header: no jail"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': 2026-10-11 10:00:00,000 fail2ban                [4242]: ERROR   Permission denied to socket: /var/run/fail2ban/fail2ban.sock, (you must be root)",
+  "location": "fail2ban-health",
+  "rules": [
+   "131071"
+  ],
+  "from4x": "131071 L5",
+  "fields": {
+   "event.action": "health-error"
+  },
+  "note": "5.0 agent header: other error"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': |- Number of jail:\t2",
+  "location": "fail2ban-health",
+  "rules": [],
+  "from4x": "none L0",
+  "fields": {
+   "event.action": "health-status"
+  },
+  "note": "5.0 agent header: near miss, healthy status"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': |- Number of jail:\t10",
+  "location": "fail2ban-health",
+  "rules": [],
+  "fields": {
+   "event.action": "health-status"
+  },
+  "note": "5.0 agent header: near miss, the count ends in 0"
+ },
+ {
+  "event": "wazuh: output: 'fail2ban-health': Status",
+  "location": "fail2ban-health",
+  "rules": [],
+  "fields": {
+   "event.action": "health-status"
+  },
+  "note": "5.0 agent header: first line of the output"
+ },
+ {
+  "event": "wazuh: output: 'other-check': fail2ban-client failed",
+  "location": "other-check",
+  "rules": [],
+  "note": "near miss: another alias is not this decoder"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: INFO ban 203.0.113.7 source=mail2/zimbra-webmail: done (HTTP 201)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131075"
+  ],
+  "from4x": "131075 L3",
+  "fields": {
+   "event.action": "proxy-ban",
+   "event.outcome": "success",
+   "source.ip": "203.0.113.7",
+   "rule.name": "zimbra-webmail",
+   "event.reason": "done (HTTP 201)"
+  },
+  "note": "blocked at the proxy; event.action is not \"ban\", so the ban monitors do not count it"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: INFO unban 203.0.113.7 source=mail2/zimbra-webmail: done (HTTP 200)",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131076 L2",
+  "fields": {
+   "event.action": "proxy-unban",
+   "event.outcome": "success",
+   "source.ip": "203.0.113.7"
+  },
+  "note": "4.x level 2"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: INFO ban 10.0.5.20 skipped: not a public address",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131076 L2",
+  "fields": {
+   "event.action": "proxy-ban",
+   "source.ip": "10.0.5.20",
+   "event.reason": "skipped: not a public address"
+  },
+  "note": "4.x level 2"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: ERROR ban 203.0.113.7 source=mail2/zimbra-webmail: jt-waf-mgr answered HTTP 409 blocks_off",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131077"
+  ],
+  "from4x": "131077 L10",
+  "fields": {
+   "log.level": "error",
+   "event.outcome": "failure",
+   "source.ip": "203.0.113.7",
+   "event.reason": "jt-waf-mgr answered HTTP 409 blocks_off"
+  },
+  "note": "refused by jt-waf-mgr; one finding, not 131060"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: ERROR ban 2001:db8::7 source=mail2/zimbra-webmail: jt-waf-mgr unreachable (URLError)",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131077"
+  ],
+  "from4x": "131077 L10",
+  "fields": {
+   "source.ip": "2001:db8::7",
+   "rule.name": "zimbra-webmail"
+  },
+  "note": "IPv6, unreachable"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: ERROR ban 203.0.113.7: bad source 'x y'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131077"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7",
+   "event.reason": "bad source 'x y'"
+  },
+  "note": "the colon is not part of the address"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: ERROR ban: not an address: 'nonsense'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131077"
+  ],
+  "fields": {
+   "event.action": "proxy-ban",
+   "event.reason": "not an address: 'nonsense'"
+  },
+  "note": "no address at all; 4.x: decoder needs an address, no alert"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 jt-waf-block: ERROR unban 203.0.113.7 source=mail2/zimbra-webmail: jt-waf-mgr answered HTTP 500 error",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131077"
+  ],
+  "fields": {
+   "event.action": "proxy-unban"
+  },
+  "note": "a failed release"
+ },
+ {
+  "event": "Nov 13 17:40:00 mail2 otherprog: ERROR ban 203.0.113.7 source=mail2/zimbra-webmail: jt-waf-mgr answered HTTP 409 blocks_off",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "note": "near miss: another program"
  }
 ]

@@ -1,6 +1,9 @@
 # The Jicofo, Videobridge or Jibri log file read by the agent directly (4.x shape 2:
 # /var/log/jitsi/*.log, Jibri's log.0.txt). The Java format does not start with a timestamp:
 #   Jibri 2026-09-30 22:21:03.411 INFO: [60] JibriManager.startFileRecording#128: Starting a file recording, ...
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-jitsi-file/0
 enabled: true
 metadata:
@@ -15,3 +18,9 @@ check: 'regex_match($event.original, ''^(?:Jicofo|JVB|Jibri|Jigasi) [0-9]{4}-[0-
 normalize:
   - map:
       - _tmp.jline: $event.original
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

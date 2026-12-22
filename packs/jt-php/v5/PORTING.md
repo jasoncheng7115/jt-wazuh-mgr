@@ -5,7 +5,7 @@ machine with `tools/pack5_dev.py all jt-php`: **116/116 cases pass** (96 derived
 of `tests/pack_cases/jt-php.json`: each of the 23 FIM cases twice, as a 4.x agent and as a 5.0 agent
 sends it; 20 added for 5.x). 5.x support is beta.
 
-Count: 4.x 46 rules; 39 ported as Sigma rules, 2 as monitors (133128, 133134), 2 below level 3 not
+Count: 4.x 46 rules; 39 ported as Sigma rules, 2 as monitors (133128 in two entries, 133134), 2 below level 3 not
 ported (133101, 133172), and the level-0 bases 133100, 133120, 133121 became decoder conditions.
 Decoders: 5 (`jt-php-versions`, `jt-php-fpm`, `jt-php-fpm-syslog`, `jt-php-fpm-event`,
 `jt-php-error`). KVDBs: none (the 4.x pack has no CDB list). `manager.yml` lists
@@ -150,11 +150,23 @@ this pack is a login attempt).
 
 ## Monitors (monitors/jt-php.yml)
 
-- 133128: 3 findings of 133122 / 133123 / 133126 / 133127 per agent in 10 minutes.
-- 133134: 5 findings of 133130-133133 per agent in 10 minutes.
-4.x counted the rule group on one host; the monitors count the same rules' findings per
-`wazuh.agent.name`. Not created on the test machine (the brief forbids `monitors` there); their
-bodies build with `lib/pack5.py monitor_body`.
+- 133128, first entry: 3 findings of 133123 / 133126 / 133127 per `host.hostname` in 10 minutes.
+- 133128, second entry: 3 findings of 133122 per `wazuh.agent.name` in 10 minutes.
+- 133134: 5 findings of 133130-133133 per `host.hostname` in 10 minutes.
+
+4.x counted the rule group on one host. 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. `host.hostname` (the
+syslog header) tells the hosts apart. A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+`wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+composite aggregation silently leaves out documents that miss a field).
+133122 is the exception: the standard space decodes PHP-FPM's own log file and gives no `host.hostname`,
+so it has its own entry, per agent (that file is always read on the PHP host). A host that logs the same
+crashes to both places is counted in each entry on its own, not added up.
+
+Verified on the 5.0.0 GA indexer (2026-12-22) for the first entry of 133128 and for 133134: one device over the
+threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 
 ## Not ported, and why
 

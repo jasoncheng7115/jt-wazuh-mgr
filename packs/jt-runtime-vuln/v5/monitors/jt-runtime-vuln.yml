@@ -5,7 +5,8 @@
 #   group_by    the composite buckets
 #   count       alert when a bucket holds at least this many documents
 # 4.x 133252 counted 133250 events (frequency 3, timeframe 600, no same_* option; the description
-# says "on this host"): here per agent that sent the kernel line.
+# says "on this host"): here per host.hostname, the host in the syslog header of the kernel line (one
+# agent may forward the kernel lines of several hosts).
 
 - id: '133252'
   title: "jt-runtime: Node.js processes segfaulted 3 or more times in 10 minutes on one host: possible exploitation of a memory-corruption bug, update Node.js"
@@ -13,5 +14,5 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-runtime-vuln-133250}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 3

@@ -5,7 +5,9 @@
 # two different values" (as in jt-account-guard). Findings carry wazuh.rule.sigma_id; events of this
 # pack carry wazuh.integration.name jt-odoo and event.dataset odoo.log. Windows over findings are at
 # least 5 minutes (detectors write findings a minute or two late). A 4.x rule without any same_*
-# option counted per manager; here it counts per host (wazuh.agent.name).
+# option counted per manager; here it counts per Odoo host (host.hostname: the host
+# in the syslog header, which tells several hosts behind one syslog relay apart, or for the log file
+# the agent that read it).
 
 # ===== password guessing (4.x 132316, 132317, 132326) =====
 # 132316 (L10): eight failed logins from one address in five minutes, whatever the account.
@@ -102,7 +104,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-odoo-132322}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10
 
 # 132328 (L7): twenty signups in ten minutes. A signup is 4.x level 2 (no finding): reads the events.
@@ -112,7 +114,7 @@
   source: events
   match: {wazuh.integration.name: jt-odoo, event.action: signup-mail}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 20
 
 # 132331 (L10): four wrong two-factor codes for one account in ten minutes, the password accepted each time.
@@ -165,7 +167,7 @@
   source: events
   match: {wazuh.integration.name: jt-odoo, event.action: access-denied}
   window: 2m
-  group_by: [wazuh.agent.name, service.target.name, user.id]
+  group_by: [host.hostname, service.target.name, user.id]
   count: 15
 
 # 132388 (L7): ten exports by one user in ten minutes. 4.x counted only the exports no other export rule
@@ -176,7 +178,7 @@
   source: events
   match: {wazuh.integration.name: jt-odoo, event.action: data-export}
   window: 10m
-  group_by: [wazuh.agent.name, service.target.name, user.id]
+  group_by: [host.hostname, service.target.name, user.id]
   count: 10
 
 # 132381 (L7): thirty ERROR / CRITICAL records in five minutes.
@@ -186,7 +188,7 @@
   source: events
   match: {wazuh.integration.name: jt-odoo, event.dataset: odoo.log, log.level: [error, critical]}
   window: 5m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 30
 
 # 132391 (L6): twenty requests for missing pages from one address in a minute (scanner or content

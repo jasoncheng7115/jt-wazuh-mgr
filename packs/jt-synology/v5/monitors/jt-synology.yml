@@ -2,9 +2,7 @@
 # tools/pack5_dev.py format (see packs/jt-fail2ban/v5/monitors). Windows are at least 5 minutes
 # because detectors write findings one or two minutes late; where 4.x counted over a shorter time the
 # count is kept, so these fire somewhat more readily than on 4.x.
-# Not here: 132030, 132031 (a success after at least four failures) and 132037-132039 (a success from
-# an address or for an account that set off a brute force monitor): they need "N failures and then a
-# success" in one bucket, which a single count or distinct cannot express (see PORTING.md).
+# The "success after failures" rules (132030, 132031, 132037-132039) are at the end of the file.
 
 # 4.x 132024 / 132025: eight failures from one address in two minutes, split by internal and
 # external so a response can be tied to external addresses only. network.direction is set by the
@@ -80,3 +78,81 @@
   window: 5m
   group_by: [user.name]
   count: 100
+
+# --- a login after failures ---------------------------------------------------------------------
+# These read the events: a login from a private address is not a finding. A login is any of the four
+# actions below (4.x parents 132010-132013 and their children: DSM or a package, a file or other
+# service, a shell, an SMB share); a failure is login-failed only (4.x 132020). The login must not be
+# older than the first failure of the window, so a login before the failures raises nothing.
+#
+# 4.x gave one alert per login, the strongest rule that matched. The monitors split the same way:
+#   by address: 4 to 7 failures 132030; 8 or more 132037 (internal) or 132038 (external);
+#   by account: 4 to 9 failures 132031; 10 or more 132039; both only when the failures and the login
+#               do not all come from one address, which is the by-address case.
+# What can still raise two of them is listed in PORTING.md.
+
+# 4.x 132030 (L10): at least four failures from an address in ten minutes, then a login from it.
+- id: '132030'
+  title: "Synology DSM: a login from an address after at least 4 failed logins from that address"
+  level: high
+  source: events
+  match:
+    wazuh.integration.name: jt-synology
+    event.action: &logins_and_failures [login-failed, signed-in, logged-in, shell-logged-in, share-accessed]
+  window: 10m
+  group_by: [source.ip]
+  metrics: &after_failures
+    fails: {count: {event.action: login-failed}}
+    first_fail: {first: {event.action: login-failed}}
+    logins: {count: {event.action: &logins [signed-in, logged-in, shell-logged-in, share-accessed]}}
+    last_login: {last: {event.action: *logins}}
+  condition: "fails >= 4 && fails < 8 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 132031 (L10): at least four failures for an account in ten minutes, then a login of it. A failure
+# logged without an address (some SMB failures) counts as another place.
+- id: '132031'
+  title: "Synology DSM: a login of an account after at least 4 failed logins for it, not all from one address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-synology, event.action: *logins_and_failures}
+  window: 10m
+  group_by: [user.name]
+  metrics: &after_failures_places
+    <<: *after_failures
+    places: {distinct: source.ip}
+  condition: "fails >= 4 && fails < 10 && places >= 2 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 132037 / 132038 (L12): a login from an address that set off 132024 / 132025 in the last 30
+# minutes. A monitor cannot read another monitor's alerts, so the failures are counted again in the
+# same bucket: eight in the 30 minutes (4.x: eight within two of them).
+- id: '132037'
+  title: "Synology DSM: a login from an internal address that was brute forcing logins"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-synology, event.action: *logins_and_failures, network.direction: internal}
+  window: 30m
+  group_by: [source.ip]
+  metrics: *after_failures
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+- id: '132038'
+  title: "Synology DSM: a login from an external address that was brute forcing logins"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-synology, event.action: *logins_and_failures, network.direction: inbound}
+  window: 30m
+  group_by: [source.ip]
+  metrics: *after_failures
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+# 4.x 132039 (L12): a login of an account that set off 132026 in the last 30 minutes; ten failures for
+# it in the 30 minutes (4.x: ten within five of them).
+- id: '132039'
+  title: "Synology DSM: a login of an account after password guessing against it, not all from one address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-synology, event.action: *logins_and_failures}
+  window: 30m
+  group_by: [user.name]
+  metrics: *after_failures_places
+  condition: "fails >= 10 && places >= 2 && logins >= 1 && last_login >= first_fail"

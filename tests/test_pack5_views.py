@@ -187,6 +187,9 @@ class TestDecoderOrder(unittest.TestCase):
                 (('a', 'jt-ioc'), ('b', 'jt-web'), ('c', 'jt-docker'), ('d', 'jt-pmg'), ('e', 'site-own'))]
         with unittest.mock.patch.object(pack5, '_space_docs', lambda ix, kind, space, q=None: docs):
             self.assertEqual(pack5._ordered(None, ['a', 'b', 'c', 'd', 'e']), ['b', 'd', 'e', 'c', 'a'])
+        # jt-ioc takes every Windows event: behind it the file hashes of Sysmon are never looked up
+        self.assertLess(pack5.GENERIC_LAST.index('jt-malware-hash'), pack5.GENERIC_LAST.index('jt-ioc'))
+        self.assertEqual(pack5.GENERIC_LAST[-1], 'jt-syslog-relay')
 
 
 class TestScriptTemplateFloor(unittest.TestCase):

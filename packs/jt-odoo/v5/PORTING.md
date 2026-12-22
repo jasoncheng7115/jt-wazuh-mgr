@@ -73,17 +73,28 @@ logins and listed service accounts; 132340 excludes the actions, backups and sel
 from a private address gives no finding, and 4.x counted the listed service accounts too; "after" is
 "the latest login is not older than the first failure"), 132323, 132331, 132339, 132342, 132357
 (findings), 132328, 132371, 132381, 132388, 132391 (events: their 4.x base was level 1-2).
-A 4.x rule without same_* counted per manager; the monitors count per host. 4.x `different_*` became
+A 4.x rule without same_* counted per manager; the monitors count per host (`host.hostname`, see below). 4.x `different_*` became
 "at least two different values", as in jt-account-guard.
 
 All 16 monitor bodies were executed once as dry runs against the GA indexer
 (`POST _plugins/_alerting/monitors/_execute?dryrun=true` with the body, nothing saved): no input or
-trigger errors. They were **not run end to end** (no Odoo events or findings on the test machine, and
-`monitors` / `detector` change the shared custom space).
+trigger errors. Of these, only 132388 was run
+against data (see below); the others were **not** (no Odoo events or findings on the test machine).
 
 Known differences: 132388 counts every export (4.x only the exports no other export rule had raised);
 132391 also counts `/web/database/` 404s (4.x left them out); the guessing in 132318 / 132319 / 132327
 is counted over the 15-minute window of the login rule (4.x 5 / 15 / 15 minutes).
+
+**Which host is counted (2026-12-22).** 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. 132323, 132328, 132371, 132388 and
+132381 therefore group by `host.hostname` (the syslog header) instead of the agent. A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+`wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+composite aggregation silently leaves out documents that miss a field).
+
+Verified on the 5.0.0 GA indexer (2026-12-22) for 132323, 132328, 132371, 132381 and 132388: one device over the
+threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 
 ## Not ported, and why
 

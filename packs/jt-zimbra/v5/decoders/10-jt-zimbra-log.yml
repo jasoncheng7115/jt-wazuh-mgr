@@ -288,6 +288,12 @@ normalize:
     map:
       - tags: array_append(zimbra.service-account)
       - _z.svc: 'yes'
+  # settings an intruder changes first (4.x 100816 over 100930, 100814, 100815, 100932, 100851 and
+  # 100935): mail filters, identity, preferences, password, two-factor, recovery address, rights. Not
+  # Z-Push's own requests, nor Zimbra's tools where the 4.x rule left them out.
+  - check: "$event.dataset == 'zimbra.mailbox' AND not_exists($_z.zpush) AND (regex_match($event.action, '^(?:ModifyFilterRules|ModifyOutgoingFilterRules|ChangePassword|EnableTwoFactorAuth|DisableTwoFactorAuth|GenerateScratchCodes|CreateAppSpecificPassword|RevokeAppSpecificPassword|RevokeTrustedDevice)Request$') OR (not_exists($_z.tool) AND regex_match($event.action, '^(?:CreateIdentity|ModifyIdentity|ModifyPrefs|SetRecoveryAccount|GrantRights)Request$')))"
+    map:
+      - tags: array_append(zimbra.settings-change)
   # counted reads (4.x group zimbra_soap_read): content reads in the account's own session (100971),
   # searches except Z-Push's folder listing (100929), delegated reads from a public address (100898)
   - check: "$_z.lg == 'soap' AND $event.dataset == 'zimbra.mailbox' AND not_exists($_z.tool) AND not_exists($_z.svc) AND not_exists($_z.aname) AND regex_match($event.action, '^(?:GetMsgRequest|GetConvRequest|ExportContactsRequest|GetContactsRequest|SearchGalRequest)$')"

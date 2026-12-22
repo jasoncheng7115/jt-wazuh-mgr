@@ -52,7 +52,9 @@ ran there once in 5.x mode, `tests/test_pack5_runtime_vuln.py` covers the 5.x br
   `python3`, `python2.*`, `python3.*` or `libpython*.so`, and not Node.js (4.x tried 133250 first).
   `node_exporter` is not Node.js (case).
 - **133252** (three Node.js crashes in ten minutes): monitor `monitors/jt-runtime-vuln.yml`, findings of
-  133250 grouped by `wazuh.agent.name`.
+  133250 grouped by `host.hostname`, not by the agent: kernel lines of several hosts can be relayed through one
+  agent, and the kernel line always has a syslog header. Verified on the GA indexer (2026-12-22): one host
+  with 3 findings gives a bucket, two hosts behind one agent with 3 between them give none.
 
 Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10-12 -> high. `alert_by_email` has no
 equivalent (5.x has no maild).

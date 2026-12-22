@@ -1,0 +1,39 @@
+# JSON records of a device behind the relay that no other pack takes:
+#   Dec 22 10:00:00 device1 {"event_type":"login","user":"alice"}
+# The root decoder has parsed the body and set host.hostname. The record is kept in message, where it can
+# be searched, and the addresses and user of common key names go to their usual fields. This integration
+# is tried last (GENERIC_LAST in lib/pack5.py), so a pack that knows the record wins.
+name: decoder/jt-syslog-relay-json/0
+enabled: true
+metadata:
+  title: JSON records behind the syslog relay
+  author: Jason Tools
+  description: JSON records that arrive through the syslog relay and belong to no other pack.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "exists($_tmp.headed_json) AND starts_with($wazuh.protocol.location, '/var/log/jt-syslog-relay/')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-syslog-relay
+      - event.dataset: jt-syslog-relay.json
+      - message: $_tmp.headed_json
+      - related.hosts: array_append($host.hostname)
+      - _tmp.src: $_tmp_json.client_ip
+      - _tmp.src: $_tmp_json.remote_addr
+      - _tmp.src: $_tmp_json.src
+      - _tmp.src: $_tmp_json.source_ip
+      - _tmp.src: $_tmp_json.src_ip
+      - _tmp.src: $_tmp_json.srcip
+      - _tmp.dst: $_tmp_json.dst
+      - _tmp.dst: $_tmp_json.destination_ip
+      - _tmp.dst: $_tmp_json.dest_ip
+      - _tmp.dst: $_tmp_json.dst_ip
+      - _tmp.dst: $_tmp_json.dstip
+      - _tmp.user: $_tmp_json.username
+      - _tmp.user: $_tmp_json.user
+      - source.ip: "regex_extract($_tmp.src, '^([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+|[0-9A-Fa-f:]*:[0-9A-Fa-f:]+)$')"
+      - destination.ip: "regex_extract($_tmp.dst, '^([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+|[0-9A-Fa-f:]*:[0-9A-Fa-f:]+)$')"
+      - user.name: "regex_extract($_tmp.user, '^(.+)$')"

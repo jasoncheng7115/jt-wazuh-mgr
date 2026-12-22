@@ -46,8 +46,14 @@ generated files are the source now.
   and `user.name` (with the realm), `event.category: authentication`, `event.outcome`. PMG writes no
   address on a successful login.
 - **Monitors** (`monitors/jt-pmg.yml`, 11): 132405, 132496, 132490, 132494, 132429, 132446, 132448,
-  132484, 132476, 132478, 132458. Built with `lib/pack5.py monitor_body` locally (bodies checked); not
-  created or dry-run on the test machine (`monitors` is outside this port's brief).
+  132484, 132476, 132478, 132458. 
+  5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+  Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. Several gateways behind one relay would have
+  been added up, so all 11 group by `host.hostname` (the syslog header, present on every event of this
+  pack) instead of the agent. Verified on the 5.0.0 GA indexer (2026-12-22) for all 11 monitors: one device over the
+  threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+  grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+  field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 - The agent side (`packs/jt-pmg/agent/agent.conf`, group `pmg`, the pmgproxy.log filters) is unchanged.
 - No Windows eventchannel or FIM cases exist in this pack.
 

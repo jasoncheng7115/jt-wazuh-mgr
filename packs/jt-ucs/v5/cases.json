@@ -2,6 +2,9 @@
  {
   "event": "2026-10-05T08:42:09.794649+08:00 dc1-example slapd[1996]: conn=1305771 fd=25 ACCEPT from IP=198.51.100.68:34167 (IP=0.0.0.0:7389)",
   "location": "/var/log/syslog",
+  "fields": {
+   "host.hostname": "dc1-example"
+  },
   "rules": [],
   "from4x": "131400 L1 (4.x case 0)",
   "note": "real dc1; connection open quieted (built-in 2508 was level 3, ~7,000 a day) [5.x: no finding (4.x level 1 or a built-in rule)]"
@@ -238,6 +241,17 @@
   "rules": [],
   "from4x": "131425 L1 (4.x case 27)",
   "note": "real dc1; DC machine password rotation stays quiet [5.x: the last line only; one of 2 lines] [5.x: no finding (4.x level 1 or a built-in rule)]"
+ },
+ {
+  "event": "2026-10-02T08:14:12.716309+08:00 dc1-example slapd[1996]: conn=1300006 op=30 MOD dn=\"uid=Administrator,cn=users,dc=example,dc=com\"",
+  "location": "/var/log/syslog",
+  "fields": {
+   "host.hostname": "dc1-example",
+   "event.action": "ldap-modify",
+   "tags": "ucs.dn-privileged-user"
+  },
+  "rules": [],
+  "note": "the MOD dn= line that monitor 131427 joins to the MOD attr= line below"
  },
  {
   "event": "2026-10-02T08:14:12.716900+08:00 dc1-example slapd[1996]: conn=1300006 op=30 MOD attr=krb5Key krb5KeyVersionNumber userPassword sambaNTPassword sambaPwdLastSet pwhistory",

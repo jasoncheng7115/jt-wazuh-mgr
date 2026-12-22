@@ -3,6 +3,9 @@
 #   2026-08-20T18:33:36+08:00: authentication failure; rhost=[::ffff:192.0.2.13]:19433 user=root@pam msg=authentication error - AUTH_ERR (7)
 # The text after the timestamp goes to message, the same field the syslog copy of a failure ends up in,
 # so decoder/jt-pbs/0 classifies both the same way.
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-pbs-authlog/0
 enabled: true
 metadata:
@@ -18,3 +21,9 @@ normalize:
   - map:
       - message: "regex_extract($event.original, '^[^ ]+: (.*)$')"
       - event.dataset: pbs.auth
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

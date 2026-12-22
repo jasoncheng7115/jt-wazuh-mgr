@@ -489,8 +489,15 @@
   "location": "192.0.2.20",
   "rules": [],
   "from4x": "132030 L10",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); four failures from the address, then success; 4.x case replayed 5 lines; 5.x checks the last one; 4.x 132030 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132030"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); four failures from the address, then success; 4.x case replayed 5 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132030, which reads the fields checked here",
+  "monitor": "132030",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "bob",
+   "source.ip": "10.0.0.32",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [bob] from [10.0.0.32] signed in to [DSM] successfully via [password].",
@@ -504,16 +511,30 @@
   "location": "192.0.2.20",
   "rules": [],
   "from4x": "132031 L10",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); four failures for the account from four addresses, then success; 4.x case replayed 5 lines; 5.x checks the last one; 4.x 132031 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132031"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); four failures for the account from four addresses, then success; 4.x case replayed 5 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132031, which reads the fields checked here",
+  "monitor": "132031",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "erin",
+   "source.ip": "10.0.1.9",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [bob] from [10.0.0.33] signed in to [DSM] successfully via [password].",
   "location": "192.0.2.20",
   "rules": [],
   "from4x": "132037 L12",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success from an internal address that set off brute force; 4.x case replayed 9 lines; 5.x checks the last one; 4.x 132037 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132037"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success from an internal address that set off brute force; 4.x case replayed 9 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132037, which reads the fields checked here",
+  "monitor": "132037",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "bob",
+   "source.ip": "10.0.0.33",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [bob] from [203.0.113.32] signed in to [DSM] successfully via [password].",
@@ -522,16 +543,30 @@
    "132017"
   ],
   "from4x": "132038 L12",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success from an external address that set off brute force; 4.x case replayed 9 lines; 5.x checks the last one; 4.x 132038 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132038"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success from an external address that set off brute force; 4.x case replayed 9 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132038, which reads the fields checked here",
+  "monitor": "132038",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "bob",
+   "source.ip": "203.0.113.32",
+   "network.direction": "inbound"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [dave] from [10.0.0.77] signed in to [DSM] successfully via [password].",
   "location": "192.0.2.20",
   "rules": [],
   "from4x": "132039 L12",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success for an account after password guessing against it; 4.x case replayed 11 lines; 5.x checks the last one; 4.x 132039 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132039"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); success for an account after password guessing against it; 4.x case replayed 11 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132039, which reads the fields checked here",
+  "monitor": "132039",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "dave",
+   "source.ip": "10.0.0.77",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [admin] from [10.0.0.34] signed in to [DSM] successfully via [password].",
@@ -540,16 +575,30 @@
    "132018"
   ],
   "from4x": "132030 L10",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); built-in admin after failures: the after-failure rule wins over 132018; 4.x case replayed 5 lines; 5.x checks the last one; 4.x 132030 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132030"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); built-in admin after failures: the after-failure rule wins over 132018; 4.x case replayed 5 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132030, which reads the fields checked here",
+  "monitor": "132030",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "admin",
+   "source.ip": "10.0.0.34",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [svc-listed] from [10.0.0.35] signed in to [DSM] successfully via [password].",
   "location": "192.0.2.20",
   "rules": [],
   "from4x": "132030 L10",
-  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); a listed service account after failures: wins over the level 0 allowlist; 4.x case replayed 5 lines; 5.x checks the last one; 4.x 132030 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132030"
+  "note": "real sample from a DSM 7 NAS (alerts.json / tcpdump), account and addresses sanitized (shape); a listed service account after failures: wins over the level 0 allowlist; 4.x case replayed 5 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132030, which reads the fields checked here",
+  "monitor": "132030",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "signed-in",
+   "user.name": "svc-listed",
+   "source.ip": "10.0.0.35",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [ops] from [10.0.0.41] logged in successfully via [SSH].",
@@ -558,8 +607,15 @@
    "132034"
   ],
   "from4x": "132030 L10",
-  "note": "shape from published real-device samples (FarmhouseNetworking/Wazuh-Synology, st0rm-cr0w and Tomo-9925 decoders, Xboarder56 issue #2) (shape); shell login after failures; 4.x case replayed 5 lines; 5.x checks the last one; 4.x 132030 (success after failures) needs a sequence the monitor format cannot express: not ported",
-  "monitor": "132030"
+  "note": "shape from published real-device samples (FarmhouseNetworking/Wazuh-Synology, st0rm-cr0w and Tomo-9925 decoders, Xboarder56 issue #2) (shape); shell login after failures; 4.x case replayed 5 lines; 5.x checks the last one; 5.x: the login after failures is monitor 132030, which reads the fields checked here",
+  "monitor": "132030",
+  "fields": {
+   "wazuh.integration.name": "jt-synology",
+   "event.action": "shell-logged-in",
+   "user.name": "ops",
+   "source.ip": "10.0.0.41",
+   "network.direction": "internal"
+  }
  },
  {
   "event": "Oct 11 11:12:30 nas1 Connection: User [guest] from [10.0.0.44] logged in successfully via [SMB].",

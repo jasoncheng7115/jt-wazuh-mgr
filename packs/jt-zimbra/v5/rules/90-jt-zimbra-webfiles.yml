@@ -1,0 +1,123 @@
+# jt-zimbra rules for Wazuh 5.x (beta)
+# Part 9: file integrity events of the Zimbra web application and Java extension directories, compared
+# with the site's stock file list by decoder/jt-zimbra-fim/0 (KVDB jt-zimbra-webfiles). Sigma rules
+# evaluated by the indexer over this pack's events; each carries the tag jt.rule.<id> of the 4.x rule
+# it replaces. The decoder gives every event exactly one verdict tag, in the order the 4.x rules were
+# tried, so one event gives one finding. Levels: 10-13 -> high, 14-15 -> critical.
+
+- metadata:
+    title: "Zimbra: non-stock executable file {{event.action}} in the web directory, strongly suggests a web shell: {{file.path}}"
+    author: Jason Tools
+    description: "A jsp, jspx, class, war or jar file that is not in the stock file list was created, changed or removed under the Zimbra web applications; the writing process is unknown (no whodata). After a Zimbra upgrade the KVDB jt-zimbra-webfiles must be regenerated, otherwise the files the upgrade replaced are reported."
+    references: ["Migrated from jt-zimbra 4.x rule 100802 (level 14)"]
+  sigma_id: jt-zimbra-100802
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and not writer
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-nonstock"}
+    writer: {tags: "zimbra.webfile-writer-known"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100802, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: web shell {{event.action}}: {{file.path}} by {{process.executable}}, user {{user.effective.name}}"
+    author: Jason Tools
+    description: "As 100802, with the writing process known (whodata: auditd on the agent). After a Zimbra upgrade the KVDB jt-zimbra-webfiles must be regenerated, otherwise the files the upgrade replaced are reported."
+    references: ["Migrated from jt-zimbra 4.x rule 100803 (level 15)"]
+  sigma_id: jt-zimbra-100803
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and writer and not mail
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-nonstock"}
+    writer: {tags: "zimbra.webfile-writer-known"}
+    mail: {tags: "zimbra.webfile-mail-writer"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100803, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: file in the web directory written by a mail-handling process, mail-triggered file drop of the CVE-2022-41352 class: {{file.path}} by {{process.executable}}"
+    author: Jason Tools
+    description: "As 100803, written by amavis, cpio, unrar, tar, pax, perl or clam: the archive unpacking path of incoming mail."
+    references: ["Migrated from jt-zimbra 4.x rule 100979 (level 15)"]
+  sigma_id: jt-zimbra-100979
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel and mail
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-nonstock"}
+    mail: {tags: "zimbra.webfile-mail-writer"}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1566], name: [Phishing]}
+    subtechnique: {id: [T1566.001], name: [Spearphishing Attachment]}
+  tags: [jt.rule.100979, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: non-stock module {{event.action}} in the Java extension directory, can hijack authentication and steal cleartext passwords: {{file.path}}"
+    author: Jason Tools
+    description: "Any file under /opt/zimbra/lib/ext that is not in the stock file list. After a Zimbra upgrade the KVDB jt-zimbra-webfiles must be regenerated, otherwise the files the upgrade replaced are reported."
+    references: ["Migrated from jt-zimbra 4.x rule 100806 (level 15)"]
+  sigma_id: jt-zimbra-100806
+  enabled: true
+  status: experimental
+  level: critical
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-ext-nonstock"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+  tags: [jt.rule.100806, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: contents of a stock file changed: {{file.path}} by {{process.executable}}"
+    author: Jason Tools
+    description: "A file of the stock list was rewritten (its MD5, SHA1 or SHA256 changed). Every Zimbra upgrade rewrites stock files and gives one batch of these, as on 4.x: treat it as the upgrade record and regenerate the list."
+    references: ["Migrated from jt-zimbra 4.x rule 100808 (level 13)"]
+  sigma_id: jt-zimbra-100808
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-stock-changed"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1505], name: [Server Software Component]}
+    subtechnique: {id: [T1505.003], name: [Web Shell]}
+  tags: [jt.rule.100808, jt.pack.jt-zimbra]
+
+- metadata:
+    title: "Zimbra: only the modification time changed on a non-stock executable file in the web directory, suggests timestomping: {{file.path}}"
+    author: Jason Tools
+    description: "A jsp, jspx, class, war or jar file that is not in the stock file list had its time changed and nothing else."
+    references: ["Migrated from jt-zimbra 4.x rule 100960 (level 13)"]
+  sigma_id: jt-zimbra-100960
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-zimbra}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: "jt-zimbra", event.dataset: "zimbra.webfile", tags: "zimbra.webfile-mtime-only"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+    subtechnique: {id: [T1070.006], name: [Timestomp]}
+  tags: [jt.rule.100960, jt.pack.jt-zimbra]

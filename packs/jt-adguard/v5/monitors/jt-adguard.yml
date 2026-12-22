@@ -4,10 +4,13 @@
 # group. Format: see packs/jt-fail2ban/v5/monitors/jt-fail2ban.yml (tools/pack5_dev.py monitors).
 #
 # First time seen (4.x <if_fts />, keyed on client address and domain, kept forever on the node's
-# disk) becomes "first in the window": a monitor that groups by agent, client and domain with
+# disk) becomes "first in the window": a monitor that groups by AdGuard host, client and domain with
 # count 1 over 24 hours. A bucket-level alert stays active while its bucket exists and is not raised
 # again, so a pair alerts once, and again only after it has been quiet for a whole window. Expect one
 # burst after installing (every active pair), then the new pairs, as with 4.x.
+#
+# Per device: host.hostname, not wazuh.agent.name. Several AdGuard hosts behind one syslog relay all
+# arrive through the relay's agent; the host in the syslog header is what tells them apart.
 #
 # Monitors over events instead of findings count lines the per-event rules do not raise (4.x level
 # 0 or 2: bypass and other Security-list repeats, tunnels, Tor, Telegram, IP lookups, long labels).
@@ -20,7 +23,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-adguard-130901}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130914'
@@ -29,7 +32,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-adguard-130901}
   window: 10m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   distinct: {field: dns.question.name, gte: 3}
 
 - id: '130911'
@@ -38,7 +41,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-adguard-130901}
   window: 5m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 5
 
 # ---- DNS filtering bypass lists (relay probes are rule.category bypass-probe, not counted) --------
@@ -48,7 +51,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: bypass}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130912'
@@ -57,7 +60,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: bypass}
   window: 10m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 20
 
 # ---- other Security-group lists: first lookup per client and domain -------------------------------
@@ -67,7 +70,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: dyndns}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130953'
@@ -76,7 +79,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: rebind}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130955'
@@ -85,7 +88,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: abused-tld}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130957'
@@ -94,7 +97,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: nrd}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 # ---- volume of ordinary blocks (ads, trackers, other lists) ---------------------------------------
@@ -105,7 +108,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: blocked, rule.category: other}
   window: 5m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 250
 
 # ---- allowed queries -------------------------------------------------------------------------------
@@ -115,7 +118,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-adguard-130923}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130959'
@@ -124,7 +127,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: allowed, tags: jt-adguard.reverse-tunnel}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130961'
@@ -133,7 +136,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: allowed, tags: jt-adguard.tor}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130966'
@@ -142,7 +145,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: allowed, tags: jt-adguard.telegram-bot-api}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 1
 
 - id: '130968'
@@ -151,7 +154,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: allowed, tags: jt-adguard.ip-lookup}
   window: 24h
-  group_by: [wazuh.agent.name, source.ip, dns.question.name]
+  group_by: [host.hostname, source.ip, dns.question.name]
   count: 1
 
 - id: '130963'
@@ -160,7 +163,7 @@
   source: events
   match: {wazuh.integration.name: jt-adguard, event.action: allowed, tags: jt-adguard.long-label}
   window: 5m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 10
 
 # ---- web interface logins ---------------------------------------------------------------------------
@@ -170,7 +173,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-adguard-130931}
   window: 5m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   count: 8
 
 # 4.x: a success after three or more failures from the address within 10 minutes. A monitor here has
@@ -182,7 +185,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-adguard-130931, jt-adguard-130941, jt-adguard-130942]}
   window: 10m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   distinct: {field: event.action, gte: 2}
 
 - id: '130944'
@@ -191,5 +194,5 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-adguard-130932, jt-adguard-130941, jt-adguard-130942]}
   window: 30m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   distinct: {field: event.action, gte: 2}

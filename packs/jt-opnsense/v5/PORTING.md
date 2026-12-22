@@ -55,8 +55,14 @@ Every one of the 60 Sigma rules has at least one positive case. 5.x support is b
   the first failure) over events, since private logins of ordinary accounts have no finding.
   131514, 131562, 131588 count level 2 events by tag. Every monitor body was built with
   `lib/pack5.py` and executed inline (`_plugins/_alerting/monitors/_execute?dryrun=true`, nothing
-  saved) on the GA indexer without errors; no data, so no bucket. Not created there (`monitors` is
-  outside this port's brief).
+  saved) on the GA indexer without errors. Only 131518 and 131584 were run against data (next item).
+- **Several firewalls behind one relay (2026-12-22).** 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+  Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. 131518 (API key failures) and
+  131584 (IPsec authentication failures per connection) would have added the firewalls up, so they group by
+  `host.hostname` (the syslog header, present on every OPNsense event) instead. Verified on the 5.0.0 GA indexer (2026-12-22) for both monitors: one device over the
+  threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+  grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+  field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 - The agent side (`packs/jt-opnsense/agent/agent.conf`, group `opnsense`) is unchanged.
 
 ## Not ported, and why
@@ -138,8 +144,8 @@ forged line's real sender without an account, and the lockout's `source.ip`.
   other) or raise the setting.
 - Double indexing: Suricata alerts and the syslog lines are probably decoded by the standard space
   too; not measured.
-- The command output shape (`ossec: output: '<alias>': ...`) and the plugin's syslog copy were
-  checked with the 4.x agent's format only, not with a 5.0 agent (the os-wazuh-agent plugin ships a
-  4.x agent).
+- Command output starts with `ossec: output: '<alias>': ` from a 4.x agent and with `wazuh: output: `
+  from a 5.0 agent; both are read. The plugin's syslog copy was checked with the 4.x agent's format
+  only (the os-wazuh-agent plugin ships a 4.x agent).
 - Monitor 131504 / 131538 count a login in the same window as the failures; the order is checked
   with `last_login >= first_fail`, which a failure after the login can also satisfy.

@@ -4370,7 +4370,7 @@ class TestSiteControls(unittest.TestCase):
 
     def test_every_text_button_has_an_icon(self):
         # pagination arrows and the login button are text by design
-        allowed = ('btnFirstPage', 'btnPrevPage', 'btnNextPage', 'btnLastPage')
+        allowed = ('btnFirstPage', 'btnPrevPage', 'btnNextPage', 'btnLastPage', 'cvGo(')
         bare = [m for m in re.findall(r'<button [^>]*class="btn[^"]*"[^>]*>[^<]{1,40}</button>',
                                       web_ui.HTML_TEMPLATE)
                 if not any(a in m for a in allowed)]

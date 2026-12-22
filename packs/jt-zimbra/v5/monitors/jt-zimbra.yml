@@ -72,6 +72,86 @@
   group_by: [user.name]
   distinct: {field: source.ip, gte: 3}
 
+# ---- two events in order ---------------------------------------------------------------------------
+# 4.x if_matched_group / if_matched_sid (100833, 100846, 100998, 100816; 100982 is under the proxy
+# access log). Each monitor counts the first step and requires the last occurrence of the second step
+# not to be earlier than the first occurrence of the first one: a login before the failures, or an
+# access before the scan, raises nothing. The check is against the start of the burst, not its Nth
+# event, so a login in the middle of a burst counts as well.
+# zimbra.login without zimbra.tool is 4.x group zimbra_auth_success; the counts are those of the
+# alerts in 4.x group zimbra_auth_failures (100842/100859, 100843/100836, 100844).
+- id: '100846'
+  title: "Zimbra: many failures then a successful login from the same address, the credentials appear to have been cracked"
+  level: critical
+  source: events
+  match: {event.dataset: [zimbra.audit, zimbra.mailbox], tags: [zimbra.login-failed, zimbra.login]}
+  exclude: {tags: zimbra.tool}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {tags: zimbra.login-failed}}
+    accounts: {distinct: user.name, where: {tags: zimbra.login-failed}}
+    first_fail: {first: {tags: zimbra.login-failed}}
+    logins: {count: {tags: zimbra.login}}
+    last_login: {last: {tags: zimbra.login}}
+  condition: "(fails >= 12 || accounts >= 8) && logins >= 1 && last_login >= first_fail"
+
+# The same per account: the login may come from another address than the failures. A brute force from
+# one address that succeeds raises both this one (per account) and 100846 (per address); 4.x gave
+# only the higher.
+- id: '100833'
+  title: "Zimbra: account logged in after a run of failed logins for it, check that it was the owner"
+  level: high
+  source: events
+  match: {event.dataset: [zimbra.audit, zimbra.mailbox], tags: [zimbra.login-failed, zimbra.login]}
+  exclude: {tags: zimbra.tool}
+  window: 15m
+  group_by: [user.name]
+  metrics:
+    fails: {count: {tags: zimbra.login-failed}}
+    addresses: {distinct: source.ip, where: {tags: zimbra.login-failed}}
+    first_fail: {first: {tags: zimbra.login-failed}}
+    logins: {count: {tags: zimbra.login}}
+    last_login: {last: {tags: zimbra.login}}
+  condition: "(fails >= 12 || addresses >= 10) && logins >= 1 && last_login >= first_fail"
+
+# 4.x: the built-in 3357, eight SASL failures in Postfix's log from one address within 120 seconds.
+# Here the eight may be spread over the whole window. The failures are Postfix's own lines
+# (/var/log/zimbra.log), the login is audit.log's.
+- id: '100998'
+  title: "Zimbra: login from an address that had just failed SMTP AUTH repeatedly, the password appears to have been guessed"
+  level: critical
+  source: events
+  match: {event.module: zimbra, event.dataset: [zimbra.postfix, zimbra.audit]}
+  exclude: {tags: zimbra.tool}
+  window: 15m
+  group_by: [source.ip]
+  metrics:
+    fails: {count: {event.dataset: zimbra.postfix, event.action: sasl-failed}}
+    first_fail: {first: {event.dataset: zimbra.postfix, event.action: sasl-failed}}
+    logins: {count: {event.dataset: zimbra.audit, tags: zimbra.login}}
+    last_login: {last: {event.dataset: zimbra.audit, tags: zimbra.login}}
+  condition: "fails >= 8 && logins >= 1 && last_login >= first_fail"
+
+# 4.x: a settings change within 30 minutes of the account's first login ever from that public address
+# (fts). Here "first" is the first one still in the index within 30 days, so an index retention below
+# 30 days, or a new installation, makes a regular address look new. The change must come from the
+# address of that login; 4.x compared the account only. zimbra.settings-change leaves Z-Push's own
+# requests and Zimbra's tools out. The recent metric (this hour or the last one, date math rounded to
+# the hour) keeps an old change from being reported when its earlier logins leave the window.
+- id: '100816'
+  title: "Zimbra: account changed its mail filters, identity, preferences, password, two-factor or recovery settings right after its first login from a new public address, possible account takeover"
+  level: high
+  source: events
+  match: {event.dataset: [zimbra.audit, zimbra.mailbox], tags: [zimbra.login, zimbra.settings-change], network.direction: external}
+  window: 30d
+  group_by: [user.name, source.ip]
+  metrics:
+    first_login: {first: {event.dataset: zimbra.audit, tags: zimbra.login, not tags: [zimbra.admin-class, zimbra.tool, zimbra.recovery-code]}}
+    last_change: {last: {event.dataset: zimbra.mailbox, tags: zimbra.settings-change}}
+    recent: {count: {event.dataset: zimbra.mailbox, tags: zimbra.settings-change, "@timestamp": ["now/h", "now-1h/h"]}}
+  condition: "recent >= 1 && last_change >= first_login && last_change - first_login <= 1800000"
+
 # ---- mailbox reads and sends (mailbox.log) -----------------------------------------------------
 # zimbra.soap-read: content reads in the account's own session, searches other than Z-Push's folder
 # listing, delegated reads from a public address; Zimbra's own tools and the optional KVDB
@@ -153,6 +233,21 @@
   group_by: [source.ip]
   count: 20
 
+# 4.x: an answered request (200 or 302) for a non-stock public JSP within ten minutes after 100981.
+- id: '100982'
+  title: "Zimbra: heavy scanning followed by successful access to a non-stock JSP, the scan appears to have succeeded"
+  level: critical
+  source: events
+  match: {event.dataset: zimbra.proxy, event.action: [not-found, public-jsp-live, public-jsp-post], network.direction: external}
+  window: 10m
+  group_by: [source.ip]
+  metrics:
+    misses: {count: {event.action: not-found}}
+    first_miss: {first: {event.action: not-found}}
+    hits: {count: {event.action: [public-jsp-live, public-jsp-post]}}
+    last_hit: {last: {event.action: [public-jsp-live, public-jsp-post]}}
+  condition: "misses >= 20 && hits >= 1 && last_hit >= first_miss"
+
 - id: '100984'
   title: "Zimbra: many 404 responses for one internal address, often a proxy carrying many clients or a script"
   level: informational
@@ -163,6 +258,8 @@
   count: 20
 
 # ---- MTA ------------------------------------------------------------------------------------------
+# Per mail server: host.hostname is read from the syslog header of every Postfix line, so servers whose
+# logs arrive through one syslog relay (one agent) are still counted apart.
 - id: '100968'
   title: "Zimbra: an SMTP client keeps failing Postfix postscreen tests, a spam bot or a scanner"
   level: low
@@ -178,7 +275,7 @@
   source: events
   match: {event.dataset: zimbra.postfix, event.action: lmtp-deferred}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10
 
 - id: '100905'
@@ -187,7 +284,7 @@
   source: events
   match: {event.dataset: zimbra.postfix, event.action: refused-as-spam}
   window: 60m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 5
 
 - id: '100934'
@@ -244,10 +341,12 @@
   source: events
   match: {event.dataset: zimbra.postfix, event.action: outbound-bounced}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 20
 
 # ---- state audit ----------------------------------------------------------------------------------
+# Grouped by agent: the state events are JSON lines the audit script writes on the server itself and
+# carry no host name (never relayed by syslog).
 - id: '100901'
   title: "Zimbra: mailboxd JVM loaded several unexpected classes in a short window, strongly suggesting an in-memory implant"
   level: critical

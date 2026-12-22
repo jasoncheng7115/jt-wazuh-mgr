@@ -114,6 +114,19 @@
   "note": "generic srcip high"
  },
  {
+  "event": "{\"event\":\"login\",\"src_ip\":\"198.51.100.20\",\"username\":\"bob\"}",
+  "location": "/var/log/app/events.json",
+  "rules": [
+   "906061"
+  ],
+  "from4x": "906061 L5",
+  "fields": {
+   "user.name": "bob",
+   "source.ip": "198.51.100.20"
+  },
+  "note": "5.x fields: the user of a generic record goes to user.name"
+ },
+ {
   "event": "{\"event\":\"conn\",\"srcip\":\"192.0.2.11\",\"dstip\":\"198.51.100.10\",\"action\":\"allow\"}",
   "location": "/var/log/app/events.json",
   "rules": [

@@ -117,7 +117,8 @@ normalize:
       - _o: delete()
 ---
 # ---- the agent group's daily commands (agent/agent.conf, log_format command) ------------------
-# logcollector writes each output line as "ossec: output: '<alias>': <line>" (read_command.c):
+# logcollector writes each output line as "ossec: output: '<alias>': <line>" (read_command.c;
+# a 5.0 agent starts it with "wazuh:"):
 #   ossec: output: 'jt-opnsense-pkg-audit': 6 problem(s) in 6 package(s) found. Vulnerable: openvpn-2.7.7; ... CVEs: 9.
 #   ossec: output: 'jt-opnsense-version': OPNsense 26.1.2 (amd64)
 # pkg audit summary (freebsd/pkg src/audit.c; pkg 1.x says "installed package(s)"), followed since
@@ -137,15 +138,15 @@ metadata:
 parents:
   - decoder/jt-core/0
 check: >-
-  regex_match($event.original, '^ossec: output: \\x27jt-opnsense-pkg-audit\\x27: [0-9]+ problem[(]s[)] in [0-9]+ ')
-  OR regex_match($event.original, '^ossec: output: \\x27jt-opnsense-version\\x27: [^ ]+ [0-9]')
+  regex_match($event.original, '^(?:ossec|wazuh): output: \\x27jt-opnsense-pkg-audit\\x27: [0-9]+ problem[(]s[)] in [0-9]+ ')
+  OR regex_match($event.original, '^(?:ossec|wazuh): output: \\x27jt-opnsense-version\\x27: [^ ]+ [0-9]')
 normalize:
   - map:
       - event.kind: event
       - event.module: opnsense
       - observer.vendor: Deciso
       - observer.type: firewall
-  - check: "regex_match($event.original, '^ossec: output: \\\\x27jt-opnsense-pkg-audit\\\\x27: ')"
+  - check: "regex_match($event.original, '^(?:ossec|wazuh): output: \\\\x27jt-opnsense-pkg-audit\\\\x27: ')"
     map:
       - event.action: pkg-audit
       - event.dataset: opnsense.pkg-audit
@@ -163,12 +164,12 @@ normalize:
   - check: "$event.action == 'pkg-audit' AND exists($_o.list) AND exists($_o.cves) AND regex_match($_o.problems, '^[1-9][0-9]*$')"
     map:
       - vulnerability.description: "concat($_o.problems, ' problem(s) in ', $_o.packages, ' package(s): ', $_o.list, ' (', $_o.cves, ' CVEs)')"
-  - check: "regex_match($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: ')"
+  - check: "regex_match($event.original, '^(?:ossec|wazuh): output: \\\\x27jt-opnsense-version\\\\x27: ')"
     map:
       - event.action: opnsense-version
       - event.dataset: opnsense.version
-      - observer.product: "regex_extract($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: ([^ ]+) ')"
-      - observer.version: "regex_extract($event.original, '^ossec: output: \\\\x27jt-opnsense-version\\\\x27: [^ ]+ ([^ ]+)')"
+      - observer.product: "regex_extract($event.original, '^(?:ossec|wazuh): output: \\\\x27jt-opnsense-version\\\\x27: ([^ ]+) ')"
+      - observer.version: "regex_extract($event.original, '^(?:ossec|wazuh): output: \\\\x27jt-opnsense-version\\\\x27: [^ ]+ ([^ ]+)')"
   # community releases (YY.1 and YY.7 series) older than 26.1.8 (CVE-2026-44193, -44194, -45158);
   # Business Edition numbers (YY.4, YY.10) are not judged
   - check: >-

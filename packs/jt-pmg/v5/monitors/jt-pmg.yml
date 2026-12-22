@@ -4,7 +4,8 @@
 #   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
 #   match       term filters (a list value is "any of"); findings are picked by the rule's sigma_id
 #   window      look-back; at least 5m because detectors write findings one or two minutes late
-#   group_by    the composite buckets (4.x same_* options; wazuh.agent.name = the gateway)
+#   group_by    the composite buckets (4.x same_* options; host.hostname = the gateway: the
+#               host in the syslog header, which tells several gateways behind one relay apart)
 #   count / distinct / metrics + condition   when a bucket raises the alert
 # 4.x ignore= has no equivalent: a bucket-level monitor keeps one active alert per bucket while the bucket
 # keeps matching. Sequence rules ("A, then B") become "both kinds of document in one bucket within the
@@ -22,7 +23,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-pmg-132404}
   window: 5m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   metrics:
     fails: {count: {}}
     users: {distinct: user.name}
@@ -36,7 +37,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-pmg-132404}
   window: 10m
-  group_by: [wazuh.agent.name, source.ip]
+  group_by: [host.hostname, source.ip]
   metrics:
     fails: {count: {}}
     users: {distinct: user.name}
@@ -52,7 +53,7 @@
   match: {wazuh.integration.name: jt-pmg, event.action: [authentication-failure, logged-in]}
   exclude: {tags: [pmg-second-factor, pmg-account-disabled, pmg-oidc]}
   window: 10m
-  group_by: [wazuh.agent.name, user.name]
+  group_by: [host.hostname, user.name]
   metrics:
     fails: {count: {event.action: authentication-failure}}
     logins: {count: {event.action: logged-in}}
@@ -67,7 +68,7 @@
   match: {wazuh.integration.name: jt-pmg, event.action: [authentication-failure, logged-in]}
   exclude: {tags: [pmg-second-factor, pmg-account-disabled, pmg-oidc]}
   window: 10m
-  group_by: [wazuh.agent.name, user.name]
+  group_by: [host.hostname, user.name]
   metrics:
     fails: {count: {event.action: authentication-failure}}
     logins: {count: {event.action: logged-in}}
@@ -80,7 +81,7 @@
   source: events
   match: {wazuh.integration.name: jt-pmg, event.action: filter-fast-exit}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10
 
 - id: '132446'
@@ -89,7 +90,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: [jt-pmg-132439, jt-pmg-132499]}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10
 
 - id: '132448'
@@ -98,7 +99,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-pmg-132447}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 20
 
 # 250 outgoing or trusted mails handed to the filter on 127.0.0.1:10023 within 10 minutes: far above what
@@ -109,7 +110,7 @@
   source: events
   match: {wazuh.integration.name: jt-pmg, event.action: filter-connect-outgoing}
   window: 10m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 250
 
 # 4.x 132476 / 132478: the "accept mail" line of a mail whose SpamAssassin line (same PMG log ID, within
@@ -121,7 +122,7 @@
   source: events
   match: {wazuh.integration.name: jt-pmg, event.action: [spam-score, mail-accepted]}
   window: 5m
-  group_by: [wazuh.agent.name, email.local_id]
+  group_by: [host.hostname, email.local_id]
   metrics:
     flagged: {count: {tags: pmg-sa-phish-url}}
     accepted: {count: {event.action: mail-accepted}}
@@ -133,7 +134,7 @@
   source: events
   match: {wazuh.integration.name: jt-pmg, event.action: [spam-score, mail-accepted]}
   window: 5m
-  group_by: [wazuh.agent.name, email.local_id]
+  group_by: [host.hostname, email.local_id]
   metrics:
     flagged: {count: {tags: pmg-sa-dmarc-fail}}
     accepted: {count: {event.action: mail-accepted}}
@@ -146,5 +147,5 @@
   source: events
   match: {wazuh.integration.name: jt-pmg, event.action: dnsbl-timeout}
   window: 30m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 10

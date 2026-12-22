@@ -5,7 +5,7 @@
 #
 # OpenLDAP: 4.x carried the client address and the bound account of a connection to all its later
 # lines; 5.x decoders keep no state. The per-connection correlations (131403, 131407, 131408,
-# 131426, 131427) group the slapd events by agent and connection id (event.id): the ACCEPT, BIND and
+# 131426, 131427) group the slapd events by domain controller (host.hostname) and connection id (event.id): the ACCEPT, BIND and
 # RESULT lines of one connection meet in one bucket. Per-address correlations across connections
 # (4.x 131404, 131465, 131409) cannot be built that way; 131404 counts per domain controller instead,
 # 131465 and 131409 are not ported (PORTING.md).
@@ -22,7 +22,7 @@
   source: events
   match: {event.dataset: ucs.slapd, event.action: [ldap-bind, ldap-bind-failed]}
   window: 5m
-  group_by: [wazuh.agent.name, event.id]
+  group_by: [host.hostname, event.id]
   metrics:
     privileged: {count: {event.action: ldap-bind, tags: ucs.bind-privileged}}
     failed: {count: {event.action: ldap-bind-failed}}
@@ -35,7 +35,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-ucs-131401}
   window: 5m
-  group_by: [wazuh.agent.name]
+  group_by: [host.hostname]
   count: 8
 
 - id: '131407'
@@ -44,7 +44,7 @@
   source: events
   match: {event.dataset: ucs.slapd, event.action: [ldap-connection, ldap-bind, ldap-bind-succeeded]}
   window: 5m
-  group_by: [wazuh.agent.name, event.id]
+  group_by: [host.hostname, event.id]
   metrics:
     external: {count: {event.action: ldap-connection, tags: ucs.external-address}}
     ok: {count: {event.action: ldap-bind-succeeded}}
@@ -57,7 +57,7 @@
   source: events
   match: {event.dataset: ucs.slapd, event.action: [ldap-connection, ldap-bind, ldap-bind-succeeded]}
   window: 5m
-  group_by: [wazuh.agent.name, event.id]
+  group_by: [host.hostname, event.id]
   metrics:
     external: {count: {event.action: ldap-connection, tags: ucs.external-address}}
     ok: {count: {event.action: ldap-bind-succeeded}}
@@ -71,7 +71,7 @@
   source: events
   match: {event.dataset: ucs.slapd, event.action: [ldap-modify, ldap-password-written]}
   window: 5m
-  group_by: [wazuh.agent.name, event.id, event.sequence]
+  group_by: [host.hostname, event.id, event.sequence]
   metrics:
     user: {count: {event.action: ldap-modify, tags: ucs.dn-user}}
     privileged: {count: {event.action: ldap-modify, tags: ucs.dn-privileged-user}}
@@ -84,7 +84,7 @@
   source: events
   match: {event.dataset: ucs.slapd, event.action: [ldap-modify, ldap-password-written]}
   window: 5m
-  group_by: [wazuh.agent.name, event.id, event.sequence]
+  group_by: [host.hostname, event.id, event.sequence]
   metrics:
     privileged: {count: {event.action: ldap-modify, tags: ucs.dn-privileged-user}}
     password: {count: {event.action: ldap-password-written}}
@@ -98,7 +98,7 @@
   source: events
   match: {event.dataset: ucs.umc-pam, event.action: [umc-login, umc-login-failed]}
   window: 10m
-  group_by: [wazuh.agent.name, user.name]
+  group_by: [host.hostname, user.name]
   metrics:
     failed: {count: {event.action: umc-login-failed}}
     ok: {count: {event.action: umc-login}}

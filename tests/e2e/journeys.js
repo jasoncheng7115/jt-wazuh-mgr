@@ -106,6 +106,8 @@ async function run() {
   const EXPECTED_FAILURES = [
     { pattern: /\/api\/nodes\/[^/]+\/logs-info$/, status: 400,
       why: 'reading a worker log needs the optional SSH configuration' },
+    { pattern: /\/api\/relays$/, status: 400,
+      why: 'J29 saves a wrong device line on purpose' },
   ];
   page.on('response', r => {
     if (r.status() < 400) return;
@@ -804,6 +806,150 @@ async function run() {
     await wait(1200);
   });
 
+  await journey('J29 a syslog relay is set up, scripted, checked and tested, in every language', async () => {
+    // v1.65.0: devices without an agent, through one Linux agent (pack jt-syslog-relay)
+    await tab('relay', 2500);
+    const first = await page.$eval('#relayContent', el => el.innerText);
+    check('the page says the pack is needed first', /Rule pack/.test(first) && /Install/.test(first), first.slice(0, 200));
+    await page.evaluate(async () => {
+      await api('/packs/jt-syslog-relay/install', 'POST', {});
+      await api('/groups', 'POST', { name: 'syslog-relay' });
+      await refreshRelay();
+    });
+    await page.waitForFunction(() => document.getElementById('rlDevices'), { timeout: 10000 });
+    const fill = text => page.evaluate(async t => {
+      rlPick('');
+      document.getElementById('rlAgent').value = '011';
+      document.getElementById('rlDevices').value = t;
+      await rlSave();
+    }, text);
+    await fill('192.0.2.1 fw-hq\nnot-an-address');
+    const err = await page.$eval('#rlSaveError', el => el.innerText);
+    check('a wrong device line is refused and named', /2/.test(err) && /not-an-address/.test(err), err.slice(0, 160));
+    await fill('192.0.2.1 fw-hq\n192.0.2.2 sw-core\n192.0.2.3 nas1 json 0');
+    await page.waitForFunction(() => document.getElementById('rlTestId'), { timeout: 10000 });
+    const text = await page.$eval('#relayContent', el => el.innerText);
+    check('each device shows whether its records arrive', /fw-hq[^\n]*Arrives/.test(text.replace(/\t+/g, ' ')) && /Stopped sending/.test(text), text.slice(0, 200));
+    const script = await page.evaluate(async () => {
+      const r = await fetch('/api/relays/011/script?lang=en');
+      return { type: r.headers.get('content-disposition') || '', text: await r.text() };
+    });
+    check('the script is offered as a file with the devices in it',
+      /jt-syslog-relay\.sh/.test(script.type) && /^#!/.test(script.text) && /192\.0\.2\.3/.test(script.text), script.type);
+    await page.evaluate(async () => { document.getElementById('rlTestId').value = '9LXVFUGD'; await rlLookUp(); });
+    const found = await page.$eval('#rlStatusBox', el => el.innerText);
+    check('a test record is found, and the devices without one are named', /arrived/i.test(found) && /sw-core, nas1/.test(found), found.slice(-300));
+    await page.evaluate(async () => {
+      document.getElementById('rlTryLines').value = '%ASA-4-106023: Deny tcp src outside:198.51.100.7/4711 dst inside:192.0.2.10/22\nplain words nobody knows';
+      await rlDiagnose();
+    });
+    const tried = await page.$eval('#relayContent', el => el.innerText);
+    check('a device line shows what the relay writes and the rule it reaches', /cisco-asa/.test(tried) && /4386/.test(tried));
+    check('an unknown line is reported as not decoded', /No decoder/.test(tried), tried.slice(-300));
+    for (const [lang, expect] of [['zh-TW', 'syslog 中繼'], ['ja', 'syslog 中継']]) {
+      await page.evaluate(l => localStorage.setItem('jtwz_lang', l), lang);
+      await page.reload({ waitUntil: 'networkidle2' });
+      await wait(1200);
+      await tab('relay', 3000);
+      const t = await page.$eval('body', el => el.innerText);
+      check(`${lang}: the page is translated`, t.includes(expect), t.slice(0, 120));
+      const left = ['Add a relay', 'Line format', 'Stopped sending', 'Read by the agent', 'Download the script', 'Join the group', 'Try a device line', 'Keep files']
+        .filter(w => t.includes(w));
+      check(`${lang}: no interface English is left`, left.length === 0, left.join(', '));
+    }
+    await page.evaluate(() => localStorage.setItem('jtwz_lang', 'en'));
+    await page.reload({ waitUntil: 'networkidle2' });
+    await wait(1200);
+  });
+
+  await journey('J30 a list of 300,000 entries opens by page, is searched, and one entry is changed', async () => {
+    // v1.65.0: the whole list used to go into one text box, and the browser stopped answering
+    const get = s => page.$eval(s, el => el.innerText);
+    const open = async name => {
+      await tab('rules', 1500);
+      await page.evaluate(() => switchRulesMode('lists'));
+      await page.waitForFunction(() => /demo-hashes/.test(document.getElementById('rules-panel').innerText), { timeout: 10000 });
+      await page.evaluate(n => { editCdbList(n); }, name);
+      await page.waitForFunction(() => /\d/.test((document.getElementById('cvPages') || {}).innerText || ''), { timeout: 15000 });
+    };
+    const search = async (q, field) => {
+      await page.evaluate((t, f) => { document.getElementById('cvQ').value = t; document.getElementById('cvField').value = f; cvSearch(); }, q, field);
+      await wait(1200);
+      return get('#cvCount');
+    };
+    await open('demo-hashes');
+    check('the number of entries is shown', /300,000/.test(await get('#cvCount')), await get('#cvCount'));
+    const shown = await page.evaluate(() => document.querySelectorAll('#cvRows tr').length);
+    check('only one page is in the browser', shown > 50 && shown <= 101, String(shown));
+    const both = await search('sample-29999', 'both');
+    check('a search over key and value finds the entries', /\b11\b/.test(both), both);
+    const inKey = await search('sample-29999', 'key');
+    check('a search in the keys only does not look at the values', !/\b11\b/.test(inKey), inKey);
+    await page.evaluate(() => { cvClear(); cvGo(3000); });
+    await wait(1200);
+    check('the last page opens', /3,000/.test(await get('#cvPages')), await get('#cvPages'));
+    await page.evaluate(() => { cvEdit(-1); document.getElementById('cvKey').value = 'e2e-key'; document.getElementById('cvValue').value = 'first'; cvSave(); });
+    await wait(1500);
+    await search('e2e-key', 'both');
+    check('an entry is added', /e2e-key/.test(await get('#cvRows')), await get('#cvRows'));
+    await page.evaluate(() => { cvEdit(0); document.getElementById('cvValue').value = 'second'; cvSave(); });
+    await wait(1500);
+    check('an entry is changed', /second/.test(await get('#cvRows')), await get('#cvRows'));
+    await page.evaluate(() => { cvAskDelete(0); cvDelete(0); });
+    await wait(1500);
+    check('an entry is deleted', !/e2e-key/.test(await get('#cvRows')), await get('#cvRows'));
+    await page.evaluate(() => { cvClear(); closeModal(); });
+    check('the dialog closes while a page is still loading', await page.evaluate(() => !document.getElementById('modal').classList.contains('show')));
+    for (const [lang, expect] of [['zh-TW', '鍵'], ['ja', 'キー']]) {
+      await page.evaluate(l => localStorage.setItem('jtwz_lang', l), lang);
+      await page.reload({ waitUntil: 'networkidle2' });
+      await wait(1200);
+      await open('demo-hashes');
+      await wait(300);
+      const t = await page.evaluate(() => document.getElementById('cvRows').closest('.modal').innerText);
+      check(`${lang}: the dialog is translated`, t.includes(expect), t.slice(0, 160));
+      const left = t.match(/\b(Key|Value|Search|entries|Add|Edit|Delete|Close|Page|Previous|Next)\b/g) || [];
+      check(`${lang}: no interface English is left`, left.length === 0, left.join(', '));
+      await page.evaluate(() => closeModal());
+    }
+    await page.evaluate(() => localStorage.setItem('jtwz_lang', 'en'));
+    await page.reload({ waitUntil: 'networkidle2' });
+    await wait(1200);
+  });
+
+  await journey('J31 the hierarchy shows decoders as well as rules', async () => {
+    const get = s => page.$eval(s, el => el.innerText);
+    const openTree = async () => {
+      await tab('rules', 1500);
+      await page.evaluate(() => { switchRulesMode('hierarchy'); setHierarchyKind('decoders'); });
+      await wait(1500);
+    };
+    await openTree();
+    const all = await get('#ruleTreeContainer');
+    check('the root decoders are listed', /sshd/.test(all) && /sudo/.test(all) && /demo-app/.test(all), all.slice(0, 200));
+    await page.evaluate(() => { document.getElementById('ruleIdSearch').value = 'sshd-failed'; searchRuleHierarchy(); });
+    await wait(1200);
+    const found = await get('#ruleTreeContainer');
+    check('a child decoder is found under its parent', /sshd[\s\S]*sshd-failed/.test(found) && !/sudo/.test(found), found.slice(0, 200));
+    for (const [lang, expect] of [['zh-TW', '解碼器'], ['ja', 'デコーダー']]) {
+      await page.evaluate(l => localStorage.setItem('jtwz_lang', l), lang);
+      await page.reload({ waitUntil: 'networkidle2' });
+      await wait(1200);
+      await openTree();
+      const t = await get('#rules-panel');
+      check(`${lang}: the decoder hierarchy is translated`, t.includes(expect), t.slice(0, 160));
+      const left = t.match(/\b(Rules|Decoders|root|Expand all|Collapse all|Search|children|Hierarchy)\b/g) || [];
+      check(`${lang}: no interface English is left`, left.length === 0, left.join(', '));
+    }
+    await page.evaluate(() => { localStorage.setItem('jtwz_lang', 'en'); });
+    await page.reload({ waitUntil: 'networkidle2' });
+    await wait(1200);
+    await tab('rules', 1200);
+    await page.evaluate(() => { switchRulesMode('hierarchy'); setHierarchyKind('rules'); document.getElementById('ruleIdSearch').value = '5760'; searchRuleHierarchy(); });
+    await wait(1200);
+    check('the rule hierarchy still works', /5760/.test(await get('#ruleTreeContainer')));
+  });
+
   await journey('J16 security headers are present on a real response', async () => {
     const resp = await page.goto(BASE + '/login', { waitUntil: 'networkidle2' });
     const h = resp.headers();
@@ -822,7 +968,7 @@ async function run() {
     // Assert the known one really happens, so the allowance cannot quietly
     // start covering a different failure.
     check('the documented worker-log failure still behaves as documented',
-      expectedFailures.length > 0, 'none seen');
+      expectedFailures.some(f => f.includes('/logs-info')), 'none seen');
   });
 
 
@@ -858,7 +1004,7 @@ async function run() {
     }, t);
     check('the inventory tab is hidden on 5.x without an indexer', !(await tabShown('inventory')));
     // The rest stays, and rules, packs and active response switch to their 5.x views.
-    for (const tab of ['agents', 'groups', 'nodes', 'rules', 'packs', 'arx', 'users', 'logs']) {
+    for (const tab of ['agents', 'groups', 'nodes', 'rules', 'packs', 'arx', 'relay', 'users', 'logs']) {
       check(`the ${tab} tab is offered on 5.x`, await tabShown(tab));
     }
     // the "this server does not provide" toast lies over the tab bar at this width
@@ -955,6 +1101,25 @@ async function run() {
     // inventory without an indexer connection: a clear answer, not a 404
     const inv = await p5.evaluate(async () => { const r = await fetch('/api/inventory/search?type=packages&q=x'); return { s: r.status, b: await r.json() }; });
     check('the inventory says it needs the indexer connection', inv.s === 501 && inv.b.needs_indexer === true, JSON.stringify(inv).slice(0, 160));
+
+    // decoders and key-value databases of the indexer: the hierarchy, and one page of entries
+    await p5.click('.tab[data-tab="rules"]');
+    await wait(1200);
+    await p5.evaluate(() => { document.getElementById('r5Pass').value = 'x'; r5Connect(); });
+    await wait(1500);
+    await p5.evaluate(() => r5Set('kind', 'kvdbs'));
+    await wait(1000);
+    await p5.evaluate(() => { r5View(0); });
+    await wait(1200);
+    const kv = await p5.$eval('#cvCount', el => el.innerText);
+    check('a key-value database opens by page', /1,500/.test(kv) && await p5.evaluate(() => document.querySelectorAll('#cvRows tr').length <= 101), kv);
+    await p5.evaluate(() => { closeModal(); r5Set('kind', 'decoders'); });
+    await wait(1000);
+    await p5.evaluate(() => r5Set('tree', true));
+    await wait(1000);
+    await p5.evaluate(() => r5Fold(false));
+    const tree5 = await p5.$eval('#rules5View .r5-tree', el => el.innerText);
+    check('the 5.x decoder hierarchy is shown', /demo-root/.test(tree5) && tree5.trim().split('\n').length >= 3, tree5.slice(0, 200));
     check('no script error on the 5.x pages', errs.length === 0, errs.join(' | ').slice(0, 300));
     await ctx.close();
   });

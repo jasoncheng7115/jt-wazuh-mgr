@@ -1,0 +1,108 @@
+# File integrity events of the Zimbra web application and Java extension directories, read raw in
+# this space so that the path can be looked up in the KVDB jt-zimbra-webfiles (a Sigma rule cannot
+# read a KVDB). The standard wazuh-fim integration decodes and indexes its own copy as usual. Two
+# shapes arrive with location "syscheck":
+#   5.0 agent (queue 56)   {"collector":"file","module":"fim","data":{"event":{"type":...,"changed_fields":[...]},
+#                           "file":{"path":...,"hash":{...},"audit":{"process_name":...}}}}
+#   4.14 agent (queue 8)   {"type":"event","data":{"path":...,"type":...,"changed_attributes":[...],
+#                           "attributes":{...},"audit":{"process_name":...}}}
+# 4.x: rules 100802, 100803, 100806, 100808, 100960 and 100979 under the base rule 100800.
+# The check takes only the events that give one of those verdicts; everything else in these
+# directories (stock files whose permissions, owner or time changed, stock files added or removed,
+# other file types in the web applications) stays with the standard copy only, as 100800/100801 kept
+# it silent on 4.x. One decoder per space takes an event, so jt-malware-hash, whose file integrity
+# decoder takes every such event, must be placed after this pack (see PORTING.md).
+name: decoder/jt-zimbra-fim/0
+enabled: true
+metadata:
+  title: Zimbra web and extension directory changes
+  author: Jason Tools
+  description: File integrity events of non-stock files and of rewritten stock files under the Zimbra web and extension directories.
+  references:
+    - https://documentation.wazuh.com/current/user-manual/capabilities/file-integrity/index.html
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'syscheck' AND (($_tmp_json.module == 'fim' AND regex_match($_tmp_json.data.file.path, '^/opt/zimbra/(?:(?:jetty_base|jetty)/webapps|lib/ext)/') AND ((regex_match($_tmp_json.data.file.path, '^/opt/zimbra/(?:(?:jetty_base|jetty)/webapps/.*[.](?:jsp|jspx|class|war|jar)$|lib/ext/)') AND NOT in_kvdb($_tmp_json.data.file.path, 'jt-zimbra-webfiles')) OR (in_kvdb($_tmp_json.data.file.path, 'jt-zimbra-webfiles') AND is_array($_tmp_json.data.event.changed_fields) AND array_contains_any($_tmp_json.data.event.changed_fields, 'file.hash.md5', 'file.hash.sha1', 'file.hash.sha256')))) OR ($_tmp_json.type == 'event' AND regex_match($_tmp_json.data.path, '^/opt/zimbra/(?:(?:jetty_base|jetty)/webapps|lib/ext)/') AND ((regex_match($_tmp_json.data.path, '^/opt/zimbra/(?:(?:jetty_base|jetty)/webapps/.*[.](?:jsp|jspx|class|war|jar)$|lib/ext/)') AND NOT in_kvdb($_tmp_json.data.path, 'jt-zimbra-webfiles')) OR (in_kvdb($_tmp_json.data.path, 'jt-zimbra-webfiles') AND is_array($_tmp_json.data.changed_attributes) AND array_contains_any($_tmp_json.data.changed_attributes, 'md5', 'sha1', 'sha256')))))"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: zimbra
+      - event.dataset: zimbra.webfile
+      - event.category: array_append(file)
+      - observer.vendor: Synacor
+      - observer.product: Zimbra Collaboration
+      - observer.type: mail
+  - check: "$_tmp_json.module == 'fim'"
+    map:
+      - file.path: $_tmp_json.data.file.path
+      - _zf.type: $_tmp_json.data.event.type
+      - event.changed_fields: $_tmp_json.data.event.changed_fields
+      - _zf.changed: join($_tmp_json.data.event.changed_fields, ',')
+      - file.size: $_tmp_json.data.file.size
+      - file.owner: $_tmp_json.data.file.owner
+      - file.group: $_tmp_json.data.file.group
+      - file.hash.md5: $_tmp_json.data.file.hash.md5
+      - file.hash.sha1: $_tmp_json.data.file.hash.sha1
+      - file.hash.sha256: $_tmp_json.data.file.hash.sha256
+      - _zf.proc: $_tmp_json.data.file.audit.process_name
+      - _zf.login: $_tmp_json.data.file.audit.audit_name
+      - _zf.eff: $_tmp_json.data.file.audit.effective_name
+  - check: "$_tmp_json.type == 'event'"
+    map:
+      - file.path: $_tmp_json.data.path
+      - _zf.type: $_tmp_json.data.type
+      - event.changed_fields: $_tmp_json.data.changed_attributes
+      - _zf.changed: join($_tmp_json.data.changed_attributes, ',')
+      - file.size: $_tmp_json.data.attributes.size
+      - file.owner: $_tmp_json.data.attributes.user_name
+      - file.group: $_tmp_json.data.attributes.group_name
+      - file.hash.md5: $_tmp_json.data.attributes.hash_md5
+      - file.hash.sha1: $_tmp_json.data.attributes.hash_sha1
+      - file.hash.sha256: $_tmp_json.data.attributes.hash_sha256
+      - _zf.proc: $_tmp_json.data.audit.process_name
+      - _zf.login: $_tmp_json.data.audit.audit_name
+      - _zf.eff: $_tmp_json.data.audit.effective_name
+  - map:
+      - file.name: "regex_extract($file.path, '([^/]+)$')"
+      - file.directory: "regex_extract($file.path, '^(.*)/[^/]+$')"
+  - check: "$_zf.type == 'added'"
+    map:
+      - event.action: created
+      - event.type: array_append(creation)
+  - check: "$_zf.type == 'modified'"
+    map:
+      - event.action: modified
+      - event.type: array_append(change)
+  - check: "$_zf.type == 'deleted'"
+    map:
+      - event.action: deleted
+      - event.type: array_append(deletion)
+  # Who wrote it: only with whodata (auditd on the agent).
+  - check: "is_string($_zf.proc) AND regex_match($_zf.proc, '.')"
+    map:
+      - process.executable: $_zf.proc
+      - tags: array_append(zimbra.webfile-writer-known)
+  - check: "exists($process.executable) AND regex_match($process.executable, '(?i)(?:amavis|cpio|unrar|tar|pax|perl|clam)')"
+    map:
+      - tags: array_append(zimbra.webfile-mail-writer)
+  - check: "is_string($_zf.login) AND regex_match($_zf.login, '.')"
+    map:
+      - user.name: $_zf.login
+  - check: "is_string($_zf.eff) AND regex_match($_zf.eff, '.')"
+    map:
+      - user.effective.name: $_zf.eff
+  # The verdict: exactly one of four, in the order the 4.x rules were tried.
+  - check: "in_kvdb($file.path, 'jt-zimbra-webfiles')"
+    map:
+      - _zf.verdict: zimbra.webfile-stock-changed
+  - check: "not_exists($_zf.verdict) AND regex_match($file.path, '^/opt/zimbra/lib/ext/')"
+    map:
+      - _zf.verdict: zimbra.webfile-ext-nonstock
+  - check: "not_exists($_zf.verdict) AND $_zf.type == 'modified' AND ($_zf.changed == 'mtime' OR $_zf.changed == 'file.mtime')"
+    map:
+      - _zf.verdict: zimbra.webfile-mtime-only
+  - check: "not_exists($_zf.verdict)"
+    map:
+      - _zf.verdict: zimbra.webfile-nonstock
+  - map:
+      - tags: array_append($_zf.verdict)

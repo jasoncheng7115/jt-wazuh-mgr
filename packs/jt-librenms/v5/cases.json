@@ -377,7 +377,14 @@
   "decode": "standard",
   "rules": [],
   "from4x": "131947 L10",
-  "note": "synthesized: three failed logins, then success; 5.x: 4.x 131947 (success after three failures) needs an ordered pair of events; not expressible in 5.0, not ported. This private-address success itself is 4.x 131945 (L2) (4.x replayed 8 lines; 5.x tests the last one)"
+  "note": "synthesized: three failed logins, then success; 5.x: the login after three failures is monitor 131947; this private-address login itself is 4.x 131945 (L2), no finding (4.x replayed 8 lines; 5.x tests the last one)",
+  "monitor": "131947",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "url.original": "/"
+  }
  },
  {
   "event": "203.0.113.9 - - [11/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 9100 \"https://nms.example.com/login\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
@@ -387,7 +394,14 @@
    "131946"
   ],
   "from4x": "131948 L12",
-  "note": "synthesized: three failed logins from an external address, then success; 5.x: 4.x 131948 (external success after three failures) not ported (ordered correlation); the external success is reported by 131946 and the failures by 131942 (4.x replayed 8 lines; 5.x tests the last one)"
+  "note": "synthesized: three failed logins from an external address, then success; 5.x: the login after three failures is monitor 131948, which counts the findings of 131942 and 131946 (4.x replayed 8 lines; 5.x tests the last one)",
+  "monitor": "131948",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "url.original": "/"
+  }
  },
  {
   "event": "10.0.250.1 - - [11/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 9100 \"https://nms.example.com/login\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
@@ -395,7 +409,14 @@
   "decode": "standard",
   "rules": [],
   "from4x": "131949 L12",
-  "note": "synthesized: burst of five failed logins (131943), then success; 5.x: 4.x 131949 (success after a burst) not ported (ordered correlation); the burst is monitor 131943, this private success is 4.x 131945 (L2) (4.x replayed 12 lines; 5.x tests the last one)"
+  "note": "synthesized: burst of five failed logins (131943), then success; 5.x: the login after a burst is monitor 131949; this private-address login itself is 4.x 131945 (L2), no finding (4.x replayed 12 lines; 5.x tests the last one)",
+  "monitor": "131949",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "url.original": "/"
+  }
  },
  {
   "event": "10.0.250.1 - - [11/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 9100 \"https://nms.example.com/login\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
@@ -403,7 +424,14 @@
   "decode": "standard",
   "rules": [],
   "from4x": "131949 L12",
-  "note": "synthesized: six unknown user names (131911, librenms.log line shape), then a web login success; 5.x: 4.x 131949 (success after a burst of unknown user names) not ported (ordered correlation); the burst is monitor 131911 (4.x replayed 8 lines; 5.x tests the last one)"
+  "note": "synthesized: six unknown user names (131911, librenms.log line shape), then a web login success; 5.x: the login after a burst of unknown user names is monitor 131949; this login itself is 4.x 131945 (L2), no finding (4.x replayed 8 lines; 5.x tests the last one)",
+  "monitor": "131949",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "url.original": "/"
+  }
  },
  {
   "event": "10.0.250.1 - - [11/Oct/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 200 9100 \"https://nms.example.com/login\" \"Mozilla/5.0 (X11; Linux x86_64)\"",
@@ -1277,7 +1305,14 @@
   "decode": "standard",
   "rules": [],
   "from4x": "131976 L13",
-  "note": "synthesized from Metasploit CVE-2024-51092 chain: GET /about right after a binary-path change runs the planted program; 5.x: 131976 needs an ordered pair of events (program path changed, then this request from the same address) and is not ported; the first step is 131975"
+  "note": "synthesized from Metasploit CVE-2024-51092 chain: GET /about right after a binary-path change runs the planted program; 5.x: monitor 131976 (this request after a finding of 131975 from the same address)",
+  "monitor": "131976",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "url.original": "/about"
+  }
  },
  {
   "event": "{\"module\":\"fim\",\"collector\":\"file\",\"data\":{\"event\":{\"type\":\"added\",\"created\":\"2026-10-11T02:00:00.000Z\"},\"file\":{\"path\":\"/opt/librenms/html/plugins/x.php\",\"mode\":\"realtime\",\"size\":120,\"hash\":{\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}}}}",
@@ -1349,5 +1384,53 @@
   ],
   "from4x": "131995 L7",
   "note": "fim: .env changed, reported by a 4.x agent (legacy FIM event shape)"
+ },
+ {
+  "event": "10.0.250.1 - - [11/Oct/2026:10:00:00 +0800] \"POST /login HTTP/1.1\" 302 1200 \"https://nms.example.com/login\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "synthesized; new in 5.x: the submitted login form; no finding, monitors 131947 and 131949 read the event",
+  "monitor": "131947",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "POST",
+   "http.response.status_code": 302,
+   "source.ip": "10.0.250.1",
+   "url.original": "/login"
+  }
+ },
+ {
+  "event": "10.0.250.1 - - [11/Oct/2026:10:00:00 +0800] \"GET /2fa HTTP/1.1\" 200 1200 \"https://nms.example.com/login\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "synthesized; new in 5.x: the two-factor page after a login from a private address; no finding, monitors 131947 and 131949 read the event",
+  "monitor": "131947",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "source.ip": "10.0.250.1",
+   "url.original": "/2fa"
+  }
+ },
+ {
+  "event": "192.0.2.10 - - [11/Oct/2026:10:00:00 +0800] \"GET /ajax/netcmd?cmd=traceroute&query=x HTTP/1.1\" 200 1200 \"-\" \"Mozilla/5.0\"",
+  "location": "/var/log/nginx/access.log",
+  "decode": "standard",
+  "rules": [],
+  "from4x": "none L0",
+  "note": "synthesized; new in 5.x: the second page that runs a program (CVE-2026-6204); no finding on its own, monitor 131976 reads the event",
+  "monitor": "131976",
+  "fields": {
+   "wazuh.integration.name": "apache-http",
+   "http.request.method": "GET",
+   "http.response.status_code": 200,
+   "source.ip": "192.0.2.10",
+   "url.path": "/ajax/netcmd"
+  }
  }
 ]

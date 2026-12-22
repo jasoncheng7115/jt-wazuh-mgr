@@ -1,0 +1,139 @@
+# jt-syslog-relay rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces; 134300 (level 0 base) needs no counterpart. event.action
+# makes them exclusive: one finding per event.
+
+- metadata:
+    title: "Syslog relay: all {{event.reason}} devices stopped sending"
+    author: Jason Tools
+    description: "Every device at once is not the devices: the network, a firewall, or the relay address."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134308"]
+  sigma_id: jt-syslog-relay-134308
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: all-silent
+  tags: [jt.rule.134308, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay: only {{event.reason}}% of the disk for the collected logs is free"
+    author: Jason Tools
+    description: "The relay stops collecting when its disk is full."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134305"]
+  sigma_id: jt-syslog-relay-134305
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: disk
+  tags: [jt.rule.134305, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay: {{service.target.name}} ({{source.address}}) has sent nothing for {{event.reason}} minutes"
+    author: Jason Tools
+    description: "A device behind the relay stopped sending."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134302"]
+  sigma_id: jt-syslog-relay-134302
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: silent
+  tags: [jt.rule.134302, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay: {{source.address}} sends syslog here but is not in the device list"
+    author: Jason Tools
+    description: "Records of an unlisted sender are not collected."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134304"]
+  sigma_id: jt-syslog-relay-134304
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: unlisted
+  tags: [jt.rule.134304, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay removed from {{host.hostname}}: its devices are no longer collected"
+    author: Jason Tools
+    description: "The relay was uninstalled."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134307"]
+  sigma_id: jt-syslog-relay-134307
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: uninstalled
+  tags: [jt.rule.134307, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay test {{event.id}}: the record for {{service.target.name}} over {{network.transport}} arrived"
+    author: Jason Tools
+    description: "A test record made by the relay (jt-syslog-relay test) reached Wazuh."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134301"]
+  sigma_id: jt-syslog-relay-134301
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: test
+  tags: [jt.rule.134301, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay: {{service.target.name}} ({{source.address}}) is sending again"
+    author: Jason Tools
+    description: "A silent device sends again."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134303"]
+  sigma_id: jt-syslog-relay-134303
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: resumed
+  tags: [jt.rule.134303, jt.pack.jt-syslog-relay]
+
+- metadata:
+    title: "Syslog relay installed or updated on {{host.hostname}}: {{event.reason}} devices"
+    author: Jason Tools
+    description: "The relay was installed or its device list changed."
+    references: ["Migrated from jt-syslog-relay 4.x rule 134306"]
+  sigma_id: jt-syslog-relay-134306
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-syslog-relay}
+  detection:
+    condition: ev
+    ev:
+      event.module: jt-syslog-relay
+      event.action: installed
+  tags: [jt.rule.134306, jt.pack.jt-syslog-relay]

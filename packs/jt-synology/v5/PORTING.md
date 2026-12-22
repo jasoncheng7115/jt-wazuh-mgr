@@ -15,7 +15,7 @@ and a new check.
   (one value per 4.x rule), plus the WCS fields below.
 - `kvdbs/` — the two optional 4.x CDB lists as KVDBs (placeholder key only, as on 4.x).
 - `rules/jt-synology.yml` — 63 Sigma rules, one per 4.x single-event rule of level 3 or more.
-- `monitors/jt-synology.yml` — 7 of the 12 frequency / correlation rules.
+- `monitors/jt-synology.yml` — all 12 frequency / correlation rules.
 - `cases.json` — the 225 4.x cases plus 3 new ones (injection, KVDB placeholders).
 
 ## Why the patterns live in the decoder
@@ -76,13 +76,6 @@ had the same ambiguity, and worse: it took the first `from [...]`).
   repeats at level 2. Disable the rule if that is too noisy. Case 19 changed accordingly.
 - **132015** (listed service account, level 0) and every level 1-2 rule: not rules on 5.x; the
   service-account role still suppresses 132018 and 132016 as on 4.x.
-- **132030, 132031** (success after ≥ 4 failures, same address / account) and **132037-132039**
-  (success from an address or for an account that set off brute force): these need "N failures, then
-  a success" in one bucket. The monitor format of `tools/pack5_dev.py` has one `count` or `distinct`
-  per monitor, and successes from private addresses are not findings, so it cannot be expressed. A
-  bucket-level monitor over the events index with two filtered sub-aggregations (failures ≥ 4 and
-  successes ≥ 1 per `source.ip` or `user.name`, 10 min) would do it; that needs the tool to support
-  it. Cases 51, 53-59 carry `monitor` for reference and expect the per-event finding.
 - Active response: 4.x had none for this pack (the NAS runs no agent).
 
 ## Monitors (4.x frequency rules)
@@ -92,6 +85,45 @@ had the same ambiguity, and worse: it took the first `from [...]`).
 snapshot deletions per NAS, `host.hostname`, 10 min), 132052 / 132053 (300 deletes / 100 renames per
 account over the events, since 132050 / 132051 are level 2). 4.x windows shorter than 5 minutes
 (120 s, 60 s) became 5 minutes with the same count, so they fire somewhat more readily.
+
+### A login after failures (132030, 132031, 132037-132039)
+
+Bucket monitors over the **events** (a login from a private address is not a finding) with filtered
+sub-aggregations: failures (`login-failed`), logins (`signed-in`, `logged-in`, `shell-logged-in`,
+`share-accessed`), and "the last login is not older than the first failure", so a login before the
+failures raises nothing.
+
+| Monitor | Bucket | Failures | Window |
+|---|---|---|---|
+| 132030 | `source.ip` | 4 to 7 | 10 min |
+| 132037 / 132038 | `source.ip`, internal / inbound | 8 or more | 30 min |
+| 132031 | `user.name`, not all from one address | 4 to 9 | 10 min |
+| 132039 | `user.name`, not all from one address | 10 or more | 30 min |
+
+4.x raised one alert per login (the strongest rule). The failure ranges and the "not all from one
+address" condition keep that for the ordinary cases: four failures, a brute force from one address, or
+guessing against one account from many addresses each raise one monitor. Two monitors can still fire:
+
+- 132030 and 132037/132038, when the last 10 minutes hold 4 to 7 failures of an address and the last 30
+  minutes 8 or more;
+- 132031 and 132039, the same way for an account;
+- one by address and one by account, when an address has enough failures of its own and the account
+  also failed from somewhere else.
+
+Other differences from 4.x:
+
+- The failures behind 132037-132039 are counted over the 30 minutes (a monitor cannot read another
+  monitor's alerts); 4.x wanted them within 2 or 5 minutes. Slow guessing followed by a login is
+  therefore also reported.
+- A login between the first and the last failure counts, even when most failures came after it. Asking
+  for a login after the *last* failure would hide a successful guess while the guessing goes on.
+- A failure logged without an address (some SMB failures) counts as another place for the account
+  monitors, and is not in any by-address bucket.
+
+Checked on 5.0.0 GA with 131 documents indexed in the shape logtest gives (`from` addresses, users and
+times varied), dry run: each monitor fired for exactly its own buckets. Not firing: three failures; the
+login before the failures; the login from another address with another account; failures 40 minutes old;
+refused one-time codes. The first overlap above was included and fires as described.
 
 ## Open questions
 

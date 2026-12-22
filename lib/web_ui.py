@@ -1250,6 +1250,25 @@ HTML_TEMPLATE = '''
         .xml-view .xml-tag { color: var(--accent); } .xml-view .xml-attr { color: var(--orange); }
         .xml-view .xml-value { color: var(--success-4ade80); } .xml-view .xml-comment { color: var(--text-comment); font-style: italic; }
         .xml-view code { white-space: pre-wrap; word-break: break-word; }
+        .dec-tree .rule-content.show { max-height: none; padding-right: 15px; }
+        .dec-tree .rule-content pre, .dec-tree .rule-content .dec-fields { margin: 0; }
+        .dec-tree li:not(.collapsed) > ul { max-height: none; }
+        .dec-tree .dec-def + .dec-def { margin-top: 16px; }
+        .dec-tree .dec-def-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-muted); }
+        .dec-tree .dec-def-head .btn { margin-left: auto; }
+        .cv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .cv-bar input[type="search"] { flex: 1 1 220px; min-width: 0; }
+        .cv-bar input, .cv-bar select, .cv-table input, .cv-pages input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px; font-size: 13px; }
+        .cv-count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 26px; color: var(--text-muted); font-size: 13px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+        .cv-count .spinner { width: 14px; height: 14px; margin: 0; }
+        .cv-scroll { overflow: auto; max-height: 52vh; border: 1px solid var(--border); border-radius: 4px; }
+        .cv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .cv-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; padding: 8px 12px; color: var(--text-muted); font-weight: 600; }
+        .cv-table td { padding: 6px 12px; border-top: 1px solid var(--border); font-family: monospace; overflow-wrap: anywhere; vertical-align: middle; }
+        .cv-table td.cv-act { width: 1%; white-space: nowrap; font-family: inherit; text-align: right; }
+        .cv-table td input { width: 100%; box-sizing: border-box; font-family: monospace; }
+        .cv-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
+        .cv-pages input { width: 80px; padding: 4px 8px; }
         .rule-tree li > ul { max-height: 5000px; overflow: hidden; transition: max-height 0.3s ease-out, opacity 0.3s ease-out; opacity: 1; }
         .collapsed > ul { max-height: 0 !important; opacity: 0; transition: max-height 0.2s ease-in, opacity 0.2s ease-in; }
         .rule-expand svg { transition: transform 0.2s ease; }
@@ -1479,6 +1498,8 @@ HTML_TEMPLATE = '''
         .arx-file { overflow-wrap: anywhere; } .arx-muted { color: var(--text-muted); }
         .p5-lead { margin-bottom: 10px; }
         .r5-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+        .r5-bar .ai-fpair { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .r5-bar select { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; }
         .r5-bar input[type=search], .r5-bar input[type=text] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 240px; }
         .r5-count { font-size: 13px; color: var(--text-muted); margin: 4px 0 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .r5-level { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; padding: 1px 8px; border-radius: 10px; }
@@ -1489,6 +1510,32 @@ HTML_TEMPLATE = '''
         .r5-lt-sum b { color: var(--text); }
         .r5-matches { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
         .r5-match { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+        .rl-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 14px; font-size: 13px; }
+        .rl-flow span { background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; color: var(--text); }
+        .rl-flow i { font-style: normal; color: var(--accent); font-weight: 700; }
+        .rl-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .rl-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+        .rl-line { margin-bottom: 10px; font-size: 14px; }
+        .rl-label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 4px; }
+        .r5-lt textarea.rl-devices { min-height: 150px; }
+        .rl-hint { margin: 6px 0 12px; font-size: 13px; }
+        .rl-protos { display: flex; align-items: flex-end; gap: 18px; padding-bottom: 7px; }
+        .rl-actions { display: flex; gap: 8px; margin-top: 8px; }
+        .rl-errors { max-height: 220px; overflow: auto; }
+        .rl-list { margin: 0; padding-left: 22px; line-height: 1.7; }
+        .rl-list li { margin-bottom: 8px; }
+        .rl-test { margin-top: 14px; font-size: 14px; }
+        .rl-sub { margin: 14px 0 8px; font-size: 14px; color: var(--text); }
+        .rl-result { margin-bottom: 10px; }
+        .rl-result pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; margin: 4px 0 8px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-pre); }
+        .rl-rule { margin: 4px 0; }
+        #relayContent select { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+        #relayContent .r5-bar label { font-size: 13px; }
+        #relayContent a.btn { text-decoration: none; }
+        html:not([data-theme="light"]) #relayContent .btn:not(.btn-primary):not(.btn-danger),
+        html:not([data-theme="light"]) #relayContent select { background-color: var(--bg); color: var(--text); border: 1px solid var(--border); }
+        #relayContent .ai-card > p { margin: 0 0 10px; }
+        .rl-table th, .rl-table td { font-size: 14px; }
         .p5-conn { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; background: var(--sunken); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
         .p5-conn label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
         .p5-conn input[type=text], .p5-conn input[type=password] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 200px; }
@@ -1909,6 +1956,7 @@ HTML_TEMPLATE = '''
             <button class="tab" data-tab="rules"><svg class="icon"><use href="#icon-tree"/></svg>Rules</button>
             <button class="tab" data-tab="packs"><svg class="icon"><use href="#icon-add-group"/></svg>Rule Packs</button>
             <button class="tab" data-tab="arx"><svg class="icon"><use href="#icon-shield"/></svg>Active Response</button>
+            <button class="tab" data-tab="relay"><svg class="icon"><use href="#icon-download"/></svg>Syslog relay</button>
             <button class="tab" data-tab="inventory"><svg class="icon"><use href="#icon-server"/></svg>Inventory</button>
             <button class="tab" data-tab="stats"><svg class="icon"><use href="#icon-stats"/></svg>Statistics</button>
             <button class="tab" data-tab="users"><svg class="icon"><use href="#icon-users"/></svg>API Users</button>
@@ -2121,6 +2169,10 @@ HTML_TEMPLATE = '''
                     <button onclick="switchRulesMode('logtest')" id="rulesModeLogtest"><svg class="icon"><use href="#icon-search"/></svg>Log Test</button>
                 </div>
                 <span id="rulesHierarchyControls" style="display:contents;">
+                    <div class="rules-mode-toggle" id="hierKind">
+                        <button type="button" class="active" data-kind="rules" onclick="setHierarchyKind('rules')">Rules</button>
+                        <button type="button" data-kind="decoders" onclick="setHierarchyKind('decoders')">Decoders</button>
+                    </div>
                     <div class="search-box" style="flex:1;max-width:400px;">
                         <input type="text" id="ruleIdSearch" placeholder="Rule ID (100001) or file name (zenarmor, adguard-rule.xml)" style="width:100%;padding:8px 12px;border:1px solid var(--border-333);border-radius:4px;background:var(--bg);color:var(--text-strong);" onkeydown="if(event.key==='Enter')searchRuleHierarchy()">
                     </div>
@@ -2174,7 +2226,10 @@ HTML_TEMPLATE = '''
             </div>
             <!-- Hierarchy View -->
             <div id="rulesHierarchyView" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;">
-                <div style="padding:10px 15px 0 15px;color:var(--text-muted);font-size:12px;flex-shrink:0;">
+                <div id="hierHelpDecoders" style="display:none;padding:10px 15px 0 15px;color:var(--text-muted);font-size:12px;flex-shrink:0;">
+                    A log line is given to the first top-level decoder that accepts it, and then to that decoder&#39;s children. Search by decoder name or file name. Click on a decoder to view its definitions.
+                </div>
+                <div id="hierHelpRules" style="padding:10px 15px 0 15px;color:var(--text-muted);font-size:12px;flex-shrink:0;">
                     Search by Rule ID to view the rule hierarchy (parent-child relationships via if_sid/if_matched_sid/if_group), or by rule file name to see everything that file contains. Click on a rule to view its XML content.
                 </div>
                 <div class="rules-content" style="padding:15px;">
@@ -2372,6 +2427,14 @@ HTML_TEMPLATE = '''
                 <button class="btn a4only" style="margin-left:auto;" onclick="showActiveResponseOverview()" title="Every command and response on every node, as configured"><svg class="icon"><use href="#icon-settings"/></svg>Technical details</button>
             </div>
             <div id="arxContent" style="flex:1;overflow:auto;min-height:0;"></div>
+        </div>
+
+        <!-- Syslog relay Panel: collect syslog from devices without an agent through an agent's host -->
+        <div class="panel" id="relay-panel">
+            <div class="toolbar">
+                <button class="btn btn-primary" onclick="refreshRelay()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
+            </div>
+            <div id="relayContent" style="flex:1;overflow:auto;min-height:0;"></div>
         </div>
 
         <div class="panel" id="stats-panel">
@@ -2797,6 +2860,7 @@ HTML_TEMPLATE = '''
                 else if (tabName === 'packs') setPacksGen(packsGenNow());
                 if (tabName === 'rules' && rules5Active()) showRules5();
                 else if (tabName === 'arx') refreshArx();
+                else if (tabName === 'relay') refreshRelay();
                 else if (tabName === 'ai') refreshAI();
                 else if (tabName === 'aichat') refreshAIChat();
             }
@@ -3032,9 +3096,10 @@ HTML_TEMPLATE = '''
             `;
         }
 
-        async function api(endpoint, method = 'GET', data = null) {
+        async function api(endpoint, method = 'GET', data = null, signal = null) {
             const options = { method, headers: { 'Content-Type': 'application/json' } };
             if (data) options.body = JSON.stringify(data);
+            if (signal) options.signal = signal;
             try {
                 const res = await fetch('/api' + endpoint, options);
                 if (res.status === 401) {
@@ -4408,6 +4473,7 @@ HTML_TEMPLATE = '''
         function clearModalOwner() {
             const mb = document.getElementById('modalBody');
             if (mb) { mb.removeAttribute('data-ai-case'); mb.removeAttribute('data-ai-analysis'); mb.removeAttribute('data-cdb-list'); }
+            if (typeof cv !== 'undefined' && cv) { if (cv.ctl) cv.ctl.abort(); cv = null; }
             if (typeof aiCaseTimer !== 'undefined' && aiCaseTimer) { clearTimeout(aiCaseTimer); aiCaseTimer = null; }
         }
 
@@ -7340,8 +7406,102 @@ HTML_TEMPLATE = '''
         let rulesTotalPagesNum = 1;
         let _rulesFilterTimer = null;
 
+        // The Hierarchy view shows either the rules or the decoders
+        let hierKind = 'rules';
+        const HIER_PLACEHOLDER = {
+            rules: 'Rule ID (100001) or file name (zenarmor, adguard-rule.xml)',
+            decoders: 'Decoder name (sshd) or file name (0310-ssh_decoders.xml)',
+        };
+
+        function setHierarchyKind(kind, search) {
+            hierKind = kind;
+            document.querySelectorAll('#hierKind button').forEach(b => b.classList.toggle('active', b.dataset.kind === kind));
+            document.getElementById('hierHelpRules').style.display = kind === 'rules' ? '' : 'none';
+            document.getElementById('hierHelpDecoders').style.display = kind === 'decoders' ? '' : 'none';
+            document.getElementById('ruleIdSearch').placeholder = HIER_PLACEHOLDER[kind];
+            clearRuleSearch(search);
+        }
+
+        async function loadDecoderTree(search) {
+            const container = document.getElementById('ruleTreeContainer');
+            const status = document.getElementById('ruleSearchStatus');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading decoders...</div>';
+            status.textContent = '';
+            const data = await api('/decoders/hierarchy?q=' + encodeURIComponent(search)).catch(e => ({ error: e.message }));
+            if (hierKind !== 'decoders') return;
+            if (!data || data.error) {
+                container.innerHTML = '<div style="color:var(--danger);text-align:center;padding:20px;">' + escapeHtml((data && data.error) || 'Failed to load decoders') + '</div>';
+                return;
+            }
+            status.innerHTML = decTreeStatus(data, search);
+            container.innerHTML = decTreeHtml(data, search);
+        }
+
+        // Shared by the 4.x and the 5.x view. The nodes stay in decTree, the markup refers to them by number.
+        let decTree = [];
+
+        const cvNum = (v, one, many) => '<span>' + Number(v || 0).toLocaleString() + ' ' + (v === 1 ? one : many) + '</span>';
+
+        function decTreeStatus(data, search) {
+            return (search ? cvNum(data.matches, 'match', 'matches') : cvNum(data.decoders, 'decoder', 'decoders')) + ' · ' +
+                cvNum((data.roots || []).length, 'top-level decoder', 'top-level decoders') +
+                (data.truncated ? ' · <span>The tree is cut off. Search for a name to see the rest.</span>' : '');
+        }
+
+        function decTreeHtml(data, search) {
+            decTree = [];
+            if (!(data.roots || []).length) return '<div style="color:var(--text-muted);text-align:center;padding:30px;">No decoders match.</div>';
+            const draw = (node, depth) => {
+                const at = decTree.push(node) - 1;
+                const kids = node.children || [];
+                let html = '<li' + (kids.length && !search && (depth || data.roots.length > 1) ? ' class="collapsed"' : '') + '><div class="rule-node ' + (node.match ? 'highlight' : (depth ? 'child' : 'parent')) +
+                    '" onclick="toggleDecoderNode(this, ' + at + ')">';
+                if (kids.length) html += '<span class="rule-expand" onclick="event.stopPropagation();toggleRuleExpand(this.parentElement.parentElement)"><svg class="icon" style="width:16px;height:16px;"><use href="#icon-nav-arrow-down"/></svg></span>';
+                html += '<span class="rule-id">' + escapeHtml(node.name) + '</span>';
+                if (node.count > 1) html += '<span class="rule-if-group-badge" title="Definitions with this name">×' + node.count + '</span>';
+                if (node.custom) html += '<span class="rule-custom-badge">Custom</span>';
+                if (node.enabled === false) html += '<span class="rule-if-group-badge">Disabled</span>';
+                if (node.orphan) html += '<span class="rule-if-group-badge" title="The parent is not among the decoders"><span>Parent</span> ' + escapeHtml(node.parent) + '</span>';
+                if (node.title) html += '<span class="rule-desc">' + escapeHtml(node.title) + '</span>';
+                if ((node.files || []).length) html += '<span class="rule-file' + (node.custom ? ' custom' : '') + '">' + escapeHtml(node.files.join(', ')) + '</span>';
+                return html + '</div><div class="rule-content"></div>' + (kids.length ? '<ul>' + kids.map(k => draw(k, depth + 1)).join('') + '</ul>' : '') + '</li>';
+            };
+            return '<div class="rule-tree dec-tree"><ul>' + data.roots.map(r => draw(r, 0)).join('') + '</ul></div>';
+        }
+
+        async function toggleDecoderNode(el, at) {
+            const node = decTree[at];
+            const box = el.nextElementSibling;
+            if (!node || !box) return;
+            if (box.classList.contains('show')) { box.classList.remove('show'); return; }
+            box.classList.add('show');
+            if (box.dataset.loaded) return;
+            box.innerHTML = '<span style="color:var(--text-muted)">Loading...</span>';
+            const failed = (d) => '<span style="color:var(--danger)">' + escapeHtml((d && d.error) || 'Failed to load') + '</span>';
+            if (node.id) {
+                const d = await api('/rules5/item', 'POST', Object.assign({}, p5.conn, { kind: 'decoders', space: r5.space, id: node.id })).catch(e => ({ error: e.message }));
+                if (!d || d.error) { box.innerHTML = failed(d); return; }
+                box.innerHTML = '<code>' + escapeHtml(d.yaml || '') + '</code>';
+            } else {
+                const d = await api('/decoders?name=' + encodeURIComponent(node.name)).catch(e => ({ error: e.message }));
+                if (!d || d.error) { box.innerHTML = failed(d); return; }
+                box.innerHTML = (d.decoders || []).filter(x => x.name === node.name && decoderParent(x) === node.parent).map(x =>
+                    '<div class="dec-def"><div class="dec-def-head"><svg class="icon"><use href="#icon-file-code"/></svg><span>' + escapeHtml((x.relative_dirname ? x.relative_dirname + '/' : '') + (x.filename || '')) + '</span>' +
+                    '<button class="btn btn-sm" onclick="showDecoderFile(\\'' + escapeHtml(x.filename || '') + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button></div>' +
+                    decoderFieldsHtml(x.details || {}) + '</div>').join('') || '<span style="color:var(--text-muted)">No content available</span>';
+            }
+            box.dataset.loaded = '1';
+        }
+
+        function showDecoderInTree(name) {
+            closeModal();
+            switchRulesMode('hierarchy');
+            setHierarchyKind('decoders', name);
+        }
+
         async function searchRuleHierarchy() {
             const ruleId = document.getElementById('ruleIdSearch').value.trim();
+            if (hierKind === 'decoders') { loadDecoderTree(ruleId); return; }
             if (!ruleId) {
                 showToast('Enter a rule ID, or part of a rule file name', 'warning');
                 return;
@@ -7396,11 +7556,6 @@ HTML_TEMPLATE = '''
             html += '</ul></div>';
 
             container.innerHTML = html;
-
-            // Add enter key listener
-            document.getElementById('ruleIdSearch').onkeypress = function(e) {
-                if (e.key === 'Enter') searchRuleHierarchy();
-            };
         }
 
         function renderRuleNode(nodes, targetRuleId, depth) {
@@ -7557,9 +7712,10 @@ HTML_TEMPLATE = '''
             contentEl.classList.add('show');
         }
 
-        function clearRuleSearch() {
-            document.getElementById('ruleIdSearch').value = '';
+        function clearRuleSearch(search) {
+            document.getElementById('ruleIdSearch').value = search || '';
             document.getElementById('ruleSearchStatus').textContent = '';
+            if (hierKind === 'decoders') { loadDecoderTree(search || ''); return; }
             document.getElementById('ruleTreeContainer').innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:40px;">' +
                 '<svg class="icon" style="width:48px;height:48px;opacity:0.5;margin-bottom:15px;"><use href="#icon-tree"/></svg>' +
                 '<p>Enter a Rule ID to view its hierarchy and relationships.</p>' +
@@ -7770,10 +7926,8 @@ HTML_TEMPLATE = '''
             type: 'Type', accumulate: 'Accumulate', var: 'Variables', parent: 'Parent',
         };
 
-        function showDecoderDetail(i) {
-            const d = decodersData[i];
-            if (!d) return;
-            const details = d.details || {};
+        // the fields of one decoder definition as they read in its file
+        function decoderFieldsHtml(details) {
             const show = (v) => (v === null || v === undefined) ? '' :
                 (typeof v === 'object' ? JSON.stringify(v) : String(v));
             // a field as it reads in the decoder file: a pattern in a code box with its type, the
@@ -7790,6 +7944,18 @@ HTML_TEMPLATE = '''
                     .map(t => '<span class="dec-tag">' + escapeHtml(t) + '</span>').join('') + '</div>';
                 return '<span class="dec-text">' + escapeHtml(String(v)) + '</span>';
             };
+            const keys = Object.keys(details).filter(k => k !== 'parent' && show(details[k]) !== '');
+            const order = ['program_name', 'prematch', 'regex', 'order', 'fts', 'plugin_decoder'];
+            keys.sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
+            return keys.length ? '<div class="dec-fields">' + keys.map(k =>
+                '<div class="dec-row"><div class="dec-label"><span>' + escapeHtml(DECODER_LABELS[k] || k) + '</span><code>' + escapeHtml(k) + '</code></div>' +
+                '<div class="dec-val">' + fmt(k, details[k]) + '</div></div>').join('') + '</div>' : '';
+        }
+
+        function showDecoderDetail(i) {
+            const d = decodersData[i];
+            if (!d) return;
+            const details = d.details || {};
             const parent = decoderParent(d);
             const pIdx = parent ? decodersData.findIndex(x => x.name === parent) : -1;
             const file = (d.relative_dirname ? d.relative_dirname + '/' : '') + (d.filename || '');
@@ -7799,14 +7965,8 @@ HTML_TEMPLATE = '''
                 (parent ? '<span><span>Parent</span> ' + (pIdx >= 0 ? '<a class="rule-id-link" onclick="showDecoderDetail(' + pIdx + ')">' + escapeHtml(parent) + '</a>' : escapeHtml(parent)) + '</span>' : '<span>Top-level decoder</span>') +
                 (d.position !== undefined ? '<span><span>Position in file</span> <b>' + escapeHtml(String(d.position)) + '</b></span>' : '') +
                 '</div><div class="dec-file"><svg class="icon"><use href="#icon-file-code"/></svg><code>' + escapeHtml(file) + '</code></div></div>';
-            const keys = Object.keys(details).filter(k => k !== 'parent');
-            const order = ['program_name', 'prematch', 'regex', 'order', 'fts', 'plugin_decoder'];
-            keys.sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || a.localeCompare(b));
-            if (keys.length) {
-                html += '<h4 class="pack-h">Definition</h4><div class="dec-fields">' + keys.filter(k => show(details[k]) !== '').map(k =>
-                    '<div class="dec-row"><div class="dec-label"><span>' + escapeHtml(DECODER_LABELS[k] || k) + '</span><code>' + escapeHtml(k) + '</code></div>' +
-                    '<div class="dec-val">' + fmt(k, details[k]) + '</div></div>').join('') + '</div>';
-            }
+            const fields = decoderFieldsHtml(details);
+            if (fields) html += '<h4 class="pack-h">Definition</h4>' + fields;
             const children = decodersData.map((c, ci) => ({ c, ci })).filter(x => decoderParent(x.c) === d.name && x.c !== d);
             if (children.length) {
                 html += '<h4 class="pack-h">Child decoders</h4><ul class="kv-children">' +
@@ -7814,6 +7974,7 @@ HTML_TEMPLATE = '''
                         (x.c.position !== undefined ? ' <span style="color:var(--text-muted);">#' + escapeHtml(String(x.c.position)) + '</span>' : '') + '</li>').join('') + '</ul>';
             }
             showModal('Decoder - ' + (d.name || ''), html,
+                '<button class="btn" onclick="showDecoderInTree(\\'' + escapeHtml(d.name || '') + '\\')"><svg class="icon"><use href="#icon-tree"/></svg>Show hierarchy</button>' +
                 '<button class="btn" onclick="showDecoderFile(\\'' + escapeHtml(d.filename || '') + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
         }
@@ -7874,24 +8035,175 @@ HTML_TEMPLATE = '''
             });
         }
 
-        async function editCdbList(filename) {
-            const isNew = !filename;
-            let content = '';
-            if (!isNew) {
-                // a list can hold a million lines: show the dialog at once, fill it when it arrives
-                showModal('CDB List - ' + filename, '<div class="loading"><div class="spinner"></div>Loading the list...</div>',
-                    '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
-                const mb = document.getElementById('modalBody');
-                if (mb) mb.setAttribute('data-cdb-list', filename);
-                const data = await api('/lists/file?filename=' + encodeURIComponent(filename));
-                const still = document.getElementById('modalBody');
-                if (!still || still.getAttribute('data-cdb-list') !== filename || !document.getElementById('modal').classList.contains('show')) return;
-                if (!data || data.error) {
-                    still.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load the list') + '</div>';
-                    return;
-                }
-                content = data.content || '';
+        // ---------- The entries of a list, one page at a time (a list can hold a million) ----------
+        // cv is the state of the open dialog: a CDB list of 4.x, or a key-value database of 5.x (read only).
+        // Closing the dialog aborts the request that is still running (clearModalOwner).
+        const CV_PAGE = 100;
+        let cv = null;
+
+        function editCdbList(filename) {
+            if (!filename) { editCdbText('', ''); return; }
+            openEntries({ title: 'CDB List - ' + filename, name: filename, editable: true });
+        }
+
+        function openEntries(state) {
+            const btn = (icon, text, act, cls) => '<button class="btn btn-sm ' + (cls || '') + '" onclick="' + act + '"><svg class="icon"><use href="#icon-' + icon + '"/></svg>' + text + '</button>';
+            showModal(state.title, '<div class="cv-bar"><input type="search" id="cvQ" placeholder="Search this list" onkeydown="if(event.key===\\'Enter\\')cvSearch()">' +
+                '<select id="cvField" title="Where to search" onchange="if(cv&&cv.q)cvSearch()"><option value="both">Key and value</option><option value="key">Key</option><option value="value">Value</option></select>' +
+                btn('search', 'Search', 'cvSearch()', 'btn-primary') + btn('xmark', 'Clear', 'cvClear()') +
+                (state.editable ? btn('plus', 'Add entry', 'cvEdit(-1)', 'btn-success') : '') + '</div>' +
+                '<div id="cvNote"></div><div id="cvCount" class="cv-count"></div><div id="cvRows"></div><div id="cvPages" class="cv-pages"></div>',
+                '<span id="cvFoot"></span><button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            cv = Object.assign({ q: '', field: 'both', offset: 0, data: null, ctl: null, edit: null, del: null }, state);
+            cvLoad();
+        }
+
+        async function cvLoad() {
+            const me = cv;
+            if (!me) return;
+            if (me.ctl) me.ctl.abort();
+            const ctl = me.ctl = new AbortController();
+            document.getElementById('cvCount').innerHTML = '<div class="spinner"></div><span>' + (me.q ? 'Searching...' : 'Loading...') + '</span>';
+            let data;
+            try {
+                data = me.kvdb
+                    ? await api('/rules5/entries', 'POST', Object.assign({}, p5.conn, { space: me.space, id: me.kvdb, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), ctl.signal)
+                    : await api('/lists/entries?' + new URLSearchParams({ filename: me.name, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), 'GET', null, ctl.signal);
+            } catch (e) {
+                if (e.name === 'AbortError') return;
+                data = { error: e.message };
             }
+            if (cv !== me || me.ctl !== ctl) return;     // closed, or another search was started
+            me.ctl = null;
+            if (!data || data.error) {
+                document.getElementById('cvCount').innerHTML = '';
+                document.getElementById('cvRows').innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load the list') + '</div>';
+                document.getElementById('cvPages').innerHTML = '';
+                return;
+            }
+            if (data.local === false) { cvText(); return; }   // the file is on another host: only the API can read it
+            if (data.offset >= data.total && data.offset > 0) {  // the last entry of the last page was deleted
+                me.offset = Math.max(0, Math.ceil(data.total / CV_PAGE) - 1) * CV_PAGE;
+                if (me.offset < data.offset) { cvLoad(); return; }
+            }
+            me.data = data;
+            me.edit = me.del = null;
+            cvRender();
+        }
+
+        function cvSearch() {
+            if (!cv) return;
+            cv.q = document.getElementById('cvQ').value.trim();
+            cv.field = document.getElementById('cvField').value;
+            cv.offset = 0;
+            cvLoad();
+        }
+
+        function cvClear() {
+            if (!cv) return;
+            document.getElementById('cvQ').value = '';
+            cvSearch();
+        }
+
+        function cvGo(page) {
+            if (!cv || !cv.data) return;
+            const pages = Math.max(1, Math.ceil(cv.data.total / CV_PAGE));
+            cv.offset = (Math.min(Math.max(1, parseInt(page) || 1), pages) - 1) * CV_PAGE;
+            cvLoad();
+        }
+
+        function cvRender() {
+            const d = cv.data;
+            const pages = Math.max(1, Math.ceil(d.total / CV_PAGE)), page = Math.floor(d.offset / CV_PAGE) + 1;
+            document.getElementById('cvCount').innerHTML = (cv.q ? (d.complete ? cvNum(d.total, 'match', 'matches')
+                : '<span>More than ' + Number(d.total).toLocaleString() + ' matches. Enter a longer text to narrow them down.</span>') + ' · ' : '') + cvNum(d.entries, 'entry', 'entries');
+            const btn = (icon, text, act, cls) => '<button class="btn btn-sm ' + (cls || '') + '" onclick="' + act + '"><svg class="icon"><use href="#icon-' + icon + '"/></svg>' + text + '</button> ';
+            const form = r => '<tr class="cv-form"><td><input type="text" id="cvKey" aria-label="Key" value="' + escapeHtml(r.key) + '" onkeydown="if(event.key===\\'Enter\\')cvSave()"></td>' +
+                '<td><input type="text" id="cvValue" aria-label="Value" value="' + escapeHtml(r.value) + '" onkeydown="if(event.key===\\'Enter\\')cvSave()"></td>' +
+                '<td class="cv-act">' + btn('save', 'Save', 'cvSave()', 'btn-success') + btn('xmark', 'Cancel', 'cvEdit(null)') + '</td></tr>';
+            const rows = d.rows.map((r, i) => cv.edit === i ? form(r) :
+                '<tr><td>' + escapeHtml(r.key) + '</td><td>' + escapeHtml(r.value) + '</td>' + (!cv.editable ? '' : '<td class="cv-act">' + (cv.del === i
+                    ? '<span>Delete this entry?</span> ' + btn('trash', 'Delete', 'cvDelete(' + i + ')', 'btn-danger') + btn('xmark', 'Cancel', 'cvAskDelete(null)')
+                    : btn('edit', 'Edit', 'cvEdit(' + i + ')') + btn('trash', 'Delete', 'cvAskDelete(' + i + ')', 'btn-danger')) + '</td>') + '</tr>').join('');
+            const box = document.getElementById('cvRows');
+            const top = (box.firstElementChild || {}).scrollTop || 0;
+            box.innerHTML = '<div class="cv-scroll"><table class="cv-table"><thead><tr><th>Key</th><th>Value</th>' + (cv.editable ? '<th></th>' : '') + '</tr></thead><tbody>' +
+                (cv.edit === -1 ? form({ key: '', value: '' }) : '') +
+                (rows || '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:30px;font-family:inherit;">' + (cv.q ? 'No entries match.' : 'The list is empty.') + '</td></tr>') + '</tbody></table></div>';
+            box.firstElementChild.scrollTop = cv.edit === -1 || cv.shown !== d.offset ? 0 : top;
+            cv.shown = d.offset;
+            const nav = (text, to, on) => '<button class="btn btn-sm" onclick="cvGo(' + to + ')"' + (on ? '' : ' disabled') + '>' + text + '</button>';
+            document.getElementById('cvPages').innerHTML = pages < 2 ? '' : nav('First', 1, page > 1) + nav('Previous', page - 1, page > 1) +
+                '<span>Page</span> <input type="number" id="cvPage" aria-label="Page" min="1" max="' + pages + '" value="' + page + '" onchange="cvGo(this.value)"> <span>/ ' + pages.toLocaleString() + '</span>' +
+                nav('Next', page + 1, page < pages) + nav('Last', pages, page < pages);
+            document.getElementById('cvFoot').innerHTML = cv.editable && d.size <= d.text_max
+                ? '<button class="btn" onclick="cvText()"><svg class="icon"><use href="#icon-file-text"/></svg>Edit as text</button>' : '';
+            const key = document.getElementById('cvKey');
+            if (key) key.focus();
+        }
+
+        function cvEdit(i) {
+            if (!cv || !cv.data) return;
+            cv.edit = i; cv.del = null;
+            cvRender();
+        }
+
+        function cvAskDelete(i) {
+            if (!cv || !cv.data) return;
+            cv.del = i; cv.edit = null;
+            cvRender();
+        }
+
+        function cvSave() {
+            const row = cv && cv.data && cv.edit >= 0 ? cv.data.rows[cv.edit] : null;
+            const change = { key: document.getElementById('cvKey').value, value: document.getElementById('cvValue').value };
+            cvChange(row ? Object.assign(change, { action: 'edit', at: row.at, line: row.line }) : Object.assign(change, { action: 'add' }));
+        }
+
+        function cvDelete(i) {
+            const row = cv && cv.data && cv.data.rows[i];
+            if (row) cvChange({ action: 'delete', at: row.at, line: row.line });
+        }
+
+        async function cvChange(change) {
+            const me = cv;
+            if (!me || me.busy) return;
+            me.busy = true;
+            const note = document.getElementById('cvNote');
+            const r = await api('/lists/entry', 'POST', Object.assign({ filename: me.name, signature: me.data.signature }, change)).catch(e => ({ error: e.message }));
+            me.busy = false;
+            if (cv !== me) return;
+            if (!r || r.error) {
+                note.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Save failed') + '</div>';
+                if (r && r.changed) cvLoad();
+                return;
+            }
+            note.innerHTML = '<div class="alert alert-success"><span>Saved. The ruleset must be reloaded before the change takes effect.</span> ' +
+                '<button class="btn btn-sm" onclick="reloadClusterRuleset()"><svg class="icon"><use href="#icon-refresh"/></svg>Reload Ruleset</button></div>';
+            loadCdbCounts();
+            cvLoad();
+        }
+
+        // the whole list as one text: for a short list, and for one whose file is on another host
+        async function cvText() {
+            const name = cv && cv.name;
+            if (!name) return;
+            showModal('CDB List - ' + name, '<div class="loading"><div class="spinner"></div>Loading the list...</div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+            const ctl = new AbortController();
+            const me = cv = { name: name, ctl: ctl };
+            const data = await api('/lists/file?filename=' + encodeURIComponent(name), 'GET', null, ctl.signal).catch(e => ({ error: e.message }));
+            if (cv !== me) return;
+            me.ctl = null;
+            if (!data || data.error) {
+                document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load the list') + '</div>';
+                return;
+            }
+            editCdbText(name, data.content || '');
+        }
+
+        function editCdbText(filename, content) {
+            const isNew = !filename;
             const body =
                 '<p style="color:var(--text-muted);font-size:12px;margin-bottom:10px;">Each line holds one <code>key:value</code> pair. The ruleset must be reloaded before changes take effect.</p>' +
                 '<div style="margin-bottom:10px;">Name <input type="text" id="cdbName" value="' + escapeHtml(filename || '') + '"' +
@@ -8725,7 +9037,7 @@ HTML_TEMPLATE = '''
         }
 
         // ---------- Rules tab on Wazuh 5.x (beta): the Content Manager's spaces and the 5.x log test ----------
-        const r5 = { kind: 'rules', space: 'custom', q: '', offset: 0, data: null, lt: null };
+        const r5 = { kind: 'rules', space: 'custom', q: '', offset: 0, data: null, lt: null, tree: false };
 
         function p5ConnForm(prefix, onConnect) {
             const c = p5.conn || {};
@@ -8772,7 +9084,8 @@ HTML_TEMPLATE = '''
 
         async function r5Load() {
             if (!p5.conn) return false;
-            const r = await api('/rules5/browse', 'POST', Object.assign({}, p5.conn, { kind: r5.kind, space: r5.space, q: r5.q, offset: r5.offset }));
+            const r = await api(r5.kind === 'decoders' && r5.tree ? '/rules5/decoders' : '/rules5/browse', 'POST',
+                Object.assign({}, p5.conn, { kind: r5.kind, space: r5.space, q: r5.q, offset: r5.offset }));
             if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); r5.data = null; return false; }
             r5.data = r;
             return true;
@@ -8792,8 +9105,13 @@ HTML_TEMPLATE = '''
         function r5View(i) {
             const row = ((r5.data || {}).rows || [])[i];
             if (!row) return;
+            if (r5.kind === 'kvdbs') { openEntries({ title: row.title || row.id, kvdb: row.id, space: r5.space, editable: false }); return; }
             showCodeViewer((row.title || row.name || row.id), null, row.yaml || '',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
+        }
+
+        function r5Fold(closed) {
+            document.querySelectorAll('#rules5View .dec-tree li').forEach(li => { if (li.querySelector(':scope > ul')) li.classList.toggle('collapsed', closed); });
         }
 
         function renderRules5() {
@@ -8804,14 +9122,21 @@ HTML_TEMPLATE = '''
             if (p5.conn) {
                 const kinds = [['integrations', 'Integrations'], ['decoders', 'Decoders'], ['rules', 'Rules'], ['kvdbs', 'KVDBs']];
                 const spaces = [['standard', 'Standard'], ['custom', 'Custom'], ['test', 'Test'], ['draft', 'Draft']];
+                const sw = (on, tree, text) => '<button class="' + (on ? 'active' : '') + '" onclick="r5Set(' + "'tree', " + tree + ')">' + text + '</button>';
                 html += '<div class="r5-bar"><div class="rules-mode-toggle">' + kinds.map(k => '<button class="' + (r5.kind === k[0] ? 'active' : '') + '" onclick="r5Set(' + "'kind', '" + k[0] + "'" + ')">' + escapeHtml(k[1]) + '</button>').join('') + '</div>' +
+                    (r5.kind === 'decoders' ? '<div class="rules-mode-toggle">' + sw(!r5.tree, false, 'List') + sw(r5.tree, true, 'Hierarchy') + '</div>' : '') +
                     '<span class="ai-fpair"><label for="r5Space">Space</label><select id="r5Space" onchange="r5Set(' + "'space'" + ', this.value)">' + spaces.map(x => '<option value="' + x[0] + '"' + (r5.space === x[0] ? ' selected' : '') + '>' + escapeHtml(x[1]) + '</option>').join('') + '</select></span>' +
                     '<input type="search" id="r5Q" placeholder="Title, name, Sigma id or tag" value="' + escapeHtml(r5.q) + '" onkeydown="if(event.key===' + "'Enter'" + ')r5Set(' + "'q'" + ', this.value)">' +
                     '<button class="btn btn-sm" onclick="r5Set(' + "'q'" + ', document.getElementById(' + "'r5Q'" + ').value)"><svg class="icon"><use href="#icon-search"/></svg>Search</button>' +
                     '<button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="r5ShowLogtest()"><svg class="icon"><use href="#icon-search"/></svg>Log Test</button></div>';
                 html += '<div id="r5Logtest"></div>';
                 const d = r5.data;
-                if (d) {
+                if (d && d.roots) {
+                    html += '<div class="r5-count">' + decTreeStatus(d, r5.q) +
+                        ' <button class="btn btn-sm" onclick="r5Fold(false)"><svg class="icon"><use href="#icon-nav-arrow-down"/></svg>Expand</button>' +
+                        ' <button class="btn btn-sm" onclick="r5Fold(true)"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Collapse</button></div>' +
+                        '<div class="r5-tree">' + decTreeHtml(d, r5.q) + '</div>';
+                } else if (d) {
                     const rows = d.rows || [];
                     const cols = {
                         integrations: [['Title', r => '<b>' + escapeHtml(r.title) + '</b>'], ['Category', r => escapeHtml(r.category)], ['Decoders', r => r.decoders], ['Rules', r => r.rules], ['KVDBs', r => r.kvdbs], ['Description', r => escapeHtml(r.description)]],
@@ -8877,6 +9202,304 @@ HTML_TEMPLATE = '''
             if (!r || r.error) { if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
             t.result = r;
             if (out) out.innerHTML = r5LogtestHtml(r);
+        }
+
+        // ---------- Syslog relay: a Linux host with an agent that collects syslog for devices without one ----------
+        const rl = { data: null, id: '', form: null, status: null, statusError: '', test: null, diag: null, try_: { lines: '', format: 'auto', name: '' } };
+        const RL_FORMATS = { auto: 'Automatic', syslog: 'syslog', json: 'JSON', raw: 'Unchanged' };
+        const RL_EVENTS = {
+            test: 'Test record', silent: 'Stopped sending', resumed: 'Sends again', 'all-silent': 'Every device stopped sending',
+            unlisted: 'Sender not in the list', disk: 'Disk almost full', installed: 'Relay installed', uninstalled: 'Relay removed',
+        };
+
+        async function refreshRelay() {
+            const box = document.getElementById('relayContent');
+            if (!box) return;
+            if (!rl.data) box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            if (rules5Active() && !p5.data) { const p = await api('/packs5'); if (p && !p.error) p5.data = p; }
+            const d = await api('/relays');
+            if (!d || d.error) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Could not read the relays') + '</div>';
+                return;
+            }
+            rl.data = d;
+            if (rl.id && !d.relays[rl.id]) rl.id = '';
+            if (!rl.id && !rl.form) rl.id = Object.keys(d.relays)[0] || '';
+            if (!rl.form) rlForm();
+            renderRelay();
+            if (rl.id) rlStatus();
+        }
+
+        // the form is kept apart from the saved relay, so redrawing the page never loses what was typed
+        function rlForm() {
+            const r = rl.data.relays[rl.id];
+            const o = r ? r.options : rl.data.defaults;
+            rl.form = { agent_id: rl.id, devices: r ? r.text : '', port: o.port, udp: o.udp, tcp: o.tcp,
+                        keep_days: o.keep_days, max_mb: o.max_mb, silent: o.silent };
+        }
+
+        function rlReadForm() {
+            const v = id => document.getElementById('rl' + id);
+            if (!v('Devices')) return;
+            const f = rl.form;
+            if (v('Agent')) f.agent_id = v('Agent').value;
+            f.devices = v('Devices').value;
+            f.port = v('Port').value; f.keep_days = v('Keep').value; f.max_mb = v('Max').value; f.silent = v('Silent').value;
+            f.udp = v('Udp').checked; f.tcp = v('Tcp').checked;
+        }
+
+        function rlReadTry() {
+            const v = id => document.getElementById('rl' + id);
+            if (!v('TryLines')) return;
+            rl.try_ = { lines: v('TryLines').value, format: v('TryFormat').value, name: v('TryName').value };
+        }
+
+        function rlPick(id) {
+            rl.id = id; rl.form = null; rl.status = null; rl.statusError = ''; rl.test = null;
+            rlForm();
+            renderRelay();
+            if (id) rlStatus();
+        }
+
+        function rlAgent(id) { return (rl.data.agents || []).find(a => a.id === id); }
+
+        function rlCode(text) {
+            return '<div class="pack-code"><button class="btn btn-sm pack-copy" onclick="copyPackCode(this)"><svg class="icon"><use href="#icon-copy"/></svg><span>Copy</span></button><pre><code>' + escapeHtml(text) + '</code></pre></div>';
+        }
+
+        function rlStep(n, title, state, body) {
+            return '<div class="ai-card rl-step"><h4><span class="rl-num">' + n + '</span><span>' + title + '</span>' + (state || '') + '</h4>' + body + '</div>';
+        }
+
+        function rlState(ok, yes, no) {
+            return '<span class="arx-state ' + (ok ? 'on' : 'off') + '">' + (ok ? yes : no) + '</span>';
+        }
+
+        function renderRelay() {
+            const box = document.getElementById('relayContent');
+            if (!box || !rl.data) return;
+            rlReadTry();
+            const d = rl.data, five = d.major >= 5, saved = d.relays[rl.id], agent = rlAgent(rl.id);
+            const ids = Object.keys(d.relays);
+            let h = '<p class="pack-lead">Collects syslog from devices that cannot run an agent. One Linux host receives it, writes one file per device, and its Wazuh agent sends the records to the manager.</p>' +
+                '<div class="rl-flow"><span>Firewall, switch, NAS</span><i>→</i><span>Relay host (syslog)</span><i>→</i><span>One file per device</span><i>→</i><span>Wazuh agent</span><i>→</i><span>Wazuh manager</span></div>';
+            if (five) h += '<div class="alert alert-info p5-lead"><b>Wazuh 5.x support is beta</b><div>Wazuh 5.x no longer receives syslog itself, so a relay is the way to collect it. A relay made for Wazuh 4.x writes some devices differently: after an upgrade, download the script and install it again.</div></div>';
+            if (ids.length) {
+                h += '<div class="rl-tabs">' + ids.map(id => '<button class="btn btn-sm' + (id === rl.id ? ' btn-primary' : '') + '" onclick="rlPick(\\'' + id + '\\')"><svg class="icon"><use href="#icon-server"/></svg>' +
+                    '<b>' + escapeHtml((rlAgent(id) || {}).name || d.relays[id].agent) + '</b><span class="arx-count">' + d.relays[id].devices.length + '</span></button>').join('') +
+                    '<button class="btn btn-sm' + (rl.id ? '' : ' btn-primary') + '" onclick="rlPick(\\'\\')"><svg class="icon"><use href="#icon-plus"/></svg>Add a relay</button></div>';
+            }
+            if (five && !p5.conn) h += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-database"/></svg><span>Connect to the indexer</span></h4>' +
+                '<p class="arx-muted">On Wazuh 5.x the records and the decoders are in the indexer. Without it the script still works, but this page cannot show what arrived or try a line.</p>' + p5ConnForm('rl', 'rlConnect()') + '</div>';
+            // 1. what the manager needs
+            const ready = d.group_exists && d.pack_installed !== false;
+            h += rlStep(1, 'Rule pack', rlState(ready, 'Installed', 'Not installed'), ready
+                ? '<div class="arx-muted">The pack “Syslog Relay” is installed. It holds the agent group that reads the files and the alerts about the relay itself.</div>'
+                : '<p>Install the pack “Syslog Relay” first. It holds the agent group that reads the files and the alerts about the relay itself.</p><button class="btn btn-primary" onclick="switchToTab(\\'packs\\')"><svg class="icon"><use href="#icon-add-group"/></svg>Open Rule Packs</button>');
+            // 2. the device list
+            const f = rl.form;
+            const agents = d.agents.filter(a => !d.relays[a.id]);
+            let form = '';
+            if (saved) form += '<div class="rl-line"><span>Relay host</span> <b>' + escapeHtml((agent || {}).name || saved.agent) + '</b> <span class="arx-muted">' + escapeHtml(rl.id + ((agent || {}).ip ? ' · ' + agent.ip : '')) + '</span></div>';
+            else form += '<div class="et-form"><label><span>Relay host</span><select id="rlAgent" class="rl-agent"><option value="">Choose a Linux agent</option>' +
+                agents.map(a => '<option value="' + escapeHtml(a.id) + '"' + (a.id === f.agent_id ? ' selected' : '') + '>' + escapeHtml(a.name + ' (' + a.id + (a.ip ? ', ' + a.ip : '') + ')') + '</option>').join('') + '</select></label></div>' +
+                (agents.length ? '' : '<div class="alert alert-warning">There is no Linux agent to choose. Install the Wazuh agent on the host that will be the relay.</div>');
+            form += '<label class="rl-label" for="rlDevices">Devices, one per line: address and name</label>' +
+                '<div class="r5-lt"><textarea id="rlDevices" class="rl-devices" spellcheck="false" placeholder="192.0.2.1 fw-hq&#10;192.0.2.2 sw-core&#10;192.0.2.3 nas1 json 0">' + escapeHtml(f.devices) + '</textarea></div>' +
+                '<div class="arx-muted rl-hint">Optional after the name: a format (auto, syslog, json, raw) and the minutes of silence that raise an alert (0 = never). Lines starting with # are comments.</div>' +
+                '<div class="et-form rl-opts"><label><span>Port</span><input type="number" id="rlPort" min="1" max="65535" value="' + escapeHtml(String(f.port)) + '"></label>' +
+                '<label><span>Days to keep the files</span><input type="number" id="rlKeep" min="1" max="365" value="' + escapeHtml(String(f.keep_days)) + '"></label>' +
+                '<label><span>Largest file per device (MB)</span><input type="number" id="rlMax" min="10" max="10000" value="' + escapeHtml(String(f.max_mb)) + '"></label>' +
+                '<label><span>Alert after minutes of silence</span><input type="number" id="rlSilent" min="0" max="10080" value="' + escapeHtml(String(f.silent)) + '"></label>' +
+                '<div class="rl-protos"><label class="et-check"><input type="checkbox" id="rlUdp"' + (f.udp ? ' checked' : '') + '><span>UDP</span></label>' +
+                '<label class="et-check"><input type="checkbox" id="rlTcp"' + (f.tcp ? ' checked' : '') + '><span>TCP</span></label></div></div>' +
+                '<div id="rlSaveError"></div><div class="rl-actions"><button class="btn btn-primary" id="rlSave" onclick="rlSave()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>' +
+                (saved ? '<button class="btn btn-danger" onclick="rlDelete()"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button>' : '') + '</div>';
+            h += rlStep(2, 'Relay host and devices', saved ? '<span class="arx-count">' + saved.devices.length + '</span>' : '', form);
+            if (saved) {
+                // 3. on the host
+                const joined = !!(agent && agent.in_group);
+                h += rlStep(3, 'Install it on the relay host', '',
+                    '<ol class="rl-list"><li><span>Put the agent in the group syslog-relay, so that it reads the files.</span> ' + (joined ? rlState(true, 'In the group', '')
+                        : '<button class="btn btn-sm btn-primary" id="rlJoin" onclick="rlJoin()"' + (d.group_exists ? '' : ' disabled') + '><svg class="icon"><use href="#icon-add-group"/></svg>Add to group</button>') + '</li>' +
+                    '<li><span>Download the script and copy it to the relay host. Download it again after every change of the list.</span> <a class="btn btn-sm" id="rlScript" href="/api/relays/' + rl.id + '/script?lang=' + aiLang() + '" download="jt-syslog-relay.sh"><svg class="icon"><use href="#icon-download"/></svg>Download the script</a></li>' +
+                    '<li><span>Run it there as root. It checks each stage and says which one fails.</span>' + rlCode('bash jt-syslog-relay.sh install\\njt-syslog-relay check') + '</li>' +
+                    '<li><span>Point the syslog setting of each device at the relay host. Allow the port only from the devices, because syslog has no login.</span></li></ol>');
+                h += rlStep(4, 'See what reaches the manager', '', '<div id="rlStatusBox">' + rlStatusHtml() + '</div>');
+            }
+            const t = rl.try_;
+            h += '<div class="ai-card"><h4><svg class="icon"><use href="#icon-search"/></svg><span>Try a line of a device</span></h4>' +
+                '<p class="arx-muted">Paste a line as the device sends it. The answer shows what the relay writes and whether Wazuh recognises it, before anything is set up.</p>' +
+                '<div class="r5-lt"><textarea id="rlTryLines" spellcheck="false" placeholder="%ASA-4-106023: Deny tcp src outside:198.51.100.7/4711 dst inside:192.0.2.10/22 by access-group &quot;outside_in&quot;">' + escapeHtml(t.lines) + '</textarea></div>' +
+                '<div class="r5-bar"><label><span>Line format</span> <select id="rlTryFormat">' + d.formats.map(x => '<option value="' + x + '"' + (x === t.format ? ' selected' : '') + '>' + RL_FORMATS[x] + '</option>').join('') + '</select></label>' +
+                '<label><span>Device name</span> <input type="text" id="rlTryName" placeholder="fw-hq" value="' + escapeHtml(t.name) + '"></label>' +
+                '<button class="btn btn-primary" id="rlTryRun" onclick="rlDiagnose()"' + (five && !p5.conn ? ' disabled' : '') + '><svg class="icon"><use href="#icon-search"/></svg>Test</button></div>' +
+                '<div id="rlTryOut">' + rlDiagHtml() + '</div></div>';
+            box.innerHTML = h;
+        }
+
+        async function rlSave() {
+            rlReadForm();
+            const f = rl.form, err = document.getElementById('rlSaveError');
+            const r = await api('/relays', 'POST', Object.assign({}, f, { agent_id: rl.id || f.agent_id, lang: aiLang() }));
+            if (!r || r.error) {
+                if (err) err.innerHTML = '<div class="alert alert-error rl-errors">' + String((r && r.error) || 'Could not save').split('\\n').map(x => '<div>' + escapeHtml(x) + '</div>').join('') + '</div>';
+                return;
+            }
+            const id = rl.id || f.agent_id;
+            showToast('Saved', 'success');
+            rl.id = id; rl.form = null; rl.status = null; rl.test = null;
+            refreshRelay();
+        }
+
+        async function rlDelete() {
+            if (!await showConfirm('Delete this relay from the page? The host keeps relaying until “jt-syslog-relay uninstall” is run there.', true)) return;
+            const r = await api('/relays/' + rl.id, 'DELETE');
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            rl.id = ''; rl.form = null; rl.status = null; rl.test = null;
+            refreshRelay();
+        }
+
+        async function rlJoin() {
+            rlReadForm();
+            const btn = document.getElementById('rlJoin');
+            if (btn) btn.disabled = true;
+            const r = await api('/groups/' + encodeURIComponent(rl.data.group) + '/agents', 'POST', { agent_ids: [rl.id] });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); if (btn) btn.disabled = false; return; }
+            showToast('The agent is in the group', 'success');
+            refreshRelay();
+        }
+
+        async function rlRestart() {
+            const r = await api('/agents/restart', 'POST', { agent_ids: [rl.id] });
+            showToast(r && !r.error ? 'The agent is restarting' : ((r && r.error) || 'Failed'), r && !r.error ? 'success' : 'error');
+        }
+
+        async function rlConnect() {
+            const c = p5ConnFrom('rl');
+            if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            rlReadForm();
+            const r = await api('/packs5/status', 'POST', c);
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            p5.conn = c;
+            renderRelay();
+            if (rl.id) rlStatus();
+        }
+
+        async function rlStatus(test) {
+            const id = rl.id;
+            const r = await api('/relays/' + id + '/status', 'POST', Object.assign({}, p5.conn || {}, test ? { test: test } : {}));
+            if (id !== rl.id) return;
+            const bad = !r || r.error;
+            if (test) rl.test = { id: test, error: bad ? ((r && r.error) || 'Failed') : '', events: bad ? [] : r.events };
+            else { rl.status = bad ? null : r; rl.statusError = bad ? ((r && r.error) || 'Failed') : ''; }
+            const box = document.getElementById('rlStatusBox');
+            if (box) box.innerHTML = rlStatusHtml();
+        }
+
+        async function rlLookUp() {
+            const id = ((document.getElementById('rlTestId') || {}).value || '').trim().toUpperCase();
+            if (!id) { showToast('Enter the test ID the script printed', 'warning'); return; }
+            const out = document.getElementById('rlTestOut');
+            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            await rlStatus(id);
+        }
+
+        function rlStatusHtml() {
+            const s = rl.status, d = rl.data, saved = d.relays[rl.id];
+            if (!s) {
+                if (!rl.statusError) return '<div class="loading"><div class="spinner"></div>Loading...</div>';
+                return d.major >= 5 && !p5.conn ? '<div class="arx-muted">Connect to the indexer above to see what arrived.</div>'
+                    : '<div class="alert alert-error">' + escapeHtml(rl.statusError) + '</div>';
+            }
+            const a = s.agent || {};
+            let h = '';
+            if ((a.status || '').toLowerCase() !== 'active') h += '<div class="alert alert-warning">The agent on the relay host is not connected.</div>';
+            else if (!a.in_group) h += '<div class="alert alert-warning">The agent is not in the group syslog-relay, so it does not read the files.</div>';
+            const names = [], ips = {}, devs = {};
+            saved.devices.forEach(x => { if (!ips[x.name]) { ips[x.name] = []; names.push(x.name); devs[x.name] = x; } ips[x.name].push(x.ip); });
+            Object.keys(s.files).forEach(n => { if (!ips[n]) { ips[n] = []; names.push(n); } });
+            const read = s.read && s.read.files;
+            const newest = {};      // the relay's last word about a device
+            (s.events || []).forEach(e => { if ((e.event === 'silent' || e.event === 'resumed') && !newest[e.device]) newest[e.device] = e.event; });
+            const rows = names.map(n => {
+                const got = s.files[n], r = read ? read[n] : undefined;
+                const st = newest[n] === 'silent' ? ['bad', 'Stopped sending'] : got ? ['on', 'Arrives'] : r ? ['on', 'Read, no alert yet'] : ['off', 'Nothing yet'];
+                return '<tr><td><b>' + escapeHtml(n) + '</b></td><td>' + (ips[n].length ? escapeHtml(ips[n].join(', ')) : '<span>Not in the list</span>') + '</td><td>' + (devs[n] ? RL_FORMATS[devs[n].format] : '-') + '</td>' +
+                    (read ? '<td>' + (r === undefined ? '-' : Number(r).toLocaleString()) + '</td>' : '') +
+                    '<td>' + (got ? Number(got.count).toLocaleString() : '0') + '</td><td>' + (got && got.last ? escapeHtml(aiTime(got.last)) : '-') + '</td><td><span class="arx-state ' + st[0] + '">' + st[1] + '</span></td></tr>';
+            }).join('');
+            h += '<div class="table-container"><table class="data-table rl-table"><thead><tr><th>Device</th><th>Address</th><th>Line format</th>' + (read ? '<th>Read by the agent</th>' : '') +
+                '<th>' + (s.major >= 5 ? 'Records in 24 hours' : 'Alerts in 24 hours') + '</th><th>Latest</th><th>State</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+                '<div class="arx-muted rl-hint">' + (s.major >= 5 ? 'Only records a decoder recognised are counted; Wazuh 5.x drops the others.'
+                    : s.source === 'file' ? 'Alerts are counted on this manager only. Set up the read-only indexer connection on the AI response tab to count every node.'
+                    : 'On Wazuh 4.x a record without an alert is not stored, so a quiet device can show 0 alerts and still arrive.') + '</div>';
+            // one record all the way
+            h += '<div class="rl-test"><span>Send one test record per device through the relay. The script prints a test ID; look it up here a minute later.</span>' + rlCode('jt-syslog-relay test') +
+                '<div class="r5-bar"><input type="text" id="rlTestId" maxlength="8" placeholder="Test ID" value="' + escapeHtml(rl.test ? rl.test.id : '') + '" onkeydown="if(event.key===\\'Enter\\')rlLookUp()">' +
+                '<button class="btn btn-primary" id="rlTestRun" onclick="rlLookUp()"><svg class="icon"><use href="#icon-search"/></svg>Look it up</button>' +
+                '<button class="btn" onclick="rlRestart()"><svg class="icon"><use href="#icon-restart"/></svg>Restart the agent</button>' +
+                '<button class="btn" onclick="rlStatus()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button></div><div id="rlTestOut">' + rlTestHtml(names) + '</div></div>';
+            const own = (s.events || []).filter(e => e.event !== 'test').slice(0, 20);
+            if (own.length) h += '<h4 class="rl-sub">What the relay reported</h4><div class="table-container"><table class="data-table rl-table"><thead><tr><th>Time</th><th>Event</th><th>Device</th><th>Address</th><th>Detail</th></tr></thead><tbody>' +
+                own.map(e => '<tr><td>' + escapeHtml(aiTime(e.time)) + '</td><td>' + (RL_EVENTS[e.event] || escapeHtml(e.event)) + '</td><td>' + escapeHtml(e.device || '-') + '</td><td>' + escapeHtml(e.ip || '-') + '</td><td>' + rlNumber(e) + '</td></tr>').join('') + '</tbody></table></div>';
+            return h;
+        }
+
+        function rlNumber(e) {
+            const n = escapeHtml(e.number);
+            if (!n) return '-';
+            return e.event === 'silent' ? n + ' minutes' : e.event === 'disk' ? n + '% free' : n + ' devices';
+        }
+
+        function rlTestHtml(names) {
+            const t = rl.test;
+            if (!t) return '';
+            if (t.error) return '<div class="alert alert-error">' + escapeHtml(t.error) + '</div>';
+            if (!t.events.length) return '<div class="alert alert-warning"><b>No record with this ID has arrived</b><ol class="rl-list"><li>Wait a minute and look again.</li><li>Run “jt-syslog-relay check” on the relay host; it names the stage that fails.</li><li>If the agent joined the group a moment ago, restart the agent.</li></ol></div>';
+            const by = {};
+            t.events.forEach(e => { (by[e.device] = by[e.device] || []).push(e.proto.toUpperCase()); });
+            const missing = names.filter(n => !by[n] && rl.data.relays[rl.id].devices.some(x => x.name === n));
+            return '<div class="alert alert-success"><b>The test records arrived</b><div>' + Object.keys(by).map(n => '<span class="arx-tag">' + escapeHtml(n + ' · ' + by[n].sort().join(', ')) + '</span>').join(' ') + '</div></div>' +
+                (missing.length ? '<div class="alert alert-warning"><span>Not arrived:</span> <b>' + escapeHtml(missing.join(', ')) + '</b></div>' : '');
+        }
+
+        async function rlDiagnose() {
+            rlReadTry();
+            const t = rl.try_;
+            if (!t.lines.trim()) { showToast('Enter one log line', 'warning'); return; }
+            const out = document.getElementById('rlTryOut');
+            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Testing...</div>';
+            const r = await api('/relays/diagnose', 'POST', Object.assign({}, p5.conn || {}, { lines: t.lines, format: t.format, name: t.name }));
+            rl.diag = r || { error: 'Failed' };
+            const now = document.getElementById('rlTryOut');
+            if (now) now.innerHTML = rlDiagHtml();
+        }
+
+        function rlDiagHtml() {
+            const r = rl.diag;
+            if (!r) return '';
+            if (r.error) return '<div class="alert alert-error">' + escapeHtml(r.error) + '</div>';
+            return r.results.map(x => {
+                const flat = r5Flat(x.fields || {}).slice(0, 60);
+                let h = '<div class="r5-match rl-result"><div>' + rlState(x.decoded, 'Recognised', 'Not recognised') + (x.decoded ? ' <span>Decoded by</span> <b>' + escapeHtml(x.decoder) + '</b>' : '') + '</div>' +
+                    '<div class="arx-muted">The relay writes</div><pre><code>' + escapeHtml(x.text) + '</code></pre>';
+                if (x.enable) h += '<div class="alert alert-warning"><span>Wazuh has an integration for this device, but it is switched off:</span> <b>' + escapeHtml(x.enable) + '</b><div class="rl-actions"><button class="btn btn-sm btn-primary" onclick="rlEnable(\\'' + escapeHtml(x.enable) + '\\')"><svg class="icon"><use href="#icon-check"/></svg>Switch it on</button></div></div>';
+                else if (x.better) h += '<div class="alert alert-info"><span>Wazuh recognises this line when the device has this format:</span> <b>' + escapeHtml(x.better) + '</b></div>';
+                else if (!x.decoded) h += '<div class="alert alert-warning">' + (r.major >= 5 ? 'No decoder recognises this line. Wazuh 5.x does not store such records.' : 'No decoder recognises this line. It can still raise a generic alert, but without fields.') + '</div>';
+                if ((x.rules || []).length) h += x.rules.map(m => '<div class="rl-rule">' + (typeof m.level === 'number' ? '<span class="arx-tag">Level ' + m.level + '</span>' : r5Level(m.level)) + ' <b>' + escapeHtml(m.id) + '</b> <span translate="no">' + escapeHtml(m.description) + '</span></div>').join('');
+                else if (x.decoded) h += '<div class="arx-muted">No rule matches this line.</div>';
+                if (flat.length) h += '<table class="kv-table"><tbody>' + flat.map(y => '<tr><th>' + escapeHtml(y[0]) + '</th><td>' + escapeHtml(y[1]) + '</td></tr>').join('') + '</tbody></table>';
+                return h + '</div>';
+            }).join('');
+        }
+
+        async function rlEnable(name) {
+            if (!await showConfirm('Switch on this Wazuh integration for every agent? Its decoders and rules then apply to all collected logs.')) return;
+            const r = await api('/relays/integration', 'POST', Object.assign({}, p5.conn || {}, { integration: name }));
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
+            showToast('Switched on', 'success');
+            setTimeout(rlDiagnose, 5000);
         }
 
         // ---------- Active Response tab on Wazuh 5.x (beta) ----------
@@ -11940,7 +12563,7 @@ HTML_TEMPLATE = '''
             let html = '<div class="alert ' + (failed.length ? 'alert-error' : 'alert-success') + '">' + escapeHtml(result.message || '') + '</div>';
             if (created.length) {
                 html += '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:12px;">' +
-                    '<thead><tr><th style="text-align:left;padding:6px;">ID</th><th style="text-align:left;padding:6px;">Name</th><th style="text-align:left;padding:6px;">Key</th></tr></thead><tbody>' +
+                    '<thead><tr><th style="text-align:left;padding:6px;">ID</th><th style="text-align:left;padding:6px;">Name</th><th style="text-align:left;padding:6px;">Agent key</th></tr></thead><tbody>' +
                     created.map(c => '<tr><td style="padding:6px;">' + escapeHtml(c.id) + '</td><td style="padding:6px;">' + escapeHtml(c.name) +
                         '</td><td style="padding:6px;font-family:monospace;word-break:break-all;">' + escapeHtml(c.key) + '</td></tr>').join('') +
                     '</tbody></table></div>';
@@ -12530,6 +13153,139 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'Agent key': '代理程式金鑰',
+      'The tree is cut off. Search for a name to see the rest.': '階層太大，只顯示一部分。請搜尋名稱來檢視其餘部分。',
+      'Definitions with this name': '這個名稱的定義數量',
+      'The parent is not among the decoders': '父解碼器不在清單中',
+      'Show hierarchy': '顯示階層',
+      'Failed to load decoders': '載入解碼器失敗',
+      'Decoder name (sshd) or file name (0310-ssh_decoders.xml)': '解碼器名稱（sshd）或檔名（0310-ssh_decoders.xml）',
+      'A log line is given to the first top-level decoder that accepts it, and then to that decoder\'s children. Search by decoder name or file name. Click on a decoder to view its definitions.': '每一行記錄會交給第一個接受它的最上層解碼器，再交給它的子解碼器。可用解碼器名稱或檔名搜尋。點選解碼器可檢視它的定義。',
+      'Search this list': '搜尋這份清單',
+      'Where to search': '搜尋範圍',
+      'Key and value': '鍵與值',
+      'Add entry': '新增一筆',
+      'Delete this entry?': '刪除這一筆？',
+      'Edit as text': '以文字編輯',
+      'Searching...': '搜尋中…',
+      'No entries match.': '沒有符合的項目。',
+      'The list is empty.': '清單是空的。',
+      'Failed to load the list': '載入清單失敗',
+      'Saved. The ruleset must be reloaded before the change takes effect.': '已儲存。重新載入規則集後才會生效。',
+      'The list was changed by someone else meanwhile. It has been loaded again.': '清單在這段期間被其他人修改，已重新載入。',
+      'The file of this list is not on this host': '這份清單的檔案不在這台主機上',
+      'This list is too large to edit as one text. Change its entries in the table.': '這份清單太大，無法以文字編輯。請在表格中修改各筆內容。',
+      'This list is too large to edit as one text.': '這份清單太大，無法以文字編輯。',
+      'Your Wazuh account may not change lists (lists:update)': '您的 Wazuh 帳號沒有修改清單的權限（lists:update）',
+      'The search text is too long': '搜尋文字太長',
+      'Which entry is not stated': '沒有指定是哪一筆',
+      'Invalid list name': '清單名稱無效',
+      'Invalid page': '頁碼無效',
+      'Unknown search field': '不明的搜尋欄位',
+      'Key and value must be text': '鍵與值必須是文字',
+      'A key is required': '必須填寫鍵',
+      'The key cannot contain a quotation mark or a line break': '鍵不能包含引號或換行',
+      'The value cannot contain a quotation mark or a line break': '值不能包含引號或換行',
+      // syslog relay page
+      'Syslog relay': 'syslog 中繼',
+      'Collects syslog from devices that cannot run an agent. One Linux host receives it, writes one file per device, and its Wazuh agent sends the records to the manager.': '收集不能安裝 agent 的設備送出的 syslog。由一台 Linux 主機接收，每台設備寫成一個檔案，再由主機上的 Wazuh agent 把記錄送到 manager。',
+      'Firewall, switch, NAS': '防火牆、交換器、NAS',
+      'Relay host (syslog)': '中繼主機（syslog）',
+      'One file per device': '每台設備一個檔案',
+      'Wazuh agent': 'Wazuh agent',
+      'Wazuh manager': 'Wazuh manager',
+      'Wazuh 5.x no longer receives syslog itself, so a relay is the way to collect it. A relay made for Wazuh 4.x writes some devices differently: after an upgrade, download the script and install it again.': 'Wazuh 5.x 本身不再接收 syslog，要透過中繼主機收集。為 Wazuh 4.x 產生的中繼主機，部分設備的寫法不同：升級後請重新下載腳本並再安裝一次。',
+      'Add a relay': '新增中繼主機',
+      'On Wazuh 5.x the records and the decoders are in the indexer. Without it the script still works, but this page cannot show what arrived or try a line.': 'Wazuh 5.x 的記錄與解碼器都在 indexer。不連線時腳本仍可使用，但本頁無法顯示收到的記錄，也無法測試記錄行。',
+      'Rule pack': '規則套件',
+      'The pack “Syslog Relay” is installed. It holds the agent group that reads the files and the alerts about the relay itself.': '「syslog 中繼」套件已安裝。它包含讀取這些檔案的 agent 群組，以及中繼主機本身的告警。',
+      'Install the pack “Syslog Relay” first. It holds the agent group that reads the files and the alerts about the relay itself.': '請先安裝「syslog 中繼」套件。它包含讀取這些檔案的 agent 群組，以及中繼主機本身的告警。',
+      'Open Rule Packs': '開啟規則套件',
+      'Relay host': '中繼主機',
+      'Relay host and devices': '中繼主機與設備',
+      'Choose a Linux agent': '選擇一個 Linux agent',
+      'There is no Linux agent to choose. Install the Wazuh agent on the host that will be the relay.': '沒有可選擇的 Linux agent。請先在要當中繼的主機安裝 Wazuh agent。',
+      'Devices, one per line: address and name': '設備清單，每行一台：位址與名稱',
+      'Optional after the name: a format (auto, syslog, json, raw) and the minutes of silence that raise an alert (0 = never). Lines starting with # are comments.': '名稱後面可加上格式（auto、syslog、json、raw），以及多少分鐘沒有記錄時告警（0 = 不告警）。以 # 開頭的行是註解。',
+      'Days to keep the files': '檔案保留天數',
+      'Largest file per device (MB)': '每台設備的檔案上限（MB）',
+      'Alert after minutes of silence': '多少分鐘沒有記錄時告警',
+      'Install it on the relay host': '在中繼主機安裝',
+      'Put the agent in the group syslog-relay, so that it reads the files.': '把 agent 加入 syslog-relay 群組，它才會讀取這些檔案。',
+      'In the group': '已在群組中',
+      'Add to group': '加入群組',
+      'Download the script and copy it to the relay host. Download it again after every change of the list.': '下載腳本並複製到中繼主機。每次修改清單後都要重新下載。',
+      'Download the script': '下載腳本',
+      'Run it there as root. It checks each stage and says which one fails.': '在中繼主機以 root 執行。它會逐一檢查每個階段，並指出是哪一段失敗。',
+      'Point the syslog setting of each device at the relay host. Allow the port only from the devices, because syslog has no login.': '把每台設備的 syslog 設定指向中繼主機。syslog 沒有登入驗證，請只對這些設備開放連接埠。',
+      'See what reaches the manager': '檢視送達 manager 的記錄',
+      'Try a line of a device': '測試設備的記錄行',
+      'Paste a line as the device sends it. The answer shows what the relay writes and whether Wazuh recognises it, before anything is set up.': '貼上設備送出的原始記錄行。不必先完成設定，就能看到中繼主機會寫成什麼內容，以及 Wazuh 能否辨識。',
+      'Line format': '記錄格式',
+      'Unchanged': '不變更',
+      'Device name': '設備名稱',
+      'The agent on the relay host is not connected.': '中繼主機上的 agent 沒有連線。',
+      'The agent is not in the group syslog-relay, so it does not read the files.': 'agent 不在 syslog-relay 群組中，因此不會讀取這些檔案。',
+      'Arrives': '正常送達',
+      'Read, no alert yet': '已讀取，尚無告警',
+      'Nothing yet': '尚無記錄',
+      'Stopped sending': '已停止送出',
+      'Not in the list': '不在清單中',
+      'Device': '設備',
+      'Read by the agent': 'agent 已讀取',
+      'Records in 24 hours': '24 小時內的記錄',
+      'Alerts in 24 hours': '24 小時內的告警',
+      'Latest': '最近一筆',
+      'Only records a decoder recognised are counted; Wazuh 5.x drops the others.': '只計算解碼器能辨識的記錄；其他記錄 Wazuh 5.x 會直接捨棄。',
+      'Alerts are counted on this manager only. Set up the read-only indexer connection on the AI response tab to count every node.': '只計算本台 manager 的告警。要計算所有節點，請在「AI 應變」分頁設定唯讀的 indexer 連線。',
+      'On Wazuh 4.x a record without an alert is not stored, so a quiet device can show 0 alerts and still arrive.': 'Wazuh 4.x 不會儲存沒有觸發告警的記錄，因此設備可能顯示 0 筆告警，但記錄其實有送達。',
+      'Connect to the indexer above to see what arrived.': '請先在上方連線到 indexer，才能看到送達的記錄。',
+      'Send one test record per device through the relay. The script prints a test ID; look it up here a minute later.': '經由中繼主機替每台設備送出一筆測試記錄。腳本會列出測試代碼，一分鐘後在這裡查詢。',
+      'Test ID': '測試代碼',
+      'Look it up': '查詢',
+      'Restart the agent': '重新啟動 agent',
+      'The test records arrived': '測試記錄已送達',
+      'Not arrived:': '未送達：',
+      'No record with this ID has arrived': '尚未收到這個代碼的記錄',
+      'Wait a minute and look again.': '等一分鐘後再查一次。',
+      'Run “jt-syslog-relay check” on the relay host; it names the stage that fails.': '在中繼主機執行「jt-syslog-relay check」，它會指出失敗的階段。',
+      'If the agent joined the group a moment ago, restart the agent.': '如果 agent 剛加入群組，請重新啟動 agent。',
+      'What the relay reported': '中繼主機回報的事件',
+      'Sends again': '恢復送出',
+      'Every device stopped sending': '所有設備都停止送出',
+      'Sender not in the list': '來源不在清單中',
+      'Disk almost full': '磁碟空間即將用盡',
+      'Relay installed': '中繼主機已安裝',
+      'Relay removed': '中繼主機已移除',
+      'Recognised': '可辨識',
+      'Not recognised': '無法辨識',
+      'The relay writes': '中繼主機寫入的內容',
+      'Wazuh has an integration for this device, but it is switched off:': 'Wazuh 有這種設備的整合，但目前是停用的：',
+      'Switch it on': '啟用',
+      'Switched on': '已啟用',
+      'Wazuh recognises this line when the device has this format:': '把這台設備改成以下格式，Wazuh 就能辨識這一行：',
+      'No decoder recognises this line. Wazuh 5.x does not store such records.': '沒有解碼器能辨識這一行。Wazuh 5.x 不會儲存這種記錄。',
+      'No decoder recognises this line. It can still raise a generic alert, but without fields.': '沒有解碼器能辨識這一行。它仍可能觸發通用告警，但不會有欄位。',
+      'No rule matches this line.': '沒有規則符合這一行。',
+      'Switch on this Wazuh integration for every agent? Its decoders and rules then apply to all collected logs.': '要對所有 agent 啟用這個 Wazuh 整合嗎？啟用後，它的解碼器與規則會套用到所有收集的記錄。',
+      'Delete this relay from the page? The host keeps relaying until “jt-syslog-relay uninstall” is run there.': '要從本頁刪除這台中繼主機嗎？該主機會繼續轉送，直到在主機上執行「jt-syslog-relay uninstall」。',
+      'The agent is in the group': 'agent 已加入群組',
+      'The agent is restarting': 'agent 正在重新啟動',
+      'Enter the test ID the script printed': '請輸入腳本列出的測試代碼',
+      'Could not read the relays': '無法讀取中繼主機設定',
+      'Could not save': '無法儲存',
+      'Choose the agent that is the relay': '請選擇要當中繼主機的 agent',
+      'No relay is set up on this agent': '這個 agent 沒有設定中繼',
+      'A test ID is 8 letters and digits, as the script printed it': '測試代碼是腳本列出的 8 個英文字母與數字',
+      'Connect to the indexer first': '請先連線到 indexer',
+      'Unknown integration': '未知的整合',
+      'Wazuh 4.x has no integrations to switch on': 'Wazuh 4.x 沒有可啟用的整合',
+      'A log line is required': '需要一行記錄',
+      'At most 10 lines of 20,000 characters': '最多 10 行，每行 20,000 個字元',
+      'Unknown format or device name': '格式或設備名稱不正確',
+      'Choose UDP, TCP or both': '請選擇 UDP、TCP 或兩者',
+      'The device list is empty': '設備清單是空的',
+      'Connect to the indexer': '連線到 indexer',
       // --- App / header / nav ---
       // NOTE: the product name "jt-wazuh-mgr" is intentionally NOT translated.
       'Login with your Wazuh credentials': '請使用您的 Wazuh 帳號登入',
@@ -13211,7 +13967,7 @@ _I18N_SCRIPT = r"""
       'Enter at least one name': '請至少輸入一個名稱',
       'One agent name per line. Each gets an ID and key you can use to enrol the machine later.': '每行一個代理程式名稱。每個都會取得可供日後註冊該台機器的 ID 與金鑰。',
       'Result': '結果',
-      'Key': '金鑰',
+      'Key': '鍵',
       // --- Batch selection / rule content search ---
       'Exit Selection': '離開選取',
       'Clear selection': '清除選取',
@@ -13623,7 +14379,7 @@ _I18N_SCRIPT = r"""
       'Tags': '標籤',
       'Nothing here.': '這裡沒有內容。',
       'One raw log line': '一行原始記錄',
-      'Decoded by': '解碼者',
+      'Decoded by': '解碼器',
       'Rules matched': '比中的規則',
       'No decoder took the line.': '沒有解碼器接受這一行。',
       'Enter one log line': '請輸入一行記錄',
@@ -14229,6 +14985,139 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'Agent key': 'エージェントキー',
+      'The tree is cut off. Search for a name to see the rest.': '階層が大きいため一部だけを表示しています。残りは名前で検索してください。',
+      'Definitions with this name': 'この名前の定義の数',
+      'The parent is not among the decoders': '親デコーダーが見つかりません',
+      'Show hierarchy': '階層を表示',
+      'Failed to load decoders': 'デコーダーの読み込みに失敗しました',
+      'Decoder name (sshd) or file name (0310-ssh_decoders.xml)': 'デコーダー名（sshd）またはファイル名（0310-ssh_decoders.xml）',
+      'A log line is given to the first top-level decoder that accepts it, and then to that decoder\'s children. Search by decoder name or file name. Click on a decoder to view its definitions.': 'ログの行は、それを受け入れる最初の最上位デコーダーに渡され、次にその子デコーダーに渡されます。デコーダー名またはファイル名で検索できます。デコーダーをクリックすると定義を表示します。',
+      'Search this list': 'このリストを検索',
+      'Where to search': '検索する範囲',
+      'Key and value': 'キーと値',
+      'Add entry': '項目を追加',
+      'Delete this entry?': 'この項目を削除しますか？',
+      'Edit as text': 'テキストとして編集',
+      'Searching...': '検索中…',
+      'No entries match.': '一致する項目はありません。',
+      'The list is empty.': 'リストは空です。',
+      'Failed to load the list': 'リストの読み込みに失敗しました',
+      'Saved. The ruleset must be reloaded before the change takes effect.': '保存しました。ルールセットを再読み込みすると有効になります。',
+      'The list was changed by someone else meanwhile. It has been loaded again.': 'その間にリストが他のユーザーによって変更されたため、読み込み直しました。',
+      'The file of this list is not on this host': 'このリストのファイルはこのホストにありません',
+      'This list is too large to edit as one text. Change its entries in the table.': 'このリストは大きすぎるため、テキストとして編集できません。表で項目を変更してください。',
+      'This list is too large to edit as one text.': 'このリストは大きすぎるため、テキストとして編集できません。',
+      'Your Wazuh account may not change lists (lists:update)': 'お使いの Wazuh アカウントにはリストを変更する権限がありません（lists:update）',
+      'The search text is too long': '検索文字が長すぎます',
+      'Which entry is not stated': 'どの項目かが指定されていません',
+      'Invalid list name': 'リスト名が無効です',
+      'Invalid page': 'ページが無効です',
+      'Unknown search field': '不明な検索項目です',
+      'Key and value must be text': 'キーと値は文字でなければなりません',
+      'A key is required': 'キーを入力してください',
+      'The key cannot contain a quotation mark or a line break': 'キーに引用符や改行は使えません',
+      'The value cannot contain a quotation mark or a line break': '値に引用符や改行は使えません',
+      // syslog relay page
+      'Syslog relay': 'syslog 中継',
+      'Collects syslog from devices that cannot run an agent. One Linux host receives it, writes one file per device, and its Wazuh agent sends the records to the manager.': 'エージェントを導入できない機器の syslog を収集します。1 台の Linux ホストが受信し、機器ごとに 1 つのファイルに書き込み、そのホストの Wazuh エージェントがマネージャーに送ります。',
+      'Firewall, switch, NAS': 'ファイアウォール、スイッチ、NAS',
+      'Relay host (syslog)': '中継ホスト（syslog）',
+      'One file per device': '機器ごとに 1 ファイル',
+      'Wazuh agent': 'Wazuh エージェント',
+      'Wazuh manager': 'Wazuh マネージャー',
+      'Wazuh 5.x no longer receives syslog itself, so a relay is the way to collect it. A relay made for Wazuh 4.x writes some devices differently: after an upgrade, download the script and install it again.': 'Wazuh 5.x 自体は syslog を受信しなくなったため、中継ホストで収集します。Wazuh 4.x 用に作った中継は一部の機器の書き方が異なります。アップグレード後はスクリプトをダウンロードし直して、もう一度インストールしてください。',
+      'Add a relay': '中継を追加',
+      'On Wazuh 5.x the records and the decoders are in the indexer. Without it the script still works, but this page cannot show what arrived or try a line.': 'Wazuh 5.x では記録もデコーダーもインデクサーにあります。接続しなくてもスクリプトは使えますが、このページでは届いた記録の表示も行のテストもできません。',
+      'Rule pack': 'ルールパック',
+      'The pack “Syslog Relay” is installed. It holds the agent group that reads the files and the alerts about the relay itself.': 'パック「syslog 中継」はインストール済みです。ファイルを読み取るエージェントグループと、中継ホスト自体のアラートが含まれます。',
+      'Install the pack “Syslog Relay” first. It holds the agent group that reads the files and the alerts about the relay itself.': '先にパック「syslog 中継」をインストールしてください。ファイルを読み取るエージェントグループと、中継ホスト自体のアラートが含まれます。',
+      'Open Rule Packs': 'ルールパックを開く',
+      'Relay host': '中継ホスト',
+      'Relay host and devices': '中継ホストと機器',
+      'Choose a Linux agent': 'Linux エージェントを選択',
+      'There is no Linux agent to choose. Install the Wazuh agent on the host that will be the relay.': '選択できる Linux エージェントがありません。中継にするホストに Wazuh エージェントをインストールしてください。',
+      'Devices, one per line: address and name': '機器（1 行に 1 台）：アドレスと名前',
+      'Optional after the name: a format (auto, syslog, json, raw) and the minutes of silence that raise an alert (0 = never). Lines starting with # are comments.': '名前の後に、形式（auto、syslog、json、raw）と、何分間記録がなければアラートを出すか（0 = 出さない）を指定できます。# で始まる行はコメントです。',
+      'Days to keep the files': 'ファイルの保存日数',
+      'Largest file per device (MB)': '機器ごとのファイル上限（MB）',
+      'Alert after minutes of silence': '記録がない場合のアラートまでの分数',
+      'Install it on the relay host': '中継ホストにインストール',
+      'Put the agent in the group syslog-relay, so that it reads the files.': 'エージェントをグループ syslog-relay に追加すると、ファイルを読み取ります。',
+      'In the group': 'グループに参加済み',
+      'Add to group': 'グループに追加',
+      'Download the script and copy it to the relay host. Download it again after every change of the list.': 'スクリプトをダウンロードして中継ホストにコピーします。一覧を変更したら、毎回ダウンロードし直してください。',
+      'Download the script': 'スクリプトをダウンロード',
+      'Run it there as root. It checks each stage and says which one fails.': '中継ホストで root として実行します。各段階を確認し、失敗した段階を示します。',
+      'Point the syslog setting of each device at the relay host. Allow the port only from the devices, because syslog has no login.': '各機器の syslog 設定を中継ホストに向けます。syslog には認証がないため、ポートはそれらの機器からのみ許可してください。',
+      'See what reaches the manager': 'マネージャーに届いた記録を確認',
+      'Try a line of a device': '機器の行を試す',
+      'Paste a line as the device sends it. The answer shows what the relay writes and whether Wazuh recognises it, before anything is set up.': '機器が送る行をそのまま貼り付けてください。設定を始める前に、中継ホストが何を書き込み、Wazuh が認識するかどうかを確認できます。',
+      'Line format': 'ログの形式',
+      'Unchanged': '変更しない',
+      'Device name': '機器名',
+      'The agent on the relay host is not connected.': '中継ホストのエージェントが接続されていません。',
+      'The agent is not in the group syslog-relay, so it does not read the files.': 'エージェントがグループ syslog-relay に入っていないため、ファイルを読み取りません。',
+      'Arrives': '届いています',
+      'Read, no alert yet': '読み取り済み、アラートなし',
+      'Nothing yet': 'まだありません',
+      'Stopped sending': '送信が停止',
+      'Not in the list': '一覧にありません',
+      'Device': '機器',
+      'Read by the agent': 'エージェントの読み取り数',
+      'Records in 24 hours': '24 時間の記録数',
+      'Alerts in 24 hours': '24 時間のアラート数',
+      'Latest': '最新',
+      'Only records a decoder recognised are counted; Wazuh 5.x drops the others.': 'デコーダーが認識した記録だけを数えます。それ以外は Wazuh 5.x が破棄します。',
+      'Alerts are counted on this manager only. Set up the read-only indexer connection on the AI response tab to count every node.': 'このマネージャーのアラートだけを数えます。すべてのノードを数えるには、「AI 対応」タブで読み取り専用のインデクサー接続を設定してください。',
+      'On Wazuh 4.x a record without an alert is not stored, so a quiet device can show 0 alerts and still arrive.': 'Wazuh 4.x はアラートにならない記録を保存しないため、アラートが 0 件でも記録は届いている場合があります。',
+      'Connect to the indexer above to see what arrived.': '届いた記録を表示するには、上でインデクサーに接続してください。',
+      'Send one test record per device through the relay. The script prints a test ID; look it up here a minute later.': '中継ホストを通して、機器ごとに 1 件のテスト記録を送ります。スクリプトが表示するテスト ID を、1 分後にここで検索してください。',
+      'Test ID': 'テスト ID',
+      'Look it up': '検索',
+      'Restart the agent': 'エージェントを再起動',
+      'The test records arrived': 'テスト記録が届きました',
+      'Not arrived:': '届いていない機器：',
+      'No record with this ID has arrived': 'この ID の記録は届いていません',
+      'Wait a minute and look again.': '1 分待ってからもう一度検索してください。',
+      'Run “jt-syslog-relay check” on the relay host; it names the stage that fails.': '中継ホストで「jt-syslog-relay check」を実行すると、失敗した段階が表示されます。',
+      'If the agent joined the group a moment ago, restart the agent.': 'エージェントがグループに参加した直後の場合は、エージェントを再起動してください。',
+      'What the relay reported': '中継ホストからの報告',
+      'Sends again': '送信を再開',
+      'Every device stopped sending': 'すべての機器の送信が停止',
+      'Sender not in the list': '一覧にない送信元',
+      'Disk almost full': 'ディスクの空きがわずか',
+      'Relay installed': '中継をインストール',
+      'Relay removed': '中継を削除',
+      'Recognised': '認識',
+      'Not recognised': '認識されません',
+      'The relay writes': '中継ホストが書き込む内容',
+      'Wazuh has an integration for this device, but it is switched off:': 'Wazuh にはこの機器のインテグレーションがありますが、無効になっています：',
+      'Switch it on': '有効にする',
+      'Switched on': '有効にしました',
+      'Wazuh recognises this line when the device has this format:': 'この機器を次の形式にすると、Wazuh はこの行を認識します：',
+      'No decoder recognises this line. Wazuh 5.x does not store such records.': 'この行を認識するデコーダーがありません。Wazuh 5.x はこのような記録を保存しません。',
+      'No decoder recognises this line. It can still raise a generic alert, but without fields.': 'この行を認識するデコーダーがありません。汎用のアラートになる場合はありますが、フィールドはありません。',
+      'No rule matches this line.': 'この行に一致するルールはありません。',
+      'Switch on this Wazuh integration for every agent? Its decoders and rules then apply to all collected logs.': 'この Wazuh インテグレーションをすべてのエージェントで有効にしますか？有効にすると、そのデコーダーとルールが収集したすべてのログに適用されます。',
+      'Delete this relay from the page? The host keeps relaying until “jt-syslog-relay uninstall” is run there.': 'この中継をページから削除しますか？ホストで「jt-syslog-relay uninstall」を実行するまで、中継は続きます。',
+      'The agent is in the group': 'エージェントをグループに追加しました',
+      'The agent is restarting': 'エージェントを再起動しています',
+      'Enter the test ID the script printed': 'スクリプトが表示したテスト ID を入力してください',
+      'Could not read the relays': '中継の設定を読み取れません',
+      'Could not save': '保存できませんでした',
+      'Choose the agent that is the relay': '中継にするエージェントを選択してください',
+      'No relay is set up on this agent': 'このエージェントには中継が設定されていません',
+      'A test ID is 8 letters and digits, as the script printed it': 'テスト ID はスクリプトが表示した 8 文字の英数字です',
+      'Connect to the indexer first': '先にインデクサーに接続してください',
+      'Unknown integration': '不明なインテグレーション',
+      'Wazuh 4.x has no integrations to switch on': 'Wazuh 4.x には有効にできるインテグレーションがありません',
+      'A log line is required': 'ログの行が必要です',
+      'At most 10 lines of 20,000 characters': '最大 10 行、1 行 20,000 文字までです',
+      'Unknown format or device name': '形式または機器名が正しくありません',
+      'Choose UDP, TCP or both': 'UDP、TCP、または両方を選択してください',
+      'The device list is empty': '機器の一覧が空です',
+      'Connect to the indexer': 'インデクサーに接続',
       // --- App / header / nav ---
       // NOTE: the product name "jt-wazuh-mgr" is intentionally NOT translated.
       'Login with your Wazuh credentials': 'Wazuh の認証情報でログインしてください',
@@ -15303,7 +16192,7 @@ _I18N_SCRIPT = r"""
       'Tags': 'タグ',
       'Nothing here.': 'ここには何もありません。',
       'One raw log line': '生のログ 1 行',
-      'Decoded by': 'デコード元',
+      'Decoded by': 'デコーダー',
       'Rules matched': '一致したルール',
       'No decoder took the line.': 'この行を受け付けたデコーダーはありません。',
       'Enter one log line': 'ログを 1 行入力してください',
@@ -15911,6 +16800,35 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^([\d,]+) match(?:es)?$/, function (m) { return m[1] + ' 筆符合'; }],
+      [/^([\d,]+) entr(?:y|ies)$/, function (m) { return m[1] + ' 筆'; }],
+      [/^([\d,]+) decoders?$/, function (m) { return m[1] + ' 個解碼器'; }],
+      [/^([\d,]+) top-level decoders?$/, function (m) { return m[1] + ' 個最上層解碼器'; }],
+      [/^More than ([\d,]+) matches\. Enter a longer text to narrow them down\.$/, function (m) { return '超過 ' + m[1] + ' 筆符合。請輸入更長的文字來縮小範圍。'; }],
+      [/^This key is already in the list, with the value "(.*)"$/, function (m) { return '這個鍵已在清單中，值是「' + m[1] + '」'; }],
+      [/^The (key|value) is longer than (\d+) characters$/, function (m) { return (m[1] === 'key' ? '鍵' : '值') + '超過 ' + m[2] + ' 個字元'; }],
+      [/^Could not read the list: (.+)$/, function (m) { return '無法讀取清單：' + m[1]; }],
+      [/^Could not write the list: (.+)$/, function (m) { return '無法寫入清單：' + m[1]; }],
+      [/^Line (\d+): (.+) is not an IP address$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 不是 IP 位址'; }],
+      [/^Line (\d+): (.+) is the relay itself$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 是中繼主機本身'; }],
+      [/^Line (\d+): the device name is missing$/, function (m) { return '第 ' + m[1] + ' 行：缺少設備名稱'; }],
+      [/^Line (\d+): (.+) cannot be used as a name \(letters, digits, dot, dash and underscore; up to 63\)$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 不能當名稱（只能用英文字母、數字、點、連字號與底線，最多 63 個字元）'; }],
+      [/^Line (\d+): (.+) is neither a format \(auto, syslog, json, raw\) nor minutes \(0 to 10080\)$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 不是格式（auto、syslog、json、raw），也不是分鐘數（0 到 10080）'; }],
+      [/^Line (\d+): (.+) is already on line (\d+)$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 已在第 ' + m[3] + ' 行'; }],
+      [/^(\S+) and (\S+) differ only in upper and lower case$/, function (m) { return m[1] + ' 與 ' + m[2] + ' 只有大小寫不同'; }],
+      [/^More than (\d+) devices; use a second relay$/, function (m) { return '超過 ' + m[1] + ' 台設備，請使用第二台中繼主機'; }],
+      [/^Port: enter a number from (\d+) to (\d+)$/, function (m) { return '連接埠：請輸入 ' + m[1] + ' 到 ' + m[2] + ' 的數字'; }],
+      [/^Days to keep: enter a number from (\d+) to (\d+)$/, function (m) { return '保留天數：請輸入 ' + m[1] + ' 到 ' + m[2] + ' 的數字'; }],
+      [/^Largest file \(MB\): enter a number from (\d+) to (\d+)$/, function (m) { return '檔案上限（MB）：請輸入 ' + m[1] + ' 到 ' + m[2] + ' 的數字'; }],
+      [/^Minutes of silence: enter a number from (\d+) to (\d+)$/, function (m) { return '沒有記錄的分鐘數：請輸入 ' + m[1] + ' 到 ' + m[2] + ' 的數字'; }],
+      [/^(\d+)% free$/, function (m) { return '剩餘 ' + m[1] + '%'; }],
+      [/^(\d+) minutes$/, function (m) { return m[1] + ' 分鐘'; }],
+      [/^(\d+) devices$/, function (m) { return m[1] + ' 台設備'; }],
+      [/^Level (\d+)$/, function (m) { return '等級 ' + m[1]; }],
+      [/^Agent (\d+) was not found$/, function (m) { return '找不到 agent ' + m[1]; }],
+      [/^Could not save the relay: (.*)$/, function (m) { return '無法儲存中繼設定：' + m[1]; }],
+      [/^Could not reach the indexer: (.*)$/, function (m) { return '無法連線到 indexer：' + m[1]; }],
+      [/^Could not read the alerts: (.*)$/, function (m) { return '無法讀取告警：' + m[1]; }],
       [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV，或對外主機上的嚴重弱點 · ' + m[1] + ' 天'; }],
       [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return '嚴重，或對外主機上的高風險弱點 · ' + m[1] + ' 天'; }],
       [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return '高風險 · ' + m[1] + ' 天；其餘 · ' + m[2] + ' 天'; }],
@@ -16208,6 +17126,35 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^([\d,]+) match(?:es)?$/, function (m) { return m[1] + ' 件一致'; }],
+      [/^([\d,]+) entr(?:y|ies)$/, function (m) { return m[1] + ' 件'; }],
+      [/^([\d,]+) decoders?$/, function (m) { return m[1] + ' 個のデコーダー'; }],
+      [/^([\d,]+) top-level decoders?$/, function (m) { return m[1] + ' 個の最上位デコーダー'; }],
+      [/^More than ([\d,]+) matches\. Enter a longer text to narrow them down\.$/, function (m) { return m[1] + ' 件以上一致しました。もっと長い文字を入力して絞り込んでください。'; }],
+      [/^This key is already in the list, with the value "(.*)"$/, function (m) { return 'このキーはすでにリストにあり、値は「' + m[1] + '」です'; }],
+      [/^The (key|value) is longer than (\d+) characters$/, function (m) { return (m[1] === 'key' ? 'キー' : '値') + 'が ' + m[2] + ' 文字を超えています'; }],
+      [/^Could not read the list: (.+)$/, function (m) { return 'リストを読み取れません：' + m[1]; }],
+      [/^Could not write the list: (.+)$/, function (m) { return 'リストを書き込めません：' + m[1]; }],
+      [/^Line (\d+): (.+) is not an IP address$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は IP アドレスではありません'; }],
+      [/^Line (\d+): (.+) is the relay itself$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は中継ホスト自身です'; }],
+      [/^Line (\d+): the device name is missing$/, function (m) { return m[1] + ' 行目：機器名がありません'; }],
+      [/^Line (\d+): (.+) cannot be used as a name \(letters, digits, dot, dash and underscore; up to 63\)$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は名前に使えません（英数字、ドット、ハイフン、アンダースコアで 63 文字まで）'; }],
+      [/^Line (\d+): (.+) is neither a format \(auto, syslog, json, raw\) nor minutes \(0 to 10080\)$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は形式（auto、syslog、json、raw）でも分数（0～10080）でもありません'; }],
+      [/^Line (\d+): (.+) is already on line (\d+)$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は ' + m[3] + ' 行目にすでにあります'; }],
+      [/^(\S+) and (\S+) differ only in upper and lower case$/, function (m) { return m[1] + ' と ' + m[2] + ' は大文字と小文字だけが異なります'; }],
+      [/^More than (\d+) devices; use a second relay$/, function (m) { return m[1] + ' 台を超えています。2 台目の中継を使ってください'; }],
+      [/^Port: enter a number from (\d+) to (\d+)$/, function (m) { return 'ポート：' + m[1] + '～' + m[2] + ' の数値を入力してください'; }],
+      [/^Days to keep: enter a number from (\d+) to (\d+)$/, function (m) { return '保存日数：' + m[1] + '～' + m[2] + ' の数値を入力してください'; }],
+      [/^Largest file \(MB\): enter a number from (\d+) to (\d+)$/, function (m) { return 'ファイル上限（MB）：' + m[1] + '～' + m[2] + ' の数値を入力してください'; }],
+      [/^Minutes of silence: enter a number from (\d+) to (\d+)$/, function (m) { return '記録がない分数：' + m[1] + '～' + m[2] + ' の数値を入力してください'; }],
+      [/^(\d+)% free$/, function (m) { return '空き ' + m[1] + '%'; }],
+      [/^(\d+) minutes$/, function (m) { return m[1] + ' 分'; }],
+      [/^(\d+) devices$/, function (m) { return m[1] + ' 台'; }],
+      [/^Level (\d+)$/, function (m) { return 'レベル ' + m[1]; }],
+      [/^Agent (\d+) was not found$/, function (m) { return 'エージェント ' + m[1] + ' が見つかりません'; }],
+      [/^Could not save the relay: (.*)$/, function (m) { return '中継の設定を保存できません：' + m[1]; }],
+      [/^Could not reach the indexer: (.*)$/, function (m) { return 'インデクサーに接続できません：' + m[1]; }],
+      [/^Could not read the alerts: (.*)$/, function (m) { return 'アラートを読み取れません：' + m[1]; }],
       [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV、または公開ホストの Critical · ' + m[1] + ' 日'; }],
       [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return 'Critical、または公開ホストの High · ' + m[1] + ' 日'; }],
       [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return 'High · ' + m[1] + ' 日、その他 · ' + m[2] + ' 日'; }],
@@ -21740,6 +22687,16 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except Exception as e:
             return None, f'SSH error: {e}'
 
+    def _peer_request(api, method, node, **kwargs):
+        """A node's whole configuration, read or written. The API gives a request to another node ten
+        seconds; a worker that is compiling a large list answers later than that, so ask again before
+        giving up (writing the same configuration twice changes nothing)."""
+        for attempt in range(3):
+            ok, answer = api.request_raw(method, f'/cluster/{node}/configuration', **kwargs)
+            if ok or 'timeout' not in str(answer).lower() or attempt == 2:
+                return ok, answer
+            time.sleep(3)
+
     def _declare_on_one_peer(api, node, list_paths, remove):
         """Declare on a single peer. Returns (original_or_None, error_or_None).
 
@@ -21747,8 +22704,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         fallback, using the same node configuration the rest of the tool uses.
         """
         current = err_api = None
-        ok, current = api.request_raw(
-            'GET', f'/cluster/{node}/configuration', params={'raw': 'true'})
+        ok, current = _peer_request(api, 'GET', node, params={'raw': 'true'})
         via_ssh = False
         if not ok:
             err_api = current
@@ -21762,8 +22718,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return None, None            # already in the state we want
 
         if not via_ssh:
-            ok, detail = api.request_raw(
-                'PUT', f'/cluster/{node}/configuration', body=updated)
+            ok, detail = _peer_request(api, 'PUT', node, body=updated)
             if not ok:
                 written, err_ssh = _peer_config_over_ssh(node, content=updated)
                 if written is None:
@@ -21774,8 +22729,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return None, err_ssh
 
         # A write being accepted is not the same as the file now holding it.
-        ok, after = api.request_raw(
-            'GET', f'/cluster/{node}/configuration', params={'raw': 'true'})
+        ok, after = _peer_request(api, 'GET', node, params={'raw': 'true'})
         if not ok:
             after, _ = _peer_config_over_ssh(node)
         if after:
@@ -22390,7 +23344,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         user = (session.get('api_session') or {}).get('username', 'unknown')
         try:
             ix = _indexer_from_body(request.get_json(silent=True) or {})
-            version = (_read_manifest(pack_id) or {}).get('version', '')
+            version = pack5.version_of(_read_manifest(pack_id) or {})
             steps = pack5.install(ix, PACKS_DIR, PACKS5_BASE_DIR, pack_id, version)
             steps += _pack5_agent_group(pack_id)
             steps += _pack5_scripts(pack_id)
@@ -22461,6 +23415,40 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             offset = 0
         return _pack5_call(lambda pack5: pack5.browse(_indexer_from_body(body), str(body.get('kind') or ''),
                                                       str(body.get('space') or 'standard'), q, offset))
+
+    @app.route('/api/rules5/item', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def rules5_item():
+        """One document of a space as its author wrote it (YAML)."""
+        body = request.get_json(silent=True) or {}
+        return _pack5_call(lambda pack5: pack5.item(_indexer_from_body(body), str(body.get('kind') or ''),
+                                                    str(body.get('space') or ''), str(body.get('id') or '')[:200]))
+
+    @app.route('/api/rules5/decoders', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def rules5_decoders():
+        """The decoders of a space as a tree, or the trees that contain a name."""
+        from . import decoder_tree
+        body = request.get_json(silent=True) or {}
+        needle = str(body.get('q') or '')[:128]
+        return _pack5_call(lambda pack5: decoder_tree.build(
+            pack5.decoder_parents(_indexer_from_body(body), str(body.get('space') or '')), needle))
+
+    @app.route('/api/rules5/entries', methods=['POST'])
+    @login_required
+    @require_capability('rule_packs_v5')
+    def rules5_entries():
+        """One page of a key-value database, or of its entries that contain a text."""
+        body = request.get_json(silent=True) or {}
+        try:
+            offset, limit = int(body.get('offset') or 0), int(body.get('limit') or 100)
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Invalid page'}), 400
+        return _pack5_call(lambda pack5: pack5.kvdb_entries(
+            _indexer_from_body(body), str(body.get('space') or ''), str(body.get('id') or '')[:200],
+            str(body.get('q') or '').strip()[:256], str(body.get('field') or 'both'), offset, limit))
 
     @app.route('/api/rules5/logtest', methods=['POST'])
     @login_required
@@ -26155,6 +27143,267 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         'djb-multilog', 'multi-line',
     }
 
+    # --- Syslog relay: an agent host that receives syslog, writes one file per device and lets the
+    # agent read those files (pack jt-syslog-relay; lib/relay.py makes the script). ---
+    def _relay_groups_of(agent):
+        return [g.strip() for g in (agent.get('group') or '').split(',') if g.strip()]
+
+    def _relay_member(agent_id):
+        """Whether the agent is active, in the pack's group and has its files, or None when unknown."""
+        from . import relay
+        for a in get_api_session().get_agents():
+            if a.get('id') == agent_id:
+                return {'status': a.get('status') or '', 'in_group': relay.GROUP in _relay_groups_of(a),
+                        'synced': a.get('synced') or '', 'name': a.get('name') or ''}
+        return None
+
+    @app.route('/api/relays', methods=['GET'])
+    @login_required
+    def list_relays():
+        from . import relay
+        api = get_api_session()
+        agents = []
+        for a in api.get_agents():
+            os_name = (a.get('os') or '').lower()
+            if a.get('id') in (None, '000') or any(x in os_name for x in ('windows', 'macos', 'darwin', 'bsd')):
+                continue
+            agents.append({'id': a['id'], 'name': a.get('name') or '', 'ip': a.get('ip') or '', 'status': a.get('status') or '',
+                           'os': a.get('os') or '', 'in_group': relay.GROUP in _relay_groups_of(a), 'synced': a.get('synced') or ''})
+        return jsonify({
+            'relays': relay.load_all(), 'agents': agents, 'group': relay.GROUP, 'pack': relay.PACK,
+            'formats': list(relay.FORMATS), 'defaults': relay.DEFAULTS, 'log_dir': relay.LOG_DIR,
+            'group_exists': any(g.get('name') == relay.GROUP for g in api.get_groups()),
+            'major': server_major(current_server_version()),
+            'pack_installed': bool(_installed_state(relay.PACK)) if current_capabilities().get('rule_packs', True) else None,
+        })
+
+    @app.route('/api/relays', methods=['POST'])
+    @login_required
+    def save_relay():
+        from . import relay
+        data = request.get_json(silent=True) or {}
+        agent_id = str(data.get('agent_id') or '')
+        if not validate_agent_id(agent_id) or agent_id == '000':
+            return jsonify({'error': 'Choose the agent that is the relay'}), 400
+        member = _relay_member(agent_id)
+        if not member:
+            return jsonify({'error': 'Agent %s was not found' % agent_id}), 404
+        try:
+            major = 5 if server_major(current_server_version()) >= 5 else 4
+            saved = relay.save(agent_id, member['name'], str(data.get('devices') or ''), dict(data, major=major))
+        except relay.RelayError as e:
+            return jsonify({'error': str(e)}), 400
+        except OSError as e:
+            return jsonify({'error': 'Could not save the relay: %s' % e}), 500
+        logger.info("RELAY: agent %s saved with %d devices by '%s'", agent_id, len(saved['devices']), get_current_user())
+        return jsonify({'relay': saved})
+
+    @app.route('/api/relays/<agent_id>', methods=['DELETE'])
+    @login_required
+    def delete_relay(agent_id):
+        from . import relay
+        if not validate_agent_id(agent_id):
+            return jsonify({'error': 'Invalid agent ID'}), 400
+        try:
+            gone = relay.delete(agent_id)
+        except OSError as e:
+            return jsonify({'error': 'Could not save the relay: %s' % e}), 500
+        if not gone:
+            return jsonify({'error': 'No relay is set up on this agent'}), 404
+        logger.info("RELAY: agent %s deleted by '%s'", agent_id, get_current_user())
+        return jsonify({'success': True})
+
+    @app.route('/api/relays/<agent_id>/script', methods=['GET'])
+    @login_required
+    def relay_script(agent_id):
+        from flask import Response
+        from . import relay
+        if not validate_agent_id(agent_id):
+            return jsonify({'error': 'Invalid agent ID'}), 400
+        saved = relay.load_all().get(agent_id)
+        if not saved:
+            return jsonify({'error': 'No relay is set up on this agent'}), 404
+        # the lines differ between the two Wazuh generations, so the script follows the server it is made for
+        options = dict(saved['options'], major=5 if server_major(current_server_version()) >= 5 else 4)
+        if request.args.get('lang') in ('en', 'zh-TW', 'ja'):
+            options['lang'] = request.args['lang']
+        logger.info("RELAY: script of agent %s downloaded by '%s'", agent_id, get_current_user())
+        return Response(relay.script(dict(saved, options=options)), mimetype='text/plain; charset=utf-8',
+                        headers={'Content-Disposition': 'attachment; filename="jt-syslog-relay.sh"'})
+
+    def _relay_search(body):
+        """fn(index, query body) -> answer, from the credentials of the request or the saved read-only
+        connection; None when there is neither."""
+        from . import ai_indexer
+        if body.get('url') and body.get('password'):
+            ix = _indexer_from_body(body)
+            return lambda index, q: ix.call('POST', '/%s/_search' % index, q)
+        if ai_indexer.load_conn():
+            return ai_indexer.search
+        return None
+
+    def _relay_local_alerts(hours, agent_id, test_id=None):
+        """The relay's records among the alerts this 4.x manager wrote itself."""
+        import gzip
+        from . import relay
+
+        def lines():
+            for path in _alert_files(hours):
+                with (gzip.open if path.endswith('.gz') else open)(path, 'rt', encoding='utf-8', errors='replace') as fh:
+                    yield from fh
+        return relay.local_activity(lines(), agent_id, test_id)
+
+    @app.route('/api/relays/<agent_id>/status', methods=['POST'])
+    @login_required
+    def relay_status(agent_id):
+        """What of this relay reached the manager: per device, the relay's own events, one test record."""
+        from . import relay, ai_indexer, pack5
+        body = request.get_json(silent=True) or {}
+        test_id = str(body.get('test') or '').strip().upper()
+        if not validate_agent_id(agent_id):
+            return jsonify({'error': 'Invalid agent ID'}), 400
+        if test_id and not relay.TEST_ID.match(test_id):
+            return jsonify({'error': 'A test ID is 8 letters and digits, as the script printed it'}), 400
+        saved = relay.load_all().get(agent_id)
+        if not saved:
+            return jsonify({'error': 'No relay is set up on this agent'}), 404
+        major = server_major(current_server_version())
+        out = {'agent': _relay_member(agent_id), 'source': None, 'files': {}, 'events': [], 'read': None, 'major': major}
+        index = 'wazuh-events-v5-*' if major >= 5 else 'wazuh-alerts-*'
+        try:
+            search = _relay_search(body)
+            if search:
+                out['source'] = 'indexer'
+                if test_id:
+                    hits = ((search(index, relay.test_query(test_id, major)).get('hits') or {}).get('hits')) or []
+                    out['events'] = [relay.event(h.get('_source') or {}, major) for h in hits]
+                else:
+                    out.update(relay.read_activity(search(index, relay.activity_query(agent_id, major)), major))
+            elif major >= 5:
+                return jsonify({'error': 'Connect to the indexer first', 'needs_indexer': True}), 501
+            else:
+                out['source'] = 'file'
+                out.update(_relay_local_alerts(24, agent_id, test_id or None))
+        except (ai_indexer.IndexerError, pack5.Pack5Error) as e:
+            return jsonify({'error': 'Indexer: %s' % str(e)[:300]}), 502
+        except http_requests.exceptions.RequestException as e:
+            return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        except OSError as e:
+            return jsonify({'error': 'Could not read the alerts: %s' % e}), 500
+        if major < 5 and not test_id:
+            # what the agent itself says it read, which also covers records that raised no alert
+            result = get_api_session().request('GET', '/agents/%s/stats/logcollector' % agent_id)
+            items = (result.get('data') or {}).get('affected_items') or []
+            stats = (items[0].get('global') or {}) if items else {}
+            if stats:
+                out['read'] = {'since': stats.get('start') or '', 'files': {
+                    relay.device_of(f.get('location')): f.get('events', 0) for f in stats.get('files') or []
+                    if relay.device_of(f.get('location'))}}
+        return jsonify(out)
+
+    @app.route('/api/relays/integration', methods=['POST'])
+    @login_required
+    def relay_enable_integration():
+        """Switch on one of Wazuh 5.x's own device integrations (they are shipped switched off)."""
+        from . import relay, pack5
+        body = request.get_json(silent=True) or {}
+        name = str(body.get('integration') or '')
+        if name not in relay.INTEGRATIONS:
+            return jsonify({'error': 'Unknown integration'}), 400
+        if server_major(current_server_version()) < 5:
+            return jsonify({'error': 'Wazuh 4.x has no integrations to switch on'}), 501
+        try:
+            pack5.enable_standard(_indexer_from_body(body), name)
+        except pack5.Pack5Error as e:
+            return jsonify({'error': str(e)}), 400
+        except http_requests.exceptions.RequestException as e:
+            return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        logger.info("RELAY: Wazuh integration %s enabled by '%s'", name, get_current_user())
+        return jsonify({'success': True})
+
+    @app.route('/api/relays/diagnose', methods=['POST'])
+    @login_required
+    def relay_diagnose():
+        """How a device's line looks after the relay, and what the manager makes of it."""
+        from . import relay, pack5
+        body = request.get_json(silent=True) or {}
+        lines = [x for x in str(body.get('lines') or '').splitlines() if x.strip()]
+        fmt = str(body.get('format') or 'auto')
+        name = str(body.get('name') or '').strip() or 'device1'
+        if not lines:
+            return jsonify({'error': 'A log line is required'}), 400
+        if len(lines) > 10 or max(map(len, lines)) > 20000:
+            return jsonify({'error': 'At most 10 lines of 20,000 characters'}), 400
+        if fmt not in relay.FORMATS or not relay.NAME.match(name):
+            return jsonify({'error': 'Unknown format or device name'}), 400
+        major = server_major(current_server_version())
+        location = '%s/%s.log' % (relay.LOG_DIR, name)
+        api = get_api_session()
+        sessions = []
+        ix = None
+
+        def test(text):
+            if ix is not None:
+                r = pack5.decode_line(ix, text, location)
+                if r is None:
+                    return {'decoder': '', 'decoded': False, 'rules': [], 'fields': {}}
+                fields = r['output'] or {}
+                return {'decoder': r['integration'], 'decoded': True,
+                        'rules': [{'id': next((t[8:] for t in m['tags'] if t.startswith('jt.rule.')), ''),
+                                   'level': m['level'], 'description': m['title']} for m in r['matches']],
+                        'fields': {k: v for k, v in fields.items() if k not in ('wazuh', '@timestamp')}}
+            payload = {'event': text, 'log_format': 'syslog', 'location': location}
+            if sessions:
+                payload['token'] = sessions[0]
+            result = api.request('PUT', '/logtest', data=payload)
+            failure = _api_failure(result)
+            if failure:
+                raise RuntimeError('Wazuh API: ' + failure)
+            data = result.get('data') or {}
+            if data.get('token') and not sessions:
+                sessions.append(data['token'])
+            o = data.get('output') or {}
+            rule = o.get('rule') or {}
+            decoder = (o.get('decoder') or {}).get('name') or ''
+            return {'decoder': decoder, 'decoded': bool(decoder),
+                    'rules': [{'id': str(rule.get('id')), 'level': rule.get('level'), 'description': rule.get('description') or ''}]
+                    if rule else [], 'fields': o.get('data') or {}}
+
+        try:
+            if major >= 5:
+                if not body.get('url') or not body.get('password'):
+                    return jsonify({'error': 'Connect to the indexer first', 'needs_indexer': True}), 501
+                ix = _indexer_from_body(body)
+            results = []
+            for line in lines:
+                text, kind = relay.render(line, fmt, name, major=major)
+                got = dict(test(text), line=line, text=text, kind=kind, better='', enable='')
+                if not got['decoded'] and ix is not None:
+                    integration = relay.integration_for(line)
+                    if integration and pack5.standard_enabled(ix, integration) is False:
+                        got['enable'] = integration
+                if not got['decoded'] and not got['enable']:
+                    tried = {text}
+                    for other in relay.FORMATS:
+                        alt = relay.render(line, other, name, major=major)[0]
+                        if alt in tried:
+                            continue
+                        tried.add(alt)
+                        if test(alt)['decoded']:
+                            got['better'] = other
+                            break
+                results.append(got)
+        except pack5.Pack5Error as e:
+            return jsonify({'error': str(e)}), 400
+        except http_requests.exceptions.RequestException as e:
+            return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        except RuntimeError as e:
+            return jsonify({'error': str(e)}), 502
+        finally:
+            for token in sessions:
+                api.request('DELETE', '/logtest/sessions/%s' % token)
+        return jsonify({'results': results, 'location': location, 'major': major})
+
     @app.route('/api/logtest', methods=['POST'])
     @login_required
     @require_capability('logtest_api')
@@ -26233,7 +27482,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         """List decoders, optionally filtered by name / file / free-text search."""
         try:
             params = {'limit': 5000}
-            for key, arg in (('search', 'search'), ('filename', 'filename'), ('decoder_name', 'name')):
+            for key, arg in (('search', 'search'), ('filename', 'filename'), ('decoder_names', 'name')):
                 value = (request.args.get(arg) or '').strip()
                 if value:
                     if len(value) > 128:
@@ -26253,6 +27502,29 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except Exception as e:
             logger.error(f"DECODERS ERROR: {e}")
             return jsonify({'error': str(e)}), 500
+
+    @app.route('/api/decoders/hierarchy', methods=['GET'])
+    @login_required
+    @require_capability('ruleset_on_disk')
+    def get_decoder_hierarchy():
+        """The decoders as a tree, or the trees that contain a decoder name or file name."""
+        from . import decoder_tree
+        needle = (request.args.get('q') or '').strip()
+        if len(needle) > 128:
+            return jsonify({'error': 'The search text is too long'}), 400
+        result = get_api_session().request('GET', '/decoders', params={'limit': 5000})
+        failure = _api_failure(result)
+        if failure:
+            return jsonify({'error': 'Wazuh API: ' + failure}), 502
+        items = []
+        for d in result.get('data', {}).get('affected_items') or []:
+            details = d.get('details') if isinstance(d.get('details'), dict) else {}
+            items.append({'name': d.get('name') or '', 'parents': [str(details.get('parent') or d.get('parent') or '')],
+                          'file': d.get('filename') or '', 'at': d.get('position') or 0,
+                          'custom': (d.get('relative_dirname') or '').startswith('etc/')})
+        # the order analysisd loads them in, which is the order siblings are tried
+        items.sort(key=lambda i: (i['custom'], i['file'], i.pop('at')))
+        return jsonify(decoder_tree.build(items, needle))
 
     @app.route('/api/decoders/file', methods=['GET'])
     @login_required
@@ -26296,19 +27568,17 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             logger.error(f"CDB LISTS ERROR: {e}")
             return jsonify({'error': str(e)}), 500
 
-    _CDB_COUNT_CACHE = {}
-
-    def _count_lines(path):
-        """Lines in a file, read in 1 MB chunks (a malware hash list is ~100 MB)."""
-        n, last = 0, b'\n'
-        with open(path, 'rb') as fh:
-            while True:
-                chunk = fh.read(1 << 20)
-                if not chunk:
-                    break
-                n += chunk.count(b'\n')
-                last = chunk[-1:]
-        return n + (0 if last == b'\n' else 1)
+    def _cdb_file(item):
+        """The path of a list on this host from its entry in the API's file list, or None when the
+        file is not here (the tool runs elsewhere), is a symlink, or lies outside the Wazuh directory."""
+        name, rel = item.get('filename') or '', item.get('relative_dirname') or ''
+        if not _cdb_filename_ok(name) or not re.match(r'^[A-Za-z0-9._/-]+$', rel) or '..' in rel:
+            return None
+        base = os.path.realpath(_wazuh_path())
+        path = os.path.join(base, rel, name)
+        if os.path.islink(path) or not os.path.realpath(path).startswith(base + os.sep) or not os.path.isfile(path):
+            return None
+        return path
 
     @app.route('/api/lists/counts', methods=['GET'])
     @login_required
@@ -26317,35 +27587,24 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         """Entry (line) count of every CDB list, read from the manager's disk.
 
         The Wazuh API has no count: /lists returns every entry, which is what this
-        tab avoids. Counting is local and cached by (size, mtime). Lists whose file is
-        not on this host (the tool runs elsewhere), symlinks, and paths outside the
-        Wazuh directory are reported as null.
+        tab avoids. Counting is local and cached by (size, mtime). A list whose file
+        cannot be read here is reported as null.
         """
+        from . import cdblist
         try:
             api = get_api_session()
             result = api.request('GET', '/lists/files', params={'limit': 1000})
             failure = _api_failure(result)
             if failure:
                 return jsonify({'error': 'Wazuh API: ' + failure}), 502
-            base = os.path.realpath(_wazuh_path())
             counts = {}
             for item in result.get('data', {}).get('affected_items') or []:
-                name = item.get('filename') or ''
-                rel = item.get('relative_dirname') or ''
-                if not _cdb_filename_ok(name) or not re.match(r'^[A-Za-z0-9._/-]+$', rel) or '..' in rel:
+                name, rel = item.get('filename') or '', item.get('relative_dirname') or ''
+                if not _cdb_filename_ok(name) or '..' in rel:
                     continue
-                path = os.path.join(base, rel, name)
                 try:
-                    if os.path.islink(path) or not os.path.realpath(path).startswith(base + os.sep):
-                        counts[name] = None
-                        continue
-                    st = os.stat(path)
-                    key = (st.st_size, st.st_mtime_ns)
-                    hit = _CDB_COUNT_CACHE.get(path)
-                    if not hit or hit[0] != key:
-                        hit = (key, _count_lines(path))
-                        _CDB_COUNT_CACHE[path] = hit
-                    counts[name] = hit[1]
+                    path = _cdb_file(item)
+                    counts[name] = cdblist.count(path) if path else None
                 except OSError:
                     counts[name] = None
             return jsonify({'counts': counts})
@@ -26355,6 +27614,101 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     def _cdb_filename_ok(name: str) -> bool:
         return bool(name) and len(name) <= 128 and bool(re.match(r'^[A-Za-z0-9._-]+$', name))
+
+    # a longer list is not offered as one text; its entries are changed one by one
+    CDB_TEXT_MAX = 1024 * 1024
+
+    def _cdb_locate(api, filename):
+        """(path on this host or None, error of the API or None) of one list."""
+        result = api.request('GET', '/lists/files', params={'limit': 1000})
+        failure = _api_failure(result)
+        if failure:
+            return None, 'Wazuh API: ' + failure
+        for item in result.get('data', {}).get('affected_items') or []:
+            if item.get('filename') == filename:
+                return _cdb_file(item), None
+        return None, None
+
+    def _may_update_lists(api):
+        """Whether the signed-in Wazuh user may change lists. An entry is written to the file directly,
+        so the check the API makes on an upload has to be made here."""
+        data = api.request('GET', '/security/users/me/policies').get('data') or {}
+        rules = data.get('lists:update')
+        if rules is None:
+            return data.get('rbac_mode') == 'black'
+        return isinstance(rules, dict) and bool(rules) and all(v == 'allow' for v in rules.values())
+
+    @app.route('/api/lists/entries', methods=['GET'])
+    @login_required
+    @require_capability('cdb_lists')
+    def get_cdb_list_entries():
+        """One page of a list, or of its entries that contain a text. The file is read on this host:
+        the API can only return a list whole."""
+        from . import cdblist
+        filename = (request.args.get('filename') or '').strip()
+        if not _cdb_filename_ok(filename):
+            return jsonify({'error': 'Invalid list name'}), 400
+        try:
+            offset, limit = int(request.args.get('offset') or 0), int(request.args.get('limit') or 100)
+        except ValueError:
+            return jsonify({'error': 'Invalid page'}), 400
+        try:
+            path, error = _cdb_locate(get_api_session(), filename)
+            if error:
+                return jsonify({'error': error}), 502
+            if not path:
+                return jsonify({'local': False, 'filename': filename})
+            page = cdblist.page(path, offset, limit, (request.args.get('q') or '').strip(),
+                                request.args.get('field') or 'both')
+            return jsonify(dict(page, local=True, filename=filename, text_max=CDB_TEXT_MAX))
+        except cdblist.ListError as e:
+            return jsonify({'error': str(e)}), 400
+        except OSError as e:
+            logger.error(f"CDB LIST ENTRIES ERROR: {e}")
+            return jsonify({'error': 'Could not read the list: %s' % (e.strerror or e)}), 500
+
+    @app.route('/api/lists/entry', methods=['POST'])
+    @login_required
+    @require_capability('cdb_lists')
+    def change_cdb_list_entry():
+        """Add, edit or delete one entry of a list, however large the list is."""
+        from . import cdblist
+        data = request.get_json(silent=True)
+        data = data if isinstance(data, dict) else {}
+        filename = str(data.get('filename') or '').strip()
+        action = str(data.get('action') or '')
+        at = data.get('at')
+        if not _cdb_filename_ok(filename):
+            return jsonify({'error': 'Invalid list name'}), 400
+        if action not in ('add', 'edit', 'delete'):
+            return jsonify({'error': 'Unknown action'}), 400
+        if action != 'add' and (not isinstance(at, int) or isinstance(at, bool) or not isinstance(data.get('line'), str)):
+            return jsonify({'error': 'Which entry is not stated'}), 400
+        for field in ('key', 'value'):
+            if not isinstance(data.get(field, ''), str):
+                return jsonify({'error': 'Key and value must be text'}), 400
+        try:
+            api = get_api_session()
+            path, error = _cdb_locate(api, filename)
+            if error:
+                return jsonify({'error': error}), 502
+            if not path:
+                return jsonify({'error': 'The file of this list is not on this host'}), 404
+            if not _may_update_lists(api):
+                return jsonify({'error': 'Your Wazuh account may not change lists (lists:update)'}), 403
+            sig = cdblist.change(path, str(data.get('signature') or ''), action, data.get('key', ''),
+                                 data.get('value', ''), at, data.get('line') or '')
+        except cdblist.ListChanged:
+            return jsonify({'error': 'The list was changed by someone else meanwhile. It has been loaded again.',
+                            'changed': True}), 409
+        except cdblist.ListError as e:
+            return jsonify({'error': str(e)}), 400
+        except OSError as e:
+            logger.error(f"CDB LIST ENTRY ERROR: {e}")
+            return jsonify({'error': 'Could not write the list: %s' % (e.strerror or e)}), 500
+        logger.info(f"CDB LIST ENTRY: user={get_current_user()} file={sanitize_for_log(filename)} action={action} "
+                    f"key={sanitize_for_log(str(data.get('key') or cdblist.split(data.get('line') or '')[0])[:200])}")
+        return jsonify({'success': True, 'signature': sig})
 
     @app.route('/api/lists/file', methods=['GET'])
     @login_required
@@ -26366,9 +27720,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid list name'}), 400
         try:
             api = get_api_session()
+            path, _ = _cdb_locate(api, filename)
+            if path and os.path.getsize(path) > CDB_TEXT_MAX:
+                return jsonify({'error': 'This list is too large to edit as one text. Change its entries in the table.'}), 413
             ok, content = api.request_raw('GET', f'/lists/files/{filename}', params={'raw': 'true'})
             if not ok:
                 return jsonify({'error': content}), 400
+            if len(content) > CDB_TEXT_MAX:
+                return jsonify({'error': 'This list is too large to edit as one text.'}), 413
             return jsonify({'filename': filename, 'content': content})
         except Exception as e:
             return jsonify({'error': str(e)}), 500

@@ -1173,5 +1173,131 @@
    "event.reason": "WARNINGS: 2"
   },
   "note": "near miss: WARNINGS: n is a successful end"
+ },
+ {
+  "event": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: invalid token value!",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131235"
+  ],
+  "from4x": "131235 L5",
+  "fields": {
+   "event.dataset": "proxmox.auth",
+   "event.action": "api-token-failure",
+   "event.outcome": "failure",
+   "host.hostname": "host-a",
+   "event.reason": "invalid token value!"
+  },
+  "note": "API token failures; 8 of them are monitor 131236"
+ },
+ {
+  "event": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: no such token 'monitor' for user 'svc@pve'",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131235"
+  ],
+  "from4x": "131235 L5",
+  "fields": {
+   "event.dataset": "proxmox.auth",
+   "event.action": "api-token-failure",
+   "event.outcome": "failure",
+   "host.hostname": "host-a",
+   "user.name": "svc@pve"
+  },
+  "note": "unknown token"
+ },
+ {
+  "event": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: token expired",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131235"
+  ],
+  "fields": {
+   "event.dataset": "proxmox.auth",
+   "event.action": "api-token-failure",
+   "event.outcome": "failure",
+   "host.hostname": "host-a"
+  },
+  "note": "expired token"
+ },
+ {
+  "event": "Dec  2 14:33:05 host-a pveproxy[1520964]: authentication failure: 401 permission denied - invalid PVE ticket",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "131201 L2",
+  "note": "near miss: an expired browser session; 4.x 131201 level 2"
+ },
+ {
+  "event": "Dec  2 14:33:05 host-a pvedaemon[1520964]: authentication failure: invalid token value!",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "note": "near miss: another program"
+ },
+ {
+  "event": "Dec  6 16:07:47 host-a pve-notify-worker[1478401]: could not notify via target `mail1`: SMTP request failed: permanent error (535): 5.7.8 Error: authentication failed: authentication failure",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "from4x": "131238 L7",
+  "fields": {
+   "event.dataset": "proxmox.notification",
+   "event.action": "notification-failed",
+   "orchestrator.resource.name": "mail1",
+   "error.message": "SMTP request failed: permanent error (535): 5.7.8 Error: authentication failed: authentication failure",
+   "host.hostname": "host-a"
+  },
+  "note": "one finding: the text \"authentication failure\" does not make it a login"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a pvescheduler[1372474]: could not notify via target `mail-to-root`: SMTP request failed: Connection error",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "from4x": "131238 L7",
+  "fields": {
+   "orchestrator.resource.name": "mail-to-root"
+  },
+  "note": "the scheduler; 3 in an hour are monitor 131239"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a pveupdate[1372474]: could not notify via target `gotify1`: failed to send request",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "note": "program pveupdate"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a vzdump[1372474]: could not notify via target `gotify1`: failed to send request",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "note": "program vzdump"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a pvesh[1372474]: could not notify via target `gotify1`: failed to send request",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "note": "program pvesh"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a pvescheduler[1372474]: INFO: could not notify anybody",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "fields": {
+   "event.dataset": "proxmox.backup"
+  },
+  "note": "near miss: backup output, not the notification error"
+ },
+ {
+  "event": "Dec  6 03:05:28 host-a otherprog[1372474]: could not notify via target `mail1`: SMTP request failed",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "note": "near miss: another program"
  }
 ]

@@ -2,6 +2,9 @@
 #   2026-08-31 21:20:11,500 fail2ban.actions        [2368444]: NOTICE  [sshd] Ban 203.0.113.45
 # The standard syslog decoder does not take this shape, so the header is read here and the rest of
 # the line goes to message, the same field the syslog shape ends up in.
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for both shapes (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-fail2ban-file/0
 enabled: true
 metadata:
@@ -25,3 +28,9 @@ normalize:
   - check: exists($_tmp.f2b_level)
     map:
       - log.level: lowercase($_tmp.f2b_level)
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

@@ -9,9 +9,8 @@
 # such exclusions are written out with De Morgan ("(not a or b)").
 # String comparison is case-sensitive: the SQL injection tokens are listed in their usual spellings.
 #
-# Not ported: 131940, 131941, 131945, 131950, 131959 (level below 3); 131943, 131952, 131982 are
-# monitors; 131947-131949 and 131976 need an ordered pair of events ("A, then B from the same
-# address") that neither Sigma nor a bucket monitor can express in 5.0 (see PORTING.md).
+# Not ported: 131940, 131941, 131945, 131950, 131959 (level below 3); 131943, 131952, 131982
+# and the ordered pairs 131947-131949 and 131976 ("A, then B from the same address") are monitors.
 #
 # 131942 and 131946 were such pairs in 4.x (a login form submission, then the login form again /
 # the home page from the same address within 10 seconds). Here they are single events: the browser

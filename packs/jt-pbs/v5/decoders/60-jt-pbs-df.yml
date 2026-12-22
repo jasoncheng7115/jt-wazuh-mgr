@@ -1,6 +1,7 @@
 # Disk usage of datastore filesystems, from the "df -P" command every Linux agent runs by default and
 # from the optional command with the alias jt-pbs-datastores (df of every datastore path in
-# /etc/proxmox-backup/datastore.cfg, added to the server's own ossec.conf):
+# /etc/proxmox-backup/datastore.cfg, added to the server's own ossec.conf). A 5.0 agent starts the
+# line with "wazuh:" instead of "ossec:":
 #   ossec: output: 'df -P': /dev/sdb1   10574932480 6638660736 3936271744      95% /mnt/datastore/store3
 # Only datastore filesystems are kept in this space: mount points under /mnt/datastore/, every line of
 # the jt-pbs-datastores command, and the mount points listed in the KVDB jt-pbs-datastore-mounts. Every
@@ -19,7 +20,7 @@ metadata:
     - https://pbs.proxmox.com/docs/storage.html
 parents:
   - decoder/jt-core/0
-check: "regex_match($event.original, '^ossec: output: .(df -P|jt-pbs-datastores).: ')"
+check: "regex_match($event.original, '^(?:ossec|wazuh): output: .(df -P|jt-pbs-datastores).: ')"
 normalize:
   - map:
       - event.kind: metric
@@ -28,13 +29,13 @@ normalize:
       - observer.vendor: Proxmox
       - observer.product: Proxmox Backup Server
       - observer.type: backup
-      - volume.device_name: "regex_extract($event.original, '^ossec: output: .[^:]+.: ([^ ]+) ')"
+      - volume.device_name: "regex_extract($event.original, '^(?:ossec|wazuh): output: .[^:]+.: ([^ ]+) ')"
       - volume.mount_name: "regex_extract($event.original, ' [0-9]+% (/[^ ]*)$')"
       - _tmp.pbs_usage: "regex_extract($event.original, ' ([0-9]+)% /[^ ]*$')"
   - check: "exists($volume.mount_name) AND starts_with($volume.mount_name, '/mnt/datastore/')"
     map:
       - _tmp.pbs_ds: datastore
-  - check: "exists($volume.mount_name) AND regex_match($event.original, '^ossec: output: .jt-pbs-datastores.: ')"
+  - check: "exists($volume.mount_name) AND regex_match($event.original, '^(?:ossec|wazuh): output: .jt-pbs-datastores.: ')"
     map:
       - _tmp.pbs_ds: datastore
   - check: "in_kvdb($volume.mount_name, 'jt-pbs-datastore-mounts')"

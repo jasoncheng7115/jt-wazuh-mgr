@@ -1,28 +1,32 @@
 # jt-proxmox on Wazuh 5.x (beta): porting notes
 
-Ported from jt-proxmox 1.2.1 (4.x) and tested on 5.0.0-rc2 with `tools/pack5_dev.py all jt-proxmox`:
-**129 / 129 logtest cases pass** (125 converted from `tests/pack_cases/jt-proxmox.json`, 4 new).
+Tested on 5.0.0 with `tools/pack5_dev.py all jt-proxmox`: **141 / 141 logtest cases pass**.
 The 19 file integrity cases of the 4.x file are not in `cases.json` (see "File integrity").
 
 ## What was ported
 
-- **Decoders** (7, own decoders; Wazuh 5.0 ships no Proxmox integration: on rc2 the standard space
+- **Decoders** (9, own decoders; Wazuh 5.0 ships no Proxmox integration: on rc2 the standard space
   leaves pvedaemon, corosync, jt-pveproxy and Ceph lines at `wazuh-core`, i.e. unclassified and not
   indexed, so there is no double indexing):
   `jt-proxmox-actor` (tasks, logins, guest configuration, passwords, cluster membership: every
   "<user@realm> ..." line of pvedaemon and the CLI tools), `jt-proxmox-authfail` (pvedaemon failed
-  logins, replacing the 4.x built-in pvedaemon decoder), `jt-proxmox-ha`, `jt-proxmox-backup`,
+  logins, replacing the 4.x built-in pvedaemon decoder), `jt-proxmox-token` (pveproxy API token
+  failures), `jt-proxmox-ha`, `jt-proxmox-backup`, `jt-proxmox-notify` (notifications not delivered),
   `jt-proxmox-cluster` (corosync, pmxcfs, pve-firewall), `jt-proxmox-api` (pveproxy access log under
   the program name `jt-pveproxy`), `jt-proxmox-ceph` (under `jt-core`: the Ceph line is not syslog).
-- **Rules**: 60 Sigma rules, one per 4.x single-event rule of level >= 3, plus `jt-proxmox-87201`
+- **Rules**: 62 Sigma rules, one per 4.x single-event rule of level >= 3, plus `jt-proxmox-87201`
   (tag jt.rule.87201): 4.x relied on the built-in rule 87201 for a failed login, which 5.x does not
   ship. Every rule selects on `event.dataset` (or `wazuh.integration.name: wazuh-fim`), because the
   detector reads the whole system-activity index.
-- **Monitors** (`monitors/jt-proxmox.yml`): 131202, 131234, 131243, 131267 as in 4.x (131267's
-  window is 5m instead of 2m); 131206 and 131270 are **approximations**: a monitor cannot order events
-  or combine "six failures" with "then a success", so they fire on a failed and a successful login
-  for one account (131206, events) or one public address (131270, findings) within the window, at
-  `medium` instead of 4.x level 12.
+- **Monitors** (8, `monitors/jt-proxmox.yml`): 131202, 131206, 131234, 131236, 131239, 131243, 131267
+  and 131270. Windows are 4.x's, but at least 5m (131236 and 131267: 2 minutes in 4.x).
+- 131206 and 131270 (success after a burst of failures) read the events and need six failures and a
+  success that is not earlier than the first of them. Limits: a sequence of failure, success, five more
+  failures still fires, and the six failures may be spread over the whole window. 131270 reads the
+  access log (`proxmox.api`, action login), because pvedaemon's success line has no address.
+- 131236, 131239 and 131243 group by `host.hostname`, not by agent: hosts behind one syslog relay share
+  the relay's agent. Every event they count is a syslog line, so the field is always there. The other
+  monitors group by account, address or guest.
 - `detector.yml`: wazuh-events-v5-system-activity (the pack's category, and where wazuh-fim lands).
 - `agent/agent.conf` of the 4.x pack is used unchanged (out_format `jt-pveproxy:` is still needed:
   the API decoder only takes that program name; a bare access line stays out, as in 4.x).
@@ -30,7 +34,7 @@ The 19 file integrity cases of the 4.x file are not in `cases.json` (see "File i
 ## Not ported, and why
 
 - Level < 3 (no finding on 5.x; events are indexed anyway): 131201, 131203, 131205, 131209, 131221,
-  131242, 131256, 131287, 131292; level 0 bases 131210-131212, 131223, 131230, 131240, 131246,
+  131242, 131256, 131287, 131292; level 0 bases 131210-131212, 131223, 131230, 131237, 131240, 131246,
   131248, 131250, 131279, 131280, 131290, 131291.
 - 131200 and the list `jt-pve-service-accounts`: it only lowered routine logins (level 2, no finding
   on 5.x) to 0. No KVDB.
@@ -66,6 +70,10 @@ findings rather than none. 131293 (snippets) also fires on a deletion (event typ
 - Cluster messages: `user.name` actor, `user.target.name` (password change), `orchestrator.resource.id`
   (guest of "update VM"), `orchestrator.resource.name` (node added / removed). The "update VM"
   parameters are not copied into any field (guest descriptions can hold passwords).
+- API tokens: `event.action` api-token-failure, `event.reason` = the message, `user.name` = the owner of
+  an unknown token (the other two messages name nobody). pveproxy's "invalid ticket" line is not taken.
+- Notifications: `event.action` notification-failed, `orchestrator.resource.type` notification-target,
+  `orchestrator.resource.name` = the target, `error.message`.
 - API: `http.request.method`, `url.original/path/query`, `http.response.status_code`,
   `event.outcome` (2xx success, 4xx/5xx failure), `event.action` = request class (login,
   access-change, api-token-change, second-factor-delete, guest-delete, firewall-change,
@@ -76,7 +84,7 @@ findings rather than none. 131293 (snippets) also fires on a deletion (event typ
   (health check code), `event.action` health-check-failed/update/cleared. `event.start` is not set
   (the "+0800" zone needs a date sample; not tried).
 - Datasets: proxmox.task, proxmox.auth, proxmox.cluster, proxmox.ha, proxmox.backup,
-  proxmox.corosync, proxmox.pmxcfs, proxmox.firewall, proxmox.api, ceph.cluster.
+  proxmox.corosync, proxmox.pmxcfs, proxmox.firewall, proxmox.api, proxmox.notification, ceph.cluster.
 
 ## Hardening carried over / added
 
@@ -86,10 +94,19 @@ findings rather than none. 131293 (snippets) also fires on a deletion (event typ
   classified as a second-factor failure or lockout (4.x matched `msg=` anywhere and could be fooled).
 - pmxcfs "[status] notice: received log" (about 20,000 a day per node) is not decoded.
 
+## How the monitors were verified
+
+163 events and their 116 findings, shaped like the logtest output and given times, were indexed on the
+test machine, each monitor was run once, and the documents were deleted. Every monitor fired for the
+groups it should and for no other, except 131234, which only had to stay silent. Negative cases: one
+failure too few, success before the burst, no success, second-factor or token failures instead of
+passwords, a burst outside the window, failures split over two addresses, private addresses (131270),
+and the count only reached across two hosts of one agent. The two new rules (131235, 131238) were tested
+with logtest only, not through engine, detector and finding.
+
 ## Open questions
 
-- 60 rules exceed `plugins.security_analytics.max_rules_per_detector` (default 50): the detector
-  needs that setting raised (or the pack split). Also `plugins.content_manager.max_rules` (200) is
+- 62 rules exceed `plugins.security_analytics.max_rules_per_detector` (default 50): the detector
+  needs that setting raised (jt-wazuh-mgr does it when it installs the pack). Also `plugins.content_manager.max_rules` (200) is
   shared by all packs.
-- 131206 / 131270 approximations: acceptable, or drop them?
 - FIM rules need a real 5.x FIM event to verify (field names and values of `event.changed_fields`).

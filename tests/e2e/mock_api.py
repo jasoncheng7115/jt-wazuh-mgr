@@ -22,6 +22,7 @@ so a journey can assert on what it just did rather than on a fixture.
 import base64
 import io
 import json
+import re
 import os
 import shutil
 import socket
@@ -113,11 +114,39 @@ DECODERS = {
 CDB_LISTS = {
     'audit-keys': 'wazuh_fim:1\naudit_key:2\n',
     'jt-approved-portable': '# Approved portable executables, matched by path.\n',
+    # long enough that a page showing all of it at once would not stay usable
+    'demo-hashes': ''.join('%064x:sample-%d\n' % (n * 2654435761 % 2**64, n) for n in range(300000)),
+}
+
+# what GET /decoders answers: one tree of three names, one decoder of the site's own
+DECODER_ITEMS = [
+    ('sshd', '', 'sshd_decoders.xml', 'ruleset/decoders', {'program_name': '^sshd'}),
+    ('sshd-failed', 'sshd', 'sshd_decoders.xml', 'ruleset/decoders',
+     {'prematch': '^Failed password', 'regex': r'^Failed password for (\S+) from (\S+) port', 'order': 'dstuser, srcip'}),
+    ('sshd-success', 'sshd', 'sshd_decoders.xml', 'ruleset/decoders',
+     {'prematch': '^Accepted', 'regex': r'^Accepted \S+ for (\S+) from (\S+) port', 'order': 'user, srcip'}),
+    ('sudo', '', 'sudo_decoders.xml', 'ruleset/decoders', {'program_name': '^sudo'}),
+    ('sudo', 'sudo', 'sudo_decoders.xml', 'ruleset/decoders', {'regex': r'^\s*(\S+)\s*:', 'order': 'srcuser'}),
+    ('sudo', 'sudo', 'sudo_decoders.xml', 'ruleset/decoders', {'regex': r'COMMAND=(\.+)$', 'order': 'command'}),
+    ('demo-app', '', 'local_decoder.xml', 'etc/decoders', {'program_name': '^demo-app'}),
+]
+
+# the indexer of a 5.x server, as far as the Rules tab reads it
+DEMO5 = {
+    'decoders': [
+        {'id': 'd0', 'name': 'decoder/demo-root/0', 'parents': [], 'metadata': {'title': 'Root'}},
+        {'id': 'd1', 'name': 'decoder/demo-syslog/0', 'parents': ['decoder/demo-root/0'], 'metadata': {'title': 'Syslog header'}},
+        {'id': 'd2', 'name': 'decoder/demo-login/0', 'parents': ['decoder/demo-syslog/0'], 'metadata': {'title': 'Login lines'}},
+        {'id': 'd3', 'name': 'decoder/demo-json/0', 'parents': ['decoder/demo-root/0'], 'metadata': {'title': 'JSON lines'}},
+    ],
+    'kvdbs': [{'id': 'k1', 'metadata': {'title': 'demo-addresses'},
+               'content': {'198.51.%d.%d' % (n // 256, n % 256): 'source-%d' % (n % 7) for n in range(1500)}}],
+    'rules': [], 'integrations': [],
 }
 
 
 def build_workdir():
-    for sub in ('etc/rules', 'etc/lists', 'etc/decoders', 'etc/jt-packs', 'logs', 'var/upgrade'):
+    for sub in ('etc/rules', 'etc/lists', 'etc/decoders', 'etc/jt-packs', 'logs', 'logs/alerts', 'var/upgrade'):
         os.makedirs(os.path.join(WORKDIR, sub), exist_ok=True)
     with io.open(os.path.join(WORKDIR, 'etc/ossec.conf'), 'w', encoding='utf-8') as fh:
         fh.write('<ossec_config>\n  <global>\n    <jsonout_output>yes</jsonout_output>\n'
@@ -151,6 +180,18 @@ def build_workdir():
                    'files': [{'dest': f['dest'], 'sha256': 'from-3.1'} for f in current['files']],
                    'declared_lists': [f['dest'] for f in current['files'] if f.get('declare')],
                    'scripts': [], 'agent_group': {'name': 'portable-detect', 'created': True}}, fh)
+    # What a syslog relay on agent 011 delivered: two devices, one of them silent now, and a test record.
+    now = time.strftime('%Y-%m-%dT%H:%M:%S.000+0000', time.gmtime())
+    with io.open(os.path.join(WORKDIR, 'logs/alerts/alerts.json'), 'w', encoding='utf-8') as fh:
+        for name, rule, relay in (('fw-hq', '4386', None), ('fw-hq', '4386', None), ('sw-core', '4710', None),
+                                  ('fw-hq', '134301', {'test_id': '9LXVFUGD', 'device': 'fw-hq', 'proto': 'udp'}),
+                                  ('_relay', '134306', {'event': 'installed', 'devices': '3'}),
+                                  ('_relay', '134302', {'event': 'silent', 'device': 'sw-core', 'ip': '192.0.2.2', 'minutes': '60'})):
+            doc = {'timestamp': now, 'agent': {'id': '011', 'name': 'backup-01'}, 'rule': {'id': rule, 'level': 5},
+                   'location': '/var/log/jt-syslog-relay/%s.log' % name}
+            if relay:
+                doc['data'] = {'relay': relay}
+            fh.write(json.dumps(doc) + '\n')
     with io.open(os.path.join(WORKDIR, 'logs/ossec.log'), 'w', encoding='utf-8') as fh:
         fh.write('2026/09/01 10:00:00 wazuh-analysisd: INFO: Started (pid: 1234).\n'
                  '2026/09/01 10:00:01 wazuh-remoted: INFO: Started (pid: 1235).\n'
@@ -437,6 +478,19 @@ def fake_request(self, method, endpoint, data=None, params=None):
         gname = ep.split('/')[2]
         return items([agent_item(a) for a in AGENTS if gname in a[7]])
 
+    if ep == '/security/users/me/policies':
+        return {'data': {'lists:read': {'list:file:*': 'allow'}, 'lists:update': {'*:*:*': 'allow'}, 'rbac_mode': 'white'}, 'error': 0}
+    if ep == '/lists/files':
+        return items([{'filename': n, 'relative_dirname': 'etc/lists'} for n in sorted(CDB_LISTS)])
+    if ep == '/decoders':
+        rows = [{'name': n, 'filename': f, 'relative_dirname': d, 'position': i, 'status': 'enabled',
+                 'details': dict(details, **({'parent': parent} if parent else {}))}
+                for i, (n, parent, f, d, details) in enumerate(DECODER_ITEMS)]
+        if p.get('decoder_names'):
+            rows = [r for r in rows if r['name'] in str(p['decoder_names']).split(',')]
+        if p.get('search'):
+            rows = [r for r in rows if str(p['search']).lower() in json.dumps(r).lower()]
+        return items(rows)
     if ep == '/cluster/nodes':
         return items(NODES)
     if ep == '/cluster/local/info':
@@ -516,6 +570,26 @@ def fake_request(self, method, endpoint, data=None, params=None):
         # Asked before a pack's active response is switched on: is each rule loaded?
         return items([{'id': int(r)} for r in str(p['rule_ids']).split(',') if r.isdigit()])
 
+    if ep.startswith('/agents/') and ep.endswith('/stats/logcollector'):
+        return items([{'global': {'start': '2026-12-22T00:00:00Z', 'end': '2026-12-22T08:00:00Z', 'files': [
+            {'location': '/var/log/jt-syslog-relay/%s.log' % n, 'events': c, 'bytes': c * 90} for n, c in
+            (('fw-hq', 4210), ('sw-core', 12), ('nas1', 37))]}}])
+
+    if ep == '/agents/group' and method == 'PUT':
+        name, ids = p.get('group_id'), str(p.get('agents_list') or '').split(',')
+        for a in AGENTS:
+            if a[0] in ids and name not in a[7]:
+                a[7].append(name)
+        return items(ids)
+
+    if ep == '/logtest' and str((data or {}).get('location') or '').startswith('/var/log/jt-syslog-relay/'):
+        # behind a relay: an ASA line is recognised only with the header the relay writes
+        out = {'full_log': data['event']}
+        if re.search(r'^\w{3} [ \d]\d [\d:]{8} \S+ %ASA-', data['event']):
+            out.update(decoder={'name': 'cisco-asa'}, data={'srcip': '198.51.100.7', 'dstip': '192.0.2.10', 'action': 'Deny'},
+                       rule={'id': '4386', 'level': 5, 'description': 'Cisco ASA: connection denied.'})
+        return {'error': 0, 'data': {'token': 'e2e-token', 'output': out, 'messages': []}}
+
     if ep == '/logtest':
         return {'error': 0, 'data': {'token': 'e2e-token', 'output': {
             'rule': {'id': '5760', 'level': 5, 'description': 'sshd: authentication failed.',
@@ -536,12 +610,38 @@ def fake_request_raw(self, method, endpoint, body=None, params=None,
                 node, io.open(os.path.join(WORKDIR, 'etc/ossec.conf'), encoding='utf-8').read())
         STATE['peer_conf'][node] = body
         return True, 'ok'
+    if endpoint.startswith('/lists/files/'):
+        name = endpoint.rsplit('/', 1)[1]
+        if method == 'PUT':
+            CDB_LISTS[name] = body.decode() if isinstance(body, bytes) else body
+            io.open(os.path.join(WORKDIR, 'etc/lists', name), 'w', encoding='utf-8').write(CDB_LISTS[name])
+            return True, 'ok'
+        with io.open(os.path.join(WORKDIR, 'etc/lists', name), encoding='utf-8') as fh:
+            return True, fh.read()
     if '/files/' in endpoint:
         return True, '<agent_config>\n  <localfile>\n    <location>/var/log/syslog</location>\n' \
                      '    <log_format>syslog</log_format>\n  </localfile>\n</agent_config>\n'
     return True, ''
 
 
+def fake_indexer(self, method, path, body=None, ok=(200,), **kw):
+    """Searches of the Rules tab in the content indices of a 5.x indexer."""
+    found = re.match(r'/wazuh-threatintel-(\w+)-a/_search$', path)
+    if not found:
+        return {}
+    docs = DEMO5[found.group(1)]
+    for f in body['query']['bool']['filter']:
+        if 'document.id' in f.get('term', {}):
+            docs = [d for d in docs if d['id'] == f['term']['document.id']]
+    if body.get('search_after'):
+        docs = []
+    return {'hits': {'total': {'value': len(docs)}, 'hits': [
+        {'_id': d['id'], 'sort': [d['id']], '_source': {'document': d, 'yaml': 'name: %s\n' % (d.get('name') or d['id'])}}
+        for d in docs]}}
+
+
+from lib import pack5                                                              # noqa: E402
+pack5.Indexer.call = fake_indexer
 web_ui.WazuhAPISession.authenticate = fake_authenticate
 web_ui.WazuhAPISession.request = fake_request
 web_ui.WazuhAPISession.request_raw = fake_request_raw

@@ -19,6 +19,8 @@
 #   zpush.mail-sent         SendMail / SmartReply / SmartForward succeeded (4.x 132294)
 #   zpush.service-unavailable, zpush.fatal-other   FATAL lines (4.x 132234, 132205)
 #   zpush.trusted-address   private / shared / loopback, or listed in the KVDB (4.x CDB list)
+# Counts "on one host" group by host.hostname (syslog header, or the agent that read z-push.log): several
+# Z-Push hosts behind one syslog relay share wazuh.agent.name.
 # 4.x counted through analysisd's memory (about 70 seconds on a busy manager unless memory_size was
 # raised); the monitors read the index, so their windows are real. Windows are at least 5 minutes.
 # 4.x counted "the current event plus N earlier ones that differ from it" (different_user /
@@ -84,7 +86,7 @@
   source: events
   match: {event.module: zpush, tags: zpush.as-failed}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   metrics:
     fails: {count: {}}
     users: {distinct: user.name}
@@ -265,7 +267,7 @@
   source: events
   match: {event.module: zpush, tags: zpush.service-unavailable}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 10
 
 - id: '132236'
@@ -274,7 +276,7 @@
   source: events
   match: {event.module: zpush, tags: zpush.service-unavailable}
   window: 60m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 60
 
 - id: '132254'
@@ -283,5 +285,5 @@
   source: events
   match: {event.module: zpush, tags: zpush.fatal-other}
   window: 10m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   count: 10

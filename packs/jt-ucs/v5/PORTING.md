@@ -1,9 +1,9 @@
 # jt-ucs on Wazuh 5.x (beta): porting notes
 
 Ported from jt-ucs 1.2.1 (4.x, rules 131400-131499, 100 rules) and tested on the shared **Wazuh 5.0.0 GA**
-test machine with `tools/pack5_dev.py all jt-ucs` (logtest, test space): **200/200 cases pass** - the 183 cases of
+test machine with `tools/pack5_dev.py all jt-ucs` (logtest, test space): **201/201 cases pass** - the 183 cases of
 `tests/pack_cases/jt-ucs.json` (a sequence or a repeated case is tested on its last line; the correlation
-itself is a monitor) and 17 cases added for 5.x (decoder fields of the lines 4.x correlated, case
+itself is a monitor) and 18 cases added for 5.x (decoder fields of the lines 4.x correlated, case
 variants of the 4.x `(?i)` patterns, near misses of this pack's own decoders). 5.x support is beta.
 
 Count: 4.x 100 rules; **53 ported as Sigma rules**, **14 as monitors**, 33 not ported (28 below level 3,
@@ -61,16 +61,16 @@ lines. 5.x decoders keep no state between events, so each line stands alone: the
 decoder uses). Consequences:
 
 - **131401** (bind failed) is a finding on the RESULT line with the host and the connection id, without
-  account or address. To see who failed, search the events of the same agent and `event.id` (the ACCEPT
+  account or address. To see who failed, search the events of the same `host.hostname` and `event.id` (the ACCEPT
   and BIND lines are kept in this space for that reason).
-- The per-connection correlations are monitors grouped by `wazuh.agent.name` + `event.id`:
+- The per-connection correlations are monitors grouped by `host.hostname` + `event.id`:
   **131403** (BIND of a privileged identity + RESULT err=49), **131407** / **131408** (ACCEPT from an
   external address + RESULT err=0, without / with an admin-class BIND), **131426** / **131427** (MOD dn=
   of a user / privileged user + MOD attr= with a password attribute, grouped also by `event.sequence`,
   4.x `same_id` within 5 s).
 - Per-address correlations across connections cannot be built from per-line events:
   **131404** (8 failures from one address in 2 minutes) counts per domain controller instead (findings
-  of 131401 per agent, 5 minutes); **131465** (failed binds for five different accounts from one
+  of 131401 per `host.hostname`, 5 minutes); **131465** (failed binds for five different accounts from one
   address) and **131409** (a bind success after three failures from that address) are **not ported**.
 - **131402** (a machine account's bind failure, level 3, which in 4.x replaced 131401 to quiet the
   machine password rotation) is not ported: the RESULT line alone cannot tell, so those failures give
@@ -125,8 +125,16 @@ monitor reads findings (detectors write them a minute or two late); 4.x used 5 s
 "Three failures, then a success" is `failed >= 3 && ok >= 1 && last_ok >= first_fail`: a success
 after the first failure, not necessarily after the third.
 
-The monitors were not created on the test machine (the brief forbids `monitors` there, and `monrun`
-needs created monitors). Each monitor's search body (built by lib/pack5.py `monitor_body`) was run as a
+**Several domain controllers behind one relay (2026-12-22).** 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. Connection ids start at
+1000 on every slapd, so two controllers behind one agent could have had their connections mixed up. The 7
+monitors that grouped by the agent (131403, 131404, 131407, 131408, 131426, 131427, 131439) now group by
+`host.hostname` (the syslog header, present on every event they count). Verified on the 5.0.0 GA indexer (2026-12-22) for 131403, 131404, 131407, 131408, 131426, 131427 and 131439: one device over the
+threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
+
+The other monitors were not run against data. Each monitor's search body (built by lib/pack5.py `monitor_body`) was run as a
 plain search against `wazuh-events-v5-*` / `wazuh-findings-v5-*` on the GA indexer and accepted (no
 data yet: no UCS agent sends to the test machine).
 

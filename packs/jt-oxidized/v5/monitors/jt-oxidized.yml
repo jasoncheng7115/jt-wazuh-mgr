@@ -3,7 +3,8 @@
 #   source      findings (wazuh-findings-v5-*)
 #   match       findings picked by the rule's sigma_id
 #   window      look-back (4.x timeframe)
-#   group_by    4.x same_location = agent + log file (wazuh.protocol.location), plus the node
+#   group_by    4.x same_location = host + log file (wazuh.protocol.location), plus the node; host.hostname
+#               is the host in the syslog header, or for the log file the agent that read it
 #   count       alert when a bucket holds at least this many findings
 #   distinct    alert when a bucket holds at least gte different values of field (4.x different_field)
 # 4.x ignore= has no equivalent: a monitor raises its alert on every run while the bucket stays over the
@@ -14,7 +15,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-oxidized-134205}
   window: 12h
-  group_by: [wazuh.agent.name, wazuh.protocol.location, service.target.name]
+  group_by: [host.hostname, wazuh.protocol.location, service.target.name]
   count: 3
 
 - id: '134221'
@@ -23,7 +24,7 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-oxidized-134202}
   window: 12h
-  group_by: [wazuh.agent.name, wazuh.protocol.location, destination.address]
+  group_by: [host.hostname, wazuh.protocol.location, destination.address]
   count: 6
 
 - id: '134222'
@@ -32,5 +33,5 @@
   source: findings
   match: {wazuh.rule.sigma_id: jt-oxidized-134205}
   window: 30m
-  group_by: [wazuh.agent.name, wazuh.protocol.location]
+  group_by: [host.hostname, wazuh.protocol.location]
   distinct: {field: service.target.name, gte: 10}

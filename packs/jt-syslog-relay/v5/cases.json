@@ -1,0 +1,126 @@
+[
+ {
+  "event": "Dec 22 10:00:00 fw-hq jt-relay-test: id=7KQ2M4XB device=\"fw-hq\" proto=udp",
+  "location": "/var/log/jt-syslog-relay/fw-hq.log",
+  "rules": [
+   "134301"
+  ],
+  "from4x": "134301 L3",
+  "fields": {
+   "event.id": "7KQ2M4XB",
+   "service.target.name": "fw-hq",
+   "network.transport": "udp",
+   "event.action": "test"
+  },
+  "note": "a test record in the file of its device"
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=silent device=\"fw-hq\" ip=192.0.2.1,192.0.2.2 minutes=65",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134302"
+  ],
+  "from4x": "134302 L7",
+  "fields": {
+   "service.target.name": "fw-hq",
+   "source.address": "192.0.2.1,192.0.2.2",
+   "event.reason": "65"
+  }
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=resumed device=\"fw-hq\" ip=192.0.2.1",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134303"
+  ],
+  "from4x": "134303 L3",
+  "fields": {}
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=unlisted ip=2001:db8::7",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134304"
+  ],
+  "from4x": "134304 L5",
+  "fields": {
+   "source.address": "2001:db8::7"
+  }
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=disk free=6",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134305"
+  ],
+  "from4x": "134305 L8",
+  "fields": {}
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=installed devices=12 port=514",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134306"
+  ],
+  "from4x": "134306 L3",
+  "fields": {}
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=uninstalled",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134307"
+  ],
+  "from4x": "134307 L5",
+  "fields": {}
+ },
+ {
+  "event": "Dec 22 10:00:00 relay1 jt-syslog-relay: event=all-silent devices=12",
+  "location": "/var/log/jt-syslog-relay/_relay.log",
+  "rules": [
+   "134308"
+  ],
+  "from4x": "134308 L10",
+  "fields": {}
+ },
+ {
+  "event": "Dec 22 10:00:00 fw-hq jt-syslog-relay: event=uninstalled",
+  "location": "/var/log/jt-syslog-relay/fw-hq.log",
+  "rules": [],
+  "from4x": "134300 L0",
+  "fields": {},
+  "note": "a device cannot forge the relay's own events"
+ },
+ {
+  "event": "Dec 22 10:00:00 fw-hq {\"event_type\":\"login\",\"user\":\"alice\"}",
+  "location": "/var/log/jt-syslog-relay/fw-hq.log",
+  "rules": [],
+  "from4x": "none L0",
+  "fields": {
+   "host.hostname": "fw-hq",
+   "user.name": "alice",
+   "message": "{\"event_type\":\"login\",\"user\":\"alice\"}"
+  },
+  "note": "a JSON device behind the added header still reaches the built-in JSON decoder"
+ },
+ {
+  "event": "Dec 22 10:00:00 sw1 sshd[311]: Failed password for root from 203.0.113.9 port 22 ssh2",
+  "location": "/var/log/jt-syslog-relay/sw1.log",
+  "rules": [],
+  "from4x": "5760 L5",
+  "fields": {},
+  "note": "Wazuh's own rules read the devices' records as usual"
+ },
+ {
+  "event": "Dec 22 10:00:00 api1 {\"action\":\"order\",\"src_ip\":\"203.0.113.9\",\"username\":\"bob\",\"dst_ip\":\"2001:db8::1\"}",
+  "location": "/var/log/jt-syslog-relay/api1.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "host.hostname": "api1",
+   "user.name": "bob",
+   "source.ip": "203.0.113.9"
+  },
+  "note": "common key names go to their usual fields"
+ }
+]

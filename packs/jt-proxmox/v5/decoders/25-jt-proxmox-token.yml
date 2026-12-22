@@ -1,0 +1,36 @@
+# API requests refused because of their token, as pveproxy logs them (PVE/AccessControl.pm):
+#   authentication failure: invalid token value!
+#   authentication failure: no such token 'monitor' for user 'alice@pve'
+#   authentication failure: token expired
+# pveproxy names neither the address nor, for a wrong secret, the token, so host.hostname (the node)
+# is all there is to group by. The much more frequent "401 permission denied - invalid PVE ticket"
+# (a browser tab whose session ran out, 4.x level 2) is not taken: it stays unclassified.
+# Field use: event.action api-token-failure, event.reason (the text), user.name (the account of an
+# unknown token). event.dataset is proxmox.auth like the logins; the login monitors select on
+# login-failure / login-success, so a token failure never counts as a failed login.
+name: decoder/jt-proxmox-token/0
+enabled: true
+metadata:
+  title: Proxmox VE API token failures
+  author: Jason Tools
+  description: API requests refused by pveproxy for an invalid, unknown or expired token.
+  references:
+    - https://git.proxmox.com/?p=pve-access-control.git
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'pveproxy' AND regex_match($message, '^authentication failure: (invalid token value|no such token|token expired)')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: proxmox
+      - event.dataset: proxmox.auth
+      - observer.vendor: Proxmox
+      - observer.product: Proxmox VE
+      - event.action: api-token-failure
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - event.reason: "regex_extract($message, '^authentication failure: (.*)$')"
+  - check: "regex_match($message, '^authentication failure: no such token .[^ ]+. for user .[^ ]+.$')"
+    map:
+      - user.name: "regex_extract($message, ' for user .([^ ]+).$')"
+      - related.user: array_append($user.name)

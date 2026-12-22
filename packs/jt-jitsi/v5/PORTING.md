@@ -78,7 +78,7 @@ that escaping.
 
 ## Monitors (4.x rule -> monitor)
 
-`<same_location />` is `wazuh.agent.name` + `wazuh.protocol.location`. Windows as 4.x but at least
+`<same_location />` is `host.hostname` + `wazuh.protocol.location` (see below; 132581: `wazuh.agent.name`). Windows as 4.x but at least
 5 minutes (detectors write findings a minute or two late), so the two-minute rules are a little more
 sensitive.
 
@@ -89,10 +89,21 @@ sensitive.
 - Events (4.x level 2 lines, no finding): 132507 / 132509 / 132559 (Prosody, Jicofo, videobridge
   started x3 / 10 min; a vulnerable Prosody start has its own action and is not counted, as in 4.x),
   132542 (connect retries x10 / 5 min), 132553 (ICE failures x5 / 10 min), 132597 (invalid JIDs x10 / 5 min).
-- The monitors were built with `lib/pack5.py` `monitor_body` but not created on the test machine
-  (`monitors` changes the shared custom space; `monrun` needs created monitors), so they are checked for
-  syntax only, not against data. The field names (`wazuh.protocol.location`, `wazuh.agent.name`,
-  `wazuh.rule.sigma_id`) are keyword fields of the GA findings mapping.
+
+**Which host is counted (2026-12-22).** 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. Several Jitsi
+servers relayed into one file would have been added up, so 11 of the 12 monitors group by
+`host.hostname` (the syslog header) and the location. A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+`wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+composite aggregation silently leaves out documents that miss a field). The
+docker shape is handled the same way. **132581** stays on `wazuh.agent.name`: it counts 132580, which reads
+the nginx error log decoded by the standard space, and that event has no `host.hostname`; the log is a
+local file, so the agent is the web server itself.
+
+Verified on the 5.0.0 GA indexer (2026-12-22) for the 11 changed monitors: one device over the
+threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 
 ## Not ported, and why
 

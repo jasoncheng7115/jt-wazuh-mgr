@@ -48,8 +48,18 @@ correlations.
   132225, 132217, 132218, 132219, 132220, 132221, 132266 (also 132267), 132268 (also 132269), 132291 (also
   132292), 132293, 132295, 132235, 132236, 132254. The bodies build with `lib/pack5.py monitor_body`, and
   every input query (with the trigger condition as a bucket_selector) ran as a read-only `_search` on the
-  GA indexer without a parse or script error (no data, 0 buckets). They were not created or dry-run
-  (`monitors` is outside the porting brief).
+  GA indexer without a parse or script error (no data, 0 buckets). Only 132225, 132235 and 132236 were run
+  against data (next item).
+- **Several Z-Push hosts behind one relay (2026-12-22).** 5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+  Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. 132225, 132235, 132236
+  and 132254 therefore group by `host.hostname` and the location. The decoder takes the name from the syslog
+  header, also for the copies jt-syslog does not decode (tag without a colon, program `z-push/core`). A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+  `wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+  composite aggregation silently leaves out documents that miss a field).
+  Verified on the 5.0.0 GA indexer (2026-12-22) for 132225, 132235, 132236 and 132254: one device over the
+  threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+  grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+  field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 - **4.x 132223** (a 401 summary of a request the mail server refused for another reason: expired token,
   2FA, ActiveSync disabled, Z-Push not in zimbraHttpThrottleSafeIPs, the webservice without rights, is
   not a wrong password): the summary still gives the 132210 finding, but 132214 and 132220 subtract the

@@ -1,0 +1,58 @@
+<!--
+  jt-syslog-relay: the syslog relay made with jt-wazuh-mgr
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  The relay's own events, in /var/log/jt-syslog-relay/_relay.log:
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=installed devices=12 port=514
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=silent device="fw-hq" ip=192.0.2.1 minutes=65
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=resumed device="fw-hq" ip=192.0.2.1
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=all-silent devices=12
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=unlisted ip=192.0.2.77
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=disk free=6
+    Dec 22 10:00:00 relay1 jt-syslog-relay: event=uninstalled
+  A test record ("jt-syslog-relay test"), in the file of the device it names:
+    Dec 22 10:00:00 fw-hq jt-relay-test: id=7KQ2M4XB device="fw-hq" proto=udp
+
+  What the devices send is decoded by Wazuh's own decoders and the packs for those
+  products, exactly as if the device had sent it to the manager.
+-->
+
+<decoder name="jt-syslog-relay">
+  <program_name>^jt-syslog-relay$|^jt-relay-test$</program_name>
+</decoder>
+
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2">^event=([a-z-]+)</regex>
+  <order>relay.event</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2">^id=([A-Z0-9]{8}) device="[A-Za-z0-9._-]+" proto=(udp|tcp)</regex>
+  <order>relay.test_id, relay.proto</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2"> device="([A-Za-z0-9._-]+)"</regex>
+  <order>relay.device</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2"> ip=([0-9A-Fa-f:.,]+)</regex>
+  <order>relay.ip</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2"> minutes=(\d+)</regex>
+  <order>relay.minutes</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2"> devices=(\d+)</regex>
+  <order>relay.devices</order>
+</decoder>
+<decoder name="jt-syslog-relay-fields">
+  <parent>jt-syslog-relay</parent>
+  <regex type="pcre2"> free=(\d+)</regex>
+  <order>relay.free</order>
+</decoder>

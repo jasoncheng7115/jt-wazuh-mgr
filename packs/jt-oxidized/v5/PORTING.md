@@ -31,12 +31,19 @@ and 2 extra 5.x cases). 5.x support is beta.
   134208, 134209, 134213-134219. Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10 -> high.
   134204 keeps MITRE T1557.
 - **Monitors** (`monitors/jt-oxidized.yml`): 134220 (3 findings of 134205 for one node in 12 hours,
-  grouped by agent, location and `service.target.name`), 134221 (6 findings of 134202 for one
+  grouped by `host.hostname`, location and `service.target.name`), 134221 (6 findings of 134202 for one
   `destination.address` in 12 hours), 134222 (findings of 134205 for at least 10 different nodes in
-  30 minutes on one agent and location; 4.x `different_field`). The repeat and sequence cases of the 4.x
-  file are single cases here with `monitor` set. The monitor bodies were built locally with
-  lib/pack5.py; they were not installed on the shared test machine (the brief forbids `monitors`), so
-  they are checked for syntax only, not against data.
+  30 minutes on one host and location; 4.x `different_field`). The repeat and sequence cases of the 4.x
+  file are single cases here with `monitor` set.
+  5.0 has no syslog listener on the manager, so a device that can only send syslog is relayed through a
+  Linux host with an agent, and every relayed event carries the relay's `wazuh.agent.name`. The monitors
+  therefore group by `host.hostname` (the syslog header), not by the agent. A line read from the product's own log file names no host; there the decoder sets `host.hostname` from
+  `wazuh.agent.host.hostname`, else `wazuh.agent.name`, so no event drops out of the grouping (a
+  composite aggregation silently leaves out documents that miss a field).
+  Verified on the 5.0.0 GA indexer (2026-12-22) for all 3 monitors: one device over the
+  threshold gives one bucket; two devices behind one agent that only reach it together give none (the
+  grouping by agent mixed them up). The documents were real logtest output with only times, event ids and the counted
+  field varied; the monitors ran as `_execute?dryrun=true` and everything was deleted afterwards.
 - The agent side (`packs/jt-oxidized/agent/agent.conf`, group `oxidized`) is unchanged.
 - No login tags: Oxidized is the client logging in to network devices, not a service users log in to;
   the 4.x pack puts no rule in `jt_auth_*` either.

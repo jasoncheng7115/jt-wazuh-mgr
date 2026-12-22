@@ -89,6 +89,14 @@ normalize:
       - _m.ip: "regex_extract($message, '^[A-Za-z0-9]+: client=[^[]*[[]([0-9a-fA-F.:]+)[]]')"
       - user.name: "regex_extract($message, ', sasl_username=([^ ]+)')"
       - event.category: array_append(authentication)
+  # A refused SMTP AUTH (built-in 3332 on 4.x, counted by 3357): no rule of its own here, monitor
+  # 100998 counts them per address. The address follows the client name Postfix resolved itself.
+  - check: "regex_match($message, '^warning: [^][ ]+[[][0-9a-fA-F.:]+[]]: SASL [A-Za-z0-9_-]+ authentication failed')"
+    map:
+      - _m.act: sasl-failed
+      - _m.ip: "regex_extract($message, '^warning: [^][ ]+[[]([0-9a-fA-F.:]+)[]]: SASL ')"
+      - event.category: array_append(authentication)
+      - event.outcome: failure
   - check: "regex_match($message, '^NOQUEUE: reject: RCPT from [^[]*[[][0-9a-fA-F.:]+[]]')"
     map:
       - _m.act: reject

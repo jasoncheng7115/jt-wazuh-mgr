@@ -1,6 +1,9 @@
 # Oxidized's own log file read without the agent group's out_format header, in the SemanticLogger format
 # (Oxidized 0.31 and later), only for Oxidized's own loggers (Oxidized::*):
 #   2026-12-20 00:13:54.210600 W [1755:Job 'sw1.example.com'] Oxidized::Node -- sw1.example.com raised ...
+# These lines name no host: host.hostname is taken from the agent that read the file, so the monitors
+# can group by host.hostname for every shape (syslog lines carry the sending host, which is the only
+# thing that tells devices behind one syslog relay apart).
 name: decoder/jt-oxidized-file/0
 enabled: true
 metadata:
@@ -16,3 +19,9 @@ normalize:
   - map:
       - message: $event.original
       - process.name: oxidized
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name

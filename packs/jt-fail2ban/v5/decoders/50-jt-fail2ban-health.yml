@@ -1,0 +1,44 @@
+# The liveness check of the setup guide: a <localfile> command (log_format command, alias
+# fail2ban-health) that runs "fail2ban-client status || echo fail2ban-client failed" every hour.
+# logcollector sends every output line on its own, with a header that changed in 5.0:
+#   4.x agent   ossec: output: 'fail2ban-health': |- Number of jail:	2
+#   5.0 agent   wazuh: output: 'fail2ban-health': |- Number of jail:	2     (captured from a 5.0.0 agent)
+# The standard decoder wazuh-logcollector-command also takes the 5.0 form: the line is indexed once
+# more there (integration wazuh-command-monitoring, category system-activity, text in process.io.text).
+# The text after the header goes to message. event.action:
+#   health-not-running   the client could not reach the server
+#   health-no-jail       the server answers and has no jail
+#   health-error         any other line with fail2ban's ERROR level
+#   health-status        everything else
+name: decoder/jt-fail2ban-health/0
+enabled: true
+metadata:
+  title: fail2ban liveness check
+  author: Jason Tools
+  description: Output of the scheduled fail2ban-client status (alias fail2ban-health).
+  references:
+    - https://github.com/fail2ban/fail2ban/blob/master/fail2ban/client/fail2banclient.py
+parents:
+  - decoder/jt-core/0
+check: "regex_match($event.original, '^(ossec|wazuh): output: .fail2ban-health.: ')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: fail2ban
+      - event.dataset: fail2ban.health
+      - event.action: health-status
+      - observer.vendor: Fail2ban
+      - observer.product: Fail2ban
+      - message: "regex_extract($event.original, '^(?:ossec|wazuh): output: .fail2ban-health.: (.*)$')"
+  - check: "exists($message) AND regex_match($message, '[[:space:]]ERROR[[:space:]]')"
+    map:
+      - event.action: health-error
+      - event.outcome: failure
+  - check: "exists($message) AND regex_match($message, 'Number of jail:[[:space:]]+0[[:space:]]*$')"
+    map:
+      - event.action: health-no-jail
+      - event.outcome: failure
+  - check: "exists($message) AND regex_match($message, '^fail2ban-client failed$|Failed to access socket path|Unable to contact server')"
+    map:
+      - event.action: health-not-running
+      - event.outcome: failure

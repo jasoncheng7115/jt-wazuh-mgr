@@ -98,6 +98,10 @@ normalize:
       - destination.ip: $_tmp.ioc_dst
       - client.ip: $_tmp.ioc_wc
       - source.ip: $_tmp.ioc_wr
+  - map:
+      - _tmp.ioc_user: $_tmp_json.username
+      - _tmp.ioc_user: $_tmp_json.user
+      - user.name: "regex_extract($_tmp.ioc_user, '^(.+)$')"
   - check: exists($_tmp_json.method)
     map:
       - http.request.method: uppercase($_tmp_json.method)
