@@ -1,0 +1,125 @@
+# Strata lines (program name strata). The "[strata] ..." lines are from its source (v0.2.38); the access
+# line is the standard form of Python's http.server, and that Strata prints it is NOT confirmed. Fields
+# as in 10-jt-llm-ollama.yml.
+#
+# event.action (4.x rule): request-refused (134810), request-failed (134812, level 2),
+# engine-stopped (134842), request, log. Health polls are discarded.
+name: decoder/jt-llm-strata/0
+enabled: true
+metadata:
+  title: "jt-llm-server: Strata"
+  author: Jason Tools
+  description: >-
+    Strata access lines (Python http.server form) and its own lines, classified into event.action.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'strata'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.strata
+      - service.type: strata
+  # --- access line of Python's http.server: address - - [date] "METHOD path HTTP/1.1" status -
+  - check: >-
+      regex_match($message, '^([^ ]+) - - [[][^]]+[]] "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3}) [^ ]+$')
+    map:
+      - source.address: >-
+          regex_extract($message, '^([^ ]+) - - [[][^]]+[]] "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3}) [^ ]+$')
+      - http.request.method: >-
+          regex_extract($message, '^(?:[^ ]+) - - [[][^]]+[]] "([^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3}) [^ ]+$')
+      - url.original: >-
+          regex_extract($message, '^(?:[^ ]+) - - [[][^]]+[]] "(?:[^ ]+) ([^ ]+) HTTP/[0-9.]+" (?:[0-9]{3}) [^ ]+$')
+      - _llm.st: >-
+          regex_extract($message, '^(?:[^ ]+) - - [[][^]]+[]] "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" ([0-9]{3}) [^ ]+$')
+  # --- the request, whatever the product
+  - check: >-
+      exists($_llm.st)
+    map:
+      - http.response.status_code: >-
+          parse_long($_llm.st)
+      - event.category: >-
+          array_append(web)
+      - _llm.req: yes
+  - check: >-
+      exists($_llm.req) AND regex_match($url.original, '^([^?#]*)')
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+  - check: >-
+      exists($_llm.req) AND regex_match($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+    map:
+      - _llm.ip: >-
+          regex_extract($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_llm.ip) AND (is_ipv4($_llm.ip) OR is_ipv6($_llm.ip)) AND $_llm.ip != '::1'
+    map:
+      - source.ip: >-
+          $_llm.ip
+      - related.ip: >-
+          array_append($_llm.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '169.254.0.0/16') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)
+    map:
+      - _llm.ok: yes
+      - event.outcome: success
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 400)
+    map:
+      - event.outcome: failure
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND (number_eq($http.response.status_code, 401) OR number_eq($http.response.status_code, 403))
+    map:
+      - _llm.a: request-refused
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND number_gte($http.response.status_code, 500)
+    map:
+      - _llm.a: request-failed
+  # --- its own lines: [strata] text
+  - check: >-
+      regex_match($message, '^[[]strata[]] (.+)$')
+    map:
+      - _llm.m: >-
+          regex_extract($message, '^[[]strata[]] (.+)$')
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:the engine stopped (?:unexpectedly|while the GPU runtime was starting)|the GPU stopped responding|the engine did not start)')
+    map:
+      - _llm.a: engine-stopped
+  - check: >-
+      exists($_llm.m)
+    map:
+      - message: >-
+          $_llm.m
+  # --- what is left
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^(?:/health)$')
+    map:
+      - _llm.a: poll
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req)
+    map:
+      - _llm.a: request
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+  # health checks and metrics, and debug, prompt and answer lines, are not kept in this space
+  - check: >-
+      $_llm.a == 'poll' OR $_llm.a == 'private'
+    map:
+      - wazuh.space.event_discarded: >-
+          discard_event()
+  - map:
+      - _llm: >-
+          delete()

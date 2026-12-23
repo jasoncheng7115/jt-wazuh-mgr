@@ -1,0 +1,234 @@
+# LiteLLM proxy lines (program name litellm: SyslogIdentifier of the unit, the container's journald tag,
+# or the agent group's out_format), text or json_logs. A JSON line is parsed as JSON. Shapes from
+# LiteLLM's source (v1.114.2), see PORTING.md. Fields as in 10-jt-llm-ollama.yml; log.logger is the
+# component ("LiteLLM Proxy", "uvicorn.access").
+#
+# event.action (4.x rule): request-refused (134810), request-failed (134812, level 2),
+# manage-external (134828), manage-remove-or-config (134827), manage-create (134826),
+# key-refused (134850, level 2), key-blocked (134851), not-admin (134852), budget-exceeded (134853),
+# provider-refused-key (134855), provider-failed (134856), keys-not-checked (134862),
+# database-setup-failed (134863), database-unreachable (134861), database-reconnect (134860), request,
+# log. Health and metrics polls and debug lines (they can carry prompts) are discarded.
+name: decoder/jt-llm-litellm/0
+enabled: true
+metadata:
+  title: "jt-llm-server: LiteLLM proxy"
+  author: Jason Tools
+  description: >-
+    LiteLLM proxy access lines (uvicorn) and program lines, text or JSON, classified into event.action.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'litellm'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.litellm
+      - service.type: litellm
+  # --- access line of uvicorn, without json_logs
+  - check: >-
+      regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +([^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+    map:
+      - source.address: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +([^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - http.request.method: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*([^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - url.original: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) ([^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - _llm.st: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*([0-9]{3})(?:[^0-9]|$)')
+  # --- json_logs: {"message": ..., "level": ..., "component": ..., "logger": "file.py:1"}
+  - check: >-
+      starts_with($message, '{"message": ')
+    map:
+      - _llm.j: >-
+          parse_json($message)
+  - check: >-
+      is_string($_llm.j.message)
+    map:
+      - _llm.m: >-
+          $_llm.j.message
+  - check: >-
+      is_string($_llm.j.level)
+    map:
+      - _llm.log: >-
+          $_llm.j.level
+  - check: >-
+      is_string($_llm.j.component)
+    map:
+      - log.logger: >-
+          $_llm.j.component
+  - check: >-
+      is_string($_llm.j.logger)
+    map:
+      - log.origin.file.name: >-
+          $_llm.j.logger
+  - check: >-
+      exists($_llm.m) AND regex_match($_llm.m, '^([^ ]+):[0-9]+ - "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3})(?:[^0-9]|$)')
+    map:
+      - source.address: >-
+          regex_extract($_llm.m, '^([^ ]+):[0-9]+ - "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3})(?:[^0-9]|$)')
+      - http.request.method: >-
+          regex_extract($_llm.m, '^(?:[^ ]+):[0-9]+ - "([^ ]+) (?:[^ ]+) HTTP/[0-9.]+" (?:[0-9]{3})(?:[^0-9]|$)')
+      - url.original: >-
+          regex_extract($_llm.m, '^(?:[^ ]+):[0-9]+ - "(?:[^ ]+) ([^ ]+) HTTP/[0-9.]+" (?:[0-9]{3})(?:[^0-9]|$)')
+      - _llm.st: >-
+          regex_extract($_llm.m, '^(?:[^ ]+):[0-9]+ - "(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+" ([0-9]{3})(?:[^0-9]|$)')
+  # --- text: 10:11:12 - LiteLLM Proxy:WARNING: file.py:1 - text
+  - check: >-
+      regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - LiteLLM[^:]*:[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)*: [^ ]+ - ')
+    map:
+      - log.logger: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - (LiteLLM[^:]*):')
+      - _llm.log: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - LiteLLM[^:]*:([A-Z]+)')
+      - log.origin.file.name: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - LiteLLM[^:]*:[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)*: ([^ ]+) - ')
+  - check: >-
+      not_exists($_llm.j) AND regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - LiteLLM[^:]*:[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)*: [^ ]+ - (.+)$')
+    map:
+      - _llm.m: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*[0-9]{2}:[0-9]{2}:[0-9]{2} - LiteLLM[^:]*:[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)*: [^ ]+ - (.+)$')
+  - check: >-
+      exists($_llm.log)
+    map:
+      - log.level: >-
+          lowercase($_llm.log)
+  # --- the request, whatever the product
+  - check: >-
+      exists($_llm.st)
+    map:
+      - http.response.status_code: >-
+          parse_long($_llm.st)
+      - event.category: >-
+          array_append(web)
+      - _llm.req: yes
+  - check: >-
+      exists($_llm.req) AND regex_match($url.original, '^([^?#]*)')
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+  - check: >-
+      exists($_llm.req) AND regex_match($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+    map:
+      - _llm.ip: >-
+          regex_extract($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_llm.ip) AND (is_ipv4($_llm.ip) OR is_ipv6($_llm.ip)) AND $_llm.ip != '::1'
+    map:
+      - source.ip: >-
+          $_llm.ip
+      - related.ip: >-
+          array_append($_llm.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '169.254.0.0/16') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)
+    map:
+      - _llm.ok: yes
+      - event.outcome: success
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 400)
+    map:
+      - event.outcome: failure
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND (number_eq($http.response.status_code, 401) OR number_eq($http.response.status_code, 403))
+    map:
+      - _llm.a: request-refused
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND number_gte($http.response.status_code, 500)
+    map:
+      - _llm.a: request-failed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND exists($source.ip) AND $network.direction == 'external' AND regex_match($http.request.method, '^(?:POST|PUT|PATCH|DELETE)$') AND (regex_match($url.path, '^(?:/[A-Za-z0-9_.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:new|generate|update|bulk_update|member_add|member_update|member_delete|service-account/generate|unblock|key/bulk_update)|key/[^/]+/regenerate|key/regenerate)/?$') OR regex_match($url.path, '^(?:/[A-Za-z0-9_.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:delete|block)|model/(?:new|update|delete)|model/[^/]+/update|config/(?:update|field/update|field/delete|callback/delete)|global/spend/reset)/?$'))
+    map:
+      - _llm.a: manage-external
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($http.request.method, '^(?:POST|PUT|PATCH|DELETE)$') AND regex_match($url.path, '^(?:/[A-Za-z0-9_.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:delete|block)|model/(?:new|update|delete)|model/[^/]+/update|config/(?:update|field/update|field/delete|callback/delete)|global/spend/reset)/?$')
+    map:
+      - _llm.a: manage-remove-or-config
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($http.request.method, '^(?:POST|PUT|PATCH|DELETE)$') AND regex_match($url.path, '^(?:/[A-Za-z0-9_.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:new|generate|update|bulk_update|member_add|member_update|member_delete|service-account/generate|unblock|key/bulk_update)|key/[^/]+/regenerate|key/regenerate)/?$')
+    map:
+      - _llm.a: manage-create
+  # --- program lines
+  - check: >-
+      not_exists($_llm.a) AND $_llm.log == 'DEBUG'
+    map:
+      - _llm.a: private
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*user_api_key_auth[(][)]: Exception occured - (?:Authentication Error, ?)?Key is blocked')
+    map:
+      - _llm.a: key-blocked
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*user_api_key_auth[(][)]: Exception occured - .{0,60}?(?:Only proxy admin can be used to|is an admin only route)')
+    map:
+      - _llm.a: not-admin
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*user_api_key_auth[(][)]: Exception occured - .{0,60}?Budget has been exceeded')
+    map:
+      - _llm.a: budget-exceeded
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*user_api_key_auth[(][)]: Exception occured - ')
+    map:
+      - _llm.a: key-refused
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*_handle_llm_api_exception[(][)]: Exception occured - (?:litellm_call_id=[^ ]+ - )?litellm[.](?:AuthenticationError|PermissionDeniedError): ')
+    map:
+      - _llm.a: provider-refused-key
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^[A-Za-z0-9_.]*_handle_llm_api_exception[(][)]: Exception occured - (?:litellm_call_id=[^ ]+ - )?litellm[.](?:RateLimitError|ServiceUnavailableError|InternalServerError|APIConnectionError|APIError|BadGatewayError|Timeout): ')
+    map:
+      - _llm.a: provider-failed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^Auth: DB unavailable .{1,8}issuing restricted ')
+    map:
+      - _llm.a: keys-not-checked
+  - check: >-
+      not_exists($_llm.a) AND (exists($_llm.m) AND regex_match($_llm.m, '^LiteLLM Proxy: Database (?:setup failed after multiple retries|migration cannot proceed)')) OR (not_exists($_llm.a) AND regex_match($message, '^LiteLLM Proxy: Database (?:setup failed after multiple retries|migration cannot proceed)'))
+    map:
+      - _llm.a: database-setup-failed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:Prisma DB reconnect failed|Escalating to heavy reconnect)')
+    map:
+      - _llm.a: database-unreachable
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND starts_with($_llm.m, 'Attempting Prisma DB reconnect')
+    map:
+      - _llm.a: database-reconnect
+  - check: >-
+      exists($_llm.m)
+    map:
+      - message: >-
+          $_llm.m
+  # --- what is left
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^(?:/health/(?:liveliness|liveness|readiness)|/metrics/?)$')
+    map:
+      - _llm.a: poll
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req)
+    map:
+      - _llm.a: request
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+  # health checks and metrics, and debug, prompt and answer lines, are not kept in this space
+  - check: >-
+      $_llm.a == 'poll' OR $_llm.a == 'private'
+    map:
+      - wazuh.space.event_discarded: >-
+          discard_event()
+  - map:
+      - _llm: >-
+          delete()

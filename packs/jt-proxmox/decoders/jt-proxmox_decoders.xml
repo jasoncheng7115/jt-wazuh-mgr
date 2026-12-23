@@ -14,6 +14,9 @@
     <actor> end task UPID:...:<user>: <status>
   pvedaemon already has a built-in decoder, so its task lines are decoded by a
   child of it; the other tools have no decoder at all.
+  pve.status_short (and pve.error_short, ceph.message_short, pve.path below) is
+  the first 200 bytes of the value, for the rule descriptions; the lookahead
+  keeps the cut out of the middle of a multi-byte character.
 -->
 <decoder name="jt-pve-task">
   <program_name type="pcre2">^(pvescheduler|pveupdate|pvesh|pct|qm|vzdump|pve-ha-lrm|pve-ha-crm|pvenode|pveceph|pvesr|pvecm|pveum)$</program_name>
@@ -22,15 +25,15 @@
 
 <decoder name="jt-pve-task-fields">
   <parent>jt-pve-task</parent>
-  <regex type="pcre2">^\x3c([^\x3e]+)\x3e (starting|end) task UPID:([^:]+):[0-9A-Fa-f]+:[0-9A-Fa-f]+:[0-9A-Fa-f]+:([^:]+):([^:]*):([^:]+):\s?(.*)$</regex>
-  <order>pve.actor, pve.phase, pve.node, pve.task, pve.vmid, pve.user, pve.status</order>
+  <regex type="pcre2">^\x3c([^\x3e]+)\x3e (starting|end) task UPID:([^:]+):[0-9A-Fa-f]+:[0-9A-Fa-f]+:[0-9A-Fa-f]+:([^:]+):([^:]*):([^:]+):\s?((.{0,200}(?![\x80-\xBF])).*)$</regex>
+  <order>pve.actor, pve.phase, pve.node, pve.task, pve.vmid, pve.user, pve.status, pve.status_short</order>
 </decoder>
 
 <decoder name="jt-pvedaemon-task">
   <parent>pvedaemon</parent>
   <prematch type="pcre2">^\x3c[^\x3e]+\x3e (?:starting|end) task UPID:</prematch>
-  <regex type="pcre2">^\x3c([^\x3e]+)\x3e (starting|end) task UPID:([^:]+):[0-9A-Fa-f]+:[0-9A-Fa-f]+:[0-9A-Fa-f]+:([^:]+):([^:]*):([^:]+):\s?(.*)$</regex>
-  <order>pve.actor, pve.phase, pve.node, pve.task, pve.vmid, pve.user, pve.status</order>
+  <regex type="pcre2">^\x3c([^\x3e]+)\x3e (starting|end) task UPID:([^:]+):[0-9A-Fa-f]+:[0-9A-Fa-f]+:[0-9A-Fa-f]+:([^:]+):([^:]*):([^:]+):\s?((.{0,200}(?![\x80-\xBF])).*)$</regex>
+  <order>pve.actor, pve.phase, pve.node, pve.task, pve.vmid, pve.user, pve.status, pve.status_short</order>
 </decoder>
 
 <!--
@@ -107,8 +110,8 @@
 
 <decoder name="jt-pve-notify-fields">
   <parent>jt-pve-notify</parent>
-  <regex type="pcre2">^could not notify via target \x60([^\x60]+)\x60: (.*)$</regex>
-  <order>pve.target, pve.error</order>
+  <regex type="pcre2">^could not notify via target \x60([^\x60]+)\x60: ((.{0,200}(?![\x80-\xBF])).*)$</regex>
+  <order>pve.target, pve.error, pve.error_short</order>
 </decoder>
 
 <!-- Cluster communication. Rules match the message text. -->
@@ -130,8 +133,8 @@
 
 <decoder name="jt-ceph-cluster-fields">
   <parent>jt-ceph-cluster</parent>
-  <regex type="pcre2">^\(\S+\) \d+ : cluster \[(\w+)\] (.*?)(?: \((\w+)\))?$</regex>
-  <order>ceph.severity, ceph.message, ceph.check</order>
+  <regex type="pcre2">^\(\S+\) \d+ : cluster \[(\w+)\] (?=(.{0,200}(?![\x80-\xBF])))(.*?)(?: \((\w+)\))?$</regex>
+  <order>ceph.severity, ceph.message_short, ceph.message, ceph.check</order>
 </decoder>
 
 <!--
@@ -153,7 +156,7 @@
 -->
 <decoder name="jt-pveproxy-access">
   <program_name>^jt-pveproxy$</program_name>
-  <regex type="pcre2">^(?:::ffff:)?(\S+) \S+ (\S+) \[[^\]]*\] "(\S+) (\S+) [^"]*" (\d{3})</regex>
-  <order>srcip, user, protocol, url, id</order>
+  <regex type="pcre2">^(?:::ffff:)?(\S+) \S+ (\S+) \[[^\]]*\] "(\S+) (([^\s?]{1,200})\S*) [^"]*" (\d{3})</regex>
+  <order>srcip, user, protocol, url, pve.path, id</order>
   <fts>name, user, srcip</fts>
 </decoder>

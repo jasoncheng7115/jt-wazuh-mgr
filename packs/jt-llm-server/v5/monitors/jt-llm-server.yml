@@ -1,0 +1,64 @@
+# jt-llm-server 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# Format: tools/pack5_dev.py / lib/pack5.py monitor_body. A device or container host behind a relay is
+# told apart by host.hostname (the syslog header), not by the agent. ignore= has no equivalent: a
+# monitor alerts on every run while a bucket is over the line.
+
+# 4.x 134811. 4.x counted 10 in 2 minutes; the shortest window used here is 5 minutes.
+- id: '134811'
+  title: "LLM server: 10 refused requests from one address in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-llm-server-134810}
+  window: 5m
+  group_by: [source.ip]
+  count: 10
+
+# 4.x 134813. One failed request gives no finding (4.x level 2), so the events are counted.
+- id: '134813'
+  title: "LLM server: 10 requests failed with a server error in 5 minutes on one host"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-llm-server, event.action: request-failed}
+  window: 5m
+  group_by: [host.hostname, service.type]
+  count: 10
+
+# 4.x 134815. 4.x: one alert an hour for the first request (ignore=3600). Here one bucket per host and address.
+- id: '134815'
+  title: "Ollama answers requests from a public address; it has no authentication of its own"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-llm-server-134814}
+  window: 1h
+  group_by: [host.hostname, source.ip]
+  count: 1
+
+# 4.x 134857.
+- id: '134857'
+  title: "LiteLLM: 10 requests to model providers failed in 5 minutes on one host"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-llm-server-134856}
+  window: 5m
+  group_by: [host.hostname]
+  count: 10
+
+# 4.x 134873.
+- id: '134873'
+  title: "A LLM server unit was restarted by systemd 5 times in 10 minutes: the service keeps failing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-llm-server-134870}
+  window: 10m
+  group_by: [host.hostname, service.name]
+  count: 5
+
+# 4.x 134883.
+- id: '134883'
+  title: "NVIDIA GPU: 5 driver errors in 10 minutes on one GPU"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-llm-server-134882}
+  window: 10m
+  group_by: [host.hostname, device.id]
+  count: 5

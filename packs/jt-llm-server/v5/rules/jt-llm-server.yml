@@ -1,0 +1,863 @@
+# jt-llm-server rules for Wazuh 5.x (Sigma, beta). One rule per 4.x rule of level 3 or more (134844 is
+# part of 134843), tagged jt.rule.<4.x id> and jt.pack.jt-llm-server. The decoders put exactly one
+# event.action on an event, in the order the 4.x rules were tried, so an event gives at most one
+# finding. 134890 and 134891 read the standard wazuh-fim events. The frequency rules are Alerting
+# monitors (monitors/jt-llm-server.yml).
+# Levels: 4.x 3 -> informational, 5 -> low, 7-8 -> medium, 10 -> high.
+
+- metadata:
+    title: "LLM server: request from {{source.address}} refused with status {{http.response.status_code}} ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "A request was refused with 401 or 403: wrong or missing API key, or access not allowed. Ten from one address: monitor 134811. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134810"]
+  sigma_id: jt-llm-server-134810
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "request-refused"
+  tags: [jt.rule.134810, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: request from the public address {{source.ip}} answered ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "Ollama has no authentication of its own and answered a public address. Reported once per address by monitor 134815. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134814"]
+  sigma_id: jt-llm-server-134814
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "request-external"
+      service.type: "ollama"
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.134814, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: model change requested from the public address {{source.ip}} ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "A model was downloaded, created, copied, sent to a registry or deleted from a public address. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134822"]
+  sigma_id: jt-llm-server-134822
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "model-change-external"
+      service.type: "ollama"
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.134822, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: a model was deleted or sent to a registry through the API by {{source.address}} ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "Model deleted or pushed through the API. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134821"]
+  sigma_id: jt-llm-server-134821
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "model-removed-or-sent"
+      service.type: "ollama"
+  tags: [jt.rule.134821, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: a model was downloaded, created or copied through the API by {{source.address}} ({{url.original}})"
+    author: Jason Tools
+    description: "Model pulled, created or copied through the API. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134820"]
+  sigma_id: jt-llm-server-134820
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "model-added"
+      service.type: "ollama"
+  tags: [jt.rule.134820, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM: administration endpoint {{url.original}} used from the public address {{source.ip}}"
+    author: Jason Tools
+    description: "A development or administration endpoint, or run-time adapter loading, answered a public address. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134824"]
+  sigma_id: jt-llm-server-134824
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "admin-external"
+      service.type: "vllm"
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.134824, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM: a LoRA adapter was loaded or unloaded at run time by {{source.address}} ({{url.original}})"
+    author: Jason Tools
+    description: "An adapter was loaded or unloaded through the API. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134823"]
+  sigma_id: jt-llm-server-134823
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "adapter-changed"
+      service.type: "vllm"
+  tags: [jt.rule.134823, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM: administration endpoint {{url.original}} used by {{source.address}}"
+    author: Jason Tools
+    description: "A development or administration endpoint answered. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134825"]
+  sigma_id: jt-llm-server-134825
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "admin"
+      service.type: "vllm"
+  tags: [jt.rule.134825, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM answered {{url.original}} for the public address {{source.ip}}; vLLM does not check the API key on this path"
+    author: Jason Tools
+    description: "The API key option covers /v1, /v2, /inference and /cohere only. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134816"]
+  sigma_id: jt-llm-server-134816
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "unguarded-external"
+      service.type: "vllm"
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.134816, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: management request from the public address {{source.ip}} accepted ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "Keys, users, teams, models or configuration changed from a public address. 4.x level 8."
+    references: ["Migrated from jt-llm-server 4.x rule 134828"]
+  sigma_id: jt-llm-server-134828
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "manage-external"
+      service.type: "litellm"
+  mitre:
+    tactic: {id: ["TA0001"], name: ["Initial Access"]}
+    technique: {id: ["T1133"], name: ["External Remote Services"]}
+  tags: [jt.rule.134828, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: key, user or team removed or blocked, or model or configuration changed, by {{source.address}} ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "Management request accepted. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134827"]
+  sigma_id: jt-llm-server-134827
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "manage-remove-or-config"
+      service.type: "litellm"
+  tags: [jt.rule.134827, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: key, user, team or budget created or changed by {{source.address}} ({{http.request.method}} {{url.original}})"
+    author: Jason Tools
+    description: "Management request accepted. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134826"]
+  sigma_id: jt-llm-server-134826
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "manage-create"
+      service.type: "litellm"
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1098"], name: ["Account Manipulation"]}
+  tags: [jt.rule.134826, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama started and accepts connections from other hosts ({{message}})"
+    author: Jason Tools
+    description: "Ollama has no authentication of its own; it listens on more than the loopback address. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134831"]
+  sigma_id: jt-llm-server-134831
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "started-open"
+      service.type: "ollama"
+  tags: [jt.rule.134831, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama started ({{message}})"
+    author: Jason Tools
+    description: "Version and listening address, loopback only. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134830"]
+  sigma_id: jt-llm-server-134830
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "started"
+      service.type: "ollama"
+  tags: [jt.rule.134830, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama started with OLLAMA_DEBUG_LOG_REQUESTS on: request bodies, prompts included, are written to files on the host"
+    author: Jason Tools
+    description: "Request logging is on. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134832"]
+  sigma_id: jt-llm-server-134832
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "prompt-logging-on"
+      service.type: "ollama"
+  tags: [jt.rule.134832, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started ({{message}})"
+    author: Jason Tools
+    description: "Version of vLLM at start-up. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134833"]
+  sigma_id: jt-llm-server-134833
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "started"
+      service.type: "vllm"
+  tags: [jt.rule.134833, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started with --trust-remote-code: Python code that comes with the model is run on this host"
+    author: Jason Tools
+    description: "Start option. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134834"]
+  sigma_id: jt-llm-server-134834
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "trust-remote-code"
+      service.type: "vllm"
+  tags: [jt.rule.134834, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started with request or answer logging on: prompts or answers can end up in its log"
+    author: Jason Tools
+    description: "Start option. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134835"]
+  sigma_id: jt-llm-server-134835
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "prompt-logging-on"
+      service.type: "vllm"
+  tags: [jt.rule.134835, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started with --trust-remote-code and with request or answer logging on"
+    author: Jason Tools
+    description: "Both start options: code that comes with the model is run on this host, and prompts or answers can end up in the log. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134836"]
+  sigma_id: jt-llm-server-134836
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "trust-remote-code-and-logging"
+      service.type: "vllm"
+  tags: [jt.rule.134836, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started in development mode: administration endpoints that do not check the API key are open"
+    author: Jason Tools
+    description: "Start-up warning of vLLM. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134837"]
+  sigma_id: jt-llm-server-134837
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "development-mode"
+      service.type: "vllm"
+  tags: [jt.rule.134837, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM started with run-time loading of LoRA adapters on"
+    author: Jason Tools
+    description: "Start-up warning of vLLM: its own log advises this for local development only. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134838"]
+  sigma_id: jt-llm-server-134838
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "adapter-loading-on"
+      service.type: "vllm"
+  tags: [jt.rule.134838, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM: the inference engine died or did not start, requests are no longer answered ({{message}})"
+    author: Jason Tools
+    description: "Fatal error of the engine process. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134840"]
+  sigma_id: jt-llm-server-134840
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "engine-dead"
+      service.type: "vllm"
+  tags: [jt.rule.134840, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: the process that runs a model ended unexpectedly ({{message}})"
+    author: Jason Tools
+    description: "The model process ended. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134841"]
+  sigma_id: jt-llm-server-134841
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "runner-ended"
+      service.type: "ollama"
+  tags: [jt.rule.134841, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Strata: the inference engine stopped or did not start ({{message}})"
+    author: Jason Tools
+    description: "Message of the Strata server. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134842"]
+  sigma_id: jt-llm-server-134842
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "engine-stopped"
+      service.type: "strata"
+  tags: [jt.rule.134842, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama: out of GPU memory ({{message}})"
+    author: Jason Tools
+    description: "Reported by Ollama or by the process that runs the model (4.x rules 134843 and 134844). 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134843"]
+  sigma_id: jt-llm-server-134843
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "gpu-out-of-memory"
+      service.type: "ollama"
+  tags: [jt.rule.134843, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "vLLM: out of GPU memory ({{message}})"
+    author: Jason Tools
+    description: "torch OutOfMemoryError. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134845"]
+  sigma_id: jt-llm-server-134845
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "gpu-out-of-memory"
+      service.type: "vllm"
+  tags: [jt.rule.134845, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "Ollama could not load a model: {{service.target.name}} {{error.message}}"
+    author: Jason Tools
+    description: "A model did not load. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134846"]
+  sigma_id: jt-llm-server-134846
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "model-load-failed"
+      service.type: "ollama"
+  tags: [jt.rule.134846, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM refused a request made with a blocked key"
+    author: Jason Tools
+    description: "The key exists but is blocked. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134851"]
+  sigma_id: jt-llm-server-134851
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "key-blocked"
+      service.type: "litellm"
+  tags: [jt.rule.134851, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM refused a management request made with a key or user that has no administrator role"
+    author: Jason Tools
+    description: "Management endpoint used without the role for it. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134852"]
+  sigma_id: jt-llm-server-134852
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "not-admin"
+      service.type: "litellm"
+  tags: [jt.rule.134852, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: a key, user or team has used up its budget, its requests are refused"
+    author: Jason Tools
+    description: "Budget exceeded. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134853"]
+  sigma_id: jt-llm-server-134853
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "budget-exceeded"
+      service.type: "litellm"
+  tags: [jt.rule.134853, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: a model provider refused the credentials the proxy uses for it"
+    author: Jason Tools
+    description: "The key of the provider is wrong, expired or not allowed. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134855"]
+  sigma_id: jt-llm-server-134855
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "provider-refused-key"
+      service.type: "litellm"
+  tags: [jt.rule.134855, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: a request to a model provider failed (rate limit, unavailable, server error or timeout)"
+    author: Jason Tools
+    description: "Ten in five minutes: monitor 134857. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134856"]
+  sigma_id: jt-llm-server-134856
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "provider-failed"
+      service.type: "litellm"
+  tags: [jt.rule.134856, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM: its database is not available and requests are accepted without checking the key"
+    author: Jason Tools
+    description: "allow_requests_on_db_unavailable is on and the database cannot be reached. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134862"]
+  sigma_id: jt-llm-server-134862
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "keys-not-checked"
+      service.type: "litellm"
+  tags: [jt.rule.134862, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM did not start: its database could not be set up or migrated"
+    author: Jason Tools
+    description: "Database setup or migration failed. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134863"]
+  sigma_id: jt-llm-server-134863
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "database-setup-failed"
+      service.type: "litellm"
+  tags: [jt.rule.134863, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM cannot reach its database: keys, budgets and spend records are not available"
+    author: Jason Tools
+    description: "Reconnecting failed repeatedly. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134861"]
+  sigma_id: jt-llm-server-134861
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "database-unreachable"
+      service.type: "litellm"
+  tags: [jt.rule.134861, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LiteLLM lost the connection to its database and is reconnecting"
+    author: Jason Tools
+    description: "First reconnect. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134860"]
+  sigma_id: jt-llm-server-134860
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "database-reconnect"
+      service.type: "litellm"
+  tags: [jt.rule.134860, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "{{service.name}} failed too often and systemd no longer restarts it: the service is down"
+    author: Jason Tools
+    description: "Start limit reached. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134874"]
+  sigma_id: jt-llm-server-134874
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "service-gave-up"
+  tags: [jt.rule.134874, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "{{service.name}} ended with a failure ({{event.reason}})"
+    author: Jason Tools
+    description: "Unit result other than success. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134872"]
+  sigma_id: jt-llm-server-134872
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "service-failed"
+  tags: [jt.rule.134872, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "systemd restarts {{service.name}} after it ended"
+    author: Jason Tools
+    description: "Five in ten minutes: monitor 134873. 4.x level 3."
+    references: ["Migrated from jt-llm-server 4.x rule 134870"]
+  sigma_id: jt-llm-server-134870
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "service-restart"
+  tags: [jt.rule.134870, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "The kernel ended the LLM server process {{process.name}} (pid {{process.pid}}): the host ran out of memory"
+    author: Jason Tools
+    description: "OOM killer. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134880"]
+  sigma_id: jt-llm-server-134880
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "out-of-memory-kill"
+  tags: [jt.rule.134880, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "NVIDIA GPU {{device.id}}: driver error Xid {{error.code}} that points to the hardware or needs a GPU reset ({{error.message}})"
+    author: Jason Tools
+    description: "Xid 48, 64, 74, 79, 92, 95, 119, 120 or 140. 4.x level 10."
+    references: ["Migrated from jt-llm-server 4.x rule 134881"]
+  sigma_id: jt-llm-server-134881
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "gpu-error-hardware"
+  tags: [jt.rule.134881, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "NVIDIA GPU {{device.id}}: driver error Xid {{error.code}} ({{error.message}})"
+    author: Jason Tools
+    description: "Any other Xid. Five in ten minutes: monitor 134883. 4.x level 5."
+    references: ["Migrated from jt-llm-server 4.x rule 134882"]
+  sigma_id: jt-llm-server-134882
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: jtint and sel
+    jtint:
+      wazuh.integration.name: "jt-llm-server"
+    sel:
+      event.action: "gpu-error"
+  tags: [jt.rule.134882, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LLM server: service unit or environment file changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Listening address, API key and start options are set in units, their drop-ins and environment files. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134890"]
+  sigma_id: jt-llm-server-134890
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: fim and unit and not temp
+    fim:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    unit:
+      file.path: ["/etc/systemd/system/ollama*.service", "/etc/systemd/system/ollama*.service.d/*", "/etc/systemd/system/vllm*.service", "/etc/systemd/system/vllm*.service.d/*", "/etc/systemd/system/litellm*.service", "/etc/systemd/system/litellm*.service.d/*", "/etc/systemd/system/strata*.service", "/etc/systemd/system/strata*.service.d/*", "/usr/local/lib/systemd/system/ollama*.service", "/usr/local/lib/systemd/system/ollama*.service.d/*", "/usr/local/lib/systemd/system/vllm*.service", "/usr/local/lib/systemd/system/vllm*.service.d/*", "/usr/local/lib/systemd/system/litellm*.service", "/usr/local/lib/systemd/system/litellm*.service.d/*", "/usr/local/lib/systemd/system/strata*.service", "/usr/local/lib/systemd/system/strata*.service.d/*", "/etc/default/ollama", "/etc/default/vllm", "/etc/default/litellm", "/etc/default/strata", "/etc/sysconfig/ollama", "/etc/sysconfig/vllm", "/etc/sysconfig/litellm", "/etc/sysconfig/strata"]
+    temp:
+      file.path|endswith: ["~", ".swp", ".swo", ".swx", ".dpkg-new", ".dpkg-tmp", ".dpkg-dist", ".dpkg-old", ".dpkg-bak", ".ucf-new", ".ucf-old", ".ucf-dist", ".rpmnew", ".rpmsave", ".rpmorig"]
+  mitre:
+    tactic: {id: ["TA0003"], name: ["Persistence"]}
+    technique: {id: ["T1543"], name: ["Create or Modify System Process"]}
+    subtechnique: {id: ["T1543.002"], name: ["Systemd Service"]}
+  tags: [jt.rule.134890, jt.pack.jt-llm-server]
+
+- metadata:
+    title: "LLM server: configuration file changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "A file directly in /etc/ollama, /etc/vllm, /etc/litellm or /etc/strata. 4.x level 7."
+    references: ["Migrated from jt-llm-server 4.x rule 134891"]
+  sigma_id: jt-llm-server-134891
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-llm-server}
+  detection:
+    condition: fim and conf and not deeper and not temp
+    fim:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    conf:
+      file.path: ["/etc/ollama/*", "/etc/vllm/*", "/etc/litellm/*", "/etc/strata/*"]
+    deeper:
+      file.path: ["/etc/ollama/*/*", "/etc/vllm/*/*", "/etc/litellm/*/*", "/etc/strata/*/*"]
+    temp:
+      file.path|endswith: ["~", ".swp", ".swo", ".swx", ".dpkg-new", ".dpkg-tmp", ".dpkg-dist", ".dpkg-old", ".dpkg-bak", ".ucf-new", ".ucf-old", ".ucf-dist", ".rpmnew", ".rpmsave", ".rpmorig"]
+  tags: [jt.rule.134891, jt.pack.jt-llm-server]

@@ -1,0 +1,2391 @@
+[
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134721"
+  ],
+  "from4x": "jt-waf-mgr.json case 1 (134721)",
+  "note": "0.5.60 example: login",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"logout\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:22+08:00\",\"audit_id\":4102,\"hash\":\"e4c4cc43cbd8764d2df0c2cae19cdf51f937b7e93e1786ce8a421e867896e52f\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 2 (134702)",
+  "note": "0.5.60 example: logout",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 3 (134722)",
+  "note": "0.5.60 example: login.failed",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"account.locked\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:24+08:00\",\"audit_id\":4104,\"hash\":\"fdb4bf110e087925ba7c5f18553b68cb10231bcf4f23e21177fa92f40853c1eb\",\"minutes\":1,\"failures\":3,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134724"
+  ],
+  "from4x": "jt-waf-mgr.json case 4 (134724)",
+  "note": "0.5.60 example: account.locked",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"password.change\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:25+08:00\",\"audit_id\":4105,\"hash\":\"804f5bc6f24691525f757f5a12d764825de7f98431fdba596103f2592761491d\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 5 (134705)",
+  "note": "0.5.60 example: password.change",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"totp.enabled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:26+08:00\",\"audit_id\":4106,\"hash\":\"9af42ff11d89af1b1cee13121780f632f583ec2d651a0f153987f34816f7fd70\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 6 (134705)",
+  "note": "0.5.60 example: totp.enabled",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"totp.disabled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:27+08:00\",\"audit_id\":4107,\"hash\":\"8dfdad0c02061748e8ba2f6baf255329a6f59ff42fce33764557935fdfe74436\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134726"
+  ],
+  "from4x": "jt-waf-mgr.json case 7 (134726)",
+  "note": "0.5.60 example: totp.disabled",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_failed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:28+08:00\",\"audit_id\":4108,\"hash\":\"9f2f0b438a20be852c6e19c7d9836dea641ff559bcd0215d99272f8699fc3c43\",\"purpose\":\"backup.download\",\"failures\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134732"
+  ],
+  "from4x": "jt-waf-mgr.json case 8 (134732)",
+  "note": "0.5.60 example: auth.step_up_failed",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_reused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:29+08:00\",\"audit_id\":4109,\"hash\":\"3396fcd7ca244119307eb799a305688eaa97f07f206068accf5ce18b4961f2df\",\"purpose\":\"backup.download\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134735"
+  ],
+  "from4x": "jt-waf-mgr.json case 9 (134735)",
+  "note": "0.5.60 example: auth.step_up_reused",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_locked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:30+08:00\",\"audit_id\":4110,\"hash\":\"5975be5de203b65df6855f61f6106fc84c23caff18f2993671490de1e84be364\",\"purpose\":\"test\",\"failures\":5,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134734"
+  ],
+  "from4x": "jt-waf-mgr.json case 10 (134734)",
+  "note": "0.5.60 example: auth.step_up_locked",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:31+08:00\",\"audit_id\":4111,\"hash\":\"d96eede2486abc75bbd959e7d405dd98f0744629c7dd9caf8be695af1c1caedb\",\"target\":\"zed\",\"role\":\"viewer\",\"expires_at\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134727"
+  ],
+  "from4x": "jt-waf-mgr.json case 11 (134727)",
+  "note": "0.5.60 example: user.created",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:32+08:00\",\"audit_id\":4112,\"hash\":\"9164d0e71db47392fded77b34dbb86856ae2821dfc6f400f51251ee6f6a85dea\",\"target\":\"zed\",\"disabled\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134727"
+  ],
+  "from4x": "jt-waf-mgr.json case 12 (134727)",
+  "note": "0.5.60 example: user.changed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.password_set\",\"actor\":\"cli\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:33+08:00\",\"audit_id\":4113,\"hash\":\"ad8487c1c862445390c63f054808d6b2eab7dab5e76820576f5a8a0ee32e1d74\",\"target\":\"bob\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134726"
+  ],
+  "from4x": "jt-waf-mgr.json case 13 (134726)",
+  "note": "0.5.60 example: user.password_set",
+  "fields": {
+   "source.ip": null,
+   "user.name": "cli"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.reset\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:34+08:00\",\"audit_id\":4114,\"hash\":\"fdc130c16462100be8e4c7d3143f74cf0640d95f3b334ffacc7d6f1af55054f6\",\"target\":\"bob\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134726"
+  ],
+  "from4x": "jt-waf-mgr.json case 14 (134726)",
+  "note": "0.5.60 example: user.reset",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.disabled\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:35+08:00\",\"audit_id\":4115,\"hash\":\"cd23417a19aae27472f2ffd47596f93faa49ebbe2c9f48cc884c728c95901691\",\"target\":\"bob\",\"reason\":\"expired\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134729"
+  ],
+  "from4x": "jt-waf-mgr.json case 15 (134729)",
+  "note": "0.5.60 example: user.disabled",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"sessions.revoked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:36+08:00\",\"audit_id\":4116,\"hash\":\"0fbd5a40fa20fec0622bb60d023f405235ca788ae1661dfda5f43878de1e51cd\",\"target\":\"bob\",\"count\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134730"
+  ],
+  "from4x": "jt-waf-mgr.json case 16 (134730)",
+  "note": "0.5.60 example: sessions.revoked",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"users.reviewed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:37+08:00\",\"audit_id\":4117,\"hash\":\"7dbe44fd9680b05271716a13bf4902eeb858352c430e89f8ae4e8e7de50a541a\",\"users\":2,\"tokens\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 17 (134705)",
+  "note": "0.5.60 example: users.reviewed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"review.run\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:38+08:00\",\"audit_id\":4118,\"hash\":\"b038295de93940c3b096bb5fe2875cf6c825b746d21442ee5aa046fa26d5d04f\",\"review_id\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 18 (134705)",
+  "note": "0.5.60 example: review.run",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:39+08:00\",\"audit_id\":4119,\"hash\":\"9722e1f1ff48863a44cf6ffa8661fd666e4b17354b54443511e6611018e6c422\",\"token\":\"mail-gw\",\"token_id\":\"is0xwqhldg9t\",\"scopes\":[\"events:read\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134736"
+  ],
+  "from4x": "jt-waf-mgr.json case 19 (134736)",
+  "note": "0.5.60 example: token.created",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.revoked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:40+08:00\",\"audit_id\":4120,\"hash\":\"1d456abb4208a7923664d54db499ac9682a755908b6b7fdcc9127a921f9f2a11\",\"token\":\"mail-gw\",\"token_id\":\"is0xwqhldg9t\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134737"
+  ],
+  "from4x": "jt-waf-mgr.json case 20 (134737)",
+  "note": "0.5.60 example: token.revoked",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.used\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:41+08:00\",\"audit_id\":4121,\"hash\":\"a128289f5198bfab3c5f9f8f3faad8fd294a273a87767a6960e18e15a5b18025\",\"endpoint\":\"GET /api/v1/blocks\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 21 (134702)",
+  "note": "0.5.60 example: token.used",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "mail-gw"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:42+08:00\",\"audit_id\":4122,\"hash\":\"503ce9ab6b6104f9bd5df2393274029fd7b35fc2ed71eb5a86d45daece5d1136\",\"endpoint\":\"GET /api/v1/rules\",\"reason\":\"scope\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 22 (134738)",
+  "note": "0.5.60 example: token.denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "mail-gw"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.proposed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:43+08:00\",\"audit_id\":4123,\"hash\":\"d956835d1bb740fc264b0209f4b327ba85a1e07e2d6773b945a8a8327b954cbd\",\"change_id\":2,\"direction\":\"tighten\",\"kind\":\"country\",\"op\":\"add\",\"rule_id\":10300}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 23 (134706)",
+  "note": "0.5.60 example: change.proposed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.checked\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:44+08:00\",\"audit_id\":4124,\"hash\":\"5b7968e622430ea7b9a8b391bc9c773b7e02ef3f15ecba85591f20a227620443\",\"change_id\":1,\"state\":\"pending_approval\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 24 (134704)",
+  "note": "0.5.60 example: change.checked",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.recheck\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:45+08:00\",\"audit_id\":4125,\"hash\":\"054de21adc93dd55e5c98cf5a126e3809162e48d2d42c3c7da56a7cd980ff4ca\",\"change_id\":2,\"evidence_override\":\"the 200 was the catch-all page; the internal hit was me testing\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 25 (134706)",
+  "note": "0.5.60 example: change.recheck",
+  "fields": {
+   "source.ip": null,
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approved\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:46+08:00\",\"audit_id\":4126,\"hash\":\"a49904c014781faf7dddd3aa2034a84d6923a86762f62758823efe9f69371931\",\"change_id\":12,\"direction\":\"loosen\",\"own\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134741"
+  ],
+  "from4x": "jt-waf-mgr.json case 26 (134741)",
+  "note": "0.5.60 example: change.approved",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.rejected\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:47+08:00\",\"audit_id\":4127,\"hash\":\"e5dd52c4a7bb065ef422d0e077d40d01eceeffb145fe27def5e8caf495cfa5eb\",\"change_id\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 27 (134706)",
+  "note": "0.5.60 example: change.rejected",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.cancelled\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:48+08:00\",\"audit_id\":4128,\"hash\":\"7a95c207de0b5d5ff55ee3cc26e193bb400bf137e3a74523a0aeba2c9cc29ddd\",\"change_id\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 28 (134706)",
+  "note": "0.5.60 example: change.cancelled",
+  "fields": {
+   "source.ip": null,
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.applied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:49+08:00\",\"audit_id\":4129,\"hash\":\"f605bcd214dcdf113b54cb93776ba9097c19c3c24b7e458fd9815e16487161bc\",\"change_id\":2,\"version\":2,\"direction\":\"tighten\",\"kind\":\"country\",\"op\":\"add\",\"rule_id\":10300}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134743"
+  ],
+  "from4x": "jt-waf-mgr.json case 29 (134743)",
+  "note": "0.5.60 example: change.applied",
+  "fields": {
+   "source.ip": null,
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.apply_failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:50+08:00\",\"audit_id\":4130,\"hash\":\"555ea085608d75252c146ae830bb05a1e687f7cb02df98d7f69e10d138e1c2de\",\"change_id\":2,\"version\":2,\"step\":\"nginx_t\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134745"
+  ],
+  "from4x": "jt-waf-mgr.json case 30 (134745)",
+  "note": "0.5.60 example: change.apply_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.apply_blocked_drift\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:51+08:00\",\"audit_id\":4131,\"hash\":\"5051232b9e164f8902a313a5840a35985e4e2ffb2bca54ef5112e8fa800d5acc\",\"change_id\":12,\"files\":[\"/etc/nginx/modsec/jt-waf-mgr/before-crs.conf\"],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134747"
+  ],
+  "from4x": "jt-waf-mgr.json case 31 (134747)",
+  "note": "0.5.60 example: change.apply_blocked_drift",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.drift_overwritten\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:52+08:00\",\"audit_id\":4132,\"hash\":\"769a6050d6d1052368574a587851077b6e1a4fbcbf93e808f42e019b104861dd\",\"to_version\":31,\"files\":[\"/etc/nginx/modsec/jt-waf-mgr/before-crs.conf\"],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134747"
+  ],
+  "from4x": "jt-waf-mgr.json case 32 (134747)",
+  "note": "0.5.60 example: change.drift_overwritten",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.result_error\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:53+08:00\",\"audit_id\":4133,\"hash\":\"bd97d7cd9796d2795e814dbdb2b67513f8c3fea4f42d1043ca7b08aa98102e85\",\"change_id\":12,\"error\":\"KeyError\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134749"
+  ],
+  "from4x": "jt-waf-mgr.json case 33 (134749)",
+  "note": "0.5.60 example: change.result_error",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.rollback_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:54+08:00\",\"audit_id\":4134,\"hash\":\"18bad392a9445e37cb2bac48871ec886b7f7911da6a195f6f8c099ae5ba129d2\",\"to_version\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134744"
+  ],
+  "from4x": "jt-waf-mgr.json case 34 (134744)",
+  "note": "0.5.60 example: change.rollback_requested",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approve_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:55+08:00\",\"audit_id\":4135,\"hash\":\"f8ba187a2526c031b52ccf5bffa4efabafb749d91663350815fbaf6565c26af0\",\"reason\":\"totp_required\",\"target\":\"12\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 35 (134738)",
+  "note": "0.5.60 example: change.approve_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.reject_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:56+08:00\",\"audit_id\":4136,\"hash\":\"da9f68214cb060bd15971b3062dfe3d993b4de9841ee98ea1efa1668ca7146f1\",\"reason\":\"forbidden\",\"target\":\"12\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 36 (134738)",
+  "note": "0.5.60 example: change.reject_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.cancel_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:57+08:00\",\"audit_id\":4137,\"hash\":\"d66a0fe235f24ddf4da1a01f5382d2434d9fa40106c19d80c9462df73dc56ad8\",\"reason\":\"forbidden\",\"target\":\"12\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 37 (134738)",
+  "note": "0.5.60 example: change.cancel_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.recheck_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:58+08:00\",\"audit_id\":4138,\"hash\":\"0810a4d6cc4f90573e412e78b23a5da26230f926285bbef717eb0a07eb41b651\",\"reason\":\"forbidden\",\"target\":\"12\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 38 (134738)",
+  "note": "0.5.60 example: change.recheck_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.rollback_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:59+08:00\",\"audit_id\":4139,\"hash\":\"dba6e88bdd90a913284e0c8b15401079c10b2c047de200351f1f2da556de2cec\",\"reason\":\"forbidden\",\"target\":\"12\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 39 (134738)",
+  "note": "0.5.60 example: change.rollback_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"managed.import_proposed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:00+08:00\",\"audit_id\":4140,\"hash\":\"90722167ebd22dd1dfdd547ddc06ae84928a6034911c349c72e114970171e2bb\",\"placement\":\"after\",\"changes\":[2],\"operations\":1,\"as_one\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 40 (134706)",
+  "note": "0.5.60 example: managed.import_proposed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"managed.regenerate_requested\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:01+08:00\",\"audit_id\":4141,\"hash\":\"3632d3a2d86822375b2f32f531dac5020fbc134f961817facd899f10ce0f9156\",\"item_ids\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 41 (134706)",
+  "note": "0.5.60 example: managed.regenerate_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"protset.proposed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:02+08:00\",\"audit_id\":4142,\"hash\":\"4cbfff13dd173518f769147a3fc97b46eca0f7711254c09c12d650eb7bdbcc4c\",\"set\":\"synology-dsm\",\"host\":\"nas.example.com\",\"rules\":[\"admin-api\"],\"change_id\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 42 (134706)",
+  "note": "0.5.60 example: protset.proposed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"scoreblock.proposed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:03+08:00\",\"audit_id\":4143,\"hash\":\"d55b0097794f7e939a58bf95cca8f3bf93c2a4ac16440e9c3c07dad3f1bf8930\",\"rule_id\":10297,\"change_id\":2,\"photos_hosts\":[\"app.example.com\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134706"
+  ],
+  "from4x": "jt-waf-mgr.json case 43 (134706)",
+  "note": "0.5.60 example: scoreblock.proposed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"regression.added\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:04+08:00\",\"audit_id\":4144,\"hash\":\"a750be0516e7b5e475a2c4f4478ff6d897ea10875d09cce374b25cfe1b56ab98\",\"host\":\"app.example.com\",\"path\":\"/api/items\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 44 (134704)",
+  "note": "0.5.60 example: regression.added",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"regression.deleted\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:05+08:00\",\"audit_id\":4145,\"hash\":\"167566ffc8e4aabd3dde27c5b3dd17057204ab76912d50b9c33e6310413f543b\",\"host\":\"app.example.com\",\"path\":\"/api/items\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134748"
+  ],
+  "from4x": "jt-waf-mgr.json case 45 (134748)",
+  "note": "0.5.60 example: regression.deleted",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"regression.collect_started\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:06+08:00\",\"audit_id\":4146,\"hash\":\"34cf78b7766c46b1e522dbdb2b2603e0679cf0c92eadc567bef8f1dc3643e2ad\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 46 (134704)",
+  "note": "0.5.60 example: regression.collect_started",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.pause_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:07+08:00\",\"audit_id\":4147,\"hash\":\"3eea7b7fd2a18bf27ac73f35748bdd5cdc59f3f3f786d40475a4a2c39c1c2248\",\"change_id\":12,\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134750"
+  ],
+  "from4x": "jt-waf-mgr.json case 47 (134750)",
+  "note": "0.5.60 example: waf.pause_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.pause_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:08+08:00\",\"audit_id\":4148,\"hash\":\"a87e75fae142c86bd041886d4aff2eef05989825e7443afca54778a25d788800\",\"reason\":\"totp_required\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 48 (134738)",
+  "note": "0.5.60 example: waf.pause_denied",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":1,\"until\":\"2026-12-22T21:00:00+08:00\",\"reason\":\"checking an upload error\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134751"
+  ],
+  "from4x": "jt-waf-mgr.json case 49 (134751)",
+  "note": "0.5.60 example: waf.paused",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.resume_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:10+08:00\",\"audit_id\":4150,\"hash\":\"8159e3c7f425043ee9b4af96fee9bf41777d5b52b02600f1da82c285e920f918\",\"change_id\":13,\"host\":\"app.example.com\",\"all\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 50 (134705)",
+  "note": "0.5.60 example: waf.resume_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.resumed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:11+08:00\",\"audit_id\":4151,\"hash\":\"fe916b485b5d67a6d4a9fcb32dbf1ca1a8cd2beadb2f8b46c3ec0a14111a08fe\",\"what\":\"app.example.com\",\"expired\":true,\"change_id\":4}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134754"
+  ],
+  "from4x": "jt-waf-mgr.json case 51 (134754)",
+  "note": "0.5.60 example: waf.resumed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.still_paused\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:12+08:00\",\"audit_id\":4152,\"hash\":\"8960432e2746523b08069b70f584c3f7f74a86d460eeef74a4a9c84d6db8bab7\",\"what\":\"all sites\",\"since\":\"2026-12-22T22:27:30+08:00\",\"reason\":\"everything is slow\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134756"
+  ],
+  "from4x": "jt-waf-mgr.json case 52 (134756)",
+  "note": "0.5.60 example: waf.still_paused",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.pause_apply_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:13+08:00\",\"audit_id\":4153,\"hash\":\"43ff2b1bd469a90cb20e1ccb3d27c7e3eb18cc05690bc1e99942a54e132cc470\",\"wanted\":\"waf.resumed\",\"error\":\"health check changed\",\"what\":\"app.example.com\",\"expired\":true,\"change_id\":3,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134757"
+  ],
+  "from4x": "jt-waf-mgr.json case 53 (134757)",
+  "note": "0.5.60 example: waf.pause_apply_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.audit_chain_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:14+08:00\",\"audit_id\":4154,\"hash\":\"3fc4680232210b5705211ffb1b1686d90879ff5ad64f42ead5298d7f76c45fba\",\"reason\":\"hash_mismatch\",\"bad_id\":4021,\"anchor_problems\":[],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134711"
+  ],
+  "from4x": "jt-waf-mgr.json case 54 (134711)",
+  "note": "0.5.60 example: integrity.audit_chain_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.program_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:15+08:00\",\"audit_id\":4155,\"hash\":\"68582ec3286a6ebe1034be32a9374d4c689de3301129da32ac8cf25e18fb61c4\",\"reason\":\"files_differ\",\"changed\":[\"jtwafmgr/apply.py\"],\"missing\":[],\"extra\":[],\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134711"
+  ],
+  "from4x": "jt-waf-mgr.json case 55 (134711)",
+  "note": "0.5.60 example: integrity.program_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.database_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:16+08:00\",\"audit_id\":4156,\"hash\":\"81af383160a81680033e6cdda0abe3b55a0c352c1b2b1953d2fca565b1541acb\",\"quick_check\":\"*** in database main *** page 7 is never used\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134711"
+  ],
+  "from4x": "jt-waf-mgr.json case 56 (134711)",
+  "note": "0.5.60 example: integrity.database_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.audit_chain_failed_recovered\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:17+08:00\",\"audit_id\":4157,\"hash\":\"c5bb6989409cb4ea41215f1a40fab312c366874b0c77b9e6ba8eaa442840376b\",\"reason\":null,\"bad_id\":null,\"anchor_problems\":[]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134712"
+  ],
+  "from4x": "jt-waf-mgr.json case 57 (134712)",
+  "note": "0.5.60 example: integrity.audit_chain_failed_recovered",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.program_failed_recovered\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:18+08:00\",\"audit_id\":4158,\"hash\":\"bfd056517d9f6a6c970fd44293d37230bf4af4b4a44fab1592417ce017eeb031\",\"reason\":null,\"changed\":[],\"missing\":[],\"extra\":[]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134712"
+  ],
+  "from4x": "jt-waf-mgr.json case 58 (134712)",
+  "note": "0.5.60 example: integrity.program_failed_recovered",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.database_failed_recovered\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:19+08:00\",\"audit_id\":4159,\"hash\":\"719c04a80e1fa4b0e04a37b35a86db2ba6095ba34a65f33ee1e714d6c062a39f\",\"quick_check\":\"ok\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134712"
+  ],
+  "from4x": "jt-waf-mgr.json case 59 (134712)",
+  "note": "0.5.60 example: integrity.database_failed_recovered",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.checked\",\"actor\":\"cli\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:20+08:00\",\"audit_id\":4160,\"hash\":\"c5b3bcb0fc7ee8f2d89426e5173a49ee4fb61dfdffe4633d0a4f59b77c1e64f4\",\"program\":\"ok\",\"chain_ok\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 60 (134705)",
+  "note": "0.5.60 example: integrity.checked",
+  "fields": {
+   "source.ip": null,
+   "user.name": "cli"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"outside\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:21+08:00\",\"audit_id\":4161,\"hash\":\"f730413d97836486b4284a1a0f51da4ec4bef821a44e9ffbd3b0d007db318723\",\"snapshot\":88,\"cause\":\"outside\",\"added\":[],\"removed\":[],\"changed\":[\"/etc/nginx/sites-enabled/app.example.com.conf\"],\"path\":\"/etc/nginx/sites-enabled/app.example.com.conf\",\"reason\":\"alice from 192.0.2.30 (publickey) 10:21-10:34\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134717"
+  ],
+  "from4x": "jt-waf-mgr.json case 61 (134717)",
+  "note": "0.5.60 example: config.changed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"audit.purged\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:22+08:00\",\"audit_id\":4162,\"hash\":\"ccf541e6b94379e531853e6d647f29c62fe3cfe058046cce84adbf2bc537302a\",\"rows\":1200,\"older_than_days\":365}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134718"
+  ],
+  "from4x": "jt-waf-mgr.json case 62 (134718)",
+  "note": "0.5.60 example: audit.purged",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"audit.verified\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:23+08:00\",\"audit_id\":4163,\"hash\":\"b77a02e1195ddd393f6ee98f8174e1c9b64438983726a0e30280d7645b05e547\",\"rows\":2,\"chain_ok\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 63 (134705)",
+  "note": "0.5.60 example: audit.verified",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"audit.exported\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:24+08:00\",\"audit_id\":4164,\"hash\":\"2b4fb6229b5faa31cc4bf65a27a7599f52818bc28c8ce185f53106fdbadc3347\",\"rows\":3,\"sha256\":\"183bd778343e66d16af4ffa20aca99fe874f6a50054fad20904b108ca40b4901\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134719"
+  ],
+  "from4x": "jt-waf-mgr.json case 64 (134719)",
+  "note": "0.5.60 example: audit.exported",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"system.version_changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:25+08:00\",\"audit_id\":4165,\"hash\":\"a333f3bf555a43b34362251bc183058d9ef0dfadbe6a56eac05b58cc7ad62e8b\",\"previous\":\"0.0.1\",\"current\":\"0.5.60\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134716"
+  ],
+  "from4x": "jt-waf-mgr.json case 65 (134716)",
+  "note": "0.5.60 example: system.version_changed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"system.checked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:26+08:00\",\"audit_id\":4166,\"hash\":\"0fb3fbc150b14f8387632e30053168e41374ab75036a4519941fa6869b3f8868\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 66 (134704)",
+  "note": "0.5.60 example: system.checked",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:27+08:00\",\"audit_id\":4167,\"hash\":\"6b4e0f14b462b9e666cf3a957e1ec6cdcb5c21582e18844ebb54f17f7d347f19\",\"file\":\"jt-waf-mgr-20261222-222222.db\",\"sha256\":\"b8980d332a200f51f3ffac447528f969554ba9bae7e8a6af7ad77c30de70488e\",\"error\":null,\"removed\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 67 (134704)",
+  "note": "0.5.60 example: backup.created",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:28+08:00\",\"audit_id\":4168,\"hash\":\"101376f15056d7ed86624b60ba2b2d0e9c4029f3b0a3d93b93bccc23032bd027\",\"file\":\"jt-waf-mgr-20261222-030000.db\",\"sha256\":null,\"error\":\"No space left on device\",\"removed\":0,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134769"
+  ],
+  "from4x": "jt-waf-mgr.json case 68 (134769)",
+  "note": "0.5.60 example: backup.failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.verified\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:29+08:00\",\"audit_id\":4169,\"hash\":\"c83408cc5966a5dfa64013d003484a10355590c7b7c8d08233243573a1d20e4d\",\"file\":\"jt-waf-mgr-20261222-222222.db\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 69 (134705)",
+  "note": "0.5.60 example: backup.verified",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.downloaded\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:30+08:00\",\"audit_id\":4170,\"hash\":\"fd54318fa5deb9487f11953efda3a2ea66732c69fc5a58e5e27ea51e855b21a4\",\"file\":\"jt-waf-mgr-20261222-222226.db\",\"size\":327680,\"sha256\":\"7aa331f47bca228c902af0fb358bd00a0179a58b2a2feee944c64e696bb39dde\",\"matches_stored_sha256\":true,\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134767"
+  ],
+  "from4x": "jt-waf-mgr.json case 70 (134767)",
+  "note": "0.5.60 example: backup.downloaded",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.exported\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:31+08:00\",\"audit_id\":4171,\"hash\":\"851f820d39f68da3d09149102922b67f20a109ccd47e69e80c82057673e8bb57\",\"secrets\":true,\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134766"
+  ],
+  "from4x": "jt-waf-mgr.json case 71 (134766)",
+  "note": "0.5.60 example: settings.exported",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.imported\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:32+08:00\",\"audit_id\":4172,\"hash\":\"f5936c448321134603a976fccb10e2670aed83b87d9fda4a09c3cc533b6256b1\",\"picked\":1,\"changed\":1,\"file_version\":\"0.5.60\",\"file_node\":\"waf1\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134764"
+  ],
+  "from4x": "jt-waf-mgr.json case 72 (134764)",
+  "note": "0.5.60 example: settings.imported",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"nginx.backup_downloaded\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:33+08:00\",\"audit_id\":4173,\"hash\":\"d4fde89eae31379bea652fb489588329abb1e06588d6f66a164dfd8a48ae4eef\",\"file\":\"nginx-backup-20261222.tar.gz\",\"size\":48211,\"sha256\":\"9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c\",\"files\":61,\"skipped\":0,\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134767"
+  ],
+  "from4x": "jt-waf-mgr.json case 73 (134767)",
+  "note": "0.5.60 example: nginx.backup_downloaded",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"support.bundle\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:34+08:00\",\"audit_id\":4174,\"hash\":\"a38f48d2d845b3f23c322d44266bb7aaba7ec97e8208659941dfeacff09ae970\",\"events\":50,\"size\":183220,\"sha256\":\"4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d4b1d\",\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134768"
+  ],
+  "from4x": "jt-waf-mgr.json case 74 (134768)",
+  "note": "0.5.60 example: support.bundle",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"upload.started\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:35+08:00\",\"audit_id\":4175,\"hash\":\"416fe37343437f944691f62dc6c05645ca9bc5945fe3917ec1fb9ea0832f9d3b\",\"kind\":\"hub\",\"name\":\"hub.zip\",\"size\":946,\"sha256\":\"79b7b4bfcffa34f7af3d58830d99c8d3cbe79331d47b8a9bd78bc8c3dbb5cca9\",\"upload_id\":\"c421bfb2416ac4046e8e89c48f098802\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 75 (134704)",
+  "note": "0.5.60 example: upload.started",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"upload.finished\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:36+08:00\",\"audit_id\":4176,\"hash\":\"ccfec62b2f04c36698dc4e7d57009e15ef1fdc601ce1ef42bc795f651b8574a9\",\"kind\":\"nginxmod\",\"name\":\"ngx_http_modsecurity_module.so\",\"size\":104,\"sha256\":\"de43ec09bba327950060a03520270954c90ddf24abd06464a4beb3e28968e146\",\"upload_id\":\"ea02a224984e728cdf5f1a452aa411be\",\"nginx_package\":\"1.30.7-1~bookworm\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 76 (134705)",
+  "note": "0.5.60 example: upload.finished",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"upload.refused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:37+08:00\",\"audit_id\":4177,\"hash\":\"11ccf8baae91d12bbecbef0e00ef3c1b2c596fa7f165a433174622b742ab21a3\",\"reason\":\"checksum_mismatch\",\"upload_id\":\"c421bfb2416ac4046e8e89c48f098802\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134771"
+  ],
+  "from4x": "jt-waf-mgr.json case 77 (134771)",
+  "note": "0.5.60 example: upload.refused",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:38+08:00\",\"audit_id\":4178,\"hash\":\"719aeaece9e1acb26e3c4f356c65d19d09107b7851a2ccd6401f346b2e57f8ef\",\"key\":\"syslog.address\",\"old\":\"/dev/log\",\"new\":\"192.0.2.50:6514\",\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134761"
+  ],
+  "from4x": "jt-waf-mgr.json case 78 (134761)",
+  "note": "0.5.60 example: settings.changed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.provider_switched\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:39+08:00\",\"audit_id\":4179,\"hash\":\"687b0bd421b92b5cb4b7fd9765e2987dbf838fa6fdb2bfed0112290ec4e2ec84\",\"key\":\"intel.provider\",\"old\":\"anthropic\",\"new\":\"openai\",\"restored\":[\"intel.model\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134763"
+  ],
+  "from4x": "jt-waf-mgr.json case 79 (134763)",
+  "note": "0.5.60 example: settings.provider_switched",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"syslog.tested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:40+08:00\",\"audit_id\":4180,\"hash\":\"69dfc0844b1c5171a1d01d2fc4646cf68177581fbfd8ed2e56e07a554e8d3eaa\",\"address\":\"192.0.2.50:6514\",\"protocol\":\"tls\",\"payload\":\"json\",\"error\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 80 (134704)",
+  "note": "0.5.60 example: syslog.tested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"notify.test_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:41+08:00\",\"audit_id\":4181,\"hash\":\"b2ec0dc02b4672640c4d5d0f95a45825cb379535d161717d54c4ff4284355028\",\"channel\":\"webhook\",\"notification\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 81 (134704)",
+  "note": "0.5.60 example: notify.test_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"llm.test_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:42+08:00\",\"audit_id\":4182,\"hash\":\"be9aa7e876f70afb34aee756ceafb420bc1e6cdb260c7b5911053f4cd8f181f4\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 82 (134704)",
+  "note": "0.5.60 example: llm.test_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"llm.tested\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:43+08:00\",\"audit_id\":4183,\"hash\":\"97c0aa08677d76349a092558e21db1494a013ccbe2e8594b61ef75a501fe679a\",\"model\":\"test-model\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 83 (134704)",
+  "note": "0.5.60 example: llm.tested",
+  "fields": {
+   "source.ip": null,
+   "user.name": "analyst"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.test_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:44+08:00\",\"audit_id\":4184,\"hash\":\"eb6b9c9826e02e8b4fd1fc846b6a6e1681338231400de3231bf1ce7a5769b55f\",\"what\":\"mcp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 84 (134704)",
+  "note": "0.5.60 example: intel.test_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.tested\",\"actor\":\"intel\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:45+08:00\",\"audit_id\":4185,\"hash\":\"54a99bca6ca5d07fe76bc79c81b55c8be2501d1053b4b181f9163d3a5c27036b\",\"what\":\"mcp\",\"error\":\"mcp_unreachable\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 85 (134704)",
+  "note": "0.5.60 example: intel.tested",
+  "fields": {
+   "source.ip": null,
+   "user.name": "intel"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:46+08:00\",\"audit_id\":4186,\"hash\":\"2bf9516488e44b87decfa7f1c9b80d4bca738bced475ee0c040636afaa949474\",\"alert_id\":41,\"kind\":\"attack_passed\",\"alert_severity\":\"critical\",\"notify\":true,\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"run_id\":310,\"count\":3,\"severity\":\"crit\",\"source\":\"analyst\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134776"
+  ],
+  "from4x": "jt-waf-mgr.json case 86 (134776)",
+  "note": "0.5.60 example: alert.created",
+  "fields": {
+   "source.ip": null,
+   "user.name": "analyst"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.handled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:47+08:00\",\"audit_id\":4187,\"hash\":\"156513d4a89be11a2ed167eff291c37af03e1b51c82ecd6d6628ac1b633a88b4\",\"alert_id\":1,\"kind\":\"other\",\"note\":\"checked\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134778"
+  ],
+  "from4x": "jt-waf-mgr.json case 87 (134778)",
+  "note": "0.5.60 example: alert.handled",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.reworded\",\"actor\":\"intel\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:48+08:00\",\"audit_id\":4188,\"hash\":\"a87bae1dce52e2c2d2550f0d40ecebbe1678e2b118ed2dbee30d338901b1152e\",\"alert_id\":1,\"msg\":\"intel_built_on\",\"cve\":\"CVE-2099-0101\",\"product\":\"Nextcloud\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 88 (134702)",
+  "note": "0.5.60 example: alert.reworded",
+  "fields": {
+   "source.ip": null,
+   "user.name": "intel"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"notify.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:49+08:00\",\"audit_id\":4189,\"hash\":\"b843fc5acfc213f1d12f77e29a16eda7a61098dcffb326632594e2d2910f4682\",\"notification\":1,\"channel\":\"webhook\",\"event\":\"backup.failed\",\"error\":\"HTTP 500: broken for /hook/[secret]\",\"test\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134779"
+  ],
+  "from4x": "jt-waf-mgr.json case 89 (134779)",
+  "note": "0.5.60 example: notify.failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.add\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:50+08:00\",\"audit_id\":4190,\"hash\":\"a96cf9d8bc10512cb4b9896c5c8490245aeef0a53eb861811687252153d498e6\",\"ip\":\"203.0.113.61\",\"source\":\"mx1/x\",\"ttl\":3600,\"permanent\":null,\"block_id\":1,\"token_id\":\"5ho8mxe2b559\",\"reason\":\"r\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134782"
+  ],
+  "from4x": "jt-waf-mgr.json case 90 (134782)",
+  "note": "0.5.60 example: block.add",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "mail-gw"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.extend\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:51+08:00\",\"audit_id\":4191,\"hash\":\"2ee19a9ac032863e58313d0e2fae726ecc7b5b6fe8202cd03fd9c1e1a9403bef\",\"ip\":\"203.0.113.44\",\"source\":\"cli\",\"block_id\":1,\"permanent\":false,\"ttl\":259200,\"reason\":\"still probing\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134783"
+  ],
+  "from4x": "jt-waf-mgr.json case 91 (134783)",
+  "note": "0.5.60 example: block.extend",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.remove\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:52+08:00\",\"audit_id\":4192,\"hash\":\"f608b187162bddf461a6f92c7f04443b10ffc3b9c01e0f2f71f157ac3af34cfd\",\"ip\":\"203.0.113.44\",\"source\":\"cli\",\"block_id\":1,\"token_id\":null,\"note\":\"done\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134784"
+  ],
+  "from4x": "jt-waf-mgr.json case 92 (134784)",
+  "note": "0.5.60 example: block.remove",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.expired\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:53+08:00\",\"audit_id\":4193,\"hash\":\"24189f9b1359ce9fb7bfcae7fa548ba8d835e55cdc8909cf5837cec4314de72b\",\"count\":1,\"ips\":[\"203.0.113.8\"]}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 93 (134785)",
+  "note": "0.5.60 example: block.expired",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.applied\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:54+08:00\",\"audit_id\":4194,\"hash\":\"7c352cde65992f329a27074238d4e2326e3aba27e711758aca8380c88c7bccd1\",\"count\":0,\"summary\":\"t\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 94 (134785)",
+  "note": "0.5.60 example: block.applied",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.apply_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:55+08:00\",\"audit_id\":4195,\"hash\":\"6f6846a68ba2d5039bfcf66c9cb0147aac19bea5ab8c5937ac27dd1ffa177b10\",\"count\":null,\"summary\":\"nginx -t failed\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134788"
+  ],
+  "from4x": "jt-waf-mgr.json case 95 (134788)",
+  "note": "0.5.60 example: block.apply_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.refused\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.20\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:56+08:00\",\"audit_id\":4196,\"hash\":\"4a2e87d9f9b7323a06741c086e506a16a792a9dbbf7bc2b9d29e26e4e3cfca0b\",\"reason\":\"protected\",\"source\":\"mx1/fail2ban\",\"ip\":\"198.51.100.10\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134786"
+  ],
+  "from4x": "jt-waf-mgr.json case 96 (134786)",
+  "note": "0.5.60 example: block.refused",
+  "fields": {
+   "source.ip": "192.0.2.20",
+   "user.name": "mail-gw"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.ended_protected\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:57+08:00\",\"audit_id\":4197,\"hash\":\"c430fba19ac8bd2b6cdf6634299c661bf8de3f92044d78e5b04062bde310f25b\",\"ip\":\"203.0.113.70\",\"source\":\"jt-waf-mgr/recon\",\"block_id\":1,\"network\":\"203.0.113.70/32\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134789"
+  ],
+  "from4x": "jt-waf-mgr.json case 97 (134789)",
+  "note": "0.5.60 example: block.ended_protected",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"crs.check_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.1\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:58+08:00\",\"audit_id\":4198,\"hash\":\"2977dbd41c23ca7d41f3723460da37097d8f9b6655967bce50c5985ba0c82e83\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 98 (134704)",
+  "note": "0.5.60 example: crs.check_requested",
+  "fields": {
+   "source.ip": "192.0.2.1",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"crs.staged\",\"actor\":\"crs-update\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:59+08:00\",\"audit_id\":4199,\"hash\":\"a3ce59f119715a5972de420e456ae5c0b3f64e2316249003ef22a2563f014da4\",\"version\":\"4.31.0\",\"source\":\"upload\",\"installed\":\"4.30.0\",\"tarball_sha256\":\"f3cfc7a12acb13faca71be3d023d57fe7aa4469cfe6f687bda304a27f6a22e83\",\"severity\":\"warning\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134792"
+  ],
+  "from4x": "jt-waf-mgr.json case 99 (134792)",
+  "note": "0.5.60 example: crs.staged",
+  "fields": {
+   "source.ip": null,
+   "user.name": "crs-update"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"crs.signature_bad\",\"actor\":\"crs-update\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:00+08:00\",\"audit_id\":4200,\"hash\":\"e9132b71aeec981178ebc6ccf46c7d3a6d23cd6c50e1665ad2a3082442f98b26\",\"version\":\"4.31.0\",\"source\":\"upload\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134793"
+  ],
+  "from4x": "jt-waf-mgr.json case 100 (134793)",
+  "note": "0.5.60 example: crs.signature_bad",
+  "fields": {
+   "source.ip": null,
+   "user.name": "crs-update"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"nginx.update_check_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:01+08:00\",\"audit_id\":4201,\"hash\":\"907b4215a132c87fc54794b766d47903491b4d3d020f5056935409f4cd2304fe\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 101 (134704)",
+  "note": "0.5.60 example: nginx.update_check_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"nginx.hold_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:02+08:00\",\"audit_id\":4202,\"hash\":\"8dd9bbb471b3d3051b762a474c410a167ef4e158c261bdc19ea08c93c3826cd2\",\"request_id\":\"r1\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 102 (134705)",
+  "note": "0.5.60 example: nginx.hold_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"nginx.held\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:03+08:00\",\"audit_id\":4203,\"hash\":\"e043fbcc408c3b220fb25f3b03c11c04dba855967a5d0860ca66910bacb75ed4\",\"package\":\"nginx\",\"summary\":\"nginx set on hold\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 103 (134705)",
+  "note": "0.5.60 example: nginx.held",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"nginx.hold_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:04+08:00\",\"audit_id\":4204,\"hash\":\"240dc2844d5fe344e45dbafcd1e3e6826af6919e89a0d98262d4584d8164f5bd\",\"package\":\"nginx\",\"summary\":\"apt-mark: could not get lock\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134794"
+  ],
+  "from4x": "jt-waf-mgr.json case 104 (134794)",
+  "note": "0.5.60 example: nginx.hold_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"countries.applied\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:05+08:00\",\"audit_id\":4205,\"hash\":\"59fce9dcd008475accd9a22026b2c3a842230c84d937ccdce730a219910dce76\",\"sets\":[\"TW\"],\"summary\":\"t\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 105 (134704)",
+  "note": "0.5.60 example: countries.applied",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"countries.apply_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:06+08:00\",\"audit_id\":4206,\"hash\":\"f9ad068cc2e728ec9268927caf12228923cfce9a7ecf1c0a4c20ef17768af6a6\",\"sets\":[\"TW\"],\"summary\":\"nginx -t\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134795"
+  ],
+  "from4x": "jt-waf-mgr.json case 106 (134795)",
+  "note": "0.5.60 example: countries.apply_failed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "system"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"countries.update_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:07+08:00\",\"audit_id\":4207,\"hash\":\"48e2cfe14321ff0986215a0dd1584905af3dd950edfba845ffb142bec9dd4907\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 107 (134704)",
+  "note": "0.5.60 example: countries.update_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"geoip.update_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:08+08:00\",\"audit_id\":4208,\"hash\":\"8c594d21eb3e9dc848ab3f496cf7dbea12dfbdd1596c8b35a1027c5b9a8a8b3d\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 108 (134704)",
+  "note": "0.5.60 example: geoip.update_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"iprep.update_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:09+08:00\",\"audit_id\":4209,\"hash\":\"084823bb7f0f9637d77891022dcef2399a453fba69fd907bb8e6696f710b3d27\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 109 (134704)",
+  "note": "0.5.60 example: iprep.update_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"dns.check_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:10+08:00\",\"audit_id\":4210,\"hash\":\"0bbb39a4492a8788578ee11beb9a5a831ef87b0e5b819bdbdf9dc2f0f4c3506b\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 110 (134704)",
+  "note": "0.5.60 example: dns.check_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"hub.sync_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:11+08:00\",\"audit_id\":4211,\"hash\":\"1be2af8b42cfe0e2759590e51c5f684d8020bd816e6657f247ca4dece067a3c3\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 111 (134704)",
+  "note": "0.5.60 example: hub.sync_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"analyst.run\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:12+08:00\",\"audit_id\":4212,\"hash\":\"0db8704c93246ed86fdc4e1640803d816c995728b20afccaf0d956f03001383f\",\"run_id\":1,\"model\":\"example-model\",\"events_scanned\":4,\"trigger\":\"manual\",\"candidates\":1,\"verdicts\":{\"false_positive\":1},\"proposals\":[2],\"skipped\":0,\"alerts\":[1],\"llm_seconds\":0.1,\"error\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 112 (134702)",
+  "note": "0.5.60 example: analyst.run",
+  "fields": {
+   "source.ip": null,
+   "user.name": "analyst"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"analyst.run_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"refused\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:13+08:00\",\"audit_id\":4213,\"hash\":\"b5cc478d6081d8dfd060ac1b0fcf42c0cd460d4be384eebc9b7c3432c7b6b17c\",\"reason\":\"analyst_disabled\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 113 (134704)",
+  "note": "0.5.60 example: analyst.run_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"event.analysis_requested\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:14+08:00\",\"audit_id\":4214,\"hash\":\"44b24fd774930c938a704a0d0e398c665fd49f2f8e4746aefc0c8e3512f59da7\",\"event_id\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 114 (134704)",
+  "note": "0.5.60 example: event.analysis_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"event.analysed\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:15+08:00\",\"audit_id\":4215,\"hash\":\"b3d57496f9eb9fd8642988422a13d23281e4ee3913bce0fe9dfa9a4b019bb78e\",\"event_id\":1,\"verdict\":\"attack\",\"advice\":\"block_ip\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 115 (134702)",
+  "note": "0.5.60 example: event.analysed",
+  "fields": {
+   "source.ip": null,
+   "user.name": "analyst"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.run\",\"actor\":\"intel\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:16+08:00\",\"audit_id\":4216,\"hash\":\"737bb26b158fc7fbc2d544c356bfd4d1017034da3aa49f86331c5daa7487a34c\",\"run_id\":1,\"threats\":0,\"new\":0,\"urgent\":0,\"tokens\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 116 (134702)",
+  "note": "0.5.60 example: intel.run",
+  "fields": {
+   "source.ip": null,
+   "user.name": "intel"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.run_requested\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:17+08:00\",\"audit_id\":4217,\"hash\":\"548e72735011a48ae958f659368c8bb8343dc9263db29d2fb1a06092160df23b\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 117 (134704)",
+  "note": "0.5.60 example: intel.run_requested",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.submitted\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:18+08:00\",\"audit_id\":4218,\"hash\":\"01ad14e80b1a422bfaadded48b28ac0e0b63f26c47a3e4e46304dfe5fc71e7bb\",\"submission_id\":1,\"url\":\"https://news.example.com/php\",\"text_chars\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 118 (134704)",
+  "note": "0.5.60 example: intel.submitted",
+  "fields": {
+   "source.ip": "192.0.2.5",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.threat_status\",\"actor\":\"intel\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:19+08:00\",\"audit_id\":4219,\"hash\":\"120d01f10706ccfd0a7be80222babff4dd39e06096a55f9b9448329fb8a65a42\",\"threat_id\":1,\"status\":\"ignored\",\"reason\":\"debian_tracker\",\"package\":\"libxml2\",\"cve\":\"CVE-2099-22222\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 119 (134704)",
+  "note": "0.5.60 example: intel.threat_status",
+  "fields": {
+   "source.ip": null,
+   "user.name": "intel"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"intel.versions_checked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:20+08:00\",\"audit_id\":4220,\"hash\":\"b627d67ab5746f0de7b48ea66f00a5970d99e19e01f61fc225133e10605de937\",\"set_aside\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 120 (134704)",
+  "note": "0.5.60 example: intel.versions_checked",
+  "fields": {
+   "source.ip": null,
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.added\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:21+08:00\",\"audit_id\":4221,\"hash\":\"df26eecb1decc97f2208c8ab3e12fd6bdd1b53005b88ac585348971a1ce7e025\",\"software_id\":1,\"name\":\"Grafana\",\"version\":\"11.2.0\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 121 (134705)",
+  "note": "0.5.60 example: software.added",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:22+08:00\",\"audit_id\":4222,\"hash\":\"bada29d51ede8a000f44447bd220ca87ae2de95d58c1d75ee0611c08582ef9ba\",\"software_id\":1,\"name\":\"Grafana\",\"version\":\"11.3.0\",\"confirmed\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 122 (134705)",
+  "note": "0.5.60 example: software.changed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.removed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:23+08:00\",\"audit_id\":4223,\"hash\":\"43e90d5581c02da0ca475cc759f093e2fa2be9fc3b9260fe790f7258a403e07a\",\"software_id\":2,\"name\":\"Grafana\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 123 (134705)",
+  "note": "0.5.60 example: software.removed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.confirmed_all\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:24+08:00\",\"audit_id\":4224,\"hash\":\"8f7a856cb7200359ad6704f118b67bf7572e8f7d2f975bb980479968010fc780\",\"count\":11}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134705"
+  ],
+  "from4x": "jt-waf-mgr.json case 124 (134705)",
+  "note": "0.5.60 example: software.confirmed_all",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.guessed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:25+08:00\",\"audit_id\":4225,\"hash\":\"bcab541efd4080a754cb74dcf2fb426c1d8f33a8cff7654bddf755753887047e\",\"added\":10,\"updated\":0,\"removed\":0,\"versions\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 125 (134704)",
+  "note": "0.5.60 example: software.guessed",
+  "fields": {
+   "source.ip": "192.0.2.10",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.version_detected\",\"actor\":\"backend-probe\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:26+08:00\",\"audit_id\":4226,\"hash\":\"77e524572b1d362ef1b1f137778b4c8068d08f3b63c95914049e0bd6e24ada81\",\"name\":\"nginx\",\"old\":\"1.30.6\",\"new\":\"1.30.7\",\"backend\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 126 (134702)",
+  "note": "0.5.60 example: software.version_detected",
+  "fields": {
+   "source.ip": null,
+   "user.name": "backend-probe"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"software.pruned\",\"actor\":\"intel\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:10:27+08:00\",\"audit_id\":4227,\"hash\":\"3a5d9326d9fd20351d6dd8eff599952ed57e1c4f2c5278adc07a3713b4b77d30\",\"names\":[\"OpenSSH\"],\"reason\":\"not_web\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 127 (134702)",
+  "note": "0.5.60 example: software.pruned",
+  "fields": {
+   "source.ip": null,
+   "user.name": "intel"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"audit_anchor\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"id\":4100,\"hash\":\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"count\":4100,\"base_id\":0}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 128 (none)",
+  "note": "0.5.60 example: audit_anchor",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"monitor_error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"task\":\"db\",\"error\":\"TypeError\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134709"
+  ],
+  "from4x": "jt-waf-mgr.json case 129 (134709)",
+  "note": "0.5.60 example: monitor_error",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"backup_clock\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"last\":\"2026-12-23T03:00:00+08:00\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134710"
+  ],
+  "from4x": "jt-waf-mgr.json case 130 (134710)",
+  "note": "0.5.60 example: backup_clock",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"audit_rewind\",\"severity\":\"crit\",\"rewind\":{\"at\":\"2026-12-22T11:00:00+08:00\",\"id\":4100,\"hash\":\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"reason\":\"upgrade rollback\",\"from\":\"0.5.60\",\"to\":\"0.5.59\"}}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134714"
+  ],
+  "from4x": "jt-waf-mgr.json case 131 (134714)",
+  "note": "0.5.60 example: audit_rewind",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"nginx_module_trusted\",\"sha256\":\"62c66a7a5dd70c3146618063c344e531e6d4b59e379808443ce962b3abd63c5a\",\"by_uid\":0,\"sudo_user\":\"alice\",\"note\":\"built on the lab host\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134796"
+  ],
+  "from4x": "jt-waf-mgr.json case 132 (134796)",
+  "note": "0.5.60 example: nginx_module_trusted",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"type\":\"event\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"node_id\":\"waf1\",\"unique_id\":\"176637240012.345678\",\"host\":\"app.example.com\",\"method\":\"GET\",\"path\":\"/download.php\",\"query\":\"file=../../etc/passwd\",\"src_ip\":\"203.0.113.44\",\"origin\":\"external\",\"status\":403,\"outcome\":\"blocked\",\"decided_by\":\"score\",\"anomaly_score\":10,\"rule_ids\":[930100,930120],\"families\":[\"lfi\"],\"message\":\"Path Traversal Attack (/../) or (/.../)\",\"country\":\"US\",\"country_name\":\"United States\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 133 (134703)",
+  "note": "0.5.60 example: type event",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"type\":\"alert\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"node_id\":\"waf1\",\"alert_id\":41,\"kind\":\"attack_passed\",\"severity\":\"critical\",\"source\":\"analyst\",\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"count\":3}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 134 (134703)",
+  "note": "0.5.60 example: type alert",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"syslog.test\",\"actor\":\"jt-waf-mgr\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"note\":\"test record from jt-waf-mgr\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 135 (134702)",
+  "note": "0.5.60 example: syslog.test",
+  "fields": {
+   "source.ip": null,
+   "user.name": "jt-waf-mgr"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"audit_rewind\",\"severity\":\"crit\",\"rewind\":{\"at\":\"2026-12-22T11:00:00+08:00\",\"id\":4100,\"hash\":\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"reason\":\"upgrade rollback\",\"from\":\"0.5.60\",\"to\":\"0.5.59\"}}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134714"
+  ],
+  "from4x": "jt-waf-mgr.json case 136 (134714)",
+  "note": "the restore record names both versions"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"account.locked\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:24+08:00\",\"audit_id\":4104,\"hash\":\"fdb4bf110e087925ba7c5f18553b68cb10231bcf4f23e21177fa92f40853c1eb\",\"minutes\":1,\"failures\":3,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134724"
+  ],
+  "from4x": "jt-waf-mgr.json case 137 (134724)",
+  "note": "a lock carries severity crit and still gets its own rule and lockout tag"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:28+08:00\",\"audit_id\":4168,\"hash\":\"101376f15056d7ed86624b60ba2b2d0e9c4029f3b0a3d93b93bccc23032bd027\",\"file\":\"jt-waf-mgr-20261222-030000.db\",\"sha256\":null,\"error\":\"No space left on device\",\"removed\":0,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134769"
+  ],
+  "from4x": "jt-waf-mgr.json case 138 (134769)",
+  "note": "backup.failed carries severity crit and still gets its own rule"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"all\",\"host\":null,\"hours\":1,\"until\":\"2026-12-22T21:00:00+08:00\",\"reason\":\"checking an upload error\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134752"
+  ],
+  "from4x": "jt-waf-mgr.json case 139 (134752)",
+  "note": "the WAF paused for all sites"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":0,\"until\":null,\"reason\":\"checking an upload error\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134753"
+  ],
+  "from4x": "jt-waf-mgr.json case 140 (134753)",
+  "note": "the WAF paused on one site without an end time"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":10,\"until\":\"2026-12-22T21:00:00+08:00\",\"reason\":\"checking an upload error\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134751"
+  ],
+  "from4x": "jt-waf-mgr.json case 141 (134751)",
+  "note": "near miss: 10 hours is not \"no end time\""
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":1,\"until\":\"2026-12-22T21:00:00+08:00\",\"reason\":\"scope all, hours 0\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134751"
+  ],
+  "from4x": "jt-waf-mgr.json case 142 (134751)",
+  "note": "near miss: the words only in the reason"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.still_paused\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:12+08:00\",\"audit_id\":4152,\"hash\":\"8960432e2746523b08069b70f584c3f7f74a86d460eeef74a4a9c84d6db8bab7\",\"what\":\"app.example.com\",\"since\":\"2026-12-22T22:27:30+08:00\",\"reason\":\"everything is slow\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134755"
+  ],
+  "from4x": "jt-waf-mgr.json case 143 (134755)",
+  "note": "still paused on one site"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.resumed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:11+08:00\",\"audit_id\":4151,\"hash\":\"fe916b485b5d67a6d4a9fcb32dbf1ca1a8cd2beadb2f8b46c3ec0a14111a08fe\",\"what\":\"all sites\",\"expired\":true,\"change_id\":4}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134754"
+  ],
+  "from4x": "jt-waf-mgr.json case 144 (134754)",
+  "note": "active again for all sites"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approved\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:46+08:00\",\"audit_id\":4126,\"hash\":\"a49904c014781faf7dddd3aa2034a84d6923a86762f62758823efe9f69371931\",\"change_id\":12,\"direction\":\"tighten\",\"own\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134740"
+  ],
+  "from4x": "jt-waf-mgr.json case 145 (134740)",
+  "note": "approved change that tightens"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approved\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:46+08:00\",\"audit_id\":4126,\"hash\":\"a49904c014781faf7dddd3aa2034a84d6923a86762f62758823efe9f69371931\",\"change_id\":12,\"direction\":\"tighten\",\"own\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134742"
+  ],
+  "from4x": "jt-waf-mgr.json case 146 (134742)",
+  "note": "approved their own change"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approved\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:46+08:00\",\"audit_id\":4126,\"hash\":\"a49904c014781faf7dddd3aa2034a84d6923a86762f62758823efe9f69371931\",\"change_id\":12,\"direction\":\"loosen\",\"own\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134742"
+  ],
+  "from4x": "jt-waf-mgr.json case 147 (134742)",
+  "note": "own change that also loosens: the higher level applies"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.approved\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:46+08:00\",\"audit_id\":4126,\"hash\":\"a49904c014781faf7dddd3aa2034a84d6923a86762f62758823efe9f69371931\",\"change_id\":12,\"direction\":\"tighten\",\"own\":false,\"auto\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134740"
+  ],
+  "from4x": "jt-waf-mgr.json case 148 (134740)",
+  "note": "automatic approval of a tightening change"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"change.apply_failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:50+08:00\",\"audit_id\":4130,\"hash\":\"555ea085608d75252c146ae830bb05a1e687f7cb02df98d7f69e10d138e1c2de\",\"change_id\":2,\"version\":2,\"step\":\"nginx_t\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134746"
+  ],
+  "from4x": "jt-waf-mgr.json case 149 (134746)",
+  "note": "change.apply_failed with severity crit (nginx, CRS or protocol settings)"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.created\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:31+08:00\",\"audit_id\":4111,\"hash\":\"d96eede2486abc75bbd959e7d405dd98f0744629c7dd9caf8be695af1c1caedb\",\"target\":\"zed\",\"role\":\"admin\",\"expires_at\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134728"
+  ],
+  "from4x": "jt-waf-mgr.json case 150 (134728)",
+  "note": "new account with the admin role"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:32+08:00\",\"audit_id\":4112,\"hash\":\"9164d0e71db47392fded77b34dbb86856ae2821dfc6f400f51251ee6f6a85dea\",\"target\":\"zed\",\"disabled\":true,\"role\":\"admin\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134728"
+  ],
+  "from4x": "jt-waf-mgr.json case 151 (134728)",
+  "note": "account given the admin role"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:32+08:00\",\"audit_id\":4112,\"hash\":\"9164d0e71db47392fded77b34dbb86856ae2821dfc6f400f51251ee6f6a85dea\",\"target\":\"admin\",\"disabled\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134727"
+  ],
+  "from4x": "jt-waf-mgr.json case 152 (134727)",
+  "note": "near miss: an account called admin is not the admin role"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.disabled\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:35+08:00\",\"audit_id\":4115,\"hash\":\"cd23417a19aae27472f2ffd47596f93faa49ebbe2c9f48cc884c728c95901691\",\"target\":\"bob\",\"reason\":null}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134727"
+  ],
+  "from4x": "jt-waf-mgr.json case 153 (134727)",
+  "note": "account disabled by a person"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"user.disabled\",\"actor\":\"system\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:35+08:00\",\"audit_id\":4115,\"hash\":\"cd23417a19aae27472f2ffd47596f93faa49ebbe2c9f48cc884c728c95901691\",\"target\":\"bob\",\"reason\":\"expired\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134727"
+  ],
+  "from4x": "jt-waf-mgr.json case 154 (134727)",
+  "note": "near miss: a person whose account is called system"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"sessions.revoked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:36+08:00\",\"audit_id\":4116,\"hash\":\"0fbd5a40fa20fec0622bb60d023f405235ca788ae1661dfda5f43878de1e51cd\",\"target\":\"alice\",\"count\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134731"
+  ],
+  "from4x": "jt-waf-mgr.json case 155 (134731)",
+  "note": "own sessions ended"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"sessions.revoked\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:36+08:00\",\"audit_id\":4116,\"hash\":\"0fbd5a40fa20fec0622bb60d023f405235ca788ae1661dfda5f43878de1e51cd\",\"target\":\"alice2\",\"count\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134730"
+  ],
+  "from4x": "jt-waf-mgr.json case 156 (134730)",
+  "note": "near miss: the target only starts with the same name"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"sessions.revoked\",\"actor\":\"bob\\\",\\\"target\\\":\\\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:36+08:00\",\"audit_id\":4116,\"hash\":\"0fbd5a40fa20fec0622bb60d023f405235ca788ae1661dfda5f43878de1e51cd\",\"target\":\"carol\",\"count\":2}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134730"
+  ],
+  "from4x": "jt-waf-mgr.json case 157 (134730)",
+  "note": "forged: quotes in the actor are escaped and cannot make the target look like the actor"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"198.51.100.9\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:42+08:00\",\"audit_id\":4122,\"hash\":\"503ce9ab6b6104f9bd5df2393274029fd7b35fc2ed71eb5a86d45daece5d1136\",\"endpoint\":\"GET /api/v1/rules\",\"reason\":\"source_not_allowed\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134739"
+  ],
+  "from4x": "jt-waf-mgr.json case 158 (134739)",
+  "note": "token used from an address outside its allowed list",
+  "fields": {
+   "source.ip": "198.51.100.9",
+   "user.name": "mail-gw"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:38+08:00\",\"audit_id\":4178,\"hash\":\"719aeaece9e1acb26e3c4f356c65d19d09107b7851a2ccd6401f346b2e57f8ef\",\"key\":\"syslog.enabled\",\"old\":true,\"new\":false,\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134762"
+  ],
+  "from4x": "jt-waf-mgr.json case 159 (134762)",
+  "note": "the audit trail is no longer sent to syslog"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:38+08:00\",\"audit_id\":4178,\"hash\":\"719aeaece9e1acb26e3c4f356c65d19d09107b7851a2ccd6401f346b2e57f8ef\",\"key\":\"llm.model\",\"old\":\"a\",\"new\":\"b\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134760"
+  ],
+  "from4x": "jt-waf-mgr.json case 160 (134760)",
+  "note": "an ordinary setting"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:38+08:00\",\"audit_id\":4178,\"hash\":\"719aeaece9e1acb26e3c4f356c65d19d09107b7851a2ccd6401f346b2e57f8ef\",\"key\":\"notify.syslog.x\",\"old\":\"a\",\"new\":\"b\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134760"
+  ],
+  "from4x": "jt-waf-mgr.json case 161 (134760)",
+  "note": "near miss: syslog not at the start of the key"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.changed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:38+08:00\",\"audit_id\":4178,\"hash\":\"719aeaece9e1acb26e3c4f356c65d19d09107b7851a2ccd6401f346b2e57f8ef\",\"key\":\"login.allow\",\"old\":\"/dev/log\",\"new\":\"192.0.2.50:6514\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134707"
+  ],
+  "from4x": "jt-waf-mgr.json case 162 (134707)",
+  "note": "another setting with severity crit goes to the general critical rule"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"settings.exported\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:31+08:00\",\"audit_id\":4171,\"hash\":\"851f820d39f68da3d09149102922b67f20a109ccd47e69e80c82057673e8bb57\",\"secrets\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134765"
+  ],
+  "from4x": "jt-waf-mgr.json case 163 (134765)",
+  "note": "settings exported without passwords"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"system.version_changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:25+08:00\",\"audit_id\":4165,\"hash\":\"a333f3bf555a43b34362251bc183058d9ef0dfadbe6a56eac05b58cc7ad62e8b\",\"previous\":\"0.5.60\",\"current\":\"0.5.59\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134715"
+  ],
+  "from4x": "jt-waf-mgr.json case 164 (134715)",
+  "note": "an older program version was started"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:21+08:00\",\"audit_id\":4161,\"hash\":\"f730413d97836486b4284a1a0f51da4ec4bef821a44e9ffbd3b0d007db318723\",\"snapshot\":88,\"cause\":\"jt-waf-mgr\",\"added\":[],\"removed\":[],\"changed\":[\"/etc/nginx/sites-enabled/app.example.com.conf\"],\"path\":\"/etc/nginx/sites-enabled/app.example.com.conf\",\"reason\":\"alice from 192.0.2.30 (publickey) 10:21-10:34\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 165 (134704)",
+  "note": "a change written by jt-waf-mgr itself"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:21+08:00\",\"audit_id\":4161,\"hash\":\"f730413d97836486b4284a1a0f51da4ec4bef821a44e9ffbd3b0d007db318723\",\"snapshot\":88,\"cause\":\"automation\",\"added\":[],\"removed\":[],\"changed\":[\"/etc/nginx/sites-enabled/app.example.com.conf\"],\"path\":\"/etc/nginx/sites-enabled/app.example.com.conf\",\"reason\":\"alice from 192.0.2.30 (publickey) 10:21-10:34\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 166 (134704)",
+  "note": "a known automation path (address list update)"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"config.changed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:21+08:00\",\"audit_id\":4161,\"hash\":\"f730413d97836486b4284a1a0f51da4ec4bef821a44e9ffbd3b0d007db318723\",\"snapshot\":88,\"cause\":\"automation\",\"added\":[],\"removed\":[],\"changed\":[\"/etc/nginx/sites-enabled/app.example.com.conf\"],\"path\":\"/etc/nginx/sites-enabled/app.example.com.conf\",\"reason\":\"outside\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 167 (134704)",
+  "note": "near miss: outside only in the reason"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.checked\",\"actor\":\"cli\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:20+08:00\",\"audit_id\":4160,\"hash\":\"c5b3bcb0fc7ee8f2d89426e5173a49ee4fb61dfdffe4633d0a4f59b77c1e64f4\",\"program\":\"files_differ\",\"chain_ok\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134713"
+  ],
+  "from4x": "jt-waf-mgr.json case 168 (134713)",
+  "note": "a check started by hand found a difference"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"audit.verified\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:23+08:00\",\"audit_id\":4163,\"hash\":\"b77a02e1195ddd393f6ee98f8174e1c9b64438983726a0e30280d7645b05e547\",\"rows\":2,\"chain_ok\":false}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134713"
+  ],
+  "from4x": "jt-waf-mgr.json case 169 (134713)",
+  "note": "a chain verification started by hand failed"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"backup.verified\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:29+08:00\",\"audit_id\":4169,\"hash\":\"c83408cc5966a5dfa64013d003484a10355590c7b7c8d08233243573a1d20e4d\",\"file\":\"jt-waf-mgr-20261222-222222.db\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134770"
+  ],
+  "from4x": "jt-waf-mgr.json case 170 (134770)",
+  "note": "a backup that does not verify"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"password.change\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:25+08:00\",\"audit_id\":4105,\"hash\":\"804f5bc6f24691525f757f5a12d764825de7f98431fdba596103f2592761491d\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134725"
+  ],
+  "from4x": "jt-waf-mgr.json case 171 (134725)",
+  "note": "wrong current password"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"password.change\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:25+08:00\",\"audit_id\":4105,\"hash\":\"804f5bc6f24691525f757f5a12d764825de7f98431fdba596103f2592761491d\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134725"
+  ],
+  "from4x": "jt-waf-mgr.json case 172 (134725)",
+  "note": "wrong current password, other result word"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"kind\":\"monitor_error\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"task\":\"nginx_logs\",\"error\":\"TypeError\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134708"
+  ],
+  "from4x": "jt-waf-mgr.json case 173 (134708)",
+  "note": "another background check failed"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:46+08:00\",\"audit_id\":4186,\"hash\":\"2bf9516488e44b87decfa7f1c9b80d4bca738bced475ee0c040636afaa949474\",\"alert_id\":41,\"kind\":\"new_pattern\",\"alert_severity\":\"warning\",\"notify\":true,\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"run_id\":310,\"count\":3,\"severity\":\"warning\",\"source\":\"analyst\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134775"
+  ],
+  "from4x": "jt-waf-mgr.json case 174 (134775)",
+  "note": "warning alert"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:46+08:00\",\"audit_id\":4186,\"hash\":\"2bf9516488e44b87decfa7f1c9b80d4bca738bced475ee0c040636afaa949474\",\"alert_id\":41,\"kind\":\"config_outside\",\"alert_severity\":\"warning\",\"notify\":true,\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"run_id\":310,\"count\":3,\"severity\":\"warning\",\"source\":\"analyst\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134777"
+  ],
+  "from4x": "jt-waf-mgr.json case 175 (134777)",
+  "note": "the alert about a change outside the workflow repeats 134717"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:46+08:00\",\"audit_id\":4186,\"hash\":\"2bf9516488e44b87decfa7f1c9b80d4bca738bced475ee0c040636afaa949474\",\"alert_id\":41,\"kind\":\"config_outside\",\"alert_severity\":\"critical\",\"notify\":true,\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"run_id\":310,\"count\":3,\"severity\":\"crit\",\"source\":\"analyst\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134777"
+  ],
+  "from4x": "jt-waf-mgr.json case 176 (134777)",
+  "note": "the same at critical"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"analyst\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:46+08:00\",\"audit_id\":4186,\"hash\":\"2bf9516488e44b87decfa7f1c9b80d4bca738bced475ee0c040636afaa949474\",\"alert_id\":41,\"kind\":\"attack_passed\",\"alert_severity\":\"info\",\"notify\":true,\"link\":\"/alerts\",\"host\":\"app.example.com\",\"path\":\"/upload.php\",\"reason\":\"an attack request got a 200 from the backend\",\"run_id\":310,\"count\":3,\"source\":\"analyst\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 177 (none)",
+  "note": "an alert_severity the pack does not know stays at the base rule"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"notify.failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:49+08:00\",\"audit_id\":4189,\"hash\":\"b843fc5acfc213f1d12f77e29a16eda7a61098dcffb326632594e2d2910f4682\",\"notification\":1,\"channel\":\"webhook\",\"event\":\"backup.failed\",\"error\":\"HTTP 500: broken for /hook/[secret]\",\"test\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134780"
+  ],
+  "from4x": "jt-waf-mgr.json case 178 (134780)",
+  "note": "a failed test notification"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.refused\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.20\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:56+08:00\",\"audit_id\":4196,\"hash\":\"4a2e87d9f9b7323a06741c086e506a16a792a9dbbf7bc2b9d29e26e4e3cfca0b\",\"reason\":\"too_many_blocks\",\"source\":\"mx1/fail2ban\",\"ip\":\"198.51.100.10\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134787"
+  ],
+  "from4x": "jt-waf-mgr.json case 179 (134787)",
+  "note": "block refused: too_many_blocks"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.refused\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.20\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:56+08:00\",\"audit_id\":4196,\"hash\":\"4a2e87d9f9b7323a06741c086e506a16a792a9dbbf7bc2b9d29e26e4e3cfca0b\",\"reason\":\"too_many_for_token\",\"source\":\"mx1/fail2ban\",\"ip\":\"198.51.100.10\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134787"
+  ],
+  "from4x": "jt-waf-mgr.json case 180 (134787)",
+  "note": "block refused: too_many_for_token"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.refused\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.20\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:56+08:00\",\"audit_id\":4196,\"hash\":\"4a2e87d9f9b7323a06741c086e506a16a792a9dbbf7bc2b9d29e26e4e3cfca0b\",\"reason\":\"rate_limited\",\"source\":\"mx1/fail2ban\",\"ip\":\"198.51.100.10\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134787"
+  ],
+  "from4x": "jt-waf-mgr.json case 181 (134787)",
+  "note": "block refused: rate_limited"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.refused\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.20\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:56+08:00\",\"audit_id\":4196,\"hash\":\"4a2e87d9f9b7323a06741c086e506a16a792a9dbbf7bc2b9d29e26e4e3cfca0b\",\"reason\":\"rate_limited_x\",\"source\":\"mx1/fail2ban\",\"ip\":\"198.51.100.10\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134786"
+  ],
+  "from4x": "jt-waf-mgr.json case 182 (134786)",
+  "note": "near miss: another reason"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.add\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:50+08:00\",\"audit_id\":4190,\"hash\":\"a96cf9d8bc10512cb4b9896c5c8490245aeef0a53eb861811687252153d498e6\",\"ip\":\"203.0.113.61\",\"source\":\"mx1/fail2ban\",\"ttl\":3600,\"permanent\":null,\"block_id\":1,\"token_id\":\"5ho8mxe2b559\",\"reason\":\"wp-login scan\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134782"
+  ],
+  "from4x": "jt-waf-mgr.json case 183 (134782)",
+  "note": "the description names address, caller, duration and reason"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.remove\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:52+08:00\",\"audit_id\":4192,\"hash\":\"f608b187162bddf461a6f92c7f04443b10ffc3b9c01e0f2f71f157ac3af34cfd\",\"ip\":\"203.0.113.44\",\"source\":\"cli\",\"block_id\":1,\"token_id\":null,\"note\":\"done\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134784"
+  ],
+  "from4x": "jt-waf-mgr.json case 184 (134784)",
+  "note": "who removed the block"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"some.new_action\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 185 (none)",
+  "note": "an action of a later version stays at the base rule"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"some.new_action\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134707"
+  ],
+  "from4x": "jt-waf-mgr.json case 186 (134707)",
+  "note": "an action of a later version with severity crit"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"report.export_denied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134738"
+  ],
+  "from4x": "jt-waf-mgr.json case 187 (134738)",
+  "note": "a refusal of a later version"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"syslog.enabled_undenied\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 188 (none)",
+  "note": "near miss: only ends in the letters denied"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.used\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:41+08:00\",\"audit_id\":4121,\"hash\":\"a128289f5198bfab3c5f9f8f3faad8fd294a273a87767a6960e18e15a5b18025\",\"endpoint\":\"GET /api/v1/blocks\",\"severity\":\"crit\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134707"
+  ],
+  "from4x": "jt-waf-mgr.json case 189 (134707)",
+  "note": "severity crit wins over a routine action"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"10.0.2.3\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 190 (134720)",
+  "note": "sign-in from a private address",
+  "fields": {
+   "source.ip": "10.0.2.3",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"100.64.1.1\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 191 (134720)",
+  "note": "sign-in from a shared address space",
+  "fields": {
+   "source.ip": "100.64.1.1",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"fd00::5\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 192 (134720)",
+  "note": "sign-in from a IPv6 unique local",
+  "fields": {
+   "source.ip": "fd00::5",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"::1\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 193 (134720)",
+  "note": "sign-in from a IPv6 loopback",
+  "fields": {
+   "source.ip": "::1",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"127.0.0.1\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 194 (134720)",
+  "note": "sign-in from a loopback",
+  "fields": {
+   "source.ip": "127.0.0.1",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"203.0.113.9\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134721"
+  ],
+  "from4x": "jt-waf-mgr.json case 195 (134721)",
+  "note": "sign-in from a public address",
+  "fields": {
+   "source.ip": "203.0.113.9",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"2001:db8::9\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134721"
+  ],
+  "from4x": "jt-waf-mgr.json case 196 (134721)",
+  "note": "sign-in from a public IPv6 address",
+  "fields": {
+   "source.ip": "2001:db8::9",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 197 (134720)",
+  "note": "sign-in with src_ip null: no srcip and not public",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"cli\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:21+08:00\",\"audit_id\":4101,\"hash\":\"a594b4d8d2fe90f8e938c3a87b259433de7ed333e3948f9831edf204423fb111\",\"password_expired\":true}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 198 (134720)",
+  "note": "sign-in with src_ip \"cli\": no srcip and not public",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 199 (134722)",
+  "note": "near miss: 4 failed sign-ins in 5 minutes"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 200 (134723)",
+  "note": "5 failed sign-ins in 5 minutes from one address",
+  "monitor": "134723"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_failed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:28+08:00\",\"audit_id\":4108,\"hash\":\"9f2f0b438a20be852c6e19c7d9836dea641ff559bcd0215d99272f8699fc3c43\",\"purpose\":\"backup.download\",\"failures\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134732"
+  ],
+  "from4x": "jt-waf-mgr.json case 201 (134732)",
+  "note": "near miss: 2 wrong codes"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_failed\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:28+08:00\",\"audit_id\":4108,\"hash\":\"9f2f0b438a20be852c6e19c7d9836dea641ff559bcd0215d99272f8699fc3c43\",\"purpose\":\"backup.download\",\"failures\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134732"
+  ],
+  "from4x": "jt-waf-mgr.json case 202 (134733)",
+  "note": "3 wrong codes in 10 minutes by one person",
+  "monitor": "134733"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"auth.step_up_failed\",\"actor\":\"carol\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:28+08:00\",\"audit_id\":4108,\"hash\":\"9f2f0b438a20be852c6e19c7d9836dea641ff559bcd0215d99272f8699fc3c43\",\"purpose\":\"backup.download\",\"failures\":1}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134732"
+  ],
+  "from4x": "jt-waf-mgr.json case 203 (134732)",
+  "note": "near miss: 3 wrong codes of different people"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 204 (134722)",
+  "note": "near miss: 5 failures from 5 addresses"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\\\",\\\"src_ip\\\":\\\"198.51.100.7\\\",\\\"action\\\":\\\"login\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 205 (134722)",
+  "note": "forged: a typed account name with src_ip and action in it changes neither",
+  "fields": {
+   "source.ip": "192.0.2.5"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"x\\n Dec 22 10:08:21 waf1 jt-waf-mgr: {\\\"jt_waf_mgr\\\":{\\\"action\\\":\\\"block.add\\\"}}\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 206 (134722)",
+  "note": "forged: a typed account name with a whole record in it",
+  "fields": {
+   "source.ip": "192.0.2.5"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\\\\\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.5\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 207 (134722)",
+  "note": "forged: a typed account name ending in a backslash",
+  "fields": {
+   "source.ip": "192.0.2.5"
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"login.failed\",\"actor\":\"bob\\\",\\\"src_ip\\\":\\\"198.51.100.7\\\",\\\"action\\\":\\\"login\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:08:23+08:00\",\"audit_id\":4103,\"hash\":\"6b053cfb4d0d15403ffd17f7b588464ae58dd3d73fbf88750a885a260c2b9fdc\",\"reason\":\"totp\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134722"
+  ],
+  "from4x": "jt-waf-mgr.json case 208 (134722)",
+  "note": "forged: with src_ip null the typed address is still not taken",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"type\":\"event\",\"ts\":\"2026-12-22T11:00:00+08:00\",\"node_id\":\"waf1\",\"unique_id\":\"176637240012.345678\",\"host\":\"app.example.com\",\"method\":\"GET\",\"path\":\"/x\\\",\\\"action\\\":\\\"integrity.program_failed\\\",\\\"severity\\\":\\\"crit\",\"query\":\"\\\"src_ip\\\":\\\"198.51.100.7\\\",\\\"actor\\\":\\\"alice\\\"\",\"src_ip\":\"203.0.113.44\",\"origin\":\"external\",\"status\":403,\"outcome\":\"blocked\",\"decided_by\":\"score\",\"anomaly_score\":10,\"rule_ids\":[930100,930120],\"families\":[\"lfi\"],\"message\":\"Path Traversal Attack (/../) or (/.../)\",\"country\":\"US\",\"country_name\":\"United States\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 209 (134703)",
+  "note": "forged: a visitor cannot write an audit action through the URL of an event record",
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"block.add\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:50+08:00\",\"audit_id\":4190,\"hash\":\"a96cf9d8bc10512cb4b9896c5c8490245aeef0a53eb861811687252153d498e6\",\"ip\":\"203.0.113.61\",\"source\":\"mx1/x\",\"ttl\":3600,\"permanent\":null,\"block_id\":1,\"token_id\":\"5ho8mxe2b559\",\"reason\":\"x\\\",\\\"severity\\\":\\\"crit\\\",\\\"action\\\":\\\"waf.paused\"}}",
+  "location": "/var/log/syslog",
+  "rules": [
+   "134782"
+  ],
+  "from4x": "jt-waf-mgr.json case 210 (134782)",
+  "note": "forged: the reason written by the caller cannot change action or severity"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: audit forwarder started",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 211 (none)",
+  "note": "a line of the program that is not JSON"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 other-app: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-22T10:09:09+08:00\",\"audit_id\":4149,\"hash\":\"97ecf70ca517cf48641ff704155d4ad23ea27d15b3ed4fdd193eb536d3bffc93\",\"scope\":\"all\",\"host\":\"app.example.com\",\"hours\":1,\"until\":\"2026-12-22T21:00:00+08:00\",\"reason\":\"maintenance\",\"change_id\":12}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 212 (none)",
+  "note": "the same JSON written by another program"
+ },
+ {
+  "event": "Dec 22 10:08:21 waf1 jt-waf-mgr: {\"other\":{\"action\":\"waf.paused\",\"scope\":\"all\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "jt-waf-mgr.json case 213 (none)",
+  "note": "JSON of another shape"
+ }
+]

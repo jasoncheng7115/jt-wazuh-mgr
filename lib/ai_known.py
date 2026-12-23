@@ -109,12 +109,16 @@ def clean_rule(raw: dict, user: str = '', old: dict | None = None) -> tuple:
     if len(reason) > MAX_REASON or _CTRL.search(reason):
         return None, 'The reason: at most %d characters, one line' % MAX_REASON
     old = old or {}
+    try:
+        until = int(raw.get('until', old.get('until')) or 0)          # 0 = no expiry
+    except (TypeError, ValueError):
+        return None, 'The expiry must be a time'
     rid = str(raw.get('id') or old.get('id') or '')
     if not _ID.match(rid):
         rid = secrets.token_hex(4)
     return {'id': rid, 'rule': rule, 'agent': agent, 'condition': cond, 'reason': reason,
             'enabled': bool(raw.get('enabled', True)), 'by': old.get('by') or user or '',
-            'ts': old.get('ts') or int(time.time())}, None
+            'ts': old.get('ts') or int(time.time()), **({'until': until} if until > 0 else {})}, None
 
 
 def clean_rules(items, old_items=None) -> tuple:
@@ -173,11 +177,19 @@ def is_own(addr, settings: dict) -> bool:
     return any(ip.version == n.version and ip in n for n in _nets(settings))
 
 
+def active(r) -> bool:
+    """A rule in use: enabled and not past its expiry."""
+    if not isinstance(r, dict) or not r.get('enabled', True):
+        return False
+    until = r.get('until') or 0
+    return not until or until > time.time()
+
+
 def rules_for(settings: dict, rule_id, agent_id) -> list:
     """The enabled rules that apply to one incident (rule x agent)."""
     out = []
     for r in (settings or {}).get('known_benign') or []:
-        if not isinstance(r, dict) or not r.get('enabled', True):
+        if not active(r):
             continue
         if r.get('rule') in ('*', str(rule_id)) and r.get('agent') in ('*', str(agent_id)):
             out.append(r)
@@ -238,7 +250,7 @@ def apply(settings: dict, rows: list, base_filters: list, count) -> list:
 def prompt_section(settings: dict) -> str:
     """What the AI chat and investigations are told about known benign activity ('' when none)."""
     nets = (settings or {}).get('own_addresses') or []
-    rules = [r for r in (settings or {}).get('known_benign') or [] if isinstance(r, dict) and r.get('enabled', True)]
+    rules = [r for r in (settings or {}).get('known_benign') or [] if active(r)]
     if not nets and not rules:
         return ''
     lines = ['Known and accepted activity (set by this site\'s administrators, trusted):']

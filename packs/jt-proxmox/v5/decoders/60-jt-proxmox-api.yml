@@ -17,7 +17,8 @@
 #   access-change               POST|PUT|DELETE /access/(users|acl|roles|groups|domains|tfa|password|permissions|openid)...
 #   guest-delete                DELETE /nodes/<node>/(qemu|lxc)/<vmid>
 #   firewall-options-change     PUT /cluster/firewall/options
-#   firewall-change             POST|PUT|DELETE .../firewall[/...]
+#   firewall-change             POST|PUT|DELETE /cluster/firewall, /nodes/<node>/firewall,
+#                               /nodes/<node>/(qemu|lxc)/<vmid>/firewall, /cluster/sdn/vnets/<vnet>/firewall
 #   storage-upload              POST|PUT|DELETE /nodes/<node>/storage/<storage>/(upload|download-url)
 #   backup-job-delete           DELETE /cluster/backup/<id>
 #   cluster-config-change       POST|PUT|DELETE /cluster/(backup|ha|replication|sdn|options|acme|jobs|
@@ -96,7 +97,7 @@ normalize:
   - check: "NOT exists($event.action) AND $http.request.method == 'PUT' AND regex_match($url.path, '^/api2/(json|extjs)/cluster/firewall/options$')"
     map:
       - event.action: firewall-options-change
-  - check: "NOT exists($event.action) AND regex_match($http.request.method, '^(POST|PUT|DELETE)$') AND regex_match($url.path, '/firewall(/|$)')"
+  - check: "NOT exists($event.action) AND regex_match($http.request.method, '^(POST|PUT|DELETE)$') AND regex_match($url.path, '^/api2/(json|extjs)/(cluster|nodes/[^/]+|nodes/[^/]+/(qemu|lxc)/[0-9]+|cluster/sdn/vnets/[^/]+)/firewall(/|$)')"
     map:
       - event.action: firewall-change
   - check: "NOT exists($event.action) AND regex_match($http.request.method, '^(POST|PUT|DELETE)$') AND regex_match($url.path, '^/api2/(json|extjs)/nodes/[^/]+/storage/[^/]+/(upload|download-url)')"

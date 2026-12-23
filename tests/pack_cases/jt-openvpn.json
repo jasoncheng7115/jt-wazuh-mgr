@@ -1,0 +1,1425 @@
+{
+ "pack": "jt-openvpn",
+ "cases_note": "All lines are synthesized from the OpenVPN source code (release/2.4 to 2.6, master) and, for Access Server, from the vendor documentation. None comes from a real server. \"forged\" cases carry client-chosen text that imitates another message or address.",
+ "sandbox_packs": [
+  "jt-opnsense",
+  "jt-synology",
+  "jt-account-guard"
+ ],
+ "cases": [
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "srcuser": "alice"
+   },
+   "note": "multi.c; built-in decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "dstuser": "alice",
+    "srcuser": "alice",
+    "openvpn.tunnel_ip": "10.0.8.6"
+   },
+   "note": "first login of a pair, public address"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "note": "log file, 2.5+ time stamp"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: Wed Oct 21 10:00:00 2026 us=123456 carol/198.51.100.7:5001 MULTI: primary virtual IP for carol/198.51.100.7:5001: 10.0.8.6",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "expect_fields": {
+    "dstuser": "carol",
+    "srcip": "198.51.100.7"
+   },
+   "note": "log file, 2.4 time stamp with microseconds"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/10.0.20.7:5001 MULTI: primary virtual IP for alice/10.0.20.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "first login from a private address: not reported"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: bob/udp4:198.51.100.7:5001 MULTI: primary virtual IP for bob/udp4:198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "dstuser": "bob"
+   },
+   "note": "2.7 prefix, own decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: bob/udp6:[2001:db8::7]:5001 MULTI: primary virtual IP for bob/udp6:[2001:db8::7]:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "expect_fields": {
+    "srcip": "2001:db8::7"
+   },
+   "note": "2.7, IPv6"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: bob/udp4:198.51.100.7:5001 MULTI: primary virtual IP for bob/udp4:198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134911",
+   "expect_level": 2,
+   "note": "2.7 prefix with the built-in decoder: address not proven"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Alice Example/198.51.100.7:5001 MULTI: primary virtual IP for Alice Example/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134916",
+   "expect_level": 4,
+   "expect_fields": {
+    "dstuser": "Alice Example",
+    "srcip": "198.51.100.7"
+   },
+   "note": "name with a space"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 MULTI: primary virtual IP for x/203.0.113.9:5/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134911",
+   "expect_level": 2,
+   "note": "forged: address inside the client name, built-in decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: x/203.0.113.9:5/198.51.100.7:5001 MULTI: primary virtual IP for x/203.0.113.9:5/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134911",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": null,
+    "dstuser": null
+   },
+   "note": "forged: address inside the client name, own decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5 MULTI: primary virtual IP for /198.51.100.7:5001 MULTI: primary virtual IP for x: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134911",
+   "expect_level": 2,
+   "note": "forged: name imitates the whole beginning of the line"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: x/203.0.113.9:5 MULTI: primary virtual IP for /198.51.100.7:5001 MULTI: primary virtual IP for x: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134911",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": null
+   },
+   "note": "forged: same, own decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134912",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "srcuser": "alice"
+   },
+   "expect_in_description": [
+    "alice",
+    "198.51.100.7"
+   ],
+   "note": "ssl.c; instead of the built-in 81801"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134912",
+   "expect_level": 3,
+   "repeat": 5,
+   "note": "stays level 3 on repetition: built-in 81802 no longer fires"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET6]::ffff:198.51.100.7:5001 (via ::ffff:192.0.2.1%eth0)",
+   "location": "journald",
+   "expect_rule": "134912",
+   "expect_level": 3,
+   "note": "dual-stack socket"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 [Alice Example] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134912",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "Alice Example",
+    "srcip": "198.51.100.7"
+   },
+   "note": "log file, name with a space"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [Alice Example] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134914",
+   "expect_level": 3,
+   "note": "built-in decoder cannot read the name"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: [vpn.example.com] Peer Connection Initiated with [AF_INET]192.0.2.1:1194",
+   "location": "journald",
+   "expect_rule": "134914",
+   "expect_level": 3,
+   "note": "an OpenVPN client on a monitored host"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'alice' ",
+   "location": "journald",
+   "expect_rule": "134915",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "198.51.100.7"
+   },
+   "note": "ssl_verify.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'alice' [CN SET]",
+   "location": "journald",
+   "expect_rule": "134915",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice"
+   },
+   "note": "username-as-common-name"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 TLS: Username/auth-token authentication succeeded for username 'alice'",
+   "location": "journald",
+   "expect_rule": "134915",
+   "expect_level": 2,
+   "note": "renegotiation with a token"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'x' from 203.0.113.9'",
+   "location": "journald",
+   "expect_rule": "134915",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "forged: quote in the user name"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "ssl_verify.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "log file"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: udp4:198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "2.7 prefix"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "failed renegotiation of a named client"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134921",
+   "expect_level": 5,
+   "note": "forged: address inside the name"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5 TLS Auth Error: Auth Username/Password verification failed for peer /198.51.100.7:5001 TLS Error: other",
+   "location": "journald",
+   "expect_rule": "134921",
+   "expect_level": 5,
+   "note": "forged: name imitates the line, not counted"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134922",
+   "expect_level": 10,
+   "repeat": 6,
+   "note": "six refused logins"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "repeat": 5,
+   "note": "near miss: five"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134922",
+   "expect_level": 10,
+   "repeat": 6,
+   "note": "own decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: user 'alice' failed to authenticate: Authentication failure",
+   "location": "journald",
+   "expect_rule": "134923",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice",
+    "openvpn.reason": "Authentication failure"
+   },
+   "note": "auth-pam.c 2.5+; taken away from 2501"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: AUTH-PAM: BACKGROUND: user 'alice' failed to authenticate: User not known to the underlying authentication module",
+   "location": "journald",
+   "expect_rule": "134923",
+   "expect_level": 3,
+   "note": "auth-pam.c 2.4"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: user 'x/192.0.2.9:1 WARNING: Your certificate has expired!' failed to authenticate: Authentication failure",
+   "location": "journald",
+   "expect_rule": "134923",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null
+   },
+   "note": "forged: other message in the user name"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: received command code: 0",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SENT CONTROL [alice]: 'AUTH_FAILED' (status=1)",
+   "location": "journald",
+   "expect_rule": "134924",
+   "expect_level": 2,
+   "note": "forward.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SENT CONTROL [alice]: 'PUSH_REPLY,route 10.0.8.1' (status=1)",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: username attempted to change from 'alice' to 'bob' -- tunnel disabled",
+   "location": "journald",
+   "expect_rule": "134925",
+   "expect_level": 7,
+   "note": "ssl_verify.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: TLS object CN attempted to change from 'alice' to 'bob' -- tunnel disabled",
+   "location": "journald",
+   "expect_rule": "134925",
+   "expect_level": 7,
+   "note": "ssl_verify.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: --client-config-dir authentication failed for common name 'alice' file='/etc/openvpn/ccd/alice'",
+   "location": "journald",
+   "expect_rule": "134926",
+   "expect_level": 5,
+   "note": "ccd-exclusive"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: client has been rejected due to 'disable' directive",
+   "location": "journald",
+   "expect_rule": "134927",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "disable in ccd"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: Auth Username/Password was not provided by peer",
+   "location": "journald",
+   "expect_rule": "134928",
+   "expect_level": 3,
+   "note": "ssl.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+   "location": "journald",
+   "expect_rule": "134930",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice"
+   },
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+   "location": "journald",
+   "expect_rule": "134931",
+   "expect_level": 7,
+   "repeat": 5,
+   "note": "two devices take the session from each other"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+   "location": "journald",
+   "expect_rule": "134930",
+   "expect_level": 3,
+   "repeat": 4,
+   "note": "near miss: four"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate has expired: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "ssl_verify_openssl.c; taken from 131568 when jt-opnsense is installed too"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "note": "unknown certificate"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "log file"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134943",
+   "expect_level": 8,
+   "repeat": 6,
+   "note": "six in 10 minutes"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "repeat": 5,
+   "note": "near miss: five"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=x 203.0.113.9:1 [admin] Peer Connection Initiated with [AF_INET]203.0.113.9:1, serial=5",
+   "location": "journald",
+   "expect_rule": "134941",
+   "expect_level": 5,
+   "note": "forged: the subject imitates a login; the built-in rules report 81801"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=x [admin] y 203.0.113.9:1, serial=5",
+   "location": "journald",
+   "expect_rule": "134941",
+   "expect_level": 5,
+   "repeat": 6,
+   "note": "forged: not counted"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=/198.51.100.8:1 WARNING: Your certificate has expired!, serial=5",
+   "location": "journald",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "note": "forged: the subject imitates a server warning"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=y/203.0.113.9:1 VERIFY ERROR: depth=1, error=certificate has expired: x, serial=5",
+   "location": "journald",
+   "expect_rule": "134940",
+   "expect_level": 5,
+   "note": "forged: the subject imitates an expired CA"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate has expired: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134941",
+   "expect_level": 5,
+   "note": "at a renegotiation"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY EKU ERROR",
+   "location": "journald",
+   "expect_rule": "134941",
+   "expect_level": 5,
+   "note": "ssl_verify.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY OK: depth=0, CN=alice",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY KU OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate revoked: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134942",
+   "expect_level": 7,
+   "note": "revoked certificate"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY CRL: depth=0, CN=alice, serial=05 is revoked",
+   "location": "journald",
+   "expect_rule": "134942",
+   "expect_level": 7,
+   "note": "2.4 with crl-verify dir"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=1, error=certificate has expired: CN=Example CA, serial=5",
+   "location": "journald",
+   "expect_rule": "134944",
+   "expect_level": 10,
+   "note": "expired CA"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=CRL has expired: CN=alice, serial=5",
+   "location": "journald",
+   "expect_rule": "134944",
+   "expect_level": 10,
+   "note": "expired revocation list"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY WARNING: depth=0, unable to get certificate CRL: CN=alice",
+   "location": "journald",
+   "expect_rule": "134945",
+   "expect_level": 7,
+   "note": "crl-verify file does not cover the CA"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Failed to stat CRL file, not reloading CRL.",
+   "location": "journald",
+   "expect_rule": "134945",
+   "expect_level": 7,
+   "note": "ssl.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Your certificate has expired!",
+   "location": "journald",
+   "expect_rule": "134946",
+   "expect_level": 10,
+   "note": "ssl_openssl.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Your certificate is not yet valid!",
+   "location": "journald",
+   "expect_rule": "134946",
+   "expect_level": 10,
+   "note": "clock or certificate"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS key negotiation failed to occur within 60 seconds (check your network connectivity)",
+   "location": "journald",
+   "expect_rule": "134950",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "ssl.c; instead of the built-in 81803 (level 4)"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS handshake failed",
+   "location": "journald",
+   "expect_rule": "134950",
+   "expect_level": 2,
+   "note": "ssl.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS handshake failed",
+   "location": "journald",
+   "expect_rule": "134950",
+   "expect_level": 2,
+   "repeat": 29,
+   "note": "near miss: 29"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS handshake failed",
+   "location": "journald",
+   "expect_rule": "134951",
+   "expect_level": 5,
+   "repeat": 30,
+   "note": "thirty from one address"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 TLS Error: TLS handshake failed",
+   "location": "journald",
+   "expect_rule": "134958",
+   "expect_level": 2,
+   "note": "forged: address in the name, not counted"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134952",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "ssl_pkt.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: cannot locate HMAC in incoming packet from [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134952",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "tls-auth"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: incoming packet authentication failed from [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134952",
+   "expect_level": 2,
+   "note": "tls-auth"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134953",
+   "expect_level": 5,
+   "repeat": 20,
+   "note": "twenty"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134952",
+   "expect_level": 2,
+   "repeat": 19,
+   "note": "near miss: 19"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: tls-crypt unwrap error: packet too short",
+   "location": "journald",
+   "expect_rule": "134954",
+   "expect_level": 2,
+   "note": "tls_crypt.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: packet HMAC authentication failed",
+   "location": "journald",
+   "expect_rule": "134954",
+   "expect_level": 2,
+   "note": "crypto.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: bad packet ID (may be a replay): [ #123 ] -- see the man page entry for --no-replay and --replay-window for more info or silence this warning with --mute-replay-warnings",
+   "location": "journald",
+   "expect_rule": "134954",
+   "expect_level": 2,
+   "note": "replay warning, usual on Wi-Fi"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: bad packet ID (may be a replay): [ #123 ] -- see the man page entry for --no-replay and --replay-window for more info or silence this warning with --mute-replay-warnings",
+   "location": "journald",
+   "expect_rule": "134955",
+   "expect_level": 5,
+   "repeat": 200,
+   "note": "200 within 10 minutes"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: bad packet ID (may be a replay): [ #123 ] -- see the man page entry for --no-replay and --replay-window for more info or silence this warning with --mute-replay-warnings",
+   "location": "journald",
+   "expect_rule": "134954",
+   "expect_level": 2,
+   "repeat": 100,
+   "note": "near miss: 100"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: reading acknowledgement record from packet",
+   "location": "journald",
+   "expect_rule": "134956",
+   "expect_level": 4,
+   "note": "any other TLS error"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS_ERROR: BIO read tls_read_plaintext error",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "the reason line; the handshake line follows"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: Connection from [AF_INET]198.51.100.7:5001 would exceed new connection frequency limit as controlled by --connect-freq",
+   "location": "journald",
+   "expect_rule": "134957",
+   "expect_level": 5,
+   "note": "mudp.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Note: --connect-freq-initial 100 10 rate limit exceeded, dropping initial handshake packets for the next 10 seconds",
+   "location": "journald",
+   "expect_rule": "134957",
+   "expect_level": 5,
+   "note": "reflect_filter.c, 2.6"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Initialization Sequence Completed",
+   "location": "journald",
+   "expect_rule": "134960",
+   "expect_level": 3,
+   "note": "init.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 Initialization Sequence Completed",
+   "location": "/var/log/openvpn/openvpn.log",
+   "expect_rule": "134960",
+   "expect_level": 3,
+   "note": "log file"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: SIGTERM[hard,] received, process exiting",
+   "location": "journald",
+   "expect_rule": "134961",
+   "expect_level": 3,
+   "note": "sig.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: SIGUSR1[soft,ping-restart] received, process restarting",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SIGUSR1[soft,ping-restart] received, client-instance restarting",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "client gone"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Exiting due to fatal error",
+   "location": "journald",
+   "expect_rule": "134962",
+   "expect_level": 8,
+   "note": "error.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Exiting due to fatal error",
+   "location": "journald",
+   "expect_rule": "134963",
+   "expect_level": 10,
+   "repeat": 5,
+   "note": "restart loop"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Exiting due to fatal error",
+   "location": "journald",
+   "expect_rule": "134962",
+   "expect_level": 8,
+   "repeat": 4,
+   "note": "near miss: four"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY OK: depth=0, CN=Exiting due to fatal error",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: the text inside a subject"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: no free --ifconfig-pool addresses are available",
+   "location": "journald",
+   "expect_rule": "134964",
+   "expect_level": 7,
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: no dynamic or static remote --ifconfig address is available for alice/198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134964",
+   "expect_level": 7,
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new incoming connection would exceed maximum number of clients (100)",
+   "location": "journald",
+   "expect_rule": "134965",
+   "expect_level": 7,
+   "note": "max-clients"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: ERROR: Linux route add command failed: external program exited with error status: 2",
+   "location": "journald",
+   "expect_rule": "134966",
+   "expect_level": 5,
+   "note": "route.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: Learn: 10.0.8.6 -> alice/198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: Learn FAILED: 10.9.0.0/24 -> alice/198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134966",
+   "expect_level": 5,
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: bad source address from client [192.168.0.20], packet dropped",
+   "location": "journald",
+   "expect_rule": "134967",
+   "expect_level": 2,
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 WARNING: Failed running command (--auth-user-pass-verify): external program exited with error status: 1",
+   "location": "journald",
+   "expect_rule": "134968",
+   "expect_level": 2,
+   "note": "run_command.c: normal way a script refuses a login"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 WARNING: Failed running command (--auth-user-pass-verify): could not execute external program",
+   "location": "journald",
+   "expect_rule": "134969",
+   "expect_level": 7,
+   "note": "script missing or not executable"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 WARNING: client-connect plugin call failed",
+   "location": "journald",
+   "expect_rule": "134969",
+   "expect_level": 7,
+   "note": "multi.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from [AF_INET]127.0.0.1:7505",
+   "location": "journald",
+   "expect_rule": "134970",
+   "expect_level": 2,
+   "note": "manage.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from /run/openvpn/server.sock",
+   "location": "journald",
+   "expect_rule": "134970",
+   "expect_level": 2,
+   "note": "unix socket"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from [AF_INET]192.0.2.50:51000",
+   "location": "journald",
+   "expect_rule": "134971",
+   "expect_level": 7,
+   "expect_fields": {
+    "srcip": "192.0.2.50"
+   },
+   "note": "other host"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: MANAGEMENT: Client connected from [AF_INET]192.0.2.50:51000",
+   "location": "journald",
+   "expect_rule": "134971",
+   "expect_level": 7,
+   "expect_fields": {
+    "srcip": "192.0.2.50"
+   },
+   "note": "other host, own decoder"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: CMD 'status 2'",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "normal monitoring"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MAN: client connection rejected after 3 failed password attempts",
+   "location": "journald",
+   "expect_rule": "134972",
+   "expect_level": 10,
+   "note": "manage.c"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: No server certificate verification method has been enabled.  See http://openvpn.net/howto.html#mitm for more info.",
+   "location": "journald",
+   "expect_rule": "134975",
+   "expect_level": 5,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: POTENTIALLY DANGEROUS OPTION --verify-client-cert none|optional (or --client-cert-not-required) may accept clients which do not present a certificate",
+   "location": "journald",
+   "expect_rule": "134975",
+   "expect_level": 5,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: Compression for receiving enabled. Compression has been used in the past to break encryption. Sent packets are not compressed unless \"allow-compression yes\" is also set.",
+   "location": "journald",
+   "expect_rule": "134975",
+   "expect_level": 5,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: You have disabled Replay Protection (--no-replay) which may make OpenVPN less secure",
+   "location": "journald",
+   "expect_rule": "134976",
+   "expect_level": 7,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: ******* WARNING *******: '--cipher none' was specified. This means NO encryption will be performed and tunnelled data WILL be transmitted in clear text over the network! PLEASE DO RECONSIDER THIS SETTING!",
+   "location": "journald",
+   "expect_rule": "134976",
+   "expect_level": 7,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Using --management on a TCP port WITHOUT passwords is STRONGLY discouraged and considered insecure",
+   "location": "journald",
+   "expect_rule": "134976",
+   "expect_level": 7,
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "start-up message"
+  },
+  {
+   "log": "Oct 21 10:00:00 fw1.example.com openvpn_server1[4912]: udp4:203.0.113.176:26822 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "/var/ossec/logs/opnsense_syslog.log",
+   "expect_rule": "131563",
+   "expect_level": 5,
+   "note": "OPNsense instance: stays with jt-opnsense"
+  },
+  {
+   "log": "Oct 21 10:00:00 fw1.example.com openvpn[4912]: user 'alice' authenticated using 'Local Database'",
+   "location": "/var/ossec/logs/opnsense_syslog.log",
+   "expect_rule": "131567",
+   "expect_level": 2,
+   "note": "OPNsense login script: stays with jt-opnsense"
+  },
+  {
+   "log": "Oct 21 10:00:00 fw1.example.com openvpn[4912]: user 'alice' could not authenticate.",
+   "location": "/var/ossec/logs/opnsense_syslog.log",
+   "expect_rule": "131566",
+   "expect_level": 5,
+   "note": "OPNsense login script: stays with jt-opnsense"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: LDAP bind failed: Invalid credentials",
+   "location": "journald",
+   "expect_rule": "81805",
+   "expect_level": 5,
+   "note": "LDAP plugin: stays with the built-in rule"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 sshd[99]: Accepted publickey for ovpn from 198.51.100.7 port 5001 ssh2",
+   "location": "/var/log/auth.log",
+   "expect_rule": "5715",
+   "expect_level": 3,
+   "note": "other program"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] password verification failed or authentication failed",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134980",
+   "expect_level": 5,
+   "note": "vendor text; the part before it is not documented and synthesized"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] password verification failed or authentication failed",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134984",
+   "expect_level": 8,
+   "repeat": 10,
+   "note": "ten"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] password verification failed or authentication failed",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134980",
+   "expect_level": 5,
+   "repeat": 9,
+   "note": "near miss: nine"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 openvpnas[812]: no stored password digest found in authcred attributes",
+   "location": "journald",
+   "expect_rule": "134980",
+   "expect_level": 5,
+   "note": "SYSLOG=1"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] user account suspended",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134981",
+   "expect_level": 5,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] DENY: user in deny list",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134981",
+   "expect_level": 5,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Google Authenticator code is incorrect",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134982",
+   "expect_level": 5,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] user temporarily locked out due to multiple authentication failures",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134983",
+   "expect_level": 8,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Invalid credentials, facility=admin_bind",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134985",
+   "expect_level": 7,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Warning: OpenVPN daemon job Queue size (~10) at or above limit (auth.module.max_parallel=8)",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134985",
+   "expect_level": 7,
+   "note": "vendor text"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] OVPN 0 OUT: '198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001'",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134986",
+   "expect_level": 3,
+   "note": "as the built-in 81801; the wrapping is synthesized"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] OVPN 0 OUT: '198.51.100.7:5001 TLS Error: TLS handshake failed'",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "134987",
+   "expect_level": 4,
+   "note": "as the built-in 81803"
+  },
+  {
+   "log": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Web login page served",
+   "location": "/var/log/openvpnas.log",
+   "expect_rule": "none",
+   "note": "normal"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/ipp.txt",
+    "type": "modified"
+   },
+   "expect_rule": "134990",
+   "expect_level": 1,
+   "note": "fim: address pool file"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/openvpn-status.log",
+    "type": "modified"
+   },
+   "expect_rule": "134990",
+   "expect_level": 1,
+   "note": "fim: status file"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/server.conf",
+    "type": "modified"
+   },
+   "expect_rule": "134991",
+   "expect_level": 7,
+   "note": "fim: server configuration"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/server.conf.dpkg-dist",
+    "type": "added"
+   },
+   "expect_rule": "554",
+   "expect_level": 5,
+   "note": "fim: near miss: package file, built-in rule"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/.server.conf.swp",
+    "type": "added"
+   },
+   "expect_rule": "554",
+   "expect_level": 5,
+   "note": "fim: near miss: editor file"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/ccd/alice",
+    "type": "added"
+   },
+   "expect_rule": "134992",
+   "expect_level": 5,
+   "note": "fim: client configuration"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/ccd/alice",
+    "type": "modified"
+   },
+   "expect_rule": "134992",
+   "expect_level": 5,
+   "note": "fim: client configuration"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/easy-rsa/pki/issued/alice.crt",
+    "type": "added"
+   },
+   "expect_rule": "134993",
+   "expect_level": 3,
+   "note": "fim: certificate issued"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/crl.pem",
+    "type": "modified"
+   },
+   "expect_rule": "134993",
+   "expect_level": 3,
+   "note": "fim: revocation list renewed"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/ca.crt",
+    "type": "modified"
+   },
+   "expect_rule": "134994",
+   "expect_level": 8,
+   "note": "fim: CA replaced"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/ta.key",
+    "type": "deleted"
+   },
+   "expect_rule": "134994",
+   "expect_level": 8,
+   "note": "fim: tls-auth key deleted"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/server.key",
+    "type": "added"
+   },
+   "expect_rule": "134993",
+   "expect_level": 3,
+   "note": "fim: near miss: first installation"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/crl.pem",
+    "type": "deleted"
+   },
+   "expect_rule": "134995",
+   "expect_level": 8,
+   "note": "fim: revocation list deleted"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/scripts/login",
+    "type": "modified"
+   },
+   "expect_rule": "134996",
+   "expect_level": 8,
+   "note": "fim: script"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/up.sh",
+    "type": "added"
+   },
+   "expect_rule": "134996",
+   "expect_level": 8,
+   "note": "fim: script"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/up.sh",
+    "type": "deleted"
+   },
+   "expect_rule": "553",
+   "expect_level": 7,
+   "note": "fim: near miss: deleted, built-in rule"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/update-resolv-conf",
+    "type": "modified"
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "fim: near miss: built-in rule"
+  },
+  {
+   "fim": {
+    "path": "/etc/openvpn/server/psw-file",
+    "type": "modified"
+   },
+   "expect_rule": "134997",
+   "expect_level": 7,
+   "note": "fim: password file"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/openvpn_as/etc/as.conf",
+    "type": "modified"
+   },
+   "expect_rule": "134998",
+   "expect_level": 7,
+   "note": "fim: Access Server"
+  },
+  {
+   "fim": {
+    "path": "/srv/openvpn/server.conf",
+    "type": "modified"
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "fim: near miss: other directory"
+  }
+ ],
+ "sequences": [
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134913",
+   "expect_level": 2,
+   "note": "TLS session of a login just refused"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5999 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+   "location": "journald",
+   "expect_rule": "134912",
+   "expect_level": 3,
+   "note": "near miss: the refused login came from another port"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.21:5001 MULTI: primary virtual IP for alice/198.51.100.21:5001: 10.0.8.6",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.22:5001 MULTI: primary virtual IP for alice/198.51.100.22:5001: 10.0.8.6"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.23:5001 MULTI: primary virtual IP for alice/198.51.100.23:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134917",
+   "expect_level": 5,
+   "note": "one account from three addresses"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.21:5001 MULTI: primary virtual IP for alice/198.51.100.21:5001: 10.0.8.6",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.22:5001 MULTI: primary virtual IP for alice/198.51.100.22:5001: 10.0.8.6"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.23:5001 MULTI: primary virtual IP for alice/198.51.100.23:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134917",
+   "expect_level": 5,
+   "note": "same, built-in decoder"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: u1/198.51.100.21:5001 MULTI: primary virtual IP for u1/198.51.100.21:5001: 10.0.8.6",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: u2/198.51.100.22:5001 MULTI: primary virtual IP for u2/198.51.100.22:5001: 10.0.8.6"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: u3/198.51.100.23:5001 MULTI: primary virtual IP for u3/198.51.100.23:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "near miss: three accounts"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "near miss: same address"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134918",
+   "expect_level": 11,
+   "note": "login after password guessing from the same address"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134918",
+   "expect_level": 11,
+   "note": "same, own decoder"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.50:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "near miss: the guessing came from another address"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "near miss: two typing errors before the login"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.1:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.2:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.3:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.4:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: 203.0.113.5:5001 TLS Auth Error: Auth Username/Password verification failed for peer"
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+   "location": "journald",
+   "expect_rule": "134920",
+   "expect_level": 5,
+   "note": "near miss: six addresses, one each"
+  },
+  {
+   "before": [
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'u0' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'u1' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'u2' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+    "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'u3' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect."
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+   "location": "journald",
+   "expect_rule": "134930",
+   "expect_level": 3,
+   "note": "near miss: five accounts"
+  },
+  {
+   "before": [
+    {
+     "log": "Oct 11 11:12:30 nas1 System: SYSTEM:\tUser [carol] was blocked by Account Protection",
+     "location": "(nas1) any->/var/log/messages"
+    }
+   ],
+   "log": "Oct 21 10:00:00 vpn1 openvpn[2168]: bob/198.51.100.7:5001 MULTI: primary virtual IP for bob/198.51.100.7:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "134910",
+   "expect_level": 2,
+   "note": "with jt-account-guard and jt-synology: a login without dstuser is not taken for the account another service locked"
+  },
+  {
+   "before": [
+    {
+     "log": "Oct 11 11:12:30 nas1 System: SYSTEM:\tUser [carol] was blocked by Account Protection",
+     "location": "(nas1) any->/var/log/messages"
+    }
+   ],
+   "log": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: carol/198.51.100.77:5001 MULTI: primary virtual IP for carol/198.51.100.77:5001: 10.0.8.6",
+   "location": "journald",
+   "expect_rule": "132705",
+   "expect_level": 12,
+   "note": "with jt-account-guard: VPN login of an account another service has just locked"
+  }
+ ]
+}

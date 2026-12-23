@@ -1,0 +1,331 @@
+# jt-glogarch rules for Wazuh 5.x, part 2: archiving, audit log, notifications, refused role.
+
+- metadata:
+    title: "jt-glogarch: a scheduled export failed after all retries, this period is not archived: {{error.message}}"
+    author: Jason Tools
+    description: "The next run tries again."
+    references: ["Migrated from jt-glogarch 4.x rule 134520"]
+  sigma_id: jt-glogarch-134520
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "export-failed"
+  tags: [jt.rule.134520, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: schedule {{service.target.name}} keeps being skipped, no new archives are written: {{message}}"
+    author: Jason Tools
+    description: "A lock is stale or an export hangs."
+    references: ["Migrated from jt-glogarch 4.x rule 134521"]
+  sigma_id: jt-glogarch-134521
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "export-skipped"
+  tags: [jt.rule.134521, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: not enough disk space for archives ({{event.reason}} MB left), the export does not run"
+    author: Jason Tools
+    description: "Free space on the archive disk is below the configured minimum."
+    references: ["Migrated from jt-glogarch 4.x rule 134522"]
+  sigma_id: jt-glogarch-134522
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "disk-full"
+  tags: [jt.rule.134522, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: index {{service.target.name}} is not completely archived, {{event.reason}} documents are missing"
+    author: Jason Tools
+    description: "OpenSearch returned fewer documents than the index holds."
+    references: ["Migrated from jt-glogarch 4.x rule 134523"]
+  sigma_id: jt-glogarch-134523
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "index-incomplete"
+  tags: [jt.rule.134523, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: index sets that no export covers, their logs are lost when Graylog rotates them away: {{event.reason}}"
+    author: Jason Tools
+    description: "Add the index sets to an export, or leave them out on purpose."
+    references: ["Migrated from jt-glogarch 4.x rule 134524"]
+  sigma_id: jt-glogarch-134524
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "index-sets-not-covered"
+  tags: [jt.rule.134524, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: an import emptied the Graylog index set {{service.target.name}} first ({{event.reason}} indices deleted)"
+    author: Jason Tools
+    description: "The import option that empties the target index set was used."
+    references: ["Migrated from jt-glogarch 4.x rule 134525"]
+  sigma_id: jt-glogarch-134525
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "index-set-cleared"
+  tags: [jt.rule.134525, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: import stopped because Graylog's journal is full, new logs of Graylog may be affected"
+    author: Jason Tools
+    description: "The import sent faster than Graylog processed."
+    references: ["Migrated from jt-glogarch 4.x rule 134526"]
+  sigma_id: jt-glogarch-134526
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "journal-overflow"
+  tags: [jt.rule.134526, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the archive disk will be full in about {{event.reason}} months"
+    author: Jason Tools
+    description: "Estimated by jt-glogarch from the growth of the archives."
+    references: ["Migrated from jt-glogarch 4.x rule 134527"]
+  sigma_id: jt-glogarch-134527
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "disk-retention-low"
+  tags: [jt.rule.134527, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a job failed: {{message}} {{error.message}}"
+    author: Jason Tools
+    description: "Export, import, cleanup, verify or report."
+    references: ["Migrated from jt-glogarch 4.x rule 134528"]
+  sigma_id: jt-glogarch-134528
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "job-failed"
+  tags: [jt.rule.134528, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: an operation is missing from the audit log because it could not be written: {{error.message}} {{event.reason}}"
+    author: Jason Tools
+    description: "The operation itself was carried out."
+    references: ["Migrated from jt-glogarch 4.x rule 134530"]
+  sigma_id: jt-glogarch-134530
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "audit-record-lost"
+  tags: [jt.rule.134530, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: audit records of Graylog are being discarded, they arrive faster than they can be stored"
+    author: Jason Tools
+    description: "The buffer for audit syslog is full."
+    references: ["Migrated from jt-glogarch 4.x rule 134531"]
+  sigma_id: jt-glogarch-134531
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "audit-batch-full"
+  tags: [jt.rule.134531, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a batch of Graylog audit records could not be stored: {{error.message}}"
+    author: Jason Tools
+    description: "Usually the database is locked or the disk is full."
+    references: ["Migrated from jt-glogarch 4.x rule 134532"]
+  sigma_id: jt-glogarch-134532
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "audit-flush-failed"
+  tags: [jt.rule.134532, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: Graylog's nginx answers but sends no audit syslog, operations on Graylog are not being recorded"
+    author: Jason Tools
+    description: "The syslog forwarding on the Graylog server was removed or is blocked."
+    references: ["Migrated from jt-glogarch 4.x rule 134533"]
+  sigma_id: jt-glogarch-134533
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "audit-not-forwarded"
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.006], name: [Indicator Blocking]}
+  tags: [jt.rule.134533, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: no Graylog server can be reached, operations on Graylog are not being recorded: {{event.reason}}"
+    author: Jason Tools
+    description: "All configured servers failed the heartbeat."
+    references: ["Migrated from jt-glogarch 4.x rule 134534"]
+  sigma_id: jt-glogarch-134534
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "graylog-unreachable"
+  tags: [jt.rule.134534, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: audit syslog from an address that is not a known Graylog server was rejected ({{source.address}})"
+    author: Jason Tools
+    description: "UDP: the sender address can be forged."
+    references: ["Migrated from jt-glogarch 4.x rule 134535"]
+  sigma_id: jt-glogarch-134535
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "audit-syslog-rejected"
+  tags: [jt.rule.134535, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a notification could not be delivered: {{message}} {{service.target.name}} {{error.message}}"
+    author: Jason Tools
+    description: "Check the notification channel in the settings."
+    references: ["Migrated from jt-glogarch 4.x rule 134536"]
+  sigma_id: jt-glogarch-134536
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "notification-failed"
+  tags: [jt.rule.134536, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: Graylog user {{user.name}} logged in with a valid password but has no role that may use jt-glogarch ({{user.roles}})"
+    author: Jason Tools
+    description: "A valid Graylog account outside the allowed roles."
+    references: ["Migrated from jt-glogarch 4.x rule 134540"]
+  sigma_id: jt-glogarch-134540
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "graylog-role-refused"
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.134540, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the security analysis of {{service.target.name}} failed, nothing was examined: {{error.message}}"
+    author: Jason Tools
+    description: "The scheduled analysis of Graylog did not run."
+    references: ["Migrated from jt-glogarch 4.x rule 134541"]
+  sigma_id: jt-glogarch-134541
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "security-analysis-failed"
+  tags: [jt.rule.134541, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch error: {{message}} {{error.message}}"
+    author: Jason Tools
+    description: "A line of level error or critical without a rule of its own."
+    references: ["Migrated from jt-glogarch 4.x rule 134501"]
+  sigma_id: jt-glogarch-134501
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "error"
+  tags: [jt.rule.134501, jt.pack.jt-glogarch]

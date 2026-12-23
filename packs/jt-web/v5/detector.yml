@@ -1,7 +1,9 @@
 # Indices the jt-web detector reads (tools/pack5_dev.py detector).
 #   applications     this pack's own copies of the requests it classifies (combined and IIS access
-#                    lines), nginx worker crashes and the edge-blocking active responses
-#   system-activity  the kernel's segfault line for nginx, decoded by the standard linux integration
+#                    lines), nginx worker crashes, the edge-blocking active responses
+#                    and programs started by web service accounts (auditd)
+#   system-activity  the kernel's segfault line for nginx, decoded by the standard linux integration, and
+#                    the Sysmon and Security events the standard windows integration decodes
 indices:
   - wazuh-events-v5-applications
   - wazuh-events-v5-system-activity

@@ -67,7 +67,7 @@ class LLMRefused(LLMError):
 @dataclass
 class LLMServer:
     name: str = 'local'
-    kind: str = 'openai'            # openai: llama.cpp, vLLM, LM Studio, Ollama /v1
+    kind: str = 'openai'            # openai: llama.cpp, vLLM, LM Studio, Ollama /v1; anthropic: Claude API
     url: str = ''
     model: str = ''
     api_key: str = ''
@@ -78,6 +78,7 @@ class LLMServer:
     max_output_tokens: int = 0      # max_tokens of every request; 0 = chosen per use (chat, analysis)
     daily_tokens: int = 0           # this server's own limits; 0 = none
     monthly_tokens: int = 0
+    effort: str = ''                # Claude API: how much the model thinks; empty = its default
 
     @classmethod
     def from_dict(cls, d: dict) -> 'LLMServer':
@@ -90,6 +91,9 @@ class LLMServer:
         s.daily_tokens = max(0, int(s.daily_tokens or 0))
         s.monthly_tokens = max(0, int(s.monthly_tokens or 0))
         s.allow_external = bool(s.allow_external)
+        if is_claude(s) and not s.url:
+            s.url = 'https://api.anthropic.com'
+        s.effort = str(s.effort or '')
         return s
 
     def public(self) -> dict:
@@ -98,13 +102,20 @@ class LLMServer:
         return d
 
 
+def is_claude(server) -> bool:
+    return server.kind == 'anthropic'
+
+
 def validate_server(d: dict) -> str | None:
     """Why this server entry cannot be saved, or None."""
     if not _NAME.match(str(d.get('name') or '')):
         return 'Server name: 1-40 letters, digits, spaces, dots, underscores or hyphens'
-    if (d.get('kind') or 'openai') != 'openai':
-        return 'Only OpenAI-compatible servers are supported'
-    u = urlparse(str(d.get('url') or ''))
+    kind = d.get('kind') or 'openai'
+    if kind not in ('openai', 'anthropic'):
+        return 'Unknown LLM server type'
+    if (d.get('effort') or '') not in ('', 'low', 'medium', 'high', 'xhigh', 'max'):
+        return 'effort must be low, medium, high, xhigh or max'
+    u = urlparse(str(d.get('url') or ('https://api.anthropic.com' if kind == 'anthropic' else '')))
     if u.scheme not in ('http', 'https') or not u.hostname:
         return 'LLM URL must be http(s)://host[:port]/v1'
     if u.username or u.password or u.query or u.fragment:
@@ -167,6 +178,9 @@ class Reply:
     model: str = ''
     elapsed_ms: int = 0
     reasoning: str = ''
+    refusal: str = ''                                # the category, when the model declined
+    bad_calls: list = field(default_factory=list)    # tool calls that are not JSON [{id, name, raw}]
+    raw: list = field(default_factory=list)          # Claude: the blocks to send back with the results
 
 
 def clean_text(text) -> str:
@@ -266,11 +280,17 @@ def _scrub(text: str, server: LLMServer) -> str:
 
 
 def chat(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
-         response_format: dict | None = None, session=None) -> Reply:
-    """One chat completion. Raises LLMError (LLMRefused on HTTP 400)."""
+         response_format: dict | None = None, session=None, no_tools: bool = False) -> Reply:
+    """One chat completion. Raises LLMError (LLMRefused on HTTP 400). `no_tools`: the tools were
+    used earlier in this conversation but may not be called now."""
     reason = check_url(server.url, server.allow_external)
     if reason:
         raise LLMError(reason)
+    if is_claude(server):
+        from . import ai_claude
+        return ai_claude.chat(server, messages, tools, max_tokens, response_format=response_format, no_tools=no_tools)
+    if no_tools:
+        tools = None
     body = {'model': server.model, 'messages': [{k: v for k, v in m.items() if not k.startswith('_')}
                                                  for m in messages],
             'temperature': float(server.temperature), 'max_tokens': int(max_tokens), 'stream': False}
@@ -368,13 +388,19 @@ def _chunk_carries(obj) -> bool:
 
 def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
                 on_text=None, on_reasoning=None, on_silent=None, should_stop=None,
-                response_format: dict | None = None) -> Reply:
+                response_format: dict | None = None, no_tools: bool = False) -> Reply:
     """chat() with the reply streamed: on_text(text so far), on_reasoning(thinking so far),
     on_silent(True/False) around a long wait before the first chunk. should_stop() is checked
     between chunks: True closes the stream (frees the server's slot) and raises LLMStopped."""
     reason = check_url(server.url, server.allow_external)
     if reason:
         raise LLMError(reason)
+    if is_claude(server):
+        from . import ai_claude
+        return ai_claude.chat(server, messages, tools, max_tokens, on_text, on_reasoning, on_silent, should_stop,
+                              response_format, no_tools)
+    if no_tools:
+        tools = None
     if on_text is None or server.url in _NO_STREAM:
         return chat(server, messages, tools, max_tokens=max_tokens, response_format=response_format)
     body = {'model': server.model, 'messages': [{k: v for k, v in m.items() if not k.startswith('_')}
@@ -540,6 +566,9 @@ def list_models(server: LLMServer) -> list:
     reason = check_url(server.url, server.allow_external)
     if reason:
         raise LLMError(reason)
+    if is_claude(server):
+        from . import ai_claude
+        return ai_claude.list_models(server)
     d = _get_json(server.url.rstrip('/') + '/models', server, timeout=15)
     if d is None:
         raise LLMError('The server did not list its models (GET /models)')
@@ -564,6 +593,10 @@ def probe_facts(server: LLMServer) -> dict:
     Ollama): {server, context, source, loaded, model_max, slots, version}."""
     f = {'server': '', 'context': None, 'source': '', 'loaded': None, 'model_max': None,
          'slots': None, 'version': ''}
+    if is_claude(server):
+        from . import ai_claude
+        f.update(server='claude', context=ai_claude.context_tokens(server), source='Claude API /v1/models', loaded=True)
+        return f
     root = _root(server.url)
     props = _get_json(root + '/props', server)
     models = _get_json(server.url.rstrip('/') + '/models', server)
@@ -658,6 +691,11 @@ def estimate_tokens(text: str) -> int:
     return ascii_n // 4 + (len(text) - ascii_n) + 1
 
 
+def chars_for_tokens(tokens: int) -> int:
+    """Characters of text that fit `tokens` (mostly ASCII, some CJK)."""
+    return int(tokens * 3)
+
+
 # What one AI request of this tool needs at the least (system rules, evidence, answer):
 # an incident analysis sends about 3,000 tokens of evidence and asks for up to 1,500 back.
 NEEDED_CONTEXT = 8192
@@ -678,7 +716,7 @@ def test_server(server: LLMServer) -> dict:
         out['error'] = str(e)
         return out
     out['model_listed'] = server.model in out['models']
-    if not out['model_listed']:
+    if not out['model_listed'] and not is_claude(server):   # the Claude API also takes names it does not list
         out['error'] = 'The server does not offer the model %s' % server.model
         return out
     out['facts'] = probe_facts(server)

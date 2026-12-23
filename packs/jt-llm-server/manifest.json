@@ -1,0 +1,151 @@
+{
+ "id": "jt-llm-server",
+ "name": "LLM Servers (Ollama, vLLM, LiteLLM, Strata)",
+ "name_zh": "LLM 伺服器（Ollama、vLLM、LiteLLM、Strata）",
+ "version": "1.0",
+ "v5_revision": 1,
+ "summary": "Servers that run language models: refused and failed requests, requests and changes from public addresses, model, key and configuration changes, start options that reduce protection, an engine or service that is down, out of memory, NVIDIA driver errors (Xid), and changed units and configuration files.",
+ "summary_zh": "執行語言模型的伺服器：被拒絕與失敗的請求、來自公開位址的請求與變更、模型／金鑰／設定的變更、會降低保護的啟動選項、推論引擎或服務停止、記憶體不足、NVIDIA 驅動程式錯誤（Xid），以及服務單元與設定檔被修改。",
+ "rule_id_range": "134800-134899",
+ "notes": [
+  "No real log samples were available. The line shapes come from source code, documentation and issue reports: Ollama 0.40.25, vLLM 0.35.0, LiteLLM 1.114.2, Strata 0.2.38 (github.com/Niko1221/Strata), the Linux kernel's OOM message, NVIDIA's Xid documentation and systemd. Other versions may word a line differently; a line that is not recognised gives no alert. Strata: its own messages follow its source, but its access line is assumed to be the standard one of Python's http.server and it is not confirmed that Strata prints it. llama.cpp's own llama-server is not covered.",
+  "Prompts and answers are not collected, as long as the products do not log them. In the versions read, none of these four does by default; older vLLM versions did unless --disable-log-requests was given. Keep these settings off: Ollama OLLAMA_DEBUG_LOG_REQUESTS (writes request bodies to files) and OLLAMA_DEBUG (older versions logged prompts); vLLM --enable-log-requests, --enable-log-outputs and VLLM_DEBUG_LOG_API_SERVER_RESPONSE; LiteLLM --detailed_debug and LITELLM_LOG=DEBUG. LiteLLM's store_prompts_in_spend_logs keeps prompts in its own database, not in the log. For log files, the agent group drops the known prompt, answer and debug lines on the agent. Lines read from the journal are not filtered by the group, and of a prompt with line breaks only the first line is recognised. 134832, 134835 and 134836 (level 5) report a server that was started with such logging on.",
+  "Quiet in normal use (level 0 to 2): answered requests from private addresses, single server errors, health checks, start and stop of a unit, and requests given up by the client. Level 3, for searches only: 134810 request refused with 401 or 403; 134820 model downloaded, created or copied; 134826 LiteLLM key, user, team or budget created or changed; 134830 / 134833 Ollama or vLLM started; 134856 a model provider failed; 134860 LiteLLM reconnects to its database; 134870 systemd restarts a unit.",
+  "Requests: 134811 (level 10) ten refusals for one address in two minutes; 134813 (level 8) ten server errors in five minutes. Public addresses: 134815 (level 7) Ollama, which has no authentication of its own, answers one; 134816 (level 7) vLLM answers one on a path its API key does not cover (the key covers /v1, /v2, /inference and /cohere only); 134822 (level 10) a model changed on Ollama; 134824 (level 10) a vLLM administration endpoint or adapter; 134828 (level 8) a LiteLLM management request.",
+  "Changes, level 5: 134821 Ollama model deleted or sent to a registry, 134823 vLLM adapter loaded or unloaded, 134825 vLLM administration endpoint used, 134827 LiteLLM key, user or team removed or blocked, or model or configuration changed. Start: 134831 (level 5) Ollama accepts connections from other hosts, 134834 (level 5) vLLM --trust-remote-code, 134837 (level 7) vLLM development mode, 134838 (level 5) run-time adapter loading. An Ollama container always listens on every address inside the container, so 134831 is normal at each start there.",
+  "Service: 134840 (level 10) vLLM engine died, 134841 (level 5) an Ollama model process ended, 134842 (level 7) Strata engine stopped, 134843 to 134845 (level 7) out of GPU memory, 134846 (level 5) a model did not load; 134870 to 134874 systemd (134873, level 10, five restarts in ten minutes; 134874, level 10, systemd gave up); 134880 (level 10) the kernel ended an LLM server for lack of memory, in place of the built-in rule 5108 (level 12); 134881 (level 10) Xid errors that point to the hardware or need a reset, 134882 (level 5) any other Xid, 134883 (level 8) five in ten minutes on one GPU. The Xid rules apply to every host with an NVIDIA GPU whose kernel log is read.",
+  "LiteLLM: 134851 blocked key, 134852 management without the administrator role, 134853 budget used up (level 5); 134855 (level 7) a provider refuses the proxy's own credentials; 134857 (level 8) ten provider failures in five minutes; 134861 (level 7) database not reachable; 134862 (level 10) requests accepted without checking keys because the database is not available; 134863 (level 10) database setup or migration failed. Use of the master key is not logged by LiteLLM, so there is no rule for it. A 401 can also mean that the provider refused the proxy, not that a client used a wrong key.",
+  "Files: 134890 (level 7) unit, drop-in or environment file changed; 134891 (level 7) a file directly in /etc/ollama, /etc/vllm, /etc/litellm or /etc/strata changed. The files often hold API keys, so the group records no contents. With jt-linux-integrity installed, its rules for /etc/systemd/system may report a unit instead.",
+  "The client address is the one in the access line. Behind a reverse proxy it is the proxy's address, so the rules for public addresses do not apply there. Ollama takes the address from a forwarding header by default, so a client that reaches it directly can supply any address: do not use these rules for automatic blocking. API keys carry no account name, so the login tags of jt-account-guard are not set.",
+  "Rules with a frequency or an ignore time are silenced as a whole after they fire, not per address or unit: 134815 and 134853 for one hour, 134811, 134840 and 134860 for five minutes, 134843 to 134845 and 134855 for ten minutes, 134813, 134857, 134861, 134862, 134873 and 134883 for fifteen minutes."
+ ],
+ "notes_zh": [
+  "撰寫時沒有真實記錄樣本。記錄格式取自原始碼、文件與問題回報：Ollama 0.40.25、vLLM 0.35.0、LiteLLM 1.114.2、Strata 0.2.38（github.com/Niko1221/Strata）、Linux 核心的 OOM 訊息、NVIDIA 的 Xid 文件與 systemd。其他版本的文字可能不同；認不出的記錄不會產生告警。Strata 本身的訊息依其原始碼撰寫，但存取記錄是假設為 Python http.server 的標準格式，尚未確認 Strata 會輸出這種記錄。不含 llama.cpp 自己的 llama-server。",
+  "只要產品本身不記錄，就不會收集到提示詞與回答；上述版本預設都不記錄；較舊的 vLLM 除非加上 --disable-log-requests，否則會記錄。請保持以下設定關閉：Ollama 的 OLLAMA_DEBUG_LOG_REQUESTS（把請求本體寫成檔案）與 OLLAMA_DEBUG（舊版會記錄提示詞）；vLLM 的 --enable-log-requests、--enable-log-outputs 與 VLLM_DEBUG_LOG_API_SERVER_RESPONSE；LiteLLM 的 --detailed_debug 與 LITELLM_LOG=DEBUG。LiteLLM 的 store_prompts_in_spend_logs 會把提示詞存進它自己的資料庫，不在記錄裡。以記錄檔收集時，agent 群組會在 agent 端丟掉已知的提示詞、回答與除錯記錄；從 journal 讀取的記錄不經過群組的這項過濾，而含換行的提示詞只認得出第一行。伺服器啟動時若開著這類記錄，會觸發 134832、134835 或 134836（level 5）。",
+  "正常使用不告警（level 0 到 2）：來自私有位址且已回應的請求、單次伺服器錯誤、健康檢查、服務單元的啟動與停止、用戶端自行中斷的請求。level 3 只供查詢：134810 請求被拒（401 或 403）；134820 下載、建立或複製模型；134826 建立或變更 LiteLLM 的金鑰、使用者、團隊或預算；134830／134833 Ollama 或 vLLM 啟動；134856 模型供應商回應失敗；134860 LiteLLM 重新連線資料庫；134870 systemd 重新啟動服務。",
+  "請求：134811（level 10）同一位址兩分鐘內被拒十次；134813（level 8）五分鐘內十次伺服器錯誤。公開位址：134815（level 7）沒有內建驗證的 Ollama 回應了公開位址；134816（level 7）vLLM 在 API 金鑰不涵蓋的路徑回應了公開位址（金鑰只涵蓋 /v1、/v2、/inference、/cohere）；134822（level 10）從公開位址變更 Ollama 的模型；134824（level 10）從公開位址使用 vLLM 管理端點或載入 adapter；134828（level 8）從公開位址送出 LiteLLM 管理請求。",
+  "變更（level 5）：134821 刪除 Ollama 模型或送到 registry、134823 載入或卸載 vLLM adapter、134825 使用 vLLM 管理端點、134827 移除或封鎖 LiteLLM 的金鑰、使用者或團隊，或變更模型或設定。啟動：134831（level 5）Ollama 接受其他主機連線、134834（level 5）vLLM 使用 --trust-remote-code、134837（level 7）vLLM 開發模式、134838（level 5）允許執行中載入 adapter。Ollama 容器在容器內一律監聽所有位址，因此每次啟動出現 134831 是正常的。",
+  "服務：134840（level 10）vLLM 推論引擎停止、134841（level 5）Ollama 的模型程式結束、134842（level 7）Strata 推論引擎停止、134843 到 134845（level 7）GPU 記憶體不足、134846（level 5）模型載入失敗；134870 到 134874 為 systemd（134873，level 10，十分鐘內重新啟動五次；134874，level 10，systemd 不再重新啟動）；134880（level 10）主機記憶體不足，核心結束了 LLM 伺服器程式，取代內建規則 5108（level 12）；134881（level 10）指向硬體問題或需要重設 GPU 的 Xid、134882（level 5）其他 Xid、134883（level 8）同一張 GPU 十分鐘內五次。Xid 規則適用於所有收集核心記錄且有 NVIDIA GPU 的主機。",
+  "LiteLLM：134851 金鑰已被封鎖、134852 沒有管理員角色卻使用管理功能、134853 預算用完（level 5）；134855（level 7）供應商拒絕 proxy 自己的憑證；134857（level 8）五分鐘內十次供應商失敗；134861（level 7）連不到資料庫；134862（level 10）資料庫無法使用，未檢查金鑰就接受請求；134863（level 10）資料庫建立或遷移失敗。LiteLLM 不會記錄 master key 的使用，所以沒有對應規則。401 也可能是供應商拒絕了 proxy，不一定是用戶端的金鑰錯誤。",
+  "檔案：134890（level 7）服務單元、drop-in 或環境變數檔被修改；134891（level 7）直接放在 /etc/ollama、/etc/vllm、/etc/litellm、/etc/strata 的檔案被修改。這些檔案常含 API 金鑰，因此群組設定不記錄內容。同時安裝 jt-linux-integrity 時，服務單元的變更可能由它的 /etc/systemd/system 規則告警。",
+  "用戶端位址取自存取記錄。前面有反向代理時，記錄的是代理的位址，公開位址的規則因此不適用。Ollama 預設採用轉送標頭裡的位址，能直接連到它的用戶端可以填入任意位址，請勿用這些規則做自動封鎖。API 金鑰不帶帳號名稱，因此不設 jt-account-guard 的登入標記。",
+  "有次數條件或 ignore 時間的規則，觸發後是整條規則暫停告警，不分位址或服務：134815、134853 為一小時；134811、134840、134860 為五分鐘；134843 到 134845、134855 為十分鐘；134813、134857、134861、134862、134873、134883 為十五分鐘。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.10"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-llm-server_decoders.xml",
+   "dest": "etc/decoders/jt-llm-server_decoders.xml",
+   "sha256": "10de5d0a9d648f28e990198305a27a7db76487191e2ceba79efe0a5464ee329f"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134800-jt_llm_server_rules.xml",
+   "dest": "etc/rules/zz-134800-jt_llm_server_rules.xml",
+   "sha256": "bdae7c39c4abf4fb36a7433fd285691ba2bae91d335b56a4c5e8da9fdfb0562f"
+  }
+ ],
+ "agent_group": {
+  "name": "llm-server",
+  "config": "agent.conf",
+  "files": [],
+  "description": "Log files of Ollama, vLLM, LiteLLM and Strata, and file integrity of their units and configuration; the log files are not needed when the servers log to the journal"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_llm_server lists the rules of zz-134800-jt_llm_server_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_llm_server，會列出 zz-134800-jt_llm_server_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Give the servers' log lines the right program name",
+   "title_zh": "讓伺服器的記錄帶有正確的程式名稱",
+   "body": "The pack reads lines whose program name is ollama, vllm, litellm or strata. Other programs print the same kind of access lines, so nothing else is read.\n1. Service run by systemd: Ollama's unit already gives the name ollama. In the units of the others, set SyslogIdentifier=vllm, litellm or strata, then run systemctl daemon-reload and restart the service.\n2. Container: run it with --log-driver journald --log-opt tag=ollama (or vllm, litellm, strata).\nBoth cases reach the journal, which agents 4.9 and later read by default. If the agent reads neither the journal nor /var/log/syslog, add the localfile below to its ossec.conf; do not add it otherwise, or every line arrives twice.\n3. Log file: nothing to do here, see the next step.",
+   "body_zh": "套件只讀程式名稱為 ollama、vllm、litellm 或 strata 的記錄。其他程式也會輸出同樣格式的存取記錄，因此其餘一律不處理。\n1. 以 systemd 執行的服務：Ollama 的服務單元本來就是 ollama。其他產品請在服務單元設定 SyslogIdentifier=vllm、litellm 或 strata，再執行 systemctl daemon-reload 並重新啟動服務。\n2. 容器：用 --log-driver journald --log-opt tag=ollama（或 vllm、litellm、strata）執行。\n這兩種都會進入 journal，4.9 以後的 agent 預設會讀。agent 既沒有讀 journal 也沒有讀 /var/log/syslog 時，才在 ossec.conf 加入下面的 localfile；否則不要加，以免每行收到兩次。\n3. 記錄檔：這一步不用處理，請看下一步。",
+   "code": "# unit of vLLM, LiteLLM or Strata\n[Service]\nSyslogIdentifier=vllm\n\n# container\ndocker run --log-driver journald --log-opt tag=vllm ...\n\n# agent ossec.conf, only when the journal is not read yet\n<localfile>\n  <log_format>journald</log_format>\n  <location>journald</location>\n</localfile>",
+   "verify": "journalctl -t vllm (or ollama, litellm, strata) shows the server's lines. A request with a wrong API key raises rule 134810 (level 3); restarting Ollama raises 134830 or 134831.",
+   "verify_zh": "journalctl -t vllm（或 ollama、litellm、strata）看得到伺服器的記錄。用錯誤的 API 金鑰送一個請求會觸發規則 134810（level 3）；重新啟動 Ollama 會觸發 134830 或 134831。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Add the hosts to the llm-server group",
+   "title_zh": "把主機加入 llm-server 群組",
+   "body": "On the Groups tab, add the agents that run these servers to the group llm-server. It watches the units, environment files and configuration directories (without recording contents), and reads log files in /var/log/ollama, /var/log/vllm, /var/log/litellm and /var/log/strata. If a server logs to another file, change the location in the group's agent.conf. If a server logs to the journal, do not also write the same lines to one of these files. File integrity settings take effect after the agent restarts.",
+   "body_zh": "到「群組」分頁，把執行這些伺服器的 agent 加入 llm-server 群組。群組會監控服務單元、環境變數檔與設定目錄（不記錄內容），並讀取 /var/log/ollama、/var/log/vllm、/var/log/litellm、/var/log/strata 的記錄檔。伺服器寫到別的檔案時，請改群組 agent.conf 的 location。已經寫入 journal 的伺服器，不要再把同樣的記錄寫到這些檔案。檔案完整性設定要在 agent 重新啟動後才生效。",
+   "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g llm-server",
+   "verify": "After the agent restarts, add a comment line to /etc/default/ollama or to the unit of the server: rule 134890 (level 7).",
+   "verify_zh": "agent 重新啟動後，在 /etc/default/ollama 或該伺服器的服務單元加一行註解，會觸發規則 134890（level 7）。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Keep prompts and answers out of the log",
+   "title_zh": "不要讓提示詞與回答進入記錄",
+   "body": "Everything a server writes to its log is sent to Wazuh. Check that these are not set:\n1. Ollama: OLLAMA_DEBUG, OLLAMA_DEBUG_LOG_REQUESTS.\n2. vLLM: --enable-log-requests, --enable-log-outputs, VLLM_DEBUG_LOG_API_SERVER_RESPONSE.\n3. LiteLLM: --detailed_debug, LITELLM_LOG=DEBUG, litellm.set_verbose.\nvLLM also prints its start options in one line. Give keys through environment variables, not through options, so that they do not appear there.",
+   "body_zh": "伺服器寫進記錄的內容都會送到 Wazuh。請確認沒有設定以下項目：\n1. Ollama：OLLAMA_DEBUG、OLLAMA_DEBUG_LOG_REQUESTS。\n2. vLLM：--enable-log-requests、--enable-log-outputs、VLLM_DEBUG_LOG_API_SERVER_RESPONSE。\n3. LiteLLM：--detailed_debug、LITELLM_LOG=DEBUG、litellm.set_verbose。\nvLLM 啟動時會把啟動選項印成一行。金鑰請用環境變數提供，不要寫在選項裡，才不會出現在那一行。",
+   "verify": "After a restart there is no alert 134832, 134835 or 134836.",
+   "verify_zh": "重新啟動後沒有 134832、134835 或 134836 的告警。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: limit who can reach the servers",
+   "title_zh": "選用：限制誰可以連到伺服器",
+   "body": "Ollama has no authentication, and vLLM checks its API key only on some paths. Let Ollama listen on 127.0.0.1 or limit its port (11434) with a firewall, and put a reverse proxy with authentication in front of either when other hosts need it. The rules for public addresses (134815, 134816, 134822, 134824, 134828) then stay quiet.",
+   "body_zh": "Ollama 沒有驗證機制，vLLM 只在部分路徑檢查 API 金鑰。請讓 Ollama 只監聽 127.0.0.1，或用防火牆限制它的連接埠（11434）；其他主機需要使用時，在前面放一個有驗證的反向代理。這樣公開位址的規則（134815、134816、134822、134824、134828）就不會觸發。",
+   "verify": "A request from a host that is not allowed gets no answer.",
+   "verify_zh": "不在允許範圍的主機送出請求，不會得到回應。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.llm.client",
+    "title": "Client address",
+    "title_zh": "用戶端位址"
+   },
+   {
+    "field": "data.llm.path",
+    "title": "Request path",
+    "title_zh": "請求路徑"
+   },
+   {
+    "field": "data.llm.status",
+    "title": "HTTP status",
+    "title_zh": "HTTP 狀態碼"
+   },
+   {
+    "field": "data.llm.unit",
+    "title": "Service unit",
+    "title_zh": "服務單元"
+   },
+   {
+    "field": "data.gpu.xid",
+    "title": "NVIDIA Xid",
+    "title_zh": "NVIDIA Xid"
+   }
+  ],
+  "columns": [
+   "data.llm.client",
+   "data.llm.path",
+   "data.llm.status",
+   "data.llm.unit"
+  ]
+ }
+}

@@ -466,6 +466,8 @@ def _delete_detector(ix, title):
 # jt-malware-hash goes after the product packs (its file integrity decoder would take jt-zimbra's web
 # files) and before jt-ioc, whose decoder takes every Windows event, the Sysmon hashes included.
 GENERIC_LAST = ('jt-docker', 'jt-malware-hash', 'jt-ioc', 'jt-syslog-relay')
+# (first, then): packs whose decoders accept some of the same lines; the first one's is the exact one
+ORDER_PAIRS = (('jt-openvpn', 'jt-opnsense'),)
 
 
 def _ordered(ix, ids):
@@ -473,8 +475,39 @@ def _ordered(ix, ids):
     titles = {d.get('id'): (d.get('metadata') or {}).get('title') for d in _space_docs(ix, 'integrations', 'draft')}
     rank = {t: n for n, t in enumerate(GENERIC_LAST)}
     head = [i for i in ids if titles.get(i) not in rank]
+    for first, then in ORDER_PAIRS:
+        at = {titles.get(i): n for n, i in enumerate(head)}
+        if first in at and then in at and at[first] > at[then]:
+            head.insert(at[then], head.pop(at[first]))
     tail = sorted((i for i in ids if titles.get(i) in rank), key=lambda i: rank[titles[i]])
     return head + tail
+
+
+def _check_titles(pack_id, content):
+    """Rule titles are unique within a space: a pack that repeats one stops half way (HTTP 409)."""
+    seen = set()
+    for r in content['rules']:
+        t = (r.get('metadata') or {}).get('title') or r.get('title') or ''
+        if t in seen:
+            raise Pack5Error('%s has two rules named "%s"; nothing was changed' % (pack_id, t))
+        seen.add(t)
+
+
+def _undo(ix, title, pack_id, content, in_use, log):
+    """After a failed installation: take the half-made integration out of draft and test again, because
+    one that custom does not have makes every later promotion fail, whichever pack it is for."""
+    try:
+        gone = _delete_integration_draft(ix, title, log)
+        if gone:
+            _promote(ix, 'draft', gone, log)
+        if in_use:
+            _detector(ix, pack_id, content, log)    # the version in use lost its detector above
+    except (Pack5Error, OSError) as e:
+        return ' Cleaning up failed as well: %s' % str(e)[:200]
+    if in_use:
+        return (' The installed version keeps working, but it is no longer in the draft space: install '
+                'this pack again before you install or remove another one.')
+    return ' Nothing of the pack was left behind.'
 
 
 def install(ix, packs_dir, base_dir, pack_id, version):
@@ -484,6 +517,7 @@ def install(ix, packs_dir, base_dir, pack_id, version):
         raise Pack5Error('%s has no Wazuh 5.x content' % pack_id)
     content, base = load(v5), load(base_dir)
     title = content['integration']['metadata']['title']
+    _check_titles(pack_id, content)
     log = []
     _ensure_settings(ix, log)
 
@@ -506,6 +540,9 @@ def install(ix, packs_dir, base_dir, pack_id, version):
         root_id = next((d['id'] for d in _space_docs(ix, 'decoders', 'draft', {'match_phrase': {'document.name': ROOT_DECODER}})
                         if d.get('name') == ROOT_DECODER), None)
         touched |= _update_base(ix, base, log)
+        if not integration(ix, BASE_TITLE, 'custom'):
+            # an earlier first installation failed before it reached custom: the base still has to go there
+            touched |= {bid} | set(base_integ.get('decoders') or []) | set(base_integ.get('kvdbs') or [])
     if root and root != root_id:
         raise Pack5Error('the custom space already has a root decoder of its own (%s); jt-wazuh-mgr packs need '
                          'their root %s, so they cannot be installed next to it in this beta' % (root, ROOT_DECODER))
@@ -519,23 +556,26 @@ def install(ix, packs_dir, base_dir, pack_id, version):
         touched.add(old['id'])
         for key in ('rules', 'decoders', 'kvdbs'):
             touched |= set(old.get(key) or [])
-    iid, ids, _ = _create(ix, content, version, pack_id, log)
-    touched |= ids
+    try:
+        iid, ids, _ = _create(ix, content, version, pack_id, log)
+        touched |= ids
 
-    pol = policy(ix, 'draft')
-    order = _ordered(ix, [i for i in (pol.get('integrations') or []) if i != bid])
-    meta = dict(pol.get('metadata') or {})
-    for k, v in (('author', 'jt-wazuh-mgr'), ('description', 'Custom content'), ('documentation', ''),
-                 ('references', ['https://github.com/jasoncheng7115/jt-wazuh-mgr'])):
-        meta.setdefault(k, v)
-    ix.call('PUT', CM + '/policy/draft', {'resource': {
-        'metadata': meta, 'root_decoder': root_id, 'integrations': [bid] + order,
-        'filters': pol.get('filters') or [], 'enrichments': pol.get('enrichments') or [], 'enabled': True,
-        'index_unclassified_events': bool(pol.get('index_unclassified_events', False)),
-        'index_discarded_events': bool(pol.get('index_discarded_events', False))}})
+        pol = policy(ix, 'draft')
+        order = _ordered(ix, [i for i in (pol.get('integrations') or []) if i != bid])
+        meta = dict(pol.get('metadata') or {})
+        for k, v in (('author', 'jt-wazuh-mgr'), ('description', 'Custom content'), ('documentation', ''),
+                     ('references', ['https://github.com/jasoncheng7115/jt-wazuh-mgr'])):
+            meta.setdefault(k, v)
+        ix.call('PUT', CM + '/policy/draft', {'resource': {
+            'metadata': meta, 'root_decoder': root_id, 'integrations': [bid] + order,
+            'filters': pol.get('filters') or [], 'enrichments': pol.get('enrichments') or [], 'enabled': True,
+            'index_unclassified_events': bool(pol.get('index_unclassified_events', False)),
+            'index_discarded_events': bool(pol.get('index_discarded_events', False))}})
 
-    _promote(ix, 'draft', touched, log)
-    _promote(ix, 'test', touched, log)
+        _promote(ix, 'draft', touched, log)
+        _promote(ix, 'test', touched, log)
+    except (Pack5Error, OSError) as e:
+        raise Pack5Error(str(e) + _undo(ix, title, pack_id, content, old, log))
     _detector(ix, pack_id, content, log)
     _monitors(ix, pack_id, content, log)
     return log

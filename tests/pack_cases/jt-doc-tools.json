@@ -1,0 +1,1584 @@
+{
+ "pack": "jt-doc-tools",
+ "cases": [
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "note": "password accepted, quiet [actual output in the format document] (raw)",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "192.0.2.20",
+    "event": "login_success"
+   }
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "note": "password accepted, quiet [actual output in the format document] (bare)",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "192.0.2.20",
+    "event": "login_success"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "note": "password accepted, quiet [actual output in the format document] (json)",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": null,
+    "event": "login_success"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134404",
+   "note": "password accepted, quiet [actual output in the format document] (rsyslog)",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "192.0.2.20",
+    "event": "login_success"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login\",\"target\":\"sso\",\"details\":{\"info\":\"sso:oidc\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "note": "OIDC login, quiet [formatter output with invented data, format document]",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "192.0.2.20"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_success\",\"target\":\"alice\",\"details\":{\"dn\":\"uid=alice,dc=example,dc=com\",\"proxy_ip\":\"127.0.0.1\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "note": "reverse proxy login, quiet",
+   "expect_level": 2,
+   "expect_fields": {
+    "dstuser": "alice"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "wrong password [actual output in the format document] (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "details.reason": "bad_credentials"
+   }
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "wrong password [actual output in the format document] (bare)",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "details.reason": "bad_credentials"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "wrong password [actual output in the format document] (json)",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": null,
+    "ip": "198.51.100.7",
+    "details.reason": "bad_credentials"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "wrong password [actual output in the format document] (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "dstuser": "alice",
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "details.reason": "bad_credentials"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (bare)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (json)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null,
+    "ip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: the account name contains a complete other event (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: the account name contains a complete other event (bare)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: the account name contains a complete other event (json)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null,
+    "ip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "forged: the account name contains a complete other event (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "ip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\\\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\\\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "account name ending in a backslash (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"bob\\\\\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\\\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "account name ending in a backslash (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: a second header inside the account name (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: a second header inside the account name (bare)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "forged: a second header inside the account name (json)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null,
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "forged: a second header inside the account name (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "event": "login_fail"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"unknown\\\"} 203.0.113.66\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "X-Forwarded-For with text that is not an address: no srcip (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"unknown\\\"} 203.0.113.66\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "X-Forwarded-For with text that is not an address: no srcip (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"::ffff:198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "IPv4-mapped address (raw)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"::ffff:198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134405",
+   "note": "IPv4-mapped address (rsyslog)",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"2001:db8::7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "IPv6 address",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "2001:db8::7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"::1\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "IPv6 loopback: no srcip",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"sso\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"sso\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "an account called sso is still an account",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"carol\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"carol\",\"details\":{\"reason\":\"disabled\",\"source\":\"local\",\"user_found\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134406",
+   "note": "disabled account",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"carol\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"carol\",\"details\":{\"reason\":\"disabled_in_jtdt\",\"source\":\"ldap\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134406",
+   "note": "account disabled in jt-doc-tools, directory password",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134407",
+   "note": "directory not reachable: not a password failure",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134407",
+   "note": "directory not reachable, reverse proxy login",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"sso\",\"details\":{\"provider\":\"oidc\",\"info\":\"state mismatch\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134408",
+   "note": "OIDC login failed, no account [formatter output with invented data, format document]",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"\",\"details\":{\"reason\":\"empty_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134408",
+   "note": "login without an account name",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_fail - {\"user\":\"dave\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_fail\",\"target\":\"dave\",\"details\":{\"reason\":\"ldap_user_not_found\",\"detail\":\"no such entry\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134409",
+   "note": "reverse proxy login, unknown account",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":3,\"user_id\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134416",
+   "note": "third wrong second factor code [formatter output with invented data, format document] (raw)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "alice",
+    "details.fail_count": "3"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":3,\"user_id\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134416",
+   "note": "third wrong second factor code [formatter output with invented data, format document] (json)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "alice",
+    "details.fail_count": "3"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":1,\"user_id\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134415",
+   "note": "first wrong second factor code",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":2,\"user_id\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134415",
+   "note": "second wrong second factor code",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_success - {\"user\":\"3\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_success\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "second factor accepted: quiet [formatter output with invented data, format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - account_locked - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"alice\",\"details\":{\"locked_user\":true,\"locked_ip\":false,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134417",
+   "note": "account locked [actual output in the format document] (raw)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "alice"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"alice\",\"details\":{\"locked_user\":true,\"locked_ip\":false,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134417",
+   "note": "account locked [actual output in the format document] (json)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "alice"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - account_locked - {\"user\":\"erin\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"erin\",\"details\":{\"locked_user\":false,\"locked_ip\":true,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134418",
+   "note": "address locked (raw)",
+   "expect_level": 10,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"erin\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"erin\",\"details\":{\"locked_user\":false,\"locked_ip\":true,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134418",
+   "note": "address locked (json)",
+   "expect_level": 10,
+   "expect_fields": {
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_locked - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_locked\",\"target\":\"alice\",\"details\":{\"remaining_seconds\":899}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "attempt during the lock: quiet [actual output in the format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - logout - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"logout\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "logout: quiet [actual output in the format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134420",
+   "note": "own password changed",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change_fail\",\"target\":\"\",\"details\":{\"reason\":\"old password is wrong\",\"fail_count\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134421",
+   "note": "own password change refused",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change_lockout - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change_lockout\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134422",
+   "note": "password change blocked",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_untrusted_proxy - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"proxy_sso_untrusted_proxy\",\"target\":\"\",\"details\":{\"path\":\"/\",\"client_ip\":\"198.51.100.7\",\"claimed_user\":\"alice\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134425",
+   "note": "login header from an address that is not a trusted proxy [formatter output with invented data, format document]",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_header_missing - {\"user\":\"\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_header_missing\",\"target\":\"\",\"details\":{\"path\":\"/\",\"header\":\"X-Remote-User\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134426",
+   "note": "reverse proxy without the login header",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_disabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134430",
+   "note": "login turned off [actual output in the format document] (raw)",
+   "expect_level": 12
+  },
+  {
+   "log": "1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_disabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134430",
+   "note": "login turned off [actual output in the format document] (bare)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134430",
+   "note": "login turned off [actual output in the format document] (json)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134430",
+   "note": "login turned off [actual output in the format document] (rsyslog)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_enabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_enabled\",\"target\":\"local\",\"details\":{\"admin_user_id\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134431",
+   "note": "login turned on [actual output in the format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_create - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_create\",\"target\":\"alice\",\"details\":{\"new_user_id\":3,\"roles\":[\"default-user\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "account created, ordinary role [actual output in the format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134432",
+   "note": "administrator role given [actual output in the format document] (raw)",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134432",
+   "note": "administrator role given [actual output in the format document] (json)",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134432",
+   "note": "administrator role given [actual output in the format document] (rsyslog)",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"admin\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134432",
+   "note": "administrator is the only role",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_create - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_create\",\"target\":\"frank\",\"details\":{\"new_user_id\":4,\"roles\":[\"admin\",\"default-user\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134432",
+   "note": "account created as administrator",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_ou_set - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_ou_set\",\"target\":\"ou=it,dc=example,dc=com\",\"details\":{\"roles\":[\"admin\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134432",
+   "note": "administrator role for a directory unit",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin-assistant\",\"sysadmin\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "role names that only contain \"admin\"",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:admin\",\"details\":{\"roles\":[\"default-user\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "\"admin\" outside the role list",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_group_set - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_group_set\",\"target\":\"cn=staff,dc=example,dc=com\",\"details\":{\"roles\":[\"default-user\"],\"group_id\":2,\"via\":\"directory\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "roles of a directory group",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_roles - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_roles\",\"target\":\"12 users\",\"details\":{\"mode\":\"add\",\"roles\":[\"admin\"],\"ids\":[3,4,5],\"skipped\":[]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134434",
+   "note": "administrator role given to several accounts",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_roles - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_roles\",\"target\":\"12 users\",\"details\":{\"mode\":\"remove\",\"roles\":[\"admin\"],\"ids\":[3,4,5],\"skipped\":[]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "administrator role taken from several accounts",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_delete - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_delete\",\"target\":\"2 users\",\"details\":{\"ids\":[3,4],\"skipped\":[]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "accounts deleted",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_delete - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_delete\",\"target\":\"3\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "account deleted [formatter output with invented data, format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - role_update - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"role_update\",\"target\":\"legal-sec\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "role changed [formatter output with invented data, format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_unlock - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_unlock\",\"target\":\"3\",\"details\":{\"cleared\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134435",
+   "note": "account unlocked [actual output in the format document]",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_auto_disable - {\"user\":\"system\",\"ip\":\"\",\"event\":\"user_auto_disable\",\"target\":\"missing\",\"details\":{\"disabled\":2,\"candidates\":2,\"total\":40,\"trigger\":\"schedule\",\"skipped\":[],\"ids\":[7,8]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134435",
+   "note": "scheduled disabling of accounts gone from the directory; ip is empty",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_auto_disable_aborted - {\"user\":\"system\",\"ip\":\"\",\"event\":\"user_auto_disable_aborted\",\"target\":\"missing\",\"details\":{\"candidates\":38,\"total\":40,\"limit\":10,\"trigger\":\"schedule\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134433",
+   "note": "scheduled disabling stopped: too many accounts",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_pwd_reset - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_pwd_reset\",\"target\":\"3\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134436",
+   "note": "password reset by an administrator [actual output in the format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_pwd_reset - {\"user\":\"(cli)\",\"ip\":\"\",\"event\":\"user_pwd_reset\",\"target\":\"jtdt-admin\",\"details\":{\"via\":\"jtdt reset-password\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134437",
+   "note": "password reset on the command line [formatter output with invented data, format document] (raw)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "(cli)",
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"(cli)\",\"ip\":\"\",\"event\":\"user_pwd_reset\",\"target\":\"jtdt-admin\",\"details\":{\"via\":\"jtdt reset-password\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134437",
+   "note": "password reset on the command line [formatter output with invented data, format document] (json)",
+   "expect_level": 8,
+   "expect_fields": {
+    "dstuser": "(cli)",
+    "srcip": null
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"(cli)\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"(cli)\",\"details\":{\"reason\":\"bad_credentials\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "note": "an account name \"(cli)\" in a login attempt is not the command line",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_2fa_reset - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_2fa_reset\",\"target\":\"alice\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134438",
+   "note": "second factor removed by an administrator",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_disabled - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134439",
+   "note": "own second factor turned off",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_enabled - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_enabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134435",
+   "note": "own second factor turned on",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134442",
+   "note": "log forwarding changed, still three destinations [actual output in the format document]",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":0}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134443",
+   "note": "log forwarding turned off [formatter output with invented data, format document] (raw)",
+   "expect_level": 10
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":0}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134443",
+   "note": "log forwarding turned off [formatter output with invented data, format document] (json)",
+   "expect_level": 10
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"sso\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134442",
+   "note": "security setting sso",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"proxy_sso\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134442",
+   "note": "security setting proxy_sso",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"secret_storage\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134442",
+   "note": "security setting secret_storage",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":10}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134442",
+   "note": "ten destinations is not zero",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"lockout_policy\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134441",
+   "note": "setting lockout_policy",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"retention\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134441",
+   "note": "setting retention",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"mcp\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134441",
+   "note": "setting mcp",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"ldap\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134441",
+   "note": "setting ldap",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"ocr\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134440",
+   "note": "other setting",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_settings - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"office_editor_settings\",\"target\":\"office-editor\",\"details\":{\"enabled\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134440",
+   "note": "online editor settings [formatter output with invented data, format document]",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - retention_sweep - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"retention_sweep\",\"target\":\"\",\"details\":{\"audit_events\":1200}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134444",
+   "note": "manual clean-up [formatter output with invented data, format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"create\",\"owner_user_id\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134445",
+   "note": "token created [actual output in the format document]",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"revoke\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134447",
+   "note": "token revoked [actual output in the format document]",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"owner\",\"owner_user_id\":3}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134446",
+   "note": "token assigned to another account",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134448",
+   "note": "API no longer requires a token (raw)",
+   "expect_level": 10
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134448",
+   "note": "API no longer requires a token (json)",
+   "expect_level": 10
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":true}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134447",
+   "note": "API requires a token",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"enforce\\\":false\",\"details\":{\"action\":\"create\",\"owner_user_id\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134445",
+   "note": "token name that contains another key",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_blocked - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_blocked\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"signature\":\"Example.Test.Signature\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134450",
+   "note": "upload refused [formatter output with invented data, format document]",
+   "expect_level": 8
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134451",
+   "note": "upload accepted without a scan [formatter output with invented data, format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_rule_match - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_rule_match\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"rules\":[\"example_rule\"]}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134453",
+   "note": "document rule [formatter output with invented data, format document]",
+   "expect_level": 7
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - admin_file_override - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"admin_file_override\",\"target\":\"00000000000000000000000000000000\",\"details\":{\"owner_id\":3,\"admin_user_id\":1}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134454",
+   "note": "administrator opens a file of another account [formatter output with invented data, format document]",
+   "expect_level": 5
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134455",
+   "note": "online editor token refused [formatter output with invented data, format document]",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - workspace_share_set - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"workspace_share_set\",\"target\":\"report.pdf\",\"details\":{\"days\":7}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134457",
+   "note": "share link created",
+   "expect_level": 3
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - workspace_share_view - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"workspace_share_view\",\"target\":\"report.pdf\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "share link opened: quiet"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134460",
+   "note": "tool without permission: quiet [actual output in the format document]",
+   "expect_level": 2,
+   "expect_fields": {
+    "details.status": "403"
+   }
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":695,\"content_type\":\"multipart/form-data\",\"status\":404,\"filename\":\"sample.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "404: quiet [actual output in the format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"jtdt-admin\",\"ip\":\"203.0.113.5\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"api\",\"path\":\"/tools/pdf-rotate/api/pdf-rotate\",\"size_bytes\":783,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"sample.pdf\",\"via\":\"api_token\",\"token\":\"batch-job\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "API call with a token: quiet [actual output in the format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-ocr\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-ocr/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134462",
+   "note": "server error: quiet",
+   "expect_level": 2
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "forged: a file name with another status and an event name (raw)"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "forged: a file name with another status and an event name (json)"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "none",
+   "note": "forged: a file name with another status and an event name (rsyslog)"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - file_download - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"file_download\",\"target\":\"workspace\",\"details\":{\"path\":\"/workspace/download/example\",\"filename\":\"sample.pdf\",\"size_bytes\":20480,\"status\":200}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "download: quiet [formatter output with invented data, format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - mcp_call - {\"user\":\"alice\",\"ip\":\"203.0.113.5\",\"event\":\"mcp_call\",\"target\":\"pdf-merge\",\"details\":{\"tool\":\"run_tool\",\"token\":\"batch-job\",\"job\":\"00000000000000000000000000000000\",\"ok\":false,\"code\":\"TOOL_ERROR\",\"inputs\":[],\"outputs\":[],\"ms\":412}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "MCP call: quiet [formatter output with invented data, format document]"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auditor_view - {\"user\":\"auditor\",\"ip\":\"192.0.2.30\",\"event\":\"auditor_view\",\"target\":\"audit\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "auditor page view: quiet"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - db_backup - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"db_backup\",\"target\":\"auth.sqlite\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "manual database backup: quiet"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - db_corruption - {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134465",
+   "note": "database damaged [formatter output with invented data, format document] (raw)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134465",
+   "note": "database damaged [formatter output with invented data, format document] (json)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+   "location": "/var/log/jt-doc-tools/audit.log",
+   "expect_rule": "134465",
+   "note": "database damaged [formatter output with invented data, format document] (rsyslog)",
+   "expect_level": 12
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - some_new_event - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"some_new_event\",\"target\":\"x\",\"details\":{\"a\":\"auth_disabled\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "an event this pack does not know: quiet (raw)"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"some_new_event\",\"target\":\"x\",\"details\":{\"a\":\"auth_disabled\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "an event this pack does not know: quiet (json)"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\"}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "another product: JSON with user, ip and event but not the five keys"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 {\"id\":1,\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "another product: the keys are not at the start"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 otherapp - auth_disabled - {\"user\":\"a\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "another program name in the RFC 5424 header"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 otherapp: {\"user\":\"a\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "another program name"
+  },
+  {
+   "log": "Dec 22 22:24:28 docs01 jtdt: service started",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "none",
+   "note": "jtdt line that is not an event"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-doc-tools/app/main.py",
+    "type": "modified"
+   },
+   "expect_rule": "134470",
+   "expect_level": 7,
+   "note": "fim: program file changed"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-doc-tools/static/js/app.js",
+    "type": "added"
+   },
+   "expect_rule": "134470",
+   "expect_level": 7,
+   "note": "fim: program file added"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-doc-tools/bin/jtdt",
+    "type": "deleted"
+   },
+   "expect_rule": "134470",
+   "expect_level": 7,
+   "note": "fim: program file deleted"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/auth_settings.json",
+    "type": "modified"
+   },
+   "expect_rule": "134471",
+   "expect_level": 5,
+   "note": "fim: settings file changed"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/log_forwarders.json",
+    "type": "added"
+   },
+   "expect_rule": "134471",
+   "expect_level": 5,
+   "note": "fim: settings file created"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/.session_secret",
+    "type": "modified"
+   },
+   "expect_rule": "134472",
+   "expect_level": 10,
+   "note": "fim: session signing key replaced"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/office_editor.key",
+    "type": "deleted"
+   },
+   "expect_rule": "134472",
+   "expect_level": 10,
+   "note": "fim: online editor key deleted"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/.session_secret",
+    "type": "added"
+   },
+   "expect_rule": "134473",
+   "expect_level": 3,
+   "note": "fim: session signing key created"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/assets/stamp-1.png",
+    "type": "modified"
+   },
+   "expect_rule": "134474",
+   "expect_level": 7,
+   "note": "fim: stamp image replaced"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/assets/stamp-2.png",
+    "type": "added"
+   },
+   "expect_rule": "134475",
+   "expect_level": 3,
+   "note": "fim: stamp image added"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/branding/logo.png",
+    "type": "deleted"
+   },
+   "expect_rule": "134476",
+   "expect_level": 5,
+   "note": "fim: logo deleted"
+  },
+  {
+   "fim": {
+    "path": "/opt/other-tools/app/main.py",
+    "type": "modified"
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "fim: another product"
+  },
+  {
+   "fim": {
+    "path": "/srv/backup/var/lib/jt-doc-tools/data/.session_secret",
+    "type": "modified"
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "fim: a copy elsewhere"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/workspace/a.pdf",
+    "type": "added"
+   },
+   "expect_rule": "554",
+   "expect_level": 5,
+   "note": "fim: a user file (not collected by the group)"
+  },
+  {
+   "fim": {
+    "path": "/var/lib/jt-doc-tools/data/auth_settings.json.bak",
+    "type": "added"
+   },
+   "expect_rule": "554",
+   "expect_level": 5,
+   "note": "fim: another file name"
+  }
+ ],
+ "sequences": [
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134410",
+   "expect_level": 10,
+   "note": "ten failures from one address"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u0\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u0\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u1\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u1\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u2\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u2\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u3\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u3\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u4\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u4\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u5\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u5\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u6\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u6\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u8\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134411",
+   "expect_level": 10,
+   "note": "eight accounts from one address"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134410",
+   "expect_level": 10,
+   "note": "ten failures from one address (JSON only form)"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 {\"user\":\"u0\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u0\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u1\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u1\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u2\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u2\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u3\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u3\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u4\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u4\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u5\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u5\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"u6\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u6\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"u8\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134411",
+   "expect_level": 10,
+   "note": "eight accounts from one address (JSON only form)"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "expect_level": 3,
+   "note": "nine failures: not yet"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "expect_level": 3,
+   "note": "eight failures for one account: not spraying"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u0\",\"ip\":\"203.0.113.0\",\"event\":\"login_fail\",\"target\":\"u0\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u1\",\"ip\":\"203.0.113.1\",\"event\":\"login_fail\",\"target\":\"u1\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u2\",\"ip\":\"203.0.113.2\",\"event\":\"login_fail\",\"target\":\"u2\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u3\",\"ip\":\"203.0.113.3\",\"event\":\"login_fail\",\"target\":\"u3\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u4\",\"ip\":\"203.0.113.4\",\"event\":\"login_fail\",\"target\":\"u4\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u5\",\"ip\":\"203.0.113.5\",\"event\":\"login_fail\",\"target\":\"u5\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u6\",\"ip\":\"203.0.113.6\",\"event\":\"login_fail\",\"target\":\"u6\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u7\",\"ip\":\"203.0.113.7\",\"event\":\"login_fail\",\"target\":\"u7\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u8\",\"ip\":\"203.0.113.8\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u9\",\"ip\":\"203.0.113.9\",\"event\":\"login_fail\",\"target\":\"u9\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u10\",\"ip\":\"203.0.113.10\",\"event\":\"login_fail\",\"target\":\"u10\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u11\",\"ip\":\"203.0.113.11\",\"event\":\"login_fail\",\"target\":\"u11\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u99\",\"ip\":\"203.0.113.99\",\"event\":\"login_fail\",\"target\":\"u99\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134405",
+   "expect_level": 3,
+   "note": "thirteen addresses with one failure each"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u0\",\"ip\":\"203.0.113.0\",\"event\":\"login_fail\",\"target\":\"u0\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u1\",\"ip\":\"203.0.113.1\",\"event\":\"login_fail\",\"target\":\"u1\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u2\",\"ip\":\"203.0.113.2\",\"event\":\"login_fail\",\"target\":\"u2\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u3\",\"ip\":\"203.0.113.3\",\"event\":\"login_fail\",\"target\":\"u3\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u4\",\"ip\":\"203.0.113.4\",\"event\":\"login_fail\",\"target\":\"u4\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u5\",\"ip\":\"203.0.113.5\",\"event\":\"login_fail\",\"target\":\"u5\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u6\",\"ip\":\"203.0.113.6\",\"event\":\"login_fail\",\"target\":\"u6\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u7\",\"ip\":\"203.0.113.7\",\"event\":\"login_fail\",\"target\":\"u7\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u8\",\"ip\":\"203.0.113.8\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u9\",\"ip\":\"203.0.113.9\",\"event\":\"login_fail\",\"target\":\"u9\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u10\",\"ip\":\"203.0.113.10\",\"event\":\"login_fail\",\"target\":\"u10\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u11\",\"ip\":\"203.0.113.11\",\"event\":\"login_fail\",\"target\":\"u11\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u12\",\"ip\":\"203.0.113.12\",\"event\":\"login_fail\",\"target\":\"u12\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u13\",\"ip\":\"203.0.113.13\",\"event\":\"login_fail\",\"target\":\"u13\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u14\",\"ip\":\"203.0.113.14\",\"event\":\"login_fail\",\"target\":\"u14\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u15\",\"ip\":\"203.0.113.15\",\"event\":\"login_fail\",\"target\":\"u15\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u16\",\"ip\":\"203.0.113.16\",\"event\":\"login_fail\",\"target\":\"u16\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u17\",\"ip\":\"203.0.113.17\",\"event\":\"login_fail\",\"target\":\"u17\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u18\",\"ip\":\"203.0.113.18\",\"event\":\"login_fail\",\"target\":\"u18\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u19\",\"ip\":\"203.0.113.19\",\"event\":\"login_fail\",\"target\":\"u19\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u20\",\"ip\":\"203.0.113.20\",\"event\":\"login_fail\",\"target\":\"u20\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u21\",\"ip\":\"203.0.113.21\",\"event\":\"login_fail\",\"target\":\"u21\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u22\",\"ip\":\"203.0.113.22\",\"event\":\"login_fail\",\"target\":\"u22\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u23\",\"ip\":\"203.0.113.23\",\"event\":\"login_fail\",\"target\":\"u23\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u24\",\"ip\":\"203.0.113.24\",\"event\":\"login_fail\",\"target\":\"u24\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u25\",\"ip\":\"203.0.113.25\",\"event\":\"login_fail\",\"target\":\"u25\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u26\",\"ip\":\"203.0.113.26\",\"event\":\"login_fail\",\"target\":\"u26\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u27\",\"ip\":\"203.0.113.27\",\"event\":\"login_fail\",\"target\":\"u27\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u28\",\"ip\":\"203.0.113.28\",\"event\":\"login_fail\",\"target\":\"u28\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u99\",\"ip\":\"203.0.113.99\",\"event\":\"login_fail\",\"target\":\"u99\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134412",
+   "expect_level": 10,
+   "note": "thirty failures from thirty addresses"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+    "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134407",
+   "expect_level": 5,
+   "note": "directory outage: never brute force"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134413",
+   "expect_level": 12,
+   "note": "login after ten failures from the address"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 {\"user\":\"erin\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"erin\",\"details\":{\"locked_user\":false,\"locked_ip\":true,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134413",
+   "expect_level": 12,
+   "note": "login from an address that was locked (JSON only form)"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "expect_level": 2,
+   "note": "login from another address"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134404",
+   "expect_level": 2,
+   "note": "four wrong passwords, then the right one"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134456",
+   "expect_level": 8,
+   "note": "ten online editor requests refused"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134455",
+   "expect_level": 3,
+   "note": "six refused"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134452",
+   "expect_level": 8,
+   "note": "scanner does not answer"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134451",
+   "expect_level": 5,
+   "note": "three unscanned uploads"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134461",
+   "expect_level": 7,
+   "note": "fifteen requests without permission"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134460",
+   "expect_level": 2,
+   "note": "nine requests without permission"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":502,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134463",
+   "expect_level": 7,
+   "note": "ten server errors"
+  },
+  {
+   "before": [
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+    "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}"
+   ],
+   "log": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+   "location": "/var/log/jt-syslog-relay/docs01.log",
+   "expect_rule": "134462",
+   "expect_level": 2,
+   "note": "six server errors"
+  }
+ ]
+}

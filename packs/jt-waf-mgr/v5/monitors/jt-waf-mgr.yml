@@ -1,0 +1,21 @@
+# jt-waf-mgr 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta); format as in
+# packs/jt-fail2ban/v5/monitors/jt-fail2ban.yml. A monitor counts the findings of the per-event rule in the
+# window and raises one alert per group. Groups are the client address or the account, as in 4.x: the
+# console of one site is meant, whichever host relays its syslog.
+- id: '134723'
+  title: "jt-waf-mgr: 5 failed sign-ins in 5 minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-waf-mgr-134722}
+  window: 5m
+  group_by: [source.ip]
+  count: 5
+
+- id: '134733'
+  title: "jt-waf-mgr: repeated wrong one-time codes for a sensitive action by one account"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-waf-mgr-134732}
+  window: 10m
+  group_by: [user.name]
+  count: 3

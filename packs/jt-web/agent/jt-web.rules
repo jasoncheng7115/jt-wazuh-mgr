@@ -1,0 +1,67 @@
+## jt-web - auditd rules: programs started by web service accounts
+##
+## Manager rules 133014-133019, 133024-133032 and 133039 read the keys set
+## here. Without this file they never fire; the access log rules do not need it.
+##
+## Install (as root, on a Linux host that runs a web or application server):
+##
+##     cp /var/ossec/etc/shared/jt-web.rules /etc/audit/rules.d/
+##     # set the uids below to the accounts of this host
+##     augenrules --load          # or: service auditd restart
+##     auditctl -l | grep jt_web_
+##
+## The agent has to read /var/log/audit/audit.log (localfile with log_format
+## audit).
+##
+## Two keys, choose one per account:
+##
+##   jt_web_exec   the account never starts programs: nginx, Apache as a file
+##                 server or proxy, Tomcat, Caddy. A shell alone is an alert.
+##   jt_web_app    the account runs an application that does start helpers:
+##                 Node.js, gunicorn, uvicorn, uwsgi, puma, Java applications
+##                 calling scripts, CGI scripts. Only account management tools,
+##                 raw network channels, programs run from /tmp or an upload
+##                 directory, and several discovery tools in a row are alerts.
+##
+## Which account. Find the uids with:  ps -eo uid,user,comm | sort -u
+## Debian and Ubuntu: www-data is 33. RHEL and Fedora: apache is 48. nginx,
+## tomcat, caddy and application accounts have whatever uid the package or
+## useradd gave them. One line pair per account. A name instead of a number
+## works only if the account exists when the rules load.
+##
+## uid, not euid: a program that raises its privileges (sudo, su) has already
+## changed its euid when the record is written, and its uid is still the web
+## server's.
+##
+## auid=4294967295 ("unset") keeps only processes outside any login session.
+## A person running "sudo -u www-data ..." and the account's cron jobs have an
+## audit uid and are left out on purpose.
+##
+## Containers: the kernel sees the uid inside the container unless user
+## namespaces are used, so a container that runs as uid 33 is recorded here
+## too, including its health check commands.
+##
+## PHP: pack jt-php has its own file and key (jt_php_exec) for the account PHP
+## runs as. If both files name the same uid, the kernel uses the first rule
+## that matches and sets that key only. Keep one of the two for that account:
+## jt-php.rules when the account runs PHP, this file otherwise.
+##
+## A program that is allowed to run: put a line like this one before the
+## others (example: a report tool of the site)
+##
+##     -a never,exit -F arch=b64 -S execve -F uid=33 -F exe=/usr/local/bin/report-tool
+##
+## Cost: one record per program started. Check with:
+##     ausearch -k jt_web_exec --start today | grep -c type=SYSCALL
+
+## Accounts that never start programs
+-a always,exit -F arch=b64 -S execve -S execveat -F uid=33 -F auid=4294967295 -k jt_web_exec
+-a always,exit -F arch=b32 -S execve -S execveat -F uid=33 -F auid=4294967295 -k jt_web_exec
+
+## Accounts of applications that start helpers (example uid, uncomment and set)
+#-a always,exit -F arch=b64 -S execve -S execveat -F uid=998 -F auid=4294967295 -k jt_web_app
+#-a always,exit -F arch=b32 -S execve -S execveat -F uid=998 -F auid=4294967295 -k jt_web_app
+
+## A connection opened by bash itself under the account (not by the web server,
+## so there are few of these records)
+-a always,exit -F arch=b64 -S connect -F uid=33 -F auid=4294967295 -F exe=/usr/bin/bash -k jt_web_connect

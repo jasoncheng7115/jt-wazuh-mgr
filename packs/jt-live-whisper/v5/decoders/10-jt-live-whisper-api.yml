@@ -1,0 +1,174 @@
+# jt-live-whisper REST API log (api_data/api.log, one JSON object per line, product 2.25.1 or later).
+# The pack's agent group gives the lines a syslog header with the program name jt-live-whisper-api
+# (out_format), so the shared syslog header decoder has set host.hostname, process.name and message.
+#
+# Every value is read from the parsed object, never by searching the text: the request id, the path,
+# external_ref and the rejected host come from the caller.
+#
+# Field use
+#   event.action               see below; always set
+#   log.level                  info | warning | error
+#   source.ip                  client_ip of request.done / request.failed, without a ::ffff: prefix
+#   http.request.method, url.path, http.response.status_code, http.request.id
+#   transaction.id             job_id
+#   url.domain                 host of a rejected source, url_host of a webhook
+#   error.code                 code of a failed task or stage
+#   event.reason               the task, stage or reason a failure line names
+#
+# event.action
+#   request.done    job-result-download | job-delete | webhook-created | webhook-deleted |
+#                   webhook-rotated (each only when answered 2xx) | request-done
+#   request.failed  unauthorized (401) | forbidden (403) | storage-full (507) | request-failed
+#   others          api-start, prefetch-skipped, source-rejected, webhook-failed, task-failed,
+#                   llm-unavailable (task.failed with that code), stage-failed, job-failed (product 2.36.0
+#                   or later); anything else: other
+name: decoder/jt-live-whisper-api/0
+enabled: true
+metadata:
+  title: jt-live-whisper API log
+  author: Jason Tools
+  description: Classifies the JSON lines of the jt-live-whisper REST API (requests, jobs, webhooks, failures) into WCS fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-live-whisper-api'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-live-whisper
+      - event.dataset: jt-live-whisper.api
+      - service.type: jt-live-whisper
+      - event.action: other
+      - _lw.o: parse_json($message)
+  - check: is_string($_lw.o.event)
+    map:
+      - _lw.e: $_lw.o.event
+  - check: "$_lw.o.level == 'info'"
+    map:
+      - log.level: info
+  - check: "$_lw.o.level == 'warn'"
+    map:
+      - log.level: warning
+  - check: "$_lw.o.level == 'error'"
+    map:
+      - log.level: error
+  - check: is_string($_lw.o.job_id)
+    map:
+      - transaction.id: $_lw.o.job_id
+
+  # Requests
+  - check: "$_lw.e == 'request.done' OR $_lw.e == 'request.failed'"
+    map:
+      - _lw.req: 'yes'
+      - event.category: array_append(web)
+  - check: "$_lw.req == 'yes' AND is_string($_lw.o.client_ip)"
+    map:
+      - _lw.ip: "regex_extract($_lw.o.client_ip, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')"
+  - check: "exists($_lw.ip) AND (is_ipv4($_lw.ip) OR is_ipv6($_lw.ip))"
+    map:
+      - source.ip: $_lw.ip
+      - related.ip: array_append($_lw.ip)
+  - check: "$_lw.req == 'yes' AND is_string($_lw.o.method)"
+    map:
+      - http.request.method: $_lw.o.method
+  - check: "$_lw.req == 'yes' AND is_string($_lw.o.path)"
+    map:
+      - url.path: $_lw.o.path
+  - check: "$_lw.req == 'yes' AND is_string($_lw.o.request_id)"
+    map:
+      - http.request.id: $_lw.o.request_id
+  - check: "$_lw.req == 'yes' AND is_number($_lw.o.status)"
+    map:
+      - http.response.status_code: $_lw.o.status
+  - check: "$_lw.e == 'request.done'"
+    map:
+      - event.action: request-done
+      - event.outcome: success
+  - check: "$_lw.e == 'request.failed'"
+    map:
+      - event.action: request-failed
+      - event.outcome: failure
+  - check: "$_lw.e == 'request.failed' AND number_eq($http.response.status_code, 401)"
+    map:
+      - event.action: unauthorized
+  - check: "$_lw.e == 'request.failed' AND number_eq($http.response.status_code, 403)"
+    map:
+      - event.action: forbidden
+  - check: "$_lw.e == 'request.failed' AND number_eq($http.response.status_code, 507)"
+    map:
+      - event.action: storage-full
+  - check: "$_lw.e == 'request.done' AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)"
+    map:
+      - _lw.ok: 'yes'
+  - check: "$_lw.ok == 'yes' AND $http.request.method == 'GET' AND regex_match($url.path, '^/api/v1/jobs/[^/?]+/(result|summary|summary[.]md)([?]|$)')"
+    map:
+      - event.action: job-result-download
+  - check: "$_lw.ok == 'yes' AND $http.request.method == 'DELETE' AND regex_match($url.path, '^/api/v1/jobs/[^/?]+([?]|$)')"
+    map:
+      - event.action: job-delete
+  - check: "$_lw.ok == 'yes' AND $http.request.method == 'POST' AND regex_match($url.path, '^/api/v1/webhooks/?([?]|$)')"
+    map:
+      - event.action: webhook-created
+  - check: "$_lw.ok == 'yes' AND $http.request.method == 'DELETE' AND regex_match($url.path, '^/api/v1/webhooks/[^/?]+([?]|$)')"
+    map:
+      - event.action: webhook-deleted
+  - check: "$_lw.ok == 'yes' AND $http.request.method == 'POST' AND regex_match($url.path, '^/api/v1/webhooks/[^/?]+/rotate([?]|$)')"
+    map:
+      - event.action: webhook-rotated
+
+  # The service itself
+  - check: "$_lw.e == 'api.start'"
+    map:
+      - event.action: api-start
+      - event.outcome: success
+  - check: "$_lw.e == 'prefetch.skipped'"
+    map:
+      - event.action: prefetch-skipped
+  - check: "$_lw.e == 'prefetch.skipped' AND is_string($_lw.o.reason)"
+    map:
+      - event.reason: $_lw.o.reason
+  - check: "$_lw.e == 'source.rejected'"
+    map:
+      - event.action: source-rejected
+      - event.outcome: failure
+  - check: "$_lw.e == 'source.rejected' AND is_string($_lw.o.host)"
+    map:
+      - url.domain: $_lw.o.host
+  - check: "$_lw.e == 'webhook.failed'"
+    map:
+      - event.action: webhook-failed
+      - event.outcome: failure
+  - check: "$_lw.e == 'webhook.failed' AND is_string($_lw.o.url_host)"
+    map:
+      - url.domain: $_lw.o.url_host
+  - check: "$_lw.e == 'webhook.failed' AND is_string($_lw.o.last_reason)"
+    map:
+      - event.reason: $_lw.o.last_reason
+  - check: "$_lw.e == 'task.failed' OR $_lw.e == 'stage.failed' OR $_lw.e == 'job.failed'"
+    map:
+      - _lw.fail: 'yes'
+      - event.outcome: failure
+  - check: "$_lw.fail == 'yes' AND is_string($_lw.o.code)"
+    map:
+      - error.code: $_lw.o.code
+  - check: "$_lw.e == 'task.failed'"
+    map:
+      - event.action: task-failed
+  - check: "$_lw.e == 'task.failed' AND is_string($_lw.o.task)"
+    map:
+      - event.reason: $_lw.o.task
+  - check: "$_lw.e == 'task.failed' AND $error.code == 'llm_unavailable'"
+    map:
+      - event.action: llm-unavailable
+  - check: "$_lw.e == 'stage.failed'"
+    map:
+      - event.action: stage-failed
+  - check: "$_lw.e == 'job.failed'"
+    map:
+      - event.action: job-failed
+  - check: "($_lw.e == 'stage.failed' OR $_lw.e == 'job.failed') AND is_string($_lw.o.stage)"
+    map:
+      - event.reason: $_lw.o.stage
+  - map:
+      - _lw: delete()

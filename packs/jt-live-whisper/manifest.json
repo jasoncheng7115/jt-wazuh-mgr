@@ -1,0 +1,157 @@
+{
+ "id": "jt-live-whisper",
+ "name": "jt-live-whisper Speech Transcription",
+ "name_zh": "jt-live-whisper 即時語音轉錄與翻譯",
+ "version": "1.0",
+ "v5_revision": 1,
+ "summary": "jt-live-whisper, live speech transcription and translation: WebUI password guessing, refused requests and changed settings (product 2.36.0 or later), REST API requests without a valid key or without permission, webhook changes, many transcripts read, results downloaded or jobs deleted at once, jobs that fail, remote program updates of the GPU server, and changes to the program, its settings and its keys.",
+ "summary_zh": "jt-live-whisper 即時語音轉錄與翻譯：WebUI 密碼猜測、遭拒的請求與設定變更（產品 2.36.0 以後）、REST API 沒有有效金鑰或沒有權限的請求、webhook 變更、短時間內大量讀取逐字稿、下載結果或刪除工作、工作失敗、GPU 伺服器的遠端程式更新，以及程式、設定與金鑰檔案的變更。",
+ "rule_id_range": "134600-134699",
+ "notes": [
+  "WebUI logins, wrong passwords, refused addresses, changed settings and files read are logged from product version 2.36.0 on, in audit/webui.log. Before 2.36.0 the product writes no line for them, so WebUI login failures cannot be detected there: upgrade the product, and restrict the WebUI to the networks that need it. The failed-job line job.failed (134631, 134632) also needs 2.36.0.",
+  "The formats of the API log and of the GPU server log are those of product version 2.25.1 or later; rules for the older formats keep working with 2.36.0. The API log and the WebUI log are JSON lines; the GPU server lines are plain text, and the product does not promise to keep their wording, so check rules 134651 to 134656 after an upgrade of the GPU server.",
+  "Three logs are collected: api_data/api.log, audit/webui.log, and from the GPU server log only the lines that begin with [更新] (remote program updates). The agent drops all other GPU server lines before sending. The journal of the service jt-live-whisper-webui is not collected and should not be added: before 2.36.0 its lines contain transcripts, and from 2.36.0 on they are free of them only when the WebUI runs as a service. audit/webui.log holds no passwords, keys or transcripts, but it holds file names, which can be the names of meetings.",
+  "Normal operation, no alert: requests that succeed, clients asking for the state or the segments of a job, uploads, finished and cancelled jobs, webhooks delivered or retried, single 400, 404, 409, 413 and 422 answers, one result downloaded, one job deleted; in the WebUI a login (134634, level 2), a page opened without a password (auth.required, written every time a browser opens the page), one file read, uploads, saved transcripts, voices added or deleted, jobs started or stopped. An API or WebUI start (134602, 134649), a failed task or job (134626, 134629, 134631), a request without a valid key (134603) and one wrong WebUI password (134635) are level 3.",
+  "API access: 134603 (level 3) no valid key, 134604 (level 10) 10 of them from one address within 5 minutes; 134605 (level 5) a valid key without the permission for the operation, 134606 (level 8) 5 within 10 minutes. The log does not say which key a request used, nor whether a key was missing or wrong, so these rules do not carry the login tags that jt-account-guard uses.",
+  "WebUI access: 134635 (level 3) a wrong password, 134636 (level 10) 10 from one address within 5 minutes, 134637 and 134638 (level 12) the administrator or the read-only password accepted from the same address within 30 minutes after that. 134639 (level 3) an operation the read-only password does not allow, 134640 (level 7) 10 within 10 minutes; 134641 (level 3) an address that is not on the list of allowed addresses, 134642 (level 7) 10 within 30 minutes. The product writes the same wrong password from one address once per 60 seconds. When many users share one address, their mistakes are counted together and 134636 to 134638 can appear without an attack. The WebUI knows two roles and no accounts, so these rules do not carry the login tags of jt-account-guard.",
+  "WebUI settings and files: 134643 (level 5) a setting changed, 134644 (level 7) the listening address, a password or the forwarding of transcripts changed, 134645 (level 8) the read-only password removed; 134646 (level 3) an upload refused; 134648 (level 8) 30 transcripts or recordings read from one address within 10 minutes; 134649 (level 3) the WebUI started or stopped.",
+  "API use: 134611 (level 8) 30 results or summaries downloaded from one address within 10 minutes; 134613 (level 8) 20 jobs deleted from one address within 10 minutes; 134615, 134616 and 134617 (level 5) a webhook added, deleted, or its secret replaced; 134620 (level 3) a job names an audio source that is not on the allowed list, 134621 (level 8) 5 within 10 minutes (that line has no client address). A client that fetches many results in one batch every day reaches 134611: raise the number in a site rule for its address.",
+  "Service: 134607 (level 7) an upload refused because the disk is full, 134608 (level 5) free space below the reserve, 134625 (level 5) a webhook given up, 134628 (level 7) the language model server not available for 3 tasks within 30 minutes, 134630 (level 7) 5 failed jobs within 30 minutes. From 2.36.0 on every failed job also gives 134631 (level 3) and 134632 (level 7, 5 within 30 minutes), including audio that could not be fetched. A job that fails while it is processed therefore gives both 134629 and 134631; a job whose audio could not be fetched gives only 134631.",
+  "GPU server: 134651 (level 5) a program update refused, 134652 (level 7) refused because the update key is missing or wrong, 134653 (level 10) 3 of those from one address within 10 minutes, 134655 (level 3) the program was updated, 134656 (level 5) an update given up. The pack has no automatic response for any of them.",
+  "File integrity: 134670 (level 5) program files, 134671 (level 3) config.json, 134672 (level 7) TLS certificates and private keys, 134673 (level 7) the service units, 134674 (level 7) and 134675 (level 8) the GPU server's program and settings. An upgrade changes many program files at once and a remote update changes the GPU server's program (134674 together with 134655); both are expected at that time. The product rewrites config.json when jobs start, so 134671 is frequent on some hosts. File contents are never reported (report_changes is off), because these files hold keys.",
+  "The WebUI uses the address a reverse proxy passes on only when the proxy is listed in webui.trusted_proxies; otherwise client_ip has a text instead of an address, the alert has no srcip, and the rules that count per address do not count these lines.",
+  "The API records the client address in client_ip. Behind a reverse proxy on the same host that is the address the proxy passes on; behind a proxy on another host it is the address of that proxy, and the rules that count per address then count all of its clients together.",
+  "Not covered, because the product writes no line for it: API keys created or revoked, a normal stop of the API, and before 2.36.0 everything in the WebUI and audio that could not be fetched. The WebUI log also does not show requests from the host itself. On macOS and Windows the pack was not tested and its paths do not apply.",
+  "Line shapes come from a document written by the product's developer. Some were produced by running the public version (requests answered, 401, 403, 413, API start, source rejected, job and stage lines, webhook delivered and retried, update refused with update_disabled or unauthorized); the others were taken from its source code (507, free disk space, failed tasks, webhook given up, webhook requests, the other update refusals, update scheduled, done and given up). The lines of audit/webui.log and job.failed follow that document and the public source code of 2.36.0; for webui.start and for voices added or deleted only the document was available."
+ ],
+ "notes_zh": [
+  "WebUI 的登入、密碼錯誤、來源位址遭拒、設定變更與檔案讀取，自產品 2.36.0 起記錄在 audit/webui.log。2.36.0 以前的版本沒有這些記錄，無法偵測 WebUI 登入失敗；請升級產品，並把 WebUI 限制在需要使用的網段。工作失敗的 job.failed（134631、134632）同樣需要 2.36.0 以後的版本。",
+  "API 記錄與 GPU 伺服器記錄的格式適用於產品 2.25.1 以後的版本，2.36.0 仍然適用。API 記錄與 WebUI 記錄是 JSON；GPU 伺服器的記錄是純文字，產品不保證文字內容維持不變，升級 GPU 伺服器後請確認規則 134651 到 134656 仍然有效。",
+  "只收集三份記錄：api_data/api.log、audit/webui.log，以及 GPU 伺服器記錄中以 [更新] 開頭的行（遠端程式更新）；GPU 伺服器的其他行由 agent 在送出前捨棄。套件不收集 jt-live-whisper-webui 服務的 journal，也請勿自行加上：2.36.0 以前的內容含有逐字稿，2.36.0 以後也只有以服務方式執行 WebUI 時才不含逐字稿。audit/webui.log 不含密碼、金鑰與逐字稿，但含有檔案名稱，檔名可能是會議名稱。",
+  "正常運作，不告警：成功的請求、用戶端查詢工作狀態或分段內容、上傳、完成或取消的工作、已送達或重試中的 webhook、單次的 400、404、409、413、422 回應、下載一份結果、刪除一個工作；WebUI 方面則有登入成功（134634，level 2）、未輸入密碼開啟頁面（auth.required，瀏覽器每次開啟頁面都會寫入）、讀取一個檔案、上傳、儲存逐字稿、新增或刪除語音、工作開始或停止。API 或 WebUI 啟動（134602、134649）、任務或工作失敗（134626、134629、134631）、沒有有效金鑰的請求（134603）與 WebUI 密碼錯誤一次（134635）是 level 3。",
+  "API 存取：134603（level 3）沒有有效金鑰，134604（level 10）同一位址 5 分鐘內 10 次；134605（level 5）金鑰有效但沒有該操作的權限，134606（level 8）10 分鐘內 5 次。記錄沒有寫明請求用的是哪一把金鑰，也分不出是沒帶金鑰還是金鑰錯誤，所以這些規則沒有 jt-account-guard 使用的登入標記。",
+  "WebUI 存取：134635（level 3）密碼錯誤，134636（level 10）同一位址 5 分鐘內 10 次，134637 與 134638（level 12）其後 30 分鐘內同一位址以管理密碼或唯讀密碼登入成功。134639（level 3）唯讀密碼不允許的操作，134640（level 7）10 分鐘內 10 次；134641（level 3）位址不在允許清單，134642（level 7）30 分鐘內 10 次。同一位址送出相同的錯誤密碼時，產品每 60 秒只記一次。多位使用者共用同一個位址時，錯誤次數會合併計算，沒有攻擊也可能出現 134636 到 134638。WebUI 只有兩種角色而沒有帳號，所以這些規則沒有 jt-account-guard 使用的登入標記。",
+  "WebUI 設定與檔案：134643（level 5）設定變更，134644（level 7）監聽位址、密碼或逐字稿轉送的設定變更，134645（level 8）移除唯讀密碼；134646（level 3）上傳遭拒；134648（level 8）同一位址 10 分鐘內讀取 30 份逐字稿或錄音；134649（level 3）WebUI 啟動或停止。",
+  "API 使用：134611（level 8）同一位址 10 分鐘內下載 30 份結果或摘要；134613（level 8）同一位址 10 分鐘內刪除 20 個工作；134615、134616、134617（level 5）新增 webhook、刪除 webhook、更換 webhook 密鑰；134620（level 3）工作指定的音訊來源不在允許清單，134621（level 8）10 分鐘內 5 次（該行沒有用戶端位址）。每天固定整批取回結果的用戶端會觸發 134611，請在站台規則中為該位址提高次數。",
+  "服務狀態：134607（level 7）磁碟已滿而拒絕上傳，134608（level 5）可用空間低於保留值，134625（level 5）webhook 放棄送達，134628（level 7）30 分鐘內 3 個任務因語言模型伺服器無法使用而失敗，134630（level 7）30 分鐘內 5 個工作失敗。2.36.0 以後，每個失敗的工作還會產生 134631（level 3）與 134632（level 7，30 分鐘內 5 個），包含音訊取得失敗。因此處理過程中失敗的工作會同時出現 134629 與 134631；音訊取得失敗的工作只有 134631。",
+  "GPU 伺服器：134651（level 5）程式更新遭拒，134652（level 7）因更新金鑰缺少或錯誤而遭拒，134653（level 10）同一位址 10 分鐘內 3 次，134655（level 3）程式已更新，134656（level 5）放棄更新。套件沒有為這些規則提供主動回應。",
+  "檔案完整性：134670（level 5）程式檔案，134671（level 3）config.json，134672（level 7）TLS 憑證與私密金鑰，134673（level 7）服務單元檔，134674（level 7）與 134675（level 8）GPU 伺服器的程式與設定。升級產品會一次變更許多程式檔案，遠端更新會變更 GPU 伺服器的程式（134674 與 134655 同時出現），屬於預期情況。產品在工作開始時會重寫 config.json，部分主機的 134671 會比較頻繁。這些檔案含有金鑰，所以一律不回報檔案內容（report_changes 關閉）。",
+  "WebUI 只有在反向代理列於 webui.trusted_proxies 時，才會採用代理轉交的位址；否則 client_ip 是一段文字而不是位址，告警沒有 srcip，依位址計數的規則也不會計算這些記錄。",
+  "API 把用戶端位址記在 client_ip。前面有同一台主機上的反向代理時，記的是代理轉交的位址；代理在另一台主機時，記的是代理的位址，依位址計數的規則就會把該代理的所有用戶端算在一起。",
+  "未涵蓋（產品沒有對應的記錄）：建立或撤銷 API 金鑰、API 正常停止，以及 2.36.0 以前的所有 WebUI 事件與音訊取得失敗。WebUI 記錄也不包含來自本機的請求。套件沒有在 macOS 與 Windows 上測試，路徑也不適用。",
+  "記錄格式來自產品開發者撰寫的文件。一部分是執行公開版本產生的（請求完成、401、403、413、API 啟動、來源遭拒、工作與階段、webhook 送達與重試、代碼為 update_disabled 與 unauthorized 的更新遭拒）；其餘取自原始碼（507、可用空間不足、任務失敗、webhook 放棄、webhook 相關請求、其他更新遭拒代碼、更新的排定、完成與放棄）。audit/webui.log 與 job.failed 的格式依據該文件與 2.36.0 公開的原始碼；其中 webui.start 與新增、刪除語音只有文件可以參考。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.7"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-live-whisper_decoders.xml",
+   "dest": "etc/decoders/jt-live-whisper_decoders.xml",
+   "sha256": "c687cc8d925fd1a076019f6dbce64eeff55700aa93d18fd2ff74346c93103c2a"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134600-jt_live_whisper_rules.xml",
+   "dest": "etc/rules/zz-134600-jt_live_whisper_rules.xml",
+   "sha256": "c43c43f0458fbc594691a15adbf8fbc6d99b8083c0f9dc207f2ea055b1dc714b"
+  }
+ ],
+ "agent_group": {
+  "name": "live-whisper",
+  "config": "agent.conf",
+  "files": [],
+  "description": "API log (api_data/api.log), WebUI security log (audit/webui.log), the update lines of the GPU server log, and file integrity of the program, its settings and keys"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_live_whisper lists the rules of zz-134600-jt_live_whisper_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_live_whisper，會列出 zz-134600-jt_live_whisper_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Check the install folder and the logs",
+   "title_zh": "確認安裝目錄與記錄檔",
+   "body": "1. The group's agent.conf assumes the product is installed in /opt/jt-live-whisper. When it is installed elsewhere, change every path in the group's agent.conf on the Groups tab. The file integrity rules need a folder whose name begins with jt-live-whisper.\n2. The REST API is a separate service that the site enables itself; api_data/api.log exists only on hosts where it runs.\n3. audit/webui.log exists from product version 2.36.0 on. Only the account of the WebUI can read it, so the agent has to run as root, which is the default on Linux.\n4. The GPU server is expected in jt-whisper-server in the home directory of root or of an account under /home, and its log in /tmp/jt-whisper-server.log.",
+   "body_zh": "1. 群組的 agent.conf 假設產品安裝在 /opt/jt-live-whisper。安裝在其他位置時，請到「群組」分頁修改群組 agent.conf 中的所有路徑。檔案完整性規則需要目錄名稱以 jt-live-whisper 開頭。\n2. REST API 是需要另外啟用的服務；只有執行該服務的主機才有 api_data/api.log。\n3. audit/webui.log 自產品 2.36.0 起才有，而且只有執行 WebUI 的帳號可以讀取，所以 agent 必須以 root 執行（Linux 的預設值）。\n4. GPU 伺服器預期位於 root 或 /home 下帳號的家目錄中的 jt-whisper-server，記錄為 /tmp/jt-whisper-server.log。",
+   "file": "agent/agent.conf",
+   "code": "ls -l /opt/jt-live-whisper/api_data/api.log /opt/jt-live-whisper/audit/webui.log /tmp/jt-whisper-server.log",
+   "verify": "The command lists the files that exist on this host; at least one of them is needed.",
+   "verify_zh": "指令會列出這台主機上存在的檔案，至少要有其中一個。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Add the hosts to the live-whisper group",
+   "title_zh": "把主機加入 live-whisper 群組",
+   "body": "1. On the Groups tab, add the hosts that run the API or the GPU server to the group live-whisper (or use the first command on the manager).\n2. Restart these agents so they load the group's settings.\n3. Do not add a journal entry for jt-live-whisper-webui to any agent: its lines can contain transcripts. An agent that already reads the whole journal sends them; limit that entry to the units you need.",
+   "body_zh": "1. 到「群組」分頁，把執行 API 或 GPU 伺服器的主機加入 live-whisper 群組（或在 manager 執行第一個指令）。\n2. 重新啟動這些 agent，讓它們載入群組設定。\n3. 不要在任何 agent 加上 jt-live-whisper-webui 的 journal 收集設定，因為那些記錄可能含有逐字稿。agent 若已讀取整份 journal，就會送出這些內容；請把該設定限制在需要的服務。",
+   "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g live-whisper\n/var/ossec/bin/agent_control -R -u <agent_id>",
+   "verify": "Restart the API service: rule 134602 (jt-live-whisper API started) appears. A request without a key gives rule 134603. With 2.36.0 or later, a wrong password in the WebUI, entered from another host, gives rule 134635.",
+   "verify_zh": "重新啟動 API 服務，會出現規則 134602（API 啟動）；不帶金鑰的請求會出現規則 134603。2.36.0 以後的版本，從另一台主機在 WebUI 輸入錯誤密碼，會出現規則 134635。"
+  },
+  {
+   "platform": "network",
+   "required": false,
+   "title": "Optional: restrict who can reach the services",
+   "title_zh": "選用：限制可以連線的來源",
+   "body": "Before version 2.36.0 the WebUI (port 19781) leaves no record of logins, and the GPU server (port 8978) has no login of its own. Allow the WebUI and the API port only from the networks that use them, and the GPU server only from the jt-live-whisper host.",
+   "body_zh": "2.36.0 以前的 WebUI（連接埠 19781）不記錄登入，GPU 伺服器（連接埠 8978）本身沒有登入機制。請只允許使用者所在的網段連到 WebUI 與 API 的連接埠，並只允許 jt-live-whisper 主機連到 GPU 伺服器。",
+   "verify": "From a host outside the allowed networks, a connection to these ports is refused or times out.",
+   "verify_zh": "從不在允許範圍內的主機連到這些連接埠，連線會被拒絕或逾時。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.srcip",
+    "title": "Client address",
+    "title_zh": "用戶端位址"
+   },
+   {
+    "field": "data.path",
+    "title": "Path",
+    "title_zh": "路徑"
+   },
+   {
+    "field": "data.item",
+    "title": "WebUI setting changed",
+    "title_zh": "變更的 WebUI 設定"
+   },
+   {
+    "field": "data.code",
+    "title": "Error code",
+    "title_zh": "錯誤代碼"
+   },
+   {
+    "field": "data.jtlw.remote",
+    "title": "GPU server update from",
+    "title_zh": "GPU 伺服器更新來源"
+   }
+  ],
+  "columns": [
+   "data.srcip",
+   "data.method",
+   "data.path",
+   "data.status",
+   "data.role",
+   "data.item",
+   "data.job_id",
+   "data.code",
+   "data.jtlw.remote"
+  ]
+ }
+}

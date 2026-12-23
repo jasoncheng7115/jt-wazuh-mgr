@@ -1,0 +1,816 @@
+# jt-openvpn rules for Wazuh 5.x (Sigma, evaluated by the indexer). Each one carries the tag jt.rule.<id>
+# of the 4.x rule it replaces. The 4.x rules below level 3 are not ported: every decoded event is indexed
+# and searchable by event.action. The decoder sets one event.action per line, so the rules exclude each
+# other; the file rules exclude each other in their conditions. 134916-134918, 134922, 134931, 134943,
+# 134951, 134953, 134955, 134963 and 134984 are monitors (monitors/jt-openvpn.yml).
+# Levels: 4.x 3-4 -> informational, 5-6 -> low, 7-9 -> medium, 10-11 -> high.
+
+- metadata:
+    title: "OpenVPN: {{user.name}} connected from the public address {{source.ip}} and received a tunnel address"
+    author: Jason Tools
+    description: "A client was accepted and assigned its tunnel address. Only logins from public addresses are reported here; logins from private addresses are in the events (event.action login)."
+    references: ["Migrated from jt-openvpn 4.x rule 134910"]
+  sigma_id: jt-openvpn-134910
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: login, network.direction: external}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133, T1078], name: [External Remote Services, Valid Accounts]}
+  tags: [jt.rule.134910, jt.pack.jt-openvpn, jt.auth.success]
+
+- metadata:
+    title: "OpenVPN: TLS session established with {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "The TLS handshake completed. OpenVPN prints this line without regard to the result of a password check, so on its own it does not prove an accepted login."
+    references: ["Migrated from jt-openvpn 4.x rule 134912"]
+  sigma_id: jt-openvpn-134912
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: session}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134912, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: TLS session established (client name or address not in the expected form): {{message}}"
+    author: Jason Tools
+    description: "The TLS handshake completed, but name or address could not be read reliably; both are left empty."
+    references: ["Migrated from jt-openvpn 4.x rule 134914"]
+  sigma_id: jt-openvpn-134914
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: session-unproven}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134914, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: login refused from {{source.ip}} (wrong user name or password) on {{host.hostname}}"
+    author: Jason Tools
+    description: "The user name and password check failed. Six from one address within 5 minutes raise monitor 134922."
+    references: ["Migrated from jt-openvpn 4.x rule 134920"]
+  sigma_id: jt-openvpn-134920
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: login-refused}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134920, jt.pack.jt-openvpn, jt.auth.failure]
+
+- metadata:
+    title: "OpenVPN: password check failed, address not in the expected form: {{message}}"
+    author: Jason Tools
+    description: "A password check failed in a line whose beginning could not be read reliably. No address is given and the line is not counted."
+    references: ["Migrated from jt-openvpn 4.x rule 134921"]
+  sigma_id: jt-openvpn-134921
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: login-refused-unproven}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134921, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: PAM refused {{user.name}} on {{host.hostname}}"
+    author: Jason Tools
+    description: "The PAM plugin refused a login. The same attempt is reported with its address by the line \"Auth Username/Password verification failed\", which is the counted one."
+    references: ["Migrated from jt-openvpn 4.x rule 134923"]
+  sigma_id: jt-openvpn-134923
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: pam-refused}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134923, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: a client changed its user name or certificate within a running session, tunnel disabled: {{message}}"
+    author: Jason Tools
+    description: "OpenVPN disables a tunnel when the identity changes at a renegotiation."
+    references: ["Migrated from jt-openvpn 4.x rule 134925"]
+  sigma_id: jt-openvpn-134925
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: identity-changed}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134925, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: valid certificate without a client configuration file refused: {{message}}"
+    author: Jason Tools
+    description: "ccd-exclusive is set and the client has no file in the client-config-dir."
+    references: ["Migrated from jt-openvpn 4.x rule 134926"]
+  sigma_id: jt-openvpn-134926
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: ccd-refused}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134926, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: login of a disabled client refused, {{user.name}} from {{source.ip}}"
+    author: Jason Tools
+    description: "The client configuration file contains \"disable\"."
+    references: ["Migrated from jt-openvpn 4.x rule 134927"]
+  sigma_id: jt-openvpn-134927
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: client-disabled}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.134927, jt.pack.jt-openvpn, jt.auth.failure]
+
+- metadata:
+    title: "OpenVPN: a client connected without the user name and password the server requires: {{message}}"
+    author: Jason Tools
+    description: "Usually an outdated client profile."
+    references: ["Migrated from jt-openvpn 4.x rule 134928"]
+  sigma_id: jt-openvpn-134928
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: no-password}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134928, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: {{user.name}} connected again and the earlier session is dropped on {{host.hostname}}"
+    author: Jason Tools
+    description: "The same certificate or account connected while an earlier session still existed. Once is normal after a change of network; repeated replacement raises monitor 134931."
+    references: ["Migrated from jt-openvpn 4.x rule 134930"]
+  sigma_id: jt-openvpn-134930
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: session-replaced}
+  tags: [jt.rule.134930, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: client certificate from {{source.ip}} rejected: {{error.message}}"
+    author: Jason Tools
+    description: "The client certificate did not pass verification (expired, unknown issuer, not yet valid)."
+    references: ["Migrated from jt-openvpn 4.x rule 134940"]
+  sigma_id: jt-openvpn-134940
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: cert-refused}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134940, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: client certificate rejected: {{message}}"
+    author: Jason Tools
+    description: "A certificate was rejected in a line without a reliable address (renegotiation, script, key usage)."
+    references: ["Migrated from jt-openvpn 4.x rule 134941"]
+  sigma_id: jt-openvpn-134941
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: cert-refused-unproven}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134941, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: a client presented a revoked certificate: {{message}}"
+    author: Jason Tools
+    description: "The certificate is on the revocation list. Someone still uses, or has a copy of, a withdrawn certificate."
+    references: ["Migrated from jt-openvpn 4.x rule 134942"]
+  sigma_id: jt-openvpn-134942
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: cert-revoked}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133, T1078], name: [External Remote Services, Valid Accounts]}
+  tags: [jt.rule.134942, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: the CA certificate or the revocation list has expired, every client is rejected: {{message}}"
+    author: Jason Tools
+    description: "No client can connect until the CA certificate or the revocation list has been renewed."
+    references: ["Migrated from jt-openvpn 4.x rule 134944"]
+  sigma_id: jt-openvpn-134944
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: ca-expired}
+  tags: [jt.rule.134944, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: the certificate revocation list is missing or cannot be read: {{message}}"
+    author: Jason Tools
+    description: "Revoked certificates may be accepted, or all clients refused, until the list is available."
+    references: ["Migrated from jt-openvpn 4.x rule 134945"]
+  sigma_id: jt-openvpn-134945
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: crl-missing}
+  tags: [jt.rule.134945, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: the own certificate of {{host.hostname}} has expired or is not yet valid"
+    author: Jason Tools
+    description: "Clients refuse a server with an invalid certificate. Check the certificate and the clock."
+    references: ["Migrated from jt-openvpn 4.x rule 134946"]
+  sigma_id: jt-openvpn-134946
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: own-cert-invalid}
+  tags: [jt.rule.134946, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: TLS error: {{message}}"
+    author: Jason Tools
+    description: "A TLS error that no other rule of the pack names."
+    references: ["Migrated from jt-openvpn 4.x rule 134956"]
+  sigma_id: jt-openvpn-134956
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: tls-error}
+  tags: [jt.rule.134956, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: more new connections than the configured limit allows: {{message}}"
+    author: Jason Tools
+    description: "--connect-freq or --connect-freq-initial took effect: many clients reconnect at once, or somebody opens connections in bulk."
+    references: ["Migrated from jt-openvpn 4.x rule 134957"]
+  sigma_id: jt-openvpn-134957
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: connect-limit}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1499], name: [Endpoint Denial of Service]}
+  tags: [jt.rule.134957, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN started on {{host.hostname}}"
+    author: Jason Tools
+    description: "OpenVPN finished its initialization."
+    references: ["Migrated from jt-openvpn 4.x rule 134960"]
+  sigma_id: jt-openvpn-134960
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: started}
+  tags: [jt.rule.134960, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN stopped by a signal on {{host.hostname}}"
+    author: Jason Tools
+    description: "OpenVPN ended after SIGTERM or SIGINT: service stop or restart."
+    references: ["Migrated from jt-openvpn 4.x rule 134961"]
+  sigma_id: jt-openvpn-134961
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: stopped}
+  tags: [jt.rule.134961, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN stopped because of a fatal error on {{host.hostname}}"
+    author: Jason Tools
+    description: "The line before this one in the log names the reason."
+    references: ["Migrated from jt-openvpn 4.x rule 134962"]
+  sigma_id: jt-openvpn-134962
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: fatal}
+  tags: [jt.rule.134962, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: no tunnel address left for a client on {{host.hostname}}"
+    author: Jason Tools
+    description: "The address pool is exhausted or not configured; further clients get no tunnel address."
+    references: ["Migrated from jt-openvpn 4.x rule 134964"]
+  sigma_id: jt-openvpn-134964
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: pool-exhausted}
+  tags: [jt.rule.134964, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: maximum number of clients reached on {{host.hostname}}, connections are refused"
+    author: Jason Tools
+    description: "max-clients is reached."
+    references: ["Migrated from jt-openvpn 4.x rule 134965"]
+  sigma_id: jt-openvpn-134965
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: max-clients}
+  tags: [jt.rule.134965, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: a route could not be set: {{message}}"
+    author: Jason Tools
+    description: "A route command failed or OpenVPN could not learn a client address."
+    references: ["Migrated from jt-openvpn 4.x rule 134966"]
+  sigma_id: jt-openvpn-134966
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: route-failed}
+  tags: [jt.rule.134966, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: a script or plugin configured in OpenVPN could not run: {{message}}"
+    author: Jason Tools
+    description: "The program is missing, not executable or ended abnormally. Logins that depend on it fail."
+    references: ["Migrated from jt-openvpn 4.x rule 134969"]
+  sigma_id: jt-openvpn-134969
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: script-error}
+  tags: [jt.rule.134969, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: connection to the management interface of {{host.hostname}} from another host, {{source.ip}}"
+    author: Jason Tools
+    description: "The management interface controls the server. It should listen on a local address or a Unix socket."
+    references: ["Migrated from jt-openvpn 4.x rule 134971"]
+  sigma_id: jt-openvpn-134971
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: management-remote}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134971, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: management interface of {{host.hostname}} closed a connection after failed password attempts"
+    author: Jason Tools
+    description: "Somebody entered wrong passwords at the management interface."
+    references: ["Migrated from jt-openvpn 4.x rule 134972"]
+  sigma_id: jt-openvpn-134972
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: management-refused}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134972, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: the configuration contains a setting OpenVPN warns about: {{message}}"
+    author: Jason Tools
+    description: "A warning printed at start-up. It returns at every start until the setting is changed."
+    references: ["Migrated from jt-openvpn 4.x rule 134975"]
+  sigma_id: jt-openvpn-134975
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: weak-setting}
+  tags: [jt.rule.134975, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: a protection is switched off in the configuration: {{message}}"
+    author: Jason Tools
+    description: "No encryption, no authentication of packets, no replay protection, or a management port without a password."
+    references: ["Migrated from jt-openvpn 4.x rule 134976"]
+  sigma_id: jt-openvpn-134976
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: protection-off}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+  tags: [jt.rule.134976, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: login refused: {{message}}"
+    author: Jason Tools
+    description: "Wrong password or unknown account. Ten within 5 minutes raise monitor 134984."
+    references: ["Migrated from jt-openvpn 4.x rule 134980"]
+  sigma_id: jt-openvpn-134980
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-login-refused}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134980, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: login refused by an access rule or a suspended account: {{message}}"
+    author: Jason Tools
+    description: "The account is suspended, on the deny list or not allowed to use the service."
+    references: ["Migrated from jt-openvpn 4.x rule 134981"]
+  sigma_id: jt-openvpn-134981
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-access-denied}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.134981, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: wrong or missing one-time code: {{message}}"
+    author: Jason Tools
+    description: "The one-time code was wrong or has not been set up yet."
+    references: ["Migrated from jt-openvpn 4.x rule 134982"]
+  sigma_id: jt-openvpn-134982
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-otp-refused}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134982, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: account locked after repeated failed logins: {{message}}"
+    author: Jason Tools
+    description: "Access Server locked an account for a while."
+    references: ["Migrated from jt-openvpn 4.x rule 134983"]
+  sigma_id: jt-openvpn-134983
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-locked-out}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134983, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: directory service account or authentication queue has a problem: {{message}}"
+    author: Jason Tools
+    description: "Logins may fail for everyone until it has been corrected."
+    references: ["Migrated from jt-openvpn 4.x rule 134985"]
+  sigma_id: jt-openvpn-134985
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-auth-problem}
+  tags: [jt.rule.134985, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: TLS session established with a client: {{message}}"
+    author: Jason Tools
+    description: "The TLS handshake completed."
+    references: ["Migrated from jt-openvpn 4.x rule 134986"]
+  sigma_id: jt-openvpn-134986
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-session}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1133], name: [External Remote Services]}
+  tags: [jt.rule.134986, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: TLS error: {{message}}"
+    author: Jason Tools
+    description: "A TLS error of Access Server."
+    references: ["Migrated from jt-openvpn 4.x rule 134987"]
+  sigma_id: jt-openvpn-134987
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: sel
+    sel: {event.module: openvpn, event.action: as-tls-error}
+  tags: [jt.rule.134987, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: CA certificate, server key or tls-crypt key changed or deleted: {{file.path}}"
+    author: Jason Tools
+    description: "Expected only when keys are renewed."
+    references: ["Migrated from jt-openvpn 4.x rule 134994"]
+  sigma_id: jt-openvpn-134994
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and keys and (mo or de)
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    mo: {event.action: modified}
+    de: {event.action: deleted}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    keys: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ](.*[^\\t\\n\\r!-.0-~ ])?(ca|server[!-.0-~]*|ta|tc|tls-?(auth|crypt)[!-.0-~]*|static)[.](crt|key|pem)$"}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1552], name: [Unsecured Credentials]}
+    subtechnique: {id: [T1552.004], name: [Private Keys]}
+  tags: [jt.rule.134994, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: certificate revocation list deleted: {{file.path}}"
+    author: Jason Tools
+    description: "Revoked certificates may be accepted again."
+    references: ["Migrated from jt-openvpn 4.x rule 134995"]
+  sigma_id: jt-openvpn-134995
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and crl and de
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    de: {event.action: deleted}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    crl: {file.path|re: "[^\\t\\n\\r!-.0-~ ]crl[!-.0-~]*[.]pem$"}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+  tags: [jt.rule.134995, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: script in the OpenVPN directory added or changed: {{file.path}}"
+    author: Jason Tools
+    description: "Scripts named in the configuration run at every start or login, usually as root."
+    references: ["Migrated from jt-openvpn 4.x rule 134996"]
+  sigma_id: jt-openvpn-134996
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and (cr or mo) and (scrend or scrdir) and not keys
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    cr: {event.action: created}
+    mo: {event.action: modified}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    keys: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ](.*[^\\t\\n\\r!-.0-~ ])?(ca|server[!-.0-~]*|ta|tc|tls-?(auth|crypt)[!-.0-~]*|static)[.](crt|key|pem)$"}
+    scrend: {file.path|endswith: [.sh, .bash, .py, .pl, .rb, .lua, .php, .so]}
+    scrdir: {file.path|contains: [/script/, /scripts/, /bin/, /plugin/, /plugins/]}
+  mitre:
+    tactic: {id: [TA0002], name: [Execution]}
+    technique: {id: [T1059], name: [Command and Scripting Interpreter]}
+    subtechnique: {id: [T1059.004], name: [Unix Shell]}
+  tags: [jt.rule.134996, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: configuration changed: {{file.path}}"
+    author: Jason Tools
+    description: "A server or client configuration file was added, changed or deleted."
+    references: ["Migrated from jt-openvpn 4.x rule 134991"]
+  sigma_id: jt-openvpn-134991
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and conf and not scrdir
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    scrdir: {file.path|contains: [/script/, /scripts/, /bin/, /plugin/, /plugins/]}
+    conf: {file.path|endswith: [.conf, .ovpn]}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134991, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: password file changed: {{file.path}}"
+    author: Jason Tools
+    description: "A file with VPN accounts or passwords changed."
+    references: ["Migrated from jt-openvpn 4.x rule 134997"]
+  sigma_id: jt-openvpn-134997
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and pass and not conf and not scrend and not scrdir
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    scrend: {file.path|endswith: [.sh, .bash, .py, .pl, .rb, .lua, .php, .so]}
+    scrdir: {file.path|contains: [/script/, /scripts/, /bin/, /plugin/, /plugins/]}
+    conf: {file.path|endswith: [.conf, .ovpn]}
+    pass: {file.path|re: "[^\\t\\n\\r!-.0-~ ](psw-file|passwd[!-.0-~]*|htpasswd|users?([.](txt|db|sql))?|credentials[!-.0-~]*|auth[!-.0-~]*[.]txt|otp-secrets)$"}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.134997, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: per-client settings changed: {{file.path}}"
+    author: Jason Tools
+    description: "A file in a client-config-dir changed: tunnel address, routes or \"disable\" of one client."
+    references: ["Migrated from jt-openvpn 4.x rule 134992"]
+  sigma_id: jt-openvpn-134992
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and ccd and not conf and not pass and not scrend and not scrdir and not keys
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    keys: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ](.*[^\\t\\n\\r!-.0-~ ])?(ca|server[!-.0-~]*|ta|tc|tls-?(auth|crypt)[!-.0-~]*|static)[.](crt|key|pem)$"}
+    scrend: {file.path|endswith: [.sh, .bash, .py, .pl, .rb, .lua, .php, .so]}
+    scrdir: {file.path|contains: [/script/, /scripts/, /bin/, /plugin/, /plugins/]}
+    conf: {file.path|endswith: [.conf, .ovpn]}
+    pass: {file.path|re: "[^\\t\\n\\r!-.0-~ ](psw-file|passwd[!-.0-~]*|htpasswd|users?([.](txt|db|sql))?|credentials[!-.0-~]*|auth[!-.0-~]*[.]txt|otp-secrets)$"}
+    ccd: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ]([!-.0-~]+[^\\t\\n\\r!-.0-~ ])?(ccd|client-config)[!-.0-~]*[^\\t\\n\\r!-.0-~ ][!-.0-~]+$"}
+  tags: [jt.rule.134992, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN: certificate store changed (certificate issued or revoked): {{file.path}}"
+    author: Jason Tools
+    description: "Normal when a certificate is issued, renewed or revoked."
+    references: ["Migrated from jt-openvpn 4.x rule 134993"]
+  sigma_id: jt-openvpn-134993
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim and not junkend and not junkin and (stend or stin) and (cr or not keys) and (cr or mo or not crl) and not conf and not pass and not scrend and not scrdir and not ccd
+    fim: {event.dataset: wazuh.fim, file.path|startswith: /etc/openvpn/}
+    cr: {event.action: created}
+    mo: {event.action: modified}
+    junkend: {file.path|endswith: ['~', .swp, .swo, .swx, .swpx, .rpmnew, .rpmsave, .rpmorig]}
+    junkin: {file.path|contains: [.dpkg-, .ucf-]}
+    keys: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ](.*[^\\t\\n\\r!-.0-~ ])?(ca|server[!-.0-~]*|ta|tc|tls-?(auth|crypt)[!-.0-~]*|static)[.](crt|key|pem)$"}
+    crl: {file.path|re: "[^\\t\\n\\r!-.0-~ ]crl[!-.0-~]*[.]pem$"}
+    scrend: {file.path|endswith: [.sh, .bash, .py, .pl, .rb, .lua, .php, .so]}
+    scrdir: {file.path|contains: [/script/, /scripts/, /bin/, /plugin/, /plugins/]}
+    conf: {file.path|endswith: [.conf, .ovpn]}
+    pass: {file.path|re: "[^\\t\\n\\r!-.0-~ ](psw-file|passwd[!-.0-~]*|htpasswd|users?([.](txt|db|sql))?|credentials[!-.0-~]*|auth[!-.0-~]*[.]txt|otp-secrets)$"}
+    ccd: {file.path|re: "^[^\\t\\n\\r!-.0-~ ]etc[^\\t\\n\\r!-.0-~ ]openvpn[^\\t\\n\\r!-.0-~ ]([!-.0-~]+[^\\t\\n\\r!-.0-~ ])?(ccd|client-config)[!-.0-~]*[^\\t\\n\\r!-.0-~ ][!-.0-~]+$"}
+    stend: {file.path|endswith: [.crt, .key, .pem, .csr, .req, .p12]}
+    stin: {file.path|contains: [/issued/, /reqs/, /certs_by_serial/, /revoked/, /private/, /index.txt, /serial]}
+  tags: [jt.rule.134993, jt.pack.jt-openvpn]
+
+- metadata:
+    title: "OpenVPN Access Server: basic configuration changed: {{file.path}}"
+    author: Jason Tools
+    description: "as.conf holds the basic settings of Access Server."
+    references: ["Migrated from jt-openvpn 4.x rule 134998"]
+  sigma_id: jt-openvpn-134998
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-openvpn}
+  detection:
+    condition: fim
+    fim: {event.dataset: wazuh.fim, file.path: /usr/local/openvpn_as/etc/as.conf}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134998, jt.pack.jt-openvpn]

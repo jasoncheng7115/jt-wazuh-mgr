@@ -2,7 +2,7 @@
   "id": "jt-modsecurity",
   "name": "ModSecurity WAF Audit Log",
   "name_zh": "ModSecurity WAF 稽核記錄",
-  "version": "1.3",
+  "version": "1.4",
   "summary": "Decoder and graded rules for the ModSecurity v3 JSON audit log (libmodsecurity 3 with the OWASP Core Rule Set, e.g. in front of nginx). Reports the CRS verdict, not every rule hit: a request over the anomaly threshold that reached the application in detection-only mode, code-injection families, blocked requests, leaking responses and body errors, with the client address as srcip so that repeats per address, address lists and active responses work. Includes an updater for the Core Rule Set itself (signed releases only, with automatic rollback when nginx refuses them).",
   "summary_zh": "ModSecurity v3 JSON 稽核記錄（libmodsecurity 3＋OWASP Core Rule Set，例如放在 nginx 前面）的解碼器與分級規則。回報的是 CRS 的判定，而不是每一條命中：只記錄模式下超過異常分數門檻而且送到了應用程式的請求、程式碼注入類攻擊、被阻擋的請求、洩漏資訊的回應與請求本體錯誤；用戶端位址解成 srcip，所以能依位址計算次數、比對位址清單、搭配主動回應。另附 Core Rule Set 本身的自動更新程式（只套用有簽章的正式版，nginx 不接受時自動退回）。",
   "rule_id_range": "133500-133599",
@@ -21,7 +21,7 @@
     "Privacy: keep SecAuditLogParts at AHZ. Parts B, C and I would write request headers and bodies (cookies, Authorization headers, login forms) into the log, and from there into Wazuh and the indexer. Even with AHZ, a rule match records the matched value; if a password field triggers a false positive, add an exclusion for that argument.",
     "Rotate the audit log with copytruncate: libmodsecurity opens it once and does not reopen it on reload or USR1.",
     "jt-crs-update (agent/jt-crs-update.py, 1.1) keeps the Core Rule Set current on the web server: once a day it asks GitHub for CRS releases, takes the newest one of the major version in use after it has been out for 7 days, applies it only if its signature is valid and made by the CRS release key (primary key 36006F0E0BA167832158821138EEACA1AB8A6E72, shipped as crs-signing-key.asc), unpacks it next to the current version, switches the crs symlink, runs nginx -t and reloads, and puts the previous version back on any failure. A new major version and pending libmodsecurity3/nginx package updates are reported, never installed (the library needs an nginx restart, nginx a rebuilt connector module). Outcomes are syslog lines that rules 133520-133528 grade: updated L3, signature failure L12, nginx refused the update L10, no successful check for 14 days L10, a failed check L5, new major version or pending packages L7, operator rollback L3.",
-    "1.3: audit records of jt-waf-mgr (the web manager for nginx + ModSecurity + CRS), rules 133560-133596, drafted by that project: integrity failures (audit chain, program files, database) and records marked crit L12, files changed outside its change workflow L10, failed logins L5 and 5 from one address in 5 minutes L10, locked accounts L10, API tokens created L10, refused actions L8, failed applies L10, a CRS release that fails its signature check L12; temporary IP blocks at the reverse proxy (133590-133596): added L5, refused for an internal or protected address L8, refused because a limit was reached L10, block list not applied L12. jt-waf-mgr sends them to syslog under the program name jt-waf-mgr; an agent that reads /var/log/syslog already collects them. Where jt-waf-mgr manages the Core Rule Set, do not install jt-crs-update as well."
+    "1.4: the decoder and rules for the audit records of jt-waf-mgr (133560-133596, new in 1.3) moved to the pack jt-waf-mgr with the new IDs 134700-134799. This version removes them. To keep these alerts, update this pack to 1.4 first and then install jt-waf-mgr. Where jt-waf-mgr manages the Core Rule Set, do not install jt-crs-update as well."
   ],
   "notes_zh": [
     "只有帶 CRS 判定的記錄會告警。使用 Core Rule Set 時，大部分稽核記錄裡的規則只是在累加異常分數，這些停在 level 0 的基底規則 133500。告警看的是 949110（請求超過門檻）：只記錄模式下來自公開位址為 level 6（請求已送到應用程式），命中的是命令、PHP 或 Java 注入（CRS 932、933、944）時為 level 8，來自內部位址為 level 4，引擎開啟而請求被拒絕時為 level 5。959100（回應超過門檻）為 level 5，請求本體錯誤（200002-200004）為 level 4。同一位址兩分鐘內重複則為 level 10（133510-133512）。",
@@ -30,7 +30,7 @@
     "隱私：SecAuditLogParts 保持 AHZ。B、C、I 會把請求標頭與本體（Cookie、Authorization 標頭、登入表單）寫進記錄，再進到 Wazuh 與 indexer。即使是 AHZ，規則命中時仍會記下命中的值；如果密碼欄位造成誤判，請針對那個參數加排除。",
     "稽核記錄的輪替要用 copytruncate：libmodsecurity 只開檔一次，reload 或 USR1 都不會重新開檔。",
     "jt-crs-update（agent/jt-crs-update.py，1.1 起）在網站伺服器上讓 Core Rule Set 保持最新：每天向 GitHub 查 CRS 的發行版，取目前主版本中最新、已發布滿 7 天的一版，簽章有效而且是 CRS 發行金鑰（主金鑰 36006F0E0BA167832158821138EEACA1AB8A6E72，隨附 crs-signing-key.asc）簽的才套用；解開在現有版本旁邊、切換 crs 符號連結、執行 nginx -t 並 reload，任何一步失敗就換回原本的版本。新的主版本與待更新的 libmodsecurity3／nginx 套件只回報、不安裝（函式庫更新要重啟 nginx，nginx 更新要先重編連接器模組）。結果寫成 syslog，由規則 133520-133528 分級：已更新 L3、簽章失敗 L12、nginx 不接受 L10、14 天沒有成功檢查 L10、單次檢查失敗 L5、新主版本或待更新套件 L7、手動退回 L3。",
-    "1.3：jt-waf-mgr（nginx＋ModSecurity＋CRS 的網頁管理工具）的稽核記錄，規則 133560-133596，由該專案起草：完整性失敗（稽核鏈、程式檔、資料庫）與標為 crit 的記錄 L12、在變更流程以外被改的設定檔 L10、登入失敗 L5、同一位址 5 分鐘 5 次 L10、帳號鎖定 L10、建立 API token L10、被拒絕的動作 L8、套用失敗 L10、CRS 發行檔簽章驗證失敗 L12；反向代理上的暫時 IP 封鎖（133590-133596）：新增 L5、因內網或受保護位址被拒 L8、因達到上限被拒 L10、封鎖清單無法套用 L12。jt-waf-mgr 以程式名稱 jt-waf-mgr 寫進 syslog，agent 讀 /var/log/syslog 就收得到。由 jt-waf-mgr 管理 Core Rule Set 的主機，不要再裝 jt-crs-update。"
+    "1.4：jt-waf-mgr 稽核記錄的解碼器與規則（133560-133596，1.3 加入）移到 jt-waf-mgr 套件，改用新編號 134700-134799，本版已將它們移除。要保留這些告警，請先把本套件更新到 1.4，再安裝 jt-waf-mgr。由 jt-waf-mgr 管理 Core Rule Set 的主機，不要再裝 jt-crs-update。"
   ],
   "files": [
     {
@@ -44,18 +44,6 @@
       "name": "jt-modsecurity_rules.xml",
       "dest": "etc/rules/jt-modsecurity_rules.xml",
       "sha256": "da515b357fb10096f15db4012791649de3c1b0fb2bbc0e6a7233e8d303095d99"
-    },
-    {
-      "type": "decoder",
-      "name": "jt-waf-mgr_decoders.xml",
-      "dest": "etc/decoders/jt-waf-mgr_decoders.xml",
-      "sha256": "4f0f9c24541e442f56982175382ba7436f49564c12559fac5462ca3fe4040c83"
-    },
-    {
-      "type": "rule",
-      "name": "zz-133560-jt_waf_mgr_rules.xml",
-      "dest": "etc/rules/zz-133560-jt_waf_mgr_rules.xml",
-      "sha256": "fd9904033a6413f24ec95f6f88f64f81e7aa72829181e987d66cb01e92102b59"
     }
   ],
   "setup": [
@@ -68,6 +56,17 @@
       "body_zh": "1. 在本頁安裝。\n2. 到「規則」分頁按「重新載入規則集」（叢集會重載所有節點）。",
       "verify": "Rules tab → search 133500 shows the rules.",
       "verify_zh": "在「規則」分頁搜尋 133500 可以看到這組規則。"
+    },
+    {
+      "platform": "manager",
+      "required": false,
+      "since": "1.4",
+      "title": "Only with jt-waf-mgr: install its own pack",
+      "title_zh": "有使用 jt-waf-mgr 時：安裝它自己的套件",
+      "body": "The rules for the audit records of jt-waf-mgr are no longer in this pack. Keep this order, otherwise the decoder and the rules exist twice.\n1. Update this pack to 1.4 and click Reload Ruleset on the Rules tab.\n2. Install the pack jt-waf-mgr from this page and reload again.\nIn a cluster, check that etc/decoders/jt-waf-mgr_decoders.xml and etc/rules/zz-133560-jt_waf_mgr_rules.xml are gone on every node before step 2. Between the two steps the records of jt-waf-mgr raise no alerts.",
+      "body_zh": "jt-waf-mgr 稽核記錄的規則已不在本套件中。請依下列順序進行，否則解碼器與規則會各有兩份。\n1. 把本套件更新到 1.4，到「規則」分頁按「重新載入規則集」。\n2. 在本頁安裝 jt-waf-mgr 套件，再重新載入一次。\n叢集環境在第 2 步之前，請先確認每個節點上的 etc/decoders/jt-waf-mgr_decoders.xml 與 etc/rules/zz-133560-jt_waf_mgr_rules.xml 都已移除。兩個步驟之間，jt-waf-mgr 的記錄不會產生告警。",
+      "verify": "On the Rules tab, a search for 133560 finds nothing and a search for 134700 finds the rules of jt-waf-mgr.",
+      "verify_zh": "在「規則」分頁搜尋 133560 沒有結果，搜尋 134700 會列出 jt-waf-mgr 的規則。"
     },
     {
       "platform": "linux",

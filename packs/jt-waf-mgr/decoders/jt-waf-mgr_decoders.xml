@@ -1,0 +1,41 @@
+<!--
+  jt-waf-mgr: management console for nginx + ModSecurity v3 + OWASP CRS (pack jt-waf-mgr)
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+  This decoder was part of the jt-modsecurity pack up to version 1.3.
+
+  One JSON object per syslog message, program name jt-waf-mgr:
+    Dec 22 10:08:23 waf1 jt-waf-mgr: {"jt_waf_mgr":{"v":1,"action":"login.failed","actor":"bob",
+        "actor_type":"user","src_ip":"192.0.2.5","result":"denied",...,"reason":"totp"}}
+    Dec 22 11:00:00 waf1 jt-waf-mgr: {"jt_waf_mgr":{"v":1,"kind":"audit_anchor",...}}
+
+  The parent matches on the program name, so the built-in "json" decoder does not take the line.
+  The child decodes the object: jt_waf_mgr.action, jt_waf_mgr.result, ... JSON null becomes the text
+  null, numbers and booleans become text.
+  The two siblings copy the client address and the account into srcip and dstuser, which login
+  correlation needs. Both look only at records with an action (a WAF event has the visitor's
+  address in src_ip, not an administrator's) and take the first occurrence: the fixed fields come
+  before the action's own ones. A quote inside a JSON value is written \", so text typed by someone
+  (the account of a failed login, a host, a path) cannot imitate a field. src_ip is null for the
+  system's own records and "cli" for commands run on the host: neither becomes srcip.
+-->
+<decoder name="jt-waf-mgr">
+  <program_name>^jt-waf-mgr$</program_name>
+</decoder>
+
+<decoder name="jt-waf-mgr-json">
+  <parent>jt-waf-mgr</parent>
+  <prematch>^{"jt_waf_mgr":</prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-waf-mgr-json">
+  <parent>jt-waf-mgr</parent>
+  <regex type="pcre2">^\{"jt_waf_mgr":\{(?:"v":\d+,)?"action":"[\w.]+",.*?"src_ip":"([0-9A-Fa-f.:]*[.:][0-9A-Fa-f.:]*)"</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-waf-mgr-json">
+  <parent>jt-waf-mgr</parent>
+  <regex type="pcre2">^\{"jt_waf_mgr":\{(?:"v":\d+,)?"action":"[\w.]+",.*?"actor":"((?:[^"\\]|\\.){1,128})"</regex>
+  <order>user</order>
+</decoder>

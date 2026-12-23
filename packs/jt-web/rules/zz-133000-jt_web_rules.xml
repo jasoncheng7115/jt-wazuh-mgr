@@ -35,6 +35,9 @@
   1.3: Microsoft IIS W3C logs too. Their url is "stem query" (a space, no
   '?'), so the path patterns below stop at a space as well as at '?' and '#';
   the IIS and ASP.NET rules are in their own group further down (133070-).
+
+  1.4: programs started by a web service, from Sysmon (events 1, 3, 11),
+  Security event 4688 and auditd: the last groups of this file.
 -->
 <group name="web,accesslog,jt_web,">
 
@@ -632,6 +635,464 @@
       <id>T1499.004</id>
     </mitre>
     <group>jt_web_crash,</group>
+  </rule>
+
+</group>
+
+<!-- 1.4 begin -->
+<!-- ================= a web service starts a program (1.4) =================
+
+  A web server, an application server or SQL Server that starts a shell is
+  how a web shell or a command injection looks from the operating system,
+  whatever the request looked like. Three sources, each optional:
+    Windows, Sysmon event 1 (process), 3 (network), 11 (file created)
+    Windows, Security 4688 (needs "Audit Process Creation"; the command line
+             needs its own policy setting)
+    Linux,   auditd with agent/jt-web.rules, keys jt_web_exec and jt_web_app
+
+  Which rule wins when other packs are installed:
+    jt-php          133160 (L12) and 133161 (L6) judge the PHP parents on
+                    Windows. 133008 (L11) and 133034 (L5) are one level lower
+                    and only answer when jt-php is not there. On Linux the
+                    audit keys differ, so the packs never see each other's
+                    events.
+    jt-win-attack   its rules on LSASS dumps and deleted shadow copies (L13,
+                    L14) look at the tool itself and are not repeated here.
+                    At equal levels this file is loaded first.
+
+  Runtimes that also run on desktops and build machines (java, node, python,
+  ruby, dotnet) count only when their command line names a web server or an
+  application entry point, and a shell alone from node, python, ruby or
+  dotnet is not reported.
+
+  The rules hang off 61603 and off the built-in level 0 rules beside it
+  (92025, 92028, 92042, 92069), which would otherwise end the evaluation.
+-->
+<group name="windows,sysmon,jt_web,">
+
+  <!-- An account created or added to a group by the web service itself. -->
+  <rule id="133006" level="13">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr|httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bnet1?(?:\.exe)?\\?"?\s+(?:user|localgroup|group)\b.*\s/add\b|\bnew-localuser\b|\badd-localgroupmember\b|\bnew-aduser\b|\badd-adgroupmember\b</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service created or raised a Windows account: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- The version information says cmd or PowerShell, the file name says otherwise. -->
+  <rule id="133035" level="13">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr|httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(?:cmd|powershell|pwsh)\.(?:exe|dll)$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)^(?!.*\\(?:cmd|powershell|pwsh)\.exe$)</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service started a renamed shell ($(win.eventdata.originalFileName)): $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1036.003</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- Discovery or download, through a shell or directly. The approved-accounts list does not apply here. -->
+  <rule id="133003" level="13">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\\s"\x27\x26|;(])(?:whoami|nltest|quser|qwinsta|dsquery|adfind|systeminfo|ipconfig|tasklist|netstat|hostname|nslookup|certutil|bitsadmin|curl|wget|wmic)(?:\.exe)?(?=\\?["\x27\s\x26|;)]|$)|\bnet1?(?:\.exe)?\\?"?\s+(?:user|group|localgroup|accounts|view|session|use)\b|\bdownload(?:string|file|data)\b|\bcertutil\b.*(?:urlcache|https?:)|\bbitsadmin\b.*\btransfer\b|\b(?:mshta|regsvr32|rundll32|msiexec)\b.*https?:|\breg(?:\.exe)?\\?"?\s+(?:query|save)\b|\bsc(?:\.exe)?\\?"?\s+query\b|\binvoke-(?:webrequest|restmethod)\b|\b(?:iwr|irm)\s|\bstart-bitstransfer\b|\bnet\.webclient\b|\s[-/]e(?:nc\w*|c)?\s+(?:\\?["\x27])?[a-z0-9+/=]{20,}</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service ran a discovery or download command: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.003</id>
+      <id>T1082</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- A program in a directory the service can write to: written first, then started. -->
+  <rule id="133036" level="12">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr|httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:Windows\\+Temp|Users\\+Public|AppData\\+Local\\+Temp|PerfLogs|\$Recycle\.Bin|App_Data|uploads?)\\</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service started a program from a temporary or upload directory: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- A shell from a server that normally never starts one. csc.exe, vbc.exe and cvtres.exe (ASP.NET
+       compiling a page), WerFault.exe and php-cgi.exe are not shells and stay silent. -->
+  <rule id="133004" level="12">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl)\.exe$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web server started a shell or script host: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- SQL Agent jobs run under sqlagent.exe and do not match. -->
+  <rule id="133007" level="12">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)sqlservr\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl)\.exe$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: SQL Server started a shell (xp_cmdshell or similar): $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1505.001</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- Site exceptions, by the account the service runs as. -->
+  <rule id="133005" level="3">
+    <if_sid>133004,133007,133036</if_sid>
+    <list field="win.eventdata.user" lookup="match_key">etc/lists/jt-web-approved-accounts</list>
+    <description>jt-web: a web service with an approved account started a program: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- One level below jt-php 133160, which takes these when it is installed. -->
+  <rule id="133008" level="11">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\\s"\x27\x26|;(])(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh)(?:\.exe)?(?=\\?["\x27\s\x26|;)]|$)|(?:^|[\\\s"\x27\x26|;(])(?:whoami|nltest|quser|qwinsta|dsquery|adfind|systeminfo|ipconfig|tasklist|netstat|hostname|nslookup|certutil|bitsadmin|curl|wget|wmic)(?:\.exe)?(?=\\?["\x27\s\x26|;)]|$)|\bnet1?(?:\.exe)?\\?"?\s+(?:user|group|localgroup|accounts|view|session|use)\b|\bdownload(?:string|file|data)\b|\bcertutil\b.*(?:urlcache|https?:)|\bbitsadmin\b.*\btransfer\b|\b(?:mshta|regsvr32|rundll32|msiexec)\b.*https?:|\breg(?:\.exe)?\\?"?\s+(?:query|save)\b|\bsc(?:\.exe)?\\?"?\s+query\b|\binvoke-(?:webrequest|restmethod)\b|\b(?:iwr|irm)\s|\bstart-bitstransfer\b|\bnet\.webclient\b|\s[-/]e(?:nc\w*|c)?\s+(?:\\?["\x27])?[a-z0-9+/=]{20,}</field>
+    <description>[WARN] jt-web: Apache or PHP started a shell or system tool: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- java, node, python, ruby, dotnet: only as a server, only for commands an application has no use for. -->
+  <rule id="133009" level="12">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)(?:javaw?|node|python[\d.]*w?|gunicorn|uvicorn|hypercorn|daphne|waitress-serve|ruby|dotnet)\.exe$</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)^(?!.*(?:jenkins|agent\.jar|remoting\.jar|msbuild|vstest|testhost|\\sdk\\))(?:.*\bjavaw?\b.*(?:catalina|org\.apache\.tomcat|jetty|wildfly|jboss|weblogic|glassfish|payara|com\.ibm\.ws|coldfusion|resin|undertow|springframework|\.war\b|solr)|.*\bnode\b.*(?:\b(?:server|app|index|main)\.[cm]?js\b|\bnext\b.*\bstart\b|\bbin\\+www\b)|.*\b(?:python[\d.]*w?|gunicorn|uvicorn|hypercorn|daphne|waitress-serve)\b.*(?:gunicorn|uvicorn|hypercorn|waitress|daphne|flask|runserver|wsgi|asgi|cherrypy)|.*\bruby\b.*(?:puma|unicorn|passenger|rails|rackup)|.*\bdotnet\b.*\.dll\b)</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\\s"\x27\x26|;(])(?:whoami|nltest|quser|qwinsta|dsquery|adfind)(?:\.exe)?(?=\\?["\x27\s\x26|;)]|$)|\bnet1?(?:\.exe)?\\?"?\s+(?:user|group|localgroup|accounts|view|session|use)\b|\bdownload(?:string|file|data)\b|\bcertutil\b.*(?:urlcache|https?:)|\bbitsadmin\b.*\btransfer\b|\b(?:mshta|regsvr32|rundll32|msiexec)\b.*https?:</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: an application server ran an account discovery or download command: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.003</id>
+      <id>T1033</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133033" level="5">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)javaw?\.exe$</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)^(?!.*(?:jenkins|agent\.jar|remoting\.jar)).*(?:catalina|org\.apache\.tomcat|jetty|wildfly|jboss|weblogic|glassfish|payara|com\.ibm\.ws|coldfusion|resin|undertow|springframework|\.war\b|solr)</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl)\.exe$</field>
+    <description>jt-web: a Java application server started a shell: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- One level below jt-php 133161. -->
+  <rule id="133034" level="5">
+    <if_sid>61603,92025,92028,92042,92069</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)(?:^|\\)php\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl)\.exe$</field>
+    <description>jt-web: php.exe started a shell: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- Event 3 has no parent, so the service account identifies the web service. -->
+  <rule id="133038" level="12">
+    <if_sid>61605,92101,92108</if_sid>
+    <field name="win.eventdata.user" type="pcre2">(?i)^(?:IIS APPPOOL|NT SERVICE\\+(?:MSSQL|Tomcat|Apache|nginx|W3SVC))</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl|certutil|bitsadmin)\.exe$</field>
+    <field name="win.eventdata.initiated" type="pcre2">(?i)^true$</field>
+    <field name="win.eventdata.destinationIp" type="pcre2">^(?!127\.|::1$|0:0:0:0:0:0:0:1$)</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a shell under a web service account opened a connection: $(win.eventdata.image) to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort) as $(win.eventdata.user)</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- Also what a CMS update or a war file being unpacked looks like, so it is only something to look at. -->
+  <rule id="133037" level="6">
+    <if_sid>61613,92216</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd)\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^(?!.*\\Temporary ASP\.NET Files\\).*\.(?:aspx?|ashx|asmx|ascx|cshtml|php\d?|phtml|jspx?|war|exe|dll|ps1|bat|cmd|vbs|hta)$</field>
+    <description>jt-web: a web server wrote a script or program: $(win.eventdata.targetFilename) by $(win.eventdata.image)</description>
+    <mitre>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_file,</group>
+  </rule>
+
+</group>
+
+<group name="windows,windows_security,jt_web,">
+
+  <!-- Security 4688, for hosts without Sysmon. 67027 is the built-in level 3 rule for every 4688. -->
+  <rule id="133044" level="13">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr|httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\\\s"\x27\x26|;(])(?:whoami|nltest|quser|qwinsta|dsquery|adfind|systeminfo|ipconfig|tasklist|netstat|hostname|nslookup|certutil|bitsadmin|curl|wget|wmic)(?:\.exe)?(?=\\?["\x27\s\x26|;)]|$)|\bnet1?(?:\.exe)?\\?"?\s+(?:user|group|localgroup|accounts|view|session|use)\b|\bdownload(?:string|file|data)\b|\bcertutil\b.*(?:urlcache|https?:)|\bbitsadmin\b.*\btransfer\b|\b(?:mshta|regsvr32|rundll32|msiexec)\b.*https?:|\breg(?:\.exe)?\\?"?\s+(?:query|save)\b|\bsc(?:\.exe)?\\?"?\s+query\b|\binvoke-(?:webrequest|restmethod)\b|\b(?:iwr|irm)\s|\bstart-bitstransfer\b|\bnet\.webclient\b|\s[-/]e(?:nc\w*|c)?\s+(?:\\?["\x27])?[a-z0-9+/=]{20,}</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service ran a discovery or download command (event 4688): $(win.eventdata.parentProcessName) started $(win.eventdata.newProcessName) as $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.003</id>
+      <id>T1082</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133043" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)(?:^|\\)(?:w3wp|nginx|caddy|tomcat\d*|coldfusion|jrun|lighttpd|sqlservr|httpd|php-cgi|php-win|lsphp)\.exe$</field>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(?:cmd|powershell|powershell_ise|pwsh|wscript|cscript|mshta|rundll32|regsvr32|bash|sh|wsl)\.exe$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service started a shell or script host (event 4688): $(win.eventdata.parentProcessName) started $(win.eventdata.newProcessName) as $(win.eventdata.subjectUserName)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.003</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <rule id="133045" level="3">
+    <if_sid>133043</if_sid>
+    <list field="win.eventdata.subjectUserName" lookup="match_key">etc/lists/jt-web-approved-accounts</list>
+    <description>jt-web: a web service with an approved account started a shell (event 4688): $(win.eventdata.parentProcessName) started $(win.eventdata.newProcessName) as $(win.eventdata.subjectUserName)</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+</group>
+
+<!-- Linux, auditd. Two keys, chosen per service account in agent/jt-web.rules:
+       jt_web_exec   accounts that never start programs (nginx, apache2 as a
+                     proxy or file server, tomcat): a shell alone is an alert
+       jt_web_app    accounts of applications that do start helpers (Node,
+                     Python, Ruby, Java calling scripts): only the commands an
+                     application has no use for
+     The program is read from comm (what was executed, also under busybox),
+     the kernel writes arguments with a space or a quote as hexadecimal. -->
+<group name="audit,jt_web,">
+
+  <rule id="133014" level="3">
+    <if_sid>80700,92600</if_sid>
+    <field name="audit.key" type="pcre2">^jt_web_exec$</field>
+    <description>jt-web: a web server account started $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <rule id="133015" level="2">
+    <if_sid>80700,92600</if_sid>
+    <field name="audit.key" type="pcre2">^jt_web_app$</field>
+    <description>jt-web: an application account started $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <rule id="133029" level="13">
+    <if_sid>133014,133015</if_sid>
+    <field name="audit.command" type="pcre2">^(?:useradd|adduser|usermod|groupadd|addgroup|gpasswd|chpasswd|newusers|vipw|visudo)$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service account ran an account management tool: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- netcat, socat, or a shell command line using the network devices of bash. -->
+  <rule id="133026" level="13">
+    <if_sid>133014,133015</if_sid>
+    <regex type="pcre2"> comm="(?:nc|ncat|netcat|nc\.openbsd|nc\.traditional|socat)" | a\d+="[^"]*/dev/(?:tcp|udp)/| a\d+=(?:[0-9A-F]{2})*?2F6465762F(?:746370|756470)2F</regex>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service account opened a raw network channel: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1095</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- The file a web service can write to, being executed. The interpreter is in exe, the script in PATH item 0. -->
+  <rule id="133031" level="12">
+    <if_sid>133014,133015</if_sid>
+    <regex type="pcre2"> exe="(?:/tmp|/var/tmp|/dev/shm)/| item=0 name="(?:(?:/tmp|/var/tmp|/dev/shm)/|/[^"]*/uploads?/)| cwd="(?:/tmp|/var/tmp|/dev/shm)(?:/[^"]*)?" .* item=0 name="[^/"]</regex>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service account ran a file from a temporary or upload directory: $(audit.exe) (uid $(audit.uid), in $(audit.cwd)): $(audit.file.name)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <!-- Written by the account, then executed by it: the owner in PATH item 0 is the uid of the process. -->
+  <rule id="133032" level="12">
+    <if_sid>133014</if_sid>
+    <regex type="pcre2"> uid=([1-9]\d*) .* item=0 name="[^"]*" (?:(?! type=).)*? ouid=\1 </regex>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web server account ran a file it owns itself: $(audit.exe) (uid $(audit.uid), in $(audit.cwd)): $(audit.file.name)</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133019" level="12">
+    <if_sid>133014</if_sid>
+    <field name="audit.command" type="pcre2">^(?:whoami|id|who|w|last|lastlog|groups|getent|ifconfig|ip|ss|netstat|arp|route|crontab|find|nmap|sudo|su|pkexec|doas)$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web server account ran a discovery or privilege tool: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1033</id>
+      <id>T1082</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133027" level="12">
+    <if_sid>133014</if_sid>
+    <field name="audit.command" type="pcre2">^(?:curl|wget|fetch|ftp|tftp|scp|sftp|ssh|rsync|telnet|lwp-request|aria2c|chattr|base64|gcc|cc|make)$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web server account ran a download, remote access or build tool: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133017" level="12">
+    <if_sid>133014</if_sid>
+    <field name="audit.exe" type="pcre2">/(?:(?:ba|da|z|k|c|tc|a|mk)?sh|fish|busybox|perl[\d.]*|python[\d.]*|ruby[\d.]*|php[\d.]*|lua[\d.]*|node|nodejs)$</field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web server account started a shell or interpreter: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1505.003</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- Started by systemd: the service itself, its start script or its interpreter. -->
+  <rule id="133018" level="3">
+    <if_sid>133017,133032</if_sid>
+    <field name="audit.ppid" type="pcre2">^1$</field>
+    <description>jt-web: a service of a web server account was started: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- One known helper and nothing else on the command line: mail(), image and PDF conversion, piped logs. -->
+  <rule id="133016" level="3">
+    <if_sid>133017</if_sid>
+    <regex type="pcre2">type=EXECVE msg=audit\([^)]*\): argc=3 a0="(?:/usr/bin/|/bin/)?(?:sh|dash|bash)" a1="-c" a2=(?:"(?:/usr/bin/|/usr/sbin/|/usr/lib/|/usr/local/bin/)?(?:convert|cronolog|ffmpeg|ffprobe|identify|magick|pdftotext|rotatelogs|sendmail|wkhtmltopdf)"|(?:2F7573722F62696E2F|2F7573722F7362696E2F|2F7573722F6C69622F|2F7573722F6C6F63616C2F62696E2F)?(?:636F6E76657274|63726F6E6F6C6F67|66666D706567|666670726F6265|6964656E74696679|6D616769636B|706466746F74657874|726F746174656C6F6773|73656E646D61696C|776B68746D6C746F706466)20(?:323E2631|(?!0A|0D|24|26|3B|3C|3E|60|7C)[0-9A-F]{2})*)(?:\s|$)</regex>
+    <description>jt-web: a web server account ran a known helper through a shell: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- After 133019. uname and hostname also run from Tomcat start scripts, so one alone is only something to look at. -->
+  <rule id="133024" level="6">
+    <if_sid>133014,133015</if_sid>
+    <field name="audit.command" type="pcre2">^(?:whoami|id|who|w|last|groups|getent|uname|hostname|ifconfig|ip|arp|route|lsb_release)$</field>
+    <description>jt-web: a web service account ran a discovery tool: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1033</id>
+      <id>T1082</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_discovery,</group>
+  </rule>
+
+  <rule id="133025" level="12" frequency="5" timeframe="120">
+    <if_matched_sid>133024</if_matched_sid>
+    <same_location />
+    <same_field>audit.uid</same_field>
+    <different_field>audit.command</different_field>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a web service account ran five discovery tools within two minutes, last $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1033</id>
+      <id>T1082</id>
+      <id>T1505.003</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+  <rule id="133028" level="5">
+    <if_sid>133015</if_sid>
+    <field name="audit.command" type="pcre2">^(?:curl|wget|ftp|tftp|scp|sftp|ssh|telnet|sudo|su|pkexec|doas)$</field>
+    <description>jt-web: an application account ran a download, remote access or privilege tool: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>jt_web_exec,</group>
+  </rule>
+
+  <!-- connect() by bash itself, IPv4 or IPv6, not to the host itself. -->
+  <rule id="133039" level="13">
+    <if_sid>80700,92600</if_sid>
+    <field name="audit.key" type="pcre2">^jt_web_connect$</field>
+    <regex type="pcre2">type=SOCKADDR msg=audit\([^)]*\): saddr=(?:0200[0-9A-F]{4}(?!7F|00000000)|0A00[0-9A-F]{12}(?!0{31}1|0{20}FFFF7F))</regex>
+    <options>alert_by_email</options>
+    <description>[HIGH] jt-web: a shell under a web service account opened a connection: $(audit.exe) (uid $(audit.uid), in $(audit.cwd))</description>
+    <mitre>
+      <id>T1059.004</id>
+      <id>T1095</id>
+    </mitre>
+    <group>jt_web_exec,jt_web_attack,</group>
+  </rule>
+
+</group>
+
+<!-- Operating system commands in the URL (1.4): after a shell separator, or
+     as the whole value of a parameter web shells use. ASP.NET code and
+     Windows shells in the URL are 133070 and 133071. -->
+<group name="web,accesslog,jt_web,">
+
+  <rule id="133090" level="7">
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">(?i)(?:;|%3B|\||%7C|`|%60|\$(?:\(|%28)|%24(?:\(|%28)|%26%26|%0A)(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))*(?:(?:/usr)?/bin/)?(?:whoami|uname|ifconfig|ipconfig)(?:(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))|;|%3B|\||%7C|`|%60|\)|%29|\x26|%26|%23|%0A|$)|(?:;|%3B|\||%7C|`|%60|\$(?:\(|%28)|%24(?:\(|%28)|%26%26|%0A)(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))*(?:(?:/usr)?/bin/)?(?:cat|wget|curl|nc|ncat|bash|sh|ping|sleep|ls|nslookup|dig|chmod|rm|python3?|perl)(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))+[-/.~\w$%]|(?:;|%3B|`|%60|\$(?:\(|%28)|%24(?:\(|%28)|%26%26|%0A)(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))*(?:(?:/usr)?/bin/)?id(?:(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))|;|%3B|\||%7C|`|%60|\)|%29|\x26|%26|%23|%0A|$)|[?\x26 ](?:cmd|exec|execute|command|c|shell)=(?:(?:whoami|id|uname|ipconfig|ifconfig|systeminfo)(?:(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))|;|%3B|\||%7C|`|%60|\)|%29|\x26|%26|%23|%0A|$)|(?:cat|type|dir|ls|net|wget|curl)(?:\+|%20|\s|%09|\$(?:\{|%7B)IFS(?:\}|%7D))+[-/.~\w%])</url>
+    <description>jt-web: operating system command in the URL ($(id)): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>jt_web_attack,</group>
+  </rule>
+
+  <rule id="133097" level="8">
+    <if_sid>133090</if_sid>
+    <id>^2</id>
+    <description>[WARN] jt-web: operating system command in the URL answered $(id): $(url)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>jt_web_attack,jt_web_success,</group>
   </rule>
 
 </group>

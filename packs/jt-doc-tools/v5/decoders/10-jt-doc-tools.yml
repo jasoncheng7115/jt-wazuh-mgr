@@ -1,0 +1,415 @@
+# Audit events of jt-doc-tools, forwarded as RFC 5424 syslog with a JSON body:
+#   <133>1 2026-12-22T14:24:28.000Z docs01 jtdt - EVENT - {"user":"","ip":"","event":"","target":"","details":{}}
+# Accepted forms (the same ones as the 4.x decoders):
+#   raw       Dec 22 22:24:28 docs01 1 2026-... docs01 jtdt - EVENT - {...}   a relay that keeps the line
+#   bare      1 2026-... docs01 jtdt - EVENT - {...}
+#   JSON      Dec 22 22:24:28 docs01 {...}   or  {...}                        a relay that keeps the body only
+#   rsyslog   Dec 22 22:24:28 docs01 jtdt: {...}                              read by decoder/jt-syslog/0 first
+# The JSON form has no program name: it is taken when the line starts with the product's five keys in their
+# order (user, ip, event, target, details). The body is parsed as JSON and every value is read from its own key.
+#
+# Fields
+#   event.action         the product's event name (login_fail, settings_change, ...)
+#   tags                 jt-doc-tools.<class>: one class per event, what the rules select
+#   user.name            the acting account ("system" and "(cli)" are the product's own); user.id for 2fa_success
+#   source.address       ip as written: the first X-Forwarded-For entry, or the peer. source.ip when it is an address
+#   service.target.name  target: tool, setting, token, account name or number, database
+#   event.reason         details.reason or details.info; error.message details.detail
+#   user.target.roles    details.roles; user.target.name the account named by an untrusted login header
+#   client.ip            the peer that sent the untrusted login header
+#   file.name, url.path, http.response.status_code, rule.name (signature or document rules), rule.ruleset (scanner)
+# Events without a class (logout, login_locked, 2fa_success, normal tool use, downloads, MCP calls, ...) are kept
+# and give no finding.
+name: decoder/jt-doc-tools/0
+enabled: true
+metadata:
+  title: jt-doc-tools audit events
+  author: Jason Tools
+  description: Reads the audit events jt-doc-tools forwards by syslog and gives each one a class.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+  - decoder/jt-core/0
+check: >-
+  ($process.name == 'jtdt' AND starts_with($message, '{"')) OR (not_exists($process.name) AND regex_match($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?1 [^ ]+ [^ ]+ jtdt - [A-Za-z0-9_]+ - [{]"')) OR (not_exists($process.name) AND regex_match($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?[{]"user":"(?:[^"\\x5c]|\\x5c.)*","ip":"(?:[^"\\x5c]|\\x5c.)*","event":"[a-z0-9_]+","target":"(?:[^"\\x5c]|\\x5c.)*","details":[{]'))
+normalize:
+  # The JSON body, whatever stands in front of it.
+  - check: >-
+      $process.name == 'jtdt'
+    map:
+      - _jtdt.body: $message
+  - check: >-
+      not_exists($process.name) AND regex_match($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?1 [^ ]+ [^ ]+ jtdt - [A-Za-z0-9_]+ - [{]"')
+    map:
+      - _jtdt.body: >-
+          regex_extract($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?1 [^ ]+ [^ ]+ jtdt - [A-Za-z0-9_]+ - ([{].*)$')
+      - host.hostname: >-
+          regex_extract($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?1 [^ ]+ ([^ ]+) jtdt - ')
+  - check: >-
+      not_exists($_jtdt.body) AND regex_match($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?[{]"user":"(?:[^"\\x5c]|\\x5c.)*","ip":"(?:[^"\\x5c]|\\x5c.)*","event":"[a-z0-9_]+","target":"(?:[^"\\x5c]|\\x5c.)*","details":[{]')
+    map:
+      - _jtdt.body: >-
+          regex_extract($event.original, '^(?:[A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]{8} [^ ]+ )?(?:<[0-9]+>)?([{].*)$')
+  - check: >-
+      exists($_jtdt.body)
+    map:
+      - message: $_jtdt.body
+      - _jtdt.o: parse_json($_jtdt.body)
+  - check: >-
+      is_string($_jtdt.o.event) AND is_string($_jtdt.o.user) AND is_string($_jtdt.o.ip) AND is_string($_jtdt.o.target) AND is_object($_jtdt.o.details)
+    map:
+      - _jtdt.ok: >-
+          'yes'
+      - event.kind: event
+      - event.module: jt-doc-tools
+      - event.dataset: jt-doc-tools.audit
+      - observer.vendor: >-
+          Jason Tools
+      - observer.product: jt-doc-tools
+      - service.name: jt-doc-tools
+      - event.action: $_jtdt.o.event
+      - _jtdt.a: $_jtdt.o.event
+  # The account. 2fa_success carries the account's number instead of its name.
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND $_jtdt.a != '2fa_success'
+    map:
+      - user.name: $_jtdt.o.user
+      - related.user: array_append($_jtdt.o.user)
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND $_jtdt.a == '2fa_success'
+    map:
+      - user.id: $_jtdt.o.user
+  # ip as the product wrote it, and source.ip when it is an address (::ffff: removed, no IPv6 loopback).
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.o.ip != ''
+    map:
+      - source.address: $_jtdt.o.ip
+      - _jtdt.ip: >-
+          regex_extract($_jtdt.o.ip, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      (is_ipv4($_jtdt.ip) OR is_ipv6($_jtdt.ip)) AND $_jtdt.ip != '::1' AND $_jtdt.ip != '0:0:0:0:0:0:0:1'
+    map:
+      - source.ip: $_jtdt.ip
+      - related.ip: array_append($_jtdt.ip)
+  # Details, each from its own key.
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.o.target != ''
+    map:
+      - service.target.name: $_jtdt.o.target
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.reason)
+    map:
+      - event.reason: $_jtdt.o.details.reason
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($event.reason) AND is_string($_jtdt.o.details.info)
+    map:
+      - event.reason: $_jtdt.o.details.info
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.detail)
+    map:
+      - error.message: $_jtdt.o.details.detail
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.path)
+    map:
+      - url.path: $_jtdt.o.details.path
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.file)
+    map:
+      - file.name: $_jtdt.o.details.file
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.filename)
+    map:
+      - file.name: $_jtdt.o.details.filename
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.signature)
+    map:
+      - rule.name: $_jtdt.o.details.signature
+  - check: >-
+      exists($_jtdt.ok) AND is_array($_jtdt.o.details.rules)
+    map:
+      - rule.name: >-
+          join($_jtdt.o.details.rules, ', ')
+  - check: >-
+      exists($_jtdt.ok) AND is_string($_jtdt.o.details.engine)
+    map:
+      - rule.ruleset: $_jtdt.o.details.engine
+  - check: >-
+      exists($_jtdt.ok) AND is_number($_jtdt.o.details.status)
+    map:
+      - http.response.status_code: $_jtdt.o.details.status
+  - check: >-
+      exists($_jtdt.ok) AND is_array($_jtdt.o.details.roles)
+    map:
+      - user.target.roles: $_jtdt.o.details.roles
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.a == 'proxy_sso_untrusted_proxy' AND is_string($_jtdt.o.details.client_ip) AND (is_ipv4($_jtdt.o.details.client_ip) OR is_ipv6($_jtdt.o.details.client_ip))
+    map:
+      - client.ip: $_jtdt.o.details.client_ip
+  - check: >-
+      exists($_jtdt.ok) AND $_jtdt.a == 'proxy_sso_untrusted_proxy' AND is_string($_jtdt.o.details.claimed_user)
+    map:
+      - user.target.name: $_jtdt.o.details.claimed_user
+  - check: >-
+      exists($_jtdt.ok) AND exists($_jtdt.o.details.locked_ip)
+    map:
+      - _jtdt.lockip: to_string($_jtdt.o.details.locked_ip)
+  - check: >-
+      exists($_jtdt.ok) AND exists($_jtdt.o.details.enforce)
+    map:
+      - _jtdt.enforce: to_string($_jtdt.o.details.enforce)
+  - check: >-
+      exists($_jtdt.ok) AND is_array($_jtdt.o.details.roles) AND array_contains_any($_jtdt.o.details.roles, 'admin')
+    map:
+      - _jtdt.adm: >-
+          'yes'
+  # One class per event, in the order of the 4.x rules; the comment is the 4.x rule.
+  # 134404
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:login_success|login|proxy_sso_login_success)$') AND exists($user.name)
+    map:
+      - _jtdt.c: login
+  # 134407
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:login_fail|proxy_sso_login_fail)$') AND $event.reason == 'ldap_unavailable'
+    map:
+      - _jtdt.c: directory-unavailable
+  # 134406
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'login_fail' AND exists($user.name) AND ($event.reason == 'disabled' OR $event.reason == 'disabled_in_jtdt')
+    map:
+      - _jtdt.c: login-disabled-account
+  # 134405
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'login_fail' AND exists($user.name)
+    map:
+      - _jtdt.c: login-failed
+  # 134408
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'login_fail'
+    map:
+      - _jtdt.c: login-failed-no-account
+  # 134409
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'proxy_sso_login_fail'
+    map:
+      - _jtdt.c: proxy-login-failed
+  # 134416
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == '2fa_fail' AND is_number($_jtdt.o.details.fail_count) AND number_gte($_jtdt.o.details.fail_count, 3)
+    map:
+      - _jtdt.c: second-factor-failed-repeated
+  # 134415
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == '2fa_fail'
+    map:
+      - _jtdt.c: second-factor-failed
+  # 134418
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'account_locked' AND $_jtdt.lockip == 'true'
+    map:
+      - _jtdt.c: address-locked
+  # 134417
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'account_locked'
+    map:
+      - _jtdt.c: account-locked
+  # 134420
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'password_change'
+    map:
+      - _jtdt.c: password-changed
+  # 134421
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'password_change_fail'
+    map:
+      - _jtdt.c: password-change-refused
+  # 134422
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'password_change_lockout'
+    map:
+      - _jtdt.c: password-change-blocked
+  # 134425
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'proxy_sso_untrusted_proxy'
+    map:
+      - _jtdt.c: untrusted-proxy-login
+  # 134426
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'proxy_sso_header_missing'
+    map:
+      - _jtdt.c: proxy-header-missing
+  # 134430
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'auth_disabled'
+    map:
+      - _jtdt.c: login-turned-off
+  # 134431
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'auth_enabled'
+    map:
+      - _jtdt.c: login-turned-on
+  # 134434
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_bulk_roles' AND exists($_jtdt.adm) AND ($_jtdt.o.details.mode == 'add' OR $_jtdt.o.details.mode == 'set')
+    map:
+      - _jtdt.c: administrator-role-bulk
+  # 134432
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:user_create|perm_change|perm_user_set|perm_group_set|perm_ou_set)$') AND exists($_jtdt.adm)
+    map:
+      - _jtdt.c: administrator-role
+  # 134433
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:user_create|user_delete|user_bulk_update|user_bulk_delete|user_bulk_roles|perm_change|perm_user_set|perm_group_set|perm_ou_set|role_create|role_update|role_delete|user_auto_disable_aborted)$')
+    map:
+      - _jtdt.c: accounts-changed
+  # 134435
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:user_update|user_unlock|user_auto_disable|session_revoke|2fa_enabled|group_[a-z0-9_]+)$')
+    map:
+      - _jtdt.c: account-upkeep
+  # 134437
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_pwd_reset' AND $_jtdt.o.user == '(cli)' AND $_jtdt.o.details.via == 'jtdt reset-password'
+    map:
+      - _jtdt.c: password-reset-cli
+  # 134436
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_pwd_reset'
+    map:
+      - _jtdt.c: password-reset
+  # 134438
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_2fa_reset'
+    map:
+      - _jtdt.c: second-factor-removed
+  # 134439
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == '2fa_disabled'
+    map:
+      - _jtdt.c: second-factor-turned-off
+  # 134443
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'settings_change' AND $service.target.name == 'log_forward' AND is_number($_jtdt.o.details.destination_count) AND number_eq($_jtdt.o.details.destination_count, 0)
+    map:
+      - _jtdt.c: log-forwarding-off
+  # 134442
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'settings_change' AND regex_match($service.target.name, '^(?:log_forward|sso|proxy_sso|secret_storage)$')
+    map:
+      - _jtdt.c: security-setting-changed
+  # 134441
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'settings_change' AND regex_match($service.target.name, '^(?:lockout_policy|retention|mcp|ldap)$')
+    map:
+      - _jtdt.c: policy-setting-changed
+  # 134440
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:settings_change|office_editor_settings)$')
+    map:
+      - _jtdt.c: setting-changed
+  # 134444
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'retention_sweep'
+    map:
+      - _jtdt.c: retention-cleanup
+  # 134448
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'api_token_change' AND $_jtdt.o.details.action == 'enforce' AND $_jtdt.enforce == 'false'
+    map:
+      - _jtdt.c: api-token-not-required
+  # 134445
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'api_token_change' AND $_jtdt.o.details.action == 'create'
+    map:
+      - _jtdt.c: api-token-created
+  # 134446
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'api_token_change' AND $_jtdt.o.details.action == 'owner'
+    map:
+      - _jtdt.c: api-token-reassigned
+  # 134447
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'api_token_change'
+    map:
+      - _jtdt.c: api-token-changed
+  # 134450
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'upload_blocked'
+    map:
+      - _jtdt.c: upload-blocked
+  # 134451
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'upload_unscanned'
+    map:
+      - _jtdt.c: upload-unscanned
+  # 134453
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'upload_rule_match'
+    map:
+      - _jtdt.c: upload-rule-match
+  # 134454
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'admin_file_override'
+    map:
+      - _jtdt.c: other-account-file-opened
+  # 134455
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'office_editor_denied'
+    map:
+      - _jtdt.c: editor-request-refused
+  # 134457
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:workspace_share_set|workspace_share_permanent|workspace_share_settings)$')
+    map:
+      - _jtdt.c: share-changed
+  # 134460
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:tool_invoke|file_download)$') AND $http.response.status_code == 403
+    map:
+      - _jtdt.c: no-permission
+  # 134462
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND regex_match($_jtdt.a, '^(?:tool_invoke|file_download)$') AND number_gte($http.response.status_code, 500)
+    map:
+      - _jtdt.c: server-error
+  # 134465
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'db_corruption'
+    map:
+      - _jtdt.c: database-damaged
+  # Categories
+  - check: >-
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:login)$')
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+  - check: >-
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:directory-unavailable|login-disabled-account|login-failed|login-failed-no-account|proxy-login-failed|second-factor-failed|second-factor-failed-repeated|address-locked|account-locked|untrusted-proxy-login)$')
+    map:
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: >-
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:password-.*|second-factor-(?:removed|turned-off)|administrator-role.*|accounts-changed|account-upkeep|api-token-.*)$')
+    map:
+      - event.category: array_append(iam)
+  - check: >-
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:.*-setting-changed|setting-changed|log-forwarding-off|login-turned-o(?:n|ff)|retention-cleanup)$')
+    map:
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+  - check: >-
+      exists($_jtdt.c)
+    map:
+      - _jtdt.tag: >-
+          concat('jt-doc-tools.', $_jtdt.c)
+  - check: >-
+      exists($_jtdt.tag)
+    map:
+      - tags: array_append($_jtdt.tag)
+  - map:
+      - _jtdt: delete()
+      - _tmp: delete()
+      - _tmp_json: delete()

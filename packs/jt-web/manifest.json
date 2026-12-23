@@ -2,9 +2,9 @@
   "id": "jt-web",
   "name": "Web Access Logs: Probes and Exposure",
   "name_zh": "網頁存取記錄：探測與外洩",
-  "version": "1.3",
-  "summary": "Adds what Wazuh's built-in web rules leave out: requests for sensitive files and exploit endpoints, whether one was answered with real content, vulnerability scanners, and quiet internal monitoring; plus an agent group that reads every web log, not only access.log. Since 1.3 also Microsoft IIS: the request methods the built-in IIS decoder skips, ASP.NET code injection, traversal into Windows paths, WebDAV script uploads, web shell locations, SharePoint, Exchange and Telerik exploit shapes, CVE-naming scanners and IIS logon failures. Optional active responses block an attacking address in nginx or at Cloudflare.",
-  "summary_zh": "補上 Wazuh 內建網頁規則沒有的部分：敏感檔案與漏洞端點的探測、是否真的回應了內容、弱點掃描工具，並讓內部監控不再吵；另附一個讀取所有網頁記錄（而不只是 access.log）的 agent 群組。1.3 起也支援 Microsoft IIS：內建 IIS 解碼器略過的請求方法、ASP.NET 程式碼注入、往 Windows 系統路徑的路徑穿越、WebDAV 上傳指令碼、web shell 常見位置、SharePoint／Exchange／Telerik 的攻擊樣式、在 user agent 寫明 CVE 的掃描工具，以及 IIS 登入失敗。選用的主動回應可以在 nginx 或 Cloudflare 封鎖攻擊來源位址。",
+  "version": "1.4",
+  "summary": "Adds what Wazuh's built-in web rules leave out: requests for sensitive files and exploit endpoints, whether one was answered with real content, vulnerability scanners, and quiet internal monitoring; plus an agent group that reads every web log, not only access.log. Since 1.3 also Microsoft IIS: the request methods the built-in IIS decoder skips, ASP.NET code injection, traversal into Windows paths, WebDAV script uploads, web shell locations, SharePoint, Exchange and Telerik exploit shapes, CVE-naming scanners and IIS logon failures. Optional active responses block an attacking address in nginx or at Cloudflare. Since 1.4 also a web, application or SQL Server service that starts a shell or a system tool: from Sysmon or Security 4688 on Windows, from auditd on Linux.",
+  "summary_zh": "補上 Wazuh 內建網頁規則沒有的部分：敏感檔案與漏洞端點的探測、是否真的回應了內容、弱點掃描工具，並降低內部監控產生的告警；另附一個讀取所有網頁記錄（而不只是 access.log）的 agent 群組。1.3 起也支援 Microsoft IIS：內建 IIS 解碼器略過的請求方法、ASP.NET 程式碼注入、往 Windows 系統路徑的路徑穿越、WebDAV 上傳指令碼、web shell 常見位置、SharePoint／Exchange／Telerik 的攻擊樣式、在 user agent 寫明 CVE 的掃描工具，以及 IIS 登入失敗。選用的主動回應可以在 nginx 或 Cloudflare 封鎖攻擊來源位址。1.4 起也偵測網頁、應用程式或 SQL Server 服務啟動 shell 或系統工具：Windows 依據 Sysmon 或 Security 4688 事件，Linux 依據 auditd。",
   "rule_id_range": "133000-133099",
   "author": "Jason Tools",
   "license": "AGPL-3.0-or-later",
@@ -36,7 +36,14 @@
     "1.3: Exploit shapes the URL shows: SharePoint ToolPane.aspx with DisplayMode=Edit and spinstall*.aspx 133083 L8 / 133084 L12; Exchange autodiscover.json with @ reaching PowerShell, MAPI, OWA, ECP or EWS (ProxyShell, ProxyNotShell), and an .aspx in /owa/auth/ that is not one of Exchange's pages, 133085 L8 / 133086 L12; Telerik RadAsyncUpload (type=rau) and DialogHandler refused 133087 L6, rau answering a plain GET 133088 L8; a long __VIEWSTATE in the URL 133089 L6. A user agent that names a CVE (or an IIS short-name scanner) 133091 L10, answered 2xx on a path other than / 133092 L12; the generic scanner rule 133030 now reads IIS user agents too.",
     "1.3: IIS authentication: 401.2 (the first leg of Windows and Basic authentication, no credentials yet) is quiet at level 2 (133093), so intranet sites no longer fill 31101 and 31151; 401.1 with Win32 status 1326-1331 or 1909 is a logon failure, 133094 L5, eight from one source in five minutes 133095 L10. Five 500 errors from one source in five minutes, the last on an ASP.NET page, 133096 L10.",
     "1.3: What this cannot see. A web log holds the request line and the status, never a POST body, a cookie or a header: deserialization payloads, most recent ASP.NET, SharePoint and Exchange exploits, and the request that actually runs a dropped shell are visible only where the URL shows them. A scanner that names a CVE says what it tries; whether the CVE applies is not checked. A WAF or IDS in front of the server and the vendor's patches are the real control; these rules tell you that someone tried and whether the server answered.",
-    "1.3: The URL rules (code injection, traversal, upload directories, SharePoint, Exchange, Telerik, CVE scanners) apply to the combined format too, for an IIS site behind nginx or Apache. Paths under /remote.php/ and /public.php/ (Nextcloud WebDAV) are excluded from the WebDAV and upload-directory rules: synced files are stored, not run. The active responses are not offered for the IIS rules; the Cloudflare one can be pointed at them by hand."
+    "1.3: The URL rules (code injection, traversal, upload directories, SharePoint, Exchange, Telerik, CVE scanners) apply to the combined format too, for an IIS site behind nginx or Apache. Paths under /remote.php/ and /public.php/ (Nextcloud WebDAV) are excluded from the WebDAV and upload-directory rules: synced files are stored, not run. The active responses are not offered for the IIS rules; the Cloudflare one can be pointed at them by hand.",
+    "1.4: A web service that starts a shell. A web server hands out pages; when w3wp.exe, nginx, Caddy, Tomcat or ColdFusion starts cmd.exe or PowerShell, somebody is usually running commands through the site. A shell alone is level 12 (133004; SQL Server 133007), with a discovery, account query or download command level 13 (133003), an account created or added to a group level 13 (133006), a renamed cmd or PowerShell level 13 (133035), a program from a temporary, Public, App_Data or upload directory level 12 (133036). A shell or download tool under an application pool or service account that opens a connection is level 12 (133038, Sysmon event 3). A web server writing a script or program is level 6 (133037), because a CMS update does that too.",
+    "1.4: Normal operation that stays silent or low: ASP.NET compiling pages (csc.exe), php-cgi.exe, PDF and image helpers started without a shell, SQL Agent jobs (sqlagent.exe), Jenkins build steps, npm and MSBuild. java, node, python, ruby and dotnet start helpers in many applications, so a shell from them is not reported by itself (level 5 for a Java application server, 133033); only whoami, account queries and downloads are, level 12 (133009), and only when the parent's command line shows a server. A .NET application published as its own .exe is not recognised as a server.",
+    "1.4: Approved accounts. If a site starts a shell in normal operation, put the account its application pool or service runs under into the list jt-web-approved-accounts: 133004, 133007, 133036 and 133043 then become level 3 (133005, 133045). Discovery and download commands, new accounts and renamed shells still alert. The list is yours: updates never replace it.",
+    "1.4: Linux needs auditd and the file agent/jt-web.rules, with one key per account. jt_web_exec is for accounts that never start programs (nginx, Tomcat, Caddy): a shell, a discovery, download, remote access or build tool, or a file the account owns itself is level 12. jt_web_app is for applications that start helpers (Node.js, gunicorn, uvicorn, puma, Java calling scripts): their ordinary helpers stay silent. For both, account tools (133029) and raw network channels (133026) are level 13, programs from /tmp, /var/tmp, /dev/shm or an upload directory level 12 (133031), and five different discovery tools within two minutes level 12 (133025). One known helper through a shell (mail(), convert, ffmpeg, wkhtmltopdf, piped logs) is level 3 (133016), and so is a service started by systemd (133018).",
+    "1.4: Together with other packs. When jt-php is installed, its rules 133160 and 133161 report what Apache and PHP start on Windows; without it 133008 (level 11) and 133034 (level 5) do. Its auditd key is a different one: do not give one account to both files, the kernel records the first match only. jt-win-attack's rules of a higher level (for example credential theft, level 13 and 14) win over the ones here; at the same level this pack wins. With Sysmon and Security 4688 both collected, one start gives two alerts; collect one of them.",
+    "1.4: Requests that carry an operating system command in the URL (a separator or $( ) followed by a command, or a parameter such as cmd= with one) are level 7 (133090) and level 8 when answered 2xx (133097). A 2xx does not prove that the command ran. No rule links such a request with a shell on the same host: the log often belongs to a proxy and the shell to the server behind it, IIS writes its log with a delay, and events are not processed in order. To compare them, look at the alerts of both hosts around the same time.",
+    "1.4: Not covered: commands that run inside the server process without starting a program (a web shell using .NET or Java classes only), a Linux host without auditd, and what happens after sudo has changed the uid to 0. The event shapes the rules were tested with follow the Sysmon, Security 4688 and auditd field documentation; they were not taken from a real server."
   ],
   "notes_zh": [
     "攻擊特徵仍然用 Wazuh 自己的規則：SQL injection、XSS、目錄穿越、過長網址、Shellshock 與大量 4xx/5xx 是 31100-31170 與 31500-31540，隨規則集維護。本套件補上它們沒有的部分，需要那些規則讀得懂的 combined 記錄格式。",
@@ -58,7 +65,14 @@
     "1.3：網址看得出來的攻擊樣式：SharePoint ToolPane.aspx 加 DisplayMode=Edit 與 spinstall*.aspx 133083 L8／133084 L12；Exchange autodiscover.json 帶 @ 並連到 PowerShell、MAPI、OWA、ECP 或 EWS（ProxyShell、ProxyNotShell），以及 /owa/auth/ 底下不是 Exchange 自己的 .aspx，133085 L8／133086 L12；Telerik RadAsyncUpload（type=rau）與 DialogHandler 被拒絕 133087 L6，rau 對一般 GET 有回應 133088 L8；網址中很長的 __VIEWSTATE 133089 L6。user agent 寫明 CVE（或 IIS 短檔名掃描工具）133091 L10，對 / 以外的路徑有 2xx 回應 133092 L12；一般掃描工具規則 133030 現在也讀 IIS 的 user agent。",
     "1.3：IIS 驗證：401.2（Windows 與 Basic 驗證的第一步，還沒送出帳密）以 level 2 不告警（133093），內網網站不再塞滿 31101 與 31151；401.1 且 Win32 狀態為 1326-1331 或 1909 是登入失敗，133094 L5，同一來源五分鐘八次 133095 L10。同一來源五分鐘五次 500 錯誤、最後一筆在 ASP.NET 頁面，133096 L10。",
     "1.3：看不到的部分。網頁記錄只有請求行與狀態碼，沒有 POST 內容、cookie 或標頭：反序列化攻擊、近年多數 ASP.NET、SharePoint 與 Exchange 漏洞的利用，以及實際執行已植入 shell 的那一筆請求，只有在網址看得出來時才偵測得到。user agent 寫明 CVE 只代表掃描工具說它在試什麼，不代表該 CVE 適用。真正的防護是伺服器前面的 WAF 或 IDS 與原廠修補；這些規則告訴你有人試過、伺服器有沒有回應。",
-    "1.3：網址類規則（程式碼注入、路徑穿越、上傳目錄、SharePoint、Exchange、Telerik、CVE 掃描工具）也適用 combined 格式，給放在 nginx 或 Apache 後面的 IIS 網站。/remote.php/ 與 /public.php/（Nextcloud WebDAV）底下的路徑不套用 WebDAV 與上傳目錄規則：同步的檔案只被儲存、不會被執行。IIS 規則沒有提供主動回應；Cloudflare 那一個可以手動指向這些規則。"
+    "1.3：網址類規則（程式碼注入、路徑穿越、上傳目錄、SharePoint、Exchange、Telerik、CVE 掃描工具）也適用 combined 格式，給放在 nginx 或 Apache 後面的 IIS 網站。/remote.php/ 與 /public.php/（Nextcloud WebDAV）底下的路徑不套用 WebDAV 與上傳目錄規則：同步的檔案只被儲存、不會被執行。IIS 規則沒有提供主動回應；Cloudflare 那一個可以手動指向這些規則。",
+    "1.4：網頁服務啟動 shell。網頁伺服器的工作是回應網頁；w3wp.exe、nginx、Caddy、Tomcat 或 ColdFusion 啟動 cmd.exe 或 PowerShell，多半是有人透過網站執行指令。只有 shell 是 level 12（133004；SQL Server 是 133007），帶有探查、帳號查詢或下載指令是 level 13（133003），建立帳號或把帳號加入群組是 level 13（133006），改過檔名的 cmd 或 PowerShell 是 level 13（133035），從暫存、Public、App_Data 或上傳目錄執行程式是 level 12（133036）。應用程式集區或服務帳號底下的 shell 或下載工具對外連線是 level 12（133038，Sysmon 事件 3）。網頁伺服器寫出指令碼或程式檔是 level 6（133037），因為 CMS 更新也會這樣做。",
+    "1.4：正常運作時不告警或等級很低的情形：ASP.NET 編譯網頁（csc.exe）、php-cgi.exe、不經 shell 啟動的 PDF 與影像處理程式、SQL Agent 作業（sqlagent.exe）、Jenkins 建置步驟、npm 與 MSBuild。許多 java、node、python、ruby、dotnet 應用程式本來就會啟動輔助程式，所以只有 shell 不會告警（Java 應用程式伺服器是 level 5，133033）；只有 whoami、帳號查詢與下載會告警，level 12（133009），而且父程序的命令列要看得出是伺服器。發行成獨立 .exe 的 .NET 應用程式無法辨識為伺服器。",
+    "1.4：核准的帳號。如果網站在正常運作時就會啟動 shell，把應用程式集區或服務使用的帳號加入清單 jt-web-approved-accounts：133004、133007、133036 與 133043 會降為 level 3（133005、133045）。探查與下載指令、新增帳號、改過檔名的 shell 仍然會告警。這份清單由你維護，更新套件時不會取代。",
+    "1.4：Linux 需要 auditd 與 agent/jt-web.rules 這個檔案，每個帳號選一個 key。jt_web_exec 給從不啟動程式的帳號（nginx、Tomcat、Caddy）：shell、探查、下載、遠端連線或編譯工具，以及執行該帳號自己擁有的檔案，都是 level 12。jt_web_app 給會啟動輔助程式的應用程式（Node.js、gunicorn、uvicorn、puma、呼叫腳本的 Java）：平常的輔助程式不告警。兩種 key 都適用的是：帳號管理工具（133029）與原始網路通道（133026）level 13，從 /tmp、/var/tmp、/dev/shm 或上傳目錄執行程式 level 12（133031），兩分鐘內執行五種不同的探查工具 level 12（133025）。經 shell 啟動單一已知輔助程式（mail()、convert、ffmpeg、wkhtmltopdf、以管線寫記錄）是 level 3（133016），由 systemd 啟動服務也是 level 3（133018）。",
+    "1.4：與其他套件並用。裝了 jt-php 時，Windows 上由 Apache 與 PHP 啟動的程式由它的 133160 與 133161 告警；沒有裝時由 133008（level 11）與 133034（level 5）告警。兩個套件的 auditd key 不同：同一個帳號不要同時寫進兩個檔案，核心只會記錄第一條符合的規則。jt-win-attack 等級較高的規則（例如竊取憑證，level 13 與 14）優先於這裡的規則；等級相同時由本套件告警。同時收集 Sysmon 與 Security 4688 時，一次啟動會有兩筆告警，擇一收集即可。",
+    "1.4：網址中帶有作業系統指令的請求（分隔符號或 $( ) 後面接指令，或 cmd= 這類參數的值是指令）是 level 7（133090），回應 2xx 時是 level 8（133097）。回應 2xx 不代表指令真的執行了。沒有規則把這種請求與同一台主機上的 shell 關聯起來：記錄常在代理主機上，shell 則在後面的伺服器；IIS 會延遲寫入記錄；事件也不保證依順序處理。要比對時，請查看兩台主機同一段時間的告警。",
+    "1.4：偵測不到的部分：在伺服器程序內執行、沒有啟動程式的指令（只使用 .NET 或 Java 類別的 web shell）、沒有 auditd 的 Linux 主機，以及 sudo 把 uid 改成 0 之後的行為。測試用的事件樣式依據 Sysmon、Security 4688 與 auditd 的欄位文件製作，不是取自實際的伺服器。"
   ],
   "files": [
     {
@@ -71,7 +85,15 @@
       "type": "rule",
       "name": "zz-133000-jt_web_rules.xml",
       "dest": "etc/rules/zz-133000-jt_web_rules.xml",
-      "sha256": "1caf360cf3e0e5bf0f7a20aeb46b2032aae9722c5f7e0ec0e7324acafa631a61"
+      "sha256": "22ec6f5d8ba8bbc0b634c74cdea34f64b2812a893c9a11a50b55cfb9422f2bfe"
+    },
+    {
+      "type": "list",
+      "name": "jt-web-approved-accounts",
+      "dest": "etc/lists/jt-web-approved-accounts",
+      "declare": true,
+      "keep": true,
+      "sha256": "35a8367ac302327ca8740bc97ed4c3e63c09ff63dd3111d2195e4905ae46e2b8"
     }
   ],
   "agent_group": {
@@ -79,9 +101,10 @@
     "config": "agent.conf",
     "files": [
       "jt-nginx-deny",
-      "jt-ar-deny-nginx.conf"
+      "jt-ar-deny-nginx.conf",
+      "jt-web.rules"
     ],
-    "description": "Every access and error log under /var/log/apache2, /var/log/httpd and /var/log/nginx, and on Windows every IIS site log (C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log); also carries the optional nginx active response (jt-nginx-deny) and its nginx snippet, inert until installed by hand"
+    "description": "Every access and error log under /var/log/apache2, /var/log/httpd and /var/log/nginx, and on Windows every IIS site log (C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log); also carries the optional nginx active response (jt-nginx-deny) and its nginx snippet, inert until installed by hand; since 1.4 also delivers the optional auditd rules file jt-web.rules"
   },
   "setup": [
     {
@@ -136,6 +159,44 @@
       "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g web -q\n/var/ossec/bin/agent_control -R -u <agent_id>",
       "verify": "On the IIS server, C:\\Program Files (x86)\\ossec-agent\\ossec.log shows \"New file that matches the 'C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log' pattern\" and \"Analyzing file\" for each site's current log, and no \"File limit has been reached\". Then from another host request https://<site>/web.config (answered 404): rule 133010 (level 6) appears for that agent.",
       "verify_zh": "在 IIS 伺服器上，C:\\Program Files (x86)\\ossec-agent\\ossec.log 對每個網站目前的記錄檔都有「New file that matches the 'C:\\inetpub\\logs\\LogFiles\\W3SVC*\\*ex*.log' pattern」與「Analyzing file」，而且沒有「File limit has been reached」。接著從另一台主機請求 https://<site>/web.config（回應 404）：該 agent 應出現規則 133010（level 6）。"
+    },
+    {
+      "platform": "manager",
+      "required": false,
+      "since": "1.4",
+      "title": "List the accounts whose web service starts programs",
+      "title_zh": "列出會啟動程式的網頁服務帳號",
+      "file": "lists/jt-web-approved-accounts",
+      "body": "Only for sites that start a shell in normal operation.\n1. On the Rules tab, open the CDB list jt-web-approved-accounts and add one line per account, as in the example. Sysmon writes the account with its domain (IIS APPPOOL\\Reports), Security 4688 writes the name alone (Reports): add both if you collect both. A name with a backslash goes in double quotes, with the backslash doubled.\n2. Reload the ruleset.\n3. In a cluster, declare the list on every worker too (the cluster copies list files, not ossec.conf): add <list>etc/lists/jt-web-approved-accounts</list> to the worker's <ruleset> and reload.",
+      "body_zh": "只有正常運作時就會啟動 shell 的網站需要。\n1. 在「規則」分頁開啟 CDB 清單 jt-web-approved-accounts，依範例每個帳號加一行。Sysmon 記錄的帳號帶有網域（IIS APPPOOL\\Reports），Security 4688 只有名稱（Reports）：兩種都收集時兩行都要加。名稱含反斜線時要用雙引號括起來，反斜線寫兩個。\n2. 重新載入規則集。\n3. 叢集環境要在每個 worker 也宣告這份清單（叢集只複製清單檔、不複製 ossec.conf）：在 worker 的 <ruleset> 加上 <list>etc/lists/jt-web-approved-accounts</list>，再重新載入。",
+      "code": "\"IIS APPPOOL\\\\Reports\":approved\nReports:approved",
+      "verify": "/var/ossec/bin/wazuh-analysisd -t on every node prints no warning about the list. The next shell of that account appears as 133005 (level 3) instead of 133004.",
+      "verify_zh": "在每個節點執行 /var/ossec/bin/wazuh-analysisd -t，沒有關於這份清單的警告。該帳號下一次啟動 shell 時會是 133005（level 3），不是 133004。"
+    },
+    {
+      "platform": "windows",
+      "required": false,
+      "since": "1.4",
+      "title": "Windows: record the programs web services start",
+      "title_zh": "Windows：記錄網頁服務啟動的程式",
+      "body": "Use one of the two on each Windows host that runs IIS, SQL Server, Tomcat or another web service.\n- Sysmon (preferred; the only source for renamed shells, connections and written files): install Sysmon with a configuration that logs events 1, 3 and 11, and have the agent read the channel (first block below, in the agent's ossec.conf or a group's agent.conf; add it once only).\n- Security 4688, without Sysmon: run the two commands in an administrator command prompt, or set the same policies by GPO. The first turns on auditing of process creation, the second adds the command line to the event; without it only 133043 can fire. Command lines can contain passwords, so consider who can read the Security log and the alerts. The agent reads the Security channel by default.",
+      "body_zh": "在每台執行 IIS、SQL Server、Tomcat 或其他網頁服務的 Windows 主機上，擇一使用。\n- Sysmon（建議；改過檔名的 shell、對外連線與寫出的檔案只有它看得到）：安裝 Sysmon，設定檔要記錄事件 1、3 與 11，並讓 agent 讀取該通道（下列第一段，放在 agent 的 ossec.conf 或群組的 agent.conf；只能加一次）。\n- 沒有 Sysmon 時用 Security 4688：在系統管理員命令提示字元執行下列兩個指令，或以 GPO 設定相同的原則。第一個開啟程序建立的稽核，第二個讓事件帶有命令列；沒有命令列時只有 133043 會觸發。命令列可能含有密碼，請留意誰能讀取安全性記錄與告警。agent 預設就會讀取 Security 通道。",
+      "code": "<localfile>\n  <location>Microsoft-Windows-Sysmon/Operational</location>\n  <log_format>eventchannel</log_format>\n</localfile>\n\nauditpol /set /subcategory:{0CCE922B-69AE-11D9-BED3-505054503030} /success:enable\nreg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f",
+      "verify": "On a test site whose application pool is not approved, a page that starts cmd.exe raises 133004 (Sysmon) or 133043 (Security 4688) for that agent.",
+      "verify_zh": "在應用程式集區未列為核准的測試網站上，由網頁啟動 cmd.exe，該 agent 應出現 133004（Sysmon）或 133043（Security 4688）。"
+    },
+    {
+      "platform": "linux",
+      "required": false,
+      "since": "1.4",
+      "title": "Linux: record the programs web services start",
+      "title_zh": "Linux：記錄網頁服務啟動的程式",
+      "file": "agent/jt-web.rules",
+      "body": "Needs auditd on the host. The web group delivers jt-web.rules to /var/ossec/etc/shared/.\n1. Find the accounts of the web and application servers: ps -eo uid,user,comm | sort -u\n2. Copy the file (first command) and set the uids. Give each account one key: jt_web_exec when it never starts programs (nginx, Tomcat, Caddy), jt_web_app when its application starts helpers (Node.js, gunicorn, puma). Only uid 33 (www-data on Debian and Ubuntu) with jt_web_exec is active in the file as delivered; the apache account is 48 on RHEL.\n3. If the account runs PHP, use jt-php.rules of the pack jt-php for it instead, not both.\n4. Load the rules (the other commands).\n5. The agent has to read the audit log: if no group or ossec.conf does so yet, add the block at the end.",
+      "body_zh": "主機需要有 auditd。web 群組會把 jt-web.rules 送到 /var/ossec/etc/shared/。\n1. 查出網頁與應用程式伺服器使用的帳號：ps -eo uid,user,comm | sort -u\n2. 複製檔案（第一個指令）並設定 uid。每個帳號選一個 key：從不啟動程式的用 jt_web_exec（nginx、Tomcat、Caddy），應用程式會啟動輔助程式的用 jt_web_app（Node.js、gunicorn、puma）。檔案預設只啟用 uid 33（Debian 與 Ubuntu 的 www-data）搭配 jt_web_exec；RHEL 的 apache 帳號是 48。\n3. 執行 PHP 的帳號請改用套件 jt-php 的 jt-php.rules，不要兩個都用。\n4. 載入規則（其餘指令）。\n5. agent 必須讀取稽核記錄：如果群組與 ossec.conf 都還沒有設定，請加上最後那一段。",
+      "code": "cp /var/ossec/etc/shared/jt-web.rules /etc/audit/rules.d/\naugenrules --load\nauditctl -l | grep jt_web_\n\n<localfile>\n  <location>/var/log/audit/audit.log</location>\n  <log_format>audit</log_format>\n</localfile>",
+      "verify": "auditctl -l lists the jt_web_ lines. On a test host, a program started by the web service itself raises 133014 or a higher rule for that agent; a program started from your own login session is not recorded, by design.",
+      "verify_zh": "auditctl -l 會列出 jt_web_ 的規則。在測試主機上，由網頁服務本身啟動的程式會讓該 agent 出現 133014 或等級更高的規則；從你自己的登入工作階段啟動的程式刻意不記錄。"
     },
     {
       "platform": "manager",
@@ -267,6 +328,18 @@
         "field": "data.id",
         "title": "HTTP status",
         "title_zh": "HTTP 狀態碼"
+      },
+      {
+        "field": "data.win.eventdata.parentImage",
+        "title": "Parent program (Windows)",
+        "title_zh": "父程序（Windows）",
+        "chart": "bar"
+      },
+      {
+        "field": "data.audit.exe",
+        "title": "Program started (Linux)",
+        "title_zh": "啟動的程式（Linux）",
+        "chart": "bar"
       }
     ]
   }

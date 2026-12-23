@@ -124,7 +124,7 @@
 - metadata:
     title: "Proxmox VE: {{event.action}} {{orchestrator.resource.id}} by {{user.name}}"
     author: Jason Tools
-    description: A file was pushed into a guest, an image copied, downloaded or deleted, a package installed, or a container image pulled from a registry (PSA-2026-00046-1, a malicious OCI image ran commands as root on the host before pve-container 6.1.14).
+    description: A file was pushed into a container, pulled out of one or taken out of a backup, an image copied, downloaded or deleted, a package installed, or a container image pulled from a registry (PSA-2026-00046-1, a malicious OCI image ran commands as root on the host before pve-container 6.1.14).
     references: ["Migrated from jt-proxmox 4.x rule 131219"]
   sigma_id: jt-proxmox-131219
   enabled: true
@@ -136,7 +136,7 @@
     selection:
       event.dataset: proxmox.task
       event.type: start
-      event.action: [push_file, imgcopy, download, aptinstall, ociregistrypull, imgdel]
+      event.action: [push_file, pull_file, pbs-download, imgcopy, download, aptinstall, ociregistrypull, imgdel]
   mitre:
     tactic: {id: [TA0011], name: [Command and Control]}
     technique: {id: [T1105], name: [Ingress Tool Transfer]}

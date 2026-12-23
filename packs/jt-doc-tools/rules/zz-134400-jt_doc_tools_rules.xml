@@ -1,0 +1,656 @@
+<!--
+  jt-doc-tools: audit events of the self-hosted document and PDF tool
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 134400-134499.
+
+  Source: the audit events jt-doc-tools forwards as RFC 5424 syslog (off until
+  an administrator adds a destination), see the decoder file for the line and
+  the three ways it can arrive. Field names are the product's own (JSON):
+  user (Wazuh field dstuser), ip, event, target, details.*
+
+  About ip: it is the left-most X-Forwarded-For entry when that header is
+  present, and the product does not check who sent it. It is correct when the
+  reverse proxy overwrites the header and the service port cannot be reached
+  directly. No active response on these rules: a wrong address would be the one
+  that is blocked. Correlations use the field ip, not srcip, because the JSON
+  only form has no srcip.
+
+  About the account: conditions read it from the start of the line, and 134411
+  compares target, which holds the same name in login_fail. The Wazuh user field
+  is empty on 4.12 and 4.13 when only the JSON body arrives.
+
+  Quiet on purpose (level 0-2): successful logins, single requests without
+  permission or with a server error, attempts during a lock (login_locked),
+  logout, normal tool use and downloads, MCP calls, directory synchronisation,
+  auditor page views, manual database backups. Other events stay at 134403.
+-->
+
+<group name="jt_doc_tools,">
+
+  <!-- ================================================================
+       Bases. Quiet; every rule below hangs off 134403.
+       ================================================================ -->
+
+  <rule id="134400" level="0">
+    <decoded_as>jt-doc-tools</decoded_as>
+    <description>jt-doc-tools: audit event</description>
+  </rule>
+
+  <rule id="134401" level="0">
+    <decoded_as>jt-doc-tools-5424</decoded_as>
+    <description>jt-doc-tools: audit event (RFC 5424 header)</description>
+  </rule>
+
+
+  <!-- jt-syslog-relay with the device format "auto" or "json" passes only the JSON
+       body, which the built-in json decoder takes. Recognised by the order of the
+       first five keys, read from the start of the line. -->
+  <rule id="134402" level="0">
+    <decoded_as>json</decoded_as>
+    <regex type="pcre2">^\{"user":"(?:[^"\\]++|\\.)*+","ip":"(?:[^"\\]++|\\.)*+","event":"[a-z0-9_]+","target":"(?:[^"\\]++|\\.)*+","details":\{</regex>
+    <description>jt-doc-tools: audit event (JSON body only)</description>
+  </rule>
+
+  <rule id="134403" level="0">
+    <if_sid>134400,134401,134402</if_sid>
+    <field name="event" type="pcre2">^[a-z0-9_]+$</field>
+    <description>jt-doc-tools: $(event)</description>
+  </rule>
+
+
+  <!-- ================================================================
+       Logins. $(ip) is shown instead of srcip because it is present in all three
+       arrival forms; srcip is set as well when the header is kept.
+       ================================================================ -->
+
+
+  <!-- Quiet. login_success is written when the password is accepted, before a
+       second factor is asked for; login is an OIDC or SAML login;
+       proxy_sso_login_success a login through the reverse proxy header. -->
+  <rule id="134404" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:login_success|login|proxy_sso_login_success)$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"[^"]</regex>
+    <description>jt-doc-tools: login accepted for $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_auth_success,</group>
+  </rule>
+
+
+  <!-- Availability, not a password attempt: not tagged and not counted below. -->
+  <rule id="134407" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:login_fail|proxy_sso_login_fail)$</field>
+    <field name="details.reason" type="pcre2">^ldap_unavailable$</field>
+    <description>jt-doc-tools: the directory service could not be reached for a login of $(dstuser)</description>
+  </rule>
+
+  <rule id="134406" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^login_fail$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"[^"]</regex>
+    <field name="details.reason" type="pcre2">^disabled(?:_in_jtdt)?$</field>
+    <description>jt-doc-tools: login attempt for the disabled account $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_failed,jt_auth_failure,jt_doctools_login_failed,</group>
+  </rule>
+
+  <rule id="134405" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^login_fail$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"[^"]</regex>
+    <description>jt-doc-tools: login failed for $(dstuser) from $(ip) ($(details.reason))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,jt_auth_failure,jt_doctools_login_failed,</group>
+  </rule>
+
+
+  <!-- Failed OIDC or SAML login (target sso) and logins without an account name.
+       The identity provider checks the password, so this is not a password attempt. -->
+  <rule id="134408" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^login_fail$</field>
+    <description>jt-doc-tools: login failed from $(ip), no account named ($(details.provider) $(details.info))</description>
+  </rule>
+
+
+  <!-- The proxy has already authenticated the user; the account is unknown or
+       disabled here. Not a password attempt. -->
+  <rule id="134409" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^proxy_sso_login_fail$</field>
+    <description>jt-doc-tools: reverse proxy login failed for $(dstuser) from $(ip) ($(details.reason))</description>
+  </rule>
+
+
+  <!-- The product locks an account after 5 failures and an address after 20 (both
+       can be changed), and a locked attempt is login_locked instead of login_fail.
+       10 failures from one address is therefore more than one account with the
+       default settings. -->
+  <rule id="134410" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>134405</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 10 failed logins in 5 minutes from $(ip) (last account: $(dstuser))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,jt_doctools_bruteforce,</group>
+  </rule>
+
+
+  <!-- A few attempts for each of several accounts. Wazuh counts the earlier events
+       whose account differs from the current one; with the default lock after 5
+       failures, 7 of those are at least two accounts, so three in total. -->
+  <rule id="134411" level="10" frequency="8" timeframe="1800">
+    <if_matched_sid>134405</if_matched_sid>
+    <same_field>ip</same_field>
+    <different_field>target</different_field>
+    <description>[WARN] jt-doc-tools: 8 failed logins from $(ip) within 30 minutes, 7 of them for other accounts than $(dstuser)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,jt_doctools_bruteforce,</group>
+  </rule>
+
+
+  <!-- Many addresses with a few attempts each, or a client that sends a different
+       X-Forwarded-For with every request. -->
+  <rule id="134412" level="10" frequency="30" timeframe="300">
+    <if_matched_sid>134405</if_matched_sid>
+    <description>[WARN] jt-doc-tools: 30 failed logins in 5 minutes, all sources together (last: $(dstuser) from $(ip))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+
+  <!-- The password has already been accepted when this is written. -->
+  <rule id="134415" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^2fa_fail$</field>
+    <description>jt-doc-tools: wrong second factor code for $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,jt_auth_failure,jt_doctools_2fa_failed,</group>
+  </rule>
+
+  <rule id="134416" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^2fa_fail$</field>
+    <field name="details.fail_count" type="pcre2">^(?:[3-9]|\d{2,})$</field>
+    <description>[WARN] jt-doc-tools: $(details.fail_count) wrong second factor codes for $(dstuser) from $(ip); the password was accepted</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_failed,jt_auth_failure,jt_doctools_2fa_failed,</group>
+  </rule>
+
+  <rule id="134417" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^account_locked$</field>
+    <description>[WARN] jt-doc-tools: account $(dstuser) locked for $(details.lockout_minutes) minutes after repeated failed logins (last from $(ip))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_auth_lockout,</group>
+  </rule>
+
+
+  <!-- One event when the threshold is crossed; the attempts that follow are
+       login_locked and stay quiet. -->
+  <rule id="134418" level="10">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^account_locked$</field>
+    <field name="details.locked_ip" type="pcre2">^true$</field>
+    <description>[WARN] jt-doc-tools: address $(ip) locked for $(details.lockout_minutes) minutes after repeated failed logins (last account: $(dstuser))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_auth_lockout,jt_doctools_bruteforce,</group>
+  </rule>
+
+
+  <!-- After 134410, 134411 or 134418. For login_success a second factor may still
+       be asked for. -->
+  <rule id="134413" level="12" timeframe="1800">
+    <if_sid>134404</if_sid>
+    <if_matched_group>jt_doctools_bruteforce</if_matched_group>
+    <same_field>ip</same_field>
+    <description>[HIGH] jt-doc-tools: login accepted for $(dstuser) from $(ip) after a burst of failed logins from that address</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134420" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^password_change$</field>
+    <description>jt-doc-tools: password change by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134421" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^password_change_fail$</field>
+    <description>jt-doc-tools: password change by $(dstuser) refused from $(ip) ($(details.reason))</description>
+  </rule>
+
+
+  <!-- Five wrong old passwords within 10 minutes in a session that is logged in. -->
+  <rule id="134422" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^password_change_lockout$</field>
+    <description>[WARN] jt-doc-tools: password change blocked for $(dstuser): too many wrong old passwords (from $(ip))</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+
+  <!-- details.client_ip is the address of the connection itself, not a header. -->
+  <rule id="134425" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^proxy_sso_untrusted_proxy$</field>
+    <description>[WARN] jt-doc-tools: login header for $(details.claimed_user) sent by $(details.client_ip), which is not a trusted proxy</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134426" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^proxy_sso_header_missing$</field>
+    <description>jt-doc-tools: the reverse proxy sent no login header ($(details.header), $(ip))</description>
+  </rule>
+
+
+  <!-- ================================================================
+       Accounts, roles and access control.
+       ================================================================ -->
+
+  <rule id="134430" level="12">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^auth_disabled$</field>
+    <description>[HIGH] jt-doc-tools: login turned off by $(dstuser) from $(ip); the whole site can be used without an account</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="134431" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^auth_enabled$</field>
+    <description>jt-doc-tools: login turned on by $(dstuser) from $(ip) ($(target))</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+  <rule id="134433" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:user_create|user_delete|user_bulk_(?:update|delete|roles)|perm_change|perm_(?:user|group|ou)_set|role_(?:create|update|delete)|user_auto_disable_aborted)$</field>
+    <description>jt-doc-tools: $(event) by $(dstuser) from $(ip): $(target) $(details.roles)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+
+  <!-- details.roles is the complete list after the change; the event does not say
+       what it was before, so another change to an administrator matches too. -->
+  <rule id="134432" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:user_create|perm_change|perm_(?:user|group|ou)_set)$</field>
+    <field name="details.roles" type="pcre2">(?:^|[\[,"\s])admin(?:$|[\],"\s])</field>
+    <description>[WARN] jt-doc-tools: administrator role in $(event) by $(dstuser) from $(ip): $(target) $(details.roles)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134434" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^user_bulk_roles$</field>
+    <field name="details.roles" type="pcre2">(?:^|[\[,"\s])admin(?:$|[\],"\s])</field>
+    <field name="details.mode" type="pcre2">^(?:add|set)$</field>
+    <description>[WARN] jt-doc-tools: administrator role given to several accounts by $(dstuser) from $(ip): $(target)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134435" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:user_update|user_unlock|user_auto_disable|session_revoke|group_\w+|2fa_enabled)$</field>
+    <description>jt-doc-tools: $(event) by $(dstuser) from $(ip): $(target)</description>
+  </rule>
+
+  <rule id="134436" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^user_pwd_reset$</field>
+    <description>jt-doc-tools: password of account number $(target) reset by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134437" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^user_pwd_reset$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"\(cli\)",</regex>
+    <field name="details.via" type="pcre2">^jtdt reset-password$</field>
+    <description>[WARN] jt-doc-tools: password of $(target) reset from the command line on the host</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134438" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^user_2fa_reset$</field>
+    <description>[WARN] jt-doc-tools: second factor of $(target) removed by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1556.006</id>
+    </mitre>
+  </rule>
+
+  <rule id="134439" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^2fa_disabled$</field>
+    <description>jt-doc-tools: $(dstuser) turned off the second factor of the own account from $(ip)</description>
+    <mitre>
+      <id>T1556.006</id>
+    </mitre>
+  </rule>
+
+
+  <!-- ================================================================
+       Settings.
+       ================================================================ -->
+
+  <rule id="134440" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:settings_change|office_editor_settings)$</field>
+    <description>jt-doc-tools: setting $(target) changed by $(dstuser) from $(ip) ($(event))</description>
+  </rule>
+
+  <rule id="134441" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^settings_change$</field>
+    <field name="target" type="pcre2">^(?:lockout_policy|retention|mcp|ldap)$</field>
+    <description>jt-doc-tools: setting $(target) changed by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <rule id="134442" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^settings_change$</field>
+    <field name="target" type="pcre2">^(?:log_forward|sso|proxy_sso|secret_storage)$</field>
+    <description>[WARN] jt-doc-tools: security setting $(target) changed by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+
+  <!-- The event leaves through the forwarding that is being turned off, so it is
+       not certain to arrive. A sender that has gone silent is reported by
+       jt-syslog-relay (134302). -->
+  <rule id="134443" level="10">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^settings_change$</field>
+    <field name="target" type="pcre2">^log_forward$</field>
+    <field name="details.destination_count" type="pcre2">^0$</field>
+    <description>[WARN] jt-doc-tools: log forwarding turned off by $(dstuser) from $(ip); no more events will arrive</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <rule id="134444" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^retention_sweep$</field>
+    <description>jt-doc-tools: retention clean-up started by $(dstuser) from $(ip) ($(details.audit_events) audit events deleted)</description>
+    <mitre>
+      <id>T1070</id>
+    </mitre>
+  </rule>
+
+
+  <!-- ================================================================
+       API tokens.
+       ================================================================ -->
+
+  <rule id="134445" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^api_token_change$</field>
+    <field name="details.action" type="pcre2">^create$</field>
+    <description>[WARN] jt-doc-tools: API token "$(target)" created by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134446" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^api_token_change$</field>
+    <field name="details.action" type="pcre2">^owner$</field>
+    <description>jt-doc-tools: API token "$(target)" assigned to another account by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134447" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^api_token_change$</field>
+    <description>jt-doc-tools: API token change "$(details.action)" ($(target)) by $(dstuser) from $(ip)</description>
+  </rule>
+
+  <rule id="134448" level="10">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^api_token_change$</field>
+    <field name="details.action" type="pcre2">^enforce$</field>
+    <field name="details.enforce" type="pcre2">^false$</field>
+    <description>[WARN] jt-doc-tools: the API no longer requires a token, changed by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+
+  <!-- ================================================================
+       Uploads and access to files.
+       ================================================================ -->
+
+  <rule id="134450" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^upload_blocked$</field>
+    <description>[WARN] jt-doc-tools: upload of $(details.file) by $(dstuser) from $(ip) refused, $(details.engine) found $(details.signature)</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="134451" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^upload_unscanned$</field>
+    <description>jt-doc-tools: upload of $(details.file) by $(dstuser) accepted without a malware scan ($(details.engine): $(details.reason))</description>
+  </rule>
+
+  <rule id="134452" level="8" frequency="5" timeframe="1800" ignore="3600">
+    <if_matched_sid>134451</if_matched_sid>
+    <description>[WARN] jt-doc-tools: 5 uploads accepted without a malware scan within 30 minutes; the scanner does not answer ($(details.engine): $(details.reason))</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134453" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^upload_rule_match$</field>
+    <description>[WARN] jt-doc-tools: upload of $(details.file) by $(dstuser) from $(ip) matches a document rule ($(details.rules)); accepted</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <rule id="134454" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^admin_file_override$</field>
+    <description>jt-doc-tools: administrator $(dstuser) opened a file of another account (number $(details.owner_id)) from $(ip)</description>
+    <mitre>
+      <id>T1213</id>
+    </mitre>
+  </rule>
+
+  <rule id="134455" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^office_editor_denied$</field>
+    <description>jt-doc-tools: online editor request refused from $(ip) ($(details.reason))</description>
+  </rule>
+
+  <rule id="134456" level="8" frequency="10" timeframe="300">
+    <if_matched_sid>134455</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 10 online editor requests refused within 5 minutes from $(ip) ($(details.reason))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+
+  <!-- A share link was created or changed. Opening one stays quiet. -->
+  <rule id="134457" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:workspace_share_(?:set|permanent|settings))$</field>
+    <description>jt-doc-tools: $(event) by $(dstuser) from $(ip): $(target)</description>
+  </rule>
+
+  <rule id="134460" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:tool_invoke|file_download)$</field>
+    <field name="details.status" type="pcre2">^403$</field>
+    <description>jt-doc-tools: $(dstuser) has no permission for $(target) (403, from $(ip))</description>
+  </rule>
+
+  <rule id="134461" level="7" frequency="15" timeframe="300">
+    <if_matched_sid>134460</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 15 requests by $(dstuser) without permission within 5 minutes from $(ip) (last: $(target))</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134462" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^(?:tool_invoke|file_download)$</field>
+    <field name="details.status" type="pcre2">^5\d\d$</field>
+    <description>jt-doc-tools: $(target) failed with status $(details.status) for $(dstuser)</description>
+  </rule>
+
+  <rule id="134463" level="7" frequency="10" timeframe="600" ignore="1800">
+    <if_matched_sid>134462</if_matched_sid>
+    <description>[WARN] jt-doc-tools: 10 tool requests failed with a server error within 10 minutes (last: $(target), status $(details.status))</description>
+  </rule>
+
+  <rule id="134465" level="12">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^db_corruption$</field>
+    <description>[HIGH] jt-doc-tools: database $(target) is damaged ($(details.detail))</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+
+  <!-- ================================================================
+       File integrity (agent group jt-doc-tools). A product update rewrites the
+       program files, so it gives a batch of 134470; it writes no audit event. A
+       replaced stamp or signature image has no audit event either, only 134474.
+       ================================================================ -->
+
+  <rule id="134470" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-doc-tools/(?:app|static|bin)/</field>
+    <description>[WARN] jt-doc-tools: program file $(file) changed</description>
+    <mitre>
+      <id>T1554</id>
+    </mitre>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+  <rule id="134471" level="5">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:auth_settings|api_tokens|log_forwarders|retention|mcp_settings|office_editor|llm_settings|ocr_remote|notify_settings|jtlw_settings)\.json$</field>
+    <description>jt-doc-tools: settings file $(file) changed</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+
+  <!-- These files are written once, when the product or the online editor is first
+       used. -->
+  <rule id="134472" level="10">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:\.session_secret|office_editor\.key)$</field>
+    <description>[WARN] jt-doc-tools: signing key $(file) replaced or deleted</description>
+    <mitre>
+      <id>T1606</id>
+    </mitre>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+  <rule id="134473" level="3">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:\.session_secret|office_editor\.key)$</field>
+    <description>jt-doc-tools: signing key $(file) created</description>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+  <rule id="134474" level="7">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:assets|branding)/</field>
+    <description>[WARN] jt-doc-tools: stamp, signature or logo $(file) replaced</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+  <rule id="134475" level="3">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:assets|branding)/</field>
+    <description>jt-doc-tools: stamp, signature or logo $(file) added</description>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+  <rule id="134476" level="5">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">^/var/lib/jt-doc-tools/data/(?:assets|branding)/</field>
+    <description>jt-doc-tools: stamp, signature or logo $(file) deleted</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+    <group>jt_doctools_fim,</group>
+  </rule>
+
+</group>

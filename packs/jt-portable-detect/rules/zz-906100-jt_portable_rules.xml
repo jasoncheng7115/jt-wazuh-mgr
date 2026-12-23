@@ -471,7 +471,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+WinRAR\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\\+AppData\\+Local\\+Temp\\+Rar\$[A-Z]{2}[^\\]*\\+.*\.[a-z0-9]{1,5} \.[a-z0-9]{1,4}</field>
-    <description>[HIGH] WinRAR opened a file that ran as a script or program, the CVE-2023-38831 shape - $(win.eventdata.commandLine)</description>
+    <description>[HIGH] WinRAR opened a file that ran as a script or program, the CVE-2023-38831 shape - $(win.eventdata.image) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1203</id>
       <id>T1204.002</id>
@@ -627,7 +627,7 @@
     <if_sid>906100,906101,906102,906103,906104,906105,906106,906170,906171,906174,906177,906178,906157,906158</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)(\s(tcp|tls)\s+[0-9]{2,5}\b|\s(config\s+add-)?authtoken\s|\sstart\s+--all\b|\stunnel\s+(run\s+)?--(token|url|credentials-file|credentials-contents)\s|\stunnel\s+--accept-server-license-terms|\s(client|server)\s.*(--reverse|--socks5|\sR:[^\s]|:socks\b)|\s-c\s+\S*frp[cs]\.(ini|toml|ya?ml|json)|\s-[RL]\s+\S*:3389\b|\shost\s.*--allow-anonymous)</field>
     <field name="win.eventdata.image" type="pcre2">(?i)^(?!.*(\\+(ngrok|cloudflared[^\\]*|frpc|frps|chisel|plink|ligolo[^\\]*|bore|localtonet|zrok|tor|devtunnel|code-tunnel)\.exe$|\\+Tor Browser\\+))</field>
-    <description>[HIGH] Tunnelling tool recognised by its command line, run from a user-writable location - $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <description>[HIGH] Tunnelling tool recognised by its command line, run from a user-writable location - $(win.eventdata.image) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1572</id>
       <id>T1036.003</id>
@@ -661,7 +661,7 @@
   <rule id="906155" level="10">
     <if_sid>906100,906101,906102,906104,906105,906106,906170,906171,906177,906178,906158</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^AdFind\.exe$</field>
-    <description>[WARN] Active Directory enumeration tool AdFind run from a user-writable location - $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <description>[WARN] Active Directory enumeration tool AdFind run from a user-writable location - $(win.eventdata.image) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1087.002</id>
       <id>T1204.002</id>
@@ -824,7 +824,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(rundll32|regsvr32)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public|users\\+[^\\]+\\+appdata\\+(local\\+temp|roaming)|windows\\+temp)\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b|[a-z]:\\+programdata\\+[^\\",]+\.(dll|ocx|cpl|tmp|dat)\b|\\{4}[^\\",\s]+\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b</field>
-    <description>[WARN] $(win.eventdata.image) loading a DLL from a user-writable folder or a share: $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <description>[WARN] $(win.eventdata.image) loading a DLL from a user-writable folder or a share, started by: $(win.eventdata.parentImage) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.011</id>
       <id>T1218.010</id>
@@ -836,7 +836,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(rundll32|regsvr32)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public|users\\+[^\\]+\\+appdata\\+(local\\+temp|roaming)|windows\\+temp)\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b|[a-z]:\\+programdata\\+[^\\",]+\.(dll|ocx|cpl|tmp|dat)\b|\\{4}[^\\",\s]+\\+[^",]*?\.(dll|ocx|cpl|tmp|dat)\b</field>
-    <description>[WARN] Renamed $(win.eventdata.originalFileName) loading a DLL from a user-writable folder or a share: $(win.eventdata.image) $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <description>[WARN] Renamed $(win.eventdata.originalFileName) loading a DLL from a user-writable folder or a share: $(win.eventdata.image) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.011</id>
       <id>T1218.010</id>
@@ -848,7 +848,7 @@
   <rule id="906116" level="12">
     <if_sid>906114,906115</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+users\\+public\\+|\\{4}[^\\]</field>
-    <description>[HIGH] $(win.eventdata.image) loading a DLL from Users\Public or a network share: $(win.eventdata.commandLine) user: $(win.eventdata.user)</description>
+    <description>[HIGH] $(win.eventdata.image) loading a DLL from Users\Public or a network share, started by: $(win.eventdata.parentImage) user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.011</id>
       <id>T1218.010</id>
@@ -1134,7 +1134,7 @@
   <rule id="906122" level="7">
     <if_sid>906121</if_sid>
     <field name="win.eventdata.contents" type="pcre2">(?i)ZoneId\s*=\s*[34]</field>
-    <description>[WARN] Executable or archive downloaded from the internet - $(win.eventdata.targetFilename) by: $(win.eventdata.image) $(win.eventdata.contents)</description>
+    <description>[WARN] Executable or archive downloaded from the internet - $(win.eventdata.targetFilename) by: $(win.eventdata.image)</description>
     <mitre>
       <id>T1204.002</id>
       <id>T1105</id>

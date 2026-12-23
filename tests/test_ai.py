@@ -607,8 +607,8 @@ class TestChatTools(unittest.TestCase):
 
 def fake_stream(replies, sent):
     def chat_stream(server, messages, tools=None, max_tokens=0, on_text=None, on_reasoning=None, on_silent=None,
-                    should_stop=None):
-        sent.append({'messages': [dict(m) for m in messages], 'tools': tools})
+                    should_stop=None, no_tools=False):
+        sent.append({'messages': [dict(m) for m in messages], 'tools': None if no_tools else tools})
         if should_stop and should_stop():
             raise ai_llm.LLMStopped('Stopped')
         rep = replies.pop(0) if replies else ai_llm.Reply(content='fallback', finish='stop')
@@ -725,7 +725,7 @@ class TestChatRoutes(RouteBase):
                'calls': [{'name': 'count_alerts', 'ok': True, 'query': 'rule.level:>=12', 'count': 4,
                           'range': {'from': '2026-12-09T00:00:00.000Z', 'to': '2026-12-10T00:00:00.000Z'}}]}
 
-        def fake_run(server, ctx, history, question, lang, emit, should_stop=None, notes_text='', theme='light'):
+        def fake_run(server, ctx, history, question, lang, emit, should_stop=None, notes_text='', theme='light', compact_state=None):
             emit({'phase': 'thinking', 'round': 1})
             return dict(res)
         with mock.patch.object(ai_chat, 'run_chat', side_effect=fake_run):

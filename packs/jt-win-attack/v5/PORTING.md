@@ -1,7 +1,7 @@
 # jt-win-attack on Wazuh 5.x (beta)
 
-Source: jt-win-attack 1.0 (4.x, rules 134000-134099). Tested on the 5.0.0 GA test machine with
-`tools/pack5_dev.py all jt-win-attack`: **131/131 cases pass** (all 121 Windows cases of
+Source: jt-win-attack 1.0.1 (4.x, rules 134000-134099). Tested on the 5.0.0 GA test machine with
+`tools/pack5_dev.py all jt-win-attack`: **200/200 cases pass** (190 of the 193 cases of
 `tests/pack_cases/jt-win-attack.json`, the four earlier events of the burst case as cases of their
 own, and 6 added for 5.x). 5.x support is beta until it has run against real 5.0 agents.
 
@@ -58,8 +58,9 @@ is a text field). The stock 5.0 Windows rules use it the same way: Lucene regula
   a valid Java regex when uploaded: a literal backslash is written `[\\]` (`\U...` would be refused),
   and `\.` does not mean a dot (write `[.]`).
 - A **slash cannot be written** (not even `[/]`): the expression ends there and nothing matches. URLs
-  are `https?:..`, option prefixes (`/` or `-`) are "a character that is not a word character or a
-  quote".
+  are `https?:..`. An option prefix (`/` or `-`) is the range `[,-0]` (`{D}`: comma, dash, dot, slash,
+  zero) where the word must be an option, otherwise "a character that is not a word character or a
+  quote" (`{O}`).
 - **Spaces are rewritten**: the detection output shows a space in the expression as `_ws_`, and a
   negated class with a space (`[^ ]`) matched a space. So no expression here contains a space or a
   tab: whitespace is `[^!-~]` (any character outside printable ASCII), a run of printable
@@ -74,7 +75,12 @@ is a text field). The stock 5.0 Windows rules use it the same way: Lucene regula
   here are written for whole-value matching and checked to give the same answer on every case under
   both readings: where 4.x relied on an end anchor for a near miss (vssadmin shrinking to 20GB), the
   rule uses an exclusion instead (`not maxsize=<n>GB / TB / % / 1000+ MB`). In logtest the word
-  boundaries at the very start and end are therefore not tested. Not checked with a real detector
+  boundaries at the very start and end are therefore not tested. A condition on "the first argument"
+  (`tool()` in build_rules.py: 134010, 134011, 134047-134050) reads what follows the name of the tool,
+  and only when the command line does not hold that name (or the copy is renamed) what follows the
+  first word. Three 4.x near misses that only the start of the value separates are not in
+  `cases.json`, because logtest would report them; the expressions were checked offline with
+  whole-value matching on all 200 cases and on those three. Not checked with a real detector
   (the brief forbids creating one on the shared box).
 
 `build_rules.py` holds the patterns in a readable form (lower case, `{B}` `{E}` `{M}` `{S}` `{O}`
@@ -86,9 +92,13 @@ tokens) and writes `rules/jt-win-attack.yml`; edit it and run `python3 build_rul
 match. Here every process-creation rule excludes the rules 4.x tried before it that can match the
 same event (the same program, or a rule that looks only at the command line), with the negation
 pushed down to single selections (`not (a and b)` -> `not a or not b`; on rc2 a negated group that
-held another negation never matched, CLAUDE.md 5.x trap 10). Two rules that both look only at the command line do not exclude each other (one command line would
-have to hold both techniques, and the conditions would pass the detector's limit of **128 logical
-operators per condition**, which the first build hit: 131). Examples: the renamed-binary twins (134002, 134005, ...) fire only when
+held another negation never matched, CLAUDE.md 5.x trap 10). Rules that look only at the command line
+and the program rules exclude each other only for the programs they can plausibly run in (the
+`binaries` argument of `rule()` and the table `CARRIES`: shells, plus netsh for 134035-134037, rundll32
+for 134015, net for 134020 / 134021), because excluding all of them would pass the detector's limit of
+**128 logical operators per condition** and repeat every expression in dozens of rules (see Limits). Two
+rules that look only at the command line do not exclude each other. An event that fits two such rules
+outside those programs gives two findings; none is lost. Examples: the renamed-binary twins (134002, 134005, ...) fire only when
 the program is not the original name, 134095 (discovery tool) only when no command-line rule matched
 (`net stop WinDefend` is 134020), 134081 not for unsigned drivers (134080), 134082 only for validly
 signed ones, 134091 not for the programs of 134090.
@@ -130,12 +140,14 @@ Levels: 4.x 3 -> informational, 8 -> medium, 10-12 -> high, 13-14 -> critical.
 - **tscon 134085 / 134086:** IntegrityLevel is not mapped; "as SYSTEM" is `user.name` SYSTEM.
 - **134013 / 134025** titles cannot name the cleared channel, the user or the configuration file
   (not mapped).
-- **Slashes, option prefixes, whitespace:** `[/-]x` became "a character that is not a word character
-  or a quote, then x"; `https?://` became `https?:` and any two characters; base64
-  `[a-z0-9+/]{20,}` (134061) became 20 or more printable characters other than quotes; `\s` became
+- **Slashes, option prefixes, whitespace:** `[/-]x` became `[,-0]x` or "a character that is not a word
+  character or a quote, then x"; `https?://` became `https?:` (and any two characters); base64
+  `[a-z0-9+/]{20,}` (134061) became `[A-Za-z0-9+.-9]{20,}` (also takes a dot); `\s` became
   "a character outside printable ASCII" (also matches non-ASCII letters). A little broader than 4.x,
   never narrower. Values longer than 4096 characters are not indexed (keyword ignore_above), so a
   longer command line matches nothing.
+- **Stopping a service (134020 / 134021):** sc and net may be followed by any one word before the verb
+  (4.x: only a `\\host` after sc).
 - **Driver signature:** 134081 tests `file.code_signature.status` against exactly `Valid` (what Sysmon
   writes), not case-insensitively.
 - **134027** (level 2) is not ported; its events are discarded by this pack's decoder, and 4.x's side
@@ -153,9 +165,17 @@ any version. The pack has no agent group or agent.conf.
 ## Limits
 
 59 rules is more than the detector default of 50 rules: jt-wazuh-mgr's installer raises
-max_rules_per_detector. The largest rule body is about 10 KB (limit 50 KB), the most logical
-operators in one condition 106 (limit 128), the longest regex value under 1000 characters
+max_rules_per_detector. The largest rule body is about 17 KB (limit 50 KB), the most logical
+operators in one condition 105 (limit 128), the longest regex value under 1000 characters
 (build_rules.py checks the last two).
+
+**Cost of the expressions.** The detector compiles every regular expression once for each rule it is
+used in, when the rules are written and again when they are searched. Compiled once per use with
+Lucene 9.12.3 on a development machine, this file takes about 9 s of CPU (118 different expressions, 539
+uses). Two expressions with many alternatives between two `.*` once took it to 40 s. After changing a
+pattern, look at an expression that combines a long list of programs, a list of names and free text
+between them: splitting it into a list of simpler ones is much cheaper. Not measured on a real
+detector.
 
 ## Cases
 
@@ -170,3 +190,6 @@ Added for 5.x: upper-case path and command line, an upper-case dump file name, P
 PowerShell with an encoded command (4.x 92057: no finding here), `net stop WinDefend` (134020, not the
 discovery rule), Word starting PowerShell that downloads and runs code (134040 only, not also 134060),
 and shadow storage of exactly 1000 MB (no finding).
+With 1.0.1 came 69 cases: quoted programs and arguments, the argument forms of msiexec, and near misses
+where a word of the rule stands in another place of the command line (a property value, a path, a URL, a
+commit message). Titles name the program, its parent and the account, not the command line, as in 4.x.

@@ -3,6 +3,7 @@ import copy
 import os
 import sys
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -52,6 +53,161 @@ class TestUpdateBase(unittest.TestCase):
         # a decoder under the packs may be changed, never renamed: their parents name it
         self.assertEqual(sorted(d['name'] for d in self.base['decoders']),
                          sorted(['decoder/jt-core/0', 'decoder/jt-syslog/0']))
+
+
+class FakeSpaces:
+    """The Content Manager as far as an installation needs it: spaces with resources, promotion, detectors."""
+
+    def __init__(self, fail_on=None):
+        self.fail_on, self.n = fail_on, 0
+        self.spaces = {s: {'integrations': {}, 'decoders': {}, 'kvdbs': {}, 'rules': {}, 'policies': {'p': {}}}
+                       for s in ('draft', 'test', 'custom')}
+        self.detectors = {}
+        self.wrote = []
+
+    def call(self, method, path, body=None, ok=(200, 201)):
+        if method in ('POST', 'PUT', 'DELETE') and '_search' not in path:
+            self.wrote.append((method, path))
+        if path.startswith('/_cluster'):
+            return {}
+        if path == pack5.SA + '/detectors/_search':
+            return {'hits': {'hits': [{'_id': k, '_source': {'name': v}} for k, v in self.detectors.items()]}}
+        if path.startswith(pack5.SA + '/detectors'):
+            if method == 'POST':
+                self.n += 1
+                self.detectors['det-%d' % self.n] = body['name']
+            else:
+                self.detectors.pop(path.rsplit('/', 1)[1])
+            return {}
+        if path.startswith(pack5.ALERTING):
+            return {}
+        rest = path[len(pack5.CM) + 1:]
+        if rest.startswith('promote'):
+            src = rest.partition('space=')[2] or body['space']
+            dst = {'draft': 'test', 'test': 'custom'}[src]
+            a, b = self.spaces[src], self.spaces[dst]
+            if method == 'GET':
+                changes = {'policy': [{'id': 'p'}]}
+                for k in ('integrations', 'decoders', 'kvdbs', 'rules'):
+                    changes[k] = [{'id': i} for i in set(a[k]) ^ set(b[k])]
+                return {'changes': changes}
+            after = {k: dict(v) for k, v in b.items()}
+            for k in ('integrations', 'decoders', 'kvdbs', 'rules'):
+                for c in body['changes'][k]:
+                    if c['id'] in a[k]:
+                        after[k][c['id']] = a[k][c['id']]
+                    else:
+                        after[k].pop(c['id'], None)
+            after['policies'] = copy.deepcopy(a['policies'])
+            for i in after['policies']['p'].get('integrations') or []:
+                if i not in after['integrations']:
+                    raise pack5.Pack5Error("Integration with UUID '%s' does not exist" % i)
+            self.spaces[dst] = after
+            return {}
+        kind, _, rid = rest.partition('/')
+        draft = self.spaces['draft']
+        if kind == 'policy':
+            draft['policies']['p'] = copy.deepcopy(body['resource'])
+            return {}
+        if method == 'DELETE':
+            draft[kind].pop(rid, None)
+            order = draft['policies']['p'].get('integrations') or []
+            if rid in order:
+                order.remove(rid)
+            return {}
+        res = copy.deepcopy(body['resource'])
+        if kind == 'rules' and self.fail_on and self.fail_on in str(res):
+            raise pack5.Pack5Error('POST rules: HTTP 409 already exists')
+        self.n += 1
+        res['id'] = '%s-%d' % (kind, self.n)
+        draft[kind][res['id']] = res
+        if kind == 'integrations':
+            draft['policies']['p'].setdefault('integrations', []).append(res['id'])
+        else:
+            draft['integrations'][body['integration']].setdefault(kind, []).append(res['id'])
+        return {'message': res['id']}
+
+    def search(self, index, query, size=500, source=None):
+        text = str(query)
+        space = next(s for s in self.spaces if "'space.name': '%s'" % s in text)
+        kind = next(k for k in self.spaces[space] if '-%s-' % k in index)
+        docs = self.spaces[space][kind].values()
+        if 'logsource.product' in text:
+            docs = [d for d in docs if "'%s'" % d['logsource']['product'] in text]
+        return [{'_source': {'document': copy.deepcopy(d)}} for d in docs]
+
+
+class TestFailedInstallation(unittest.TestCase):
+    """2026-12-23: one pack that failed half way kept 19 others from being installed after it."""
+
+    BASE = os.path.join(ROOT, 'packs5-base')
+
+    def install(self, ix, pack):
+        return pack5.install(ix, os.path.join(ROOT, 'packs'), self.BASE, pack, '1.0')
+
+    def titles(self, ix, space):
+        return sorted(i['metadata']['title'] for i in ix.spaces[space]['integrations'].values())
+
+    def setUp(self):
+        p = mock.patch.object(pack5, '_monitors', lambda *a, **k: None)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_the_next_pack_can_still_be_installed(self):
+        for first in (None, 'jt-fail2ban'):
+            with self.subTest(first=first):
+                ix = FakeSpaces()
+                if first:
+                    self.install(ix, first)
+                ix.fail_on = 'jt.rule.133171'
+                with self.assertRaisesRegex(pack5.Pack5Error, '409.*Nothing of the pack was left behind'):
+                    self.install(ix, 'jt-php')
+                want = ['jt-base'] + [first] * bool(first)
+                self.assertEqual(self.titles(ix, 'draft'), want)
+                self.assertEqual(self.titles(ix, 'test'), want)
+                self.install(ix, 'jt-docker')
+                self.assertEqual(self.titles(ix, 'custom'), sorted(want + ['jt-docker']))
+
+    def test_a_failed_update_keeps_the_version_in_use(self):
+        ix = FakeSpaces()
+        self.install(ix, 'jt-php')
+        before = copy.deepcopy(ix.spaces['custom'])
+        ix.fail_on = 'jt.rule.133171'
+        with self.assertRaisesRegex(pack5.Pack5Error, 'install this pack again'):
+            self.install(ix, 'jt-php')
+        self.assertEqual(ix.spaces['custom'], before)
+        self.assertEqual(list(ix.detectors.values()), ['jt-php'])
+        ix.fail_on = None
+        self.install(ix, 'jt-php')
+        self.assertEqual(self.titles(ix, 'custom'), ['jt-base', 'jt-php'])
+        self.assertEqual(list(ix.detectors.values()), ['jt-php'])
+
+    def test_repeated_rule_titles_are_refused_before_anything_changes(self):
+        real = pack5.load
+
+        def load(path):
+            c = real(path)
+            if c['rules']:
+                c['rules'].append(copy.deepcopy(c['rules'][0]))
+            return c
+        ix = FakeSpaces()
+        with mock.patch.object(pack5, 'load', load):
+            with self.assertRaisesRegex(pack5.Pack5Error, 'two rules named'):
+                self.install(ix, 'jt-fail2ban')
+        self.assertEqual(ix.wrote, [])
+
+    def test_rule_titles_are_unique_across_all_packs(self):
+        # they share one space, and the server refuses the second rule of a name
+        seen = {}
+        for pack in sorted(os.listdir(os.path.join(ROOT, 'packs'))):
+            v5 = os.path.join(ROOT, 'packs', pack, 'v5')
+            if not os.path.isfile(os.path.join(v5, 'integration.yml')):
+                continue
+            for r in pack5.load(v5)['rules']:
+                title = r['metadata']['title']
+                self.assertNotIn(title, seen, '%s and %s' % (pack, seen.get(title)))
+                seen[title] = pack
+        self.assertGreater(len(seen), 2000)
 
 
 class TestVersionOf(unittest.TestCase):

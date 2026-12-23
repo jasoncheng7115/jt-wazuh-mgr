@@ -55,6 +55,13 @@ class TestConditions(unittest.TestCase):
         self.assertFalse(ai_known.is_own('1.1.2.9', s))
         self.assertFalse(ai_known.is_own('not an ip', s))
 
+    def test_changing_a_rule_keeps_its_expiry(self):
+        old, _ = ai_known.clean_rule(dict(WG, until=2000000000), user='tester')
+        kept, _ = ai_known.clean_rule(dict(WG, reason='changed', id=old['id']), old=old)
+        self.assertEqual(kept['until'], 2000000000)
+        gone, _ = ai_known.clean_rule(dict(WG, id=old['id'], until=0), old=old)
+        self.assertNotIn('until', gone)
+
 
 class TestApply(unittest.TestCase):
     S = {'known_benign': [dict(WG, id='aaaaaaaa', enabled=True),

@@ -1,0 +1,1566 @@
+[
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134910 L2",
+  "note": "multi.c; built-in decoder",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134916 L4",
+  "note": "first login of a pair, public address",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "user.name": "alice",
+   "client.nat.ip": "10.0.8.6"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134916 L4",
+  "note": "log file, 2.5+ time stamp",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: Wed Oct 21 10:00:00 2026 us=123456 carol/198.51.100.7:5001 MULTI: primary virtual IP for carol/198.51.100.7:5001: 10.0.8.6",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134916 L4",
+  "note": "log file, 2.4 time stamp with microseconds",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "user.name": "carol",
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/10.0.20.7:5001 MULTI: primary virtual IP for alice/10.0.20.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134910 L2",
+  "note": "first login from a private address: not reported",
+  "rules": []
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: bob/udp4:198.51.100.7:5001 MULTI: primary virtual IP for bob/udp4:198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134916 L4",
+  "note": "2.7 prefix, own decoder (5.x reads the 2.7 prefix in every line)",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "user.name": "bob",
+   "event.action": "login"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: bob/udp6:[2001:db8::7]:5001 MULTI: primary virtual IP for bob/udp6:[2001:db8::7]:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134916 L4",
+  "note": "2.7, IPv6",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "source.ip": "2001:db8::7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: bob/udp4:198.51.100.7:5001 MULTI: primary virtual IP for bob/udp4:198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134911 L2",
+  "note": "2.7 prefix with the built-in decoder: address not proven (5.x reads the 2.7 prefix in every line)",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "event.action": "login",
+   "source.ip": "198.51.100.7",
+   "user.name": "bob"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Alice Example/198.51.100.7:5001 MULTI: primary virtual IP for Alice Example/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134916 L4",
+  "note": "name with a space",
+  "monitor": "134916",
+  "rules": [
+   "134910"
+  ],
+  "fields": {
+   "user.name": "Alice Example",
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 MULTI: primary virtual IP for x/203.0.113.9:5/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134911 L2",
+  "note": "forged: address inside the client name, built-in decoder",
+  "rules": [],
+  "fields": {
+   "event.action": "login-unproven"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: x/203.0.113.9:5/198.51.100.7:5001 MULTI: primary virtual IP for x/203.0.113.9:5/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134911 L2",
+  "note": "forged: address inside the client name, own decoder",
+  "rules": [],
+  "fields": {
+   "source.ip": null,
+   "user.name": null,
+   "event.action": "login-unproven"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5 MULTI: primary virtual IP for /198.51.100.7:5001 MULTI: primary virtual IP for x: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134911 L2",
+  "note": "forged: name imitates the whole beginning of the line",
+  "rules": [],
+  "fields": {
+   "event.action": "login-unproven"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: x/203.0.113.9:5 MULTI: primary virtual IP for /198.51.100.7:5001 MULTI: primary virtual IP for x: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134911 L2",
+  "note": "forged: same, own decoder",
+  "rules": [],
+  "fields": {
+   "source.ip": null,
+   "event.action": "login-unproven"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134912 L3",
+  "note": "ssl.c; instead of the built-in 81801",
+  "rules": [
+   "134912"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET6]::ffff:198.51.100.7:5001 (via ::ffff:192.0.2.1%eth0)",
+  "location": "journald",
+  "from4x": "134912 L3",
+  "note": "dual-stack socket",
+  "rules": [
+   "134912"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 [Alice Example] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134912 L3",
+  "note": "log file, name with a space (5.x reads names with spaces)",
+  "rules": [
+   "134912"
+  ],
+  "fields": {
+   "user.name": "Alice Example",
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 [Alice Example] Peer Connection Initiated with [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134914 L3",
+  "note": "built-in decoder cannot read the name (5.x reads names with spaces)",
+  "rules": [
+   "134912"
+  ],
+  "fields": {
+   "user.name": "Alice Example",
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: [vpn.example.com] Peer Connection Initiated with [AF_INET]192.0.2.1:1194",
+  "location": "journald",
+  "from4x": "134914 L3",
+  "note": "an OpenVPN client on a monitored host",
+  "rules": [
+   "134914"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'alice' ",
+  "location": "journald",
+  "from4x": "134915 L2",
+  "note": "ssl_verify.c",
+  "rules": [],
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.7",
+   "event.action": "password-accepted"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'alice' [CN SET]",
+  "location": "journald",
+  "from4x": "134915 L2",
+  "note": "username-as-common-name",
+  "rules": [],
+  "fields": {
+   "user.name": "alice",
+   "event.action": "password-accepted"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 TLS: Username/auth-token authentication succeeded for username 'alice'",
+  "location": "journald",
+  "from4x": "134915 L2",
+  "note": "renegotiation with a token",
+  "rules": [],
+  "fields": {
+   "event.action": "password-accepted"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'x' from 203.0.113.9'",
+  "location": "journald",
+  "from4x": "134915 L2",
+  "note": "forged: quote in the user name",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "password-accepted"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134920 L5",
+  "note": "ssl_verify.c",
+  "rules": [
+   "134920"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134920 L5",
+  "note": "log file",
+  "rules": [
+   "134920"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: udp4:198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134920 L5",
+  "note": "2.7 prefix",
+  "rules": [
+   "134920"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134920 L5",
+  "note": "failed renegotiation of a named client",
+  "rules": [
+   "134920"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134921 L5",
+  "note": "forged: address inside the name",
+  "rules": [
+   "134921"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5 TLS Auth Error: Auth Username/Password verification failed for peer /198.51.100.7:5001 TLS Error: other",
+  "location": "journald",
+  "from4x": "134921 L5",
+  "note": "forged: name imitates the line, not counted",
+  "rules": [
+   "134921"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134922 L10",
+  "note": "six refused logins",
+  "monitor": "134922",
+  "rules": [
+   "134920"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "journald",
+  "from4x": "134922 L10",
+  "note": "own decoder",
+  "monitor": "134922",
+  "rules": [
+   "134920"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: user 'alice' failed to authenticate: Authentication failure",
+  "location": "journald",
+  "from4x": "134923 L3",
+  "note": "auth-pam.c 2.5+; taken away from 2501",
+  "rules": [
+   "134923"
+  ],
+  "fields": {
+   "user.name": "alice",
+   "event.reason": "Authentication failure"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: AUTH-PAM: BACKGROUND: user 'alice' failed to authenticate: User not known to the underlying authentication module",
+  "location": "journald",
+  "from4x": "134923 L3",
+  "note": "auth-pam.c 2.4",
+  "rules": [
+   "134923"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: user 'x/192.0.2.9:1 WARNING: Your certificate has expired!' failed to authenticate: Authentication failure",
+  "location": "journald",
+  "from4x": "134923 L3",
+  "note": "forged: other message in the user name",
+  "rules": [
+   "134923"
+  ],
+  "fields": {
+   "source.ip": null
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: PLUGIN AUTH-PAM: BACKGROUND: received command code: 0",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SENT CONTROL [alice]: 'AUTH_FAILED' (status=1)",
+  "location": "journald",
+  "from4x": "134924 L2",
+  "note": "forward.c",
+  "rules": [],
+  "fields": {
+   "event.action": "auth-failed-sent"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SENT CONTROL [alice]: 'PUSH_REPLY,route 10.0.8.1' (status=1)",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: username attempted to change from 'alice' to 'bob' -- tunnel disabled",
+  "location": "journald",
+  "from4x": "134925 L7",
+  "note": "ssl_verify.c",
+  "rules": [
+   "134925"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 TLS Auth Error: TLS object CN attempted to change from 'alice' to 'bob' -- tunnel disabled",
+  "location": "journald",
+  "from4x": "134925 L7",
+  "note": "ssl_verify.c",
+  "rules": [
+   "134925"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Auth Error: --client-config-dir authentication failed for common name 'alice' file='/etc/openvpn/ccd/alice'",
+  "location": "journald",
+  "from4x": "134926 L5",
+  "note": "ccd-exclusive",
+  "rules": [
+   "134926"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: client has been rejected due to 'disable' directive",
+  "location": "journald",
+  "from4x": "134927 L5",
+  "note": "disable in ccd",
+  "rules": [
+   "134927"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: Auth Username/Password was not provided by peer",
+  "location": "journald",
+  "from4x": "134928 L3",
+  "note": "ssl.c",
+  "rules": [
+   "134928"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+  "location": "journald",
+  "from4x": "134930 L3",
+  "note": "multi.c",
+  "rules": [
+   "134930"
+  ],
+  "fields": {
+   "user.name": "alice"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped.  Remember to use the --duplicate-cn option if you want multiple clients using the same certificate or username to concurrently connect.",
+  "location": "journald",
+  "from4x": "134931 L7",
+  "note": "two devices take the session from each other",
+  "monitor": "134931",
+  "rules": [
+   "134930"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate has expired: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134940 L5",
+  "note": "ssl_verify_openssl.c; taken from 131568 when jt-opnsense is installed too",
+  "rules": [
+   "134940"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134940 L5",
+  "note": "unknown certificate",
+  "rules": [
+   "134940"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134940 L5",
+  "note": "log file",
+  "rules": [
+   "134940"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134943 L8",
+  "note": "six in 10 minutes",
+  "monitor": "134943",
+  "rules": [
+   "134940"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=x 203.0.113.9:1 [admin] Peer Connection Initiated with [AF_INET]203.0.113.9:1, serial=5",
+  "location": "journald",
+  "from4x": "134941 L5",
+  "note": "forged: the subject imitates a login; the built-in rules report 81801 (5.x: the address before the text is OpenVPN's own)",
+  "rules": [
+   "134940"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=x [admin] y 203.0.113.9:1, serial=5",
+  "location": "journald",
+  "from4x": "134941 L5",
+  "note": "forged: not counted (5.x: the address before the text is OpenVPN's own)",
+  "rules": [
+   "134940"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.7"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=/198.51.100.8:1 WARNING: Your certificate has expired!, serial=5",
+  "location": "journald",
+  "from4x": "134940 L5",
+  "note": "forged: the subject imitates a server warning",
+  "rules": [
+   "134940"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=self signed certificate: CN=y/203.0.113.9:1 VERIFY ERROR: depth=1, error=certificate has expired: x, serial=5",
+  "location": "journald",
+  "from4x": "134940 L5",
+  "note": "forged: the subject imitates an expired CA",
+  "rules": [
+   "134940"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate has expired: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134941 L5",
+  "note": "at a renegotiation",
+  "rules": [
+   "134941"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY EKU ERROR",
+  "location": "journald",
+  "from4x": "134941 L5",
+  "note": "ssl_verify.c",
+  "rules": [
+   "134941"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY OK: depth=0, CN=alice",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY KU OK",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=certificate revoked: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134942 L7",
+  "note": "revoked certificate",
+  "rules": [
+   "134942"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY CRL: depth=0, CN=alice, serial=05 is revoked",
+  "location": "journald",
+  "from4x": "134942 L7",
+  "note": "2.4 with crl-verify dir",
+  "rules": [
+   "134942"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=1, error=certificate has expired: CN=Example CA, serial=5",
+  "location": "journald",
+  "from4x": "134944 L10",
+  "note": "expired CA",
+  "rules": [
+   "134944"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY ERROR: depth=0, error=CRL has expired: CN=alice, serial=5",
+  "location": "journald",
+  "from4x": "134944 L10",
+  "note": "expired revocation list",
+  "rules": [
+   "134944"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY WARNING: depth=0, unable to get certificate CRL: CN=alice",
+  "location": "journald",
+  "from4x": "134945 L7",
+  "note": "crl-verify file does not cover the CA",
+  "rules": [
+   "134945"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Failed to stat CRL file, not reloading CRL.",
+  "location": "journald",
+  "from4x": "134945 L7",
+  "note": "ssl.c",
+  "rules": [
+   "134945"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Your certificate has expired!",
+  "location": "journald",
+  "from4x": "134946 L10",
+  "note": "ssl_openssl.c",
+  "rules": [
+   "134946"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Your certificate is not yet valid!",
+  "location": "journald",
+  "from4x": "134946 L10",
+  "note": "clock or certificate",
+  "rules": [
+   "134946"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS key negotiation failed to occur within 60 seconds (check your network connectivity)",
+  "location": "journald",
+  "from4x": "134950 L2",
+  "note": "ssl.c; instead of the built-in 81803 (level 4)",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "handshake-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS handshake failed",
+  "location": "journald",
+  "from4x": "134950 L2",
+  "note": "ssl.c",
+  "rules": [],
+  "fields": {
+   "event.action": "handshake-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: TLS handshake failed",
+  "location": "journald",
+  "from4x": "134951 L5",
+  "note": "thirty from one address",
+  "monitor": "134951",
+  "rules": []
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: x/203.0.113.9:5/198.51.100.7:5001 TLS Error: TLS handshake failed",
+  "location": "journald",
+  "from4x": "134958 L2",
+  "note": "forged: address in the name, not counted",
+  "rules": [],
+  "fields": {
+   "event.action": "handshake-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134952 L2",
+  "note": "ssl_pkt.c",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "wrap-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: cannot locate HMAC in incoming packet from [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134952 L2",
+  "note": "tls-auth",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "wrap-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: incoming packet authentication failed from [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134952 L2",
+  "note": "tls-auth",
+  "rules": [],
+  "fields": {
+   "event.action": "wrap-failed"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134953 L5",
+  "note": "twenty",
+  "monitor": "134953",
+  "rules": []
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: tls-crypt unwrap error: packet too short",
+  "location": "journald",
+  "from4x": "134954 L2",
+  "note": "tls_crypt.c",
+  "rules": [],
+  "fields": {
+   "event.action": "packet-dropped"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: packet HMAC authentication failed",
+  "location": "journald",
+  "from4x": "134954 L2",
+  "note": "crypto.c",
+  "rules": [],
+  "fields": {
+   "event.action": "packet-dropped"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: bad packet ID (may be a replay): [ #123 ] -- see the man page entry for --no-replay and --replay-window for more info or silence this warning with --mute-replay-warnings",
+  "location": "journald",
+  "from4x": "134954 L2",
+  "note": "replay warning, usual on Wi-Fi",
+  "rules": [],
+  "fields": {
+   "event.action": "packet-dropped"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 Authenticate/Decrypt packet error: bad packet ID (may be a replay): [ #123 ] -- see the man page entry for --no-replay and --replay-window for more info or silence this warning with --mute-replay-warnings",
+  "location": "journald",
+  "from4x": "134955 L5",
+  "note": "200 within 10 minutes",
+  "monitor": "134955",
+  "rules": []
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS Error: reading acknowledgement record from packet",
+  "location": "journald",
+  "from4x": "134956 L4",
+  "note": "any other TLS error",
+  "rules": [
+   "134956"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 TLS_ERROR: BIO read tls_read_plaintext error",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "the reason line; the handshake line follows",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: Connection from [AF_INET]198.51.100.7:5001 would exceed new connection frequency limit as controlled by --connect-freq",
+  "location": "journald",
+  "from4x": "134957 L5",
+  "note": "mudp.c",
+  "rules": [
+   "134957"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Note: --connect-freq-initial 100 10 rate limit exceeded, dropping initial handshake packets for the next 10 seconds",
+  "location": "journald",
+  "from4x": "134957 L5",
+  "note": "reflect_filter.c, 2.6",
+  "rules": [
+   "134957"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Initialization Sequence Completed",
+  "location": "journald",
+  "from4x": "134960 L3",
+  "note": "init.c",
+  "rules": [
+   "134960"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-log: 2026-10-21 10:00:00 Initialization Sequence Completed",
+  "location": "/var/log/openvpn/openvpn.log",
+  "from4x": "134960 L3",
+  "note": "log file",
+  "rules": [
+   "134960"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: SIGTERM[hard,] received, process exiting",
+  "location": "journald",
+  "from4x": "134961 L3",
+  "note": "sig.c",
+  "rules": [
+   "134961"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: SIGUSR1[soft,ping-restart] received, process restarting",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 SIGUSR1[soft,ping-restart] received, client-instance restarting",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "client gone",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Exiting due to fatal error",
+  "location": "journald",
+  "from4x": "134962 L8",
+  "note": "error.c",
+  "rules": [
+   "134962"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Exiting due to fatal error",
+  "location": "journald",
+  "from4x": "134963 L10",
+  "note": "restart loop",
+  "monitor": "134963",
+  "rules": [
+   "134962"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 VERIFY OK: depth=0, CN=Exiting due to fatal error",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "forged: the text inside a subject",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: no free --ifconfig-pool addresses are available",
+  "location": "journald",
+  "from4x": "134964 L7",
+  "note": "multi.c",
+  "rules": [
+   "134964"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: no dynamic or static remote --ifconfig address is available for alice/198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134964 L7",
+  "note": "multi.c",
+  "rules": [
+   "134964"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MULTI: new incoming connection would exceed maximum number of clients (100)",
+  "location": "journald",
+  "from4x": "134965 L7",
+  "note": "max-clients",
+  "rules": [
+   "134965"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: ERROR: Linux route add command failed: external program exited with error status: 2",
+  "location": "journald",
+  "from4x": "134966 L5",
+  "note": "route.c",
+  "rules": [
+   "134966"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: Learn: 10.0.8.6 -> alice/198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: Learn FAILED: 10.9.0.0/24 -> alice/198.51.100.7:5001",
+  "location": "journald",
+  "from4x": "134966 L5",
+  "note": "multi.c",
+  "rules": [
+   "134966"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: bad source address from client [192.168.0.20], packet dropped",
+  "location": "journald",
+  "from4x": "134967 L2",
+  "note": "multi.c",
+  "rules": [],
+  "fields": {
+   "event.action": "bad-source-address"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 WARNING: Failed running command (--auth-user-pass-verify): external program exited with error status: 1",
+  "location": "journald",
+  "from4x": "134968 L2",
+  "note": "run_command.c: normal way a script refuses a login",
+  "rules": [],
+  "fields": {
+   "event.action": "script-refused"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: 198.51.100.7:5001 WARNING: Failed running command (--auth-user-pass-verify): could not execute external program",
+  "location": "journald",
+  "from4x": "134969 L7",
+  "note": "script missing or not executable",
+  "rules": [
+   "134969"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 WARNING: client-connect plugin call failed",
+  "location": "journald",
+  "from4x": "134969 L7",
+  "note": "multi.c",
+  "rules": [
+   "134969"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from [AF_INET]127.0.0.1:7505",
+  "location": "journald",
+  "from4x": "134970 L2",
+  "note": "manage.c",
+  "rules": [],
+  "fields": {
+   "event.action": "management"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from /run/openvpn/server.sock",
+  "location": "journald",
+  "from4x": "134970 L2",
+  "note": "unix socket",
+  "rules": [],
+  "fields": {
+   "event.action": "management"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: Client connected from [AF_INET]192.0.2.50:51000",
+  "location": "journald",
+  "from4x": "134971 L7",
+  "note": "other host",
+  "rules": [
+   "134971"
+  ],
+  "fields": {
+   "source.ip": "192.0.2.50"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: MANAGEMENT: Client connected from [AF_INET]192.0.2.50:51000",
+  "location": "journald",
+  "from4x": "134971 L7",
+  "note": "other host, own decoder",
+  "rules": [
+   "134971"
+  ],
+  "fields": {
+   "source.ip": "192.0.2.50"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MANAGEMENT: CMD 'status 2'",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "normal monitoring",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: MAN: client connection rejected after 3 failed password attempts",
+  "location": "journald",
+  "from4x": "134972 L10",
+  "note": "manage.c",
+  "rules": [
+   "134972"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: No server certificate verification method has been enabled.  See http://openvpn.net/howto.html#mitm for more info.",
+  "location": "journald",
+  "from4x": "134975 L5",
+  "note": "start-up message",
+  "rules": [
+   "134975"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: POTENTIALLY DANGEROUS OPTION --verify-client-cert none|optional (or --client-cert-not-required) may accept clients which do not present a certificate",
+  "location": "journald",
+  "from4x": "134975 L5",
+  "note": "start-up message",
+  "rules": [
+   "134975"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: Compression for receiving enabled. Compression has been used in the past to break encryption. Sent packets are not compressed unless \"allow-compression yes\" is also set.",
+  "location": "journald",
+  "from4x": "134975 L5",
+  "note": "start-up message",
+  "rules": [
+   "134975"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: You have disabled Replay Protection (--no-replay) which may make OpenVPN less secure",
+  "location": "journald",
+  "from4x": "134976 L7",
+  "note": "start-up message",
+  "rules": [
+   "134976"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: ******* WARNING *******: '--cipher none' was specified. This means NO encryption will be performed and tunnelled data WILL be transmitted in clear text over the network! PLEASE DO RECONSIDER THIS SETTING!",
+  "location": "journald",
+  "from4x": "134976 L7",
+  "note": "start-up message",
+  "rules": [
+   "134976"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: WARNING: Using --management on a TCP port WITHOUT passwords is STRONGLY discouraged and considered insecure",
+  "location": "journald",
+  "from4x": "134976 L7",
+  "note": "start-up message",
+  "rules": [
+   "134976"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts",
+  "location": "journald",
+  "from4x": "none L0",
+  "note": "start-up message",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 fw1.example.com openvpn_server1[4912]: udp4:203.0.113.176:26822 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131563 (not this pack)",
+  "note": "OPNsense instance: stays with jt-opnsense",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 fw1.example.com openvpn[4912]: user 'alice' authenticated using 'Local Database'",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131567 (not this pack)",
+  "note": "OPNsense login script: stays with jt-opnsense",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 fw1.example.com openvpn[4912]: user 'alice' could not authenticate.",
+  "location": "/var/ossec/logs/opnsense_syslog.log",
+  "rules": [],
+  "from4x": "131566 (not this pack)",
+  "note": "OPNsense login script: stays with jt-opnsense",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: LDAP bind failed: Invalid credentials",
+  "location": "journald",
+  "rules": [],
+  "from4x": "81805 (not this pack)",
+  "note": "LDAP plugin: stays with the built-in rule",
+  "fields": {
+   "event.module": null
+  }
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 sshd[99]: Accepted publickey for ovpn from 198.51.100.7 port 5001 ssh2",
+  "location": "/var/log/auth.log",
+  "rules": [],
+  "from4x": "5715 (not this pack)",
+  "note": "other program"
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] password verification failed or authentication failed",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134980 L5",
+  "note": "vendor text; the part before it is not documented and synthesized",
+  "rules": [
+   "134980"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] password verification failed or authentication failed",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134984 L8",
+  "note": "ten",
+  "monitor": "134984",
+  "rules": [
+   "134980"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpnas[812]: no stored password digest found in authcred attributes",
+  "location": "journald",
+  "from4x": "134980 L5",
+  "note": "SYSLOG=1",
+  "rules": [
+   "134980"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] user account suspended",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134981 L5",
+  "note": "vendor text",
+  "rules": [
+   "134981"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] DENY: user in deny list",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134981 L5",
+  "note": "vendor text",
+  "rules": [
+   "134981"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Google Authenticator code is incorrect",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134982 L5",
+  "note": "vendor text",
+  "rules": [
+   "134982"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] user temporarily locked out due to multiple authentication failures",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134983 L8",
+  "note": "vendor text",
+  "rules": [
+   "134983"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Invalid credentials, facility=admin_bind",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134985 L7",
+  "note": "vendor text",
+  "rules": [
+   "134985"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Warning: OpenVPN daemon job Queue size (~10) at or above limit (auth.module.max_parallel=8)",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134985 L7",
+  "note": "vendor text",
+  "rules": [
+   "134985"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] OVPN 0 OUT: '198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001'",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134986 L3",
+  "note": "as the built-in 81801; the wrapping is synthesized",
+  "rules": [
+   "134986"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] OVPN 0 OUT: '198.51.100.7:5001 TLS Error: TLS handshake failed'",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "134987 L4",
+  "note": "as the built-in 81803",
+  "rules": [
+   "134987"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn-as: 2026-10-21 10:00:00+0800 [-] Web login page served",
+  "location": "/var/log/openvpnas.log",
+  "from4x": "none L0",
+  "note": "normal",
+  "rules": [],
+  "fields": {
+   "event.action": "log"
+  }
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/ipp.txt\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "134990 L1",
+  "note": "fim: address pool file"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/openvpn-status.log\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "134990 L1",
+  "note": "fim: status file"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/server.conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134991"
+  ],
+  "from4x": "134991 L7",
+  "note": "fim: server configuration"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/server.conf.dpkg-dist\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "fim: near miss: package file, built-in rule"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/.server.conf.swp\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "note": "fim: near miss: editor file"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/ccd/alice\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134992"
+  ],
+  "from4x": "134992 L5",
+  "note": "fim: client configuration"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/ccd/alice\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134992"
+  ],
+  "from4x": "134992 L5",
+  "note": "fim: client configuration"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/easy-rsa/pki/issued/alice.crt\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134993"
+  ],
+  "from4x": "134993 L3",
+  "note": "fim: certificate issued"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/crl.pem\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134993"
+  ],
+  "from4x": "134993 L3",
+  "note": "fim: revocation list renewed"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/ca.crt\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134994"
+  ],
+  "from4x": "134994 L8",
+  "note": "fim: CA replaced"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/ta.key\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134994"
+  ],
+  "from4x": "134994 L8",
+  "note": "fim: tls-auth key deleted"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/server.key\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134993"
+  ],
+  "from4x": "134993 L3",
+  "note": "fim: near miss: first installation"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/crl.pem\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134995"
+  ],
+  "from4x": "134995 L8",
+  "note": "fim: revocation list deleted"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/scripts/login\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134996"
+  ],
+  "from4x": "134996 L8",
+  "note": "fim: script"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/up.sh\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134996"
+  ],
+  "from4x": "134996 L8",
+  "note": "fim: script"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/up.sh\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "553 L7",
+  "note": "fim: near miss: deleted, built-in rule"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/update-resolv-conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "fim: near miss: built-in rule"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/etc/openvpn/server/psw-file\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134997"
+  ],
+  "from4x": "134997 L7",
+  "note": "fim: password file"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/usr/local/openvpn_as/etc/as.conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134998"
+  ],
+  "from4x": "134998 L7",
+  "note": "fim: Access Server"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/srv/openvpn/server.conf\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "fim: near miss: other directory"
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.23:5001 MULTI: primary virtual IP for alice/198.51.100.23:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134917 L5",
+  "note": "one account from three addresses",
+  "monitor": "134917",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.23:5001 MULTI: primary virtual IP for alice/198.51.100.23:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134917 L5",
+  "note": "same, built-in decoder",
+  "monitor": "134917",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: u3/198.51.100.23:5001 MULTI: primary virtual IP for u3/198.51.100.23:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134910 L2",
+  "note": "near miss: three accounts",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134918 L11",
+  "note": "login after password guessing from the same address",
+  "monitor": "134918",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134918 L11",
+  "note": "same, own decoder",
+  "monitor": "134918",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 openvpn[2168]: bob/198.51.100.7:5001 MULTI: primary virtual IP for bob/198.51.100.7:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "134910 L2",
+  "note": "with jt-account-guard and jt-synology: a login without dstuser is not taken for the account another service locked",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "Oct 21 10:00:00 vpn1 ovpn.server[2168]: carol/198.51.100.77:5001 MULTI: primary virtual IP for carol/198.51.100.77:5001: 10.0.8.6",
+  "location": "journald",
+  "from4x": "132705 L12",
+  "note": "with jt-account-guard: VPN login of an account another service has just locked",
+  "rules": [
+   "134910"
+  ]
+ },
+ {
+  "event": "2026-10-21 10:00:00 198.51.100.7:5001 TLS Auth Error: Auth Username/Password verification failed for peer",
+  "location": "/var/log/openvpn/openvpn.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "a log file line read without the agent group (no syslog header) is not decoded, as in 4.x"
+ }
+]

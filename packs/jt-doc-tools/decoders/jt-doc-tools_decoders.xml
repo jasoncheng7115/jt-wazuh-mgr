@@ -1,0 +1,80 @@
+<!--
+  jt-doc-tools: decoders
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  jt-doc-tools is a self-hosted web tool for documents and PDFs. Its audit
+  events are kept in a SQLite database and leave the host only through a
+  syslog destination an administrator adds (Admin, Log forwarding, format
+  syslog). One event is one RFC 5424 line; the priority is always 133:
+
+    <133>1 2026-12-22T14:24:22.000Z docs01 jtdt - login_fail -
+    {"user":"alice","ip":"198.51.100.7","event":"login_fail","target":"alice",
+    "details":{"reason":"bad_credentials","source":"local","user_found":true}}
+
+  How the line reaches analysisd depends on the way in:
+    a) jt-syslog-relay, device format "raw", or this manager's own syslog
+       input: the RFC 5424 header is still there (decoder jt-doc-tools-5424);
+    b) the rsyslog receiver of this pack's setup guide: a plain syslog header
+       with the program name jtdt (decoder jt-doc-tools);
+    c) jt-syslog-relay, device format "auto" or "json": only the JSON body is
+       left. Wazuh's built-in json decoder takes those lines and no decoder in
+       etc/decoders comes before it; rule 134402 picks them up. Everything
+       works except srcip, which that decoder does not set.
+
+  The body is parsed as JSON. "user", "target", the file names and "ip" hold
+  text the client chose, so nothing is searched for in the middle of the line:
+  srcip is read from the second key, after stepping over the first value as a
+  complete JSON string (escaped quotes included). "ip" is the left-most
+  X-Forwarded-For entry when that header is present, and the product does not
+  check who set the header. Text that is not an address gives no srcip, an
+  IPv4-mapped prefix is removed, and the IPv6 loopback gives no srcip (on 4.14
+  a rule condition on it also matches IPv4 addresses).
+
+  Wazuh 4.14 stores the JSON key "user" as the account (dstuser) by itself; 4.12
+  and 4.13 keep it as a dynamic field. The account is therefore read from the
+  line once more. This is not possible for form c), where dstuser stays empty on
+  4.12 and 4.13; no rule of this pack depends on it.
+-->
+
+<decoder name="jt-doc-tools">
+  <program_name>^jtdt$</program_name>
+</decoder>
+
+<decoder name="jt-doc-tools-fields">
+  <parent>jt-doc-tools</parent>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-doc-tools-fields">
+  <parent>jt-doc-tools</parent>
+  <regex type="pcre2">^\{"user":"(?:[^"\\]++|\\.)*+","ip":"(?:::[Ff]{4}:)?(?!::1"|0:0:0:0:0:0:0:1")(\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:]*:[0-9A-Fa-f:]*)","event":"</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-doc-tools-fields">
+  <parent>jt-doc-tools</parent>
+  <regex type="pcre2">^\{"user":"((?:[^"\\]++|\\.)++)","ip":"</regex>
+  <order>user</order>
+</decoder>
+
+<decoder name="jt-doc-tools-5424">
+  <prematch type="pcre2">^1 \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z \S+ jtdt - \w+ - (?=\{")</prematch>
+</decoder>
+
+<decoder name="jt-doc-tools-5424-fields">
+  <parent>jt-doc-tools-5424</parent>
+  <prematch type="pcre2">^1 \S+ \S+ jtdt - \w+ - (?=\{")</prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-doc-tools-5424-fields">
+  <parent>jt-doc-tools-5424</parent>
+  <regex type="pcre2">^1 \S+ \S+ jtdt - \w+ - \{"user":"(?:[^"\\]++|\\.)*+","ip":"(?:::[Ff]{4}:)?(?!::1"|0:0:0:0:0:0:0:1")(\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:]*:[0-9A-Fa-f:]*)","event":"</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-doc-tools-5424-fields">
+  <parent>jt-doc-tools-5424</parent>
+  <regex type="pcre2">^1 \S+ \S+ jtdt - \w+ - \{"user":"((?:[^"\\]++|\\.)++)","ip":"</regex>
+  <order>user</order>
+</decoder>

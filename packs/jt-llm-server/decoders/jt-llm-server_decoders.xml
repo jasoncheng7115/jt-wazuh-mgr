@@ -1,0 +1,223 @@
+<!--
+  jt-llm-server: decoders for servers that run language models
+  (Ollama, vLLM, LiteLLM proxy, Strata)
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Every decoder is tied to a program name (ollama, vllm, litellm, strata), so
+  the access lines of other Gin and uvicorn programs are never taken. The
+  program name is the systemd SyslogIdentifier, the docker journald tag, or
+  the header the pack's agent group puts in front of a log file's lines.
+
+  Line shapes, taken from the projects' source and issue reports (versions in
+  the pack's notes); none of them is a line of a server we run.
+
+  Ollama, access line (Gin) and program line (Go slog):
+    [GIN] 2026/07/02 - 15:31:34 | 200 |  2.477632331s |  192.0.2.10 | POST     "/api/chat"
+    time=2026-07-02T15:31:32.223Z level=INFO source=routes.go:1 msg="Listening on 127.0.0.1:11434 (version 0.40.25)"
+  vLLM, access line (uvicorn) and program line:
+    (APIServer pid=3441) INFO:     192.0.2.10:54321 - "POST /v1/chat/completions HTTP/1.1" 401 Unauthorized
+    (EngineCore pid=614) ERROR 12-10 17:45:44 [core.py:1233] EngineCore encountered a fatal error.
+  LiteLLM, access line (uvicorn), program line, and the same two with json_logs:
+    INFO:     192.0.2.10:54321 - "GET /v1/models HTTP/1.1" 401 Unauthorized
+    13:50:30 - LiteLLM Proxy:WARNING: utils.py:4178 - Attempting Prisma DB reconnect. reason=...
+    {"message": "192.0.2.10:51000 - \"GET /v1/models HTTP/1.1\" 401", "level": "INFO", ..., "component": "uvicorn.access", ...}
+  Strata, access line of Python's http.server and its own lines:
+    192.0.2.10 - - [22/Dec/2026 10:11:12] "GET /props HTTP/1.1" 200 -
+    [strata] the engine stopped unexpectedly
+
+  What a client sends can reach the path only. The address, the method and
+  the status are read from the start of the line, and the path is one word
+  (uvicorn and http.server refuse a request line with more), so a path cannot
+  supply an address or a status. The address itself is the direct peer for
+  uvicorn and http.server; Gin, as Ollama uses it, accepts the address given
+  in a forwarding header, so an Ollama address can be supplied by the client.
+
+  Fields
+    srcip          client address (an IPv4 address in IPv6 form loses its
+                   ::ffff:, the IPv6 loopback address is left out)
+    llm.client     client address as written
+    llm.method, llm.path, llm.status   the request and the answer's status
+    llm.level, llm.source, llm.message, llm.error, llm.model   program line
+    level, component, logger, message  LiteLLM program line (the names its
+                   JSON format uses)
+    llm.unit, llm.result               systemd about one of these services
+    llm.process, llm.pid               process ended by the kernel's OOM killer
+    gpu.pci, gpu.xid                   NVIDIA driver error in the kernel log
+  The start-up arguments of vLLM are not extracted (they can hold keys), and
+  neither are lines that carry prompts or answers.
+-->
+
+<!-- ===== Ollama ===== -->
+<decoder name="jt-llm-ollama">
+  <program_name>^ollama$</program_name>
+</decoder>
+
+<decoder name="jt-llm-ollama-access">
+  <parent>jt-llm-ollama</parent>
+  <prematch type="pcre2">^\[GIN\] \d{4}/\d\d/\d\d - \d\d:\d\d:\d\d \| *\d{3} *\|</prematch>
+  <regex type="pcre2">^\[GIN\] \S+ - \S+ \| *(\d{3}) *\| *\S+ *\| *(\S+) *\| *(\S+) +"((?:[^"\\]|\\.)*)"</regex>
+  <order>llm.status, llm.client, llm.method, llm.path</order>
+</decoder>
+
+<decoder name="jt-llm-ollama-access">
+  <parent>jt-llm-ollama</parent>
+  <regex type="pcre2">^\[GIN\] \S+ - \S+ \| *\d{3} *\| *\S+ *\| *(?!::1 )(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+) *\| </regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-llm-ollama-log">
+  <parent>jt-llm-ollama</parent>
+  <prematch type="pcre2">^time=\S+ level=\S+ source=\S+ msg=</prematch>
+  <regex type="pcre2">^time=\S+ level=(\S+) source=(\S+) msg=(?|"((?:[^"\\]|\\.)*)"|(\S+))</regex>
+  <order>llm.level, llm.source, llm.message</order>
+</decoder>
+
+<!-- key=value pairs after the message, walked one by one so that a quoted
+     value cannot supply a pair of its own. -->
+<decoder name="jt-llm-ollama-log">
+  <parent>jt-llm-ollama</parent>
+  <regex type="pcre2">^time=\S+ level=\S+ source=\S+ msg=(?:"(?:[^"\\]|\\.)*"|\S+)(?: [\w.-]+=(?:"(?:[^"\\]|\\.)*"|[^\s"]*))*? model=(?|"((?:[^"\\]|\\.)*)"|([^\s"]+))</regex>
+  <order>llm.model</order>
+</decoder>
+
+<decoder name="jt-llm-ollama-log">
+  <parent>jt-llm-ollama</parent>
+  <regex type="pcre2">^time=\S+ level=\S+ source=\S+ msg=(?:"(?:[^"\\]|\\.)*"|\S+)(?: [\w.-]+=(?:"(?:[^"\\]|\\.)*"|[^\s"]*))*? error=(?|"((?:[^"\\]|\\.)*)"|([^\s"]+))</regex>
+  <order>llm.error</order>
+</decoder>
+
+<!-- ===== vLLM =====
+     A terminal or container with colours on puts colour codes (ESC, or #033
+     as rsyslog writes it, then [..m) around the parts of a line; they are
+     skipped. -->
+<decoder name="jt-llm-vllm">
+  <program_name>^vllm$</program_name>
+</decoder>
+
+<decoder name="jt-llm-vllm-access">
+  <parent>jt-llm-vllm</parent>
+  <prematch type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +\S+:\d+ - "</prematch>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +(\S+):\d+ - "(?:(?:\x1b|#033)\[[\d;]*m)*(\S+) (\S+) HTTP/[\d.]+(?:(?:\x1b|#033)\[[\d;]*m)*" (?:(?:\x1b|#033)\[[\d;]*m)*(\d{3})(?:\D|$)</regex>
+  <order>llm.client, llm.method, llm.path, llm.status</order>
+</decoder>
+
+<decoder name="jt-llm-vllm-access">
+  <parent>jt-llm-vllm</parent>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +(?!::1:\d+ )(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+):\d+ - "</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-llm-vllm-log">
+  <parent>jt-llm-vllm</parent>
+  <prematch type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*(?:DEBUG|INFO|WARNING|ERROR|CRITICAL)(?:(?:\x1b|#033)\[[\d;]*m)* \d\d-\d\d \d\d:\d\d:\d\d (?:(?:\x1b|#033)\[[\d;]*m)*\[</prematch>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*([A-Z]+)(?:(?:\x1b|#033)\[[\d;]*m)* \S+ \S+ (?:(?:\x1b|#033)\[[\d;]*m)*\[([^\]]+)\](?:(?:\x1b|#033)\[[\d;]*m)* </regex>
+  <order>llm.level, llm.source</order>
+</decoder>
+
+<decoder name="jt-llm-vllm-log">
+  <parent>jt-llm-vllm</parent>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*[A-Z]+(?:(?:\x1b|#033)\[[\d;]*m)* \S+ \S+ (?:(?:\x1b|#033)\[[\d;]*m)*\[[^\]]+\](?:(?:\x1b|#033)\[[\d;]*m)* (?!non-default args|Received request |Generated response |response_body=)(.+)$</regex>
+  <order>llm.message</order>
+</decoder>
+
+<!-- ===== LiteLLM proxy ===== -->
+<decoder name="jt-llm-litellm">
+  <program_name>^litellm$</program_name>
+</decoder>
+
+<!-- json_logs: every key as Wazuh's JSON decoder gives it; the request of an
+     access record is read from the start of its message. -->
+<decoder name="jt-llm-litellm-json">
+  <parent>jt-llm-litellm</parent>
+  <prematch type="pcre2">^\{"message": </prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-llm-litellm-json">
+  <parent>jt-llm-litellm</parent>
+  <regex type="pcre2">^\{"message": "(\S+):\d+ - \\"(\S+) (\S+) HTTP/[\d.]+\\" (\d{3})[" ]</regex>
+  <order>llm.client, llm.method, llm.path, llm.status</order>
+</decoder>
+
+<decoder name="jt-llm-litellm-json">
+  <parent>jt-llm-litellm</parent>
+  <regex type="pcre2">^\{"message": "(?!::1:\d+ )(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+):\d+ - \\"</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-llm-litellm-access">
+  <parent>jt-llm-litellm</parent>
+  <prematch type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +\S+:\d+ - "</prematch>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +(\S+):\d+ - "(?:(?:\x1b|#033)\[[\d;]*m)*(\S+) (\S+) HTTP/[\d.]+(?:(?:\x1b|#033)\[[\d;]*m)*" (?:(?:\x1b|#033)\[[\d;]*m)*(\d{3})(?:\D|$)</regex>
+  <order>llm.client, llm.method, llm.path, llm.status</order>
+</decoder>
+
+<decoder name="jt-llm-litellm-access">
+  <parent>jt-llm-litellm</parent>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)*: +(?!::1:\d+ )(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+):\d+ - "</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-llm-litellm-log">
+  <parent>jt-llm-litellm</parent>
+  <prematch type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*\d\d:\d\d:\d\d - LiteLLM[^:]*:[A-Z]+</prematch>
+  <regex type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*\d\d:\d\d:\d\d - (LiteLLM[^:]*):([A-Z]+)(?:(?:\x1b|#033)\[[\d;]*m)*: (\S+) - (.+)$</regex>
+  <order>component, level, logger, message</order>
+</decoder>
+
+<!-- ===== Strata ===== -->
+<decoder name="jt-llm-strata">
+  <program_name>^strata$</program_name>
+</decoder>
+
+<decoder name="jt-llm-strata-access">
+  <parent>jt-llm-strata</parent>
+  <prematch type="pcre2">^[0-9A-Fa-f.:]+ - - \[[^\]]+\] "</prematch>
+  <regex type="pcre2">^(\S+) - - \[[^\]]+\] "(\S+) (\S+) HTTP/[\d.]+" (\d{3}) \S+$</regex>
+  <order>llm.client, llm.method, llm.path, llm.status</order>
+</decoder>
+
+<decoder name="jt-llm-strata-access">
+  <parent>jt-llm-strata</parent>
+  <regex type="pcre2">^(?!::1 )(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+) - - \[</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-llm-strata-log">
+  <parent>jt-llm-strata</parent>
+  <prematch type="pcre2">^\[strata\] </prematch>
+  <regex type="pcre2">^\[strata\] (.+)$</regex>
+  <order>llm.message</order>
+</decoder>
+
+<!-- ===== systemd about one of these services =====
+     Only lines that start with one of the unit names (or "Started" /
+     "Stopped" in front of it) are taken; every other systemd line is
+     decoded as before. -->
+<decoder name="jt-llm-systemd">
+  <parent>systemd</parent>
+  <prematch type="pcre2">^(?:Started |Stopped )?(?:ollama|vllm|litellm|strata)[\w@.:-]*\.service\b</prematch>
+  <regex type="pcre2">^(?:Started |Stopped )?([\w@.:-]+\.service)\b</regex>
+  <order>llm.unit</order>
+</decoder>
+
+<decoder name="jt-llm-systemd">
+  <parent>systemd</parent>
+  <regex type="pcre2">^[\w@.:-]+\.service: Failed with result '([\w-]+)'</regex>
+  <order>llm.result</order>
+</decoder>
+
+<!-- ===== kernel log ===== -->
+<decoder name="jt-llm-oom">
+  <parent>kernel</parent>
+  <prematch type="pcre2">^(?:\[ *\d+\.\d+\] )?(?:Memory cgroup out|Out) of memory: Killed process \d+ \((?:ollama|llama-server|vllm|VLLM::|litellm|strata)</prematch>
+  <regex type="pcre2">Killed process (\d+) \(([^)]*)\)</regex>
+  <order>llm.pid, llm.process</order>
+</decoder>
+
+<decoder name="jt-llm-xid">
+  <parent>kernel</parent>
+  <prematch type="pcre2">^(?:\[ *\d+\.\d+\] )?NVRM: Xid \([^)]+\): \d+,</prematch>
+  <regex type="pcre2">NVRM: Xid \(([^)]+)\): (\d+), *(.*)$</regex>
+  <order>gpu.pci, gpu.xid, gpu.message</order>
+</decoder>

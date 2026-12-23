@@ -1,0 +1,202 @@
+# vLLM lines (program name vllm: SyslogIdentifier of the unit, the container's journald tag, or the
+# agent group's out_format). Terminal colour codes (ESC, or #033 as rsyslog writes it) around the parts
+# of a line are skipped. Shapes from vLLM's source and issues (v0.35.0), see PORTING.md. Fields as in
+# 10-jt-llm-ollama.yml.
+#
+# event.action (4.x rule): request-refused (134810), request-failed (134812, level 2),
+# admin-external (134824), adapter-changed (134823), admin (134825), unguarded-external (134816),
+# trust-remote-code-and-logging (134836), trust-remote-code (134834), prompt-logging-on (134835),
+# started (134833), development-mode (134837), adapter-loading-on (134838), engine-dead (134840),
+# gpu-out-of-memory (134845), request, log. Health and metrics polls, debug lines and lines that carry
+# prompts or answers are discarded.
+name: decoder/jt-llm-vllm/0
+enabled: true
+metadata:
+  title: "jt-llm-server: vLLM"
+  author: Jason Tools
+  description: >-
+    vLLM access lines (uvicorn) and program lines, classified into event.action.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'vllm'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.vllm
+      - service.type: vllm
+  # --- access line of uvicorn: (APIServer pid=1) INFO:     address:port - "METHOD path HTTP/1.1" status text
+  - check: >-
+      regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +([^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+    map:
+      - source.address: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +([^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - http.request.method: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*([^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - url.original: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) ([^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[0-9]{3})(?:[^0-9]|$)')
+      - _llm.st: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)*: +(?:[^ ]+):[0-9]+ - "(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[^ ]+) (?:[^ ]+) HTTP/[0-9.]+(?:(?:\\x1b|#033)[[][0-9;]*m)*" (?:(?:\\x1b|#033)[[][0-9;]*m)*([0-9]{3})(?:[^0-9]|$)')
+  # --- the request, whatever the product
+  - check: >-
+      exists($_llm.st)
+    map:
+      - http.response.status_code: >-
+          parse_long($_llm.st)
+      - event.category: >-
+          array_append(web)
+      - _llm.req: yes
+  - check: >-
+      exists($_llm.req) AND regex_match($url.original, '^([^?#]*)')
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+  - check: >-
+      exists($_llm.req) AND regex_match($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+    map:
+      - _llm.ip: >-
+          regex_extract($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_llm.ip) AND (is_ipv4($_llm.ip) OR is_ipv6($_llm.ip)) AND $_llm.ip != '::1'
+    map:
+      - source.ip: >-
+          $_llm.ip
+      - related.ip: >-
+          array_append($_llm.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '169.254.0.0/16') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)
+    map:
+      - _llm.ok: yes
+      - event.outcome: success
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 400)
+    map:
+      - event.outcome: failure
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND (number_eq($http.response.status_code, 401) OR number_eq($http.response.status_code, 403))
+    map:
+      - _llm.a: request-refused
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND number_gte($http.response.status_code, 500)
+    map:
+      - _llm.a: request-failed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND exists($source.ip) AND $network.direction == 'external' AND regex_match($url.path, '^/(?:v1/(?:load|unload)_lora_adapter|collective_rpc|sleep|wake_up|(?:init|start|finish)_weight[A-Za-z0-9_]*|update_weights|reset_(?:mm|prefix|encoder)_cache|server_info|scale_elastic_ep|abort_requests|pause|resume|checkpoint/.+)/?$')
+    map:
+      - _llm.a: admin-external
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^/v1/(?:load|unload)_lora_adapter/?$')
+    map:
+      - _llm.a: adapter-changed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^/(?:v1/(?:load|unload)_lora_adapter|collective_rpc|sleep|wake_up|(?:init|start|finish)_weight[A-Za-z0-9_]*|update_weights|reset_(?:mm|prefix|encoder)_cache|server_info|scale_elastic_ep|abort_requests|pause|resume|checkpoint/.+)/?$')
+    map:
+      - _llm.a: admin
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND exists($source.ip) AND $network.direction == 'external' AND regex_match($url.path, '^/(?:invocations|pooling|classify|score|rerank|tokenize|detokenize|adapters)/?$')
+    map:
+      - _llm.a: unguarded-external
+  # --- program line: (APIServer pid=1) INFO 12-22 10:11:12 [file.py:1] text
+  - check: >-
+      regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[][^]]+[]](?:(?:\\x1b|#033)[[][0-9;]*m)* ')
+    map:
+      - _llm.log: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*([A-Z]+)(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[][^]]+[]](?:(?:\\x1b|#033)[[][0-9;]*m)* ')
+      - log.origin.file.name: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[]([^]]+)[]](?:(?:\\x1b|#033)[[][0-9;]*m)* ')
+  - check: >-
+      exists($_llm.log)
+    map:
+      - log.level: >-
+          lowercase($_llm.log)
+  - check: >-
+      exists($_llm.log) AND regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[][^]]+[]](?:(?:\\x1b|#033)[[][0-9;]*m)* (.+)$')
+    map:
+      - _llm.m: >-
+          regex_extract($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*[A-Z]+(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[][^]]+[]](?:(?:\\x1b|#033)[[][0-9;]*m)* (.+)$')
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.log) AND ($_llm.log == 'DEBUG' OR regex_match($_llm.m, '^(?:Received request |Generated response |response_body=)'))
+    map:
+      - _llm.a: private
+  # the start-up arguments can hold keys: they are only tested here, and only their name is kept
+  - check: >-
+      regex_match($message, '^(?:(?:\\x1b|#033)[[][0-9;]*m)*(?:[(][^ ]+ pid=[0-9]+[)](?:(?:\\x1b|#033)[[][0-9;]*m)* )?(?:(?:\\x1b|#033)[[][0-9;]*m)*INFO(?:(?:\\x1b|#033)[[][0-9;]*m)* [0-9]{2}-[0-9]{2} [0-9:]{8} (?:(?:\\x1b|#033)[[][0-9;]*m)*[[][^]]+[]](?:(?:\\x1b|#033)[[][0-9;]*m)* non-default args: ')
+    map:
+      - _llm.args: yes
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.args) AND regex_match($message, '\\x27trust_remote_code\\x27: True(?:[^A-Za-z0-9_]|$)') AND regex_match($message, '\\x27(?:enable_log_outputs|enable_log_requests)\\x27: True(?:[^A-Za-z0-9_]|$)')
+    map:
+      - _llm.a: trust-remote-code-and-logging
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.args) AND regex_match($message, '\\x27trust_remote_code\\x27: True(?:[^A-Za-z0-9_]|$)')
+    map:
+      - _llm.a: trust-remote-code
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.args) AND regex_match($message, '\\x27(?:enable_log_outputs|enable_log_requests)\\x27: True(?:[^A-Za-z0-9_]|$)')
+    map:
+      - _llm.a: prompt-logging-on
+  - check: >-
+      exists($_llm.args)
+    map:
+      - _llm.m: >-
+          non-default args (values not kept)
+      - event.original: >-
+          non-default args (values not kept)
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^version [0-9]')
+    map:
+      - _llm.a: started
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND starts_with($_llm.m, 'SECURITY WARNING: Development endpoints are enabled')
+    map:
+      - _llm.a: development-mode
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND starts_with($_llm.m, 'LoRA dynamic loading & unloading is enabled')
+    map:
+      - _llm.a: adapter-loading-on
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:EngineCore encountered a fatal error|EngineCore failed to start|(?:[A-Za-z0-9_.]+[.])?EngineDeadError: |[[]shutdown[]] API server: EngineCore died unexpectedly)')
+    map:
+      - _llm.a: engine-dead
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^torch[.](?:cuda[.])?OutOfMemoryError: ')
+    map:
+      - _llm.a: gpu-out-of-memory
+  - check: >-
+      exists($_llm.m)
+    map:
+      - message: >-
+          $_llm.m
+  # --- what is left
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^(?:/health|/ping|/metrics|/version|/load)$')
+    map:
+      - _llm.a: poll
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req)
+    map:
+      - _llm.a: request
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+  # health checks and metrics, and debug, prompt and answer lines, are not kept in this space
+  - check: >-
+      $_llm.a == 'poll' OR $_llm.a == 'private'
+    map:
+      - wazuh.space.event_discarded: >-
+          discard_event()
+  - map:
+      - _llm: >-
+          delete()

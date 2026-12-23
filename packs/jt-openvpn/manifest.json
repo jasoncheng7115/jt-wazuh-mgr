@@ -1,0 +1,136 @@
+{
+ "id": "jt-openvpn",
+ "name": "OpenVPN Server",
+ "name_zh": "OpenVPN 伺服器",
+ "version": "1.0",
+ "v5_revision": 1,
+ "summary": "OpenVPN server on Linux: logins and refused logins with the client address, password guessing and a login after it, one certificate or account used by several devices, rejected and revoked certificates, handshake scans, the management interface, weak settings and changes under /etc/openvpn. Also the login errors of OpenVPN Access Server.",
+ "summary_zh": "Linux 上的 OpenVPN 伺服器：附用戶端位址的登入與登入失敗、猜測密碼與其後的登入、多台裝置共用同一張憑證或同一個帳號、被拒與已撤銷的憑證、交握掃描、管理介面、不安全的設定，以及 /etc/openvpn 的變更。另含 OpenVPN Access Server 的登入錯誤。",
+ "rule_id_range": "134900-134999",
+ "notes": [
+  "Line shapes: no line from a real server was available. The lines follow the OpenVPN source code (release/2.4, 2.5, 2.6 and master: ssl.c, ssl_verify.c, ssl_pkt.c, multi.c, manage.c, init.c, route.c, the auth-pam plugin and others). For Access Server the texts come from the vendor's page on login errors; the layout of its log line is not documented, so the pack reads neither address nor account from it and does not count it as a login attempt.",
+  "Wazuh's own rules for OpenVPN are 81801 to 81804 (session, handshake timeout, LDAP). With this pack, 81801 and 81803 no longer fire for OpenVPN servers: a session is 134912 (level 3), a handshake that does not complete is 134950 (level 2, counted) instead of level 4. Rules of your own that build on 81801 or 81803 are no longer reached. Lines of OPNsense instances (openvpn_server<N>) and of OPNsense's login scripts stay with jt-opnsense; lines of the LDAP plugin stay with 81804 and 81805.",
+  "Quiet in normal operation (level 0 to 2): login from an address already known or from a private address (134910), accepted password (134915), handshakes that do not complete, packets without the valid tls-auth or tls-crypt key, replay warnings on wireless links, and a script refusing a login (134968). Level 3 records the TLS session (134912), start and stop (134960, 134961), a replaced session (134930) and issued certificates (134993).",
+  "Logins: 134916 (level 4) is the first login of an account from a public address not seen before; the list of known pairs is kept on each manager node. 134917 (level 5) is one account from three changing addresses within 30 minutes; a phone that switches between Wi-Fi and mobile data can cause it. The logins need verb 3 in the server configuration. \"Peer Connection Initiated\" (134912) is printed before the result of the password check has been looked at, so it does not prove an accepted login; 134910 does.",
+  "Refused logins: 134920 (level 5) each, 134922 (level 10) six from one address within 5 minutes, 134918 (level 11) a login from that address within the following 15 minutes. A user who remembered the password after several attempts gives the same picture: ask the user.",
+  "Certificates: 134940 (level 5) rejected, 134943 (level 8) six from one address within 10 minutes, 134942 (level 7) a revoked certificate was presented, 134944 (level 10) the CA certificate or the revocation list has expired and nobody can connect, 134945 (level 7) the revocation list cannot be read, 134946 (level 10) the server's own certificate has expired. 134931 (level 7): two devices take the session from each other because they use the same certificate or account.",
+  "Name and certificate subject are chosen by the client. The address is read only from the beginning of the line or from the text OpenVPN writes itself; when the line contains a second address in that place, name and address stay empty and the line is not counted (134911, 134914, 134921, 134941, 134958). The built-in decoder reads neither names with spaces nor the udp4: prefix of OpenVPN 2.7; the optional step \"Use a program name of its own\" lets the pack's decoder read them.",
+  "The source address of a UDP packet can be forged. The packet and handshake rules 134950 to 134958 are not suitable for blocking addresses.",
+  "File monitoring (agent group openvpn): configuration 134991, client settings 134992, certificate store 134993, CA and server keys 134994, revocation list deleted 134995, scripts 134996, password files 134997, Access Server's as.conf 134998. The content of changes is not recorded, because keys, password files and configurations with embedded keys would be copied into the alerts.",
+  "The correlation rules are silent for a while after they fire, for all addresses together. Logins outside office hours are not reported, because the pack does not know your hours; a rule of your own under 134910 with <time> can do it. Outdated OpenVPN versions are the task of jt-runtime-vuln."
+ ],
+ "notes_zh": [
+  "記錄格式：撰寫時沒有任何真實伺服器的記錄。各行依 OpenVPN 原始碼（release/2.4、2.5、2.6 與 master 的 ssl.c、ssl_verify.c、ssl_pkt.c、multi.c、manage.c、init.c、route.c、auth-pam 外掛等）撰寫。Access Server 的文字取自廠商的登入錯誤說明頁；廠商沒有說明記錄行的格式，因此套件不從中讀取位址與帳號，也不把它計為登入嘗試。",
+  "Wazuh 內建的 OpenVPN 規則是 81801 至 81804（連線、交握逾時、LDAP）。安裝本套件後，OpenVPN 伺服器的記錄不再觸發 81801 與 81803：連線改由 134912（level 3）、未完成的交握改由 134950（level 2，只計數）處理，後者原為 level 4。您自訂而掛在 81801 或 81803 底下的規則將不再被評估。OPNsense 執行個體（openvpn_server<N>）與 OPNsense 登入程式的記錄仍由 jt-opnsense 處理；LDAP 外掛的記錄仍由 81804、81805 處理。",
+  "正常運作時不告警（level 0 至 2）：從已知位址或私有位址登入（134910）、密碼通過（134915）、未完成的交握、沒有正確 tls-auth 或 tls-crypt 金鑰的封包、無線網路上的重送警告，以及驗證程式拒絕登入（134968）。level 3 記錄 TLS 連線（134912）、啟動與停止（134960、134961）、連線被取代（134930）與簽發憑證（134993）。",
+  "登入：134916（level 4）是帳號第一次從某個公開位址登入，已知的組合由各 manager 節點各自保存。134917（level 5）是同一帳號 30 分鐘內從三個不同位址登入；手機在 Wi-Fi 與行動網路之間切換也可能觸發。伺服器設定需有 verb 3 才會有登入記錄。「Peer Connection Initiated」（134912）印出時尚未檢查密碼驗證結果，不能證明登入成功；134910 才能。",
+  "登入失敗：每次為 134920（level 5），同一位址 5 分鐘內六次為 134922（level 10），其後 15 分鐘內從該位址登入成功為 134918（level 11）。使用者試了幾次後想起密碼也是相同情形，請向使用者確認。",
+  "憑證：134940（level 5）憑證被拒；134943（level 8）同一位址 10 分鐘內六次；134942（level 7）用戶端使用已撤銷的憑證；134944（level 10）CA 憑證或撤銷清單已過期，所有人都無法連線；134945（level 7）無法讀取撤銷清單；134946（level 10）伺服器本身的憑證已過期。134931（level 7）：兩台裝置使用同一張憑證或同一個帳號，互相取代對方的連線。",
+  "名稱與憑證主體由用戶端決定。位址只從行首或 OpenVPN 自己寫入的文字讀取；該處若出現第二個位址，名稱與位址都留空，且不列入計數（134911、134914、134921、134941、134958）。內建解碼器無法讀取含空白的名稱，也無法讀取 OpenVPN 2.7 的 udp4: 前置字串；依選用步驟「使用專屬的程式名稱」設定後，即由套件的解碼器讀取。",
+  "UDP 封包的來源位址可以偽造。封包與交握規則 134950 至 134958 不適合用來封鎖位址。",
+  "檔案監控（agent 群組 openvpn）：設定檔 134991、個別用戶端設定 134992、憑證庫 134993、CA 與伺服器金鑰 134994、撤銷清單被刪除 134995、程式 134996、密碼檔 134997、Access Server 的 as.conf 134998。不記錄變更內容，因為金鑰、密碼檔與內嵌金鑰的設定檔會因此被複製到告警中。",
+  "關聯規則觸發後會有一段時間不再告警，且不分位址。套件不知道您的上班時間，因此不回報非上班時間的登入；可自行在 134910 底下以 <time> 新增規則。過舊的 OpenVPN 版本由 jt-runtime-vuln 檢查。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.7"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-openvpn_decoders.xml",
+   "dest": "etc/decoders/jt-openvpn_decoders.xml",
+   "sha256": "8d5208085e15e5ae79247666c6818c69f40dbb33ab33ff5ebaa95361727adc2b"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134900-jt_openvpn_rules.xml",
+   "dest": "etc/rules/zz-134900-jt_openvpn_rules.xml",
+   "sha256": "20fb5c3ff8800ec07f2c2700c52e7c04628daa7672056805ab9357779552a091"
+  }
+ ],
+ "agent_group": {
+  "name": "openvpn",
+  "config": "agent.conf",
+  "files": [],
+  "description": "File monitoring of /etc/openvpn, and the log files of OpenVPN and Access Server for servers that do not log to the journal or syslog"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_openvpn lists the rules of zz-134900-jt_openvpn_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_openvpn，會列出 zz-134900-jt_openvpn_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Check the server's log settings and add the agent to the group",
+   "title_zh": "檢查伺服器的記錄設定並將 agent 加入群組",
+   "body": "1. In the server configuration, set verb 3. With a lower value OpenVPN does not write the login line, and 134910, 134916, 134917 and 134918 never fire. Do not use mute: it leaves out repeated messages, which the counting rules need.\n2. On the Groups tab, add the agent of the OpenVPN server to the group openvpn. It monitors /etc/openvpn and reads /var/log/openvpn/openvpn.log, /var/log/openvpn.log and, for Access Server, /var/log/openvpnas.log when they exist. The agent restarts once.\n3. When the configuration has a log or log-append line with another file name, change the location in the group's agent.conf. Do not use a pattern such as /var/log/openvpn/*.log, because the status file is in the same directory.\n4. A server started by systemd without a log line writes to the journal. Agents 4.9 and later read the journal by default; otherwise the agent has to read /var/log/syslog or /var/log/messages.",
+   "body_zh": "1. 在伺服器設定中設 verb 3。數值較低時 OpenVPN 不會寫入登入記錄，134910、134916、134917、134918 便不會觸發。不要使用 mute：它會略過重複的訊息，而計數規則需要這些訊息。\n2. 到「群組」分頁把 OpenVPN 伺服器的 agent 加入 openvpn 群組。群組會監控 /etc/openvpn，並讀取 /var/log/openvpn/openvpn.log、/var/log/openvpn.log，以及 Access Server 的 /var/log/openvpnas.log（檔案存在時）。agent 會重新啟動一次。\n3. 設定中的 log 或 log-append 若是其他檔名，請修改群組 agent.conf 的 location。不要使用 /var/log/openvpn/*.log 這類寫法，因為狀態檔也在同一個目錄。\n4. 由 systemd 啟動且沒有 log 設定的伺服器會寫入 journal。4.9 以後的 agent 預設會讀取 journal；較舊的 agent 必須讀取 /var/log/syslog 或 /var/log/messages。",
+   "code": "# server configuration\nverb 3\n\n# on the manager\n/var/ossec/bin/agent_groups -a -i <agent_id> -g openvpn",
+   "verify": "Connect with a VPN client: rule 134912 (level 3) appears. Enter a wrong password once: rule 134920 (level 5) appears with the client's address.",
+   "verify_zh": "以 VPN 用戶端連線一次，會出現規則 134912（level 3）；輸入一次錯誤密碼，會出現規則 134920（level 5）並帶有用戶端位址。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: Use a program name of its own",
+   "title_zh": "選用：使用專屬的程式名稱",
+   "body": "Wazuh's built-in decoder takes every line whose program name begins with openvpn. It cannot read names with spaces or the udp4: prefix of OpenVPN 2.7, and without the account field 134916 cannot recognise the first login from an address. With the program name ovpn.<name> the pack's decoder reads the lines. Create the drop-in below for the unit your server uses, then restart the OpenVPN service; connected clients are disconnected for a moment. Use the dot, not a hyphen: ovpn-server goes to the built-in decoder. Not needed when the log file is read through the agent group.",
+   "body_zh": "Wazuh 內建的解碼器會處理程式名稱以 openvpn 開頭的所有記錄。它無法讀取含空白的名稱與 OpenVPN 2.7 的 udp4: 前置字串；缺少帳號欄位時，134916 也無法辨識第一次使用的位址。程式名稱改為 ovpn.<名稱> 後，即由套件的解碼器讀取。請為伺服器使用的服務單元建立下列設定檔，再重新啟動 OpenVPN 服務；已連線的用戶端會短暫中斷。請使用句點而不是連字號：ovpn-server 會由內建解碼器處理。經由 agent 群組讀取記錄檔時不需要此步驟。",
+   "code": "mkdir -p /etc/systemd/system/openvpn-server@.service.d\ncat > /etc/systemd/system/openvpn-server@.service.d/jt-openvpn.conf <<'EOF'\n[Service]\nSyslogIdentifier=ovpn.%i\nEOF\nsystemctl daemon-reload\nsystemctl restart openvpn-server@<name>",
+   "verify": "journalctl -t ovpn.<name> shows the server's messages, and the first login from a public address gives rule 134916 (level 4).",
+   "verify_zh": "journalctl -t ovpn.<名稱> 會顯示伺服器的訊息，第一次從公開位址登入會觸發規則 134916（level 4）。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: protect the server with tls-crypt and check the revocation list",
+   "title_zh": "選用：以 tls-crypt 保護伺服器並檢查撤銷清單",
+   "body": "With tls-crypt (or tls-auth) the server drops packets without the shared key before any handshake. Scans then appear as 134952 and 134953 instead of 134950 and 134951. Every client needs the key in its profile, so plan the change. With crl-verify, revoked certificates are refused and reported as 134942; renew the list before it expires, otherwise every client is refused (134944).",
+   "body_zh": "使用 tls-crypt（或 tls-auth）時，伺服器會在交握之前丟棄沒有共用金鑰的封包，掃描因此顯示為 134952、134953，而不是 134950、134951。每個用戶端的設定檔都需要這把金鑰，請先規劃再變更。設定 crl-verify 後，已撤銷的憑證會被拒絕並回報為 134942；請在撤銷清單過期前更新，否則所有用戶端都會被拒絕（134944）。",
+   "code": "tls-crypt /etc/openvpn/server/tc.key\ncrl-verify /etc/openvpn/server/crl.pem",
+   "verify": "Connect with a client whose certificate has been revoked: rule 134942 (level 7) appears.",
+   "verify_zh": "以憑證已撤銷的用戶端連線，會出現規則 134942（level 7）。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.srcip",
+    "title": "Client address",
+    "title_zh": "用戶端位址"
+   },
+   {
+    "field": "data.srcuser",
+    "title": "Client name",
+    "title_zh": "用戶端名稱"
+   },
+   {
+    "field": "data.dstuser",
+    "title": "Account",
+    "title_zh": "帳號"
+   },
+   {
+    "field": "agent.name",
+    "title": "VPN server",
+    "title_zh": "VPN 伺服器"
+   }
+  ],
+  "columns": [
+   "data.srcip",
+   "data.srcuser",
+   "data.dstuser"
+  ]
+ }
+}

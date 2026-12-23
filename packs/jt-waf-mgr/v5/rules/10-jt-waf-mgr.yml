@@ -1,0 +1,1485 @@
+# jt-waf-mgr rules for Wazuh 5.x (Sigma, beta). Fields and tags as documented in
+# decoders/10-jt-waf-mgr.yml. Each rule carries the tag jt.rule.<id> of the 4.x rule it goes with.
+# Rules below level 3 have no counterpart (every decoded event is indexed anyway): 134700-134704,
+# 134720 (sign-in from inside) and 134785. 134723 and 134733 (frequency) are monitors.
+# One record gives one finding: a rule excludes what a more specific one takes, and every rule except
+# the ones for records that always carry severity crit excludes "log.level: crit" (134707 takes those).
+# log.level and the tag jt-waf-mgr are always set by the decoder, so "not" holds.
+# Levels: 4.x 3-4 informational, 5-6 low, 7-8 medium, 10-12 high.
+
+# --- integrity, the audit trail and background checks
+
+- metadata:
+    title: "jt-waf-mgr: integrity check failed ({{event.action}}) on {{observer.name}}"
+    author: Jason Tools
+    description: "The audit chain, the program files or the database did not pass the check. A compromised jt-waf-mgr cannot be trusted to report this itself; this is the outside record."
+    references: ["Written together with jt-waf-mgr 4.x rule 134711"]
+  sigma_id: jt-waf-mgr-134711
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and sel
+    waf: {event.dataset: jt_waf_mgr.audit}
+    sel: {event.action|startswith: 'integrity.', event.action|endswith: _failed}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134711, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: {{event.action}} run by {{user.name}} found a problem on {{observer.name}}"
+    author: Jason Tools
+    description: "A verification started by a person or on the command line did not pass."
+    references: ["Written together with jt-waf-mgr 4.x rule 134713"]
+  sigma_id: jt-waf-mgr-134713
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [audit.verified, integrity.checked]}
+    with1: {tags: jt-waf-mgr.check-failed}
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134713, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: the database integrity check could not finish on {{observer.name}}"
+    author: Jason Tools
+    description: "On jt-waf-mgr 0.5.60 a damaged database shows up this way; it can also be a program error. Verify the database."
+    references: ["Written together with jt-waf-mgr 4.x rule 134709"]
+  sigma_id: jt-waf-mgr-134709
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: monitor_error}
+    with1: {tags: jt-waf-mgr.db-check}
+  tags: [jt.rule.134709, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: background check {{process.title}} failed on {{observer.name}}"
+    author: Jason Tools
+    description: "One failure can be temporary. The checks run every five minutes."
+    references: ["Written together with jt-waf-mgr 4.x rule 134708"]
+  sigma_id: jt-waf-mgr-134708
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: monitor_error}
+    other: {tags: [jt-waf-mgr.db-check]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134708, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: the last backup is dated in the future on {{observer.name}}"
+    author: Jason Tools
+    description: "The clock was wrong at some point; backups are not made until that time passes."
+    references: ["Written together with jt-waf-mgr 4.x rule 134710"]
+  sigma_id: jt-waf-mgr-134710
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: backup_clock}
+    crit: {log.level: crit}
+  tags: [jt.rule.134710, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: integrity check passes again ({{event.action}}) on {{observer.name}}"
+    author: Jason Tools
+    description: "A check that had failed passes again. Find out what had changed."
+    references: ["Written together with jt-waf-mgr 4.x rule 134712"]
+  sigma_id: jt-waf-mgr-134712
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and sel and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    sel: {event.action|startswith: 'integrity.', event.action|endswith: _failed_recovered}
+    crit: {log.level: crit}
+  tags: [jt.rule.134712, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: database restored to an earlier copy, audit trail set back on {{observer.name}}"
+    author: Jason Tools
+    description: "A return to an earlier version restored the database; audit records after the restore point are gone on the host."
+    references: ["Written together with jt-waf-mgr 4.x rule 134714"]
+  sigma_id: jt-waf-mgr-134714
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: audit_rewind}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+  tags: [jt.rule.134714, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: an older program version was started on {{observer.name}}"
+    author: Jason Tools
+    description: "The program started with a lower version number than before."
+    references: ["Written together with jt-waf-mgr 4.x rule 134715"]
+  sigma_id: jt-waf-mgr-134715
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: system.version_changed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134715, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: program version changed on {{observer.name}}"
+    author: Jason Tools
+    description: "An update, or files that were exchanged."
+    references: ["Written together with jt-waf-mgr 4.x rule 134716"]
+  sigma_id: jt-waf-mgr-134716
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: system.version_changed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134716, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: configuration changed outside the change workflow: {{url.path}} on {{observer.name}}"
+    author: Jason Tools
+    description: "nginx or ModSecurity files were edited without jt-waf-mgr."
+    references: ["Written together with jt-waf-mgr 4.x rule 134717"]
+  sigma_id: jt-waf-mgr-134717
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: config.changed}
+    with1: {tags: jt-waf-mgr.cause-outside}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.134717, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: old audit records deleted on {{observer.name}}"
+    author: Jason Tools
+    description: "Audit records past the retention time were removed from the database."
+    references: ["Written together with jt-waf-mgr 4.x rule 134718"]
+  sigma_id: jt-waf-mgr-134718
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: audit.purged}
+    crit: {log.level: crit}
+  tags: [jt.rule.134718, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: audit trail exported by {{user.name}}"
+    author: Jason Tools
+    description: "The export lists accounts, addresses and actions."
+    references: ["Written together with jt-waf-mgr 4.x rule 134719"]
+  sigma_id: jt-waf-mgr-134719
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: audit.exported}
+    crit: {log.level: crit}
+  tags: [jt.rule.134719, jt.pack.jt-waf-mgr]
+
+# --- sign-in and accounts
+
+- metadata:
+    title: "jt-waf-mgr: {{user.name}} signed in from public address {{source.ip}}"
+    author: Jason Tools
+    description: "Normally the console is only reachable from inside."
+    references: ["Written together with jt-waf-mgr 4.x rule 134721"]
+  sigma_id: jt-waf-mgr-134721
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: login}
+    with1: {tags: jt-waf-mgr.public-source}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1078], name: [Valid Accounts]}
+  tags: [jt.rule.134721, jt.pack.jt-waf-mgr, jt.auth.success]
+
+- metadata:
+    title: "jt-waf-mgr: sign-in failed for {{user.name}} from {{source.ip}} ({{event.reason}})"
+    author: Jason Tools
+    description: "The account is whatever was typed."
+    references: ["Written together with jt-waf-mgr 4.x rule 134722"]
+  sigma_id: jt-waf-mgr-134722
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: login.failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134722, jt.pack.jt-waf-mgr, jt.auth.failure]
+
+- metadata:
+    title: "jt-waf-mgr: account {{user.name}} locked after failed sign-ins from {{source.ip}}"
+    author: Jason Tools
+    description: "jt-waf-mgr locked the account for a while. The record also carries severity crit."
+    references: ["Written together with jt-waf-mgr 4.x rule 134724"]
+  sigma_id: jt-waf-mgr-134724
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: account.locked}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134724, jt.pack.jt-waf-mgr, jt.auth.lockout]
+
+- metadata:
+    title: "jt-waf-mgr: {{user.name}} gave a wrong current password when changing the password"
+    author: Jason Tools
+    description: "Someone at an open session may be trying to take over the account."
+    references: ["Written together with jt-waf-mgr 4.x rule 134725"]
+  sigma_id: jt-waf-mgr-134725
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: password.change}
+    with1: {tags: jt-waf-mgr.check-failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134725, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: password or second factor changed ({{event.action}}) by {{user.name}}"
+    author: Jason Tools
+    description: "user.reset sets a temporary password, removes the second factor and ends the sessions."
+    references: ["Written together with jt-waf-mgr 4.x rule 134726"]
+  sigma_id: jt-waf-mgr-134726
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [totp.disabled, user.reset, user.password_set]}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1556], name: [Modify Authentication Process]}
+    subtechnique: {id: [T1556.006], name: [Multi-Factor Authentication]}
+  tags: [jt.rule.134726, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: account {{user.target.name}} changed ({{event.action}}) by {{user.name}}"
+    author: Jason Tools
+    description: "An account was created, changed or disabled."
+    references: ["Written together with jt-waf-mgr 4.x rule 134727"]
+  sigma_id: jt-waf-mgr-134727
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [user.created, user.changed, user.disabled]}
+    other: {tags: [jt-waf-mgr.role-admin, jt-waf-mgr.auto-disabled]}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.134727, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: account {{user.target.name}} has the admin role ({{event.action}} by {{user.name}})"
+    author: Jason Tools
+    description: "Administrators can change the WAF and all settings."
+    references: ["Written together with jt-waf-mgr 4.x rule 134728"]
+  sigma_id: jt-waf-mgr-134728
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [user.created, user.changed]}
+    with1: {tags: jt-waf-mgr.role-admin}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.134728, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: account {{user.target.name}} disabled automatically ({{event.reason}})"
+    author: Jason Tools
+    description: "The account expired or was not used for a long time."
+    references: ["Written together with jt-waf-mgr 4.x rule 134729"]
+  sigma_id: jt-waf-mgr-134729
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: user.disabled}
+    with1: {tags: jt-waf-mgr.auto-disabled}
+    crit: {log.level: crit}
+  tags: [jt.rule.134729, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: sessions of {{user.target.name}} ended by {{user.name}}"
+    author: Jason Tools
+    description: "An administrator ended the sessions of another account."
+    references: ["Written together with jt-waf-mgr 4.x rule 134730"]
+  sigma_id: jt-waf-mgr-134730
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: sessions.revoked}
+    other: {tags: [jt-waf-mgr.own-sessions]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134730, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: {{user.name}} ended their own sessions"
+    author: Jason Tools
+    description: "Sign out everywhere."
+    references: ["Written together with jt-waf-mgr 4.x rule 134731"]
+  sigma_id: jt-waf-mgr-134731
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: sessions.revoked}
+    with1: {tags: jt-waf-mgr.own-sessions}
+    crit: {log.level: crit}
+  tags: [jt.rule.134731, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: wrong one-time code for {{event.reason}} by {{user.name}}"
+    author: Jason Tools
+    description: "A signed-in session was asked for a one-time code before a sensitive action."
+    references: ["Written together with jt-waf-mgr 4.x rule 134732"]
+  sigma_id: jt-waf-mgr-134732
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: auth.step_up_failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134732, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: one-time code checks locked for {{user.name}} after repeated wrong codes"
+    author: Jason Tools
+    description: "The person at this session may not be the owner of the account."
+    references: ["Written together with jt-waf-mgr 4.x rule 134734"]
+  sigma_id: jt-waf-mgr-134734
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: auth.step_up_locked}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1110], name: [Brute Force]}
+  tags: [jt.rule.134734, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: one-time code used a second time for {{event.reason}} by {{user.name}}"
+    author: Jason Tools
+    description: "Usually one code typed for two actions; the action was refused."
+    references: ["Written together with jt-waf-mgr 4.x rule 134735"]
+  sigma_id: jt-waf-mgr-134735
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: auth.step_up_reused}
+    crit: {log.level: crit}
+  tags: [jt.rule.134735, jt.pack.jt-waf-mgr]
+
+# --- API tokens and refused requests
+
+- metadata:
+    title: "jt-waf-mgr: API token created by {{user.name}}"
+    author: Jason Tools
+    description: "A program can use the API with it until it is revoked or expires."
+    references: ["Written together with jt-waf-mgr 4.x rule 134736"]
+  sigma_id: jt-waf-mgr-134736
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: token.created}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0003], name: [Persistence]}
+    technique: {id: [T1098], name: [Account Manipulation]}
+  tags: [jt.rule.134736, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: API token revoked by {{user.name}}"
+    author: Jason Tools
+    description: "Programs that use the token stop working."
+    references: ["Written together with jt-waf-mgr 4.x rule 134737"]
+  sigma_id: jt-waf-mgr-134737
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: token.revoked}
+    crit: {log.level: crit}
+  tags: [jt.rule.134737, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: {{event.action}} for {{user.name}} ({{event.reason}})"
+    author: Jason Tools
+    description: "A request was refused by the server: role, one-time code, scope or approval rules."
+    references: ["Written together with jt-waf-mgr 4.x rule 134738"]
+  sigma_id: jt-waf-mgr-134738
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and sel and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    sel: {event.action|endswith: [_denied, .denied]}
+    other: {tags: [jt-waf-mgr.source-not-allowed]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134738, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: API token {{user.name}} used from {{source.ip}}, an address it is not allowed to use"
+    author: Jason Tools
+    description: "The token may have been copied to another machine."
+    references: ["Written together with jt-waf-mgr 4.x rule 134739"]
+  sigma_id: jt-waf-mgr-134739
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: token.denied}
+    with1: {tags: jt-waf-mgr.source-not-allowed}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1528], name: [Steal Application Access Token]}
+  tags: [jt.rule.134739, jt.pack.jt-waf-mgr]
+
+# --- WAF changes
+
+- metadata:
+    title: "jt-waf-mgr: {{event.action}} by {{user.name}}"
+    author: Jason Tools
+    description: "Administrative record."
+    references: ["Written together with jt-waf-mgr 4.x rule 134705"]
+  sigma_id: jt-waf-mgr-134705
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [password.change, totp.enabled, users.reviewed, review.run, audit.verified, integrity.checked, backup.verified, upload.finished, waf.resume_requested, nginx.hold_requested, nginx.held, software.added, software.changed, software.removed, software.confirmed_all]}
+    other: {tags: [jt-waf-mgr.check-failed]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134705, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF change workflow, {{event.action}} by {{user.name}}"
+    author: Jason Tools
+    description: "Changes prepared, checked again, rejected or cancelled; nothing has been applied yet."
+    references: ["Written together with jt-waf-mgr 4.x rule 134706"]
+  sigma_id: jt-waf-mgr-134706
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [change.proposed, change.recheck, change.rejected, change.cancelled, managed.import_proposed, managed.regenerate_requested, protset.proposed, scoreblock.proposed]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134706, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF change approved by {{user.name}}"
+    author: Jason Tools
+    description: "The change will be checked and applied."
+    references: ["Written together with jt-waf-mgr 4.x rule 134740"]
+  sigma_id: jt-waf-mgr-134740
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.approved}
+    other: {tags: [jt-waf-mgr.own-change, jt-waf-mgr.loosen]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134740, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF change that loosens protection approved by {{user.name}}"
+    author: Jason Tools
+    description: "An exclusion or a raised threshold."
+    references: ["Written together with jt-waf-mgr 4.x rule 134741"]
+  sigma_id: jt-waf-mgr-134741
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.approved}
+    with1: {tags: jt-waf-mgr.loosen}
+    other: {tags: [jt-waf-mgr.own-change]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134741, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: {{user.name}} approved their own WAF change"
+    author: Jason Tools
+    description: "The change was not seen by a second person."
+    references: ["Written together with jt-waf-mgr 4.x rule 134742"]
+  sigma_id: jt-waf-mgr-134742
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.approved}
+    with1: {tags: jt-waf-mgr.own-change}
+    crit: {log.level: crit}
+  tags: [jt.rule.134742, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF change applied on {{observer.name}}"
+    author: Jason Tools
+    description: "A change is now active."
+    references: ["Written together with jt-waf-mgr 4.x rule 134743"]
+  sigma_id: jt-waf-mgr-134743
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.applied}
+    crit: {log.level: crit}
+  tags: [jt.rule.134743, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: return to an earlier WAF configuration requested by {{user.name}}"
+    author: Jason Tools
+    description: "Returning can remove rules that were added since."
+    references: ["Written together with jt-waf-mgr 4.x rule 134744"]
+  sigma_id: jt-waf-mgr-134744
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.rollback_requested}
+    crit: {log.level: crit}
+  tags: [jt.rule.134744, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: applying a WAF change failed on {{observer.name}}, previous files restored"
+    author: Jason Tools
+    description: "nginx did not accept the new files or did not reload; the change is not active."
+    references: ["Written together with jt-waf-mgr 4.x rule 134745"]
+  sigma_id: jt-waf-mgr-134745
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.apply_failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134745, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: a WAF change to nginx, CRS or protocol settings failed on {{observer.name}}"
+    author: Jason Tools
+    description: "Written with severity crit: the change concerned the WAF engine itself."
+    references: ["Written together with jt-waf-mgr 4.x rule 134746"]
+  sigma_id: jt-waf-mgr-134746
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.apply_failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134746, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: the result of a WAF change could not be processed on {{observer.name}}"
+    author: Jason Tools
+    description: "The state of the change is unknown; compare the files with the console."
+    references: ["Written together with jt-waf-mgr 4.x rule 134749"]
+  sigma_id: jt-waf-mgr-134749
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: change.result_error}
+  tags: [jt.rule.134749, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: configuration files were edited outside jt-waf-mgr ({{event.action}} by {{user.name}})"
+    author: Jason Tools
+    description: "The change was not applied, or the files edited outside were overwritten."
+    references: ["Written together with jt-waf-mgr 4.x rule 134747"]
+  sigma_id: jt-waf-mgr-134747
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [change.apply_blocked_drift, change.drift_overwritten]}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.134747, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: regression test request deleted by {{user.name}}"
+    author: Jason Tools
+    description: "Later rule changes are checked against fewer requests."
+    references: ["Written together with jt-waf-mgr 4.x rule 134748"]
+  sigma_id: jt-waf-mgr-134748
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: regression.deleted}
+    crit: {log.level: crit}
+  tags: [jt.rule.134748, jt.pack.jt-waf-mgr]
+
+# --- WAF paused (requests are only recorded)
+
+- metadata:
+    title: "jt-waf-mgr: pausing the WAF ({{url.domain}}) requested by {{user.name}}"
+    author: Jason Tools
+    description: "Requested, not yet applied."
+    references: ["Written together with jt-waf-mgr 4.x rule 134750"]
+  sigma_id: jt-waf-mgr-134750
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.pause_requested}
+    crit: {log.level: crit}
+  tags: [jt.rule.134750, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF paused on {{url.domain}} by {{user.name}}: {{event.reason}}"
+    author: Jason Tools
+    description: "Requests to this site are recorded but not blocked until the end time."
+    references: ["Written together with jt-waf-mgr 4.x rule 134751"]
+  sigma_id: jt-waf-mgr-134751
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.paused}
+    other: {tags: [jt-waf-mgr.pause-all, jt-waf-mgr.pause-no-end]}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.134751, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF paused for all sites by {{user.name}}: {{event.reason}}"
+    author: Jason Tools
+    description: "No site is protected until it is resumed."
+    references: ["Written together with jt-waf-mgr 4.x rule 134752"]
+  sigma_id: jt-waf-mgr-134752
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.paused}
+    with1: {tags: jt-waf-mgr.pause-all}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.134752, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF paused without an end time on {{url.domain}} by {{user.name}}: {{event.reason}}"
+    author: Jason Tools
+    description: "It stays off until someone resumes it."
+    references: ["Written together with jt-waf-mgr 4.x rule 134753"]
+  sigma_id: jt-waf-mgr-134753
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not other
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.paused}
+    with1: {tags: jt-waf-mgr.pause-no-end}
+    other: {tags: [jt-waf-mgr.pause-all]}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: [Disable or Modify Tools]}
+  tags: [jt.rule.134753, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF active again on {{observer.name}}"
+    author: Jason Tools
+    description: "Resumed by a person or because the time was up."
+    references: ["Written together with jt-waf-mgr 4.x rule 134754"]
+  sigma_id: jt-waf-mgr-134754
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.resumed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134754, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF still paused for a site on {{observer.name}}"
+    author: Jason Tools
+    description: "A daily reminder of a pause without an end time."
+    references: ["Written together with jt-waf-mgr 4.x rule 134755"]
+  sigma_id: jt-waf-mgr-134755
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.still_paused}
+    other: {tags: [jt-waf-mgr.still-all]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134755, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: WAF still paused for all sites on {{observer.name}}"
+    author: Jason Tools
+    description: "A daily reminder: no site is protected."
+    references: ["Written together with jt-waf-mgr 4.x rule 134756"]
+  sigma_id: jt-waf-mgr-134756
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.still_paused}
+    with1: {tags: jt-waf-mgr.still-all}
+    crit: {log.level: crit}
+  tags: [jt.rule.134756, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: {{event.reason}} could not be applied on {{observer.name}}"
+    author: Jason Tools
+    description: "Pausing or resuming failed; the WAF may be in another state than the console shows."
+    references: ["Written together with jt-waf-mgr 4.x rule 134757"]
+  sigma_id: jt-waf-mgr-134757
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: waf.pause_apply_failed}
+  tags: [jt.rule.134757, jt.pack.jt-waf-mgr]
+
+# --- settings, exports and backups
+
+- metadata:
+    title: "jt-waf-mgr: setting {{event.reason}} changed by {{user.name}}"
+    author: Jason Tools
+    description: "Security-relevant settings are listed with the old and the new value in the record."
+    references: ["Written together with jt-waf-mgr 4.x rule 134760"]
+  sigma_id: jt-waf-mgr-134760
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.changed}
+    other: {tags: [jt-waf-mgr.syslog-setting]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134760, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: where the audit trail is sent was changed ({{event.reason}}) by {{user.name}}"
+    author: Jason Tools
+    description: "Check that records still arrive."
+    references: ["Written together with jt-waf-mgr 4.x rule 134761"]
+  sigma_id: jt-waf-mgr-134761
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.changed}
+    with1: {tags: jt-waf-mgr.syslog-setting}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.006], name: [Indicator Blocking]}
+  tags: [jt.rule.134761, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: sending the audit trail to syslog was changed or turned off by {{user.name}}"
+    author: Jason Tools
+    description: "Nothing may arrive in Wazuh after this record."
+    references: ["Written together with jt-waf-mgr 4.x rule 134762"]
+  sigma_id: jt-waf-mgr-134762
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.changed}
+    with1: {tags: jt-waf-mgr.syslog-off}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.006], name: [Indicator Blocking]}
+  tags: [jt.rule.134762, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: provider {{event.reason}} switched by {{user.name}}"
+    author: Jason Tools
+    description: "Other data may now go to another service."
+    references: ["Written together with jt-waf-mgr 4.x rule 134763"]
+  sigma_id: jt-waf-mgr-134763
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.provider_switched}
+    crit: {log.level: crit}
+  tags: [jt.rule.134763, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: settings imported by {{user.name}}"
+    author: Jason Tools
+    description: "Many settings can change at once."
+    references: ["Written together with jt-waf-mgr 4.x rule 134764"]
+  sigma_id: jt-waf-mgr-134764
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.imported}
+    crit: {log.level: crit}
+  tags: [jt.rule.134764, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: settings exported by {{user.name}}"
+    author: Jason Tools
+    description: "Without passwords and tokens."
+    references: ["Written together with jt-waf-mgr 4.x rule 134765"]
+  sigma_id: jt-waf-mgr-134765
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.exported}
+    other: {tags: [jt-waf-mgr.with-secrets]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134765, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: settings exported with passwords and tokens by {{user.name}}"
+    author: Jason Tools
+    description: "The file holds usable credentials."
+    references: ["Written together with jt-waf-mgr 4.x rule 134766"]
+  sigma_id: jt-waf-mgr-134766
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: settings.exported}
+    with1: {tags: jt-waf-mgr.with-secrets}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1005], name: [Data from Local System]}
+  tags: [jt.rule.134766, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: backup downloaded ({{event.action}} {{file.name}}) by {{user.name}}"
+    author: Jason Tools
+    description: "The file holds the database or the nginx configuration with its keys."
+    references: ["Written together with jt-waf-mgr 4.x rule 134767"]
+  sigma_id: jt-waf-mgr-134767
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: [backup.downloaded, nginx.backup_downloaded]}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0009], name: [Collection]}
+    technique: {id: [T1005], name: [Data from Local System]}
+  tags: [jt.rule.134767, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: support bundle created by {{user.name}}"
+    author: Jason Tools
+    description: "It holds recent WAF events and settings."
+    references: ["Written together with jt-waf-mgr 4.x rule 134768"]
+  sigma_id: jt-waf-mgr-134768
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: support.bundle}
+    crit: {log.level: crit}
+  tags: [jt.rule.134768, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: database backup failed on {{observer.name}}: {{error.message}}"
+    author: Jason Tools
+    description: "The record also carries severity crit."
+    references: ["Written together with jt-waf-mgr 4.x rule 134769"]
+  sigma_id: jt-waf-mgr-134769
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: backup.failed}
+  tags: [jt.rule.134769, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: backup {{file.name}} did not pass verification"
+    author: Jason Tools
+    description: "This backup cannot be relied on."
+    references: ["Written together with jt-waf-mgr 4.x rule 134770"]
+  sigma_id: jt-waf-mgr-134770
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: backup.verified}
+    with1: {tags: jt-waf-mgr.check-failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134770, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: upload by {{user.name}} refused ({{event.reason}})"
+    author: Jason Tools
+    description: "A CRS, module or package file did not pass the checks."
+    references: ["Written together with jt-waf-mgr 4.x rule 134771"]
+  sigma_id: jt-waf-mgr-134771
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: upload.refused}
+    crit: {log.level: crit}
+  tags: [jt.rule.134771, jt.pack.jt-waf-mgr]
+
+# --- alerts and notifications of jt-waf-mgr
+
+- metadata:
+    title: "jt-waf-mgr: alert to follow up: {{rule.category}} {{url.domain}}{{url.path}}"
+    author: Jason Tools
+    description: "jt-waf-mgr opened an alert with severity warning."
+    references: ["Written together with jt-waf-mgr 4.x rule 134775"]
+  sigma_id: jt-waf-mgr-134775
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: alert.created}
+    with1: {tags: jt-waf-mgr.alert-warning}
+    other: {tags: [jt-waf-mgr.alert-config-outside]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134775, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: critical alert to follow up: {{rule.category}} {{url.domain}}{{url.path}}"
+    author: Jason Tools
+    description: "jt-waf-mgr opened an alert with severity critical, for example an attack request that was answered with 200."
+    references: ["Written together with jt-waf-mgr 4.x rule 134776"]
+  sigma_id: jt-waf-mgr-134776
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not other
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: alert.created}
+    with1: {tags: jt-waf-mgr.alert-critical}
+    other: {tags: [jt-waf-mgr.alert-config-outside]}
+  tags: [jt.rule.134776, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: alert opened for a configuration change outside the workflow"
+    author: Jason Tools
+    description: "The change itself is rule 134717."
+    references: ["Written together with jt-waf-mgr 4.x rule 134777"]
+  sigma_id: jt-waf-mgr-134777
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: alert.created}
+    with1: {tags: jt-waf-mgr.alert-config-outside}
+  tags: [jt.rule.134777, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: alert marked handled by {{user.name}}"
+    author: Jason Tools
+    description: "By a person, or automatically by the system."
+    references: ["Written together with jt-waf-mgr 4.x rule 134778"]
+  sigma_id: jt-waf-mgr-134778
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: alert.handled}
+    crit: {log.level: crit}
+  tags: [jt.rule.134778, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: notification to {{destination.address}} failed: {{error.message}}"
+    author: Jason Tools
+    description: "Mail, webhook or chat notifications do not arrive."
+    references: ["Written together with jt-waf-mgr 4.x rule 134779"]
+  sigma_id: jt-waf-mgr-134779
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: notify.failed}
+    other: {tags: [jt-waf-mgr.test-notification]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134779, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: test notification to {{destination.address}} failed"
+    author: Jason Tools
+    description: "Sent by hand from the settings page."
+    references: ["Written together with jt-waf-mgr 4.x rule 134780"]
+  sigma_id: jt-waf-mgr-134780
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: notify.failed}
+    with1: {tags: jt-waf-mgr.test-notification}
+    crit: {log.level: crit}
+  tags: [jt.rule.134780, jt.pack.jt-waf-mgr]
+
+# --- addresses blocked at the reverse proxy; source, reason and note are written by the caller
+
+- metadata:
+    title: "jt-waf-mgr: {{threat.indicator.ip}} blocked at the reverse proxy by {{event.provider}}: {{event.reason}}"
+    author: Jason Tools
+    description: "A person or another program (for example fail2ban on a mail host) added the address."
+    references: ["Written together with jt-waf-mgr 4.x rule 134782"]
+  sigma_id: jt-waf-mgr-134782
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.add}
+    crit: {log.level: crit}
+  tags: [jt.rule.134782, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: block of {{threat.indicator.ip}} extended by {{user.name}}"
+    author: Jason Tools
+    description: "The address stays blocked longer."
+    references: ["Written together with jt-waf-mgr 4.x rule 134783"]
+  sigma_id: jt-waf-mgr-134783
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.extend}
+    crit: {log.level: crit}
+  tags: [jt.rule.134783, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: block of {{threat.indicator.ip}} removed by {{user.name}}"
+    author: Jason Tools
+    description: "The address can reach the sites again."
+    references: ["Written together with jt-waf-mgr 4.x rule 134784"]
+  sigma_id: jt-waf-mgr-134784
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.remove}
+    crit: {log.level: crit}
+  tags: [jt.rule.134784, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: refused to block {{threat.indicator.ip}} for {{event.provider}} ({{event.reason}})"
+    author: Jason Tools
+    description: "A protected or own address, or an invalid request."
+    references: ["Written together with jt-waf-mgr 4.x rule 134786"]
+  sigma_id: jt-waf-mgr-134786
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not other and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.refused}
+    other: {tags: [jt-waf-mgr.block-limit]}
+    crit: {log.level: crit}
+  tags: [jt.rule.134786, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: block list limit reached ({{event.reason}}) for {{event.provider}}"
+    author: Jason Tools
+    description: "New addresses are not being blocked."
+    references: ["Written together with jt-waf-mgr 4.x rule 134787"]
+  sigma_id: jt-waf-mgr-134787
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.refused}
+    with1: {tags: jt-waf-mgr.block-limit}
+    crit: {log.level: crit}
+  tags: [jt.rule.134787, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: the IP block list could not be applied to nginx on {{observer.name}}"
+    author: Jason Tools
+    description: "The previous list stays active."
+    references: ["Written together with jt-waf-mgr 4.x rule 134788"]
+  sigma_id: jt-waf-mgr-134788
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.apply_failed}
+  tags: [jt.rule.134788, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: block of {{threat.indicator.ip}} ended because the address is now protected"
+    author: Jason Tools
+    description: "An address on the protected list cannot be blocked."
+    references: ["Written together with jt-waf-mgr 4.x rule 134789"]
+  sigma_id: jt-waf-mgr-134789
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: block.ended_protected}
+    crit: {log.level: crit}
+  tags: [jt.rule.134789, jt.pack.jt-waf-mgr]
+
+# --- Core Rule Set and nginx packages
+
+- metadata:
+    title: "jt-waf-mgr: CRS {{rule.version}} is downloaded, verified and ready to be proposed"
+    author: Jason Tools
+    description: "Nothing has changed on the sites yet."
+    references: ["Written together with jt-waf-mgr 4.x rule 134792"]
+  sigma_id: jt-waf-mgr-134792
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: crs.staged}
+    crit: {log.level: crit}
+  tags: [jt.rule.134792, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: CRS release {{rule.version}} failed signature verification"
+    author: Jason Tools
+    description: "The release file was changed or is not from the CRS project."
+    references: ["Written together with jt-waf-mgr 4.x rule 134793"]
+  sigma_id: jt-waf-mgr-134793
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: crs.signature_bad}
+  mitre:
+    tactic: {id: [TA0001], name: [Initial Access]}
+    technique: {id: [T1195], name: [Supply Chain Compromise]}
+    subtechnique: {id: [T1195.002], name: [Compromise Software Supply Chain]}
+  tags: [jt.rule.134793, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: nginx package could not be held on {{observer.name}}"
+    author: Jason Tools
+    description: "A system update may install an nginx version the ModSecurity module does not fit."
+    references: ["Written together with jt-waf-mgr 4.x rule 134794"]
+  sigma_id: jt-waf-mgr-134794
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: nginx.hold_failed}
+    crit: {log.level: crit}
+  tags: [jt.rule.134794, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: the country list could not be applied to nginx on {{observer.name}}"
+    author: Jason Tools
+    description: "The previous list stays active."
+    references: ["Written together with jt-waf-mgr 4.x rule 134795"]
+  sigma_id: jt-waf-mgr-134795
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: countries.apply_failed}
+  tags: [jt.rule.134795, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: nginx module added to the trusted list on {{observer.name}}"
+    author: Jason Tools
+    description: "Done on the command line by root. nginx may load this module from now on."
+    references: ["Written together with jt-waf-mgr 4.x rule 134796"]
+  sigma_id: jt-waf-mgr-134796
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: nginx_module_trusted}
+    crit: {log.level: crit}
+  tags: [jt.rule.134796, jt.pack.jt-waf-mgr]
+
+# --- any other record with severity crit; excludes only what a rule above takes together with crit
+
+- metadata:
+    title: "jt-waf-mgr: critical record {{event.action}} by {{user.name}} on {{observer.name}}"
+    author: Jason Tools
+    description: "Any record with severity crit that has no rule of its own."
+    references: ["Written together with jt-waf-mgr 4.x rule 134707"]
+  sigma_id: jt-waf-mgr-134707
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and crit and not integ and not named and not other
+    waf: {event.dataset: jt_waf_mgr.audit}
+    crit: {log.level: crit}
+    integ: {event.action|startswith: 'integrity.', event.action|endswith: _failed}
+    named: {event.action: [account.locked, backup.failed, auth.step_up_locked, change.apply_blocked_drift, change.drift_overwritten, change.result_error, change.apply_failed, waf.pause_apply_failed, block.apply_failed, crs.signature_bad, countries.apply_failed, audit_rewind, system.version_changed]}
+    other: {tags: [jt-waf-mgr.check-failed, jt-waf-mgr.db-check, jt-waf-mgr.pause-all, jt-waf-mgr.pause-no-end, jt-waf-mgr.syslog-off, jt-waf-mgr.alert-critical, jt-waf-mgr.alert-config-outside]}
+  tags: [jt.rule.134707, jt.pack.jt-waf-mgr]

@@ -365,14 +365,9 @@
   {
    "log": "Nov 19 00:30:00 web1 kernel: [123.456] php-fpm8.3[5678]: segfault at 0 ip 000055d1c0a1b2c3 sp 00007ffd error 4 in php-fpm8.3[55d1c0a00000+100000]",
    "location": "/var/log/syslog",
-   "expect_rule": "1010",
-   "expect_level": 5,
-   "note": "1.2: other programs stay with the built-in rule",
-   "with_all_packs": {
-    "expect_rule": "133126",
-    "expect_level": 10,
-    "why": "jt-php takes a PHP process's kernel segfault"
-   }
+   "expect_rule": "133126",
+   "expect_level": 10,
+   "note": "1.2: another program than nginx: not a jt-web rule (jt-php takes it when installed, as here; 1010 without)"
   },
   {
    "log": "198.51.100.7 www.example.com - alice [20/Nov/2026:14:45:46 +0800] \"PUT /remote.php/dav/files/alice/blog/2017-03-30-openvas-9-dashboard.html HTTP/1.1\" 204 0 2590 598 983538 \"-\" \"Mozilla/5.0 (Macintosh) mirall/35.0.3 (Nextcloud, macos-24.6.0)\"",
@@ -825,13 +820,1586 @@
    "expect_rule": "31108",
    "expect_level": 0,
    "note": "1.3: NEGATIVE: a PHP file synced into Nextcloud through WebDAV is stored, not run"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:01.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0001-000000000100}",
+     "ProcessId": "5001",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c \"C:\\site\\nightly.bat\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0001-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000001"
+    }
+   },
+   "expect_rule": "133004",
+   "note": "1.4 w3wp: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:02.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0002-000000000100}",
+     "ProcessId": "5002",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c \"C:\\site\\nightly.bat\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0002-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\nginx\\nginx.exe",
+     "ParentCommandLine": "nginx.exe",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000002"
+    }
+   },
+   "expect_rule": "133004",
+   "note": "1.4 nginx: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:03.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0003-000000000100}",
+     "ProcessId": "5003",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c \"C:\\site\\nightly.bat\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0003-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\caddy\\caddy.exe",
+     "ParentCommandLine": "caddy.exe run --config Caddyfile",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000003"
+    }
+   },
+   "expect_rule": "133004",
+   "note": "1.4 caddy: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:04.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0004-000000000100}",
+     "ProcessId": "5004",
+     "User": "NT AUTHORITY\\LOCAL SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c \"C:\\site\\nightly.bat\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0004-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Apache Software Foundation\\Tomcat 10.1\\bin\\Tomcat10.exe",
+     "ParentCommandLine": "\"C:\\Program Files\\Apache Software Foundation\\Tomcat 10.1\\bin\\Tomcat10.exe\" //RS//Tomcat10",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000004"
+    }
+   },
+   "expect_rule": "133004",
+   "note": "1.4 tomcat: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:05.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0005-000000000100}",
+     "ProcessId": "5005",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c \"C:\\site\\nightly.bat\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0005-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\ColdFusion2023\\cfusion\\bin\\coldfusion.exe",
+     "ParentCommandLine": "coldfusion.exe -start",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000005"
+    }
+   },
+   "expect_rule": "133004",
+   "note": "1.4 cf: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:06.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0006-000000000100}",
+     "ProcessId": "5006",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0006-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000006"
+    },
+    "data_b64": {
+     "CommandLine": "ImNtZC5leGUiIC9jIHdob2FtaQ=="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 w3wp: shell with a discovery command",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:07.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000100}",
+     "ProcessId": "5007",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\whoami.exe",
+     "OriginalFileName": "whoami.exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000007"
+    },
+    "data_b64": {
+     "CommandLine": "d2hvYW1pIC9hbGw="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 w3wp: discovery tool without a shell",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:08.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0008-000000000100}",
+     "ProcessId": "5008",
+     "User": "NT AUTHORITY\\LOCAL SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0008-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Apache Software Foundation\\Tomcat 10.1\\bin\\Tomcat10.exe",
+     "ParentCommandLine": "\"C:\\Program Files\\Apache Software Foundation\\Tomcat 10.1\\bin\\Tomcat10.exe\" //RS//Tomcat10",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000008"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyBpcGNvbmZpZyAvYWxsICYgbmV0IHVzZXI="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 Tomcat service: discovery through a shell",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:09.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0009-000000000100}",
+     "ProcessId": "5009",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+     "OriginalFileName": "PowerShell.EXE",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0009-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\nginx\\nginx.exe",
+     "ParentCommandLine": "nginx.exe",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000009"
+    },
+    "data_b64": {
+     "CommandLine": "cG93ZXJzaGVsbCAtYyAiKE5ldy1PYmplY3QgTmV0LldlYkNsaWVudCkuRG93bmxvYWRTdHJpbmcoJ2h0dHA6Ly8yMDMuMC4xMTMuOS9hJyki"
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 nginx: download through PowerShell",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:10.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0010-000000000100}",
+     "ProcessId": "5010",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0010-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000A"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kIC9jIG5ldCB1c2VyIGJhY2t1cDIgRXhhbXBsZTEgL2FkZA=="
+    }
+   },
+   "expect_rule": "133006",
+   "note": "1.4 w3wp: account created",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:11.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0011-000000000100}",
+     "ProcessId": "5011",
+     "User": "NT SERVICE\\MSSQLSERVER",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0011-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe",
+     "ParentCommandLine": "\"sqlservr.exe\" -sMSSQLSERVER",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000B"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3Ncc3lzdGVtMzJcY21kLmV4ZSIgL2MgbmV0IGxvY2FsZ3JvdXAgYWRtaW5pc3RyYXRvcnMgc3ZjMiAvYWRk"
+    }
+   },
+   "expect_rule": "133006",
+   "note": "1.4 SQL Server: account added to a group",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:07.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000100}",
+     "ProcessId": "5007",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\whoami.exe",
+     "OriginalFileName": "whoami.exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000007"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3NcU3lzdGVtMzJcd2hvYW1pLmV4ZSIgL2FsbA=="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 quoted full path: discovery command",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:07.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000100}",
+     "ProcessId": "5007",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\whoami.exe",
+     "OriginalFileName": "whoami.exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000007"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3NcU3lzdGVtMzJcd2hvYW1pLmV4ZSI="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 quoted full path at the end of the command line",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:07.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000100}",
+     "ProcessId": "5007",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\System32\\net.exe",
+     "OriginalFileName": "net.exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0007-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000007"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3NcU3lzdGVtMzJcbmV0LmV4ZSIgdXNlcg=="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 quoted full path: net user",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:11.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0011-000000000100}",
+     "ProcessId": "5011",
+     "User": "NT SERVICE\\MSSQLSERVER",
+     "Image": "C:\\Windows\\System32\\net.exe",
+     "OriginalFileName": "net.exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0011-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe",
+     "ParentCommandLine": "\"sqlservr.exe\" -sMSSQLSERVER",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000B"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3NcU3lzdGVtMzJcbmV0LmV4ZSIgbG9jYWxncm91cCBhZG1pbmlzdHJhdG9ycyBzdmMyIC9hZGQ="
+    }
+   },
+   "expect_rule": "133006",
+   "note": "1.4 quoted full path: account added to a group",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:12.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0012-000000000100}",
+     "ProcessId": "5012",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\inetpub\\logs\\report.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0012-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000C"
+    },
+    "data_b64": {
+     "CommandLine": "cmVwb3J0LmV4ZSAvYyBlY2hvIDE="
+    }
+   },
+   "expect_rule": "133035",
+   "note": "1.4 w3wp: renamed cmd.exe",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:13.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0013-000000000100}",
+     "ProcessId": "5013",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\Temp\\svc.exe",
+     "OriginalFileName": "-",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0013-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000D"
+    },
+    "data_b64": {
+     "CommandLine": "QzpcV2luZG93c1xUZW1wXHN2Yy5leGU="
+    }
+   },
+   "expect_rule": "133036",
+   "note": "1.4 w3wp: program from a temporary directory",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:14.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0014-000000000100}",
+     "ProcessId": "5014",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\inetpub\\wwwroot\\shop\\uploads\\a.exe",
+     "OriginalFileName": "-",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0014-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000E"
+    },
+    "data_b64": {
+     "CommandLine": "YS5leGU="
+    }
+   },
+   "expect_rule": "133036",
+   "note": "1.4 w3wp: program from an upload directory",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:15.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0015-000000000100}",
+     "ProcessId": "5015",
+     "User": "NT SERVICE\\MSSQLSERVER",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0015-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe",
+     "ParentCommandLine": "\"sqlservr.exe\" -sMSSQLSERVER",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000000F"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3Ncc3lzdGVtMzJcY21kLmV4ZSIgL2MgZGlyIEQ6XEJhY2t1cA=="
+    }
+   },
+   "expect_rule": "133007",
+   "note": "1.4 SQL Server: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:16.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0016-000000000100}",
+     "ProcessId": "5016",
+     "User": "NT SERVICE\\MSSQLSERVER",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0016-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\sqlservr.exe",
+     "ParentCommandLine": "\"sqlservr.exe\" -sMSSQLSERVER",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000010"
+    },
+    "data_b64": {
+     "CommandLine": "IkM6XFdpbmRvd3Ncc3lzdGVtMzJcY21kLmV4ZSIgL2Mgd2hvYW1p"
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 SQL Server: shell with a discovery command",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:17.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0017-000000000100}",
+     "ProcessId": "5017",
+     "User": "IIS APPPOOL\\Reports",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c C:\\site\\report.cmd",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0017-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000011"
+    }
+   },
+   "expect_rule": "133005",
+   "note": "1.4 approved application pool",
+   "expect_level": 3
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:18.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0018-000000000100}",
+     "ProcessId": "5018",
+     "User": "IIS APPPOOL\\Reports",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0018-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000012"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB3aG9hbWk="
+    }
+   },
+   "expect_rule": "133003",
+   "note": "1.4 approved application pool: discovery still alerts",
+   "expect_level": 13
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:19.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0019-000000000100}",
+     "ProcessId": "5019",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0019-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe",
+     "ParentCommandLine": "\"java.exe\" -Dcatalina.home=C:\\tomcat org.apache.catalina.startup.Bootstrap start",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000013"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB3aG9hbWk="
+    }
+   },
+   "expect_rule": "133009",
+   "note": "1.4 java running Tomcat: discovery",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:20.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0020-000000000100}",
+     "ProcessId": "5020",
+     "User": "NT AUTHORITY\\NETWORK SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0020-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\nodejs\\node.exe",
+     "ParentCommandLine": "\"C:\\Program Files\\nodejs\\node.exe\" C:\\apps\\portal\\server.js",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000014"
+    },
+    "data_b64": {
+     "CommandLine": "QzpcV2luZG93c1xzeXN0ZW0zMlxjbWQuZXhlIC9kIC9zIC9jICJuZXQgdXNlciI="
+    }
+   },
+   "expect_rule": "133009",
+   "note": "1.4 node server: discovery",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:21.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0021-000000000100}",
+     "ProcessId": "5021",
+     "User": "NT AUTHORITY\\NETWORK SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0021-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Python312\\python.exe",
+     "ParentCommandLine": "C:\\Python312\\python.exe -m uvicorn portal:app --port 8000",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000015"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyBxdXNlcg=="
+    }
+   },
+   "expect_rule": "133009",
+   "note": "1.4 uvicorn: discovery",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:22.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0022-000000000100}",
+     "ProcessId": "5022",
+     "User": "NT AUTHORITY\\NETWORK SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0022-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Ruby33-x64\\bin\\ruby.exe",
+     "ParentCommandLine": "ruby.exe bin/puma -C config/puma.rb",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000016"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB3aG9hbWk="
+    }
+   },
+   "expect_rule": "133009",
+   "note": "1.4 puma: discovery",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:23.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0023-000000000100}",
+     "ProcessId": "5023",
+     "User": "NT AUTHORITY\\NETWORK SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0023-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\dotnet\\dotnet.exe",
+     "ParentCommandLine": "\"dotnet\" C:\\apps\\portal\\Portal.dll",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000017"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB3aG9hbWk="
+    }
+   },
+   "expect_rule": "133009",
+   "note": "1.4 dotnet application: discovery",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:24.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0024-000000000100}",
+     "ProcessId": "5024",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c C:\\apps\\export.bat 2026",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0024-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe",
+     "ParentCommandLine": "\"java.exe\" -Dcatalina.home=C:\\tomcat org.apache.catalina.startup.Bootstrap start",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000018"
+    }
+   },
+   "expect_rule": "133033",
+   "note": "1.4 java running Tomcat: script",
+   "expect_level": 5
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:25.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0025-000000000100}",
+     "ProcessId": "5025",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0025-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Apache24\\bin\\httpd.exe",
+     "ParentCommandLine": "\"C:\\Apache24\\bin\\httpd.exe\" -k runservice",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000019"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyBlY2hvIDE="
+    }
+   },
+   "expect_rule": "133160",
+   "note": "1.4 httpd: jt-php takes it when installed",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:26.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0026-000000000100}",
+     "ProcessId": "5026",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c C:\\site\\job.bat",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0026-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\php\\php.exe",
+     "ParentCommandLine": "php.exe C:\\site\\artisan queue:work",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001A"
+    }
+   },
+   "expect_rule": "133161",
+   "note": "1.4 php.exe: jt-php takes it when installed",
+   "expect_level": 6
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:27.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0027-000000000100}",
+     "ProcessId": "5027",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+     "OriginalFileName": "csc.exe",
+     "CommandLine": "\"csc.exe\" /noconfig /fullpaths @\"C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\root\\1a2b\\3c4d\\whoami-page.cmdline\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0027-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001B"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: ASP.NET compiling a page"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:28.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0028-000000000100}",
+     "ProcessId": "5028",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Program Files\\wkhtmltopdf\\bin\\wkhtmltopdf.exe",
+     "OriginalFileName": "-",
+     "CommandLine": "\"wkhtmltopdf.exe\" --hostname-check https://shop.example.com/invoice/7 -",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0028-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001C"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: PDF helper"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:29.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0029-000000000100}",
+     "ProcessId": "5029",
+     "User": "IIS APPPOOL\\Shop",
+     "Image": "C:\\Program Files\\PHP\\8.4\\php-cgi.exe",
+     "OriginalFileName": "-",
+     "CommandLine": "\"C:\\Program Files\\PHP\\8.4\\php-cgi.exe\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0029-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "ParentCommandLine": "c:\\windows\\system32\\inetsrv\\w3wp.exe -ap \"Shop\" -v \"v4.0\" -h \"C:\\inetpub\\temp\\apppools\\Shop\\Shop.config\"",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001D"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: FastCGI worker"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:30.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0030-000000000100}",
+     "ProcessId": "5030",
+     "User": "NT SERVICE\\SQLSERVERAGENT",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c D:\\jobs\\cleanup.bat",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0030-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\SQLAGENT.EXE",
+     "ParentCommandLine": "\"SQLAGENT.EXE\" -i MSSQLSERVER",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001E"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: SQL Agent job (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:31.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0031-000000000100}",
+     "ProcessId": "5031",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c build.bat",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0031-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe",
+     "ParentCommandLine": "\"java.exe\" -jar \"C:\\Jenkins\\jenkins.war\" --httpPort=8080",
+     "Hashes": "SHA256=000000000000000000000000000000000000000000000000000000000000001F"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: Jenkins build step (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:32.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0032-000000000100}",
+     "ProcessId": "5032",
+     "User": "CORP\\alice",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c dir",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0032-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\Java\\jdk-21\\bin\\java.exe",
+     "ParentCommandLine": "java.exe -jar C:\\tools\\editor.jar",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000020"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: desktop Java program (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:33.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0033-000000000100}",
+     "ProcessId": "5033",
+     "User": "NT AUTHORITY\\NETWORK SERVICE",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "C:\\Windows\\system32\\cmd.exe /d /s /c \"convert in.png out.jpg\"",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0033-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\nodejs\\node.exe",
+     "ParentCommandLine": "\"C:\\Program Files\\nodejs\\node.exe\" C:\\apps\\portal\\server.js",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000021"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: node server starting a helper (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:34.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0034-000000000100}",
+     "ProcessId": "5034",
+     "User": "CORP\\alice",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /d /s /c vite build",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0034-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\nodejs\\node.exe",
+     "ParentCommandLine": "\"node.exe\" \"C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js\" run build",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000022"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: npm build (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "1",
+    "data": {
+     "UtcTime": "2026-12-22 02:00:35.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6700-0035-000000000100}",
+     "ProcessId": "5035",
+     "User": "CORP\\alice",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "OriginalFileName": "Cmd.Exe",
+     "CommandLine": "cmd.exe /c tsc -p .",
+     "IntegrityLevel": "High",
+     "ParentProcessGuid": "{0f1e2d3c-0000-6700-0035-000000000200}",
+     "ParentProcessId": "3100",
+     "ParentImage": "C:\\Program Files\\dotnet\\dotnet.exe",
+     "ParentCommandLine": "\"dotnet.exe\" \"C:\\Program Files\\dotnet\\sdk\\9.0.100\\MSBuild.dll\" /nologo Portal.csproj",
+     "Hashes": "SHA256=0000000000000000000000000000000000000000000000000000000000000023"
+    }
+   },
+   "expect_rule": "92052",
+   "note": "1.4 negative: dotnet build (built-in rule only)",
+   "expect_level": 4
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "3",
+    "data": {
+     "UtcTime": "2026-12-22 03:00:36.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6701-0036-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+     "User": "IIS APPPOOL\\Shop",
+     "Protocol": "tcp",
+     "Initiated": "true",
+     "SourceIsIpv6": "false",
+     "SourceIp": "10.0.20.5",
+     "SourcePort": "50111",
+     "DestinationIsIpv6": "false",
+     "DestinationIp": "203.0.113.9",
+     "DestinationPort": "443"
+    }
+   },
+   "expect_rule": "133038",
+   "note": "1.4 PowerShell of an application pool connects out",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "3",
+    "data": {
+     "UtcTime": "2026-12-22 03:00:37.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6701-0037-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\cmd.exe",
+     "User": "NT SERVICE\\MSSQLSERVER",
+     "Protocol": "tcp",
+     "Initiated": "true",
+     "SourceIsIpv6": "false",
+     "SourceIp": "10.0.20.5",
+     "SourcePort": "50111",
+     "DestinationIsIpv6": "false",
+     "DestinationIp": "10.0.20.77",
+     "DestinationPort": "8443"
+    }
+   },
+   "expect_rule": "133038",
+   "note": "1.4 cmd of SQL Server connects to an internal address",
+   "expect_level": 12
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "3",
+    "data": {
+     "UtcTime": "2026-12-22 03:00:38.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6701-0038-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+     "User": "IIS APPPOOL\\Shop",
+     "Protocol": "tcp",
+     "Initiated": "true",
+     "SourceIsIpv6": "false",
+     "SourceIp": "10.0.20.5",
+     "SourcePort": "50111",
+     "DestinationIsIpv6": "false",
+     "DestinationIp": "127.0.0.1",
+     "DestinationPort": "443"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: loopback"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "3",
+    "data": {
+     "UtcTime": "2026-12-22 03:00:39.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6701-0039-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "User": "IIS APPPOOL\\Shop",
+     "Protocol": "tcp",
+     "Initiated": "true",
+     "SourceIsIpv6": "false",
+     "SourceIp": "10.0.20.5",
+     "SourcePort": "50111",
+     "DestinationIsIpv6": "false",
+     "DestinationIp": "10.0.20.9",
+     "DestinationPort": "443"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: the site itself calling a service"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "3",
+    "data": {
+     "UtcTime": "2026-12-22 03:00:40.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6701-0040-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+     "User": "NT AUTHORITY\\SYSTEM",
+     "Protocol": "tcp",
+     "Initiated": "true",
+     "SourceIsIpv6": "false",
+     "SourceIp": "10.0.20.5",
+     "SourcePort": "50111",
+     "DestinationIsIpv6": "false",
+     "DestinationIp": "203.0.113.9",
+     "DestinationPort": "443"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: PowerShell of another service"
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-22 03:10:41.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6702-0041-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "TargetFilename": "C:\\inetpub\\wwwroot\\shop\\images\\logo.aspx",
+     "CreationUtcTime": "2026-12-22 03:10:00.000",
+     "User": "IIS APPPOOL\\Shop"
+    }
+   },
+   "expect_rule": "133037",
+   "note": "1.4 w3wp writes a script",
+   "expect_level": 6
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-22 03:10:42.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6702-0042-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "TargetFilename": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\root\\1a\\App_Web_x.dll",
+     "CreationUtcTime": "2026-12-22 03:10:00.000",
+     "User": "IIS APPPOOL\\Shop"
+    }
+   },
+   "expect_rule": "92217",
+   "note": "1.4 negative: compiled page (built-in rule only)",
+   "expect_level": 6
+  },
+  {
+   "win": {
+    "sysmon": true,
+    "event_id": "11",
+    "data": {
+     "UtcTime": "2026-12-22 03:10:43.100",
+     "ProcessGuid": "{0f1e2d3c-0000-6702-0043-000000000100}",
+     "ProcessId": "4100",
+     "Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "TargetFilename": "C:\\inetpub\\wwwroot\\shop\\uploads\\photo.jpg",
+     "CreationUtcTime": "2026-12-22 03:10:00.000",
+     "User": "IIS APPPOOL\\Shop"
+    }
+   },
+   "expect_rule": "none",
+   "note": "1.4 negative: an uploaded picture"
+  },
+  {
+   "win": {
+    "channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "event_id": "4688",
+    "data": {
+     "SubjectUserSid": "S-1-5-82-1",
+     "SubjectUserName": "WEB01$",
+     "SubjectDomainName": "CORP",
+     "SubjectLogonId": "0x3e4",
+     "NewProcessId": "0xfcc",
+     "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+     "TokenElevationType": "%%1936",
+     "ProcessId": "0xc1c",
+     "TargetUserSid": "S-1-0-0",
+     "TargetUserName": "-",
+     "TargetDomainName": "-",
+     "TargetLogonId": "0x0",
+     "ParentProcessName": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "MandatoryLabel": "S-1-16-12288",
+     "CommandLine": ""
+    }
+   },
+   "expect_rule": "133043",
+   "expect_level": 12,
+   "note": "1.4 4688 without a command line"
+  },
+  {
+   "win": {
+    "channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "event_id": "4688",
+    "data": {
+     "SubjectUserSid": "S-1-5-82-1",
+     "SubjectUserName": "WEB01$",
+     "SubjectDomainName": "CORP",
+     "SubjectLogonId": "0x3e4",
+     "NewProcessId": "0xfcd",
+     "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+     "TokenElevationType": "%%1936",
+     "ProcessId": "0xc1c",
+     "TargetUserSid": "S-1-0-0",
+     "TargetUserName": "-",
+     "TargetDomainName": "-",
+     "TargetLogonId": "0x0",
+     "ParentProcessName": "C:\\Program Files\\Apache Software Foundation\\Tomcat 10.1\\bin\\Tomcat10.exe",
+     "MandatoryLabel": "S-1-16-12288"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB3aG9hbWk="
+    }
+   },
+   "expect_rule": "133044",
+   "expect_level": 13,
+   "note": "1.4 4688 with a discovery command"
+  },
+  {
+   "win": {
+    "channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "event_id": "4688",
+    "data": {
+     "SubjectUserSid": "S-1-5-82-1",
+     "SubjectUserName": "WEB01$",
+     "SubjectDomainName": "CORP",
+     "SubjectLogonId": "0x3e4",
+     "NewProcessId": "0xfce",
+     "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+     "TokenElevationType": "%%1936",
+     "ProcessId": "0xc1c",
+     "TargetUserSid": "S-1-0-0",
+     "TargetUserName": "-",
+     "TargetDomainName": "-",
+     "TargetLogonId": "0x0",
+     "ParentProcessName": "C:\\Apache24\\bin\\httpd.exe",
+     "MandatoryLabel": "S-1-16-12288"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyB4LmJhdA=="
+    }
+   },
+   "expect_rule": "133043",
+   "expect_level": 12,
+   "note": "1.4 4688: Apache starts a shell"
+  },
+  {
+   "win": {
+    "channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "event_id": "4688",
+    "data": {
+     "SubjectUserSid": "S-1-5-82-1",
+     "SubjectUserName": "Reports",
+     "SubjectDomainName": "CORP",
+     "SubjectLogonId": "0x3e4",
+     "NewProcessId": "0xfcf",
+     "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+     "TokenElevationType": "%%1936",
+     "ProcessId": "0xc1c",
+     "TargetUserSid": "S-1-0-0",
+     "TargetUserName": "-",
+     "TargetDomainName": "-",
+     "TargetLogonId": "0x0",
+     "ParentProcessName": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+     "MandatoryLabel": "S-1-16-12288"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyBDOlxzaXRlXHJlcG9ydC5jbWQ="
+    }
+   },
+   "expect_rule": "133045",
+   "expect_level": 3,
+   "note": "1.4 4688: approved account"
+  },
+  {
+   "win": {
+    "channel": "Security",
+    "provider": "Microsoft-Windows-Security-Auditing",
+    "event_id": "4688",
+    "data": {
+     "SubjectUserSid": "S-1-5-82-1",
+     "SubjectUserName": "WEB01$",
+     "SubjectDomainName": "CORP",
+     "SubjectLogonId": "0x3e4",
+     "NewProcessId": "0xfd0",
+     "NewProcessName": "C:\\Windows\\System32\\cmd.exe",
+     "TokenElevationType": "%%1936",
+     "ProcessId": "0xc1c",
+     "TargetUserSid": "S-1-0-0",
+     "TargetUserName": "-",
+     "TargetDomainName": "-",
+     "TargetLogonId": "0x0",
+     "ParentProcessName": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.MSSQLSERVER\\MSSQL\\Binn\\SQLAGENT.EXE",
+     "MandatoryLabel": "S-1-16-12288"
+    },
+    "data_b64": {
+     "CommandLine": "Y21kLmV4ZSAvYyBqb2IuYmF0"
+    }
+   },
+   "expect_rule": "67027",
+   "expect_level": 3,
+   "note": "1.4 negative: 4688 for a SQL Agent job (built-in rule)"
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA0OTo3NDkpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNDkgYXVpZD00Mjk0OTY3Mjk1IHVpZD0xMDEgZ2lkPTEwMSBldWlkPTEwMSBzdWlkPTEwMSBmc3VpZD0xMDEgZWdpZD0xMDEgc2dpZD0xMDEgZnNnaWQ9MTAxIHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0ic2giIGV4ZT0iL3Vzci9iaW4vZGFzaCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA0OTo3NDkpOiBhcmdjPTMgYTA9InNoIiBhMT0iLWMiIGEyPTZDNzMyMDJENkM2MSB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNDk6NzQ5KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDQ5Ojc0OSk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9kYXNoIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA0OTo3NDkpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133017",
+   "note": "1.4 nginx account: a shell alone",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1MDo3NTApOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTAgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InB5dGhvbjMiIGV4ZT0iL3Vzci9iaW4vcHl0aG9uMy4xMiIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1MDo3NTApOiBhcmdjPTIgYTA9InB5dGhvbjMiIGExPSJ4LnB5IiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTA6NzUwKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDUwOjc1MCk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9weXRob24zLjEyIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1MDo3NTApOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133017",
+   "note": "1.4 web account: python started",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1MTo3NTEpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTEgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09Indob2FtaSIgZXhlPSIvdXNyL2Jpbi93aG9hbWkiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTE6NzUxKTogYXJnYz0xIGEwPSJ3aG9hbWkiIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1MTo3NTEpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTE6NzUxKTogaXRlbT0wIG5hbWU9Ii91c3IvYmluL3dob2FtaSIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTE6NzUxKTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133019",
+   "note": "1.4 web account: whoami",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Mjo3NTIpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTIgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09ImlkIiBleGU9Ii9iaW4vYnVzeWJveCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Mjo3NTIpOiBhcmdjPTEgYTA9ImlkIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTI6NzUyKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDUyOjc1Mik6IGl0ZW09MCBuYW1lPSIvYmluL2J1c3lib3giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDUyOjc1Mik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133019",
+   "note": "1.4 web account: id under busybox",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Mzo3NTMpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTMgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0wIHN1aWQ9MzMgZnN1aWQ9MzMgZWdpZD0zMyBzZ2lkPTMzIGZzZ2lkPTMzIHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0ic3VkbyIgZXhlPSIvdXNyL2Jpbi9zdWRvIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfZXhlYyIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDUzOjc1Myk6IGFyZ2M9MyBhMD0ic3VkbyIgYTE9Ii1uIiBhMj0idHJ1ZSIgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDUzOjc1Myk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Mzo3NTMpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vc3VkbyIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTM6NzUzKTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133019",
+   "note": "1.4 web account: sudo, euid already raised",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1NDo3NTQpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTQgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InVuYW1lIiBleGU9Ii91c3IvYmluL3VuYW1lIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfZXhlYyIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU0Ojc1NCk6IGFyZ2M9MiBhMD0idW5hbWUiIGExPSItcyIgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU0Ojc1NCk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1NDo3NTQpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vdW5hbWUiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU0Ojc1NCk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133024",
+   "note": "1.4 web account: uname alone (also Tomcat start scripts)",
+   "expect_level": 6
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1NTo3NTUpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTUgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09IndnZXQiIGV4ZT0iL3Vzci9iaW4vd2dldCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1NTo3NTUpOiBhcmdjPTMgYTA9IndnZXQiIGExPSItcSIgYTI9Imh0dHA6Ly8yMDMuMC4xMTMuOS9hIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTU6NzU1KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU1Ojc1NSk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93Z2V0IiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1NTo3NTUpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133027",
+   "note": "1.4 web account: wget",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Njo3NTYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTYgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09Im5jIiBleGU9Ii91c3IvYmluL25jLm9wZW5ic2QiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTY6NzU2KTogYXJnYz0zIGEwPSJuYyIgYTE9IjIwMy4wLjExMy45IiBhMj0iNDQzIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTY6NzU2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU2Ojc1Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9uYy5vcGVuYnNkIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Njo3NTYpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133026",
+   "note": "1.4 web account: netcat",
+   "expect_level": 13
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Nzo3NTcpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTcgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iYmFzaCIgZXhlPSIvdXNyL2Jpbi9iYXNoIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfYXBwIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTc6NzU3KTogYXJnYz0zIGEwPSJiYXNoIiBhMT0iLWMiIGEyPTY1Nzg2NTYzMjAzMzNDM0UyRjY0NjU3NjJGNzQ2MzcwMkYzMjMwMzMyRTMwMkUzMTMxMzMyRTM5MkYzNDM0MzMgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU3Ojc1Nyk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1Nzo3NTcpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vYmFzaCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTc6NzU3KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133026",
+   "note": "1.4 application account: network device of bash in the command line",
+   "expect_level": 13
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1ODo3NTgpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTggYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0idXNlcmFkZCIgZXhlPSIvdXNyL3NiaW4vdXNlcmFkZCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU4Ojc1OCk6IGFyZ2M9MiBhMD0idXNlcmFkZCIgYTE9InN2YzIiIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1ODo3NTgpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTg6NzU4KTogaXRlbT0wIG5hbWU9Ii91c3Ivc2Jpbi91c2VyYWRkIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1ODo3NTgpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133029",
+   "note": "1.4 application account: useradd",
+   "expect_level": 13
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1OTo3NTkpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNTkgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InVwZCIgZXhlPSIvdG1wLy54L3VwZCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA1OTo3NTkpOiBhcmdjPTEgYTA9Ii90bXAvLngvdXBkIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTk6NzU5KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDU5Ojc1OSk6IGl0ZW09MCBuYW1lPSIvdG1wLy54L3VwZCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNTk6NzU5KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133031",
+   "note": "1.4 web account: program in /tmp",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2MDo3NjApOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjAgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0icnVuLnNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9hcHAiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2MDo3NjApOiBhcmdjPTIgYTA9Ii9iaW4vYmFzaCIgYTE9Ii4vcnVuLnNoIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjA6NzYwKTogY3dkPSIvdG1wIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDYwOjc2MCk6IGl0ZW09MCBuYW1lPSIuL3J1bi5zaCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjA6NzYwKTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133031",
+   "note": "1.4 application account: script in /tmp, relative path",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2MTo3NjEpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjEgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iYS5zaCIgZXhlPSIvdXNyL2Jpbi9kYXNoIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfYXBwIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjE6NzYxKTogYXJnYz0yIGEwPSIvYmluL3NoIiBhMT0iL3Nydi9wb3J0YWwvdXBsb2Fkcy9hLnNoIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjE6NzYxKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDYxOjc2MSk6IGl0ZW09MCBuYW1lPSIvc3J2L3BvcnRhbC91cGxvYWRzL2Euc2giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDYxOjc2MSk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133031",
+   "note": "1.4 application account: script in an upload directory",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Mjo3NjIpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjIgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09ImhlbHBlciIgZXhlPSIvdmFyL3d3dy9odG1sL2NhY2hlL2hlbHBlciIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2V4ZWMiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Mjo3NjIpOiBhcmdjPTEgYTA9Ii4vY2FjaGUvaGVscGVyIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjI6NzYyKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDYyOjc2Mik6IGl0ZW09MCBuYW1lPSIuL2NhY2hlL2hlbHBlciIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MzMgb2dpZD0zMyByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Mjo3NjIpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133032",
+   "note": "1.4 web account runs a file it owns",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Mzo3NjMpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjMgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InJlcG9ydCIgZXhlPSIvdXNyL2xvY2FsL2Jpbi9yZXBvcnQiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjM6NzYzKTogYXJnYz0xIGEwPSJyZXBvcnQiIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Mzo3NjMpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjM6NzYzKTogaXRlbT0wIG5hbWU9Ii91c3IvbG9jYWwvYmluL3JlcG9ydCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjM6NzYzKTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MzMgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133014",
+   "note": "1.4 negative: a program of root whose interpreter belongs to the account",
+   "expect_level": 3
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2NDo3NjQpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjQgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InRhciIgZXhlPSIvdXNyL2Jpbi90YXIiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjQ6NzY0KTogYXJnYz0zIGEwPSJ0YXIiIGExPSJ0ZiIgYTI9ImEudGFyIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjQ6NzY0KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY0Ojc2NCk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi90YXIiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY0Ojc2NCk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133014",
+   "note": "1.4 web account: another program",
+   "expect_level": 3
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2NTo3NjUpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTEgcGlkPTUwNjUgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09Imd1bmljb3JuIiBleGU9Ii91c3IvYmluL3B5dGhvbjMuMTIiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjU6NzY1KTogYXJnYz0zIGEwPSIvdXNyL2Jpbi9weXRob24zIiBhMT0iL3Vzci9iaW4vZ3VuaWNvcm4iIGEyPSJwb3J0YWw6YXBwIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjU6NzY1KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY1Ojc2NSk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9ndW5pY29ybiIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjU6NzY1KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133018",
+   "note": "1.4 service started by systemd",
+   "expect_level": 3
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Njo3NjYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjYgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InNoIiBleGU9Ii91c3IvYmluL2Rhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjY6NzY2KTogYXJnYz0zIGEwPSJzaCIgYTE9Ii1jIiBhMj0yRjc1NzM3MjJGNzM2MjY5NkUyRjczNjU2RTY0NkQ2MTY5NkMyMDJENzQyMDJENjkgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY2Ojc2Nik6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Njo3NjYpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vZGFzaCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjY6NzY2KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133016",
+   "note": "1.4 mail() of a web application",
+   "expect_level": 3
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Nzo3NjcpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjcgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InNoIiBleGU9Ii91c3IvYmluL2Rhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjc6NzY3KTogYXJnYz0zIGEwPSJzaCIgYTE9Ii1jIiBhMj0yRjc1NzM3MjJGNjI2OTZFMkY2MzZGNkU3NjY1NzI3NDIwMjc2OTZFMjAzMTJFNzA2RTY3MjcyMDJENzI2NTczNjk3QTY1MjAzMTMwMzA3ODMxMzAzMDIwNkY3NTc0MkU2QTcwNjcyMDMyM0UyNjMxIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2Nzo3NjcpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjc6NzY3KTogaXRlbT0wIG5hbWU9Ii91c3IvYmluL2Rhc2giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY3Ojc2Nyk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133016",
+   "note": "1.4 image conversion with stderr merged",
+   "expect_level": 3
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2ODo3NjgpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjggYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InNoIiBleGU9Ii91c3IvYmluL2Rhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjg6NzY4KTogYXJnYz0zIGEwPSJzaCIgYTE9Ii1jIiBhMj0yRjc1NzM3MjJGNjI2OTZFMkY2MzZGNkU3NjY1NzI3NDIwNjEyRTcwNkU2NzIwNjIyRTZBNzA2NzNCMjA2QzczIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2ODo3NjgpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjg6NzY4KTogaXRlbT0wIG5hbWU9Ii91c3IvYmluL2Rhc2giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY4Ojc2OCk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133017",
+   "note": "1.4 helper followed by a second command",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2OTo3NjkpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNjkgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InNoIiBleGU9Ii91c3IvYmluL2Rhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjk6NzY5KTogYXJnYz0zIGEwPSJzaCIgYTE9Ii1jIiBhMj0yRjc1NzM3MjJGNjI2OTZFMkY2MzZGNkU3NjY1NzI3NDIwNjEyRTcwNkU2NzIwNjIyRTZBNzA2NzIwM0UyMDYzMkU3MDY4NzAgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDY5Ojc2OSk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA2OTo3NjkpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vZGFzaCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNjk6NzY5KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133017",
+   "note": "1.4 helper with output redirected to a file",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3MDo3NzApOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzAgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0ic2giIGV4ZT0iL3Vzci9iaW4vZGFzaCIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcwOjc3MCk6IGFyZ2M9MyBhMD0ic2giIGExPSItYyIgYTI9Njc2OTc0MjA3MjY1NzYyRDcwNjE3MjczNjUyMDQ4NDU0MTQ0IHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3MDo3NzApOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzA6NzcwKTogaXRlbT0wIG5hbWU9Ii91c3IvYmluL2Rhc2giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcwOjc3MCk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133015",
+   "note": "1.4 application account: a shell is ordinary",
+   "expect_level": 2
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3MTo3NzEpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzEgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iZmZtcGVnIiBleGU9Ii91c3IvYmluL2ZmbXBlZyIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcxOjc3MSk6IGFyZ2M9MyBhMD0iZmZtcGVnIiBhMT0iLWkiIGEyPSJhLm1wNCIgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcxOjc3MSk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3MTo3NzEpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vZmZtcGVnIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3MTo3NzEpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133015",
+   "note": "1.4 application account: ffmpeg",
+   "expect_level": 2
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Mjo3NzIpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzIgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcyOjc3Mik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzI6NzcyKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcyOjc3Mik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDcyOjc3Mik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133024",
+   "note": "1.4 application account: whoami once",
+   "expect_level": 6
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Mzo3NzMpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzMgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iY3VybCIgZXhlPSIvdXNyL2Jpbi9jdXJsIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfYXBwIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzM6NzczKTogYXJnYz0yIGEwPSJjdXJsIiBhMT0iaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzM6NzczKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDczOjc3Myk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9jdXJsIiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Mzo3NzMpOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133028",
+   "note": "1.4 application account: curl",
+   "expect_level": 5
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3NDo3NzQpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzQgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iZWNobyIgZXhlPSIvdXNyL2Jpbi9lY2hvIiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfYXBwIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzQ6Nzc0KTogYXJnYz0yIGEwPSJlY2hvIiBhMT03ODIwNkI2NTc5M0QyMjZBNzQ1Rjc3NjU2MjVGNjU3ODY1NjMyMjIwNjM2RjZENkQzRDIyNkU2MzIyMjA2NTc4NjUzRDIyMkY3NDZENzAyRjc4MjIgdHlwZT1DV0QgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc0Ojc3NCk6IGN3ZD0iL3Zhci93d3cvaHRtbCIgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3NDo3NzQpOiBpdGVtPTAgbmFtZT0iL3Vzci9iaW4vZWNobyIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzQ6Nzc0KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133015",
+   "note": "1.4 forged: an argument that looks like another record",
+   "expect_level": 2
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3NTo3NzUpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzUgYXVpZD00Mjk0OTY3Mjk1IHVpZD0zMyBnaWQ9MzMgZXVpZD0zMyBzdWlkPTMzIGZzdWlkPTMzIGVnaWQ9MzMgc2dpZD0zMyBmc2dpZD0zMyB0dHk9KG5vbmUpIHNlcz00Mjk0OTY3Mjk1IGNvbW09InNoIiBleGU9Ii91c3IvYmluL2Rhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3BocF9leGVjIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzU6Nzc1KTogYXJnYz0zIGEwPSJzaCIgYTE9Ii1jIiBhMj0ibHMiIHR5cGU9Q1dEIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3NTo3NzUpOiBjd2Q9Ii92YXIvd3d3L2h0bWwiIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzU6Nzc1KTogaXRlbT0wIG5hbWU9Ii91c3IvYmluL2Rhc2giIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc1Ojc3NSk6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133171",
+   "note": "1.4 the key of jt-php stays with jt-php",
+   "expect_level": 12
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogYXJjaD1jMDAwMDAzZSBzeXNjYWxsPTQyIHN1Y2Nlc3M9bm8gZXhpdD0tMTE1IGEwPTMgYTE9NTVkMiBhMj0xMCBhMz0wIGl0ZW1zPTAgcHBpZD00MjQyIHBpZD01OTk5IGF1aWQ9NDI5NDk2NzI5NSB1aWQ9MzMgZ2lkPTMzIGV1aWQ9MzMgc3VpZD0zMyBmc3VpZD0zMyBlZ2lkPTMzIHNnaWQ9MzMgZnNnaWQ9MzMgdHR5PShub25lKSBzZXM9NDI5NDk2NzI5NSBjb21tPSJiYXNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9jb25uZWN0IiB0eXBlPVNPQ0tBRERSIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogc2FkZHI9MDIwMDAxQkJDQjAwNzEwOTAwMDAwMDAwMDAwMDAwMDAgdHlwZT1QUk9DVElUTEUgbXNnPWF1ZGl0KDE3OTI2NDE3MDAuMTo5MDApOiBwcm9jdGl0bGU9ImJhc2gi",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133039",
+   "note": "1.4 bash connects out (IPv4)",
+   "expect_level": 13
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogYXJjaD1jMDAwMDAzZSBzeXNjYWxsPTQyIHN1Y2Nlc3M9bm8gZXhpdD0tMTE1IGEwPTMgYTE9NTVkMiBhMj0xMCBhMz0wIGl0ZW1zPTAgcHBpZD00MjQyIHBpZD01OTk5IGF1aWQ9NDI5NDk2NzI5NSB1aWQ9MzMgZ2lkPTMzIGV1aWQ9MzMgc3VpZD0zMyBmc3VpZD0zMyBlZ2lkPTMzIHNnaWQ9MzMgZnNnaWQ9MzMgdHR5PShub25lKSBzZXM9NDI5NDk2NzI5NSBjb21tPSJiYXNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9jb25uZWN0IiB0eXBlPVNPQ0tBRERSIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogc2FkZHI9MEEwMDAxQkIwMDAwMDAwMDIwMDEwREI4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA5MDAwMDAwMDAgdHlwZT1QUk9DVElUTEUgbXNnPWF1ZGl0KDE3OTI2NDE3MDAuMTo5MDApOiBwcm9jdGl0bGU9ImJhc2gi",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133039",
+   "note": "1.4 bash connects out (IPv6)",
+   "expect_level": 13
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogYXJjaD1jMDAwMDAzZSBzeXNjYWxsPTQyIHN1Y2Nlc3M9bm8gZXhpdD0tMTE1IGEwPTMgYTE9NTVkMiBhMj0xMCBhMz0wIGl0ZW1zPTAgcHBpZD00MjQyIHBpZD01OTk5IGF1aWQ9NDI5NDk2NzI5NSB1aWQ9MzMgZ2lkPTMzIGV1aWQ9MzMgc3VpZD0zMyBmc3VpZD0zMyBlZ2lkPTMzIHNnaWQ9MzMgZnNnaWQ9MzMgdHR5PShub25lKSBzZXM9NDI5NDk2NzI5NSBjb21tPSJiYXNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9jb25uZWN0IiB0eXBlPVNPQ0tBRERSIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogc2FkZHI9MDIwMDAxQkI3RjAwMDAwMTAwMDAwMDAwMDAwMDAwMDAgdHlwZT1QUk9DVElUTEUgbXNnPWF1ZGl0KDE3OTI2NDE3MDAuMTo5MDApOiBwcm9jdGl0bGU9ImJhc2gi",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: loopback"
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogYXJjaD1jMDAwMDAzZSBzeXNjYWxsPTQyIHN1Y2Nlc3M9bm8gZXhpdD0tMTE1IGEwPTMgYTE9NTVkMiBhMj0xMCBhMz0wIGl0ZW1zPTAgcHBpZD00MjQyIHBpZD01OTk5IGF1aWQ9NDI5NDk2NzI5NSB1aWQ9MzMgZ2lkPTMzIGV1aWQ9MzMgc3VpZD0zMyBmc3VpZD0zMyBlZ2lkPTMzIHNnaWQ9MzMgZnNnaWQ9MzMgdHR5PShub25lKSBzZXM9NDI5NDk2NzI5NSBjb21tPSJiYXNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9jb25uZWN0IiB0eXBlPVNPQ0tBRERSIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogc2FkZHI9MEEwMDAxQkIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxMDAwMDAwMDAgdHlwZT1QUk9DVElUTEUgbXNnPWF1ZGl0KDE3OTI2NDE3MDAuMTo5MDApOiBwcm9jdGl0bGU9ImJhc2gi",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: IPv6 loopback"
+  },
+  {
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogYXJjaD1jMDAwMDAzZSBzeXNjYWxsPTQyIHN1Y2Nlc3M9bm8gZXhpdD0tMTE1IGEwPTMgYTE9NTVkMiBhMj0xMCBhMz0wIGl0ZW1zPTAgcHBpZD00MjQyIHBpZD01OTk5IGF1aWQ9NDI5NDk2NzI5NSB1aWQ9MzMgZ2lkPTMzIGV1aWQ9MzMgc3VpZD0zMyBmc3VpZD0zMyBlZ2lkPTMzIHNnaWQ9MzMgZnNnaWQ9MzMgdHR5PShub25lKSBzZXM9NDI5NDk2NzI5NSBjb21tPSJiYXNoIiBleGU9Ii91c3IvYmluL2Jhc2giIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9jb25uZWN0IiB0eXBlPVNPQ0tBRERSIG1zZz1hdWRpdCgxNzkyNjQxNzAwLjE6OTAwKTogc2FkZHI9MDEwMDJGNzY2MTcyMkY3Mjc1NkUyRjZFNzM2MzY0MkY3MzZGNjM2QjY1NzQwMCB0eXBlPVBST0NUSVRMRSBtc2c9YXVkaXQoMTc5MjY0MTcwMC4xOjkwMCk6IHByb2N0aXRsZT0iYmFzaCI=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: a local socket (nscd)"
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3Rvb2w/aG9zdD0xMC4wLjAuMTtpZCBIVFRQLzEuMSIgNDA0IDUxMiAiLSIgIk1vemlsbGEvNS4wIg==",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "133090",
+   "note": "1.4 command after a separator, refused",
+   "expect_level": 7
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3Rvb2w/aG9zdD0xMC4wLjAuMSU3Q3dob2FtaSBIVFRQLzEuMSIgMjAwIDUxMiAiLSIgIk1vemlsbGEvNS4wIg==",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "133097",
+   "note": "1.4 command after a separator, answered",
+   "expect_level": 8
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3Rvb2w/aG9zdD0kKGNhdCUyMC9ldGMvaG9zdG5hbWUpIEhUVFAvMS4xIiA1MDAgNTEyICItIiAiTW96aWxsYS81LjAi",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "133090",
+   "note": "1.4 command substitution",
+   "expect_level": 7
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL2ltYWdlcy9sb2dvLmpzcD9jbWQ9d2hvYW1pIEhUVFAvMS4xIiAyMDAgNTEyICItIiAiTW96aWxsYS81LjAi",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "133097",
+   "note": "1.4 web shell parameter, answered",
+   "expect_level": 8
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3Rvb2w/cT0lNjBpZCU2MCBIVFRQLzEuMSIgNDAzIDUxMiAiLSIgIk1vemlsbGEvNS4wIg==",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "133090",
+   "note": "1.4 backticks",
+   "expect_level": 7
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3cvYXBpLnBocD9hY3Rpb249cXVlcnkmcHJvcD1pZHMlN0NpZCU3Q3RpdGxlIEhUVFAvMS4xIiAyMDAgNTEyICItIiAiTW96aWxsYS81LjAi",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: a list separated by pipes"
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL3NlYXJjaD9jbWQ9aWRlbnRpZnkmYz1jYXRlZ29yeSBIVFRQLzEuMSIgMjAwIDUxMiAiLSIgIk1vemlsbGEvNS4wIg==",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: parameter with an ordinary value"
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL2E7anNlc3Npb25pZD0xQTJCP2xzPTEmaWQ9NSBIVFRQLzEuMSIgMjAwIDUxMiAiLSIgIk1vemlsbGEvNS4wIg==",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: matrix parameter"
+  },
+  {
+   "log_b64": "MTk4LjUxLjEwMC43IC0gLSBbMjIvRGVjLzIwMjY6MTA6MDA6MDEgKzA4MDBdICJHRVQgL2RvY3MvY2F0L3dnZXQtbWFudWFsIEhUVFAvMS4xIiAyMDAgNTEyICItIiAiTW96aWxsYS81LjAi",
+   "location": "/var/log/nginx/access.log",
+   "expect_rule": "none",
+   "note": "1.4 negative: tool names in a path"
   }
  ],
  "sandbox_packs": [
   "jt-ioc",
   "jt-nextcloud",
   "jt-librenms",
-  "jt-odoo"
+  "jt-odoo",
+  "jt-portable-detect",
+  "jt-php",
+  "jt-win-attack"
  ],
  "sequences": [
   {
@@ -887,6 +2455,67 @@
    "expect_rule": "133096",
    "expect_level": 10,
    "note": "1.3: five 500s on an ASP.NET page"
+  },
+  {
+   "before": [
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Nzo3NzcpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzcgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iaWQiIGV4ZT0iL3Vzci9iaW4vaWQiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9hcHAiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Nzo3NzcpOiBhcmdjPTEgYTA9ImlkIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzc6Nzc3KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc3Ojc3Nyk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9pZCIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzc6Nzc3KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3ODo3NzgpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzggYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0idW5hbWUiIGV4ZT0iL3Vzci9iaW4vdW5hbWUiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9hcHAiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3ODo3NzgpOiBhcmdjPTEgYTA9InVuYW1lIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzg6Nzc4KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc4Ojc3OCk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi91bmFtZSIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzg6Nzc4KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3OTo3NzkpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzkgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0iaG9zdG5hbWUiIGV4ZT0iL3Vzci9iaW4vaG9zdG5hbWUiIHN1Ymo9dW5jb25maW5lZCBrZXk9Imp0X3dlYl9hcHAiIHR5cGU9RVhFQ1ZFIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3OTo3NzkpOiBhcmdjPTEgYTA9Imhvc3RuYW1lIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzk6Nzc5KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc5Ojc3OSk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi9ob3N0bmFtZSIgaW5vZGU9MTMxMSBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0wIHR5cGU9UEFUSCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzk6Nzc5KTogaXRlbT0xIG5hbWU9Ii9saWI2NC9sZC1saW51eC14ODYtNjQuc28uMiIgaW5vZGU9MTMxMiBkZXY9ZmQ6MDEgbW9kZT0wMTAwNzU1IG91aWQ9MCBvZ2lkPTAgcmRldj0wMDowMCBuYW1ldHlwZT1OT1JNQUwgY2FwX2ZwPTAgY2FwX2ZpPTAgY2FwX2ZlPTAgY2FwX2Z2ZXI9MCBjYXBfZnJvb3RpZD0w",
+     "location": "/var/log/audit/audit.log"
+    }
+   ],
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA4MDo3ODApOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwODAgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0idyIgZXhlPSIvdXNyL2Jpbi93IiBzdWJqPXVuY29uZmluZWQga2V5PSJqdF93ZWJfYXBwIiB0eXBlPUVYRUNWRSBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wODA6NzgwKTogYXJnYz0xIGEwPSJ3IiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wODA6NzgwKTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDgwOjc4MCk6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93IiBpbm9kZT0xMzExIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTAgdHlwZT1QQVRIIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA4MDo3ODApOiBpdGVtPTEgbmFtZT0iL2xpYjY0L2xkLWxpbnV4LXg4Ni02NC5zby4yIiBpbm9kZT0xMzEyIGRldj1mZDowMSBtb2RlPTAxMDA3NTUgb3VpZD0wIG9naWQ9MCByZGV2PTAwOjAwIG5hbWV0eXBlPU5PUk1BTCBjYXBfZnA9MCBjYXBfZmk9MCBjYXBfZmU9MCBjYXBfZnZlcj0wIGNhcF9mcm9vdGlkPTA=",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133025",
+   "expect_level": 12,
+   "note": "1.4 application account: five different discovery tools"
+  },
+  {
+   "before": [
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    },
+    {
+     "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+     "location": "/var/log/audit/audit.log"
+    }
+   ],
+   "log_b64": "dHlwZT1TWVNDQUxMIG1zZz1hdWRpdCgxNzkyNjQxNjAxLjA3Njo3NzYpOiBhcmNoPWMwMDAwMDNlIHN5c2NhbGw9NTkgc3VjY2Vzcz15ZXMgZXhpdD0wIGEwPTU1ZDEgYTE9NTVkMiBhMj01NWQzIGEzPTAgaXRlbXM9MiBwcGlkPTQyNDIgcGlkPTUwNzYgYXVpZD00Mjk0OTY3Mjk1IHVpZD05OTggZ2lkPTk5OCBldWlkPTk5OCBzdWlkPTk5OCBmc3VpZD05OTggZWdpZD05OTggc2dpZD05OTggZnNnaWQ9OTk4IHR0eT0obm9uZSkgc2VzPTQyOTQ5NjcyOTUgY29tbT0id2hvYW1pIiBleGU9Ii91c3IvYmluL3dob2FtaSIgc3Viaj11bmNvbmZpbmVkIGtleT0ianRfd2ViX2FwcCIgdHlwZT1FWEVDVkUgbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGFyZ2M9MSBhMD0id2hvYW1pIiB0eXBlPUNXRCBtc2c9YXVkaXQoMTc5MjY0MTYwMS4wNzY6Nzc2KTogY3dkPSIvdmFyL3d3dy9odG1sIiB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MCBuYW1lPSIvdXNyL2Jpbi93aG9hbWkiIGlub2RlPTEzMTEgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MCB0eXBlPVBBVEggbXNnPWF1ZGl0KDE3OTI2NDE2MDEuMDc2Ojc3Nik6IGl0ZW09MSBuYW1lPSIvbGliNjQvbGQtbGludXgteDg2LTY0LnNvLjIiIGlub2RlPTEzMTIgZGV2PWZkOjAxIG1vZGU9MDEwMDc1NSBvdWlkPTAgb2dpZD0wIHJkZXY9MDA6MDAgbmFtZXR5cGU9Tk9STUFMIGNhcF9mcD0wIGNhcF9maT0wIGNhcF9mZT0wIGNhcF9mdmVyPTAgY2FwX2Zyb290aWQ9MA==",
+   "location": "/var/log/audit/audit.log",
+   "expect_rule": "133024",
+   "expect_level": 6,
+   "note": "1.4 negative: the same tool seven times"
   }
- ]
+ ],
+ "sandbox_lists": {
+  "jt-web-approved-accounts": "\"IIS APPPOOL\\\\Reports\":approved\nReports:approved\n"
+ }
 }

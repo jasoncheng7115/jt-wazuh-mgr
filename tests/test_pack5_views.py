@@ -191,6 +191,14 @@ class TestDecoderOrder(unittest.TestCase):
         self.assertLess(pack5.GENERIC_LAST.index('jt-malware-hash'), pack5.GENERIC_LAST.index('jt-ioc'))
         self.assertEqual(pack5.GENERIC_LAST[-1], 'jt-syslog-relay')
 
+    def test_a_pack_that_shares_lines_with_another_goes_right_before_it(self):
+        docs = [{'id': i, 'metadata': {'title': t}} for i, t in
+                (('a', 'jt-opnsense'), ('b', 'jt-web'), ('c', 'jt-openvpn'), ('d', 'jt-ioc'))]
+        with unittest.mock.patch.object(pack5, '_space_docs', lambda ix, kind, space, q=None: docs):
+            self.assertEqual(pack5._ordered(None, ['a', 'b', 'c', 'd']), ['c', 'a', 'b', 'd'])
+            self.assertEqual(pack5._ordered(None, ['c', 'b', 'a']), ['c', 'b', 'a'])
+            self.assertEqual(pack5._ordered(None, ['a', 'b']), ['a', 'b'])
+
 
 class TestScriptTemplateFloor(unittest.TestCase):
     """With all packs installed (about 300 monitors) the default mustache template cache (100) and

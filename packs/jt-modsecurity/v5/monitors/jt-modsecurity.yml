@@ -6,7 +6,7 @@
 # Windows: 4.x used 120 s for 133510-133512; detectors write findings one or two minutes late, so
 # the shortest window here is 5m with the 4.x counts (a slower burst also counts now).
 # 4.x frequency rules counted across all agents (no same_location), so the groups are the address
-# (or the account) only.
+# only.
 - id: '133510'
   title: "ModSecurity (detection only): 10 requests from one address over the anomaly threshold"
   level: high
@@ -33,21 +33,3 @@
   window: 5m
   group_by: [source.ip]
   count: 20
-
-- id: '133566'
-  title: "jt-waf-mgr: 5 failed logins from one address in 5 minutes"
-  level: high
-  source: findings
-  match: {wazuh.rule.sigma_id: jt-modsecurity-133565}
-  window: 5m
-  group_by: [source.ip]
-  count: 5
-
-- id: '133582'
-  title: "jt-waf-mgr: repeated wrong one-time codes for a sensitive action by one account (session misuse?)"
-  level: high
-  source: findings
-  match: {wazuh.rule.sigma_id: jt-modsecurity-133581}
-  window: 10m
-  group_by: [user.name]
-  count: 3

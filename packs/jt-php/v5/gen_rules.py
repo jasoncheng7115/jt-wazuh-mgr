@@ -271,11 +271,11 @@ SHELLS_W = ['cmd', 'powershell', 'pwsh', 'wscript', 'cscript', 'mshta', 'rundll3
             'schtasks', 'sc', 'curl', 'hostname', 'netstat', 'arp', 'route', 'nslookup']
 SHELLS_CLI = ['cmd', 'powershell', 'pwsh', 'wscript', 'cscript', 'mshta', 'rundll32', 'regsvr32', 'certutil', 'bitsadmin',
               'whoami', 'net', 'net1', 'nltest', 'systeminfo', 'tasklist', 'wmic', 'schtasks']
-rule(133160, 'high', 'The web server\'s PHP started {{process.executable}}: {{process.command_line}}',
+rule(133160, 'high', 'The web server\'s PHP started {{process.executable}}',
      'Sysmon process creation: php-cgi.exe, php-win.exe, httpd.exe (mod_php) or lsphp.exe started a shell, script host or discovery tool: a web shell at work (PHP\'s exec(), system(), shell_exec() and backticks start cmd.exe /c). 4.x level 12, mailed.',
      {'sysmon': SYSMON, 'parent': {'process.parent.name': WEBPHP}, 'child': {'process.name': cases([s + '.exe' for s in SHELLS_W])},
       'condition': 'sysmon and parent and child'}, WEBSHELL_EXEC_WIN)
-rule(133161, 'low', 'php.exe started {{process.executable}}: {{process.command_line}}',
+rule(133161, 'low', 'php.exe started {{process.executable}}',
      'php.exe is also the command line (composer, artisan, scheduled jobs), which starts git and cmd as a matter of course: recorded, not mailed.',
      {'sysmon': SYSMON, 'parent': {'process.parent.name': cases(['php.exe'])}, 'child': {'process.name': cases([s + '.exe' for s in SHELLS_CLI])},
       'condition': 'sysmon and parent and child'}, EXEC_WIN)
@@ -294,11 +294,11 @@ for sh in ('sh', 'dash', 'bash', '/bin/sh', '/bin/dash', '/bin/bash', '/usr/bin/
     for pre in ('', '/usr/sbin/', '/usr/bin/', '/usr/lib/'):
         sendmail += ['%s -c %ssendmail' % (sh, pre), '%s -c %ssendmail *' % (sh, pre)]
 SHELL_SEL = {'process.executable|endswith': ['/' + s for s in SHELLS_L]}
-rule(133170, 'informational', 'The web server account ran {{process.executable}}',
+rule(133170, 'informational', 'The web server account ran a program: {{process.executable}}',
      'auditd (the agent group\'s jt-php.rules, key jt_php_exec): a program started by the web server account outside a login session (auid unset: the web server, not a person running sudo -u www-data or its cron jobs).',
      {'aud': AUD, 'shell': SHELL_SEL, 'interp': {'process.executable': interp},
       'condition': 'aud and not shell and not interp'})
-rule(133171, 'high', 'The web server account ran {{process.executable}}: {{process.command_line}}',
+rule(133171, 'high', 'The web server account ran a shell or system tool: {{process.executable}}',
      'auditd: the web server account started a shell, a downloader, an interpreter or a discovery command, what a web shell runs first. PHP mail() starting "sh -c sendmail ..." (4.x 133172, level 2) is left out. 4.x level 12, mailed.',
      {'aud': AUD, 'shell': SHELL_SEL, 'interp': {'process.executable': interp},
       'mail': {'process.args_count': 3, 'process.command_line': sendmail}, 'nocmd': {'process.command_line': None},

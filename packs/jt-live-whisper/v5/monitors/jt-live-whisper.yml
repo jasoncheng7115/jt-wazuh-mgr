@@ -1,0 +1,153 @@
+# jt-live-whisper 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+#   source      findings: picked by the rule's sigma_id; events: this pack's decoded events (4.x counted
+#               them on a quiet level 2 rule that is not ported)
+#   window      look-back (4.x timeframe)
+#   group_by    host.hostname is the host in the syslog header the agent group writes; plus the 4.x
+#               same_source_ip / same_field address
+#   count       alert when a bucket holds at least this many
+#   metrics, condition   134637 and 134638: at least 10 wrong passwords in the window and a login after
+#               the first of them (4.x: a login within 30 minutes after rule 134636)
+- id: '134604'
+  title: "jt-live-whisper API: 10 requests without a valid API key from one address within 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134603}
+  window: 5m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134606'
+  title: "jt-live-whisper API: 5 operations without permission from one address within 10 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134605}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 5
+
+- id: '134611'
+  title: "jt-live-whisper API: 30 results or summaries downloaded from one address within 10 minutes"
+  level: medium
+  source: events
+  match: {event.module: jt-live-whisper, event.action: job-result-download}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 30
+
+- id: '134613'
+  title: "jt-live-whisper API: 20 jobs deleted from one address within 10 minutes"
+  level: medium
+  source: events
+  match: {event.module: jt-live-whisper, event.action: job-delete}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 20
+
+- id: '134621'
+  title: "jt-live-whisper API: 5 jobs with an audio source that is not on the allowed list within 10 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134620}
+  window: 10m
+  group_by: [host.hostname]
+  count: 5
+
+- id: '134628'
+  title: "jt-live-whisper: the language model server was not available for 3 tasks within 30 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134627}
+  window: 30m
+  group_by: [host.hostname]
+  count: 3
+
+- id: '134630'
+  title: "jt-live-whisper: 5 jobs failed within 30 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134629}
+  window: 30m
+  group_by: [host.hostname]
+  count: 5
+
+- id: '134632'
+  title: "jt-live-whisper: 5 jobs ended as failed within 30 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134631}
+  window: 30m
+  group_by: [host.hostname]
+  count: 5
+
+- id: '134636'
+  title: "jt-live-whisper WebUI: 10 wrong passwords from one address within 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134635}
+  window: 5m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134640'
+  title: "jt-live-whisper WebUI: 10 operations without permission from one address within 10 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134639}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134642'
+  title: "jt-live-whisper WebUI: an address that is not on the list of allowed addresses keeps trying (10 times within 30 minutes)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134641}
+  window: 30m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134648'
+  title: "jt-live-whisper WebUI: 30 transcripts or recordings read from one address within 10 minutes"
+  level: medium
+  source: events
+  match: {event.module: jt-live-whisper, event.action: webui-file-read}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 30
+
+- id: '134653'
+  title: "jt-live-whisper GPU server: 3 program updates without a valid key from one address within 10 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-live-whisper-134652}
+  window: 10m
+  group_by: [host.hostname, source.address]
+  count: 3
+
+- id: '134637'
+  title: "jt-live-whisper WebUI: administrator password accepted after many wrong ones from the same address (password possibly guessed)"
+  level: high
+  source: events
+  match: {event.module: jt-live-whisper, event.action: [webui-auth-failed, webui-login]}
+  window: 30m
+  group_by: [host.hostname, source.ip]
+  metrics:
+    fails: {count: {event.action: webui-auth-failed}}
+    first_fail: {first: {event.action: webui-auth-failed}}
+    logins: {count: {event.action: webui-login, user.roles: admin}}
+    last_login: {last: {event.action: webui-login, user.roles: admin}}
+  condition: "fails >= 10 && logins >= 1 && last_login >= first_fail"
+
+- id: '134638'
+  title: "jt-live-whisper WebUI: read-only password accepted after many wrong ones from the same address (password possibly guessed)"
+  level: high
+  source: events
+  match: {event.module: jt-live-whisper, event.action: [webui-auth-failed, webui-login]}
+  window: 30m
+  group_by: [host.hostname, source.ip]
+  metrics:
+    fails: {count: {event.action: webui-auth-failed}}
+    first_fail: {first: {event.action: webui-auth-failed}}
+    logins: {count: {event.action: webui-login, user.roles: read}}
+    last_login: {last: {event.action: webui-login, user.roles: read}}
+  condition: "fails >= 10 && logins >= 1 && last_login >= first_fail"

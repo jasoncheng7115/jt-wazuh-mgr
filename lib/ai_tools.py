@@ -28,7 +28,7 @@ import threading
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import ai_indexer, ai_store
+from . import ai_indexer, ai_query, ai_store, ai_v5
 
 ALERTS = 'wazuh-alerts-*'
 VULNS = 'wazuh-states-vulnerabilities-*'
@@ -217,10 +217,18 @@ ALIASES = {
 }
 
 
+# what these 4.x names are for whoever asks, whatever the 5.x field behind them is
+FIELDS_5 = {'rule.level': {'type': 'long', 'agg': True}, 'timestamp': {'type': 'date', 'agg': True},
+            'full_log': {'type': 'text', 'agg': False}}
+
+
 def fields(index: str) -> dict:
-    """{field: {type, agg}} of an index pattern (cached)."""
+    """{field: {type, agg}} of an index pattern (cached). On Wazuh 5.x the alerts are findings with other
+    field names; the 4.x names that ai_v5 translates count as fields there too."""
+    findings = 'wazuh-alerts' in index and ai_indexer.server_major() >= 5
+    key = (index, findings)
     with _fields_lock:
-        hit = _fields.get(index)
+        hit = _fields.get(key)
         if hit and time.time() - hit[0] < FIELD_CACHE_SEC:
             return hit[1]
     d = ai_indexer.request(index, '_field_caps', params={'fields': '*', 'ignore_unavailable': 'true',
@@ -233,8 +241,12 @@ def fields(index: str) -> dict:
         if t in ('object', 'nested'):
             continue
         out[name] = {'type': t, 'agg': bool((caps or {}).get('aggregatable'))}
+    if findings:
+        for name, new in {**ai_v5.ALSO, **ai_v5.FIELD_MAP}.items():
+            # the indexer lists only fields that have occurred: a known name without one finds nothing
+            out[name] = FIELDS_5.get(name) or out.get(new) or {'type': 'keyword', 'agg': True}
     with _fields_lock:
-        _fields[index] = (time.time(), out)
+        _fields[key] = (time.time(), out)
     return out
 
 
@@ -261,56 +273,47 @@ def field_name(name, index: str, notes: list, need_agg: bool = False) -> str:
                                               '; find_fields lists the fields that exist'))
 
 
+LOG_NOTE_5 = ('Wazuh 5.x: only the message part of a log line can be searched, and many records have none; use the '
+              'decoded fields (find_fields) before concluding that nothing was logged')
+
+
 # ---- queries -----------------------------------------------------------------------------
 
 _CLAUSE = re.compile(r'(?<![\w.@-])([A-Za-z_@][\w.@-]*)\s*:\s*("(?:[^"\\]|\\.)*"|\[[^\]]*\]|\{[^}]*\}|[^\s()]+)')
-_CMP = re.compile(r'(?<![\w.:<>=!])([A-Za-z_][\w.]*)\s*(>=|<=|==|!=|=|>|<)\s*("[^"]*"|[^\s()]+)')
-_BOOL = re.compile(r'(?<=\s)(and|or|not|And|Or|Not)(?=\s)')
-
-
-def _outside_quotes(text: str, fn) -> str:
-    parts = re.split(r'("(?:[^"\\]|\\.)*")', text)
-    return ''.join(p if i % 2 else fn(p) for i, p in enumerate(parts))
 
 
 def clean_query(q, index: str, notes: list) -> str:
-    """The Lucene query as the indexer should get it: `*` for everything, SQL-like comparisons
-    and lower-case and/or/not written the Lucene way, alias field names replaced."""
+    """The Lucene query as the indexer should get it: `*` for everything, alias field names replaced and
+    the mistakes that find nothing (or something else) without an error corrected; see ai_query."""
     q = str(q or '').strip()
     if len(q) > MAX_QUERY:
         raise ToolError('the query is too long (at most %d characters)' % MAX_QUERY)
     if q in ('', '*', '*:*', 'all', 'ALL'):
         return '*'
-    orig = q
-
-    def cmp(m):
-        f, op, v = m.group(1), m.group(2), m.group(3)
-        if op in ('=', '=='):
-            return '%s:%s' % (f, v)
-        if op == '!=':
-            return 'NOT %s:%s' % (f, v)
-        return '%s:%s%s' % (f, op, v)
-    q = _outside_quotes(q, lambda p: _BOOL.sub(lambda m: m.group(1).upper(), _CMP.sub(cmp, p)))
     try:
         have = fields(index)
     except ai_indexer.IndexerError:
         have = {}
+    lower = {k.lower(): k for k in have}
 
-    def fix(m):
-        f, v = m.group(1), m.group(2)
+    def resolve(f):
         if f in have or f in ('_exists_', '_id') or not have:
-            return m.group(0)
-        real = ALIASES.get(f.lower())
-        if not real and 'data.' + f in have:
-            real = 'data.' + f
-        if not real:
-            low = {k.lower(): k for k in have}
-            real = low.get(f.lower())
-        return '%s:%s' % (real, v) if real and real in have else m.group(0)
-    q = _outside_quotes(q, lambda p: _CLAUSE.sub(fix, p))
-    if q != orig:
-        notes.append('query rewritten from %r to %r' % (orig[:300], q[:300]))
-    return q
+            return f
+        for c in (ALIASES.get(f.lower()), 'data.' + f, lower.get(f.lower())):
+            if c and c in have:
+                return c
+        return f
+    try:
+        new = ai_query.repair(q, resolve, lambda f: (have.get(f) or {}).get('type', ''))
+    except ai_query.QueryProblem as e:
+        raise ToolError('the query cannot be run: %s' % e)
+    except ai_query.Unparsed:
+        new = q
+    if new != q:
+        notes.append('query rewritten from %r to %r' % (q[:300], new[:300]))
+    if re.search(r'(?<![\w.])full_log\s*:', new) and 'wazuh-alerts' in index and ai_indexer.server_major() >= 5:
+        notes.append(LOG_NOTE_5)
+    return new
 
 
 def _qs(q: str) -> dict:
@@ -699,7 +702,7 @@ def t_summarize(args, ctx, notes):
         'groups': {'terms': {'field': 'rule.groups', 'size': 15}}}})
     a = d.get('aggregations') or {}
     rows = [{'rule.id': b.get('key'), 'description': (_buckets(b.get('d')) or [{}])[0].get('key'),
-             'level': (b.get('l') or {}).get('value'), 'count': b.get('doc_count'),
+             'level': int((b.get('l') or {}).get('value') or 0), 'count': b.get('doc_count'),
              'agents': int((b.get('a') or {}).get('value') or 0),
              'top_agents': [x.get('key') for x in _buckets(b.get('top'))],
              'first_seen': (b.get('f') or {}).get('value_as_string'), 'last_seen': (b.get('z') or {}).get('value_as_string')}
@@ -1117,11 +1120,21 @@ def t_proposals(args, ctx, notes):
                                          for p in rows[:limit]], 'source': 'jt-wazuh-mgr AI proposals'}
 
 
+def t_network_graph(args, ctx, notes):
+    from . import ai_graphs
+    return ai_graphs.network_graph(args, ctx, notes)
+
+
+def t_process_tree(args, ctx, notes):
+    from . import ai_graphs
+    return ai_graphs.process_tree(args, ctx, notes)
+
+
 # ---- definitions -------------------------------------------------------------------------
 
 Q = {'type': 'string', 'description': 'Lucene query on the alerts, as in the Wazuh dashboard search bar: '
      'rule.level:>=10 AND agent.name:web1, data.srcip:"203.0.113.5", rule.groups:authentication_failed, '
-     'NOT rule.id:5715. * or empty = every alert.'}
+     'NOT rule.id:5715. * or empty = every alert.\n' + ai_query.GUIDE}
 RF = {'type': 'string', 'description': 'Start, UTC: now-24h (default), now-7d, 2026-12-01T00:00:00Z.'}
 RT = {'type': 'string', 'description': 'End, UTC: now (default) or ISO-8601.'}
 F = {'type': 'string', 'description': 'A field of the alerts, e.g. agent.name, rule.id, rule.level, data.srcip, '
@@ -1152,6 +1165,23 @@ TOOLS = [
     Tool('alerts_over_time', t_over_time, 'Alerts per time bucket, for trends and "when". interval is optional '
          '(5m, 1h, 1d...; chosen from the range when left out). split_by gives one series per top-5 value of a field.',
          {'query': Q, 'range_from': RF, 'range_to': RT, 'interval': {'type': 'string'}, 'split_by': F}, core=True),
+    Tool('network_graph', t_network_graph, 'DRAW NETWORK BEHAVIOUR: who connected to whom (source -> destination, ports, '
+         'counts, first and last seen, refused), counted by the indexer and drawn by jt-wazuh-mgr on the page as a graph. Use it '
+         'when a question is about connections, lateral movement, scanning, an address\'s peers or an attack path; with ip= it '
+         'centres on one address and follows the chain from it, with ordered=true the connections are numbered by first seen. '
+         'Describe the result; never redraw it yourself.',
+         {'query': Q, 'range_from': RF, 'range_to': RT,
+          'ip': {'type': 'string', 'description': 'Centre on this address (or agent name): its own connections, then where the hosts it got into went next.'},
+          'ordered': {'type': 'boolean', 'description': 'Number the connections by first seen (an attack path). Default false.'}},
+         core=True),
+    Tool('process_tree', t_process_tree, 'DRAW A PROCESS TREE: which process started which (Sysmon event 1, Windows 4688, '
+         'auditd), with command lines and users, drawn by jt-wazuh-mgr on the page. Command lines matching known attacker '
+         'patterns are marked. Use it for "what ran on this host" and "what started this process"; give the host and a short '
+         'range. Describe the result; never redraw it yourself.',
+         {'range_from': RF, 'range_to': RT, 'host': {'type': 'string', 'description': 'The agent name of the host.'},
+          'user': {'type': 'string', 'description': 'Only processes of this account.'},
+          'process': {'type': 'string', 'description': 'Centre on processes whose name or command line has this word: their parents and children.'},
+          'query': Q}),
     Tool('find_fields', t_find_fields, 'Which fields the matching alerts have, with the values of the state-like ones; '
          'with word, which field holds that word and the exact query (with its count) that finds it. Use it before '
          'filtering on a field you are not sure of.',
@@ -1361,7 +1391,7 @@ BY_NAME = {t.name: t for t in TOOLS}
 CORE_TOOLS = tuple(t.name for t in TOOLS if t.core)
 # alerts the dashboard can open (Discover on wazuh-alerts-*)
 ALERT_SEARCH_TOOLS = ('count_alerts', 'top_values', 'aggregate', 'alerts_over_time', 'find_fields', 'sample_alerts',
-                      'summarize_alerts')
+                      'summarize_alerts', 'network_graph', 'process_tree')
 # names a model may use for a tool it half-remembers
 TOOL_ALIASES = {'count': 'count_alerts', 'count_messages': 'count_alerts', 'search': 'sample_alerts',
                 'sample_messages': 'sample_alerts', 'search_alerts': 'sample_alerts', 'top': 'top_values',
@@ -1434,6 +1464,9 @@ def call_tool(name: str, args, ctx: Ctx) -> dict:
 
 def fit(out: dict, ctx: Ctx) -> str:
     """The result as JSON text within the budget; rows that do not fit are kept for read_result."""
+    if isinstance(out.get('graph'), dict):      # drawn on the page; the model reads the summary beside it
+        g = out['graph']
+        out = dict(out, graph='drawn on the page: %d nodes, %d edges' % (len(g.get('nodes') or []), len(g.get('edges') or [])))
     text = json.dumps(out, ensure_ascii=False, default=str)
     if len(text) <= ctx.result_budget:
         return text

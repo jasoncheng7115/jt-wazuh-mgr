@@ -14,7 +14,9 @@
 const puppeteer = require('puppeteer');
 
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5178';
-const wait = ms => new Promise(r => setTimeout(r, ms));
+// run.sh raises this on a busy host, where a page needs longer than the fixed waits below allow
+const SLOW = Math.max(1, Number(process.env.E2E_SLOW) || 1);
+const wait = ms => new Promise(r => setTimeout(r, ms * SLOW));
 
 let page, browser;
 const results = [];
@@ -777,8 +779,15 @@ async function run() {
       await page.reload({ waitUntil: 'networkidle2' });
       await wait(1200);
       await tab('ai', 1500);
+      // the tab loads its own overview first; wait for each answer, not for a fixed time (a busy host is slow)
+      const loaded = () => page.waitForFunction(() => {
+        const t = (document.querySelector('#aiContent') || {}).innerText || '';
+        return t.trim() && !/Loading|載入中|読み込み/.test(t);
+      }, { timeout: 30000 }).catch(() => {});
+      await loaded();
       await page.evaluate(() => setAIView('patch'));
-      await wait(1500);
+      await wait(300);
+      await loaded();
       const first = await page.$eval('#aiContent', el => el.innerText);
       await page.evaluate(s => { aiPatch = s; drawAIPatch(); }, sample);
       await wait(1200);

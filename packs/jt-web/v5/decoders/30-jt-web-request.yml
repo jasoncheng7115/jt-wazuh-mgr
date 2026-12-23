@@ -9,6 +9,7 @@
 #   jt-web-scanner           4.x 133030 (the tool's name in the user agent)
 #   jt-web-cve-scanner       4.x 133091 / 133092 (a CVE or an IIS short-name scanner in the user agent)
 #   jt-web-code-injection    4.x 133070 / 133071;  jt-web-windows-traversal  4.x 133072 / 133073
+#   jt-web-os-command        4.x 133090 / 133097 (an operating system command in the URL)
 #   jt-web-short-name        4.x 133074 / 133076;  jt-web-data-stream  4.x 133075 (::$DATA)
 #   jt-web-webdav-script     4.x 133077 / 133078 (PUT, MOVE or COPY of a server-side script)
 #   jt-web-webdav-write      4.x 133079 (MKCOL/MOVE/COPY/PROPPATCH/LOCK answered 2xx, PUT answered 201)
@@ -62,6 +63,10 @@ normalize:
   - check: 'regex_match($_tmp.u, ''(?:(?i:#(?:If|Const|ElseIf|End(?:\\+|%20|\\s)?If))\\b|\\b(?i:End)(?:\\+|%20|\\s)(?i:Sub|Function)\\b|\\b(?i:Shared|Public|Private)(?:\\+|%20|\\s)(?i:Sub|Function)\\b|\\bResponse(?:\\.|%2[eE])(?:Write|BinaryWrite|AddHeader|Flush)\\b|\\bHttpContext(?:\\.|%2[eE])Current\\b|\\bSystem(?:\\.|%2[eE])(?:Environment|Diagnostics|Reflection|IO(?:\\.|%2[eE])File|Net(?:\\.|%2[eE])WebClient|Web(?:\\.|%2[eE])HttpContext)\\b|\\bServer(?:\\.|%2[eE])(?:CreateObject|Execute|Transfer)\\b|\\bProcess(?:\\.|%2[eE])Start\\b|\\bAssembly(?:\\.|%2[eE])Load|\\bActivator(?:\\.|%2[eE])CreateInstance|\\b(?i:WScript)(?:\\.|%2[eE])(?i:Shell)\\b|\\bScripting(?:\\.|%2[eE])FileSystemObject\\b|\\b(?i:eval|ExecuteGlobal)(?:\\(|%28)|(?i:\\bcmd(?:\\.exe)?(?:\\+|%20|\\s)+/[ck](?:\\+|%20|\\s))|(?i:\\bpowershell(?:\\.exe)?(?:\\+|%20|\\s)+-\\w))'')'
     map:
       - tags: array_append(jt-web-code-injection)
+      - _tmp.keep: true
+  - check: 'regex_match($_tmp.u, ''(?i)(?:;|%3B|\\||%7C|`|%60|\\$(?:\\(|%28)|%24(?:\\(|%28)|%26%26|%0A)(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))*(?:(?:/usr)?/bin/)?(?:whoami|uname|ifconfig|ipconfig)(?:(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))|;|%3B|\\||%7C|`|%60|\\)|%29|\\x26|%26|%23|%0A|$)|(?:;|%3B|\\||%7C|`|%60|\\$(?:\\(|%28)|%24(?:\\(|%28)|%26%26|%0A)(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))*(?:(?:/usr)?/bin/)?(?:cat|wget|curl|nc|ncat|bash|sh|ping|sleep|ls|nslookup|dig|chmod|rm|python3?|perl)(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))+[-/.~\\w$%]|(?:;|%3B|`|%60|\\$(?:\\(|%28)|%24(?:\\(|%28)|%26%26|%0A)(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))*(?:(?:/usr)?/bin/)?id(?:(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))|;|%3B|\\||%7C|`|%60|\\)|%29|\\x26|%26|%23|%0A|$)|[?\\x26 ](?:cmd|exec|execute|command|c|shell)=(?:(?:whoami|id|uname|ipconfig|ifconfig|systeminfo)(?:(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))|;|%3B|\\||%7C|`|%60|\\)|%29|\\x26|%26|%23|%0A|$)|(?:cat|type|dir|ls|net|wget|curl)(?:\\+|%20|\\s|%09|\\$(?:\\{|%7B)IFS(?:\\}|%7D))+[-/.~\\w%])'')'
+    map:
+      - tags: array_append(jt-web-os-command)
       - _tmp.keep: true
   - check: 'regex_match($_tmp.u, ''(?i)(?:\\.\\.\\.?|%2e%2e|%252e%252e|\\.%2e|%2e\\.)(?:[/\\\\]|%2f|%5c|%252f|%255c|$)'') AND regex_match($_tmp.u, ''(?i)(?:[/\\\\=]|%2f|%5c|%252f|%255c)(?:windows(?:[/\\\\]|%2f|%5c|%252f|%255c)+(?:winsxs|system32|syswow64|system\\.ini|win\\.ini|microsoft\\.net|servicing|assembly|temp)\\b|winnt(?:[/\\\\]|%2f|%5c)|boot\\.ini\\b|inetpub\\b|(?:web|machine|applicationhost)\\.config\\b|global\\.asax?\\b|[a-z](?::|%3a)(?:[/\\\\]|%2f|%5c))'')'
     map:

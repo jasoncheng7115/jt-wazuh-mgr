@@ -1,0 +1,451 @@
+<!--
+  jt-glogarch: Graylog log archive
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 134500-134599.
+
+  jt-glogarch copies Graylog's logs into compressed archive files, seals them
+  with an HMAC, verifies them on a schedule and deletes them when their
+  retention ends. The archives are often the only copy of logs that Graylog has
+  already rotated away, so the pack reports three things: an archive that no
+  longer matches its seal or checksum or is missing, archiving that stopped or
+  is incomplete, and use of the web interface that deletes archives or looks
+  like password guessing. The file integrity rules cover the program, its keys
+  and its settings.
+
+  Groups of IDs
+    134500-134501  base, any other error line
+    134510-134517  verification and sealing of archives
+    134520-134528  archiving, import, disk space
+    134530-134536  audit log, Graylog audit forwarding, notifications
+    134540-134541  refused Graylog role, security analysis
+    134551-134560  requests to the web interface (access log)
+    134580-134589  file integrity
+
+  Quiet on purpose (level 0-2): information lines, warnings without a rule of
+  their own (back-pressure pauses, retries, an active write index that is
+  skipped), files deleted by the retention run, polling by the web page.
+
+  Level and event text are fields read from the start of the line; see the
+  comment in the decoder file. The events are compared from their first
+  character, so a rule keeps working when a version adds keys to a line.
+-->
+
+<group name="glogarch,">
+
+  <rule id="134500" level="0">
+    <decoded_as>jt-glogarch</decoded_as>
+    <description>jt-glogarch log</description>
+  </rule>
+
+  <!-- Verification and sealing. For one bad archive the product writes
+       "Checksum mismatch" and then the verdict of the verify run: "TAMPERED"
+       when the archive was sealed and the HMAC does not match, "Corrupted file"
+       when there is no usable seal. A replaced or lost and regenerated HMAC key
+       makes every sealed archive fail the check at once. -->
+  <rule id="134510" level="12">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^TAMPERED archive</field>
+    <description>[ALERT] jt-glogarch: a sealed archive was changed, its HMAC does not match (archive $(glogarch.archive_id), $(glogarch.path))</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134511" level="10">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Corrupted file$</field>
+    <description>[ALERT] jt-glogarch: an archive does not match its recorded SHA256 (archive $(glogarch.archive_id), $(glogarch.path)): changed or damaged</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134512" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Checksum mismatch$</field>
+    <description>jt-glogarch: checksum mismatch while reading an archive ($(glogarch.path))</description>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134513" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Missing file$</field>
+    <description>jt-glogarch: an archive file is gone although the retention run did not delete it (archive $(glogarch.archive_id), $(glogarch.path))</description>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134514" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^(?:Archive could not be sealed|Archive sealing failed|Integrity enabled but no HMAC key|Could not read hmac_key_file)</field>
+    <description>jt-glogarch: archives are not sealed, later changes to them cannot be proven: $(glogarch.event) $(glogarch.error)</description>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134515" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Could not restrict permissions on the HMAC key file</field>
+    <description>jt-glogarch: the HMAC key file may be readable by other users of the host: $(glogarch.error)</description>
+    <mitre>
+      <id>T1552.004</id>
+    </mitre>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134516" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^HMAC tamper check errored</field>
+    <description>jt-glogarch: the HMAC check of an archive could not run, only its SHA256 was compared: $(glogarch.error)</description>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <!-- Archiving and import. -->
+  <rule id="134520" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Scheduled export failed after all retries$</field>
+    <description>jt-glogarch: a scheduled export failed after all retries, this period is not archived: $(glogarch.error)</description>
+    <group>archive_gap,</group>
+  </rule>
+
+  <rule id="134521" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Scheduled export skipped \d+ run</field>
+    <description>jt-glogarch: schedule $(glogarch.schedule) keeps being skipped, no new archives are written: $(glogarch.event)</description>
+    <group>archive_gap,</group>
+  </rule>
+
+  <rule id="134522" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Insufficient disk space$</field>
+    <description>jt-glogarch: not enough disk space for archives ($(glogarch.available_mb) MB left), the export does not run</description>
+    <group>archive_gap,</group>
+  </rule>
+
+  <rule id="134523" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Index scan returned fewer documents</field>
+    <description>jt-glogarch: index $(glogarch.index) is not completely archived, $(glogarch.missing) documents are missing</description>
+    <group>archive_gap,</group>
+  </rule>
+
+  <rule id="134524" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Index sets NOT covered by this OpenSearch export</field>
+    <description>jt-glogarch: index sets that no export covers, their logs are lost when Graylog rotates them away: $(glogarch.skipped)</description>
+    <group>archive_gap,</group>
+  </rule>
+
+  <rule id="134525" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Cleared index set before import$</field>
+    <description>jt-glogarch: an import emptied the Graylog index set $(glogarch.index_set) first ($(glogarch.deleted) indices deleted)</description>
+  </rule>
+
+  <rule id="134526" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Journal overflow, stopping import$</field>
+    <description>jt-glogarch: import stopped because Graylog's journal is full, new logs of Graylog may be affected</description>
+  </rule>
+
+  <rule id="134527" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Archive disk retention low$</field>
+    <description>jt-glogarch: the archive disk will be full in about $(glogarch.remaining_months) months</description>
+  </rule>
+
+  <rule id="134528" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^(?:Export failed|OpenSearch export failed|Import failed|Scheduled (?:cleanup|verify|report|report cleanup) failed|Scheduled export stopped by backpressure|export stopped|Failed to (?:delete|finalize archive|record archive))</field>
+    <description>jt-glogarch: a job failed: $(glogarch.event) $(glogarch.error)</description>
+  </rule>
+
+  <!-- Audit log, Graylog audit forwarding, notifications. -->
+  <rule id="134530" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Audit record could not be written</field>
+    <description>jt-glogarch: an operation is missing from the audit log because it could not be written: $(glogarch.error) $(glogarch.action)</description>
+    <group>audit_gap,</group>
+  </rule>
+
+  <rule id="134531" level="8">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Audit batch full</field>
+    <description>jt-glogarch: audit records of Graylog are being discarded, they arrive faster than they can be stored</description>
+    <group>audit_gap,</group>
+  </rule>
+
+  <rule id="134532" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^error$</field>
+    <field name="glogarch.event" type="pcre2">^Failed to flush audit batch$</field>
+    <description>jt-glogarch: a batch of Graylog audit records could not be stored: $(glogarch.error)</description>
+    <group>audit_gap,</group>
+  </rule>
+
+  <rule id="134533" level="7">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Audit heartbeat: nginx responding but syslog not forwarding$</field>
+    <description>jt-glogarch: Graylog's nginx answers but sends no audit syslog, operations on Graylog are not being recorded</description>
+    <mitre>
+      <id>T1562.006</id>
+    </mitre>
+    <group>audit_gap,</group>
+  </rule>
+
+  <rule id="134534" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Audit heartbeat: nginx unreachable on all servers$</field>
+    <description>jt-glogarch: no Graylog server can be reached, operations on Graylog are not being recorded: $(glogarch.reason)</description>
+    <group>audit_gap,</group>
+  </rule>
+
+  <rule id="134535" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Rejected audit syslog from unknown IP$</field>
+    <description>jt-glogarch: audit syslog from an address that is not a known Graylog server was rejected ($(glogarch.ip))</description>
+  </rule>
+
+  <rule id="134536" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level" type="pcre2">^(?:error|warning)$</field>
+    <field name="glogarch.event" type="pcre2">^(?:Notification failed$|(?:Verify-failure|Audit heartbeat alert|Export-error|Backpressure-stop|Journal-overflow|Cleanup|Export|Cluster Ops|Security|Security failing) notification failed)</field>
+    <description>jt-glogarch: a notification could not be delivered: $(glogarch.event) $(glogarch.channel) $(glogarch.error)</description>
+  </rule>
+
+  <rule id="134540" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Graylog login refused: no role allowed</field>
+    <description>jt-glogarch: Graylog user $(dstuser) logged in with a valid password but has no role that may use jt-glogarch ($(glogarch.roles))</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="134541" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level">^warning$</field>
+    <field name="glogarch.event" type="pcre2">^Security analysis failed$</field>
+    <description>jt-glogarch: the security analysis of $(glogarch.server) failed, nothing was examined: $(glogarch.error)</description>
+  </rule>
+
+  <!-- Requests to the web interface. srcip is the client address as the server
+       sees it: with a reverse proxy on another host it is the proxy's. -->
+  <rule id="134551" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^DELETE$</field>
+    <url type="pcre2">^/api/archives/\d+(?:\?|$)</url>
+    <field name="glogarch.status">^200$</field>
+    <description>jt-glogarch: an archive was deleted by hand in the web interface from $(srcip) ($(url))</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+    <group>archive_deleted,</group>
+  </rule>
+
+  <rule id="134553" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^POST$</field>
+    <url type="pcre2">^/api/cleanup(?:\?(?!(?:.*\x26)?dry_run=(?i:true|t|1|yes|y|on)(?:\x26(?!.*dry_run=).*)?$).*)?$</url>
+    <field name="glogarch.status">^200$</field>
+    <description>jt-glogarch: a deletion of old archives was started by hand from $(srcip) ($(url))</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+    <group>archive_deleted,</group>
+  </rule>
+
+  <!-- Login requests, and the page a browser opens after a refused login
+       (/login?error=auth_failed). -->
+  <rule id="134554" level="2">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^POST$</field>
+    <url type="pcre2">^/login(?:\?|$)</url>
+    <description>jt-glogarch: login request from $(srcip)</description>
+  </rule>
+
+  <rule id="134556" level="3">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^GET$</field>
+    <url type="pcre2">^/login\?(?:.*\x26)?error=auth_failed(?:\x26|$)</url>
+    <description>jt-glogarch: a login from $(srcip) was refused (wrong name or password, or an expired login page)</description>
+  </rule>
+
+  <rule id="134558" level="3">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^POST$</field>
+    <url type="pcre2">^/mcp/?(?:\?|$)</url>
+    <field name="glogarch.status" type="pcre2">^40[13]$</field>
+    <description>jt-glogarch: a request to the MCP interface from $(srcip) was refused (HTTP $(glogarch.status))</description>
+  </rule>
+
+  <rule id="134559" level="5">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.method">^POST$</field>
+    <url type="pcre2">^/mcp/?(?:\?|$)</url>
+    <field name="glogarch.status">^429$</field>
+    <description>jt-glogarch: the MCP interface limits $(srcip): too many requests or refused tokens</description>
+  </rule>
+
+  <!-- Any other line of level error or critical. -->
+  <rule id="134501" level="4">
+    <if_sid>134500</if_sid>
+    <field name="glogarch.level" type="pcre2">^(?:error|critical)$</field>
+    <description>jt-glogarch error: $(glogarch.event) $(glogarch.error)</description>
+  </rule>
+
+  <!-- Repeated events. -->
+  <rule id="134517" level="10" frequency="10" timeframe="600" ignore="3600">
+    <if_matched_sid>134513</if_matched_sid>
+    <same_location />
+    <description>[ALERT] jt-glogarch: ten archive files missing within ten minutes: archives deleted outside jt-glogarch, or the archive disk is not mounted</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+    <group>archive_integrity,</group>
+  </rule>
+
+  <rule id="134552" level="10" frequency="10" timeframe="600" ignore="600">
+    <if_matched_sid>134551</if_matched_sid>
+    <same_source_ip />
+    <description>[ALERT] jt-glogarch: ten archives deleted by hand within ten minutes from $(srcip)</description>
+    <mitre>
+      <id>T1070.004</id>
+      <id>T1485</id>
+    </mitre>
+    <group>archive_deleted,</group>
+  </rule>
+
+  <rule id="134555" level="8" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>134554</if_matched_sid>
+    <same_source_ip />
+    <description>jt-glogarch: ten login requests within five minutes from $(srcip) (password guessing, or many users behind one proxy)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134557" level="10" frequency="10" timeframe="300" ignore="300">
+    <if_matched_sid>134556</if_matched_sid>
+    <same_source_ip />
+    <description>[ALERT] jt-glogarch: ten refused logins within five minutes from $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134560" level="8" frequency="10" timeframe="600" ignore="600">
+    <if_matched_sid>134558</if_matched_sid>
+    <same_source_ip />
+    <description>jt-glogarch: ten refused requests to the MCP interface within ten minutes from $(srcip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- File integrity, on built-in 550 (changed), 553 (deleted), 554 (added). The
+       paths are the ones the installer uses. An update replaces most program
+       files: the first gives 134581, the others within the hour stay at 134580. -->
+  <rule id="134580" level="3">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/usr/local/(?:bin/glogarch$|lib/python3[^/]*/(?:dist|site)-packages/glogarch/)</field>
+    <description>jt-glogarch: a program file was added, changed or deleted: $(file)</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134581" level="7" ignore="3600">
+    <if_sid>134580</if_sid>
+    <description>jt-glogarch: program files changed (an update, or a change by hand): $(file)</description>
+    <mitre>
+      <id>T1554</id>
+    </mitre>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134582" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/(?:etc|usr/lib|lib)/systemd/system/jt-glogarch\.service(?:$|\.d/)</field>
+    <description>jt-glogarch: the service definition was added, changed or deleted: $(file)</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134583" level="10">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-glogarch/\.hmac_key$</field>
+    <description>[ALERT] jt-glogarch: the HMAC key that seals the archives was changed or deleted, existing archives can no longer be verified with it ($(file))</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134584" level="3">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-glogarch/\.(?:hmac_key|session_secret)$</field>
+    <description>jt-glogarch: a key file was created ($(file)), normal at installation or when sealing is turned on</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134585" level="7">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-glogarch/\.session_secret$</field>
+    <description>jt-glogarch: the secret that signs login sessions was changed or deleted ($(file))</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134586" level="5">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-glogarch/config\.yaml$</field>
+    <description>jt-glogarch: the configuration file was added, changed or deleted (saving the settings page also writes it)</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134587" level="5">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/opt/jt-glogarch/certs/</field>
+    <description>jt-glogarch: a certificate or its private key was added, changed or deleted: $(file)</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+  <rule id="134588" level="7">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">^/data/graylog-archives/.+\.json\.gz(?:\.sha256)?$</field>
+    <description>jt-glogarch: an existing archive file was changed: $(file) (normal only while it is being written)</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>glogarch_fim,archive_integrity,</group>
+  </rule>
+
+  <rule id="134589" level="2">
+    <if_sid>553,554</if_sid>
+    <field name="file" type="pcre2">^/data/graylog-archives/.+\.json\.gz(?:\.sha256)?$</field>
+    <description>jt-glogarch: an archive file was written or deleted: $(file)</description>
+    <group>glogarch_fim,</group>
+  </rule>
+
+</group>

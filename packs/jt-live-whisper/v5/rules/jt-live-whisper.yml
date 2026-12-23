@@ -1,0 +1,600 @@
+# jt-live-whisper rules for Wazuh 5.x (beta; Sigma, evaluated by the indexer). Each one carries the tag
+# jt.rule.<id> of the 4.x rule it replaces. The decoders put every line into exactly one event.action
+# ("other" for the rest), so one line gives one finding, as on 4.x. 4.x rules below level 3 are not
+# ported (every decoded event is indexed anyway) and the frequency rules are monitors
+# (monitors/jt-live-whisper.yml). The file integrity rules read the events of the standard wazuh-fim
+# integration. Levels: 4.x 3 -> informational, 4-5 -> low, 7-8 -> medium, 10-12 -> high.
+
+- metadata:
+    title: "jt-live-whisper API started"
+    author: Jason Tools
+    description: "The REST API service started. Expected after an upgrade or a change of its settings."
+    references: ["Migrated from jt-live-whisper 4.x rule 134602 (level 3)"]
+  sigma_id: jt-live-whisper-134602
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "api-start"
+  tags: [jt.rule.134602, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: request from {{source.ip}} without a valid API key ({{http.request.method}} {{url.path}})"
+    author: Jason Tools
+    description: "The API answered 401. The log does not say whether the key was missing or wrong."
+    references: ["Migrated from jt-live-whisper 4.x rule 134603 (level 3)"]
+  sigma_id: jt-live-whisper-134603
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "unauthorized"
+  tags: [jt.rule.134603, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: a valid key from {{source.ip}} was refused an operation it has no permission for ({{http.request.method}} {{url.path}})"
+    author: Jason Tools
+    description: "The API answered 403: the key is valid, the operation is not allowed for it."
+    references: ["Migrated from jt-live-whisper 4.x rule 134605 (level 5)"]
+  sigma_id: jt-live-whisper-134605
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "forbidden"
+  mitre:
+    tactic: {"id": ["TA0001"], "name": ["Initial Access"]}
+    technique: {"id": ["T1078"], "name": ["Valid Accounts"]}
+  tags: [jt.rule.134605, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: request refused because the disk is full ({{http.request.method}} {{url.path}} from {{source.ip}})"
+    author: Jason Tools
+    description: "The API answered 507: no room for the upload."
+    references: ["Migrated from jt-live-whisper 4.x rule 134607 (level 7)"]
+  sigma_id: jt-live-whisper-134607
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "storage-full"
+  tags: [jt.rule.134607, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: audio of job {{transaction.id}} not fetched in advance, free disk space is below the reserve"
+    author: Jason Tools
+    description: "The audio is fetched when the job starts instead. Free disk space on this host."
+    references: ["Migrated from jt-live-whisper 4.x rule 134608 (level 5)"]
+  sigma_id: jt-live-whisper-134608
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "prefetch-skipped"
+  tags: [jt.rule.134608, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: webhook added by {{source.ip}}; job events are now also sent to its address"
+    author: Jason Tools
+    description: "Check that the new receiver is known; the address itself is not in the log."
+    references: ["Migrated from jt-live-whisper 4.x rule 134615 (level 5)"]
+  sigma_id: jt-live-whisper-134615
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webhook-created"
+  mitre:
+    tactic: {"id": ["TA0010"], "name": ["Exfiltration"]}
+    technique: {"id": ["T1567"], "name": ["Exfiltration Over Web Service"]}
+  tags: [jt.rule.134615, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: webhook deleted by {{source.ip}} ({{url.path}})"
+    author: Jason Tools
+    description: "The receiver of this webhook gets no more job events."
+    references: ["Migrated from jt-live-whisper 4.x rule 134616 (level 5)"]
+  sigma_id: jt-live-whisper-134616
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webhook-deleted"
+  tags: [jt.rule.134616, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: webhook signing secret replaced by {{source.ip}} ({{url.path}})"
+    author: Jason Tools
+    description: "The receiver has to use the new secret to verify what it gets."
+    references: ["Migrated from jt-live-whisper 4.x rule 134617 (level 5)"]
+  sigma_id: jt-live-whisper-134617
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webhook-rotated"
+  tags: [jt.rule.134617, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper API: a job named an audio source that is not on the allowed list: {{url.domain}}"
+    author: Jason Tools
+    description: "The job was refused. The line has no client address; the request itself is answered 422 at the same moment."
+    references: ["Migrated from jt-live-whisper 4.x rule 134620 (level 3)"]
+  sigma_id: jt-live-whisper-134620
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "source-rejected"
+  tags: [jt.rule.134620, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: a webhook to {{url.domain}} was given up ({{event.reason}}); the receiver did not get an event of job {{transaction.id}}"
+    author: Jason Tools
+    description: "All attempts to deliver the webhook failed."
+    references: ["Migrated from jt-live-whisper 4.x rule 134625 (level 5)"]
+  sigma_id: jt-live-whisper-134625
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webhook-failed"
+  tags: [jt.rule.134625, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: task {{event.reason}} of job {{transaction.id}} failed: {{error.code}}"
+    author: Jason Tools
+    description: "One task of a job failed; the other tasks can still succeed."
+    references: ["Migrated from jt-live-whisper 4.x rule 134626 (level 3)"]
+  sigma_id: jt-live-whisper-134626
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "task-failed"
+  tags: [jt.rule.134626, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: task {{event.reason}} of job {{transaction.id}} failed, the language model server is not available"
+    author: Jason Tools
+    description: "Correction and summaries need the language model server."
+    references: ["Migrated from jt-live-whisper 4.x rule 134627 (level 4)"]
+  sigma_id: jt-live-whisper-134627
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "llm-unavailable"
+  tags: [jt.rule.134627, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: job {{transaction.id}} failed in stage {{event.reason}}: {{error.code}}"
+    author: Jason Tools
+    description: "A job stopped at this stage."
+    references: ["Migrated from jt-live-whisper 4.x rule 134629 (level 3)"]
+  sigma_id: jt-live-whisper-134629
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "stage-failed"
+  tags: [jt.rule.134629, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper: job {{transaction.id}} ended as failed in stage {{event.reason}}: {{error.code}}"
+    author: Jason Tools
+    description: "A job of the REST API failed, or its audio could not be fetched. Product 2.36.0 or later."
+    references: ["Migrated from jt-live-whisper 4.x rule 134631 (level 3)"]
+  sigma_id: jt-live-whisper-134631
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "job-failed"
+  tags: [jt.rule.134631, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: wrong password from {{source.ip}}"
+    author: Jason Tools
+    description: "The WebUI refused a password."
+    references: ["Migrated from jt-live-whisper 4.x rule 134635 (level 3)"]
+  sigma_id: jt-live-whisper-134635
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-auth-failed"
+  tags: [jt.rule.134635, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: {{source.ip}} asked for an operation its {{user.roles}} password does not allow ({{url.path}})"
+    author: Jason Tools
+    description: "The operation needs the administrator password."
+    references: ["Migrated from jt-live-whisper 4.x rule 134639 (level 3)"]
+  sigma_id: jt-live-whisper-134639
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-access-denied"
+  tags: [jt.rule.134639, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: {{source.ip}} is not on the list of allowed addresses ({{url.path}})"
+    author: Jason Tools
+    description: "The WebUI refused the request because of the client address."
+    references: ["Migrated from jt-live-whisper 4.x rule 134641 (level 3)"]
+  sigma_id: jt-live-whisper-134641
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-ip-denied"
+  tags: [jt.rule.134641, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: setting {{event.reason}} changed from {{source.ip}}"
+    author: Jason Tools
+    description: "A setting was changed in the WebUI."
+    references: ["Migrated from jt-live-whisper 4.x rule 134643 (level 5)"]
+  sigma_id: jt-live-whisper-134643
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-config-changed"
+  tags: [jt.rule.134643, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: setting {{event.reason}} changed from {{source.ip}}; it decides who can reach the service or where transcripts are sent"
+    author: Jason Tools
+    description: "The listening address, a password or the forwarding of transcripts was changed in the WebUI."
+    references: ["Migrated from jt-live-whisper 4.x rule 134644 (level 7)"]
+  sigma_id: jt-live-whisper-134644
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-config-security"
+  tags: [jt.rule.134644, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: read-only password removed from {{source.ip}}; everyone who can reach the service can read transcripts"
+    author: Jason Tools
+    description: "Set a read-only password again unless this was intended."
+    references: ["Migrated from jt-live-whisper 4.x rule 134645 (level 8)"]
+  sigma_id: jt-live-whisper-134645
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-read-password-cleared"
+  mitre:
+    tactic: {"id": ["TA0003"], "name": ["Persistence"]}
+    technique: {"id": ["T1556"], "name": ["Modify Authentication Process"]}
+  tags: [jt.rule.134645, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI: upload from {{source.ip}} refused ({{event.reason}})"
+    author: Jason Tools
+    description: "The file name or the size of the upload was not accepted."
+    references: ["Migrated from jt-live-whisper 4.x rule 134646 (level 3)"]
+  sigma_id: jt-live-whisper-134646
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "webui-upload-rejected"
+  tags: [jt.rule.134646, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper WebUI started or stopped ({{event.action}})"
+    author: Jason Tools
+    description: "Expected after an upgrade or a restart of the service."
+    references: ["Migrated from jt-live-whisper 4.x rule 134649 (level 3)"]
+  sigma_id: jt-live-whisper-134649
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: ["webui-started", "webui-stopped"]
+  tags: [jt.rule.134649, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server: program update from {{source.address}} refused ({{error.code}})"
+    author: Jason Tools
+    description: "The GPU server did not accept a remote program update."
+    references: ["Migrated from jt-live-whisper 4.x rule 134651 (level 5)"]
+  sigma_id: jt-live-whisper-134651
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "gpu-update-refused"
+  tags: [jt.rule.134651, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server: program update from {{source.address}} refused, the update key is missing or wrong"
+    author: Jason Tools
+    description: "The GPU server did not accept a remote program update because of its key."
+    references: ["Migrated from jt-live-whisper 4.x rule 134652 (level 7)"]
+  sigma_id: jt-live-whisper-134652
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "gpu-update-unauthorized"
+  mitre:
+    tactic: {"id": ["TA0008"], "name": ["Lateral Movement"]}
+    technique: {"id": ["T1072"], "name": ["Software Deployment Tools"]}
+  tags: [jt.rule.134652, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server: program updated to {{service.version}} by {{source.address}}"
+    author: Jason Tools
+    description: "A remote program update was installed and the GPU server restarts."
+    references: ["Migrated from jt-live-whisper 4.x rule 134655 (level 3)"]
+  sigma_id: jt-live-whisper-134655
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "gpu-updated"
+  tags: [jt.rule.134655, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server: program update given up ({{event.reason}}); the old version keeps running"
+    author: Jason Tools
+    description: "A scheduled remote program update was not installed."
+    references: ["Migrated from jt-live-whisper 4.x rule 134656 (level 5)"]
+  sigma_id: jt-live-whisper-134656
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: "jt-live-whisper"
+      event.action: "gpu-update-abandoned"
+  tags: [jt.rule.134656, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper program file changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Expected during an upgrade of the product; otherwise find out who changed it."
+    references: ["Migrated from jt-live-whisper 4.x rule 134670 (level 5)"]
+  sigma_id: jt-live-whisper-134670
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and ((top and not deeper) or (packages and not bytecode))
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    top:
+      file.path: ["*/jt-live-whisper*/*.py", "*/jt-live-whisper*/*.sh", "*/jt-live-whisper*/*.ps1", "*/jt-live-whisper*/webui.html"]
+    deeper:
+      file.path: ["*/jt-live-whisper*/*/*"]
+    packages:
+      file.path: ["*/jt-live-whisper*/jtlw_api/*", "*/jt-live-whisper*/jtlw_tts/*", "*/jt-live-whisper*/jtdt_meeting/*"]
+    bytecode:
+      file.path: ["*/__pycache__/*"]
+  mitre:
+    tactic: {"id": ["TA0003"], "name": ["Persistence"]}
+    technique: {"id": ["T1554"], "name": ["Compromise Host Software Binary"]}
+  tags: [jt.rule.134670, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper config.json changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "The product rewrites this file itself when jobs start."
+    references: ["Migrated from jt-live-whisper 4.x rule 134671 (level 3)"]
+  sigma_id: jt-live-whisper-134671
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and config and not deeper
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    config:
+      file.path: ["*/jt-live-whisper*/config.json"]
+    deeper:
+      file.path: ["*/jt-live-whisper*/*/config.json"]
+  tags: [jt.rule.134671, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper TLS certificate or private key changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Expected when the certificate is renewed."
+    references: ["Migrated from jt-live-whisper 4.x rule 134672 (level 7)"]
+  sigma_id: jt-live-whisper-134672
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and tls
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    tls:
+      file.path: ["*/jt-live-whisper*/api_data/tls/*", "*/jt-live-whisper*/webui_tls/*"]
+  mitre:
+    tactic: {"id": ["TA0006"], "name": ["Credential Access"]}
+    technique: {"id": ["T1552"], "name": ["Unsecured Credentials"]}
+    subtechnique: {"id": ["T1552.004"], "name": ["Private Keys"]}
+  tags: [jt.rule.134672, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper service unit changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Expected when the product or its services are installed or removed."
+    references: ["Migrated from jt-live-whisper 4.x rule 134673 (level 7)"]
+  sigma_id: jt-live-whisper-134673
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and unit
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    unit:
+      file.path: ["/etc/systemd/system/jt-live-whisper-webui.service", "/etc/systemd/system/jtlw-api.service", "/etc/systemd/system/jt-whisper-server@.service"]
+  mitre:
+    tactic: {"id": ["TA0003"], "name": ["Persistence"]}
+    technique: {"id": ["T1543"], "name": ["Create or Modify System Process"]}
+    subtechnique: {"id": ["T1543.002"], "name": ["Systemd Service"]}
+  tags: [jt.rule.134673, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server program changed: {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "Expected together with rule 134655 (a remote program update)."
+    references: ["Migrated from jt-live-whisper 4.x rule 134674 (level 7)"]
+  sigma_id: jt-live-whisper-134674
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and program
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    program:
+      file.path: ["*/jt-whisper-server/server.py"]
+  mitre:
+    tactic: {"id": ["TA0003"], "name": ["Persistence"]}
+    technique: {"id": ["T1554"], "name": ["Compromise Host Software Binary"]}
+  tags: [jt.rule.134674, jt.pack.jt-live-whisper]
+
+- metadata:
+    title: "jt-live-whisper GPU server settings changed (update key): {{file.path}} ({{event.action}})"
+    author: Jason Tools
+    description: "server.env holds the update key and the account the server runs with."
+    references: ["Migrated from jt-live-whisper 4.x rule 134675 (level 8)"]
+  sigma_id: jt-live-whisper-134675
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-live-whisper}
+  detection:
+    condition: selection and env
+    selection:
+      wazuh.integration.name: "wazuh-fim"
+      event.action: ["created", "modified", "deleted"]
+    env:
+      file.path: ["*/jt-whisper-server/server.env"]
+  mitre:
+    tactic: {"id": ["TA0006"], "name": ["Credential Access"]}
+    technique: {"id": ["T1552"], "name": ["Unsecured Credentials"]}
+    subtechnique: {"id": ["T1552.001"], "name": ["Credentials In Files"]}
+  tags: [jt.rule.134675, jt.pack.jt-live-whisper]

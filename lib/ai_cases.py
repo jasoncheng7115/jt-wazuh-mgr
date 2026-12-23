@@ -186,7 +186,8 @@ def _title(g: dict) -> str:
 
 
 def _row(r) -> dict:
-    keys = ('id', 'ts', 'updated', 'status', 'title', 'members', 'entities', 'first', 'last', 'level', 'by', 'reason')
+    keys = ('id', 'ts', 'updated', 'status', 'title', 'members', 'entities', 'first', 'last', 'level', 'by', 'reason',
+            'note', 'source')
     d = dict(zip(keys, r))
     for k in ('members', 'entities'):
         try:
@@ -196,7 +197,7 @@ def _row(r) -> dict:
     return d
 
 
-_COLS = 'id, ts, updated, status, title, members, entities, first, last, level, by, reason'
+_COLS = 'id, ts, updated, status, title, members, entities, first, last, level, by, reason, note, source'
 
 
 def list_cases(status: str = 'open', limit: int = 100) -> list:
@@ -208,6 +209,21 @@ def list_cases(status: str = 'open', limit: int = 100) -> list:
 def get_case(cid: int) -> dict | None:
     rows = ai_store._read('SELECT %s FROM ai_case WHERE id=?' % _COLS, (int(cid),))
     return _row(rows[0]) if rows else None
+
+
+def create(title: str, level: int, user: str, note: str, source: str) -> int:
+    """A case a person made (from an AI chat): no incidents, the note is what it holds."""
+    now = time.time()
+    iso = datetime.fromtimestamp(now, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+    return ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason, note, source) '
+                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                           (now, now, 'open', title, '[]', '[]', iso, iso, int(level), user, '', note, source))
+
+
+def from_chat(conv_id) -> int | None:
+    """The newest case saved from this conversation."""
+    r = ai_store._read('SELECT id FROM ai_case WHERE source=? ORDER BY id DESC LIMIT 1', ('chat:%s' % conv_id,))
+    return int(r[0][0]) if r else None
 
 
 def refresh(hours: int = 24, min_level: int = 7) -> dict:

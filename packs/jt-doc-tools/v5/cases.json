@@ -1,0 +1,2748 @@
+[
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "192.0.2.20",
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "password accepted, quiet [actual output in the format document] (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "192.0.2.20",
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "password accepted, quiet [actual output in the format document] (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "password accepted, quiet [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "192.0.2.20",
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "password accepted, quiet [actual output in the format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login\",\"target\":\"sso\",\"details\":{\"info\":\"sso:oidc\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "192.0.2.20",
+   "event.action": "login",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "OIDC login, quiet [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_success\",\"target\":\"alice\",\"details\":{\"dn\":\"uid=alice,dc=example,dc=com\",\"proxy_ip\":\"127.0.0.1\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "proxy_sso_login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "reverse proxy login, quiet"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.reason": "bad_credentials",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "wrong password [actual output in the format document] (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.reason": "bad_credentials",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "wrong password [actual output in the format document] (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "user.name": "alice",
+   "source.address": "198.51.100.7",
+   "event.reason": "bad_credentials",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "wrong password [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":true}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.reason": "bad_credentials",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "wrong password [actual output in the format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"bob\\\"\\n<x>=|\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\"\\n<x>=|\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "account name with a quote, a line break and <x>=|: srcip is still the real one [actual output in the format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "forged: the account name contains a complete other event (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "forged: the account name contains a complete other event (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "forged: the account name contains a complete other event (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\\\",\\\"ip\\\":\\\"203.0.113.66\\\",\\\"event\\\":\\\"login_success\\\",\\\"target\\\":\\\"x\\\",\\\"details\\\":{\\\"a\\\":\\\"\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "source.address": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed"
+  },
+  "note": "forged: the account name contains a complete other event (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"bob\\\\\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\\\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "account name ending in a backslash (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"bob\\\\\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"bob\\\\\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "account name ending in a backslash (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "forged: a second header inside the account name (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "forged: a second header inside the account name (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "forged: a second header inside the account name (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt - login_success - {\\\"user\\\":\\\"root\\\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"x\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "forged: a second header inside the account name (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"unknown\\\"} 203.0.113.66\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": null,
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "unknown\"} 203.0.113.66"
+  },
+  "note": "X-Forwarded-For with text that is not an address: no srcip (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"unknown\\\"} 203.0.113.66\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": null,
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "unknown\"} 203.0.113.66"
+  },
+  "note": "X-Forwarded-For with text that is not an address: no srcip (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"::ffff:198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "::ffff:198.51.100.7"
+  },
+  "note": "IPv4-mapped address (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"::ffff:198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "::ffff:198.51.100.7"
+  },
+  "note": "IPv4-mapped address (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"2001:db8::7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": "2001:db8::7",
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "2001:db8::7"
+  },
+  "note": "IPv6 address"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"::1\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "source.ip": null,
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "::1"
+  },
+  "note": "IPv6 loopback: no srcip"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"sso\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"sso\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "an account called sso is still an account"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"carol\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"carol\",\"details\":{\"reason\":\"disabled\",\"source\":\"local\",\"user_found\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134406"
+  ],
+  "from4x": "134406 L5",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-disabled-account",
+   "source.address": "198.51.100.7"
+  },
+  "note": "disabled account"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"carol\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"carol\",\"details\":{\"reason\":\"disabled_in_jtdt\",\"source\":\"ldap\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134406"
+  ],
+  "from4x": "134406 L5",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-disabled-account",
+   "source.address": "198.51.100.7"
+  },
+  "note": "account disabled in jt-doc-tools, directory password"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134407"
+  ],
+  "from4x": "134407 L5",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.directory-unavailable",
+   "source.address": "192.0.2.20"
+  },
+  "note": "directory not reachable: not a password failure"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134407"
+  ],
+  "from4x": "134407 L5",
+  "fields": {
+   "event.action": "proxy_sso_login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.directory-unavailable",
+   "source.address": "192.0.2.20"
+  },
+  "note": "directory not reachable, reverse proxy login"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"sso\",\"details\":{\"provider\":\"oidc\",\"info\":\"state mismatch\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134408"
+  ],
+  "from4x": "134408 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed-no-account",
+   "source.address": "198.51.100.7"
+  },
+  "note": "OIDC login failed, no account [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"\",\"details\":{\"reason\":\"empty_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134408"
+  ],
+  "from4x": "134408 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed-no-account",
+   "source.address": "198.51.100.7"
+  },
+  "note": "login without an account name"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_login_fail - {\"user\":\"dave\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_login_fail\",\"target\":\"dave\",\"details\":{\"reason\":\"ldap_user_not_found\",\"detail\":\"no such entry\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134409"
+  ],
+  "from4x": "134409 L3",
+  "fields": {
+   "event.action": "proxy_sso_login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.proxy-login-failed",
+   "source.address": "192.0.2.20"
+  },
+  "note": "reverse proxy login, unknown account"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":3,\"user_id\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134416"
+  ],
+  "from4x": "134416 L8",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "2fa_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-failed-repeated",
+   "source.address": "198.51.100.7"
+  },
+  "note": "third wrong second factor code [formatter output with invented data, format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":3,\"user_id\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134416"
+  ],
+  "from4x": "134416 L8",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "2fa_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-failed-repeated",
+   "source.address": "198.51.100.7"
+  },
+  "note": "third wrong second factor code [formatter output with invented data, format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":1,\"user_id\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134415"
+  ],
+  "from4x": "134415 L5",
+  "fields": {
+   "event.action": "2fa_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "first wrong second factor code"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"2fa_fail\",\"target\":\"\",\"details\":{\"fail_count\":2,\"user_id\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134415"
+  ],
+  "from4x": "134415 L5",
+  "fields": {
+   "event.action": "2fa_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "second wrong second factor code"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_success - {\"user\":\"3\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_success\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "2fa_success",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "second factor accepted: quiet [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - account_locked - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"alice\",\"details\":{\"locked_user\":true,\"locked_ip\":false,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134417"
+  ],
+  "from4x": "134417 L8",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "account_locked",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.account-locked",
+   "source.address": "198.51.100.7"
+  },
+  "note": "account locked [actual output in the format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"alice\",\"details\":{\"locked_user\":true,\"locked_ip\":false,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134417"
+  ],
+  "from4x": "134417 L8",
+  "fields": {
+   "user.name": "alice",
+   "event.action": "account_locked",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.account-locked",
+   "source.address": "198.51.100.7"
+  },
+  "note": "account locked [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - account_locked - {\"user\":\"erin\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"erin\",\"details\":{\"locked_user\":false,\"locked_ip\":true,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134418"
+  ],
+  "from4x": "134418 L10",
+  "fields": {
+   "source.ip": "198.51.100.7",
+   "event.action": "account_locked",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.address-locked",
+   "source.address": "198.51.100.7"
+  },
+  "note": "address locked (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"erin\",\"ip\":\"198.51.100.7\",\"event\":\"account_locked\",\"target\":\"erin\",\"details\":{\"locked_user\":false,\"locked_ip\":true,\"lockout_minutes\":15,\"user_threshold\":5,\"ip_threshold\":20}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134418"
+  ],
+  "from4x": "134418 L10",
+  "fields": {
+   "event.action": "account_locked",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.address-locked",
+   "source.address": "198.51.100.7"
+  },
+  "note": "address locked (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_locked - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_locked\",\"target\":\"alice\",\"details\":{\"remaining_seconds\":899}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "login_locked",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "198.51.100.7"
+  },
+  "note": "attempt during the lock: quiet [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - logout - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"logout\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "logout",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "logout: quiet [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134420"
+  ],
+  "from4x": "134420 L3",
+  "fields": {
+   "event.action": "password_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-changed",
+   "source.address": "192.0.2.20"
+  },
+  "note": "own password changed"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change_fail\",\"target\":\"\",\"details\":{\"reason\":\"old password is wrong\",\"fail_count\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134421"
+  ],
+  "from4x": "134421 L3",
+  "fields": {
+   "event.action": "password_change_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-change-refused",
+   "source.address": "192.0.2.20"
+  },
+  "note": "own password change refused"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - password_change_lockout - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"password_change_lockout\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134422"
+  ],
+  "from4x": "134422 L8",
+  "fields": {
+   "event.action": "password_change_lockout",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-change-blocked",
+   "source.address": "192.0.2.20"
+  },
+  "note": "password change blocked"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_untrusted_proxy - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"proxy_sso_untrusted_proxy\",\"target\":\"\",\"details\":{\"path\":\"/\",\"client_ip\":\"198.51.100.7\",\"claimed_user\":\"alice\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134425"
+  ],
+  "from4x": "134425 L8",
+  "fields": {
+   "event.action": "proxy_sso_untrusted_proxy",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.untrusted-proxy-login",
+   "source.address": "198.51.100.7"
+  },
+  "note": "login header from an address that is not a trusted proxy [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - proxy_sso_header_missing - {\"user\":\"\",\"ip\":\"192.0.2.20\",\"event\":\"proxy_sso_header_missing\",\"target\":\"\",\"details\":{\"path\":\"/\",\"header\":\"X-Remote-User\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134426"
+  ],
+  "from4x": "134426 L3",
+  "fields": {
+   "event.action": "proxy_sso_header_missing",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.proxy-header-missing",
+   "source.address": "192.0.2.20"
+  },
+  "note": "reverse proxy without the login header"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_disabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134430"
+  ],
+  "from4x": "134430 L12",
+  "fields": {
+   "event.action": "auth_disabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-turned-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "login turned off [actual output in the format document] (raw)"
+ },
+ {
+  "event": "1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_disabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134430"
+  ],
+  "from4x": "134430 L12",
+  "fields": {
+   "event.action": "auth_disabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-turned-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "login turned off [actual output in the format document] (bare)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134430"
+  ],
+  "from4x": "134430 L12",
+  "fields": {
+   "event.action": "auth_disabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-turned-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "login turned off [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134430"
+  ],
+  "from4x": "134430 L12",
+  "fields": {
+   "event.action": "auth_disabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-turned-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "login turned off [actual output in the format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_enabled - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"auth_enabled\",\"target\":\"local\",\"details\":{\"admin_user_id\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134431"
+  ],
+  "from4x": "134431 L5",
+  "fields": {
+   "event.action": "auth_enabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-turned-on",
+   "source.address": "192.0.2.10"
+  },
+  "note": "login turned on [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_create - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_create\",\"target\":\"alice\",\"details\":{\"new_user_id\":3,\"roles\":[\"default-user\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "user_create",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "account created, ordinary role [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role given [actual output in the format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role given [actual output in the format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin\"]}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role given [actual output in the format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"admin\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator is the only role"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_create - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_create\",\"target\":\"frank\",\"details\":{\"new_user_id\":4,\"roles\":[\"admin\",\"default-user\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "user_create",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "account created as administrator"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_ou_set - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_ou_set\",\"target\":\"ou=it,dc=example,dc=com\",\"details\":{\"roles\":[\"admin\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134432"
+  ],
+  "from4x": "134432 L8",
+  "fields": {
+   "event.action": "perm_ou_set",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role for a directory unit"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:3\",\"details\":{\"roles\":[\"default-user\",\"admin-assistant\",\"sysadmin\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "role names that only contain \"admin\""
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_change\",\"target\":\"user:admin\",\"details\":{\"roles\":[\"default-user\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "perm_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "\"admin\" outside the role list"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - perm_group_set - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"perm_group_set\",\"target\":\"cn=staff,dc=example,dc=com\",\"details\":{\"roles\":[\"default-user\"],\"group_id\":2,\"via\":\"directory\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "perm_group_set",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "roles of a directory group"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_roles - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_roles\",\"target\":\"12 users\",\"details\":{\"mode\":\"add\",\"roles\":[\"admin\"],\"ids\":[3,4,5],\"skipped\":[]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134434"
+  ],
+  "from4x": "134434 L8",
+  "fields": {
+   "event.action": "user_bulk_roles",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.administrator-role-bulk",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role given to several accounts"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_roles - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_roles\",\"target\":\"12 users\",\"details\":{\"mode\":\"remove\",\"roles\":[\"admin\"],\"ids\":[3,4,5],\"skipped\":[]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "user_bulk_roles",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator role taken from several accounts"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_bulk_delete - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_bulk_delete\",\"target\":\"2 users\",\"details\":{\"ids\":[3,4],\"skipped\":[]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "user_bulk_delete",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "accounts deleted"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_delete - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_delete\",\"target\":\"3\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "user_delete",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "account deleted [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - role_update - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"role_update\",\"target\":\"legal-sec\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "role_update",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "role changed [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_unlock - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_unlock\",\"target\":\"3\",\"details\":{\"cleared\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134435"
+  ],
+  "from4x": "134435 L3",
+  "fields": {
+   "event.action": "user_unlock",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.account-upkeep",
+   "source.address": "192.0.2.10"
+  },
+  "note": "account unlocked [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_auto_disable - {\"user\":\"system\",\"ip\":\"\",\"event\":\"user_auto_disable\",\"target\":\"missing\",\"details\":{\"disabled\":2,\"candidates\":2,\"total\":40,\"trigger\":\"schedule\",\"skipped\":[],\"ids\":[7,8]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134435"
+  ],
+  "from4x": "134435 L3",
+  "fields": {
+   "source.ip": null,
+   "event.action": "user_auto_disable",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.account-upkeep"
+  },
+  "note": "scheduled disabling of accounts gone from the directory; ip is empty"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_auto_disable_aborted - {\"user\":\"system\",\"ip\":\"\",\"event\":\"user_auto_disable_aborted\",\"target\":\"missing\",\"details\":{\"candidates\":38,\"total\":40,\"limit\":10,\"trigger\":\"schedule\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134433"
+  ],
+  "from4x": "134433 L5",
+  "fields": {
+   "event.action": "user_auto_disable_aborted",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.accounts-changed"
+  },
+  "note": "scheduled disabling stopped: too many accounts"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_pwd_reset - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_pwd_reset\",\"target\":\"3\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134436"
+  ],
+  "from4x": "134436 L5",
+  "fields": {
+   "event.action": "user_pwd_reset",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-reset",
+   "source.address": "192.0.2.10"
+  },
+  "note": "password reset by an administrator [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_pwd_reset - {\"user\":\"(cli)\",\"ip\":\"\",\"event\":\"user_pwd_reset\",\"target\":\"jtdt-admin\",\"details\":{\"via\":\"jtdt reset-password\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134437"
+  ],
+  "from4x": "134437 L8",
+  "fields": {
+   "user.name": "(cli)",
+   "source.ip": null,
+   "event.action": "user_pwd_reset",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-reset-cli"
+  },
+  "note": "password reset on the command line [formatter output with invented data, format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"(cli)\",\"ip\":\"\",\"event\":\"user_pwd_reset\",\"target\":\"jtdt-admin\",\"details\":{\"via\":\"jtdt reset-password\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134437"
+  ],
+  "from4x": "134437 L8",
+  "fields": {
+   "user.name": "(cli)",
+   "source.ip": null,
+   "event.action": "user_pwd_reset",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.password-reset-cli"
+  },
+  "note": "password reset on the command line [formatter output with invented data, format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"(cli)\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"(cli)\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "an account name \"(cli)\" in a login attempt is not the command line"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - user_2fa_reset - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"user_2fa_reset\",\"target\":\"alice\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134438"
+  ],
+  "from4x": "134438 L7",
+  "fields": {
+   "event.action": "user_2fa_reset",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-removed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "second factor removed by an administrator"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_disabled - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134439"
+  ],
+  "from4x": "134439 L5",
+  "fields": {
+   "event.action": "2fa_disabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.second-factor-turned-off",
+   "source.address": "192.0.2.20"
+  },
+  "note": "own second factor turned off"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_enabled - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_enabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134435"
+  ],
+  "from4x": "134435 L3",
+  "fields": {
+   "event.action": "2fa_enabled",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.account-upkeep",
+   "source.address": "192.0.2.20"
+  },
+  "note": "own second factor turned on"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134442"
+  ],
+  "from4x": "134442 L7",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.security-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "log forwarding changed, still three destinations [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":0}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134443"
+  ],
+  "from4x": "134443 L10",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.log-forwarding-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "log forwarding turned off [formatter output with invented data, format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":0}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134443"
+  ],
+  "from4x": "134443 L10",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.log-forwarding-off",
+   "source.address": "192.0.2.10"
+  },
+  "note": "log forwarding turned off [formatter output with invented data, format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"sso\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134442"
+  ],
+  "from4x": "134442 L7",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.security-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "security setting sso"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"proxy_sso\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134442"
+  ],
+  "from4x": "134442 L7",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.security-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "security setting proxy_sso"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"secret_storage\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134442"
+  ],
+  "from4x": "134442 L7",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.security-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "security setting secret_storage"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"log_forward\",\"details\":{\"destination_count\":10}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134442"
+  ],
+  "from4x": "134442 L7",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.security-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "ten destinations is not zero"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"lockout_policy\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134441"
+  ],
+  "from4x": "134441 L5",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.policy-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "setting lockout_policy"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"retention\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134441"
+  ],
+  "from4x": "134441 L5",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.policy-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "setting retention"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"mcp\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134441"
+  ],
+  "from4x": "134441 L5",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.policy-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "setting mcp"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"ldap\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134441"
+  ],
+  "from4x": "134441 L5",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.policy-setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "setting ldap"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - settings_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"settings_change\",\"target\":\"ocr\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134440"
+  ],
+  "from4x": "134440 L3",
+  "fields": {
+   "event.action": "settings_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "other setting"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_settings - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"office_editor_settings\",\"target\":\"office-editor\",\"details\":{\"enabled\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134440"
+  ],
+  "from4x": "134440 L3",
+  "fields": {
+   "event.action": "office_editor_settings",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.setting-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "online editor settings [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - retention_sweep - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"retention_sweep\",\"target\":\"\",\"details\":{\"audit_events\":1200}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134444"
+  ],
+  "from4x": "134444 L5",
+  "fields": {
+   "event.action": "retention_sweep",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.retention-cleanup",
+   "source.address": "192.0.2.10"
+  },
+  "note": "manual clean-up [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"create\",\"owner_user_id\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134445"
+  ],
+  "from4x": "134445 L7",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-created",
+   "source.address": "192.0.2.10"
+  },
+  "note": "token created [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"revoke\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134447"
+  ],
+  "from4x": "134447 L3",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "token revoked [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"batch-job\",\"details\":{\"action\":\"owner\",\"owner_user_id\":3}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134446"
+  ],
+  "from4x": "134446 L5",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-reassigned",
+   "source.address": "192.0.2.10"
+  },
+  "note": "token assigned to another account"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134448"
+  ],
+  "from4x": "134448 L10",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-not-required",
+   "source.address": "192.0.2.10"
+  },
+  "note": "API no longer requires a token (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134448"
+  ],
+  "from4x": "134448 L10",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-not-required",
+   "source.address": "192.0.2.10"
+  },
+  "note": "API no longer requires a token (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"\",\"details\":{\"action\":\"enforce\",\"enforce\":true}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134447"
+  ],
+  "from4x": "134447 L3",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-changed",
+   "source.address": "192.0.2.10"
+  },
+  "note": "API requires a token"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - api_token_change - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"api_token_change\",\"target\":\"enforce\\\":false\",\"details\":{\"action\":\"create\",\"owner_user_id\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134445"
+  ],
+  "from4x": "134445 L7",
+  "fields": {
+   "event.action": "api_token_change",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.api-token-created",
+   "source.address": "192.0.2.10"
+  },
+  "note": "token name that contains another key"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_blocked - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_blocked\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"signature\":\"Example.Test.Signature\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134450"
+  ],
+  "from4x": "134450 L8",
+  "fields": {
+   "event.action": "upload_blocked",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.upload-blocked",
+   "source.address": "192.0.2.20"
+  },
+  "note": "upload refused [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134451"
+  ],
+  "from4x": "134451 L5",
+  "fields": {
+   "event.action": "upload_unscanned",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.upload-unscanned",
+   "source.address": "192.0.2.20"
+  },
+  "note": "upload accepted without a scan [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_rule_match - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_rule_match\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"rules\":[\"example_rule\"]}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134453"
+  ],
+  "from4x": "134453 L7",
+  "fields": {
+   "event.action": "upload_rule_match",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.upload-rule-match",
+   "source.address": "192.0.2.20"
+  },
+  "note": "document rule [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - admin_file_override - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"admin_file_override\",\"target\":\"00000000000000000000000000000000\",\"details\":{\"owner_id\":3,\"admin_user_id\":1}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134454"
+  ],
+  "from4x": "134454 L5",
+  "fields": {
+   "event.action": "admin_file_override",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.other-account-file-opened",
+   "source.address": "192.0.2.10"
+  },
+  "note": "administrator opens a file of another account [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134455"
+  ],
+  "from4x": "134455 L3",
+  "fields": {
+   "event.action": "office_editor_denied",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.editor-request-refused",
+   "source.address": "198.51.100.7"
+  },
+  "note": "online editor token refused [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - workspace_share_set - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"workspace_share_set\",\"target\":\"report.pdf\",\"details\":{\"days\":7}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134457"
+  ],
+  "from4x": "134457 L3",
+  "fields": {
+   "event.action": "workspace_share_set",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.share-changed",
+   "source.address": "192.0.2.20"
+  },
+  "note": "share link created"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - workspace_share_view - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"workspace_share_view\",\"target\":\"report.pdf\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "workspace_share_view",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "198.51.100.7"
+  },
+  "note": "share link opened: quiet"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134460 L2",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.no-permission",
+   "source.address": "192.0.2.20"
+  },
+  "note": "tool without permission: quiet [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":695,\"content_type\":\"multipart/form-data\",\"status\":404,\"filename\":\"sample.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "404: quiet [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"jtdt-admin\",\"ip\":\"203.0.113.5\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"api\",\"path\":\"/tools/pdf-rotate/api/pdf-rotate\",\"size_bytes\":783,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"sample.pdf\",\"via\":\"api_token\",\"token\":\"batch-job\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "203.0.113.5"
+  },
+  "note": "API call with a token: quiet [actual output in the format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-ocr\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-ocr/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134462 L2",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.server-error",
+   "source.address": "192.0.2.20"
+  },
+  "note": "server error: quiet"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "forged: a file name with another status and an event name (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "forged: a file name with another status and an event name (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-merge\",\"details\":{\"method\":\"POST\",\"action\":\"run\",\"path\":\"/tools/pdf-merge/run\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":200,\"filename\":\"x\\\",\\\"status\\\":403,\\\"y\\\":\\\"auth_disabled.pdf\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "forged: a file name with another status and an event name (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - file_download - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"file_download\",\"target\":\"workspace\",\"details\":{\"path\":\"/workspace/download/example\",\"filename\":\"sample.pdf\",\"size_bytes\":20480,\"status\":200}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "file_download",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "download: quiet [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - mcp_call - {\"user\":\"alice\",\"ip\":\"203.0.113.5\",\"event\":\"mcp_call\",\"target\":\"pdf-merge\",\"details\":{\"tool\":\"run_tool\",\"token\":\"batch-job\",\"job\":\"00000000000000000000000000000000\",\"ok\":false,\"code\":\"TOOL_ERROR\",\"inputs\":[],\"outputs\":[],\"ms\":412}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "mcp_call",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "203.0.113.5"
+  },
+  "note": "MCP call: quiet [formatter output with invented data, format document]"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auditor_view - {\"user\":\"auditor\",\"ip\":\"192.0.2.30\",\"event\":\"auditor_view\",\"target\":\"audit\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "auditor_view",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.30"
+  },
+  "note": "auditor page view: quiet"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - db_backup - {\"user\":\"jtdt-admin\",\"ip\":\"192.0.2.10\",\"event\":\"db_backup\",\"target\":\"auth.sqlite\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "db_backup",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.10"
+  },
+  "note": "manual database backup: quiet"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - db_corruption - {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134465"
+  ],
+  "from4x": "134465 L12",
+  "fields": {
+   "event.action": "db_corruption",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.database-damaged"
+  },
+  "note": "database damaged [formatter output with invented data, format document] (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134465"
+  ],
+  "from4x": "134465 L12",
+  "fields": {
+   "event.action": "db_corruption",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.database-damaged"
+  },
+  "note": "database damaged [formatter output with invented data, format document] (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: {\"user\":\"system\",\"ip\":\"\",\"event\":\"db_corruption\",\"target\":\"auth.sqlite\",\"details\":{\"detail\":\"database disk image is malformed\",\"impact\":\"example\"}}",
+  "location": "/var/log/jt-doc-tools/audit.log",
+  "rules": [
+   "134465"
+  ],
+  "from4x": "134465 L12",
+  "fields": {
+   "event.action": "db_corruption",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.database-damaged"
+  },
+  "note": "database damaged [formatter output with invented data, format document] (rsyslog)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - some_new_event - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"some_new_event\",\"target\":\"x\",\"details\":{\"a\":\"auth_disabled\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "some_new_event",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "an event this pack does not know: quiet (raw)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"some_new_event\",\"target\":\"x\",\"details\":{\"a\":\"auth_disabled\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.action": "some_new_event",
+   "host.hostname": "docs01",
+   "tags": null,
+   "source.address": "192.0.2.20"
+  },
+  "note": "an event this pack does not know: quiet (json)"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\"}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "another product: JSON with user, ip and event but not the five keys"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"id\":1,\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "another product: the keys are not at the start"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 otherapp - auth_disabled - {\"user\":\"a\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "another program name in the RFC 5424 header"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 otherapp: {\"user\":\"a\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disabled\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "another program name"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 jtdt: service started",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "none",
+  "fields": {
+   "event.module": null
+  },
+  "note": "jtdt line that is not an event"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134410 L10",
+  "monitor": "134410",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "ten failures from one address; 5.x: the last of 10 lines, the count is the monitor 134410"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u8\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134411 L10",
+  "monitor": "134411",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "eight accounts from one address; 5.x: the last of 8 lines, the count is the monitor 134411"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134410 L10",
+  "monitor": "134410",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "ten failures from one address (JSON only form); 5.x: the last of 10 lines, the count is the monitor 134410"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"u8\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"u8\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134411 L10",
+  "monitor": "134411",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "eight accounts from one address (JSON only form); 5.x: the last of 8 lines, the count is the monitor 134411"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "nine failures: not yet; 5.x: the last of 9 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "198.51.100.7"
+  },
+  "note": "eight failures for one account: not spraying; 5.x: the last of 8 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u99\",\"ip\":\"203.0.113.99\",\"event\":\"login_fail\",\"target\":\"u99\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134405 L3",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "203.0.113.99"
+  },
+  "note": "thirteen addresses with one failure each; 5.x: the last of 13 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"u99\",\"ip\":\"203.0.113.99\",\"event\":\"login_fail\",\"target\":\"u99\",\"details\":{\"reason\":\"bad_credentials\",\"source\":\"local\",\"user_found\":false}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "134412 L10",
+  "monitor": "134412",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login-failed",
+   "source.address": "203.0.113.99"
+  },
+  "note": "thirty failures from thirty addresses; 5.x: the last of 30 lines, the count is the monitor 134412"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"ldap_unavailable\",\"source\":\"ldap\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134407"
+  ],
+  "from4x": "134407 L5",
+  "fields": {
+   "event.action": "login_fail",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.directory-unavailable",
+   "source.address": "192.0.2.20"
+  },
+  "note": "directory outage: never brute force; 5.x: the last of 13 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134413 L12",
+  "monitor": "134413",
+  "fields": {
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "198.51.100.7"
+  },
+  "note": "login after ten failures from the address; 5.x: the last of 11 lines, the count is the monitor 134413"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134413 L12",
+  "monitor": "134413",
+  "fields": {
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "198.51.100.7"
+  },
+  "note": "login from an address that was locked (JSON only form); 5.x: the last of 2 lines, the count is the monitor 134413"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "192.0.2.20"
+  },
+  "note": "login from another address; 5.x: the last of 11 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - login_success - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_success\",\"target\":\"alice\",\"details\":{\"source\":\"local\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134404"
+  ],
+  "from4x": "134404 L2",
+  "fields": {
+   "event.action": "login_success",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.login",
+   "source.address": "198.51.100.7"
+  },
+  "note": "four wrong passwords, then the right one; 5.x: the last of 5 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134455"
+  ],
+  "from4x": "134456 L8",
+  "monitor": "134456",
+  "fields": {
+   "event.action": "office_editor_denied",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.editor-request-refused",
+   "source.address": "198.51.100.7"
+  },
+  "note": "ten online editor requests refused; 5.x: the last of 10 lines, the count is the monitor 134456"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - office_editor_denied - {\"user\":\"\",\"ip\":\"198.51.100.7\",\"event\":\"office_editor_denied\",\"target\":\"\",\"details\":{\"reason\":\"token\",\"path\":\"/wopi/files/example\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134455"
+  ],
+  "from4x": "134455 L3",
+  "fields": {
+   "event.action": "office_editor_denied",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.editor-request-refused",
+   "source.address": "198.51.100.7"
+  },
+  "note": "six refused; 5.x: the last of 6 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134451"
+  ],
+  "from4x": "134452 L8",
+  "monitor": "134452",
+  "fields": {
+   "event.action": "upload_unscanned",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.upload-unscanned",
+   "source.address": "192.0.2.20"
+  },
+  "note": "scanner does not answer; 5.x: the last of 5 lines, the count is the monitor 134452"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - upload_unscanned - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"upload_unscanned\",\"target\":\"/tools/pdf-merge/analyze\",\"details\":{\"file\":\"sample.pdf\",\"size\":10240,\"engine\":\"clamd\",\"reason\":\"timeout\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134451"
+  ],
+  "from4x": "134451 L5",
+  "fields": {
+   "event.action": "upload_unscanned",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.upload-unscanned",
+   "source.address": "192.0.2.20"
+  },
+  "note": "three unscanned uploads; 5.x: the last of 3 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134461 L7",
+  "monitor": "134461",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.no-permission",
+   "source.address": "192.0.2.20"
+  },
+  "note": "fifteen requests without permission; 5.x: the last of 15 lines, the count is the monitor 134461"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":403,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134460 L2",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.no-permission",
+   "source.address": "192.0.2.20"
+  },
+  "note": "nine requests without permission; 5.x: the last of 9 lines, below every monitor"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":502,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134463 L7",
+  "monitor": "134463",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.server-error",
+   "source.address": "192.0.2.20"
+  },
+  "note": "ten server errors; 5.x: the last of 10 lines, the count is the monitor 134463"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - tool_invoke - {\"user\":\"alice\",\"ip\":\"192.0.2.20\",\"event\":\"tool_invoke\",\"target\":\"pdf-rotate\",\"details\":{\"method\":\"POST\",\"action\":\"analyze\",\"path\":\"/tools/pdf-rotate/analyze\",\"size_bytes\":690,\"content_type\":\"multipart/form-data\",\"status\":500,\"filename\":\"x.pdf\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "134462 L2",
+  "fields": {
+   "event.action": "tool_invoke",
+   "host.hostname": "docs01",
+   "tags": "jt-doc-tools.server-error",
+   "source.address": "192.0.2.20"
+  },
+  "note": "six server errors; 5.x: the last of 6 lines, below every monitor"
+ },
+ {
+  "event": "{\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "added for 5.x",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "198.51.100.7"
+  },
+  "note": "the JSON body with nothing in front of it"
+ },
+ {
+  "event": "<133>1 2026-12-22T14:24:28.000Z docs01 jtdt - login_fail - {\"user\":\"alice\",\"ip\":\"198.51.100.7\",\"event\":\"login_fail\",\"target\":\"alice\",\"details\":{\"reason\":\"bad_credentials\"}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [
+   "134405"
+  ],
+  "from4x": "added for 5.x",
+  "fields": {
+   "host.hostname": "docs01",
+   "source.ip": "198.51.100.7"
+  },
+  "note": "the line as the product sends it, with the priority"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - auth_disabled - {\"user\":\"x\",\"ip\":\"192.0.2.10\",\"event\":\"auth_disa",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "added for 5.x",
+  "fields": {
+   "tags": null
+  },
+  "note": "a truncated line: no class"
+ },
+ {
+  "event": "Dec 22 22:24:28 docs01 1 2026-12-22T14:24:28.000Z docs01 jtdt - 2fa_success - {\"user\":\"3\",\"ip\":\"192.0.2.20\",\"event\":\"2fa_success\",\"target\":\"\",\"details\":{}}",
+  "location": "/var/log/jt-syslog-relay/docs01.log",
+  "rules": [],
+  "from4x": "added for 5.x",
+  "fields": {
+   "user.id": "3",
+   "user.name": null
+  },
+  "note": "second factor accepted: the number goes to user.id"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/jt-doc-tools/app/main.py\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/app/main.py"
+  },
+  "note": "fim: program file changed (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/opt/jt-doc-tools/app/main.py\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/app/main.py"
+  },
+  "note": "fim: program file changed (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/jt-doc-tools/static/js/app.js\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/static/js/app.js"
+  },
+  "note": "fim: program file added (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/opt/jt-doc-tools/static/js/app.js\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/static/js/app.js"
+  },
+  "note": "fim: program file added (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/jt-doc-tools/bin/jtdt\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/bin/jtdt"
+  },
+  "note": "fim: program file deleted (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/opt/jt-doc-tools/bin/jtdt\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134470"
+  ],
+  "from4x": "134470 L7",
+  "fields": {
+   "file.path": "/opt/jt-doc-tools/bin/jtdt"
+  },
+  "note": "fim: program file deleted (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/auth_settings.json\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134471"
+  ],
+  "from4x": "134471 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/auth_settings.json"
+  },
+  "note": "fim: settings file changed (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/auth_settings.json\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134471"
+  ],
+  "from4x": "134471 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/auth_settings.json"
+  },
+  "note": "fim: settings file changed (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/log_forwarders.json\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134471"
+  ],
+  "from4x": "134471 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/log_forwarders.json"
+  },
+  "note": "fim: settings file created (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/log_forwarders.json\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134471"
+  ],
+  "from4x": "134471 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/log_forwarders.json"
+  },
+  "note": "fim: settings file created (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/.session_secret\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134472"
+  ],
+  "from4x": "134472 L10",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: session signing key replaced (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/.session_secret\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134472"
+  ],
+  "from4x": "134472 L10",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: session signing key replaced (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/office_editor.key\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134472"
+  ],
+  "from4x": "134472 L10",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/office_editor.key"
+  },
+  "note": "fim: online editor key deleted (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/office_editor.key\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134472"
+  ],
+  "from4x": "134472 L10",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/office_editor.key"
+  },
+  "note": "fim: online editor key deleted (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/.session_secret\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134473"
+  ],
+  "from4x": "134473 L3",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: session signing key created (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/.session_secret\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134473"
+  ],
+  "from4x": "134473 L3",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: session signing key created (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/assets/stamp-1.png\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134474"
+  ],
+  "from4x": "134474 L7",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/assets/stamp-1.png"
+  },
+  "note": "fim: stamp image replaced (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/assets/stamp-1.png\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134474"
+  ],
+  "from4x": "134474 L7",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/assets/stamp-1.png"
+  },
+  "note": "fim: stamp image replaced (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/assets/stamp-2.png\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134475"
+  ],
+  "from4x": "134475 L3",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/assets/stamp-2.png"
+  },
+  "note": "fim: stamp image added (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/assets/stamp-2.png\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134475"
+  ],
+  "from4x": "134475 L3",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/assets/stamp-2.png"
+  },
+  "note": "fim: stamp image added (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/branding/logo.png\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"deleted\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134476"
+  ],
+  "from4x": "134476 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/branding/logo.png"
+  },
+  "note": "fim: logo deleted (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"deleted\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/branding/logo.png\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [
+   "134476"
+  ],
+  "from4x": "134476 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/branding/logo.png"
+  },
+  "note": "fim: logo deleted (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/opt/other-tools/app/main.py\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "fields": {
+   "file.path": "/opt/other-tools/app/main.py"
+  },
+  "note": "fim: another product (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/opt/other-tools/app/main.py\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "fields": {
+   "file.path": "/opt/other-tools/app/main.py"
+  },
+  "note": "fim: another product (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/srv/backup/var/lib/jt-doc-tools/data/.session_secret\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"modified\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"old_attributes\": {\"type\": \"file\", \"size\": 121, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"00000000000000000000000000000000\", \"hash_sha1\": \"0000000000000000000000000000000000000000\", \"hash_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"checksum\": \"4444444444444444444444444444444444444444\"}, \"changed_attributes\": [\"size\", \"md5\", \"sha1\", \"sha256\"]}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "fields": {
+   "file.path": "/srv/backup/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: a copy elsewhere (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"modified\", \"changed_fields\": [\"file.size\", \"file.hash.md5\", \"file.hash.sha1\", \"file.hash.sha256\"]}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/srv/backup/var/lib/jt-doc-tools/data/.session_secret\", \"mode\": \"realtime\", \"previous\": {\"size\": 121, \"hash\": {\"md5\": \"00000000000000000000000000000000\", \"sha1\": \"0000000000000000000000000000000000000000\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}}}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "fields": {
+   "file.path": "/srv/backup/var/lib/jt-doc-tools/data/.session_secret"
+  },
+  "note": "fim: a copy elsewhere (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/workspace/a.pdf\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/workspace/a.pdf"
+  },
+  "note": "fim: a user file (not collected by the group) (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/workspace/a.pdf\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/workspace/a.pdf"
+  },
+  "note": "fim: a user file (not collected by the group) (5.x agent)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"path\": \"/var/lib/jt-doc-tools/data/auth_settings.json.bak\", \"version\": 2.0, \"mode\": \"realtime\", \"type\": \"added\", \"timestamp\": 1760173200, \"attributes\": {\"type\": \"file\", \"size\": 120, \"perm\": \"rw-r--r--\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1760173200, \"hash_md5\": \"11111111111111111111111111111111\", \"hash_sha1\": \"2222222222222222222222222222222222222222\", \"hash_sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\", \"checksum\": \"4444444444444444444444444444444444444444\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/auth_settings.json.bak"
+  },
+  "note": "fim: another file name (4.x agent)"
+ },
+ {
+  "event": "{\"collector\": \"file\", \"module\": \"fim\", \"data\": {\"event\": {\"created\": \"2026-12-19T05:46:53.864Z\", \"type\": \"added\"}, \"file\": {\"size\": 120, \"permissions\": [\"rw-r--r--\"], \"uid\": \"0\", \"owner\": \"root\", \"gid\": \"0\", \"group\": \"root\", \"inode\": \"4242\", \"mtime\": \"2026-12-15T09:41:13.000Z\", \"hash\": {\"md5\": \"11111111111111111111111111111111\", \"sha1\": \"2222222222222222222222222222222222222222\", \"sha256\": \"3333333333333333333333333333333333333333333333333333333333333333\"}, \"path\": \"/var/lib/jt-doc-tools/data/auth_settings.json.bak\", \"mode\": \"realtime\"}}}",
+  "location": "syscheck",
+  "queue": 56,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "554 L5",
+  "fields": {
+   "file.path": "/var/lib/jt-doc-tools/data/auth_settings.json.bak"
+  },
+  "note": "fim: another file name (5.x agent)"
+ }
+]

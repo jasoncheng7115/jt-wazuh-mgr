@@ -1,6 +1,6 @@
 # jt-proxmox on Wazuh 5.x (beta): porting notes
 
-Tested on 5.0.0 with `tools/pack5_dev.py all jt-proxmox`: **141 / 141 logtest cases pass**.
+Tested on 5.0.0 with `tools/pack5_dev.py all jt-proxmox`: **163 / 163 logtest cases pass**.
 The 19 file integrity cases of the 4.x file are not in `cases.json` (see "File integrity").
 
 ## What was ported
@@ -91,7 +91,13 @@ findings rather than none. 131293 (snippets) also fires on a deletion (event typ
 - Address first, status second to last (API); UPID fields colon-separated; rhost before the
   account name (failed logins).
 - New: a failed-login `msg` that contains " msg=" (an account name typed with spaces) is never
-  classified as a second-factor failure or lockout (4.x matched `msg=` anywhere and could be fooled).
+  classified as a second-factor failure or lockout (4.x does the same since 1.3.1).
+- 1.3.1: the firewall class takes only the firewall paths of the cluster, a node, a guest or a virtual
+  network; raw QEMU arguments and a hookscript count only as an option of "update VM", not inside the
+  value of another one. A guest description that ends exactly like a hookscript option cannot be told
+  from it, because the log line does not quote values.
+- `event.reason` of a task and `error.message` of a notification hold at most 200 characters, because the
+  titles show them; the full text is in `message`.
 - pmxcfs "[status] notice: received log" (about 20,000 a day per node) is not decoded.
 
 ## How the monitors were verified

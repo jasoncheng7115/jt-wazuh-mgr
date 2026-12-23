@@ -44,19 +44,23 @@ class TestNoAntivirusBait(unittest.TestCase):
                               % (os.path.basename(path), m and m.group(0)))
 
     def test_encoded_lines_decode_and_still_carry_the_attack(self):
-        found = 0
+        found = carry = 0
         for path in glob.glob(os.path.join(ROOT, 'tests', 'pack_cases', '*.json')):
             data = json.load(open(path, encoding='utf-8'))
             for case in data['cases'] + data.get('sequences', []):
                 if 'log_b64' in case:
                     found += 1
-                    self.assertTrue(BAIT.search(sb.decode_case(case)['log']), path)
+                    # besides attack text, some packs encode suspicious command lines and requests
+                    log = sb.decode_case(case)['log']
+                    self.assertTrue(log.strip(), path)
+                    carry += bool(BAIT.search(log))
                 if 'data_b64' in (case.get('win') or {}):
                     # Windows events: the encoded fields end up in "data", and nothing is left encoded
                     win = sb.decode_case(case)['win']
                     self.assertNotIn('data_b64', win, path)
                     self.assertTrue(set(case['win']['data_b64']) <= set(win['data']), path)
         self.assertGreaterEqual(found, 4)
+        self.assertGreaterEqual(carry, 4)
 
 
 if __name__ == '__main__':

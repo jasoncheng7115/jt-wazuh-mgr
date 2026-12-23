@@ -188,13 +188,16 @@ INTERNAL = re.compile(
     r'|10\.' + _OCTET + r'\.' + _OCTET + r'\.' + _OCTET +
     r'|172\.(?:1[6-9]|2\d|3[01])\.' + _OCTET + r'\.' + _OCTET +
     r')(?![\w.])'
-    r'|\b(?:edr1|edr2|dnsp1|revproxy1|jt-glogarch)\b'  # preflight:allow-example
+    r'|\b(?:edr1|edr2|dnsp1|revproxy1)\b'  # preflight:allow-example
+    # jt-glogarch is a published product (and a pack here) as well as one of our hosts, so only
+    # the places where it can only be the host count: a syslog header, user@host, host.domain.
+    r'|(?<=:\d\d )jt-glogarch(?= )|(?<=@)jt-glogarch\b|\bjt-glogarch\.(?:jason|lan|local)\b'  # preflight:allow-example
     # A mailbox, except documentation domains (anything under example.),
     # docker-jitsi-meet's fixed internal XMPP domain meet.jitsi, and systemd's
-    # per-user units (user@0.service), none of which name anyone. The local
+    # template units (user@0.service), none of which name anyone. The local
     # part cannot end with a dot, so a field name such as ms-graph.@odata.type
     # (in Wazuh's alerts template) is not a mailbox.
-    r'|\b[\w.+-]*[\w+-]@(?!(?:[\w-]+\.)*example\.)(?!(?:[\w-]+\.)*meet\.jitsi\b)(?!\d+\.service\b)'
+    r'|\b[\w.+-]*[\w+-]@(?!(?:[\w-]+\.)*example\.)(?!(?:[\w-]+\.)*meet\.jitsi\b)(?![\w-]+\.service\b)(?![\w-]+\.example\b)'
     r'[\w-]+\.[a-z]{2,}\b'
 )
 # Addresses conventionally used as documentation placeholders, not real hosts.
@@ -203,6 +206,15 @@ INTERNAL = re.compile(
 PLACEHOLDER = re.compile(
     r'^(?:192\.168\.1\.(?:1|10|100)|192\.168\.0\.\d{1,3}|10\.0\.\d{1,3}\.\d{1,3}'
     r'|172\.31\.255\.\d{1,3})$')
+
+
+def internal_names(line):
+    """Every internal host, address or mailbox in a line, not only the first one: a placeholder
+    early in the line would otherwise hide a real address after it."""
+    # A CIDR suffix makes it a range definition, not a host. Rules that classify RFC 1918
+    # sources have to name those ranges to do their job.
+    return [m.group(0) for m in INTERNAL.finditer(line)
+            if not PLACEHOLDER.match(m.group(0)) and not re.match(r'/\d{1,2}\b', line[m.end():])]
 
 
 def check_no_internal_data():
@@ -229,16 +241,8 @@ def check_no_internal_data():
             # than per-file, so exempting tests/ wholesale is not an option.
             if ALLOW_MARKER in line:
                 continue
-            m = INTERNAL.search(line)
-            if not m:
-                continue
-            if PLACEHOLDER.match(m.group(0)):
-                continue
-            # A CIDR suffix makes it a range definition, not a host. Rules that
-            # classify RFC 1918 sources have to name those ranges to do their job.
-            if re.match(r'/\d{1,2}\b', line[m.end():]):
-                continue
-            fail('privacy', '%s:%d names %s' % (rel, lineno, m.group(0)))
+            for name in internal_names(line):
+                fail('privacy', '%s:%d names %s' % (rel, lineno, name))
 
 
 ALLOW_MARKER = 'preflight' + ':allow-example'
@@ -728,9 +732,20 @@ def check_readme_has_no_release_notes():
 
 
 def _count_unittest_tests():
+    # Read as syntax trees, because a class also runs the tests it inherits from a class in the
+    # same file; counting the lines that say "def test_" missed those.
+    import ast
     total = 0
     for path in sorted(glob.glob(os.path.join(ROOT, 'tests', 'test_*.py'))):
-        total += len(re.findall(r'^\s+def test_', read(path), re.M))
+        classes = {n.name: n for n in ast.parse(read(path)).body if isinstance(n, ast.ClassDef)}
+
+        def names(cls):
+            found = {f.name for f in cls.body if isinstance(f, ast.FunctionDef) and f.name.startswith('test_')}
+            for base in cls.bases:
+                if isinstance(base, ast.Name) and base.id in classes:
+                    found |= names(classes[base.id])
+            return found
+        total += sum(len(names(c)) for c in classes.values())
     return total
 
 

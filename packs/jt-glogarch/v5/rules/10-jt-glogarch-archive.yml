@@ -1,0 +1,133 @@
+# jt-glogarch rules for Wazuh 5.x, part 1: verification and sealing of archives. The decoder names the
+# event in event.action; levels: 4.x 3 informational, 4-5 low, 7-8 medium, 10-12 high.
+
+- metadata:
+    title: "jt-glogarch: a sealed archive was changed, its HMAC does not match (archive {{service.target.name}}, {{file.path}})"
+    author: Jason Tools
+    description: "The archive was sealed when it was written and no longer matches the seal. A replaced or regenerated HMAC key makes every sealed archive fail this check at once."
+    references: ["Migrated from jt-glogarch 4.x rule 134510"]
+  sigma_id: jt-glogarch-134510
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "archive-tampered"
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134510, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: an archive does not match its recorded SHA256 (archive {{service.target.name}}, {{file.path}})"
+    author: Jason Tools
+    description: "The file was changed or damaged after it was written."
+    references: ["Migrated from jt-glogarch 4.x rule 134511"]
+  sigma_id: jt-glogarch-134511
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "archive-corrupted"
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134511, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: checksum mismatch while reading an archive ({{file.path}})"
+    author: Jason Tools
+    description: "Written by every check of a file, also before the verdict of a verify run."
+    references: ["Migrated from jt-glogarch 4.x rule 134512"]
+  sigma_id: jt-glogarch-134512
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "archive-checksum-mismatch"
+  tags: [jt.rule.134512, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: an archive file is gone although the retention run did not delete it (archive {{service.target.name}}, {{file.path}})"
+    author: Jason Tools
+    description: "Deleted outside jt-glogarch, or the archive disk is not mounted."
+    references: ["Migrated from jt-glogarch 4.x rule 134513"]
+  sigma_id: jt-glogarch-134513
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "archive-missing"
+  tags: [jt.rule.134513, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: archives are not sealed, later changes to them cannot be proven: {{message}} {{error.message}}"
+    author: Jason Tools
+    description: "The seal (HMAC) could not be made, or its key could not be read."
+    references: ["Migrated from jt-glogarch 4.x rule 134514"]
+  sigma_id: jt-glogarch-134514
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "archive-not-sealed"
+  tags: [jt.rule.134514, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the HMAC key file may be readable by other users of the host: {{error.message}}"
+    author: Jason Tools
+    description: "The permissions of the key file could not be restricted."
+    references: ["Migrated from jt-glogarch 4.x rule 134515"]
+  sigma_id: jt-glogarch-134515
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "hmac-key-permissions"
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1552], name: [Unsecured Credentials]}
+    subtechnique: {id: [T1552.004], name: [Private Keys]}
+  tags: [jt.rule.134515, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the HMAC check of an archive could not run, only its SHA256 was compared: {{error.message}}"
+    author: Jason Tools
+    description: "The archive counts as verified by its checksum only."
+    references: ["Migrated from jt-glogarch 4.x rule 134516"]
+  sigma_id: jt-glogarch-134516
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.log"
+      event.action: "hmac-check-error"
+  tags: [jt.rule.134516, jt.pack.jt-glogarch]

@@ -1,0 +1,63 @@
+# Two kernel messages: the OOM killer ending an LLM server process (process.name and process.pid are
+# the process it ended), and NVIDIA driver errors (device.id is the GPU's PCI address, error.code the
+# Xid number, error.message the rest). Every other kernel line is left alone.
+#
+# event.action (4.x rule): out-of-memory-kill (134880), gpu-error-hardware (134881), gpu-error (134882 /
+# monitor 134883).
+name: decoder/jt-llm-kernel/0
+enabled: true
+metadata:
+  title: "jt-llm-server: kernel lines"
+  author: Jason Tools
+  description: >-
+    Kernel lines about an LLM server ended by the OOM killer, and NVIDIA Xid errors.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'kernel' AND (regex_match($message, '^(?:[[] *[0-9.]+[]] )?(?:Memory cgroup out|Out) of memory: Killed process [0-9]+ [(](?:ollama|llama-server|vllm|VLLM::|litellm|strata)') OR regex_match($message, '^(?:[[] *[0-9.]+[]] )?NVRM: Xid [(][^)]+[)]: [0-9]+,'))
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.kernel
+  - check: >-
+      regex_match($message, '^(?:[[] *[0-9.]+[]] )?(?:Memory cgroup out|Out) of memory: Killed process ')
+    map:
+      - _llm.pid: >-
+          regex_extract($message, '^(?:[[] *[0-9.]+[]] )?(?:Memory cgroup out|Out) of memory: Killed process ([0-9]+) ')
+      - process.name: >-
+          regex_extract($message, '^(?:[[] *[0-9.]+[]] )?(?:Memory cgroup out|Out) of memory: Killed process [0-9]+ [(]([^)]*)[)]')
+      - _llm.a: out-of-memory-kill
+  - check: >-
+      exists($_llm.pid)
+    map:
+      - process.pid: >-
+          parse_long($_llm.pid)
+  - check: >-
+      regex_match($message, '^(?:[[] *[0-9.]+[]] )?NVRM: Xid [(][^)]+[)]: [0-9]+,')
+    map:
+      - device.id: >-
+          regex_extract($message, '^(?:[[] *[0-9.]+[]] )?NVRM: Xid [(]([^)]+)[)]')
+      - error.code: >-
+          regex_extract($message, '^(?:[[] *[0-9.]+[]] )?NVRM: Xid [(][^)]+[)]: ([0-9]+),')
+      - error.message: >-
+          regex_extract($message, '^(?:[[] *[0-9.]+[]] )?NVRM: Xid [(][^)]+[)]: [0-9]+, *(.*)$')
+  - check: >-
+      not_exists($_llm.a) AND exists($error.code) AND regex_match($error.code, '^(?:48|64|74|79|92|95|119|120|140)$')
+    map:
+      - _llm.a: gpu-error-hardware
+  - check: >-
+      not_exists($_llm.a) AND exists($error.code)
+    map:
+      - _llm.a: gpu-error
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+      - _llm: >-
+          delete()

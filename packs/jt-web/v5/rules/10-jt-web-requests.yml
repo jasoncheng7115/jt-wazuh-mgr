@@ -1,7 +1,7 @@
 # jt-web rules for Wazuh 5.x, part 1: web requests (nginx / Apache combined format and IIS W3C).
 # The requests are decoded and classified by this pack's decoders (decoders/10-30): each 4.x URL or
-# user-agent pattern became a tag (jt-web-*) set with RE2 in the decoder, because Sigma on 5.0 has no
-# working regular expression and no case-insensitive match, and the standard apache-http decoder keeps
+# user-agent pattern became a tag (jt-web-*) set with RE2 in the decoder, because the regular
+# expressions of Sigma on 5.0 know neither a slash nor a case-insensitive match, and the standard apache-http decoder keeps
 # neither the content type nor the IIS / vhost shapes. These rules combine the tags with the status
 # code and stand for the 4.x rules one to one (tag jt.rule.<4.x id>). Standard-space copies of the same
 # lines never carry these tags, so a request gives at most one jt-web finding.
@@ -11,7 +11,8 @@
 # excludes the groups that came first in 4.x (the above_* selections, generated in that order):
 #   sensitive file 2xx (133011-13), exploit endpoint 2xx (133021-23), ASP.NET code (133070-71),
 #   Windows traversal (133072-73), CVE scanner (133091-92), SharePoint (133083-84), Exchange
-#   (133085-86), Telerik rau GET (133088), WebDAV script write (133077-78), sensitive file 4xx (133010),
+#   (133085-86), Telerik rau GET (133088), WebDAV script write (133077-78), operating system command
+#   (133090, 133097), sensitive file 4xx (133010),
 #   exploit endpoint 4xx/5xx (133020), scanner (133030), short name / ::$DATA (133074-75), script in an
 #   upload directory (133080-82), Telerik refused (133087), ViewState (133089), WebDAV write accepted
 #   (133079), IIS logon failure (133094).
@@ -37,7 +38,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd
     selection:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -66,6 +67,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
   mitre:
     tactic: {id: [TA0043], name: [Reconnaissance]}
     technique: {id: [T1595], name: [Active Scanning]}
@@ -168,7 +171,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4
     selection:
       tags: "jt-web-exploit-probe"
       http.response.status_code|gte: 400
@@ -196,6 +199,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -312,7 +317,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4
     selection:
       tags: "jt-web-scanner"
     above_sens2:
@@ -339,6 +344,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -495,7 +502,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not ads_served and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner
+    condition: selection and not ads_served and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner
     selection:
       tags: "jt-web-short-name"
     ads_served:
@@ -526,6 +533,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -553,7 +562,7 @@
   level: high
   logsource: {product: jt-web}
   detection:
-    condition: selection and ads and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner
+    condition: selection and ads and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner
     selection:
       tags: "jt-web-short-name"
       http.response.status_code|gte: 200
@@ -584,6 +593,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -707,7 +718,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate
     selection:
       tags: "jt-web-webdav-write"
     above_sens2:
@@ -734,6 +745,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -770,7 +783,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short
     selection:
       tags: "jt-web-upload-script"
     ok:
@@ -800,6 +813,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -829,7 +844,7 @@
   level: high
   logsource: {product: jt-web}
   detection:
-    condition: selection and not shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    condition: selection and not shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short
     selection:
       tags: "jt-web-upload-script"
       http.response.status_code|gte: 200
@@ -860,6 +875,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -890,7 +907,7 @@
   level: high
   logsource: {product: jt-web}
   detection:
-    condition: selection and shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short
+    condition: selection and shell_dir and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short
     selection:
       tags: "jt-web-upload-script"
       http.response.status_code|gte: 200
@@ -921,6 +938,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -1106,7 +1125,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload
     selection:
       tags: "jt-web-telerik"
       http.response.status_code|gte: 300
@@ -1134,6 +1153,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -1210,7 +1231,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik
     selection:
       tags: "jt-web-viewstate"
     above_sens2:
@@ -1237,6 +1258,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -1348,7 +1371,7 @@
   level: low
   logsource: {product: jt-web}
   detection:
-    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate and not above_davwrite
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript and not above_oscmd and not above_sens4 and not above_expl4 and not above_scanner and not above_short and not above_upload and not above_telerik and not above_viewstate and not above_davwrite
     selection:
       tags: "jt-web-logon-failure"
     above_sens2:
@@ -1375,6 +1398,8 @@
       http.response.status_code|lt: 300
     above_davscript:
       tags: "jt-web-webdav-script"
+    above_oscmd:
+      tags: "jt-web-os-command"
     above_sens4:
       tags: "jt-web-sensitive-probe"
       http.response.status_code|gte: 400
@@ -1399,3 +1424,99 @@
     tactic: {id: [TA0006], name: [Credential Access]}
     technique: {id: [T1110], name: [Brute Force]}
   tags: [jt.rule.133094, jt.pack.jt-web, jt.auth.failure]
+
+- metadata:
+    title: "jt-web: operating system command in the URL ({{http.response.status_code}}) from {{source.ip}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      An operating system command after a shell separator, or as the whole value of a parameter that web
+      shells use, not answered 2xx. See the rules on the web service's own processes (133003 and later)
+      for whether a command ran.
+    references: ["Migrated from jt-web 4.x rule 133090"]
+  sigma_id: jt-web-133090
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not ok and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript
+    selection:
+      tags: "jt-web-os-command"
+    ok:
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+  tags: [jt.rule.133090, jt.pack.jt-web]
+
+- metadata:
+    title: "[WARN] jt-web: operating system command in the URL answered {{http.response.status_code}}, from {{source.ip}}: {{url.original}}"
+    author: Jason Tools
+    description: >-
+      The same request as 133090, answered 2xx: the page exists and took the request. Many pages answer
+      200 to any parameter, so this alone does not say that a command ran.
+    references: ["Migrated from jt-web 4.x rule 133097"]
+  sigma_id: jt-web-133097
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-web}
+  detection:
+    condition: selection and not above_sens2 and not above_expl2 and not above_code and not above_trav and not above_cve and not above_sharepoint and not above_exchange and not above_rau and not above_davscript
+    selection:
+      tags: "jt-web-os-command"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_sens2:
+      tags: "jt-web-sensitive-file"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_expl2:
+      tags: "jt-web-exploit-endpoint"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_code:
+      tags: "jt-web-code-injection"
+    above_trav:
+      tags: "jt-web-windows-traversal"
+    above_cve:
+      tags: "jt-web-cve-scanner"
+    above_sharepoint:
+      tags: "jt-web-sharepoint"
+    above_exchange:
+      tags: "jt-web-exchange"
+    above_rau:
+      tags: "jt-web-telerik-rau"
+      http.response.status_code|gte: 200
+      http.response.status_code|lt: 300
+    above_davscript:
+      tags: "jt-web-webdav-script"
+  mitre:
+    tactic: {id: [TA0001, TA0002], name: [Initial Access, Execution]}
+    technique: {id: [T1190, T1059], name: [Exploit Public-Facing Application, Command and Scripting Interpreter]}
+  tags: [jt.rule.133097, jt.pack.jt-web]

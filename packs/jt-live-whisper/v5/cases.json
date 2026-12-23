@@ -1,0 +1,1295 @@
+[
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"api.start\", \"data_dir\": \"/opt/jt-live-whisper/api_data\", \"correction_model\": \"qwen3.8:27b\", \"summary_model\": \"qwen3.8:27b\", \"asr_model\": \"large-v3-turbo\", \"llm\": \"192.0.2.20:11434\", \"allowed_hosts\": [\"192.0.2.30\"]}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134602"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134602 L3",
+  "note": "[run] API started"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.10"
+  },
+  "from4x": "none",
+  "note": "[run] successful request, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000002\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"203.0.113.7\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7"
+  },
+  "from4x": "134603 L3",
+  "note": "[run] no valid API key"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"::ffff:203.0.113.7\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7"
+  },
+  "from4x": "134603 L3",
+  "note": "[variant] IPv4-mapped address becomes a plain address"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"2001:db8::7\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "fields": {
+   "source.ip": "2001:db8::7"
+  },
+  "from4x": "134603 L3",
+  "note": "[variant] IPv6 client"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"203.0.113.17\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "from4x": "134604 L10",
+  "monitor": "134604",
+  "note": "[variant] 10 of them from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 403, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134605"
+  ],
+  "fields": {
+   "source.ip": "198.51.100.10"
+  },
+  "from4x": "134605 L5",
+  "note": "[run] valid key without the permission"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"DELETE\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001\", \"status\": 403, \"ms\": 1, \"client_ip\": \"198.51.100.21\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134605"
+  ],
+  "from4x": "134606 L8",
+  "monitor": "134606",
+  "note": "[variant] 5 refused operations from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/uploads\", \"status\": 413, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] upload too large, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/jobs\", \"status\": 400, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] single 400, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/jobs\", \"status\": 404, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] single 404, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/jobs\", \"status\": 409, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] single 409, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/jobs\", \"status\": 422, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] single 422, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/uploads\", \"status\": 507, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134607"
+  ],
+  "from4x": "134607 L7",
+  "note": "[source] upload refused, disk full"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"prefetch.skipped\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"reason\": \"disk_reserve\", \"need_bytes\": 900000000, \"free_bytes\": 2100000000, \"reserve_bytes\": 5000000000}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134608"
+  ],
+  "from4x": "134608 L5",
+  "note": "[source] disk below the reserve"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"prefetch.done\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"ms\": 812}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[source] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001/result\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "event.action": "job-result-download"
+  },
+  "from4x": "134610 L2",
+  "note": "[source] one download, below the alert threshold"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001/summary\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "event.action": "job-result-download"
+  },
+  "from4x": "134610 L2",
+  "note": "[source] one download, below the alert threshold"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001/summary.md\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "event.action": "job-result-download"
+  },
+  "from4x": "134610 L2",
+  "note": "[source] one download, below the alert threshold"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001/result\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.31\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "134611 L8",
+  "monitor": "134611",
+  "note": "[variant] 30 downloads from one address (one event here; the count is the monitor)",
+  "fields": {
+   "event.action": "job-result-download"
+  }
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001/result\", \"status\": 404, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] result that does not exist"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"DELETE\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "event.action": "job-delete"
+  },
+  "from4x": "134612 L2",
+  "note": "[source] one job deleted"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"DELETE\", \"path\": \"/api/v1/jobs/job_01EXAMPLE0000000000000001\", \"status\": 204, \"ms\": 1, \"client_ip\": \"198.51.100.35\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "134613 L8",
+  "monitor": "134613",
+  "note": "[variant] 20 jobs deleted from one address (one event here; the count is the monitor)",
+  "fields": {
+   "event.action": "job-delete"
+  }
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/webhooks\", \"status\": 201, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134615"
+  ],
+  "from4x": "134615 L5",
+  "note": "[source] webhook added"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/webhooks\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] webhook list read"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/webhooks\", \"status\": 422, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] webhook not accepted"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"DELETE\", \"path\": \"/api/v1/webhooks/wh_01EXAMPLE0000000000000001\", \"status\": 204, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134616"
+  ],
+  "from4x": "134616 L5",
+  "note": "[source] webhook deleted"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"DELETE\", \"path\": \"/api/v1/webhooks/wh_01EXAMPLE0000000000000001\", \"status\": 404, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] webhook to delete does not exist"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/webhooks/wh_01EXAMPLE0000000000000001/rotate\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134617"
+  ],
+  "from4x": "134617 L5",
+  "note": "[source] webhook secret replaced"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"POST\", \"path\": \"/api/v1/webhooks/wh_01EXAMPLE0000000000000001/rotate\", \"status\": 403, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134605"
+  ],
+  "from4x": "134605 L5",
+  "note": "[variant] the same without permission"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"source.rejected\", \"host\": \"203.0.113.9\", \"allowed\": [\"192.0.2.30\"]}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134620"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134620 L3",
+  "note": "[run] audio source not on the list"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"source.rejected\", \"host\": \"203.0.113.9\", \"allowed\": [\"192.0.2.30\"]}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134620"
+  ],
+  "from4x": "134621 L8",
+  "monitor": "134621",
+  "note": "[variant] 5 of them (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"webhook.failed\", \"event_id\": \"evt_01EXAMPLE0000000000000001\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"type\": \"job.completed\", \"endpoint_id\": \"wh_01EXAMPLE0000000000000001\", \"attempts\": 8, \"last_reason\": \"HTTP 500\", \"url_host\": \"hook.example.com\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134625"
+  ],
+  "from4x": "134625 L5",
+  "note": "[source] webhook given up"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"webhook.delivered\", \"event_id\": \"evt_01EXAMPLE0000000000000001\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"type\": \"segments.appended\", \"endpoint_id\": \"wh_01EXAMPLE0000000000000001\", \"attempt\": 1, \"status\": 204, \"ms\": 3}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"webhook.retry\", \"event_id\": \"evt_01EXAMPLE0000000000000002\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"type\": \"job.stage_changed\", \"endpoint_id\": \"wh_01EXAMPLE0000000000000001\", \"attempt\": 1, \"reason\": \"HTTP 500\", \"ms\": 73, \"next_retry_s\": 1.0}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] single retry, no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"task.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"task\": \"diarize\", \"code\": \"language_not_supported\", \"stage\": \"diarize\", \"details\": {}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134626"
+  ],
+  "from4x": "134626 L3",
+  "note": "[source] task failed"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"task.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"task\": \"summarize\", \"code\": \"llm_unavailable\", \"stage\": \"summarize\", \"details\": {}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134627"
+  ],
+  "from4x": "134627 L4",
+  "note": "[source] language model server not available"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"task.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"task\": \"summarize\", \"code\": \"llm_unavailable\", \"stage\": \"summarize\", \"details\": {}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134627"
+  ],
+  "from4x": "134628 L7",
+  "monitor": "134628",
+  "note": "[variant] 3 of them (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"stage.failed\", \"job_id\": \"job_01EXAMPLE0000000000000002\", \"stage\": \"normalize\", \"ms\": 70, \"code\": \"unsupported_media\", \"details\": {}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134629"
+  ],
+  "from4x": "134629 L3",
+  "note": "[run] job failed"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"stage.failed\", \"job_id\": \"job_01EXAMPLE0000000000000002\", \"stage\": \"normalize\", \"ms\": 70, \"code\": \"unsupported_media\", \"details\": {}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134629"
+  ],
+  "from4x": "134630 L7",
+  "monitor": "134630",
+  "note": "[variant] 5 failed jobs (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"upload.done\", \"upload_id\": \"upl_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"size_bytes\": 800}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"upload.released\", \"upload_id\": \"upl_01EXAMPLE0000000000000001\", \"job_id\": \"job_01EXAMPLE0000000000000001\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"job.start\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"tasks\": [\"transcribe\"], \"stages\": [\"fetch\", \"normalize\", \"asr\", \"finalize\"], \"external_ref\": {\"system\": \"demo\", \"id\": \"1\"}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"stage.done\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"stage\": \"asr\", \"ms\": 16}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"job.done\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"ms\": 28, \"stage_ms\": {\"fetch\": 0, \"normalize\": 0, \"asr\": 16, \"finalize\": 0}, \"tasks\": {\"transcribe\": \"succeeded\"}, \"audio_ms\": 900000}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"upload.expired\", \"upload_id\": \"upl_01EXAMPLE0000000000000001\", \"client\": \"demo-client\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[source] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"upload.failed\", \"client\": \"demo-client\", \"reason\": \"incomplete\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[source] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"job.cancelled\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"stage\": \"asr\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[source] no alert"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"request.done\", \"request_id\": \"x\\\", \\\"client_ip\\\": \\\"203.0.113.99\\\", \\\"status\\\": 401, \\\"event\\\": \\\"request.failed\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 200, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.10"
+  },
+  "from4x": "none",
+  "note": "[variant] JSON text inside the request id changes nothing"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/x\\\", \\\"client_ip\\\": \\\"203.0.113.99\\\"}\", \"status\": 401, \"ms\": 1, \"client_ip\": \"203.0.113.7\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7"
+  },
+  "from4x": "134603 L3",
+  "note": "[variant] JSON text inside the path does not replace the address"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"info\", \"event\": \"job.start\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"tasks\": [\"transcribe\"], \"stages\": [\"fetch\"], \"external_ref\": {\"event\": \"request.failed\", \"status\": 401, \"client_ip\": \"203.0.113.99\"}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "none",
+  "note": "[variant] external_ref with field names of a refused request"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"source.rejected\", \"host\": \"x\\\", \\\"client_ip\\\": \\\"203.0.113.99\", \"allowed\": [\"192.0.2.30\"]}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134620"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134620 L3",
+  "note": "[variant] JSON text inside the host"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"not-an-address\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134603"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134603 L3",
+  "note": "[variant] a value that is not an address is not decoded as srcip"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 other-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"warn\", \"event\": \"request.failed\", \"request_id\": \"req_01EXAMPLE0000000000000001\", \"method\": \"GET\", \"path\": \"/api/v1/capabilities\", \"status\": 401, \"ms\": 1, \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "[variant] the same line from another program (built-in rule)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.074\", \"level\": \"warn\", \"event\": \"request.fai",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] line cut off while it is written"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"job.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"stage\": \"fetch\", \"code\": \"source_unreachable\", \"details\": {\"status\": 404}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134631"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134631 L3",
+  "note": "[source] job failed, audio not fetched (2.36.0)"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"job.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"stage\": \"normalize\", \"code\": \"unsupported_media\", \"details\": null}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134631"
+  ],
+  "from4x": "134631 L3",
+  "note": "[variant] the same without details"
+ },
+ {
+  "event": "Dec 22 22:20:54 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-22T22:20:54.070\", \"level\": \"error\", \"event\": \"job.failed\", \"job_id\": \"job_01EXAMPLE0000000000000001\", \"client\": \"demo-client\", \"stage\": \"fetch\", \"code\": \"source_unreachable\", \"details\": {\"status\": 404}}",
+  "location": "/opt/jt-live-whisper/api_data/api.log",
+  "rules": [
+   "134631"
+  ],
+  "from4x": "134632 L7",
+  "monitor": "134632",
+  "note": "[variant] 5 failed jobs (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.ok\", \"client_ip\": \"198.51.100.10\", \"role\": \"admin\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.10",
+   "event.action": "webui-login"
+  },
+  "from4x": "134634 L2",
+  "note": "[source] administrator password accepted, below the alert threshold"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.ok\", \"client_ip\": \"198.51.100.10\", \"role\": \"read\", \"password\": true}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-login"
+  },
+  "from4x": "134634 L2",
+  "note": "[source] read-only password accepted"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.ok\", \"client_ip\": \"198.51.100.10\", \"role\": \"read\", \"password\": false}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-open"
+  },
+  "from4x": "134634 L2",
+  "note": "[source] opened while no read-only password is set"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.required\", \"client_ip\": \"198.51.100.10\", \"path\": \"/api/config\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[source] no password sent: every page does this when it opens"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"203.0.113.7\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134635"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7"
+  },
+  "from4x": "134635 L3",
+  "note": "[source] wrong password"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"::ffff:203.0.113.7\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134635"
+  ],
+  "fields": {
+   "source.ip": "203.0.113.7"
+  },
+  "from4x": "134635 L3",
+  "note": "[variant] IPv4-mapped address becomes a plain address"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"2001:db8::7\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134635"
+  ],
+  "fields": {
+   "source.ip": "2001:db8::7"
+  },
+  "from4x": "134635 L3",
+  "note": "[variant] IPv6 client"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"unknown-behind-untrusted-proxy\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134635"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134635 L3",
+  "note": "[source] the product could not tell the address"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"203.0.113.71\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134635"
+  ],
+  "from4x": "134636 L10",
+  "monitor": "134636",
+  "note": "[variant] 10 wrong passwords from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"access.denied\", \"client_ip\": \"198.51.100.10\", \"path\": \"/api/start\", \"status\": 403, \"role\": \"read\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134639"
+  ],
+  "from4x": "134639 L3",
+  "note": "[source] read-only password, operation needs the administrator password"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"access.denied\", \"client_ip\": \"198.51.100.73\", \"path\": \"/api/start\", \"status\": 403, \"role\": \"read\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134639"
+  ],
+  "from4x": "134640 L7",
+  "monitor": "134640",
+  "note": "[variant] 10 from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"ip.denied\", \"client_ip\": \"203.0.113.8\", \"path\": \"/\", \"status\": 403}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134641"
+  ],
+  "from4x": "134641 L3",
+  "note": "[source] address not on the allowed list"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"ip.denied\", \"client_ip\": \"203.0.113.75\", \"path\": \"/\", \"status\": 403}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134641"
+  ],
+  "from4x": "134642 L7",
+  "monitor": "134642",
+  "note": "[variant] 10 from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"keyword\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134643"
+  ],
+  "from4x": "134643 L5",
+  "note": "[source] keyword setting changed"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"llm_api_key\", \"value\": \"set\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134643"
+  ],
+  "from4x": "134643 L5",
+  "note": "[source] key of the language model server changed"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"listen\", \"value\": \"all\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134644"
+  ],
+  "from4x": "134644 L7",
+  "note": "[source] listening address changed"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"password.admin\", \"value\": \"set\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134644"
+  ],
+  "from4x": "134644 L7",
+  "note": "[source] administrator password set"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"password.read\", \"value\": \"set\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134644"
+  ],
+  "from4x": "134644 L7",
+  "note": "[source] read-only password set"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"password.admin\", \"value\": \"cleared\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134644"
+  ],
+  "from4x": "134644 L7",
+  "note": "[source] administrator password removed: remote operation is then refused"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"forward\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134644"
+  ],
+  "from4x": "134644 L7",
+  "note": "[source] forwarding of transcripts changed"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"config.changed\", \"client_ip\": \"198.51.100.10\", \"item\": \"password.read\", \"value\": \"cleared\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134645"
+  ],
+  "from4x": "134645 L8",
+  "note": "[source] read-only password removed"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"upload.rejected\", \"client_ip\": \"198.51.100.10\", \"reason\": \"size\", \"status\": 413, \"size_bytes\": 5000000000}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134646"
+  ],
+  "from4x": "134646 L3",
+  "note": "[source] upload too large"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"upload.rejected\", \"client_ip\": \"198.51.100.10\", \"reason\": \"name\", \"status\": 400}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134646"
+  ],
+  "from4x": "134646 L3",
+  "note": "[source] file name not accepted"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"file.read\", \"client_ip\": \"198.51.100.10\", \"path\": \"/logs/example.html\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-file-read"
+  },
+  "from4x": "134647 L2",
+  "note": "[source] one file read"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"file.read\", \"client_ip\": \"198.51.100.77\", \"path\": \"/logs/example.html\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "134648 L8",
+  "monitor": "134648",
+  "note": "[variant] 30 files from one address (one event here; the count is the monitor)",
+  "fields": {
+   "event.action": "webui-file-read"
+  }
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"webui.start\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134649"
+  ],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "134649 L3",
+  "note": "[source] WebUI started"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"webui.stop\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [
+   "134649"
+  ],
+  "from4x": "134649 L3",
+  "note": "[source] WebUI stopped"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"job.started\", \"client_ip\": \"198.51.100.10\", \"source\": \"live\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] job.started, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"job.stopped\", \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] job.stopped, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"upload.done\", \"client_ip\": \"198.51.100.10\", \"file\": \"example.wav\", \"size_bytes\": 800}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] upload.done, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"transcript.saved\", \"client_ip\": \"198.51.100.10\", \"file\": \"example.html\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] transcript.saved, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"voice.added\", \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] voice.added, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"voice.deleted\", \"client_ip\": \"198.51.100.10\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "event.action": "webui-other"
+  },
+  "from4x": "none",
+  "note": "[source] voice.deleted, no alert"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"file.read\", \"client_ip\": \"198.51.100.10\", \"path\": \"/logs/x\\\", \\\"client_ip\\\": \\\"203.0.113.99\\\", \\\"event\\\": \\\"auth.failed\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "source.ip": "198.51.100.10",
+   "event.action": "webui-file-read"
+  },
+  "from4x": "134647 L2",
+  "note": "[variant] JSON text inside the path changes nothing"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"upload.done\", \"file\": \"x\\\", \\\"client_ip\\\": \\\"203.0.113.99\\\"}\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "fields": {
+   "source.ip": null
+  },
+  "from4x": "none",
+  "note": "[variant] JSON text inside a file name is not an address"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 other-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"198.51.100.10\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "[variant] the same line from another program (built-in generic rule)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-api: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.failed\", \"client_ip\": \"198.51.100.10\", \"path\": \"/api/auth\", \"status\": 401}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] the same event under the program name of the API log"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"warn\", \"event\": \"auth.fai",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[variant] line cut off while it is written"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 update_disabled 來自 203.0.113.7",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "fields": {
+   "source.address": "203.0.113.7",
+   "error.code": "update_disabled"
+  },
+  "from4x": "134651 L5",
+  "note": "[run] update refused, remote update is switched off"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 payload_too_large 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 checksum_mismatch 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 invalid_syntax 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 downgrade_refused 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 selftest_failed 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 selftest_timeout 來自 198.51.100.10",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134651"
+  ],
+  "from4x": "134651 L5",
+  "note": "[source] update refused"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 unauthorized 來自 203.0.113.7",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134652"
+  ],
+  "from4x": "134652 L7",
+  "note": "[run] no valid update key"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 unauthorized 來自 203.0.113.41",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134652"
+  ],
+  "from4x": "134653 L10",
+  "monitor": "134653",
+  "note": "[variant] 3 from one address (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 排定 2.34.1 → 2.35.0，來自 198.51.100.10，立即換版",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [],
+  "fields": {
+   "service.version": "2.35.0"
+  },
+  "from4x": "none",
+  "note": "[source] update scheduled, the finished update is reported"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 2.34.1 → 2.35.0，來自 198.51.100.10，備份 server.py.bak-20261222-120000，重啟",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134655"
+  ],
+  "from4x": "134655 L3",
+  "note": "[source] program updated"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 放棄這次更新（等待逾時），恢復收件",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [
+   "134656"
+  ],
+  "from4x": "134656 L5",
+  "note": "[source] update given up (the reason is an example)"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [jt-whisper-server] v2.35.0 啟動 0.0.0.0:8978 (backend=faster-whisper, device=cpu, 可遠端更新)",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "[run] not sent by the agent group; no alert if it arrives"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [錯誤] 辨識失敗: large-v3-turbo — [更新] 拒絕 unauthorized 來自 203.0.113.99",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [],
+  "fields": {
+   "source.address": null
+  },
+  "from4x": "none",
+  "note": "[variant] the text of an update line further inside another line"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 jt-whisper-server: [更新] 拒絕 unauthorized 來自 203.0.113.99 (large-v3-turbo)",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [],
+  "fields": {
+   "source.address": null
+  },
+  "from4x": "none",
+  "note": "[variant] extra text after the address"
+ },
+ {
+  "event": "Dec 22 22:20:54 gpu01 other-server: [更新] 拒絕 unauthorized 來自 203.0.113.7",
+  "location": "/tmp/jt-whisper-server.log",
+  "rules": [],
+  "from4x": "1002 L2",
+  "note": "[variant] the same line from another program (built-in rule)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.ok\", \"client_ip\": \"203.0.113.81\", \"role\": \"admin\"}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "134637 L12",
+  "monitor": "134637",
+  "fields": {
+   "event.action": "webui-login",
+   "source.ip": "203.0.113.81",
+   "user.roles": "admin"
+  },
+  "note": "[variant] administrator password accepted after many wrong ones (one event here; the count is the monitor)"
+ },
+ {
+  "event": "Dec 23 01:26:23 whisper01 jt-live-whisper-webui: {\"ts\": \"2026-12-23T01:26:23.299+0800\", \"level\": \"info\", \"event\": \"auth.ok\", \"client_ip\": \"203.0.113.81\", \"role\": \"read\", \"password\": true}",
+  "location": "/opt/jt-live-whisper/audit/webui.log",
+  "rules": [],
+  "from4x": "134638 L12",
+  "monitor": "134638",
+  "fields": {
+   "event.action": "webui-login",
+   "source.ip": "203.0.113.81",
+   "user.roles": "read"
+  },
+  "note": "[variant] read-only password accepted after many wrong ones (one event here; the count is the monitor)"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/webui.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program file"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/webui.html\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program file"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/install.sh\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program file"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/jtlw_api/server.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program package"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/jtlw_tts/voices/map.json\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program package, sub-folder"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/jtdt_meeting/app.py\", \"type\": \"deleted\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134670"
+  ],
+  "from4x": "134670 L5",
+  "note": "program package"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/config.json\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134671"
+  ],
+  "from4x": "134671 L3",
+  "note": "settings, rewritten at every job start"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/api_data/tls/server.key\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134672"
+  ],
+  "from4x": "134672 L7",
+  "note": "private key"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/webui_tls/cert.pem\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134672"
+  ],
+  "from4x": "134672 L7",
+  "note": "certificate"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/systemd/system/jtlw-api.service\", \"type\": \"added\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134673"
+  ],
+  "from4x": "134673 L7",
+  "note": "service unit"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/systemd/system/jt-whisper-server@.service\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134673"
+  ],
+  "from4x": "134673 L7",
+  "note": "service unit"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/systemd/system/jt-live-whisper-webui.service\", \"type\": \"deleted\"}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134673"
+  ],
+  "from4x": "134673 L7",
+  "note": "service unit"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/root/jt-whisper-server/server.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134674"
+  ],
+  "from4x": "134674 L7",
+  "note": "GPU server program"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/home/demo/jt-whisper-server/server.env\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [
+   "134675"
+  ],
+  "from4x": "134675 L8",
+  "note": "GPU server settings"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/jtlw_api/__pycache__/server.cpython-312.pyc\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: byte code"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/recordings/notes.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: recordings folder"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/venv/lib/python3.12/site.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: virtual environment"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/jt-live-whisper/api_data/config.json\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: another config.json"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/opt/other-whisper/webui.py\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: another product"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/etc/systemd/system/other.service\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: another unit"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/root/jt-whisper-server/server.py.bak-20261222-120000\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: backup left by an update"
+ },
+ {
+  "event": "{\"type\": \"event\", \"data\": {\"version\": 2.0, \"mode\": \"realtime\", \"timestamp\": 1766409600, \"attributes\": {\"type\": \"file\", \"size\": 1200, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"path\": \"/root/jt-whisper-server/server.env.sample\", \"type\": \"modified\", \"changed_attributes\": [\"size\", \"sha256\"], \"old_attributes\": {\"type\": \"file\", \"size\": 1100, \"perm\": \"rw-------\", \"uid\": \"0\", \"gid\": \"0\", \"user_name\": \"root\", \"group_name\": \"root\", \"inode\": 4242, \"mtime\": 1766409600, \"hash_md5\": \"d41d8cd98f00b204e9800998ecf8427e\", \"hash_sha1\": \"da39a3ee5e6b4b0d3255bfef95601890afd80709\", \"hash_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}}",
+  "location": "syscheck",
+  "queue": 8,
+  "decode": "standard",
+  "rules": [],
+  "from4x": "550 L7",
+  "note": "near miss: not the settings file"
+ }
+]

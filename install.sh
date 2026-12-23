@@ -197,7 +197,7 @@ else
 fi
 
 # Download lib files
-LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py ai_mcp_wazuh.py ai_websearch.py ai_verify.py ai_cases.py ai_investigate.py ai_intel.py ai_playbooks.py ai_cve.py ai_known.py ai_redact.py ai_v5.py ai_patch.py relay.py relay_script.sh cdblist.py decoder_tree.py"
+LIB_FILES="__init__.py config.py wazuh_cli.py wazuh_api.py agent_ops.py group_ops.py node_ops.py stats.py output.py web_ui.py pack5.py ai_llm.py ai_store.py ai_indexer.py ai_loopguard.py ai_analysis.py ai_zh_tw.py ai_chat.py ai_claude.py ai_tools.py ai_actions.py ai_notify.py ai_service.py ai_auto.py ai_preview.py ai_mcp.py ai_mcp_wazuh.py ai_websearch.py ai_verify.py ai_cases.py ai_investigate.py ai_intel.py ai_playbooks.py ai_cve.py ai_known.py ai_redact.py ai_v5.py ai_query.py ai_patch.py relay.py relay_script.sh cdblist.py decoder_tree.py ai_alert.py ai_blocklist.py ai_charts.py ai_compact.py ai_compare.py ai_context_check.py ai_dashboard.py ai_false_positive.py ai_followup.py ai_summary.py ai_graphs.py ai_schedule.py ai_handover.py ai_share.py"
 
 for file in $LIB_FILES; do
     fetch "lib/$file" "$INSTALL_DIR/lib/$file"

@@ -1,0 +1,165 @@
+# jt-glogarch rules for Wazuh 5.x, part 4: file integrity. The events are decoded by Wazuh's standard
+# wazuh-fim integration and indexed in wazuh-events-v5-system-activity (detector.yml). The agent group
+# is the 4.x one, unchanged.
+
+- metadata:
+    title: "jt-glogarch: a program file was added, changed or deleted: {{file.path}}"
+    author: Jason Tools
+    description: "One finding per file; the monitor 134581 raises one alert for the whole change."
+    references: ["Migrated from jt-glogarch 4.x rule 134580"]
+  sigma_id: jt-glogarch-134580
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: path1 or path2
+    path1:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path: "/usr/local/bin/glogarch"
+    path2:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path|startswith: "/usr/local/lib/python3"
+      file.path|contains: ["/dist-packages/glogarch/", "/site-packages/glogarch/"]
+  tags: [jt.rule.134580, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the service definition was added, changed or deleted: {{file.path}}"
+    author: Jason Tools
+    description: "The systemd unit or a drop-in of it."
+    references: ["Migrated from jt-glogarch 4.x rule 134582"]
+  sigma_id: jt-glogarch-134582
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: path1 or path2
+    path1:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path: ["/etc/systemd/system/jt-glogarch.service", "/usr/lib/systemd/system/jt-glogarch.service", "/lib/systemd/system/jt-glogarch.service"]
+    path2:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path|startswith: ["/etc/systemd/system/jt-glogarch.service.d/", "/usr/lib/systemd/system/jt-glogarch.service.d/", "/lib/systemd/system/jt-glogarch.service.d/"]
+  tags: [jt.rule.134582, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the HMAC key that seals the archives was changed or deleted ({{file.path}})"
+    author: Jason Tools
+    description: "Existing archives can no longer be verified with it."
+    references: ["Migrated from jt-glogarch 4.x rule 134583"]
+  sigma_id: jt-glogarch-134583
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: ["modified", "deleted"]
+      file.path: "/opt/jt-glogarch/.hmac_key"
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134583, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a key file was created ({{file.path}})"
+    author: Jason Tools
+    description: "Normal at installation or when sealing is turned on."
+    references: ["Migrated from jt-glogarch 4.x rule 134584"]
+  sigma_id: jt-glogarch-134584
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: "created"
+      file.path: ["/opt/jt-glogarch/.hmac_key", "/opt/jt-glogarch/.session_secret"]
+  tags: [jt.rule.134584, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the secret that signs login sessions was changed or deleted ({{file.path}})"
+    author: Jason Tools
+    description: "A change ends every session."
+    references: ["Migrated from jt-glogarch 4.x rule 134585"]
+  sigma_id: jt-glogarch-134585
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: ["modified", "deleted"]
+      file.path: "/opt/jt-glogarch/.session_secret"
+  tags: [jt.rule.134585, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the configuration file was added, changed or deleted ({{file.path}})"
+    author: Jason Tools
+    description: "Saving the settings page also writes it."
+    references: ["Migrated from jt-glogarch 4.x rule 134586"]
+  sigma_id: jt-glogarch-134586
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path: "/opt/jt-glogarch/config.yaml"
+  tags: [jt.rule.134586, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a certificate or its private key was added, changed or deleted: {{file.path}}"
+    author: Jason Tools
+    description: "Normal when a certificate is renewed."
+    references: ["Migrated from jt-glogarch 4.x rule 134587"]
+  sigma_id: jt-glogarch-134587
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: ["created", "modified", "deleted"]
+      file.path|startswith: "/opt/jt-glogarch/certs/"
+  tags: [jt.rule.134587, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: an existing archive file was changed: {{file.path}}"
+    author: Jason Tools
+    description: "Normal only while the file is being written."
+    references: ["Migrated from jt-glogarch 4.x rule 134588"]
+  sigma_id: jt-glogarch-134588
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "wazuh.fim"
+      event.action: "modified"
+      file.path|startswith: "/data/graylog-archives/"
+      file.path|endswith: [".json.gz", ".json.gz.sha256"]
+  mitre:
+    tactic: {id: [TA0040], name: [Impact]}
+    technique: {id: [T1565], name: [Data Manipulation]}
+    subtechnique: {id: [T1565.001], name: [Stored Data Manipulation]}
+  tags: [jt.rule.134588, jt.pack.jt-glogarch]

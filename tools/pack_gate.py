@@ -94,6 +94,13 @@ def say(msg):
 
 def run(cmd, data=None, check=True, timeout=None):
     r = subprocess.run(cmd, input=data, capture_output=True, text=True, timeout=timeout)
+    for _ in range(10):
+        # containerd is being restarted (unattended upgrades do that): the
+        # command never started, so it can simply be sent again
+        if cmd[0] != 'docker' or r.returncode == 0 or 'error while dialing' not in (r.stdout + r.stderr).lower():
+            break
+        time.sleep(30)
+        r = subprocess.run(cmd, input=data, capture_output=True, text=True, timeout=timeout)
     if check and r.returncode != 0:
         raise RuntimeError('command failed: %s\n%s' % (' '.join(cmd)[:300], (r.stdout + r.stderr)[-1500:]))
     return r
@@ -1087,10 +1094,23 @@ def scenario_cluster(version, only, workdir, keep):
         put_tool(master, os.path.join(workdir, 'tool-cp310.tgz'))
         put_tool(worker, os.path.join(workdir, 'tool-cp310.tgz'))   # only the case files are used there
         out = driver(master, 'install', {'packs': install_order(only), 'version': version})
+        # On a busy test host the worker can miss the ten seconds the cluster API
+        # gives it. The tool rolls that pack back and says so; ask once more.
+        late = [r['pack'] for r in out['results'] if r['status'] != 200 and
+                'Timeout executing API request' in str((r['body'] or {}).get('error'))]
+        if late:
+            say('cluster: worker answered too late, installing again: ' + ', '.join(late))
+            again = driver(master, 'install', {'packs': late, 'version': version})
+            by_pack = {r['pack']: r for r in again['results']}
+            out['results'] = [by_pack.get(r['pack'], r) for r in out['results']]
+            res['installed_again'] = late
         res['install'] = [{'pack': r['pack'], 'status': r['status'], 'error': (r['body'] or {}).get('error'),
                            'undeclared': (r['body'] or {}).get('message', '').count('could NOT be declared')}
                           for r in out['results']]
         res['install_ok'] = all(r['status'] == 200 for r in out['results'])
+        if not res['install_ok']:   # hours of replay would only repeat this
+            raise RuntimeError('not installed on the master: ' + '; '.join(
+                '%s: %s' % (r['pack'], r['error']) for r in res['install'] if r['status'] != 200))
         declared = sorted({l for r in out['results'] for l in ((r['body'] or {}).get('declared_lists') or [])})
         # wait for the cluster to copy rules, decoders and lists to the worker
         probe = '%s/etc/rules/zzzz-132700-jt_account_guard_rules.xml' % OSSEC

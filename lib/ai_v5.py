@@ -21,6 +21,8 @@ from __future__ import annotations
 import copy
 import re
 
+from . import ai_query
+
 ALERTS_4 = 'wazuh-alerts-*'
 FINDINGS_5 = 'wazuh-findings-v5-*'
 EVENTS_5 = 'wazuh-events-v5-*'
@@ -62,6 +64,36 @@ FIELD_MAP = {
     'data.vulnerability.cve': 'vulnerability.id',
     'syscheck.path': 'file.path',
 }
+# more 4.x names a query may use; an alert carries one of them only when no name above shows its value
+ALSO = {
+    'predecoder.hostname': 'host.hostname',
+    'predecoder.program_name': 'process.name',
+    'data.id': 'http.response.status_code',
+    'data.action': 'event.action',
+    'data.win.system.eventID': 'event.code',
+    'data.win.eventdata.commandLine': 'process.command_line',
+    'data.win.eventdata.originalFileName': 'process.pe.original_file_name',
+    'data.win.eventdata.parentImage': 'process.parent.executable',
+    'data.win.eventdata.parentCommandLine': 'process.parent.command_line',
+    'data.win.eventdata.user': 'user.name',
+    'data.win.eventdata.targetUserName': 'user.target.name',
+    'data.win.eventdata.targetFilename': 'file.path',
+    'data.win.eventdata.ipAddress': 'source.ip',
+    'data.win.eventdata.sourceIp': 'source.ip',
+    'data.win.eventdata.destinationIp': 'destination.ip',
+    'data.win.eventdata.destinationPort': 'destination.port',
+    'data.win.eventdata.queryName': 'dns.question.name',
+    'data.vulnerability.severity': 'vulnerability.severity',
+    'syscheck.md5_after': 'file.hash.md5',
+    'syscheck.sha1_after': 'file.hash.sha1',
+    'syscheck.sha256_after': 'file.hash.sha256',
+    'rule.pci_dss': 'wazuh.rule.compliance.pci_dss',
+    'rule.gdpr': 'wazuh.rule.compliance.gdpr',
+    'rule.hipaa': 'wazuh.rule.compliance.hipaa',
+    'rule.nist_800_53': 'wazuh.rule.compliance.nist_800_53',
+    'rule.tsc': 'wazuh.rule.compliance.tsc',
+}
+SEARCH_LOG = 'message'      # event.original is stored but not searchable
 REVERSE = {}
 for _k, _v in FIELD_MAP.items():
     REVERSE.setdefault(_v, _k)
@@ -105,7 +137,12 @@ def rule_number(sigma_id, tags=None) -> str:
 
 
 def field(name):
-    return FIELD_MAP.get(name, name)
+    return FIELD_MAP.get(name) or ALSO.get(name, name)
+
+
+def search_field(name):
+    """The field a clause has to look in: the log line itself is only searchable as `message`."""
+    return SEARCH_LOG if name in ('full_log', 'event.original') else field(name)
 
 
 def _num(v):
@@ -174,16 +211,16 @@ def _query(q):
                 return _level_clause('range' if k == 'range' else 'terms', v[fname])
             if fname == 'rule.id' and k in ('term', 'terms', 'match', 'match_phrase'):
                 return _rule_id_clause(v[fname])
-            out[k] = {field(fname): v[fname], **extra}
+            out[k] = {search_field(fname): v[fname], **extra}
         elif k == 'exists' and isinstance(v, dict):
-            out[k] = {**v, 'field': field(v.get('field'))}
+            out[k] = {**v, 'field': search_field(v.get('field'))}
         elif k in ('query_string', 'simple_query_string') and isinstance(v, dict):
             nv = dict(v)
             nv['query'] = translate_query_string(v.get('query', ''))
             if 'fields' in v:
-                nv['fields'] = [field(f) for f in v['fields']]
+                nv['fields'] = [search_field(f) for f in v['fields']]
             if 'default_field' in v:
-                nv['default_field'] = field(v['default_field'])
+                nv['default_field'] = search_field(v['default_field'])
             out[k] = nv
         else:
             out[k] = _query(v)
@@ -192,11 +229,81 @@ def _query(q):
 
 _QS_LEVEL = re.compile(r'\brule\.level\s*:\s*(?:(>=|<=|>|<)\s*(\d+)|\[\s*(\d+|\*)\s+TO\s+(\d+|\*)\s*\]|(\d+))')
 _QS_RULEID = re.compile(r'\brule\.id\s*:\s*"?(\d{1,7})"?')
-_QS_FIELD = re.compile(r'(?<![\w.@])(' + '|'.join(re.escape(k) for k in sorted(FIELD_MAP, key=len, reverse=True)) + r')(?=\s*:)')
+_QS_FIELD = re.compile(r'(?<![\w.@])(' + '|'.join(re.escape(k) for k in sorted({**ALSO, **FIELD_MAP}, key=len, reverse=True)) + r')(?=\s*:)')
+
+
+def _level_leaf(kind, value):
+    """The severity words of one clause on rule.level, or None when it is not a level."""
+    lo = hi = None
+    lo_s = hi_s = False
+    if kind == 'cmp':
+        op, n = value[0], _num(str(value[1]).strip('"'))
+        if n is None:
+            return None
+        if op[0] == '>':
+            lo, lo_s = n, op == '>'
+        else:
+            hi, hi_s = n, op == '<'
+    elif kind in ('range', 'raw'):
+        m = re.match(r'^([\[{])\s*"?([\d.]+|\*)"?\s+TO\s+"?([\d.]+|\*)"?\s*([\]}])$', str(value))
+        if not m:
+            return None
+        lo, hi = (None if x == '*' else _num(x) for x in (m.group(2), m.group(3)))
+        lo_s, hi_s = m.group(1) == '{', m.group(4) == '}'
+    elif kind in ('bare', 'quoted'):
+        if value == '*':
+            return [x[0] for x in LEVELS]
+        lo = hi = _num(value)
+        if lo is None:
+            return [value.lower()] if value.lower() in [x[0] for x in LEVELS] else None
+    else:
+        return None
+    return severities(lo, hi, lo_s, hi_s)
+
+
+def _rule_id_leaf(kind, value):
+    if kind in ('bare', 'quoted') and re.match(r'^\d{1,7}$', value):
+        return '(wazuh.rule.tags:"jt.rule.%s" OR wazuh.rule.sigma_id:*-%s)' % (value, value)
+    if kind == 'bare' and re.match(r'^[\d*?]*\d[\d*?]*$', value):
+        return '(wazuh.rule.tags:jt.rule.%s OR wazuh.rule.sigma_id:*-%s)' % (value, value)
+    if kind == 'regex' and re.match(r'^[\d<>|()\[\]{}.*+?-]+$', value[0]):
+        return 'wazuh.rule.tags:/jt\\.rule\\.(%s)/' % value[0]
+    if kind in ('range', 'raw'):
+        m = re.match(r'^\[\s*"?(\d+)"?\s+TO\s+"?(\d+)"?\s*\]$', str(value))
+        if m:
+            return 'wazuh.rule.tags:/jt\\.rule\\.<%s-%s>/' % m.groups()
+    return None
+
+
+def _clause_5(name, kind, value, text):
+    """One clause of a query string for findings."""
+    if name is None:
+        return text
+    if name == '_exists_':
+        return '_exists_:%s' % search_field(str(value).strip('"'))
+    if name == 'rule.level':
+        sev = _level_leaf(kind, value)
+        if sev is not None:
+            return 'wazuh.rule.level:(%s)' % (' OR '.join(sev) or 'none')
+    if name == 'rule.id':
+        got = _rule_id_leaf(kind, value)
+        if got:
+            return got
+    new = search_field(name)
+    return text if new == name else new + text[len(name):]
 
 
 def translate_query_string(qs: str) -> str:
     """A Lucene query string with 4.x field names, for 5.x findings."""
+    qs = qs or ''
+    try:
+        return ai_query.translate(qs, _clause_5)
+    except (ai_query.Unparsed, ai_query.QueryProblem):
+        return _translate_plain(qs)
+
+
+def _translate_plain(qs: str) -> str:
+    """The same for a text the parser cannot read: names and levels are replaced where they stand."""
     def lvl(m):
         if m.group(1):
             n = float(m.group(2))
@@ -213,7 +320,7 @@ def translate_query_string(qs: str) -> str:
         return 'wazuh.rule.level:(' + (' OR '.join(sev) or 'none') + ')'
     qs = _QS_LEVEL.sub(lvl, qs or '')
     qs = _QS_RULEID.sub(lambda m: '(wazuh.rule.tags:"jt.rule.%s" OR wazuh.rule.sigma_id:*-%s)' % (m.group(1), m.group(1)), qs)
-    return _QS_FIELD.sub(lambda m: FIELD_MAP[m.group(1)], qs)
+    return _QS_FIELD.sub(lambda m: search_field(m.group(1)), qs)
 
 
 def _aggs(aggs, notes):
@@ -235,6 +342,10 @@ def _aggs(aggs, notes):
                 elif isinstance(body.get('filters'), list):
                     nb['filters'] = [_query(v) for v in body['filters']]
                 ns[kind] = nb
+            elif kind in ('max', 'min', 'avg', 'sum') and isinstance(body, dict) and body.get('field') == 'rule.level':
+                # a severity word cannot be calculated with: ask for the words and calculate here
+                ns['terms'] = {'field': field('rule.level'), 'size': 10}
+                notes.setdefault('__levels__', {})[name] = kind
             elif isinstance(body, dict) and 'field' in body:
                 nb = dict(body)
                 nb['field'] = field(body['field'])
@@ -349,6 +460,12 @@ def to_alert(src: dict) -> dict:
             v = _get(src, k5)
             if v not in (None, '', []):
                 _set(out, k4, v)
+    shown = {v5 for k4, v5 in FIELD_MAP.items() if k4.startswith(('data.', 'syscheck.'))}
+    for k4, k5 in ALSO.items():
+        if k5 not in shown and not k4.startswith('rule.'):
+            v = _get(src, k5)
+            if v not in (None, '', []):
+                _set(out, k4, v)
     return out
 
 
@@ -360,13 +477,26 @@ def _bucket_key(kind, key):
     return key
 
 
+def _level_metric(kind, buckets) -> dict:
+    pairs = [(level_number(b.get('key')), b.get('doc_count') or 0) for b in buckets]
+    if not pairs:
+        return {'value': None}
+    if kind in ('max', 'min'):
+        return {'value': float((max if kind == 'max' else min)(p[0] for p in pairs))}
+    total = float(sum(n * c for n, c in pairs))
+    return {'value': total if kind == 'sum' else total / (sum(c for _, c in pairs) or 1)}
+
+
 def _fix_aggs(aggs, notes):
     if not isinstance(aggs, dict):
         return aggs
-    for name, a in aggs.items():
+    for name, a in list(aggs.items()):
         if not isinstance(a, dict):
             continue
         kind = notes.get(name)
+        if name in notes.get('__levels__', {}) and isinstance(a.get('buckets'), list):
+            aggs[name] = _level_metric(notes['__levels__'][name], a['buckets'])
+            continue
         if isinstance(a.get('buckets'), list):
             for bkt in a['buckets']:
                 if isinstance(kind, str):

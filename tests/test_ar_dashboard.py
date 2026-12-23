@@ -43,8 +43,8 @@ class ArFixture(PackArFixture):
                 'data': {'command': command, 'parameters': {'program': program,
                          'alert': {'rule': {'id': trigger, 'description': 'brute force'}, 'data': {'srcip': ip}}}}}
 
-    def waf(self, ip, minutes_ago, ttl):
-        return {'timestamp': ts(minutes_ago), 'rule': {'id': '133590', 'level': 5, 'description': 'jt-waf-mgr: blocked', 'groups': ['jt_waf_mgr']},
+    def waf(self, ip, minutes_ago, ttl, rule='134782'):
+        return {'timestamp': ts(minutes_ago), 'rule': {'id': rule, 'level': 5, 'description': 'jt-waf-mgr: blocked', 'groups': ['jt_waf_mgr']},
                 'agent': {'id': '027', 'name': 'proxy'},
                 'data': {'jt_waf_mgr': {'ip': ip, 'ttl': str(ttl), 'reason': 'guessed 5 secret files', 'source': 'jt-waf-mgr/recon'}}}
 
@@ -96,7 +96,7 @@ class TestActiveResponseDashboard(ArFixture):
                     self.ar('652', 'delete', '198.51.100.8', 2),         # lifted
                     self.ar('651', 'add', '198.51.100.9', 30),           # expired
                     self.waf('203.0.113.5', 60, 86400),                  # jt-waf-mgr, a day
-                    self.waf('203.0.113.6', 60, 600),                    # jt-waf-mgr, expired
+                    self.waf('203.0.113.6', 60, 600, '133590'),          # jt-waf-mgr, expired; rule ID up to jt-modsecurity 1.3
                     self.quarantine(10),
                     {'timestamp': ts(1), 'rule': {'id': '5710', 'groups': ['sshd']}})
         data = self.dashboard()

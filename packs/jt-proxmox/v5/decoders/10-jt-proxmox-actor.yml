@@ -12,7 +12,8 @@
 #                          guest-config-update, guest-args-set, guest-hookscript-set, password-change,
 #                          cluster-node-add, cluster-node-remove otherwise
 #   event.type             start / end (tasks)
-#   event.outcome, event.reason   a task's end status (OK and "WARNINGS: n" are a success)
+#   event.outcome, event.reason   a task's end status (OK and "WARNINGS: n" are a success), the first
+#                          200 characters: a failed VM start can quote the whole QEMU command line
 #   user.name              the task owner (from the UPID) or the acting account
 #   user.target.name       the account whose password changed / that logged in (login: also user.name)
 #   orchestrator.resource.id    the task's object (guest id, disk, pool, daemon) or the guest of an update
@@ -59,7 +60,7 @@ normalize:
   - check: "$_tmp.pve_phase == 'end'"
     map:
       - event.type: array_append(end)
-      - event.reason: "regex_extract($message, ' task UPID:(?:[^:]*:){7} ?(.+)$')"
+      - event.reason: "regex_extract($message, ' task UPID:(?:[^:]*:){7} ?(.{1,200})')"
   - check: "$_tmp.pve_phase == 'end' AND exists($event.reason)"
     map:
       - event.outcome: failure
@@ -82,7 +83,11 @@ normalize:
   # Guest configuration: "update VM <vmid>: -<option> <value> ..." (options sorted, only
   # cipassword hidden). A hookscript (a <storage>:snippets/ volume) runs as root on the host at
   # every start and stop; args passes raw options to QEMU. The parameters are not copied into a
-  # field: the description option can hold whatever a site writes there, passwords included.
+  # field: the description option can hold whatever a site writes there, passwords included. It is
+  # also free text that can quote an option: args can only be preceded by options that start with
+  # "a" (none takes free text), and the value of a hookscript must be followed by the next option
+  # or the end of the line. A description that ends in exactly "-hookscript <storage>:snippets/<file>"
+  # cannot be told from the option.
   - check: "regex_match($message, '^<[^> ]+> update VM [0-9]+: ')"
     map:
       - event.action: guest-config-update
@@ -90,10 +95,10 @@ normalize:
       - event.type: array_append(change)
       - orchestrator.resource.id: "regex_extract($message, '^<[^> ]+> update VM ([0-9]+): ')"
       - _tmp.pve_params: "regex_extract($message, '^<[^> ]+> update VM [0-9]+: (.*)$')"
-  - check: "exists($_tmp.pve_params) AND regex_match($_tmp.pve_params, '(^| )-args +-[^ ]')"
+  - check: "exists($_tmp.pve_params) AND regex_match($_tmp.pve_params, '^(-a[a-z0-9-]* +[^ ]+ +)*-args +-[^ ]')"
     map:
       - event.action: guest-args-set
-  - check: "exists($_tmp.pve_params) AND regex_match($_tmp.pve_params, '(^| )-hookscript +[^ :]+:snippets/[^ ]+')"
+  - check: "exists($_tmp.pve_params) AND regex_match($_tmp.pve_params, '(^| )-hookscript +[^ :]+:snippets/[^ ]+( +-[a-z]| *$)')"
     map:
       - event.action: guest-hookscript-set
 

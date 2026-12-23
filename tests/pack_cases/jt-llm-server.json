@@ -1,0 +1,1629 @@
+{
+ "pack": "jt-llm-server",
+ "cases": [
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "llm.client": "10.0.0.5",
+    "llm.method": "POST",
+    "llm.path": "/api/chat",
+    "srcip": "10.0.0.5"
+   },
+   "note": "Ollama: normal chat request from a private address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |       127.0.0.1 | GET      \"/api/tags\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "Ollama: local model list"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |             ::1 | POST     \"/v1/chat/completions\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.client": "::1",
+    "srcip": null
+   },
+   "note": "Ollama: IPv6 loopback, srcip left out"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 404 |  2.477632331s |    198.51.100.7 | GET      \"/robots.txt\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "Ollama: 404 to a public address is not an answered request"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | GET      \"/\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "Ollama: only the \"Ollama is running\" page, no API path"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /v1/chat/completions HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "srcip": "10.0.0.5",
+    "llm.path": "/v1/chat/completions"
+   },
+   "note": "vLLM: normal request"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"POST /v1/chat/completions HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "vLLM: a public address on a path the API key covers"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /metrics HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "vLLM: metrics"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /v1/chat/completions HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "srcip": "10.0.0.5"
+   },
+   "note": "LiteLLM: normal request"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"10.0.0.5:51000 - \\\"POST /v1/chat/completions HTTP/1.1\\\" 200\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "srcip": "10.0.0.5",
+    "component": "uvicorn.access"
+   },
+   "note": "LiteLLM JSON: normal request"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"GET /health/liveliness HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "LiteLLM: health check"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: 10.0.0.5 - - [22/Dec/2026 10:11:12] \"GET /props HTTP/1.1\" 200 -",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "srcip": "10.0.0.5"
+   },
+   "note": "Strata: normal request (http.server shape)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost myapi[77]: INFO:     198.51.100.7:54321 - \"POST /key/generate HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "uvicorn line of another program is not taken"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost otherapp[77]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | DELETE   \"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "Gin line of another program is not taken"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama-exporter[77]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | DELETE   \"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "program name has to be exactly ollama"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "llm.status": "401"
+   },
+   "note": "vLLM: 401"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     ::ffff:198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "IPv4 address in IPv6 form"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm: INFO:     10.0.0.5:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "/var/log/vllm/vllm.log",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "through the agent group's out_format, no process prefix (older vLLM)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm: \u001b[32mINFO\u001b[0m:     10.0.0.5:54321 - \"\u001b[1mGET /v1/models HTTP/1.1\u001b[0m\" \u001b[31m401 Unauthorized\u001b[0m",
+   "location": "/var/log/litellm/litellm.log",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "uvicorn with terminal colours"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "LiteLLM: 401"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"198.51.100.7:51000 - \\\"GET /v1/models HTTP/1.1\\\" 401\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "llm.status": "401"
+   },
+   "note": "LiteLLM JSON: 401"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /v1/chat/completions HTTP/1.1\" 403 Forbidden",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "LiteLLM: 403"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: 10.0.0.5 - - [22/Dec/2026 10:11:12] \"GET /v1/models HTTP/1.1\" 401 -",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "Strata: 401 (http.server shape)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 403 |  2.477632331s |       192.0.2.9 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "Ollama: 403 (origin not allowed)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /v1/models HTTP/1.1\" 404 Not Found",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: 404"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134811",
+   "expect_level": 10,
+   "repeat": 10,
+   "note": "tenth refusal from one address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "repeat": 9,
+   "note": "nine refusals are not enough"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"198.51.100.7:51000 - \\\"POST /v1/chat/completions HTTP/1.1\\\" 401\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134811",
+   "expect_level": 10,
+   "repeat": 10,
+   "note": "tenth refusal from one address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"198.51.100.7:51000 - \\\"POST /v1/chat/completions HTTP/1.1\\\" 401\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "repeat": 9,
+   "note": "nine refusals are not enough"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /v1/models?x=\"401\"198.51.100.7:1 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "200",
+    "srcip": "10.0.0.5"
+   },
+   "note": "forged: status and address inside the path change nothing"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /x%22%20401%20Unauthorized HTTP/1.1\" 404 Not Found",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: encoded status in the path"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 404 |  2.477632331s |        10.0.0.5 | GET      \"/a\\\" | 401 | 198.51.100.7 | DELETE \\\"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.status": "404",
+    "srcip": "10.0.0.5",
+    "llm.method": "GET"
+   },
+   "note": "forged: Gin quotes the path, so a quote in it does not end it"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"x\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"utils.py:4178\", \"note\": \"198.51.100.7:1 - \\\"GET / HTTP/1.1\\\" 401\"}",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: an access line in another JSON value"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: 10.0.0.5 - - [22/Dec/2026 10:11:12] \"GET /x\"401 HTTP/1.1\" 404 -",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: quote and status in the path"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 500 |  2.477632331s |        10.0.0.5 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "134812",
+   "expect_level": 2,
+   "note": "one server error stays quiet"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /v1/completions HTTP/1.1\" 500 Internal Server Error",
+   "location": "journald",
+   "expect_rule": "134812",
+   "expect_level": 2,
+   "note": "one server error stays quiet"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"10.0.0.5:51000 - \\\"POST /v1/chat/completions HTTP/1.1\\\" 503\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134812",
+   "expect_level": 2,
+   "note": "one server error stays quiet"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: 10.0.0.5 - - [22/Dec/2026 10:11:12] \"POST /v1/chat/completions HTTP/1.1\" 503 -",
+   "location": "journald",
+   "expect_rule": "134812",
+   "expect_level": 2,
+   "note": "one server error stays quiet"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 500 |  2.477632331s |        10.0.0.5 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "134813",
+   "expect_level": 8,
+   "repeat": 10,
+   "note": "ten server errors"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 500 |  2.477632331s |        10.0.0.5 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "134812",
+   "expect_level": 2,
+   "repeat": 9,
+   "note": "nine server errors"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 499 |  2.477632331s |        10.0.0.5 | POST     \"/api/chat\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "repeat": 12,
+   "note": "near miss: requests given up by the client"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "134815",
+   "expect_level": 7,
+   "expect_fields": {
+    "srcip": "198.51.100.7"
+   },
+   "note": "public address answered"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |     2001:db8::7 | GET      \"/v1/models\"",
+   "location": "journald",
+   "expect_rule": "134815",
+   "expect_level": 7,
+   "expect_fields": {
+    "srcip": "2001:db8::7"
+   },
+   "note": "public IPv6 address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |      172.31.255.4 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |     192.168.0.7 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |      100.64.1.1 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |         fd00::5 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |         fe80::1 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |     169.254.1.2 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s | ::ffff:10.0.0.5 | POST     \"/api/generate\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/pull\"",
+   "location": "journald",
+   "expect_rule": "134820",
+   "expect_level": 3,
+   "note": "model pull"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/create\"",
+   "location": "journald",
+   "expect_rule": "134820",
+   "expect_level": 3,
+   "note": "model create"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/copy\"",
+   "location": "journald",
+   "expect_rule": "134820",
+   "expect_level": 3,
+   "note": "model copy"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |       127.0.0.1 | DELETE   \"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "134821",
+   "expect_level": 5,
+   "note": "model deleted"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/push\"",
+   "location": "journald",
+   "expect_rule": "134821",
+   "expect_level": 5,
+   "note": "model sent to a registry"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 404 |  2.477632331s |        10.0.0.5 | DELETE   \"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: the model did not exist"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |        10.0.0.5 | POST     \"/api/show\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: reading a model's details"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | DELETE   \"/api/delete\"",
+   "location": "journald",
+   "expect_rule": "134822",
+   "expect_level": 10,
+   "note": "model deleted from a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | POST     \"/api/pull\"",
+   "location": "journald",
+   "expect_rule": "134822",
+   "expect_level": 10,
+   "note": "model pulled from a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: [GIN] 2026/12/22 - 10:11:12 | 200 |  2.477632331s |    198.51.100.7 | HEAD     \"/api/pull\"",
+   "location": "journald",
+   "expect_rule": "134815",
+   "expect_level": 7,
+   "note": "near miss: not a method that changes anything"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /v1/load_lora_adapter HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134823",
+   "expect_level": 5,
+   "note": "adapter loaded"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /v1/unload_lora_adapter HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134823",
+   "expect_level": 5,
+   "note": "adapter unloaded"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /v1/load_lora_adapter HTTP/1.1\" 400 Bad Request",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not accepted"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"POST /v1/load_lora_adapter HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134824",
+   "expect_level": 10,
+   "note": "adapter loaded from a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"POST /collective_rpc HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134824",
+   "expect_level": 10,
+   "note": "development endpoint from a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /sleep?level=1 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134825",
+   "expect_level": 5,
+   "note": "development endpoint"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /server_info HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134825",
+   "expect_level": 5,
+   "note": "development endpoint"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"GET /sleepy HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: another path"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"POST /invocations HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134816",
+   "expect_level": 7,
+   "note": "path the API key does not cover"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     10.0.0.5:54321 - \"POST /invocations HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: private address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO:     198.51.100.7:54321 - \"GET /health HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: health check"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /key/generate HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134826",
+   "expect_level": 3,
+   "note": "key created"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"10.0.0.5:51000 - \\\"POST /user/new HTTP/1.1\\\" 200\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134826",
+   "expect_level": 3,
+   "note": "user created (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /litellm/team/new HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134826",
+   "expect_level": 3,
+   "note": "with a server root path"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /key/sk-0a1b/regenerate HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134826",
+   "expect_level": 3,
+   "note": "key regenerated"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"GET /key/info?key=abc HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: reading key information"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"GET /key/list HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: listing keys"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /key/delete HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134827",
+   "expect_level": 5,
+   "note": "key deleted"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /key/block HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134827",
+   "expect_level": 5,
+   "note": "key blocked"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"10.0.0.5:51000 - \\\"POST /config/update HTTP/1.1\\\" 200\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134827",
+   "expect_level": 5,
+   "note": "configuration changed (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"PATCH /model/0a1b2c/update HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134827",
+   "expect_level": 5,
+   "note": "model changed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /global/spend/reset HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134827",
+   "expect_level": 5,
+   "note": "spend reset"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     10.0.0.5:54321 - \"POST /key/delete HTTP/1.1\" 403 Forbidden",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "near miss: refused"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.7:54321 - \"POST /key/generate HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134828",
+   "expect_level": 8,
+   "note": "key created from a public address"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"198.51.100.7:51000 - \\\"POST /model/new HTTP/1.1\\\" 200\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"uvicorn.access\", \"logger\": \"httptools_impl.py:481\"}",
+   "location": "journald",
+   "expect_rule": "134828",
+   "expect_level": 8,
+   "note": "model added from a public address (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.7:54321 - \"POST /v1/chat/completions HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: normal request from a public address (the proxy checks keys)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.7:54321 - \"GET /key/info HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: reading only"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"Listening on 127.0.0.1:11434 (version 0.40.25)\"",
+   "location": "journald",
+   "expect_rule": "134830",
+   "expect_level": 3,
+   "expect_fields": {
+    "llm.level": "INFO",
+    "llm.message": "Listening on 127.0.0.1:11434 (version 0.40.25)"
+   },
+   "note": "loopback only"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"Listening on [::1]:11434 (version 0.40.25)\"",
+   "location": "journald",
+   "expect_rule": "134830",
+   "expect_level": 3,
+   "note": "IPv6 loopback"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"Listening on [::]:11434 (version 0.40.25)\"",
+   "location": "journald",
+   "expect_rule": "134831",
+   "expect_level": 5,
+   "expect_in_description": [
+    "[::]:11434",
+    "0.40.25"
+   ],
+   "note": "all addresses"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"Listening on 192.0.2.20:11434 (version 0.40.25)\"",
+   "location": "journald",
+   "expect_rule": "134831",
+   "expect_level": 5,
+   "note": "one address of the host"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"total blobs: 12\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: another start-up line"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"server config\" env=\"map[HTTPS_PROXY: OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:true OLLAMA_HOST:http://127.0.0.1:11434 OLLAMA_MODELS:/usr/share/ollama/.ollama/models]\"",
+   "location": "journald",
+   "expect_rule": "134832",
+   "expect_level": 5,
+   "note": "request bodies written to files"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"server config\" env=\"map[HTTPS_PROXY: OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_HOST:http://127.0.0.1:11434 OLLAMA_MODELS:/usr/share/ollama/.ollama/models]\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: off (default)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:38] version 0.35.0",
+   "location": "journald",
+   "expect_rule": "134833",
+   "expect_level": 3,
+   "expect_fields": {
+    "llm.message": "version 0.35.0",
+    "llm.level": "INFO"
+   },
+   "note": "vLLM version"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'max_model_len': 8192}",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.message": null
+   },
+   "note": "near miss: harmless arguments; not extracted"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'trust_remote_code': True, 'max_model_len': 8192}",
+   "location": "journald",
+   "expect_rule": "134834",
+   "expect_level": 5,
+   "note": "trust-remote-code"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'enable_log_outputs': True}",
+   "location": "journald",
+   "expect_rule": "134835",
+   "expect_level": 5,
+   "note": "answers logged"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'enable_log_requests': True}",
+   "location": "journald",
+   "expect_rule": "134835",
+   "expect_level": 5,
+   "note": "requests logged"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'trust_remote_code': True, 'enable_log_requests': True}",
+   "location": "journald",
+   "expect_rule": "134836",
+   "expect_level": 5,
+   "note": "both"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:96] non-default args: {'model_tag': 'example/model-7b', 'host': '0.0.0.0', 'enable_log_requests': False}",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: off"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [logger.py:39] Received request cmpl-1: prompt: \"non-default args: {'trust_remote_code': True}\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.message": null
+   },
+   "note": "forged: a prompt quoting the start-up line; not extracted"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) WARNING 12-22 10:11:12 [api_server.py:1210] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!",
+   "location": "journald",
+   "expect_rule": "134837",
+   "expect_level": 7,
+   "note": "development mode"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) WARNING 12-22 10:11:12 [api_router.py:120] LoRA dynamic loading & unloading is enabled in the API server. This should ONLY be used for local development!",
+   "location": "journald",
+   "expect_rule": "134838",
+   "expect_level": 5,
+   "note": "LoRA at run time"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:38] Starting vLLM server on http://0.0.0.0:8000",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: ordinary start-up line"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: \u001b[1;36m(APIServer pid=7)\u001b[0;0m INFO 12-22 10:11:12 [startup.py:96] non-default args: {'trust_remote_code': True}",
+   "location": "journald",
+   "expect_rule": "134834",
+   "expect_level": 5,
+   "note": "with terminal colours around the process name"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: \u001b[1;36m(APIServer pid=7)\u001b[0;0m \u001b[32mINFO\u001b[0m:     198.51.100.7:54321 - \"\u001b[1mGET /v1/models HTTP/1.1\u001b[0m\" \u001b[31m401 Unauthorized\u001b[0m",
+   "location": "journald",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "expect_fields": {
+    "srcip": "198.51.100.7",
+    "llm.status": "401",
+    "llm.path": "/v1/models"
+   },
+   "note": "with terminal colours"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: #033[1;36m(EngineCore pid=614)#033[0;0m ERROR 12-22 10:11:12 [core.py:1233] EngineCore encountered a fatal error.",
+   "location": "journald",
+   "expect_rule": "134840",
+   "expect_level": 10,
+   "note": "colours as rsyslog writes them"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (EngineCore pid=614) ERROR 12-22 10:11:12 [core.py:1233] EngineCore encountered a fatal error.",
+   "location": "journald",
+   "expect_rule": "134840",
+   "expect_level": 10,
+   "note": "engine died"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (EngineCore pid=614) ERROR 12-22 10:11:12 [core.py:1100] EngineCore failed to start.",
+   "location": "journald",
+   "expect_rule": "134840",
+   "expect_level": 10,
+   "note": "engine did not start"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) ERROR 12-22 10:11:12 [async_llm.py:708] vllm.v1.engine.exceptions.EngineDeadError: EngineCore encountered an issue. See stack trace (above) for the root cause.",
+   "location": "journald",
+   "expect_rule": "134840",
+   "expect_level": 10,
+   "note": "engine dead error"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [async_llm.py:600] Request cmpl-1 failed (engine dead).",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: one request after it"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [launcher.py:120] [shutdown] API server: shutdown triggered",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: normal shutdown"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=ERROR source=server.go:300 msg=\"llama-server process no longer running\" pid=4321",
+   "location": "journald",
+   "expect_rule": "134841",
+   "expect_level": 5,
+   "note": "model process ended"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=ERROR source=server.go:300 msg=\"model runner has unexpectedly stopped, this may be due to resource limitations or an internal error\"",
+   "location": "journald",
+   "expect_rule": "134841",
+   "expect_level": 5,
+   "note": "model process ended"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"llama-server started\" pid=4321",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: started"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] the engine stopped unexpectedly",
+   "location": "journald",
+   "expect_rule": "134842",
+   "expect_level": 7,
+   "note": "Strata engine"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] the GPU stopped responding",
+   "location": "journald",
+   "expect_rule": "134842",
+   "expect_level": 7,
+   "note": "Strata engine"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] the engine did not start (try 1 of 3)",
+   "location": "journald",
+   "expect_rule": "134842",
+   "expect_level": 7,
+   "note": "Strata engine"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] the engine stopped while the GPU runtime was starting",
+   "location": "journald",
+   "expect_rule": "134842",
+   "expect_level": 7,
+   "note": "Strata engine"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] engine started",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "llm.message": "engine started"
+   },
+   "note": "near miss: started"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost strata[1200]: [strata] user said: the engine stopped unexpectedly",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: text not at the start"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=WARN source=server.go:300 msg=\"llama-server reported out-of-memory during startup\"",
+   "location": "journald",
+   "expect_rule": "134843",
+   "expect_level": 7,
+   "note": "out of memory"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=WARN source=sched.go:300 msg=\"runtime OOM detected; expiring loaded models\"",
+   "location": "journald",
+   "expect_rule": "134843",
+   "expect_level": 7,
+   "note": "out of memory"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=DEBUG source=routes.go:1919 msg=\"chat request\" request=\"runtime OOM detected, CUDA error: out of memory\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: the words in a request"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: ggml_cuda_init: CUDA error: out of memory",
+   "location": "journald",
+   "expect_rule": "134844",
+   "expect_level": 7,
+   "note": "line of the model process"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: tell me about \"CUDA error: out of memory\"",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: quoted text"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (EngineCore pid=614) ERROR 12-22 10:11:12 [core.py:1100] torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB. GPU 0 has a total capacity of 23.50 GiB of which 1.10 GiB is free.",
+   "location": "journald",
+   "expect_rule": "134845",
+   "expect_level": 7,
+   "note": "out of memory"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (EngineCore pid=614) ERROR 12-22 10:11:12 [core.py:1100] torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB.",
+   "location": "journald",
+   "expect_rule": "134845",
+   "expect_level": 7,
+   "note": "older class name"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost vllm[3441]: (APIServer pid=3441) INFO 12-22 10:11:12 [startup.py:38] Available KV cache memory: 12.4 GiB",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: memory figure"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=sched.go:470 msg=\"Load failed\" model=/models/blobs/sha256-0a1b error=\"model requires more system memory (12.0 GiB) than is available (7.1 GiB)\"",
+   "location": "journald",
+   "expect_rule": "134846",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.model": "/models/blobs/sha256-0a1b",
+    "llm.error": "model requires more system memory (12.0 GiB) than is available (7.1 GiB)"
+   },
+   "note": "model not loaded"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=sched.go:470 msg=\"Load failed\" note=\"x model=evil error=forged\" model=good",
+   "location": "journald",
+   "expect_rule": "134846",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.model": "good",
+    "llm.error": null
+   },
+   "note": "forged: pairs inside a quoted value"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost ollama[812]: time=2026-12-22T10:11:12.223+08:00 level=INFO source=routes.go:1919 msg=\"loaded runners\" count=1",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: loaded"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: auth_exception_handler.py:210 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, No api key passed in.",
+   "location": "journald",
+   "expect_rule": "134850",
+   "expect_level": 2,
+   "expect_fields": {
+    "component": "LiteLLM Proxy",
+    "logger": "auth_exception_handler.py:210"
+   },
+   "note": "no key"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, No api key passed in.\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:210\"}",
+   "location": "journald",
+   "expect_rule": "134850",
+   "expect_level": 2,
+   "expect_fields": {
+    "component": "LiteLLM Proxy",
+    "logger": "auth_exception_handler.py:210"
+   },
+   "note": "no key (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: auth_exception_handler.py:210 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Invalid proxy server token passed. Received API Key = sk-...m31Q, Key Hash (Token) =0a1b. Unable to find token in cache or `LiteLLM_VerificationTable`",
+   "location": "journald",
+   "expect_rule": "134850",
+   "expect_level": 2,
+   "note": "unknown key"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Invalid proxy server token passed. Received API Key = sk-...m31Q, Key Hash (Token) =0a1b. Unable to find token in cache or `LiteLLM_VerificationTable`\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:210\"}",
+   "location": "journald",
+   "expect_rule": "134850",
+   "expect_level": 2,
+   "note": "unknown key (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: auth_exception_handler.py:210 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Key is blocked. Update via `/key/unblock` if you're an admin.",
+   "location": "journald",
+   "expect_rule": "134851",
+   "expect_level": 5,
+   "note": "blocked key"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Key is blocked. Update via `/key/unblock` if you're an admin.\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:210\"}",
+   "location": "journald",
+   "expect_rule": "134851",
+   "expect_level": 5,
+   "note": "blocked key (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: auth_exception_handler.py:210 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Only proxy admin can be used to generate, delete, update info for new keys/users/teams. Route=/key/generate. Your role=internal_user. Your user_id=u1",
+   "location": "journald",
+   "expect_rule": "134852",
+   "expect_level": 5,
+   "note": "no administrator role"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Authentication Error, Only proxy admin can be used to generate, delete, update info for new keys/users/teams. Route=/key/generate. Your role=internal_user. Your user_id=u1\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:210\"}",
+   "location": "journald",
+   "expect_rule": "134852",
+   "expect_level": 5,
+   "note": "no administrator role (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: auth_exception_handler.py:210 - litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Budget has been exceeded! Current cost: 10.5, Max budget: 10.0",
+   "location": "journald",
+   "expect_rule": "134853",
+   "expect_level": 5,
+   "note": "budget used up"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server.user_api_key_auth(): Exception occured - Budget has been exceeded! Current cost: 10.5, Max budget: 10.0\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:210\"}",
+   "location": "journald",
+   "expect_rule": "134853",
+   "expect_level": 5,
+   "note": "budget used up (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:DEBUG: utils.py:4178 - Authentication Error, Key is blocked",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not from user_api_key_auth()"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: common_request_processing.py:900 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.AuthenticationError: AuthenticationError: OpenAIException - Incorrect API key provided",
+   "location": "journald",
+   "expect_rule": "134855",
+   "expect_level": 7,
+   "note": "provider refuses the proxy key"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.AuthenticationError: AuthenticationError: OpenAIException - Incorrect API key provided\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"common_request_processing.py:900\"}",
+   "location": "journald",
+   "expect_rule": "134855",
+   "expect_level": 7,
+   "note": "provider refuses the proxy key (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: common_request_processing.py:900 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm_call_id=0a1b-2c3d - litellm.RateLimitError: RateLimitError: OpenAIException - rate limit",
+   "location": "journald",
+   "expect_rule": "134856",
+   "expect_level": 3,
+   "note": "rate limit"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm_call_id=0a1b-2c3d - litellm.RateLimitError: RateLimitError: OpenAIException - rate limit\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"common_request_processing.py:900\"}",
+   "location": "journald",
+   "expect_rule": "134856",
+   "expect_level": 3,
+   "note": "rate limit (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: common_request_processing.py:900 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.Timeout: Connection timed out",
+   "location": "journald",
+   "expect_rule": "134856",
+   "expect_level": 3,
+   "note": "timeout"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.Timeout: Connection timed out\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"common_request_processing.py:900\"}",
+   "location": "journald",
+   "expect_rule": "134856",
+   "expect_level": 3,
+   "note": "timeout (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: common_request_processing.py:900 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.BadRequestError: litellm.AuthenticationError: text from the caller",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: the caller's own error"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.BadRequestError: litellm.AuthenticationError: text from the caller\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"common_request_processing.py:900\"}",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: the caller's own error (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: utils.py:4178 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.APIConnectionError: connection refused",
+   "location": "journald",
+   "expect_rule": "134857",
+   "expect_level": 8,
+   "repeat": 10,
+   "note": "ten provider errors"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: utils.py:4178 - litellm.proxy.proxy_server._handle_llm_api_exception(): Exception occured - litellm.APIConnectionError: connection refused",
+   "location": "journald",
+   "expect_rule": "134856",
+   "expect_level": 3,
+   "repeat": 9,
+   "note": "nine provider errors"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:WARNING: utils.py:4178 - Attempting Prisma DB reconnect. reason=db_health_watchdog_connection_error",
+   "location": "journald",
+   "expect_rule": "134860",
+   "expect_level": 3,
+   "note": "database reconnect"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"Attempting Prisma DB reconnect. reason=db_health_watchdog_connection_error\", \"level\": \"WARNING\", \"severity\": \"WARNING\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"utils.py:4178\"}",
+   "location": "journald",
+   "expect_rule": "134860",
+   "expect_level": 3,
+   "note": "database reconnect (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: utils.py:4197 - Prisma DB reconnect failed (3 consecutive). reason=db_health_watchdog_connection_error error=All connection attempts failed",
+   "location": "journald",
+   "expect_rule": "134861",
+   "expect_level": 7,
+   "note": "database not reachable"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"Prisma DB reconnect failed (3 consecutive). reason=db_health_watchdog_connection_error error=All connection attempts failed\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"utils.py:4197\"}",
+   "location": "journald",
+   "expect_rule": "134861",
+   "expect_level": 7,
+   "note": "database not reachable (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:WARNING: utils.py:4210 - Escalating to heavy reconnect after 3 lightweight failures",
+   "location": "journald",
+   "expect_rule": "134861",
+   "expect_level": 7,
+   "note": "database not reachable"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"Escalating to heavy reconnect after 3 lightweight failures\", \"level\": \"WARNING\", \"severity\": \"WARNING\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"utils.py:4210\"}",
+   "location": "journald",
+   "expect_rule": "134861",
+   "expect_level": 7,
+   "note": "database not reachable (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:INFO: utils.py:4190 - Prisma DB reconnect succeeded. reason=db_health_watchdog_connection_error",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: back again"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"Prisma DB reconnect succeeded. reason=db_health_watchdog_connection_error\", \"level\": \"INFO\", \"severity\": \"INFO\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"utils.py:4190\"}",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: back again (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:WARNING: auth_exception_handler.py:120 - Auth: DB unavailable — issuing restricted INTERNAL_USER fallback token (allow_requests_on_db_unavailable=True)",
+   "location": "journald",
+   "expect_rule": "134862",
+   "expect_level": 10,
+   "note": "keys not checked"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"Auth: DB unavailable \\u2014 issuing restricted INTERNAL_USER fallback token (allow_requests_on_db_unavailable=True)\", \"level\": \"WARNING\", \"severity\": \"WARNING\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"auth_exception_handler.py:120\"}",
+   "location": "journald",
+   "expect_rule": "134862",
+   "expect_level": 10,
+   "note": "keys not checked (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:ERROR: proxy_cli.py:900 - LiteLLM Proxy: Database setup failed after multiple retries. The proxy cannot start safely.",
+   "location": "journald",
+   "expect_rule": "134863",
+   "expect_level": 10,
+   "note": "database setup failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: {\"message\": \"LiteLLM Proxy: Database setup failed after multiple retries. The proxy cannot start safely.\", \"level\": \"ERROR\", \"severity\": \"ERROR\", \"timestamp\": \"2026-12-22T10:11:12.000001\", \"component\": \"LiteLLM Proxy\", \"logger\": \"proxy_cli.py:900\"}",
+   "location": "journald",
+   "expect_rule": "134863",
+   "expect_level": 10,
+   "note": "database setup failed (JSON)"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: LiteLLM Proxy: Database migration cannot proceed. See the migration log.",
+   "location": "journald",
+   "expect_rule": "134863",
+   "expect_level": 10,
+   "note": "printed without a log header"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: 10:11:12 - LiteLLM Proxy:INFO: utils.py:4178 - Database migration finished",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: finished"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "134872",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.unit": "ollama.service",
+    "llm.result": "exit-code"
+   },
+   "note": "unit failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "134872",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.unit": "vllm.service",
+    "llm.result": "exit-code"
+   },
+   "note": "unit failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm@large.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "134872",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.unit": "vllm@large.service",
+    "llm.result": "exit-code"
+   },
+   "note": "unit failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: litellm-proxy.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "134872",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.unit": "litellm-proxy.service",
+    "llm.result": "exit-code"
+   },
+   "note": "unit failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: strata.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "134872",
+   "expect_level": 5,
+   "expect_fields": {
+    "llm.unit": "strata.service",
+    "llm.result": "exit-code"
+   },
+   "note": "unit failed"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: nginx.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: another unit"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: my-ollama.service: Failed with result 'exit-code'.",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: another unit name"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Main process exited, code=exited, status=1/FAILURE",
+   "location": "journald",
+   "expect_rule": "134875",
+   "expect_level": 2,
+   "note": "taken from 40704; the next line reports it"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Main process exited, code=killed, status=9/KILL",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "quiet; the next line reports it"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Scheduled restart job, restart counter is at 1.",
+   "location": "journald",
+   "expect_rule": "134870",
+   "expect_level": 3,
+   "note": "restarted once"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Scheduled restart job, restart counter is at 5.",
+   "location": "journald",
+   "expect_rule": "134873",
+   "expect_level": 10,
+   "repeat": 5,
+   "note": "fifth restart"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Scheduled restart job, restart counter is at 4.",
+   "location": "journald",
+   "expect_rule": "134870",
+   "expect_level": 3,
+   "repeat": 4,
+   "note": "four restarts"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Start request repeated too quickly.",
+   "location": "journald",
+   "expect_rule": "134874",
+   "expect_level": 10,
+   "note": "gave up"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: cron.service: Start request repeated too quickly.",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: another unit"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: Started ollama.service - Ollama Service.",
+   "location": "journald",
+   "expect_rule": "134871",
+   "expect_level": 2,
+   "expect_fields": {
+    "llm.unit": "ollama.service"
+   },
+   "note": "started"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: Stopped ollama.service - Ollama Service.",
+   "location": "journald",
+   "expect_rule": "134871",
+   "expect_level": 2,
+   "note": "stopped"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: Started nginx.service - ollama.service front end.",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "forged: the name in another unit's description"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: Out of memory: Killed process 1234 (ollama) total-vm:49283072kB, anon-rss:31457280kB, file-rss:0kB, shmem-rss:0kB, UID:997 pgtables:62000kB oom_score_adj:0",
+   "location": "journald",
+   "expect_rule": "134880",
+   "expect_level": 10,
+   "expect_fields": {
+    "llm.process": "ollama",
+    "llm.pid": "1234"
+   },
+   "note": "OOM killer"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: [ 1234.567890] Memory cgroup out of memory: Killed process 77 (VLLM::EngineCor) total-vm:49283072kB, anon-rss:31457280kB",
+   "location": "journald",
+   "expect_rule": "134880",
+   "expect_level": 10,
+   "note": "container limit, with kernel time"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: Out of memory: Killed process 1234 (mysqld) total-vm:49283072kB",
+   "location": "journald",
+   "expect_rule": "5108",
+   "expect_level": 12,
+   "note": "near miss: another process keeps the built-in rule"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: Out of memory: Killed process 1234 (x) (ollama) total-vm:1kB",
+   "location": "journald",
+   "expect_rule": "5108",
+   "expect_level": 12,
+   "note": "forged: name in brackets after another name"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:65:00): 79, pid='<unknown>', name=<unknown>, GPU has fallen off the bus.",
+   "location": "journald",
+   "expect_rule": "134881",
+   "expect_level": 10,
+   "expect_fields": {
+    "gpu.pci": "PCI:0000:65:00",
+    "gpu.xid": "79"
+   },
+   "note": "hardware"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: [ 1234.567890] NVRM: Xid (PCI:0000:65:00): 48, pid='<unknown>', name=<unknown>, DBE (double bit error)",
+   "location": "journald",
+   "expect_rule": "134881",
+   "expect_level": 10,
+   "note": "memory error, with kernel time"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:65:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+   "location": "journald",
+   "expect_rule": "134882",
+   "expect_level": 5,
+   "note": "usually an application error"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:65:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+   "location": "journald",
+   "expect_rule": "134883",
+   "expect_level": 8,
+   "repeat": 5,
+   "note": "fifth driver error"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:65:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+   "location": "journald",
+   "expect_rule": "134882",
+   "expect_level": 5,
+   "repeat": 4,
+   "note": "four driver errors"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: loading NVIDIA UNIX x86_64 Kernel Module  595.10",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: driver loaded"
+  },
+  {
+   "log": "Dec 22 10:11:12 llmhost myapp[9]: NVRM: Xid (PCI:0000:65:00): 79, pid='<unknown>', name=<unknown>, x",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "near miss: not from the kernel"
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/ollama.service.d/override.conf",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "134890",
+   "note": "drop-in changed",
+   "expect_level": 7,
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/vllm.service",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "134890",
+   "note": "unit changed",
+   "expect_level": 7,
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/strata.service",
+    "type": "deleted",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "134890",
+   "note": "unit removed",
+   "expect_level": 7
+  },
+  {
+   "fim": {
+    "path": "/etc/default/litellm",
+    "type": "added",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "134890",
+   "note": "environment file added",
+   "expect_level": 7
+  },
+  {
+   "fim": {
+    "path": "/etc/litellm/config.yaml",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "134891",
+   "note": "configuration changed",
+   "expect_level": 7
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/nginx.service",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "550",
+   "note": "near miss: another unit",
+   "expect_level": 7,
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/etc/litellm/config.yaml.dpkg-new",
+    "type": "added",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "554",
+   "note": "near miss: a file the package manager writes",
+   "expect_level": 5
+  },
+  {
+   "fim": {
+    "path": "/etc/litellm/.config.yaml.swp",
+    "type": "added",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "size",
+     "sha256"
+    ],
+    "size": 420
+   },
+   "expect_rule": "554",
+   "note": "near miss: an editor's temporary file",
+   "expect_level": 5
+  }
+ ],
+ "sequences": [
+  {
+   "before": [
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.11:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.12:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.13:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.14:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.15:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.16:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.17:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.18:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+    "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.19:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized"
+   ],
+   "log": "Dec 22 10:11:12 llmhost litellm[905]: INFO:     198.51.100.7:54321 - \"GET /v1/models HTTP/1.1\" 401 Unauthorized",
+   "expect_rule": "134810",
+   "expect_level": 3,
+   "note": "ten refusals from ten addresses"
+  },
+  {
+   "before": [
+    "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Scheduled restart job, restart counter is at 1.",
+    "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Scheduled restart job, restart counter is at 2.",
+    "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Scheduled restart job, restart counter is at 3.",
+    "Dec 22 10:11:12 llmhost systemd[1]: ollama.service: Scheduled restart job, restart counter is at 4."
+   ],
+   "log": "Dec 22 10:11:12 llmhost systemd[1]: vllm.service: Scheduled restart job, restart counter is at 1.",
+   "expect_rule": "134870",
+   "expect_level": 3,
+   "note": "near miss: restarts of two units"
+  },
+  {
+   "before": [
+    "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:17:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+    "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:17:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+    "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:17:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+    "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:17:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008"
+   ],
+   "log": "Dec 22 10:11:12 llmhost kernel: NVRM: Xid (PCI:0000:65:00): 31, pid='<unknown>', name=<unknown>, Ch 00000008",
+   "expect_rule": "134882",
+   "expect_level": 5,
+   "note": "near miss: errors on two GPUs"
+  }
+ ]
+}

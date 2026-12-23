@@ -458,7 +458,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(?:php-cgi|php-win|httpd|lsphp)\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|whoami|net1?|nltest|systeminfo|ipconfig|tasklist|quser|query|wmic|reg|schtasks|sc|curl|hostname|netstat|arp|route|nslookup)\.exe$</field>
-    <description>[HIGH] jt-php: the web server's PHP started $(win.eventdata.image) - $(win.eventdata.commandLine)</description>
+    <description>[HIGH] jt-php: the web server's PHP started $(win.eventdata.image), user: $(win.eventdata.user)</description>
     <options>alert_by_email</options>
     <mitre>
       <id>T1505.003</id>
@@ -473,7 +473,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+php\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|whoami|net1?|nltest|systeminfo|tasklist|wmic|schtasks)\.exe$</field>
-    <description>jt-php: php.exe started $(win.eventdata.image) - $(win.eventdata.commandLine)</description>
+    <description>jt-php: php.exe started $(win.eventdata.image), user: $(win.eventdata.user)</description>
     <mitre>
       <id>T1059.003</id>
     </mitre>
@@ -496,7 +496,7 @@
   <rule id="133171" level="12">
     <if_sid>133170</if_sid>
     <field name="audit.exe" type="pcre2">/(?:bash|dash|sh|zsh|ksh|busybox|id|whoami|uname|hostname|ifconfig|ip|netstat|ss|ps|w|who|last|nc|ncat|netcat|socat|telnet|wget|curl|python[\d.]*|perl[\d.]*|ruby[\d.]*|base64|xxd|nslookup|dig|host|getent|crontab|at|nohup|setsid|chmod|chattr|useradd|passwd|ssh|scp)$</field>
-    <description>[HIGH] jt-php: the web server account ran $(audit.exe) ($(audit.execve.a0) $(audit.execve.a1) $(audit.execve.a2))</description>
+    <description>[HIGH] jt-php: the web server account ran $(audit.exe)</description>
     <options>alert_by_email</options>
     <mitre>
       <id>T1505.003</id>

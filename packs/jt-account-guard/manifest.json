@@ -2,7 +2,7 @@
   "id": "jt-account-guard",
   "name": "Account Security Across Services",
   "name_zh": "跨服務帳號安全",
-  "version": "1.1",
+  "version": "1.1.1",
   "summary": "Joins the login events of all jt- packs: password spraying spread over several services from one address, a successful login from an address that was spraying, one account failing on several services from several addresses, and a login on one service after another service locked the account or the address out. Quiet on a fresh install; needs the other packs.",
   "summary_zh": "串接所有 jt- 套件的登入事件：同一位址把密碼噴灑分散到多個服務、正在噴灑的位址登入成功、同一帳號從多個位址在多個服務失敗，以及某服務鎖定帳號或位址後在另一個服務登入成功。新安裝即保持安靜；需要搭配其他套件。",
   "rule_id_range": "132700-132799",
@@ -133,7 +133,7 @@
       "For the source address: every authentication failure and success it made across services (rule.groups jt_auth_failure, jt_auth_success, jt_auth_lockout) in the incident window and the 7 days before: which accounts, which agents, which services.",
       "For each account involved: successful logins, especially from public addresses or sources it never used before, and lockouts.",
       "Look for a success after failures from the same source or for the same account: on which service, and what that account did next on it (password or mail forwarding changes, new tokens, file downloads).",
-      "Check whether the source was already blocked (active responses 651/657, jt-waf-mgr blocks 133590) and whether it also hit the web server (jt-web, ModSecurity)."
+      "Check whether the source was already blocked (active responses 651/657, jt-waf-mgr blocks 134782) and whether it also hit the web server (jt-web, ModSecurity)."
     ]
   }
 }

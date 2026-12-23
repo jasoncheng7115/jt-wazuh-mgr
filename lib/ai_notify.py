@@ -392,7 +392,9 @@ def _has_channel(notify: dict) -> bool:
 
 def _link(notify, frag=''):
     base = (notify or {}).get('link_base') or ''
-    return base + '/' if base else ''
+    if not base:
+        return ''
+    return base + '/' + (frag if frag.startswith('?') else '')      # ?c=<id> opens a conversation
 
 
 def proposal_lines(notify: dict, p: dict, summary: str) -> tuple:
@@ -479,7 +481,7 @@ def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
     for m in (case.get('members') or [])[:6]:
         lines.append('- %s %s L%s · %s' % (t(lang, 'rule'), m.get('rule_id'), m.get('level'),
                                            _cap('%s (%s)' % (m.get('agent_name') or '', m.get('agent_id')), 80)))
-    link = _link(n, 'case-%s' % case.get('id'))
+    link = _link(n, '?case=%s' % case.get('id') if case.get('id') else '')
     if link:
         lines.append('%s: %s' % (t(lang, 'open'), link))
     _background(n, title, lines, 'case')

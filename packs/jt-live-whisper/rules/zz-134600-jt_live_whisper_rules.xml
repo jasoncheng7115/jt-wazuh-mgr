@@ -1,0 +1,487 @@
+<!--
+  jt-live-whisper: live speech transcription and translation
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+  Rule IDs 134600-134699
+
+  134600-134632  REST API (api_data/api.log, JSON lines, product 2.25.1 or later;
+                 134631 and 134632 need 2.36.0)
+  134633-134649  WebUI security events (audit/webui.log, product 2.36.0 or later)
+  134650-134659  GPU server, remote-update lines
+  134670-134679  file integrity of the program, its configuration and keys
+
+  Not every line is an alert. Requests that succeed, a client asking for the
+  state of its job, finished stages, delivered or retried webhooks, released
+  uploads and single 400 / 404 / 409 / 413 / 422 answers stay at level 0. So do
+  WebUI requests without a password (every page sends one when it opens), jobs
+  started or stopped, uploads, saved transcripts and voices.
+
+  The API log does not say which key a request used, and answer 401 does not say
+  whether the key was missing or wrong, so no rule carries the login tags of
+  jt-account-guard. The job.start and job.done lines never become an alert:
+  the field "tasks" has a different type in each of them, and external_ref holds
+  whatever the caller sent.
+-->
+<group name="jt_live_whisper,">
+
+  <!-- ============ REST API ============ -->
+
+  <rule id="134600" level="0">
+    <decoded_as>jt-live-whisper-api</decoded_as>
+    <description>jt-live-whisper API log</description>
+  </rule>
+
+  <rule id="134601" level="0">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^request\.done$</field>
+    <description>jt-live-whisper API request answered</description>
+  </rule>
+
+  <rule id="134602" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^api\.start$</field>
+    <description>jt-live-whisper API started (speech model $(asr_model), language model server $(llm))</description>
+    <group>service_start,</group>
+  </rule>
+
+  <!-- Refused requests -->
+  <rule id="134603" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^request\.failed$</field>
+    <status type="pcre2">^401$</status>
+    <description>jt-live-whisper API: request from $(srcip) without a valid API key ($(method) $(path))</description>
+    <group>jt_live_whisper_unauthorized,</group>
+  </rule>
+
+  <rule id="134604" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>134603</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper API: 10 requests without a valid API key from $(srcip) within 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_live_whisper_unauthorized_repeated,</group>
+  </rule>
+
+  <rule id="134605" level="5">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^request\.failed$</field>
+    <status type="pcre2">^403$</status>
+    <description>jt-live-whisper API: a valid key from $(srcip) was refused an operation it has no permission for ($(method) $(path))</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134606" level="8" frequency="5" timeframe="600">
+    <if_matched_sid>134605</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper API: 5 operations without permission from $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- 507 is answered when the disk has no room for the upload -->
+  <rule id="134607" level="7">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^request\.failed$</field>
+    <status type="pcre2">^507$</status>
+    <description>jt-live-whisper API: request refused because the disk is full ($(method) $(path) from $(srcip))</description>
+    <group>low_diskspace,</group>
+  </rule>
+
+  <rule id="134608" level="5">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^prefetch\.skipped$</field>
+    <description>jt-live-whisper: audio of job $(job_id) not fetched in advance, free disk space is below the reserve ($(free_bytes) bytes free)</description>
+    <group>low_diskspace,</group>
+  </rule>
+
+  <!-- Results downloaded and jobs deleted: one is normal use, many at once is
+       worth a look. Level 2 is below the alert threshold and still counted. -->
+  <rule id="134610" level="2">
+    <if_sid>134601</if_sid>
+    <field name="method" type="pcre2">^GET$</field>
+    <field name="path" type="pcre2">^/api/v1/jobs/[^/?]+/(?:result|summary|summary\.md)(?:\?|$)</field>
+    <status type="pcre2">^2\d\d$</status>
+    <description>jt-live-whisper API: result or summary downloaded by $(srcip) ($(path))</description>
+  </rule>
+
+  <rule id="134611" level="8" frequency="30" timeframe="600">
+    <if_matched_sid>134610</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper API: 30 results or summaries downloaded by $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1119</id>
+    </mitre>
+  </rule>
+
+  <rule id="134612" level="2">
+    <if_sid>134601</if_sid>
+    <field name="method" type="pcre2">^DELETE$</field>
+    <field name="path" type="pcre2">^/api/v1/jobs/[^/?]+(?:\?|$)</field>
+    <status type="pcre2">^2\d\d$</status>
+    <description>jt-live-whisper API: job deleted by $(srcip) ($(path))</description>
+  </rule>
+
+  <rule id="134613" level="8" frequency="20" timeframe="600">
+    <if_matched_sid>134612</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper API: 20 jobs deleted by $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1485</id>
+    </mitre>
+  </rule>
+
+  <!-- Webhook settings: where job results are sent -->
+  <rule id="134615" level="5">
+    <if_sid>134601</if_sid>
+    <field name="method" type="pcre2">^POST$</field>
+    <field name="path" type="pcre2">^/api/v1/webhooks/?(?:\?|$)</field>
+    <status type="pcre2">^2\d\d$</status>
+    <description>jt-live-whisper API: webhook added by $(srcip); job events are now also sent to its address</description>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>jt_live_whisper_webhook,config_changed,</group>
+  </rule>
+
+  <rule id="134616" level="5">
+    <if_sid>134601</if_sid>
+    <field name="method" type="pcre2">^DELETE$</field>
+    <field name="path" type="pcre2">^/api/v1/webhooks/[^/?]+(?:\?|$)</field>
+    <status type="pcre2">^2\d\d$</status>
+    <description>jt-live-whisper API: webhook deleted by $(srcip) ($(path))</description>
+    <group>jt_live_whisper_webhook,config_changed,</group>
+  </rule>
+
+  <rule id="134617" level="5">
+    <if_sid>134601</if_sid>
+    <field name="method" type="pcre2">^POST$</field>
+    <field name="path" type="pcre2">^/api/v1/webhooks/[^/?]+/rotate(?:\?|$)</field>
+    <status type="pcre2">^2\d\d$</status>
+    <description>jt-live-whisper API: webhook signing secret replaced by $(srcip) ($(path))</description>
+    <group>jt_live_whisper_webhook,config_changed,</group>
+  </rule>
+
+  <!-- Audio source not on the allowed list. The line has no client address; the
+       request itself is answered 422 at the same moment. -->
+  <rule id="134620" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^source\.rejected$</field>
+    <description>jt-live-whisper API: a job named an audio source that is not on the allowed list: $(host)</description>
+  </rule>
+
+  <rule id="134621" level="8" frequency="5" timeframe="600">
+    <if_matched_sid>134620</if_matched_sid>
+    <same_location />
+    <description>jt-live-whisper API: 5 jobs with an audio source that is not on the allowed list within 10 minutes (last: $(host))</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <!-- Failures of the service itself -->
+  <rule id="134625" level="5">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^webhook\.failed$</field>
+    <description>jt-live-whisper: webhook $(endpoint_id) given up after $(attempts) attempts ($(url_host): $(last_reason)); the receiver did not get event $(type) of job $(job_id)</description>
+  </rule>
+
+  <rule id="134626" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^task\.failed$</field>
+    <description>jt-live-whisper: task $(task) of job $(job_id) failed: $(code)</description>
+  </rule>
+
+  <rule id="134627" level="4">
+    <if_sid>134626</if_sid>
+    <field name="code" type="pcre2">^llm_unavailable$</field>
+    <description>jt-live-whisper: task $(task) of job $(job_id) failed, the language model server is not available</description>
+  </rule>
+
+  <rule id="134628" level="7" frequency="3" timeframe="1800">
+    <if_matched_sid>134627</if_matched_sid>
+    <same_location />
+    <description>jt-live-whisper: the language model server was not available for 3 tasks within 30 minutes; correction and summaries are not produced</description>
+  </rule>
+
+  <rule id="134629" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^stage\.failed$</field>
+    <description>jt-live-whisper: job $(job_id) failed in stage $(stage): $(code)</description>
+  </rule>
+
+  <rule id="134630" level="7" frequency="5" timeframe="1800">
+    <if_matched_sid>134629</if_matched_sid>
+    <same_location />
+    <description>jt-live-whisper: 5 jobs failed within 30 minutes (last: stage $(stage), $(code))</description>
+  </rule>
+
+  <!-- One line for every job that ends as failed, whatever the reason (2.36.0) -->
+  <rule id="134631" level="3">
+    <if_sid>134600</if_sid>
+    <field name="event" type="pcre2">^job\.failed$</field>
+    <description>jt-live-whisper: job $(job_id) of client $(client) failed in stage $(stage): $(code)</description>
+  </rule>
+
+  <rule id="134632" level="7" frequency="5" timeframe="1800">
+    <if_matched_sid>134631</if_matched_sid>
+    <same_location />
+    <description>jt-live-whisper: 5 jobs ended as failed within 30 minutes (last: stage $(stage), $(code))</description>
+  </rule>
+
+  <!-- ============ WebUI security events (audit/webui.log, 2.36.0 or later) ============ -->
+
+  <rule id="134633" level="0">
+    <decoded_as>jt-live-whisper-webui</decoded_as>
+    <description>jt-live-whisper WebUI security event</description>
+  </rule>
+
+  <rule id="134634" level="2">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^auth\.ok$</field>
+    <description>jt-live-whisper WebUI: opened from $(srcip) with the $(role) role</description>
+  </rule>
+
+  <!-- The product writes one line for every different wrong password and repeats
+       the same one at most once a minute, so 10 in 5 minutes are not a page that
+       was left open with an old password. There is no account name, only a
+       role; the login tags of jt-account-guard need an account. -->
+  <rule id="134635" level="3">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^auth\.failed$</field>
+    <description>jt-live-whisper WebUI: wrong password from $(srcip)</description>
+    <group>jt_live_whisper_webui_failure,</group>
+  </rule>
+
+  <rule id="134636" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>134635</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper WebUI: 10 wrong passwords from $(srcip) within 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_live_whisper_webui_guessing,</group>
+  </rule>
+
+  <rule id="134637" level="12" timeframe="1800">
+    <if_sid>134634</if_sid>
+    <if_matched_sid>134636</if_matched_sid>
+    <same_source_ip />
+    <field name="role" type="pcre2">^admin$</field>
+    <description>jt-live-whisper WebUI: administrator password accepted from $(srcip) after many wrong ones (password possibly guessed)</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_live_whisper_webui_guessing,</group>
+  </rule>
+
+  <!-- "password" says whether a read-only password is set at all; without one,
+       opening the page proves nothing. -->
+  <rule id="134638" level="12" timeframe="1800">
+    <if_sid>134634</if_sid>
+    <if_matched_sid>134636</if_matched_sid>
+    <same_source_ip />
+    <field name="role" type="pcre2">^read$</field>
+    <field name="password" type="pcre2">^true$</field>
+    <description>jt-live-whisper WebUI: read-only password accepted from $(srcip) after many wrong ones (password possibly guessed)</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_live_whisper_webui_guessing,</group>
+  </rule>
+
+  <rule id="134639" level="3">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^access\.denied$</field>
+    <description>jt-live-whisper WebUI: $(srcip) asked for an operation its $(role) password does not allow ($(path))</description>
+  </rule>
+
+  <rule id="134640" level="7" frequency="10" timeframe="600">
+    <if_matched_sid>134639</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper WebUI: 10 operations without permission from $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134641" level="3">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^ip\.denied$</field>
+    <description>jt-live-whisper WebUI: $(srcip) is not on the list of allowed addresses ($(path))</description>
+  </rule>
+
+  <!-- At most one line per address and minute: 10 lines are at least 9 minutes. -->
+  <rule id="134642" level="7" frequency="10" timeframe="1800">
+    <if_matched_sid>134641</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper WebUI: $(srcip), not on the list of allowed addresses, keeps trying (10 times within 30 minutes)</description>
+  </rule>
+
+  <rule id="134643" level="5">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^config\.changed$</field>
+    <description>jt-live-whisper WebUI: setting $(item) changed from $(srcip)</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="134644" level="7">
+    <if_sid>134643</if_sid>
+    <field name="item" type="pcre2">^(?:listen|password\.(?:read|admin)|forward)$</field>
+    <description>jt-live-whisper WebUI: setting $(item) changed from $(srcip); it decides who can reach the service or where transcripts are sent</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="134645" level="8">
+    <if_sid>134643</if_sid>
+    <field name="item" type="pcre2">^password\.read$</field>
+    <field name="value" type="pcre2">^cleared$</field>
+    <description>jt-live-whisper WebUI: read-only password removed from $(srcip); everyone who can reach the service can read transcripts</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="134646" level="3">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^upload\.rejected$</field>
+    <description>jt-live-whisper WebUI: upload from $(srcip) refused ($(reason))</description>
+  </rule>
+
+  <!-- One line per file, address and minute -->
+  <rule id="134647" level="2">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^file\.read$</field>
+    <description>jt-live-whisper WebUI: file read by $(srcip) ($(path))</description>
+  </rule>
+
+  <rule id="134648" level="8" frequency="30" timeframe="600">
+    <if_matched_sid>134647</if_matched_sid>
+    <same_source_ip />
+    <description>jt-live-whisper WebUI: 30 transcripts or recordings read by $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1119</id>
+    </mitre>
+  </rule>
+
+  <rule id="134649" level="3">
+    <if_sid>134633</if_sid>
+    <field name="event" type="pcre2">^webui\.(?:start|stop)$</field>
+    <description>jt-live-whisper WebUI started or stopped ($(event))</description>
+  </rule>
+
+  <!-- ============ GPU server, remote update ============ -->
+
+  <rule id="134650" level="0">
+    <decoded_as>jt-whisper-server</decoded_as>
+    <description>jt-live-whisper GPU server log</description>
+  </rule>
+
+  <rule id="134651" level="5">
+    <if_sid>134650</if_sid>
+    <field name="jtlw.refused" type="pcre2">^[a-z_]+$</field>
+    <description>jt-live-whisper GPU server: program update from $(jtlw.remote) refused ($(jtlw.refused))</description>
+    <group>jt_live_whisper_gpu_update,</group>
+  </rule>
+
+  <rule id="134652" level="7">
+    <if_sid>134651</if_sid>
+    <field name="jtlw.refused" type="pcre2">^unauthorized$</field>
+    <description>jt-live-whisper GPU server: program update from $(jtlw.remote) refused, the update key is missing or wrong</description>
+    <mitre>
+      <id>T1072</id>
+    </mitre>
+    <group>jt_live_whisper_gpu_update,</group>
+  </rule>
+
+  <rule id="134653" level="10" frequency="3" timeframe="600">
+    <if_matched_sid>134652</if_matched_sid>
+    <same_field>jtlw.remote</same_field>
+    <description>jt-live-whisper GPU server: 3 program updates without a valid key from $(jtlw.remote) within 10 minutes</description>
+    <mitre>
+      <id>T1072</id>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_live_whisper_gpu_update,</group>
+  </rule>
+
+  <rule id="134655" level="3">
+    <if_sid>134650</if_sid>
+    <field name="jtlw.backup" type="pcre2">\S</field>
+    <description>jt-live-whisper GPU server: program updated from $(jtlw.from_version) to $(jtlw.to_version) by $(jtlw.remote)</description>
+    <group>jt_live_whisper_gpu_update,config_changed,</group>
+  </rule>
+
+  <rule id="134656" level="5">
+    <if_sid>134650</if_sid>
+    <field name="jtlw.abandoned" type="pcre2">\S</field>
+    <description>jt-live-whisper GPU server: program update given up ($(jtlw.abandoned)); the old version keeps running</description>
+    <group>jt_live_whisper_gpu_update,</group>
+  </rule>
+
+  <!-- ============ File integrity ============ -->
+
+  <rule id="134670" level="5">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/jt-live-whisper[^/]*/(?:[^/]+\.(?:py|sh|ps1)|webui\.html|(?:jtlw_api|jtlw_tts|jtdt_meeting)/(?!(?:[^/]+/)*__pycache__/).+)$</field>
+    <description>jt-live-whisper program file changed: $(file)</description>
+    <mitre>
+      <id>T1554</id>
+    </mitre>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+  <rule id="134671" level="3">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/jt-live-whisper[^/]*/config\.json$</field>
+    <description>jt-live-whisper config.json changed: $(file)</description>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+  <rule id="134672" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/jt-live-whisper[^/]*/(?:api_data/tls|webui_tls)/</field>
+    <description>jt-live-whisper TLS certificate or private key changed: $(file)</description>
+    <mitre>
+      <id>T1552.004</id>
+      <id>T1557</id>
+    </mitre>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+  <rule id="134673" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/systemd/system/(?:jt-live-whisper-webui|jtlw-api|jt-whisper-server@)\.service$</field>
+    <description>jt-live-whisper service unit changed: $(file)</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+  <rule id="134674" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/jt-whisper-server/server\.py$</field>
+    <description>jt-live-whisper GPU server program changed: $(file)</description>
+    <mitre>
+      <id>T1554</id>
+    </mitre>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+  <rule id="134675" level="8">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/jt-whisper-server/server\.env$</field>
+    <description>jt-live-whisper GPU server settings changed (update key): $(file)</description>
+    <mitre>
+      <id>T1552.001</id>
+    </mitre>
+    <group>syscheck,jt_live_whisper_fim,pci_dss_10.5.5,pci_dss_11.5,gdpr_II_5.1.f,tsc_PI1.4,tsc_PI1.5,</group>
+  </rule>
+
+</group>

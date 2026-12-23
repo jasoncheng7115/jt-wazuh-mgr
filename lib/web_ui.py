@@ -1605,7 +1605,7 @@ HTML_TEMPLATE = '''
         .ai-audit-kv > span { color: var(--text-muted); margin-right: 3px; }
         .ai-grid td.ai-rule { min-width: 300px; }
         .ai-grid .ai-rid { font-family: monospace; color: var(--text-muted); margin-right: 8px; }
-        .ai-grid .ai-mono { font-family: monospace; }
+        .ai-grid td.ai-mono { font-family: monospace; }
         .ai-grid .rule-level { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 600; padding: 3px 7px; }
         .ai-grid-empty { padding: 18px; text-align: center; color: var(--text-muted); }
         .ai-grid-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; font-size: 13px; }
@@ -2482,7 +2482,7 @@ HTML_TEMPLATE = '''
 
         <!-- AI chat Panel: /static/ai_chat.js (a port of the same author's Graylog archive tool's AI chat) -->
         <div class="panel aic" id="aichat-panel" data-noi18n>
-            <div class="alert alert-warning v5-ai-note" style="display:none;margin:0 0 10px;">Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding's severity (informational 3, low 6, medium 9, high 12, critical 15).</div>
+            <div class="alert alert-warning v5-ai-note" style="display:none;margin:0 0 10px;" data-aic="ai_v5_note">Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding's severity (informational 3, low 6, medium 9, high 12, critical 15).</div>
             <div class="aic-card aic-bar-card" id="ai-status-card">
                 <div class="ai-bar">
                     <div class="ai-status" id="ai-status"><span class="spinner-text">…</span></div>
@@ -2494,6 +2494,7 @@ HTML_TEMPLATE = '''
                     <div class="ai-side-top">
                         <button type="button" class="btn-primary btn-sm ai-new" data-act="aiNewChat" data-aic="ai_new_chat" data-aic-icon="plus"><svg class="icon"><use href="#icon-plus"/></svg>New chat</button>
                         <button type="button" class="btn-primary btn-sm ai-new-mini" data-act="aiNewChat" data-aic-title="ai_new_chat"></button>
+                        <button type="button" class="ai-act ai-side-fold ai-side-ho" id="ai-side-ho" data-act="aiHandoverDialog"></button>
                         <button type="button" class="ai-act ai-side-fold" id="ai-side-fold" data-act="aiToggleSide" aria-expanded="true"></button>
                     </div>
                     <input type="text" id="ai-conv-search" class="pk-input ai-conv-search" role="searchbox" maxlength="200" data-aic-ph="ai_conv_search" data-act-input="aiSearchConvs" autocomplete="off">
@@ -2534,6 +2535,11 @@ HTML_TEMPLATE = '''
                     <div id="ai-tips-content"></div>
                 </div>
             </div>
+            <div id="ai-export-modal" class="aic-overlay"><div class="aic-modal aix-card">
+            <button type="button" class="aic-modal-x" data-act="aiExportClose" aria-label="Close">&times;</button>
+            <h3 class="aic-modal-h" id="ai-export-title"></h3>
+            <div id="ai-export-content"></div>
+        </div></div>
         </div>
 
         <!-- Logs Panel -->
@@ -3063,9 +3069,15 @@ HTML_TEMPLATE = '''
             if (!active || active.dataset.tab !== t) switchToTab(t, true);
         });
         document.addEventListener('DOMContentLoaded', () => {
-            const t = tabFromHash();
-            try { history.replaceState({ tab: t || 'agents' }, '', '#' + (t || 'agents')); } catch (e) { /* ignore */ }
+            // links from notifications: ?c=<id> opens an AI chat conversation, ?case=<id> an AI case
+            const ask = new URLSearchParams(location.search);
+            const id = k => /^[0-9]{1,12}$/.test(ask.get(k) || '') ? Number(ask.get(k)) : 0;
+            const conv = id('c'), kase = id('case');
+            const t = conv ? 'aichat' : kase ? 'ai' : tabFromHash();
+            try { history.replaceState({ tab: t || 'agents' }, '', location.pathname + '#' + (t || 'agents')); } catch (e) { /* ignore */ }
+            if (conv) window.aicOpenOnInit = conv;
             if (t && t !== 'agents') switchToTab(t, true);
+            if (kase) showAICase(kase);
         });
 
         // API calls
@@ -5522,7 +5534,7 @@ HTML_TEMPLATE = '''
         }
 
         function downloadCsvTemplate() {
-            const template = 'ID,Name,IP' + String.fromCharCode(10) + '001,agent-example,192.168.1.100' + String.fromCharCode(10) + '002,another-agent,192.168.1.101';
+            const template = 'ID,Name,IP' + String.fromCharCode(10) + '001,agent-example,192.168.1.100' + String.fromCharCode(10) + '002,another-agent,192.168.1.10';
             const blob = new Blob([template], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -10908,7 +10920,8 @@ HTML_TEMPLATE = '''
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
                 '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
-                '<h4 class="pack-h">What these incidents have in common</h4>' +
+                (c.note ? '<h4 class="pack-h">Notes from the AI chat</h4><div class="aic"><div class="ai-bubble ai-bot" style="max-width:none;">' + (window.aicMarkdown || aiMarkdown)(c.note) + '</div></div>' : '') +
+                ((c.members || []).length || !c.note ? '<h4 class="pack-h">What these incidents have in common</h4>' +
                 '<p class="pack-lead">Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.</p>' +
                 '<div>' + (c.entities || []).map(e => aiEntity(e, d.hash_names || {})).join(' ') + '</div><div id="aiIntelOut"></div>' +
                 '<h4 class="pack-h">Incidents</h4>' + aiGrid('aiCaseMembers', [
@@ -10918,7 +10931,7 @@ HTML_TEMPLATE = '''
                     { key: 'count', label: 'Alerts', cls: 'ai-nowrap', sort: m => Number(m.count), cell: m => escapeHtml(String(m.count || '')) },
                 ], c.members || [], '') +
                 '<h4 class="pack-h">Time line</h4>' + (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') +
-                tl +
+                tl : '') +
                 '<h4 class="pack-h">Investigation</h4>' + (invHtml || '<p class="pack-lead">Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.</p>') +
                 '</div>';
             aiCaseLast = { id: Number(c.id), title: c.title || '', report: inv && !running ? aiSplitReport(inv.report || '').body : '' };
@@ -11563,6 +11576,9 @@ HTML_TEMPLATE = '''
                 aiField('aiDashUrl', 'Wazuh dashboard address (optional)', '<input type="text" id="aiDashUrl" placeholder="https://dashboard.example" value="' + escapeHtml(s.dashboard_url || '') + '">',
                         'Empty: this host on port 443.') +
                 '</div>' + aiSaveBtn('saveAIChat()') +
+                '<div class="ai-checks">' + aiCheck('aiCompact', s.compact_history, 'Compress long chats automatically',
+                    'When the earlier part of a chat no longer fits what the model can take, the model writes a summary of it and answers with that. This costs extra tokens and one longer wait. The messages stay as they are. Off: only the questions of that part are sent along.',
+                    'saveAISettings({compact_history: this.checked})') + '</div>' +
                 aiWebSearchHtml(s.websearch || {}) + aiCveHtml(s.cve_lookup || {}) + aiIntelHtml(s.intel || {}, s) +
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
@@ -11587,7 +11603,7 @@ HTML_TEMPLATE = '''
                 '<button class="btn btn-sm btn-danger" onclick="deleteLLMServer(' + i + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Delete</span></button>' +
                 '</td></tr>').join('');
             html += aiSec('llm', 'LLM servers', 'server',
-                '<p class="pack-lead">OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.</p>' +
+                '<p class="pack-lead">OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The Claude API can be used as well. The default server is used for analysis.</p>' +
                 (rows ? '<div style="overflow-x:auto;"><table class="data-table ai-table"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
                       : '<p class="pack-lead">No LLM server yet.</p>') +
                 '<div class="ai-actions"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>');
@@ -12032,6 +12048,7 @@ HTML_TEMPLATE = '''
                     { key: 'cond', label: 'Condition', cls: 'ai-mono', cell: r => r.condition ? '<code>' + escapeHtml(r.condition) + '</code>' : escapeHtml('Whole incident') },
                     { key: 'reason', label: 'Reason', sort: r => String(r.reason || ''), cell: r => escapeHtml(r.reason || '') },
                     { key: 'by', label: 'Added by', cls: 'ai-nowrap', sort: r => String(r.by || ''), cell: r => escapeHtml(r.by || '') + (r.ts ? ' ' + escapeHtml(aiTime(r.ts)) : '') },
+                    { key: 'until', label: 'Expires', cls: 'ai-nowrap', sort: r => r.until || 9e12, cell: r => !r.until ? '<span>No expiry</span>' : escapeHtml(aiTime(r.until)) + (r.until * 1000 < Date.now() ? ' <span class="ai-closed"><span>Expired</span></span>' : '') },
                     { key: 'on', label: 'On', cls: 'ai-nowrap', cell: r => '<input type="checkbox"' + (r.enabled !== false ? ' checked' : '') + ' onchange="toggleKnownRule(' + r._i + ', this.checked)" aria-label="On">' },
                     { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm" onclick="showKnownModal(aiKnownRules[' + r._i + '])"><svg class="icon"><use href="#icon-edit"/></svg><span>Edit</span></button> ' +
                         '<button class="btn btn-sm btn-danger" onclick="deleteKnownRule(' + r._i + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Delete</span></button>' },
@@ -12047,6 +12064,9 @@ HTML_TEMPLATE = '''
                 '<label for="kbAgent">Agent</label>' + inp('kbAgent', pre.agent || '', 'Agent id, or * for any agent') +
                 '<label for="kbCond">Condition</label><textarea id="kbCond" class="ai-textarea ai-mono" rows="3" maxlength="1000" placeholder="data.srcip:&quot;203.0.113.7&quot; AND data.dstport:51820">' + escapeHtml(pre.condition || '') + '</textarea>' +
                 '<label for="kbReason">Reason</label>' + inp('kbReason', pre.reason || '', 'Why this is known and accepted, e.g. our WireGuard server', ' maxlength="300"') +
+                '<label for="kbUntil">Expires</label><select id="kbUntil">' +
+                (pre.until ? '<option value="' + Number(pre.until) + '" selected>' + escapeHtml(aiTime(pre.until)) + '</option>' : '') +
+                '<option value="0">No expiry</option><option value="7d">In 7 days</option><option value="30d">In 30 days</option><option value="90d">In 90 days</option></select>' +
                 '</div><p class="ai-hint">Without a condition every alert of this rule on this agent is known benign. The condition uses the alert query language of the Wazuh dashboard; a term may not start with a wildcard. Click a value below to add it.</p>' +
                 '<div id="kbChips"></div><div id="kbTest" class="ai-hint"></div>';
             showModal(pre.id ? 'Edit known benign rule' : 'Add known benign rule', body,
@@ -12079,9 +12099,14 @@ HTML_TEMPLATE = '''
             el.value = el.value.trim() ? el.value.trim() + ' AND ' + term : term;
         }
 
+        // '30d' = that many days from now; anything else is the time itself (0 = no expiry)
+        function knownUntil(v) {
+            return v.endsWith('d') ? Math.floor(Date.now() / 1000) + parseInt(v, 10) * 86400 : Number(v) || 0;
+        }
+
         function knownForm() {
             const v = id => ((document.getElementById(id) || {}).value || '').trim();
-            return { rule: v('kbRule') || '*', agent: v('kbAgent') || '*', condition: v('kbCond'), reason: v('kbReason') };
+            return { rule: v('kbRule') || '*', agent: v('kbAgent') || '*', condition: v('kbCond'), reason: v('kbReason'), until: knownUntil(v('kbUntil')) };
         }
 
         async function testKnownRule() {
@@ -12132,16 +12157,23 @@ HTML_TEMPLATE = '''
             const t = (id, v, type, ph) => '<input type="' + (type || 'text') + '" id="' + id + '" value="' + escapeHtml(String(v == null ? '' : v)) + '"' +
                 (ph ? ' placeholder="' + escapeHtml(ph) + '"' : '') + ' autocomplete="off">';
             llmFacts = null;
+            const claude = cur.kind === 'anthropic';
             const body = '<div class="ai-form">' +
                 '<label for="llmName">Name</label>' + t('llmName', cur.name, 'text', 'spark') +
-                '<label for="llmUrl">URL</label>' + t('llmUrl', cur.url, 'text', 'http://192.0.2.10:11434/v1') +
+                '<label for="llmKind">Type</label><select id="llmKind" onchange="llmKindChange()">' +
+                '<option value="openai"' + (claude ? '' : ' selected') + '>OpenAI-compatible (Ollama, llama.cpp, vLLM, LM Studio)</option>' +
+                '<option value="anthropic"' + (claude ? ' selected' : '') + '>Claude API (Anthropic)</option></select>' +
+                '<label for="llmUrl"><span data-llm="openai">URL</span><span data-llm="anthropic">API URL (empty = https://api.anthropic.com)</span></label>' + t('llmUrl', cur.url, 'text', 'http://192.0.2.10:11434/v1') +
                 '<label for="llmKey">API key</label>' + t('llmKey', cur.api_key, 'password', 'Leave empty when the server needs none') +
                 '<label for="llmModel">Model</label><div class="ai-inline"><select id="llmModel" onchange="loadLLMModels(' + i + ')">' +
                 (cur.model ? '<option value="' + escapeHtml(cur.model) + '" selected>' + escapeHtml(cur.model) + '</option>'
                            : '<option value="" selected disabled>Load the model list from the server</option>') + '</select>' +
                 '<button class="btn btn-sm" type="button" onclick="loadLLMModels(' + i + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Load models</span></button></div>' +
                 '<label for="llmTimeout">Timeout (seconds)</label>' + t('llmTimeout', cur.timeout_seconds, 'number') +
-                '<label for="llmTemp">Temperature</label>' + t('llmTemp', cur.temperature, 'number') +
+                '<label for="llmTemp" data-llm="openai">Temperature</label><div data-llm="openai">' + t('llmTemp', cur.temperature, 'number') + '</div>' +
+                '<label for="llmEffort" data-llm="anthropic">Thinking effort</label><div data-llm="anthropic"><select id="llmEffort">' +
+                ['', 'low', 'medium', 'high', 'xhigh', 'max'].map(e => '<option value="' + e + '"' + ((cur.effort || '') === e ? ' selected' : '') + '>' +
+                    (e || 'Default of the model') + '</option>').join('') + '</select></div>' +
                 '<label for="llmCtx">Context window (tokens, 0 = ask the server)</label><div class="ai-inline">' + t('llmCtx', cur.context_tokens, 'number') +
                 '<span id="llmCtxInfo" class="ai-hint"></span></div>' +
                 '<label for="llmMaxOut">Max output tokens (0 = automatic)</label><div class="ai-inline">' + t('llmMaxOut', cur.max_output_tokens || 0, 'number') +
@@ -12150,13 +12182,37 @@ HTML_TEMPLATE = '''
                 '<label for="llmMonthly">Tokens per month (0 = no limit)</label>' + t('llmMonthly', cur.monthly_tokens, 'number') +
                 '</div><label class="pack-choice"><input type="checkbox" id="llmExternal"' + (cur.allow_external ? ' checked' : '') +
                 '><span>Allow an external LLM: the server may be outside the private network, and alert data will be sent there</span></label>' +
+                '<div class="ai-hint" data-llm="anthropic">The Claude API is outside your network: questions and the alert data the tools return go to Anthropic. It needs this option on; turning it on is recorded in the audit log.</div>' +
                 '<div id="llmModelList" style="margin-top:8px;"></div>';
             showModal(i >= 0 ? 'Edit LLM server' : 'Add LLM server', body,
                 '<button class="btn btn-success" onclick="saveLLMServer(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
             ['llmCtx', 'llmMaxOut'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', llmTokenInfo); });
+            llmKindShow();
             llmTokenInfo();
             if (/^https?:[/][/][^/]+/.test(cur.url || '')) loadLLMModels(i);
+        }
+
+        function llmIsClaude() { return (document.getElementById('llmKind') || {}).value === 'anthropic'; }
+
+        // Shows the fields of the chosen server type only.
+        function llmKindShow() {
+            const kind = llmIsClaude() ? 'anthropic' : 'openai';
+            document.querySelectorAll('[data-llm]').forEach(el => { el.style.display = el.dataset.llm === kind ? '' : 'none'; });
+            const url = document.getElementById('llmUrl');
+            if (url) url.placeholder = kind === 'anthropic' ? 'https://api.anthropic.com' : 'http://192.0.2.10:11434/v1';
+        }
+
+        function llmKindChange() {
+            const claude = llmIsClaude(), set = (id, v) => { document.getElementById(id).value = v; };
+            const model = claude ? 'claude-opus-5-5' : '';
+            set('llmUrl', claude ? '' : 'http://');
+            document.getElementById('llmExternal').checked = claude;      // the Claude API is always outside
+            document.getElementById('llmModel').innerHTML = model ? '<option value="' + model + '" selected>' + model + '</option>'
+                : '<option value="" selected disabled>Load the model list from the server</option>';
+            llmFacts = null;
+            llmKindShow();
+            llmTokenInfo();
         }
 
         let llmFacts = null, llmLoading = false;
@@ -12173,14 +12229,14 @@ HTML_TEMPLATE = '''
                     : llmFacts ? '<span>The server does not say; 8,192 is assumed</span>' : '';
             }
             const out = document.getElementById('llmMaxOutInfo');
-            if (out) out.innerHTML = num('llmMaxOut') > 0 ? '' : '<span>Chat: a quarter of the context window (1,024 to 32,768); analysis: 4,096, 8,192 when cut off</span>';
+            if (out) out.innerHTML = num('llmMaxOut') > 0 && !llmIsClaude() ? '' : llmIsClaude() ? '<span>16,000 to 64,000, thinking included</span>' : '<span>Chat: a quarter of the context window (1,024 to 32,768); analysis: 4,096, 8,192 when cut off</span>';
         }
 
         function llmFormValues(i) {
             const g = id => (document.getElementById(id) || {}).value || '';
             const n = (id, d) => { const x = parseFloat(g(id)); return isNaN(x) ? d : x; };
             const prev = i >= 0 ? aiData.settings.llm_servers[i] : null;
-            return { name: g('llmName').trim(), original_name: prev ? prev.name : '', kind: 'openai', url: g('llmUrl').trim(),
+            return { name: g('llmName').trim(), original_name: prev ? prev.name : '', kind: g('llmKind') || 'openai', effort: llmIsClaude() ? g('llmEffort') : '', url: g('llmUrl').trim(),
                      model: g('llmModel').trim(), api_key: g('llmKey'), timeout_seconds: n('llmTimeout', 300),
                      temperature: n('llmTemp', 0.2), context_tokens: n('llmCtx', 0), max_output_tokens: n('llmMaxOut', 0),
                      daily_tokens: n('llmDaily', 0), monthly_tokens: n('llmMonthly', 0),
@@ -12191,6 +12247,12 @@ HTML_TEMPLATE = '''
         async function loadLLMModels(i) {
             const out = document.getElementById('llmModelList');
             if (out) out.innerHTML = '';
+            if (llmIsClaude() && llmFormValues(i).allow_external && !aiData.settings.external_ack) {   // nothing leaves before this is accepted
+                if (!(await llmAskExternal())) return;
+                const a = await api('/ai/settings', 'POST', { external_ack: true });
+                if (!a || a.error) { showToast((a && a.error) || 'Save failed', 'error', 8000); return; }
+                aiData.settings = a.settings;
+            }
             llmLoading = true;
             llmTokenInfo();
             const r = await api('/ai/llm/models', 'POST', { server: llmFormValues(i) });
@@ -12214,13 +12276,17 @@ HTML_TEMPLATE = '''
             if (out && !models.length) out.innerHTML = '<div class="alert alert-error">The server lists no models</div>';
         }
 
+        function llmAskExternal() {
+            return showConfirm('Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?', true);
+        }
+
         async function saveLLMServer(i) {
             const v = llmFormValues(i);
             const list = aiServers();
             if (i >= 0) list[i] = v; else list.push(v);
             const changes = { llm_servers: list };
             if (v.allow_external && !aiData.settings.external_ack) {
-                if (!(await showConfirm('Alert data (log lines, addresses, account names) will be sent to a server outside the private network. Continue?', true))) return;
+                if (!(await llmAskExternal())) return;
                 changes.external_ack = true;
             }
             if (!aiData.settings.default_llm) changes.default_llm = v.name;
@@ -12259,7 +12325,8 @@ HTML_TEMPLATE = '''
                 (f.model_max ? '<span>Model maximum</span><span>' + escapeHtml(String(f.model_max)) + '</span>' : '') +
                 (r.ok ? '<span>Answer time</span><span>' + escapeHtml(String(r.elapsed_ms)) + ' ms</span><span>Tokens</span><span>' + escapeHtml(String(r.tokens)) + '</span>' : '') +
                 '</div>' +
-                (r.context_note ? '<div class="alert alert-warning" style="margin-top:10px;">' + escapeHtml(r.context_note) + '</div>' : '') +
+                (r.check && window.aicContextCheck ? '<div class="aic"><div class="ai-ctx-check" data-noi18n>' + window.aicContextCheck(r.check) + '</div></div>' :
+                    r.context_note ? '<div class="alert alert-warning" style="margin-top:10px;">' + escapeHtml(r.context_note) + '</div>' : '') +
                 '</div>';
             loadAIAudit();
         }
@@ -13153,6 +13220,7 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'Notes from the AI chat': '來自 AI 問答的記錄',
       'Agent key': '代理程式金鑰',
       'The tree is cut off. Search for a name to see the rest.': '階層太大，只顯示一部分。請搜尋名稱來檢視其餘部分。',
       'Definitions with this name': '這個名稱的定義數量',
@@ -13659,7 +13727,6 @@ _I18N_SCRIPT = r"""
       'View/Edit the manager configuration file': '檢視／編輯 Manager 設定檔',
       'Wazuh 5.x support is beta': 'Wazuh 5.x 支援為 beta',
       'Wazuh 5.x (beta): incidents and cases are read from the findings (wazuh-findings-v5-*), which a detector writes when one of its Sigma rules matches; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15). Blocking from here is off on 5.x: 5.0 removed the active-response API (5.x responses are set up in the Active Response tab).': 'Wazuh 5.x（beta）：事件與案件改讀偵測結果（wazuh-findings-v5-*），也就是偵測器的 Sigma 規則比中時寫出的資料；等級是偵測結果的嚴重度（informational 3、low 6、medium 9、high 12、critical 15）。5.x 上這裡不會送出封鎖：5.0 移除了主動回應 API（5.x 的主動回應在「主動回應」分頁設定）。',
-      'Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15).': 'Wazuh 5.x（beta）：告警類工具改讀偵測結果（wazuh-findings-v5-*），常用的欄位名稱會自動轉換，所以照 4.x 的方式提問即可；等級是偵測結果的嚴重度（informational 3、low 6、medium 9、high 12、critical 15）。',
       'Reload sent': '已送出重新載入',
       'Scan requested': '已要求掃描',
       'Scan request failed': '掃描要求失敗',
@@ -14552,7 +14619,7 @@ _I18N_SCRIPT = r"""
       'Test': '測試',
       'Set as default': '設為預設',
       'LLM servers': 'LLM 伺服器',
-      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.': '相容 OpenAI 的伺服器：Ollama、llama.cpp、vLLM 或 LM Studio（網址以 /v1 結尾）。分析時使用預設的伺服器。',
+      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The Claude API can be used as well. The default server is used for analysis.': '相容 OpenAI 的伺服器：Ollama、llama.cpp、vLLM 或 LM Studio（網址以 /v1 結尾）。也可以使用 Claude API。分析時使用預設的伺服器。',
       'URL': '網址',
       'Model': '模型',
       'No LLM server yet.': '還沒有 LLM 伺服器。',
@@ -14651,6 +14718,10 @@ _I18N_SCRIPT = r"""
       'Counting...': '計算中...',
       'Delete this known benign rule? Its alerts are analysed again from the next run.': '要刪除這條已知正常規則嗎？下一輪起它的告警會重新分析。',
       'Known benign': '已知正常',
+      'No expiry': '不設期限',
+      'In 7 days': '7 天後',
+      'In 30 days': '30 天後',
+      'In 90 days': '90 天後',
       'Say why this activity is known and accepted': '請說明為什麼這個活動是已知且接受的',
       'The condition matches every alert': '這個條件會比中所有告警',
       'A rule for every rule on every agent needs a condition': '套用到所有規則與所有代理程式的規則必須有條件',
@@ -14725,7 +14796,17 @@ _I18N_SCRIPT = r"""
       'Bad server entry': '伺服器設定格式錯誤',
       'Add an LLM server before turning AI on': '開啟 AI 前請先新增 LLM 伺服器',
       'Confirm that alert data may leave the private network before allowing an external LLM': '允許外部 LLM 前，請先確認告警資料可以離開內部網路',
-      'Only OpenAI-compatible servers are supported': '只支援相容 OpenAI 的伺服器',
+      'OpenAI-compatible (Ollama, llama.cpp, vLLM, LM Studio)': 'OpenAI 相容（Ollama、llama.cpp、vLLM、LM Studio）',
+      'Claude API (Anthropic)': 'Claude API（Anthropic）',
+      'API URL (empty = https://api.anthropic.com)': 'API 網址（留空 = https://api.anthropic.com）',
+      'Thinking effort': '思考強度',
+      'Default of the model': '模型預設',
+      '16,000 to 64,000, thinking included': '16,000 至 64,000，包含思考',
+      'The Claude API is outside your network: questions and the alert data the tools return go to Anthropic. It needs this option on; turning it on is recorded in the audit log.': 'Claude API 位於內網以外：問題以及工具查回的告警資料會送到 Anthropic。必須開啟這個選項才能使用，開啟會記入稽核。',
+      'Unknown LLM server type': '不明的 LLM 伺服器類型',
+      'effort must be low, medium, high, xhigh or max': '思考強度必須是 low、medium、high、xhigh 或 max',
+      'Claude API refused the API key (HTTP 401)': 'Claude API 拒絕了 API 金鑰（HTTP 401）',
+      'Claude API rate limit reached; try again in a minute': '已達 Claude API 速率限制，請一分鐘後再試',
       'LLM URL must be http(s)://host[:port]/v1': 'LLM 網址必須是 http(s)://主機[:埠]/v1',
       'LLM URL must not carry credentials, a query or a fragment': 'LLM 網址不可含帳密、查詢字串或片段',
       'Choose a model': '請選擇模型',
@@ -14783,6 +14864,8 @@ _I18N_SCRIPT = r"""
       'Tool rounds per answer, at most': '每次回答的工具回合上限',
       'Longest time range, in days': '最長查詢範圍（天）',
       'Keep conversations, in days': '對話保留天數',
+      'Compress long chats automatically': '自動壓縮較長的對話',
+      'When the earlier part of a chat no longer fits what the model can take, the model writes a summary of it and answers with that. This costs extra tokens and one longer wait. The messages stay as they are. Off: only the questions of that part are sent along.': '對話前段放不進模型能接受的長度時，請模型先寫成摘要，之後帶著摘要回答。會多用 Token，當次等待也較久；原本的訊息不變。關閉時，前段只會帶上問過的問題。',
       '0 keeps them all; pinned conversations are always kept.': '0 表示全部保留；釘選的對話一律保留。',
       'Wazuh dashboard address (optional)': 'Wazuh Dashboard 網址（選填）',
       'Empty: this host on port 443.': '留空：本機的 443 埠。',
@@ -14985,6 +15068,7 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'Notes from the AI chat': 'AI チャットからのメモ',
       'Agent key': 'エージェントキー',
       'The tree is cut off. Search for a name to see the rest.': '階層が大きいため一部だけを表示しています。残りは名前で検索してください。',
       'Definitions with this name': 'この名前の定義の数',
@@ -15485,7 +15569,6 @@ _I18N_SCRIPT = r"""
       'View/Edit the manager configuration file': 'マネージャーの設定ファイルを表示／編集',
       'Wazuh 5.x support is beta': 'Wazuh 5.x のサポートはベータ版です',
       'Wazuh 5.x (beta): incidents and cases are read from the findings (wazuh-findings-v5-*), which a detector writes when one of its Sigma rules matches; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15). Blocking from here is off on 5.x: 5.0 removed the active-response API (5.x responses are set up in the Active Response tab).': 'Wazuh 5.x（ベータ）：インシデントとケースは検出結果（wazuh-findings-v5-*）から読みます。検出器の Sigma ルールが一致したときに書き込まれるデータで、レベルは検出結果の重大度（informational 3、low 6、medium 9、high 12、critical 15）です。5.x ではここからブロックは送りません：5.0 でアクティブレスポンス API が削除されました（5.x のレスポンスは「アクティブレスポンス」タブで設定します）。',
-      'Wazuh 5.x (beta): the alert tools read the findings (wazuh-findings-v5-*) with the usual field names translated, so questions are asked as on 4.x; levels are the finding\'s severity (informational 3, low 6, medium 9, high 12, critical 15).': 'Wazuh 5.x（ベータ）：アラート系のツールは検出結果（wazuh-findings-v5-*）を読み、よく使うフィールド名は自動で変換するので 4.x と同じように質問できます。レベルは検出結果の重大度（informational 3、low 6、medium 9、high 12、critical 15）です。',
       'Reload sent': '再読み込みを送信しました',
       'Scan requested': 'スキャンを依頼しました',
       'Scan request failed': 'スキャンの依頼に失敗しました',
@@ -16365,7 +16448,7 @@ _I18N_SCRIPT = r"""
       'Test': 'テスト',
       'Set as default': '既定にする',
       'LLM servers': 'LLM サーバー',
-      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The default server is used for analysis.': 'OpenAI 互換サーバー：Ollama、llama.cpp、vLLM、LM Studio（URL は /v1 で終わる）。分析には既定のサーバーを使います。',
+      'OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The Claude API can be used as well. The default server is used for analysis.': 'OpenAI 互換サーバー：Ollama、llama.cpp、vLLM、LM Studio（URL は /v1 で終わる）。Claude API も使えます。分析には既定のサーバーを使います。',
       'URL': 'URL',
       'Model': 'モデル',
       'No LLM server yet.': 'LLM サーバーはまだありません。',
@@ -16464,6 +16547,10 @@ _I18N_SCRIPT = r"""
       'Counting...': '集計中...',
       'Delete this known benign rule? Its alerts are analysed again from the next run.': 'この既知の正常ルールを削除しますか？次回の実行からそのアラートは再び分析されます。',
       'Known benign': '既知の正常',
+      'No expiry': '期限なし',
+      'In 7 days': '7 日後',
+      'In 30 days': '30 日後',
+      'In 90 days': '90 日後',
       'Say why this activity is known and accepted': 'この活動を既知で受け入れている理由を書いてください',
       'The condition matches every alert': 'この条件はすべてのアラートに一致します',
       'A rule for every rule on every agent needs a condition': 'すべてのルール・すべてのエージェントに適用するルールには条件が必要です',
@@ -16536,7 +16623,17 @@ _I18N_SCRIPT = r"""
       'Bad server entry': 'サーバー設定の形式が不正です',
       'Add an LLM server before turning AI on': 'AI をオンにする前に LLM サーバーを追加してください',
       'Confirm that alert data may leave the private network before allowing an external LLM': '外部 LLM を許可する前に、アラートのデータがプライベートネットワーク外に出てもよいことを確認してください',
-      'Only OpenAI-compatible servers are supported': 'OpenAI 互換サーバーのみ対応しています',
+      'OpenAI-compatible (Ollama, llama.cpp, vLLM, LM Studio)': 'OpenAI 互換（Ollama、llama.cpp、vLLM、LM Studio）',
+      'Claude API (Anthropic)': 'Claude API（Anthropic）',
+      'API URL (empty = https://api.anthropic.com)': 'API の URL（空欄 = https://api.anthropic.com）',
+      'Thinking effort': '思考の強さ',
+      'Default of the model': 'モデルの既定',
+      '16,000 to 64,000, thinking included': '16,000～64,000（思考を含む）',
+      'The Claude API is outside your network: questions and the alert data the tools return go to Anthropic. It needs this option on; turning it on is recorded in the audit log.': 'Claude API はネットワークの外にあります。質問とツールが返したアラートのデータは Anthropic に送られます。使うにはこのオプションが必要で、オンにすると監査ログに記録されます。',
+      'Unknown LLM server type': '不明な LLM サーバーの種類です',
+      'effort must be low, medium, high, xhigh or max': '思考の強さは low、medium、high、xhigh、max のいずれかにしてください',
+      'Claude API refused the API key (HTTP 401)': 'Claude API が API キーを拒否しました（HTTP 401）',
+      'Claude API rate limit reached; try again in a minute': 'Claude API のレート制限に達しました。1 分後にもう一度お試しください',
       'LLM URL must be http(s)://host[:port]/v1': 'LLM の URL は http(s)://ホスト[:ポート]/v1 の形式にしてください',
       'LLM URL must not carry credentials, a query or a fragment': 'LLM の URL に認証情報、クエリ、フラグメントは含められません',
       'Choose a model': 'モデルを選んでください',
@@ -16594,6 +16691,8 @@ _I18N_SCRIPT = r"""
       'Tool rounds per answer, at most': '1 回答あたりのツール呼び出しラウンド上限',
       'Longest time range, in days': '最長の時間範囲（日）',
       'Keep conversations, in days': '会話の保存日数',
+      'Compress long chats automatically': '長い会話を自動で圧縮する',
+      'When the earlier part of a chat no longer fits what the model can take, the model writes a summary of it and answers with that. This costs extra tokens and one longer wait. The messages stay as they are. Off: only the questions of that part are sent along.': '会話の前半がモデルの扱える長さに収まらなくなると、モデルが要約を作成し、以後はその要約を使って回答します。トークンを追加で消費し、その回の待ち時間も長くなります。元のメッセージは変わりません。オフの場合、前半は質問だけを渡します。',
       '0 keeps them all; pinned conversations are always kept.': '0 はすべて保存。ピン留めした会話は常に保存されます。',
       'Wazuh dashboard address (optional)': 'Wazuh ダッシュボードのアドレス（任意）',
       'Empty: this host on port 443.': '空欄：このホストの 443 番ポート。',
@@ -16922,6 +17021,13 @@ _I18N_SCRIPT = r"""
       [/^The context window \((\d+) tokens\) is below the (\d+) an analysis needs\. Raise it on the LLM server\.$/, function (m) { return '上下文長度（' + m[1] + ' token）低於分析需要的 ' + m[2] + '，請在 LLM 伺服器上調高。'; }],
       [/^The token limit is used up \((.+) limit of (\d+) tokens\)$/, function (m) { return 'Token 已用完（' + ({"the site's daily":'全站每日',"the site's monthly":'全站每月','your daily':'你的每日','your monthly':'你的每月',"this server's daily":'此伺服器每日',"this server's monthly":'此伺服器每月'}[m[1]] || m[1]) + '上限 ' + m[2] + '）'; }],
       [/^LLM server did not answer within (\d+) s$/, function (m) { return 'LLM 伺服器在 ' + m[1] + ' 秒內沒有回應'; }],
+      [/^Claude API: permission denied \((.*)\)$/, function (m) { return 'Claude API：沒有權限（' + m[1] + '）'; }],
+      [/^Claude API: model '(.*)' not found$/, function (m) { return 'Claude API：找不到模型 ' + m[1]; }],
+      [/^Claude API did not answer within (\d+) s$/, function (m) { return 'Claude API 在 ' + m[1] + ' 秒內沒有回應'; }],
+      [/^Claude API unreachable \((.*)\)$/, function (m) { return '無法連到 Claude API（' + m[1] + '）'; }],
+      [/^Claude API answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'Claude API 回應 HTTP ' + m[1] + '：' + m[2]; }],
+      [/^Claude API refused the request: ([\s\S]*)$/, function (m) { return 'Claude API 拒絕了這個請求：' + m[1]; }],
+      [/^The model declined to answer \(refusal category: (.*)\)$/, function (m) { return '模型拒絕回答（類別：' + m[1] + '）'; }],
       [/^LLM server unreachable \((.+)\)$/, function (m) { return '無法連到 LLM 伺服器（' + m[1] + '）'; }],
       [/^LLM server answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'LLM 伺服器回應 HTTP ' + m[1] + '：' + m[2]; }],
       [/^The indexer refused the account \(HTTP (\d+)\)$/, function (m) { return 'Indexer 拒絕了這個帳號（HTTP ' + m[1] + '）'; }],
@@ -17248,6 +17354,13 @@ _I18N_SCRIPT = r"""
       [/^The context window \((\d+) tokens\) is below the (\d+) an analysis needs\. Raise it on the LLM server\.$/, function (m) { return 'コンテキスト長（' + m[1] + ' トークン）が分析に必要な ' + m[2] + ' を下回っています。LLM サーバーで引き上げてください。'; }],
       [/^The token limit is used up \((.+) limit of (\d+) tokens\)$/, function (m) { return 'トークン上限に達しました（' + ({"the site's daily":'サイトの 1 日',"the site's monthly":'サイトの 1 か月','your daily':'あなたの 1 日','your monthly':'あなたの 1 か月',"this server's daily":'このサーバーの 1 日',"this server's monthly":'このサーバーの 1 か月'}[m[1]] || m[1]) + 'の上限 ' + m[2] + '）'; }],
       [/^LLM server did not answer within (\d+) s$/, function (m) { return 'LLM サーバーが ' + m[1] + ' 秒以内に応答しませんでした'; }],
+      [/^Claude API: permission denied \((.*)\)$/, function (m) { return 'Claude API：権限がありません（' + m[1] + '）'; }],
+      [/^Claude API: model '(.*)' not found$/, function (m) { return 'Claude API：モデル ' + m[1] + ' が見つかりません'; }],
+      [/^Claude API did not answer within (\d+) s$/, function (m) { return 'Claude API から ' + m[1] + ' 秒以内に応答がありませんでした'; }],
+      [/^Claude API unreachable \((.*)\)$/, function (m) { return 'Claude API に接続できません（' + m[1] + '）'; }],
+      [/^Claude API answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'Claude API が HTTP ' + m[1] + ' を返しました：' + m[2]; }],
+      [/^Claude API refused the request: ([\s\S]*)$/, function (m) { return 'Claude API がリクエストを拒否しました：' + m[1]; }],
+      [/^The model declined to answer \(refusal category: (.*)\)$/, function (m) { return 'モデルが回答を拒否しました（分類：' + m[1] + '）'; }],
       [/^LLM server unreachable \((.+)\)$/, function (m) { return 'LLM サーバーに接続できません（' + m[1] + '）'; }],
       [/^LLM server answered HTTP (\d+): ([\s\S]*)$/, function (m) { return 'LLM サーバーの応答 HTTP ' + m[1] + '：' + m[2]; }],
       [/^The indexer refused the account \(HTTP (\d+)\)$/, function (m) { return 'インデクサーがアカウントを拒否しました（HTTP ' + m[1] + '）'; }],
@@ -18676,9 +18789,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         images_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'images')
         return send_from_directory(images_dir, filename)
 
+    _LINK_ID = re.compile(r'[0-9]{1,12}\Z')
+
     @app.route('/')
     def index():
         if 'api_session' not in session:
+            # a link in a notification (?c=<conversation>, ?case=<case>) still opens after signing in
+            session['open_after_login'] = {k: request.args[k] for k in ('c', 'case') if _LINK_ID.match(request.args.get(k, ''))}
             return redirect(url_for('login'))
         sess_data = session['api_session']
         return render_template_string(
@@ -18803,7 +18920,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     except Exception:
                         pass
                     logger.info(f"LOGIN SUCCESS: user={username} from={client_ip} api={host}:{port_int}")
-                    return redirect(url_for('index'))
+                    return redirect(url_for('index', **(session.pop('open_after_login', None) or {})))
                 else:
                     # Record failed attempt
                     just_locked = record_failed_login(client_ip)
@@ -23567,6 +23684,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ai_store.audit(get_current_user(), 'llm_test', {'server': server.name, 'model': server.model, 'ok': out.get('ok'),
                                                          'error': out.get('error', '')[:200],
                                                          'elapsed_ms': out.get('elapsed_ms')})
+        if out.get('facts'):
+            from . import ai_context_check
+            try:
+                out['check'] = ai_context_check.check(server, settings, server_major(current_server_version()))
+            except Exception as e:
+                logger.warning('AI: context check of %s: %s', server.name, e)
         return jsonify(out)
 
     @app.route('/api/ai/indexer/status', methods=['GET'])
@@ -24199,8 +24322,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def _link_calls(settings, calls):
         """Each recorded alert search gets a link to the same search in the Wazuh dashboard (Discover on
         wazuh-alerts-*, the query and the absolute range the tool ran with)."""
-        from . import ai_tools, ai_indexer
+        from . import ai_tools, ai_indexer, ai_dashboard, ai_v5
         base = _dashboard_base(settings)
+        major = server_major(current_server_version())
         oldest = None
         for c in calls or []:
             if not base or not isinstance(c, dict) or c.get('name') not in ai_tools.ALERT_SEARCH_TOOLS:
@@ -24215,12 +24339,22 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 c['retention'] = kept
                 c['retention_from'] = oldest
 
-            def url(q):
+            # the graphs read every event where it is kept: 5.x has an index pattern for those; the 4.x archives
+            # have none unless somebody made one
+            drawn = c['name'] in ('network_graph', 'process_tree')
+            index = str(c.get('index') or '')
+            if index.startswith('wazuh-archives'):
+                continue
+            pattern = 'wazuh-events-v5*' if index.startswith('wazuh-events-v5') else ai_dashboard.pattern(major)
+
+            def url(q, drawn=drawn, pattern=pattern):
                 q = '' if q in (None, '*') else q
+                if q and major >= 5 and not drawn:   # the fields of the findings, not of the 4.x alerts
+                    q = ai_v5.translate_query_string(q)
                 return (base + '/app/data-explorer/discover#?_a=(discover:(columns:!(_source),isDirty:!f,sort:!()),'
-                        "metadata:(indexPattern:'wazuh-alerts-*',view:discover))&_g=(filters:!(),refreshInterval:"
+                        "metadata:(indexPattern:%s,view:discover))&_g=(filters:!(),refreshInterval:"
                         '(pause:!t,value:0),time:(from:%s,to:%s))&_q=(filters:!(),query:(language:lucene,query:%s))'
-                        % (_rison(rng['from']), _rison(rng['to']), _rison(q)))
+                        % (_rison(pattern), _rison(rng['from']), _rison(rng['to']), _rison(q)))
             c['dashboard_url'] = url(c.get('query'))
             for x in c.get('located') or []:
                 if isinstance(x, dict) and isinstance(x.get('query'), str):
@@ -24888,11 +25022,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 pass
         return sess, base
 
-    def _dashboard_pattern_check(sess, base):
-        r = sess.get('%s/api/saved_objects/index-pattern/%s' % (base, WAZUH_ALERTS_PATTERN), timeout=20)
+    def _dashboard_pattern_check(sess, base, pattern=WAZUH_ALERTS_PATTERN):
+        r = sess.get('%s/api/saved_objects/index-pattern/%s' % (base, http_requests.utils.quote(pattern)), timeout=20)
         if r.status_code == 404:
-            raise DashboardError('The index pattern wazuh-alerts-* does not exist yet: open the Wazuh app '
-                                 'in the dashboard once (it creates it), then import again')
+            raise DashboardError('The index pattern %s does not exist yet: open the Wazuh app '
+                                 'in the dashboard once (it creates it), then import again' % pattern)
 
     def _import_pack_dashboard(pack_id, sess, base, lang='en'):
         """Import one pack's dashboard (overwrite in place), drop objects an older
@@ -26447,7 +26581,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ev = {'time': a.get('timestamp', ''), 'agent': agent.get('name', ''), 'agent_id': agent.get('id', ''),
               'rule_id': rid, 'description': str(rule.get('description', ''))[:240], 'srcip': '', 'file': '',
               'program': '', 'trigger_rule': '', 'trigger_desc': '', 'ttl': None, 'reason': '', 'kind': 'other'}
-        if rid == '133590':
+        if rid in ('134782', '133590'):       # 133590: the same event before jt-waf-mgr became its own pack
             w = data.get('jt_waf_mgr') if isinstance(data.get('jt_waf_mgr'), dict) else {}
             ev.update(kind='waf_block', srcip=str(w.get('ip') or '')[:64], program='jt-waf-mgr',
                       reason=str(w.get('reason') or '')[:240], trigger_desc=str(w.get('source') or ''))
@@ -26494,7 +26628,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def _ar_dash_events(days):
         """(events newest first, source, error). The indexer has both nodes' alerts; this node's
         alert files are the fallback (a cluster's Windows agents then go missing)."""
-        query_rules = ['133590', '133420', '133421']
+        query_rules = ['134782', '133590', '133420', '133421']
         try:
             from . import ai_indexer
             if ai_indexer.load_conn():
@@ -26519,7 +26653,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 opener = gzip.open if path.endswith('.gz') else open
                 with opener(path, 'rt', encoding='utf-8', errors='replace') as fh:
                     for line in fh:
-                        if '"active_response"' not in line and '"133590"' not in line and '"133420"' not in line:
+                        if '"active_response"' not in line and '"134782"' not in line and '"133590"' not in line and '"133420"' not in line:
                             continue
                         try:
                             a = json.loads(line)
@@ -29092,6 +29226,24 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             logger.error(f"Error getting rule detail: {e}")
             return jsonify({'error': str(e)}), 500
 
+    def _followup_defaults():
+        from . import ai_store
+        host = (session.get('api_session') or {}).get('host') or 'localhost'
+        return {'url': _dashboard_base(ai_store.load_settings()) or _dashboard_default_url()[0],
+                'indexer': 'https://%s:9200' % host}
+
+    def _followup_audit(action, detail):
+        from . import ai_store
+        ai_store.audit(get_current_user(), action, detail)
+
+    from types import SimpleNamespace
+    from . import ai_followup
+    ai_followup.register(app, SimpleNamespace(
+        login_required=login_required, chat_on=_ai_chat_on, own_conv=_own_conv, user=get_current_user,
+        api_session=get_api_session, major=lambda: server_major(current_server_version()), indexer=_indexer_from_body,
+        dashboard_session=_dashboard_session, dashboard_pattern_check=_dashboard_pattern_check,
+        dashboard_defaults=_followup_defaults, DashboardError=DashboardError, audit=_followup_audit))
+
     return app
 
 
@@ -29350,5 +29502,7 @@ def run_web_server(host: str = '0.0.0.0', port: int = 5000, debug: bool = False,
     # automatic AI analysis and response (off until turned on in the AI settings); never in tests
     from . import ai_auto
     ai_auto.start(WazuhAPISession)
+    from . import ai_schedule
+    ai_schedule.start(WazuhAPISession)
 
     app.run(host=host, port=port, debug=debug, ssl_context=ssl_context)

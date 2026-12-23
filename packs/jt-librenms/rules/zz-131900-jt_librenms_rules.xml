@@ -781,7 +781,7 @@
 
   <!--
     The web UI's SNMP capture (GET /ajax_output.php?id=capture): an
-    administrator reading a device's SNMP walk. The shell-metacharacter child
+    administrator reading a device's SNMP walk. The shell-metacharacter rule
     is the trigger of the addhost community-parameter command execution
     (CVE-2018-20434) and direct injection into its own parameters.
   -->
@@ -791,9 +791,11 @@
     <description>LibreNMS: SNMP capture run from the web UI from $(srcip)</description>
   </rule>
 
+  <!-- Not a child of 131984: a generic web rule of another pack (jt-web 133090,
+       level 7) is tried before a level 3 rule and would keep the request. -->
   <rule id="131985" level="12">
-    <if_sid>131984</if_sid>
-    <url type="pcre2">(?:[;|]|%3[bB]|%7[cC]|%60|`|\$\(|%24%28)</url>
+    <if_sid>31100,31108</if_sid>
+    <url type="pcre2">^/ajax_output\.php\?(?=[^ ]*\bid=capture)(?=[^ ]*(?:[;|]|%3[bB]|%7[cC]|%60|`|\$\(|%24%28))</url>
     <description>[HIGH] LibreNMS: shell metacharacters in the SNMP capture request from $(srcip) (command injection attempt)</description>
     <group>attack,</group>
     <mitre>

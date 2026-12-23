@@ -1,0 +1,687 @@
+<!--
+  jt-waf-mgr: management console for nginx + ModSecurity v3 + OWASP CRS (pack jt-waf-mgr)
+  Rules 134700-134799. Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rules 133560-133596 of the jt-modsecurity pack up to 1.3, moved here with new IDs and completed:
+  every action jt-waf-mgr 0.5.60 writes has a level. First drafted by the jt-waf-mgr project.
+
+  Fields come from the JSON decoder: jt_waf_mgr.action, .result, .actor, .actor_type, .severity
+  (only when needed: crit, warning, info), .kind (records that are not an audit action), and the
+  action's own fields. srcip and dstuser are src_ip and actor.
+  The integrity rules matter most: a compromised jt-waf-mgr cannot be trusted to report it, so a
+  separate system has to.
+-->
+<group name="jt_waf_mgr,">
+
+  <!--
+    Base rules. 134700 is level 0: tried before the generic syslog rules, so words like "failed" in a
+    record do not raise 1002 or 2501. An action this pack does not know yet stays here, except when it
+    ends in "denied" (134738) or has severity crit (134707).
+  -->
+
+  <rule id="134700" level="0">
+    <decoded_as>jt-waf-mgr</decoded_as>
+    <description>jt-waf-mgr: record</description>
+  </rule>
+
+  <rule id="134701" level="0">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^audit_anchor$</field>
+    <description>jt-waf-mgr: audit chain anchor $(jt_waf_mgr.id)</description>
+  </rule>
+
+  <!--
+    Normal operation, no alert. These are level 1 and 2 on purpose, not 0: level 0 rules are tried
+    first and would hide a record with severity crit. token.used (one record per API call) is about nine
+    tenths of all records.
+  -->
+
+  <rule id="134702" level="1">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:logout|token\.used|analyst\.run|event\.analysed|intel\.run|alert\.reworded|software\.(?:version_detected|pruned)|syslog\.test)$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.action)</description>
+  </rule>
+
+  <rule id="134703" level="1">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.type" type="pcre2">^(?:event|alert)$</field>
+    <description>jt-waf-mgr: copy of a WAF $(jt_waf_mgr.type)</description>
+  </rule>
+
+  <rule id="134704" level="2">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:change\.checked|regression\.(?:added|collect_started)|config\.changed|system\.checked|backup\.created|upload\.started|syslog\.tested|notify\.test_requested|llm\.(?:test_requested|tested)|intel\.(?:test_requested|tested|run_requested|submitted|threat_status|versions_checked)|analyst\.run_requested|event\.analysis_requested|crs\.check_requested|nginx\.update_check_requested|countries\.(?:applied|update_requested)|geoip\.update_requested|iprep\.update_requested|dns\.check_requested|hub\.sync_requested|software\.guessed)$</field>
+    <description>jt-waf-mgr: routine operation $(jt_waf_mgr.action) by $(dstuser)</description>
+  </rule>
+
+  <!--
+    Level 12. Rules of the same level are tried in file order, so the named ones come first and 134707
+    (any other record with severity crit) last. Rules further down that name 134707 as a second parent
+    (account.locked, backup.failed) take their crit record away from it.
+  -->
+
+  <rule id="134711" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^integrity\.\w+_failed$</field>
+    <description>jt-waf-mgr: integrity check failed ($(jt_waf_mgr.action))</description>
+    <mitre><id>T1565.001</id><id>T1070</id></mitre>
+    <group>jt_waf_mgr_integrity,</group>
+  </rule>
+
+  <rule id="134713" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:audit\.verified|integrity\.checked)$</field>
+    <field name="jt_waf_mgr.result" type="pcre2">^(?:failed|error)$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.action) run by $(dstuser) found a problem</description>
+    <mitre><id>T1565.001</id><id>T1070</id></mitre>
+    <group>jt_waf_mgr_integrity,</group>
+  </rule>
+
+  <rule id="134709" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^monitor_error$</field>
+    <field name="jt_waf_mgr.task" type="pcre2">^db$</field>
+    <description>jt-waf-mgr: the database integrity check could not finish ($(jt_waf_mgr.error))</description>
+    <group>jt_waf_mgr_integrity,</group>
+  </rule>
+
+  <rule id="134714" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^audit_rewind$</field>
+    <description>jt-waf-mgr: database restored to an earlier copy, audit trail set back ($(jt_waf_mgr.rewind.from) to $(jt_waf_mgr.rewind.to): $(jt_waf_mgr.rewind.reason))</description>
+    <mitre><id>T1070</id></mitre>
+    <group>jt_waf_mgr_integrity,</group>
+  </rule>
+
+  <rule id="134715" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^system\.version_changed$</field>
+    <field name="jt_waf_mgr.severity" type="pcre2">^crit$</field>
+    <description>jt-waf-mgr: older program version started ($(jt_waf_mgr.previous) to $(jt_waf_mgr.current))</description>
+    <group>jt_waf_mgr_integrity,</group>
+  </rule>
+
+  <rule id="134734" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^auth\.step_up_locked$</field>
+    <description>jt-waf-mgr: one-time code checks locked for $(dstuser) after repeated wrong codes</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="134746" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.apply_failed$</field>
+    <field name="jt_waf_mgr.severity" type="pcre2">^crit$</field>
+    <description>jt-waf-mgr: WAF change $(jt_waf_mgr.change_id) to nginx, CRS or protocol settings failed at $(jt_waf_mgr.step)</description>
+  </rule>
+
+  <rule id="134749" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.result_error$</field>
+    <description>jt-waf-mgr: the result of WAF change $(jt_waf_mgr.change_id) could not be processed ($(jt_waf_mgr.error)), the change state is unknown</description>
+  </rule>
+
+  <rule id="134747" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.(?:apply_blocked_drift|drift_overwritten)$</field>
+    <description>jt-waf-mgr: configuration files were edited outside jt-waf-mgr ($(jt_waf_mgr.action) by $(dstuser))</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <rule id="134752" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.paused$</field>
+    <field name="jt_waf_mgr.scope" type="pcre2">^all$</field>
+    <description>jt-waf-mgr: WAF paused for all sites by $(dstuser), requests are only recorded: $(jt_waf_mgr.reason)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134753" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.paused$</field>
+    <field name="jt_waf_mgr.hours" type="pcre2">^0$</field>
+    <description>jt-waf-mgr: WAF paused without an end time on $(jt_waf_mgr.host) by $(dstuser): $(jt_waf_mgr.reason)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134757" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.pause_apply_failed$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.wanted) could not be applied for $(jt_waf_mgr.what): $(jt_waf_mgr.error)</description>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134762" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^settings\.changed$</field>
+    <field name="jt_waf_mgr.key" type="pcre2">^syslog\.enabled$</field>
+    <field name="jt_waf_mgr.severity" type="pcre2">^crit$</field>
+    <description>jt-waf-mgr: sending the audit trail to syslog was changed or turned off by $(dstuser)</description>
+    <mitre><id>T1562.006</id></mitre>
+  </rule>
+
+  <rule id="134776" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^alert\.created$</field>
+    <field name="jt_waf_mgr.alert_severity" type="pcre2">^critical$</field>
+    <description>jt-waf-mgr: critical alert to follow up: $(jt_waf_mgr.kind) $(jt_waf_mgr.host) $(jt_waf_mgr.path)</description>
+  </rule>
+
+  <rule id="134788" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.apply_failed$</field>
+    <description>jt-waf-mgr: the IP block list could not be applied to nginx (previous list kept)</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134793" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^crs\.signature_bad$</field>
+    <description>jt-waf-mgr: CRS release $(jt_waf_mgr.version) failed signature verification</description>
+    <mitre><id>T1195.002</id></mitre>
+  </rule>
+
+  <rule id="134795" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^countries\.apply_failed$</field>
+    <description>jt-waf-mgr: the country list could not be applied to nginx: $(jt_waf_mgr.summary)</description>
+  </rule>
+
+  <rule id="134707" level="12">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.severity" type="pcre2">^crit$</field>
+    <description>jt-waf-mgr: critical record $(jt_waf_mgr.action)$(jt_waf_mgr.kind) by $(dstuser)</description>
+  </rule>
+
+  <!--
+    Everyday work, level 3: who did what.
+  -->
+
+  <rule id="134705" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:password\.change|totp\.enabled|users\.reviewed|review\.run|audit\.verified|integrity\.checked|backup\.verified|upload\.finished|waf\.resume_requested|nginx\.(?:hold_requested|held)|software\.(?:added|changed|removed|confirmed_all))$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.action) by $(dstuser)</description>
+  </rule>
+
+  <rule id="134706" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:change\.(?:proposed|recheck|rejected|cancelled)|managed\.(?:import_proposed|regenerate_requested)|protset\.proposed|scoreblock\.proposed)$</field>
+    <description>jt-waf-mgr: WAF change workflow, $(jt_waf_mgr.action) by $(dstuser)</description>
+  </rule>
+
+  <!--
+    Monitoring, versions and the audit trail itself.
+  -->
+
+  <rule id="134708" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^monitor_error$</field>
+    <description>jt-waf-mgr: background check $(jt_waf_mgr.task) failed ($(jt_waf_mgr.error))</description>
+  </rule>
+
+  <rule id="134710" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^backup_clock$</field>
+    <description>jt-waf-mgr: the last backup is dated in the future ($(jt_waf_mgr.last)), check the clock</description>
+  </rule>
+
+  <rule id="134712" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^integrity\.\w+_failed_recovered$</field>
+    <description>jt-waf-mgr: integrity check passes again ($(jt_waf_mgr.action))</description>
+  </rule>
+
+  <rule id="134716" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^system\.version_changed$</field>
+    <description>jt-waf-mgr: program version changed from $(jt_waf_mgr.previous) to $(jt_waf_mgr.current)</description>
+  </rule>
+
+  <rule id="134717" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^config\.changed$</field>
+    <field name="jt_waf_mgr.cause" type="pcre2">^outside$</field>
+    <description>jt-waf-mgr: WAF or nginx configuration changed outside the change workflow: $(jt_waf_mgr.path)</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <rule id="134718" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^audit\.purged$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.rows) audit records older than $(jt_waf_mgr.older_than_days) days deleted</description>
+  </rule>
+
+  <rule id="134719" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^audit\.exported$</field>
+    <description>jt-waf-mgr: audit trail exported by $(dstuser) ($(jt_waf_mgr.rows) records)</description>
+  </rule>
+
+  <!--
+    Sign-in and accounts. The login tags follow the jt- packs: one attempt, one rule, srcip a plain
+    address, dstuser the account. In login.failed the account is whatever was typed.
+  -->
+
+  <rule id="134720" level="2">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^login$</field>
+    <field name="jt_waf_mgr.result" type="pcre2">^ok$</field>
+    <description>jt-waf-mgr: $(dstuser) signed in from $(srcip)</description>
+    <group>jt_auth_success,</group>
+  </rule>
+
+  <rule id="134721" level="5">
+    <if_sid>134720</if_sid>
+    <regex type="pcre2">^(?!.*"src_ip":"(?:::1|0:0:0:0:0:0:0:1)")(?=.*"src_ip":"[0-9A-Fa-f.:]+")</regex>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>jt-waf-mgr: $(dstuser) signed in from public address $(srcip)</description>
+    <mitre><id>T1078</id></mitre>
+    <group>jt_auth_success,</group>
+  </rule>
+
+  <rule id="134722" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^login\.failed$</field>
+    <description>jt-waf-mgr: sign-in failed for $(dstuser) from $(srcip) ($(jt_waf_mgr.reason))</description>
+    <group>jt_auth_failure,</group>
+  </rule>
+
+  <rule id="134723" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>134722</if_matched_sid>
+    <same_source_ip />
+    <description>jt-waf-mgr: 5 failed sign-ins in 5 minutes from $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>jt_waf_mgr_bruteforce,</group>
+  </rule>
+
+  <rule id="134724" level="10">
+    <if_sid>134700,134707</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^account\.locked$</field>
+    <description>jt-waf-mgr: account $(dstuser) locked for $(jt_waf_mgr.minutes) minutes after failed sign-ins from $(srcip)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>jt_auth_lockout,</group>
+  </rule>
+
+  <rule id="134725" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^password\.change$</field>
+    <field name="jt_waf_mgr.result" type="pcre2">^(?:denied|failed)$</field>
+    <description>jt-waf-mgr: $(dstuser) gave a wrong current password when changing the password</description>
+  </rule>
+
+  <rule id="134726" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:totp\.disabled|user\.(?:reset|password_set))$</field>
+    <description>jt-waf-mgr: password or second factor changed ($(jt_waf_mgr.action)) by $(dstuser)</description>
+    <mitre><id>T1556.006</id></mitre>
+  </rule>
+
+  <rule id="134727" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^user\.(?:created|changed|disabled)$</field>
+    <description>jt-waf-mgr: account $(jt_waf_mgr.target) changed ($(jt_waf_mgr.action)) by $(dstuser)</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <rule id="134728" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^user\.(?:created|changed)$</field>
+    <field name="jt_waf_mgr.role" type="pcre2">^admin$</field>
+    <description>jt-waf-mgr: account $(jt_waf_mgr.target) has the admin role ($(jt_waf_mgr.action) by $(dstuser))</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <rule id="134729" level="3">
+    <if_sid>134727</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^user\.disabled$</field>
+    <field name="jt_waf_mgr.actor_type" type="pcre2">^system$</field>
+    <field name="jt_waf_mgr.actor" type="pcre2">^system$</field>
+    <description>jt-waf-mgr: account $(jt_waf_mgr.target) disabled automatically ($(jt_waf_mgr.reason))</description>
+  </rule>
+
+  <rule id="134730" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^sessions\.revoked$</field>
+    <description>jt-waf-mgr: sessions of $(jt_waf_mgr.target) ended by $(dstuser)</description>
+  </rule>
+
+  <rule id="134731" level="3">
+    <if_sid>134730</if_sid>
+    <regex type="pcre2">"actor":"((?:[^"\\]|\\.)+)",.*?"target":"\1"</regex>
+    <description>jt-waf-mgr: $(dstuser) ended their own sessions</description>
+  </rule>
+
+  <rule id="134732" level="6">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^auth\.step_up_failed$</field>
+    <description>jt-waf-mgr: wrong one-time code for $(jt_waf_mgr.purpose) by $(dstuser)</description>
+  </rule>
+
+  <rule id="134733" level="12" frequency="3" timeframe="600">
+    <if_matched_sid>134732</if_matched_sid>
+    <same_field>jt_waf_mgr.actor</same_field>
+    <description>jt-waf-mgr: repeated wrong one-time codes for a sensitive action by $(dstuser)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="134735" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^auth\.step_up_reused$</field>
+    <description>jt-waf-mgr: one-time code used a second time for $(jt_waf_mgr.purpose) by $(dstuser)</description>
+  </rule>
+
+  <!--
+    API tokens, and everything that was refused.
+  -->
+
+  <rule id="134736" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^token\.created$</field>
+    <description>jt-waf-mgr: API token $(jt_waf_mgr.token) created by $(dstuser)</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <rule id="134737" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^token\.revoked$</field>
+    <description>jt-waf-mgr: API token $(jt_waf_mgr.token) revoked by $(dstuser)</description>
+  </rule>
+
+  <rule id="134738" level="8">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">[._]denied$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.action) for $(dstuser) ($(jt_waf_mgr.reason))</description>
+  </rule>
+
+  <rule id="134739" level="10">
+    <if_sid>134738</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^token\.denied$</field>
+    <field name="jt_waf_mgr.reason" type="pcre2">^source_not_allowed$</field>
+    <description>jt-waf-mgr: API token $(dstuser) used from $(srcip), an address it is not allowed to use</description>
+    <mitre><id>T1528</id></mitre>
+  </rule>
+
+  <!--
+    WAF changes: approved, applied, rolled back.
+  -->
+
+  <rule id="134740" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.approved$</field>
+    <description>jt-waf-mgr: WAF change $(jt_waf_mgr.change_id) approved by $(dstuser)</description>
+  </rule>
+
+  <rule id="134742" level="10">
+    <if_sid>134740</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.approved$</field>
+    <field name="jt_waf_mgr.own" type="pcre2">^true$</field>
+    <description>jt-waf-mgr: $(dstuser) approved their own WAF change $(jt_waf_mgr.change_id)</description>
+  </rule>
+
+  <rule id="134741" level="8">
+    <if_sid>134740</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.approved$</field>
+    <field name="jt_waf_mgr.direction" type="pcre2">^loosen$</field>
+    <description>jt-waf-mgr: WAF change $(jt_waf_mgr.change_id) that loosens protection approved by $(dstuser)</description>
+  </rule>
+
+  <rule id="134743" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.applied$</field>
+    <description>jt-waf-mgr: WAF change $(jt_waf_mgr.change_id) applied</description>
+  </rule>
+
+  <rule id="134744" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.rollback_requested$</field>
+    <description>jt-waf-mgr: return to WAF configuration version $(jt_waf_mgr.to_version) requested by $(dstuser)</description>
+  </rule>
+
+  <rule id="134745" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^change\.apply_failed$</field>
+    <description>jt-waf-mgr: applying WAF change $(jt_waf_mgr.change_id) failed at $(jt_waf_mgr.step), previous files restored</description>
+  </rule>
+
+  <rule id="134748" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^regression\.deleted$</field>
+    <description>jt-waf-mgr: regression test request deleted by $(dstuser), later checks test less</description>
+  </rule>
+
+  <!--
+    The WAF paused: requests are recorded but no longer blocked. All sites or no end time is level 12
+    (134752, 134753 above).
+  -->
+
+  <rule id="134750" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.pause_requested$</field>
+    <description>jt-waf-mgr: pausing the WAF ($(jt_waf_mgr.scope) $(jt_waf_mgr.host)) requested by $(dstuser)</description>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134751" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.paused$</field>
+    <description>jt-waf-mgr: WAF paused on $(jt_waf_mgr.host) for $(jt_waf_mgr.hours) h by $(dstuser), requests are only recorded: $(jt_waf_mgr.reason)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134754" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.resumed$</field>
+    <description>jt-waf-mgr: WAF active again for $(jt_waf_mgr.what)</description>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134755" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^waf\.still_paused$</field>
+    <description>jt-waf-mgr: WAF still paused for $(jt_waf_mgr.what) since $(jt_waf_mgr.since)</description>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <rule id="134756" level="10">
+    <if_sid>134755</if_sid>
+    <field name="jt_waf_mgr.what" type="pcre2">^all</field>
+    <description>jt-waf-mgr: WAF still paused for all sites since $(jt_waf_mgr.since)</description>
+    <group>jt_waf_mgr_pause,</group>
+  </rule>
+
+  <!--
+    Settings, exports and backups.
+  -->
+
+  <rule id="134760" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^settings\.changed$</field>
+    <description>jt-waf-mgr: setting $(jt_waf_mgr.key) changed by $(dstuser)</description>
+  </rule>
+
+  <rule id="134761" level="8">
+    <if_sid>134760</if_sid>
+    <field name="jt_waf_mgr.key" type="pcre2">^syslog\.</field>
+    <description>jt-waf-mgr: where the audit trail is sent was changed ($(jt_waf_mgr.key)) by $(dstuser)</description>
+    <mitre><id>T1562.006</id></mitre>
+  </rule>
+
+  <rule id="134763" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^settings\.provider_switched$</field>
+    <description>jt-waf-mgr: provider of $(jt_waf_mgr.key) switched to $(jt_waf_mgr.new) by $(dstuser)</description>
+  </rule>
+
+  <rule id="134764" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^settings\.imported$</field>
+    <description>jt-waf-mgr: settings imported by $(dstuser) from a file of $(jt_waf_mgr.file_node)</description>
+  </rule>
+
+  <rule id="134765" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^settings\.exported$</field>
+    <description>jt-waf-mgr: settings exported by $(dstuser)</description>
+  </rule>
+
+  <rule id="134766" level="10">
+    <if_sid>134765</if_sid>
+    <field name="jt_waf_mgr.secrets" type="pcre2">^true$</field>
+    <description>jt-waf-mgr: settings exported with passwords and tokens by $(dstuser)</description>
+    <mitre><id>T1005</id></mitre>
+  </rule>
+
+  <rule id="134767" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^(?:backup\.downloaded|nginx\.backup_downloaded)$</field>
+    <description>jt-waf-mgr: backup downloaded ($(jt_waf_mgr.action) $(jt_waf_mgr.file)) by $(dstuser)</description>
+    <mitre><id>T1005</id></mitre>
+  </rule>
+
+  <rule id="134768" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^support\.bundle$</field>
+    <description>jt-waf-mgr: support bundle created by $(dstuser)</description>
+  </rule>
+
+  <rule id="134769" level="10">
+    <if_sid>134700,134707</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^backup\.failed$</field>
+    <description>jt-waf-mgr: database backup failed: $(jt_waf_mgr.error)</description>
+  </rule>
+
+  <rule id="134770" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^backup\.verified$</field>
+    <field name="jt_waf_mgr.result" type="pcre2">^(?:failed|error)$</field>
+    <description>jt-waf-mgr: backup $(jt_waf_mgr.file) did not pass verification</description>
+  </rule>
+
+  <rule id="134771" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^upload\.refused$</field>
+    <description>jt-waf-mgr: upload by $(dstuser) refused ($(jt_waf_mgr.reason))</description>
+  </rule>
+
+  <!--
+    Alerts of jt-waf-mgr, and its notifications. An alert of kind config_outside reports the same event as
+    134717, so it is lowered.
+  -->
+
+  <rule id="134775" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^alert\.created$</field>
+    <field name="jt_waf_mgr.alert_severity" type="pcre2">^warning$</field>
+    <description>jt-waf-mgr: alert to follow up: $(jt_waf_mgr.kind) $(jt_waf_mgr.host) $(jt_waf_mgr.path)</description>
+  </rule>
+
+  <rule id="134777" level="3">
+    <if_sid>134775,134776</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^config_outside$</field>
+    <description>jt-waf-mgr: alert opened for a configuration change outside the workflow (see rule 134717)</description>
+  </rule>
+
+  <rule id="134778" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^alert\.handled$</field>
+    <description>jt-waf-mgr: alert $(jt_waf_mgr.alert_id) marked handled by $(dstuser)</description>
+  </rule>
+
+  <rule id="134779" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^notify\.failed$</field>
+    <description>jt-waf-mgr: notification to $(jt_waf_mgr.channel) failed: $(jt_waf_mgr.error)</description>
+  </rule>
+
+  <rule id="134780" level="3">
+    <if_sid>134779</if_sid>
+    <field name="jt_waf_mgr.test" type="pcre2">^true$</field>
+    <description>jt-waf-mgr: test notification to $(jt_waf_mgr.channel) failed</description>
+  </rule>
+
+  <!--
+    Addresses blocked at the reverse proxy by a person or by another program through the API. source,
+    reason and note are written by the caller.
+  -->
+
+  <rule id="134782" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.add$</field>
+    <description>jt-waf-mgr: $(jt_waf_mgr.ip) blocked at the reverse proxy by $(jt_waf_mgr.source) for $(jt_waf_mgr.ttl) s: $(jt_waf_mgr.reason)</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134783" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.extend$</field>
+    <description>jt-waf-mgr: block of $(jt_waf_mgr.ip) extended by $(dstuser)</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134784" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.remove$</field>
+    <description>jt-waf-mgr: block of $(jt_waf_mgr.ip) removed by $(dstuser)</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134785" level="2">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.(?:expired|applied)$</field>
+    <description>jt-waf-mgr: block list $(jt_waf_mgr.action)</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134786" level="8">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.refused$</field>
+    <description>jt-waf-mgr: refused to block $(jt_waf_mgr.ip) for $(jt_waf_mgr.source) ($(jt_waf_mgr.reason))</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134787" level="10">
+    <if_sid>134786</if_sid>
+    <field name="jt_waf_mgr.reason" type="pcre2">^(?:too_many_blocks|too_many_for_token|rate_limited)$</field>
+    <description>jt-waf-mgr: block list limit reached ($(jt_waf_mgr.reason)) for $(jt_waf_mgr.source), new addresses are not being blocked</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <rule id="134789" level="5">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^block\.ended_protected$</field>
+    <description>jt-waf-mgr: block of $(jt_waf_mgr.ip) ended because the address is now protected</description>
+    <group>jt_waf_mgr_block,</group>
+  </rule>
+
+  <!--
+    Core Rule Set and nginx packages.
+  -->
+
+  <rule id="134792" level="3">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^crs\.staged$</field>
+    <description>jt-waf-mgr: CRS $(jt_waf_mgr.version) is downloaded, verified and ready to be proposed</description>
+  </rule>
+
+  <rule id="134794" level="7">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^nginx\.hold_failed$</field>
+    <description>jt-waf-mgr: nginx package could not be held, a system update may replace it: $(jt_waf_mgr.summary)</description>
+  </rule>
+
+  <rule id="134796" level="10">
+    <if_sid>134700</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^nginx_module_trusted$</field>
+    <description>jt-waf-mgr: nginx module $(jt_waf_mgr.sha256) added to the trusted list by $(jt_waf_mgr.sudo_user)</description>
+  </rule>
+
+</group>

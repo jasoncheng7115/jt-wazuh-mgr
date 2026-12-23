@@ -1,0 +1,699 @@
+<!--
+  jt-openvpn: OpenVPN server (community edition 2.4 to 2.7) and Access Server
+  File:    zz-134900-jt_openvpn_rules.xml
+  Range:   134900-134999
+  Licence: AGPL-3.0-or-later    Jason Tools Co., Ltd.
+
+  Line texts are taken from the OpenVPN source code (release/2.4, 2.5, 2.6
+  and master) and, for Access Server, from the vendor's documentation. No line
+  of a real server was available when the pack was written.
+
+  How a client line begins (multi.c, mroute.c):
+    [name/][proto:]address:port[ peer-id=N] text
+  "name" is the certificate's common name, or the user name with
+  username-as-common-name. The patterns below start at the beginning of the
+  line and accept a name only without "/", ":", "[" and "]". A line with
+  another name still raises a rule, but one that does not name an address and
+  is not counted. The positive srcip conditions (any IPv4, usable IPv6) make sure
+  the decoded address is one: with OpenVPN 2.7 the built-in decoder keeps the
+  "udp4:" in front of it.
+
+  Levels: 0 to 2 normal operation, 3 recorded, 4 and 5 worth a look, 7 and 8
+  a problem or a change to check, 10 and 11 act soon. Nothing is 12 or higher.
+-->
+
+<group name="openvpn,jt_openvpn,">
+
+  <!-- ==============================================================
+       Which lines this pack handles
+       ============================================================== -->
+
+  <!-- Level 0 siblings are tried first, so this rule takes the lines before the
+       built-in 81801 to 81804. It leaves out what other rules own: OPNsense
+       instances (openvpn_server1...), OPNsense's login scripts (jt-opnsense)
+       and the LDAP plugin lines of the built-in 81805 and 81806. -->
+  <rule id="134900" level="0">
+    <if_sid>81800</if_sid>
+    <match type="pcre2">^(?!LDAP bind failed:|Incorrect password supplied for LDAP DN|user '[^']*' (?:could not authenticate\.|authenticated using ')|.*Denying authentication for user |Username does not match certificate common name|authentication failed for user '[^']*'\. No tunnel network|tls-verify : )</match>
+    <program_name type="pcre2">^(?!openvpn_(?:server|client)\d+$|openvpnas|ovpn-as)</program_name>
+    <description>OpenVPN server or client message</description>
+  </rule>
+
+  <rule id="134901" level="0">
+    <if_sid>81800</if_sid>
+    <program_name type="pcre2">^(?:openvpnas|ovpn-as)</program_name>
+    <description>OpenVPN Access Server message</description>
+  </rule>
+
+  <!-- ==============================================================
+       Logins
+       ============================================================== -->
+
+  <!-- The server assigned a tunnel address: certificate and password, if any,
+       were accepted. One line per login (not per renegotiation), needs verb 3
+       and a tun device. Quiet; 134912 is the visible line of a login. -->
+  <rule id="134910" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )MULTI: primary virtual IP for </match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: $(srcuser) connected from $(srcip) and received a tunnel address</description>
+    <mitre>
+      <id>T1133</id>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_openvpn_login,jt_auth_success,</group>
+  </rule>
+
+  <rule id="134911" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?.*MULTI: primary virtual IP for </match>
+    <description>OpenVPN: a client connected and received a tunnel address (client name or address not in the expected form, see the full line)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- "[name] Peer Connection Initiated with": the TLS session is up. OpenVPN
+       writes it before the password decision takes effect, so on a server
+       with passwords it also appears for a rejected login (134913). -->
+  <rule id="134912" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? \[[^/:\[\]']+\] Peer Connection Initiated with \[AF_INET6?\]\S+(?: \(via \S+\))?$</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: TLS session established with $(srcuser) from $(srcip)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+    <group>jt_openvpn_session,</group>
+  </rule>
+
+  <rule id="134914" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?\[.*\] Peer Connection Initiated with \[AF_INET6?\]</match>
+    <description>OpenVPN: TLS session established (client name or address not in the expected form, see the full line)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- Written at the login and at every renegotiation (hourly by default). -->
+  <rule id="134915" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS: Username/(?:Password|auth-token) authentication succeeded for username '</match>
+    <description>OpenVPN: password of $(dstuser) accepted</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- First time this manager node sees the pair. Only with a program name the built-in decoder does not take, see the notes. -->
+  <rule id="134916" level="4">
+    <if_sid>134910</if_sid>
+    <if_fts />
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>OpenVPN: first login of $(srcuser) from the public address $(srcip)</description>
+    <mitre>
+      <id>T1133</id>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_openvpn_login,jt_auth_success,</group>
+  </rule>
+
+  <rule id="134917" level="5" frequency="3" timeframe="1800" ignore="1800">
+    <if_sid>134910</if_sid>
+    <if_matched_group>jt_openvpn_login</if_matched_group>
+    <same_srcuser />
+    <different_srcip />
+    <description>OpenVPN: $(srcuser) logged in from $(srcip) and from other addresses, three logins within 30 minutes</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_openvpn_login,</group>
+  </rule>
+
+  <!-- ==============================================================
+       Refused logins
+       ============================================================== -->
+
+  <!-- OpenVPN does not name the account in this line. -->
+  <rule id="134920" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS Auth Error: Auth Username/Password verification failed for peer$</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: login refused from $(srcip) (wrong user name or password)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_openvpn_auth_failed,jt_auth_failure,</group>
+  </rule>
+
+  <rule id="134921" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">TLS Auth Error: Auth Username/Password verification failed for peer</match>
+    <description>OpenVPN: password check failed for an established client or an address not in the expected form (see the full line)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134922" level="10" frequency="6" timeframe="300" ignore="300">
+    <if_sid>134920</if_sid>
+    <if_matched_group>jt_openvpn_auth_failed</if_matched_group>
+    <same_source_ip />
+    <description>[WARN] OpenVPN: six refused logins from $(srcip) within 5 minutes, password guessing</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>jt_openvpn_bruteforce,</group>
+  </rule>
+
+  <rule id="134913" level="2" timeframe="60">
+    <if_sid>134912</if_sid>
+    <if_matched_group>jt_openvpn_auth_failed</if_matched_group>
+    <same_source_ip />
+    <same_srcport />
+    <description>OpenVPN: TLS session of a login that was just rejected, from $(srcip)</description>
+  </rule>
+
+  <rule id="134918" level="11" timeframe="900">
+    <if_sid>134910</if_sid>
+    <if_matched_group>jt_openvpn_bruteforce</if_matched_group>
+    <same_source_ip />
+    <description>[WARN] OpenVPN: $(srcuser) logged in from $(srcip), the address of repeated failed logins (password guessed, or a user who remembered it)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1110.001</id>
+    </mitre>
+    <group>jt_openvpn_login,</group>
+  </rule>
+
+  <!-- The account name of a refused login (no address). The login itself is 134920. -->
+  <rule id="134923" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:PLUGIN )?AUTH-PAM: BACKGROUND: (?:user '.*' failed to authenticate: |.*deferred auth: PAM rejected)</match>
+    <description>OpenVPN: PAM refused $(dstuser)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- Companion of the refused login. -->
+  <rule id="134924" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?.*SENT CONTROL \[.*\]: 'AUTH_FAILED</match>
+    <description>OpenVPN: AUTH_FAILED sent to a client</description>
+  </rule>
+
+  <rule id="134925" level="7">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS Auth Error: (?:username attempted to change from |TLS object CN attempted to change from |.*client-provided SSL certs unexpectedly changed during mid-session reauth)</match>
+    <description>OpenVPN: a client changed its user name or certificate within a running session, tunnel disabled</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134926" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS Auth Error: --client-config-dir authentication failed for common name '</match>
+    <description>OpenVPN: valid certificate without a client configuration file refused (ccd-exclusive)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134927" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )MULTI: client has been rejected due to 'disable' directive</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: login of a disabled client refused, $(srcuser) from $(srcip)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>jt_auth_failure,</group>
+  </rule>
+
+  <rule id="134928" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS Error: Auth Username/Password was not provided by peer</match>
+    <description>OpenVPN: a client connected without the user name and password the server requires</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- ==============================================================
+       One certificate or account used twice
+       ============================================================== -->
+
+  <!-- Normal when a client reconnects from a new address. -->
+  <rule id="134930" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?MULTI: new connection by client '.+' will cause previous active sessions</match>
+    <description>OpenVPN: $(srcuser) connected again, the earlier session is dropped (same certificate or account)</description>
+    <group>jt_openvpn_duplicate,</group>
+  </rule>
+
+  <rule id="134931" level="7" frequency="5" timeframe="600" ignore="1800">
+    <if_sid>134930</if_sid>
+    <if_matched_group>jt_openvpn_duplicate</if_matched_group>
+    <same_srcuser />
+    <description>OpenVPN: two devices appear to share the certificate or account $(srcuser), sessions replaced five times within 10 minutes</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- ==============================================================
+       Certificates and revocation lists
+       ============================================================== -->
+
+  <!-- The subject is chosen by the client before anything is verified. With a
+       "[" in it the built-in decoder reads an address out of the subject, so
+       such lines go to 134941 and are not counted. -->
+  <rule id="134940" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? VERIFY ERROR: depth=\d+, (?!.*\[)</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: client certificate from $(srcip) rejected</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+    <group>jt_openvpn_cert_rejected,</group>
+  </rule>
+
+  <rule id="134941" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:VERIFY (?:ERROR|SCRIPT ERROR|PLUGIN ERROR|KU ERROR|EKU ERROR|nsCertType ERROR|X509NAME ERROR)|TLS Error: (?:Convoluted certificate chain|--tls-verify/--peer-fingerprint certificate hash verification failed|Certificate verification failed))</match>
+    <description>OpenVPN: client certificate rejected (see the full line)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134942" level="7">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?VERIFY (?:ERROR: depth=\d+, error=certificate revoked|CRL: depth=\d+, .* is revoked)</match>
+    <description>OpenVPN: a client presented a revoked certificate</description>
+    <mitre>
+      <id>T1133</id>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134943" level="8" frequency="6" timeframe="600" ignore="1800">
+    <if_sid>134940</if_sid>
+    <if_matched_group>jt_openvpn_cert_rejected</if_matched_group>
+    <same_source_ip />
+    <description>OpenVPN: six rejected certificates from $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134944" level="10" ignore="3600">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?VERIFY ERROR: depth=(?:[1-9]\d*, error=certificate has expired|\d+, error=CRL has expired)</match>
+    <description>[WARN] OpenVPN: the CA certificate or the revocation list has expired, every client is rejected</description>
+  </rule>
+
+  <rule id="134945" level="7" ignore="600">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:VERIFY WARNING: depth=\d+, unable to get certificate CRL|VERIFY ERROR: CRL not loaded|(?:WARNING|ERROR): Failed to stat CRL file)</match>
+    <description>OpenVPN: the certificate revocation list is missing or cannot be read</description>
+  </rule>
+
+  <rule id="134946" level="10">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?WARNING: Your certificate (?:has expired|is not yet valid)!</match>
+    <description>[WARN] OpenVPN: this host's own certificate has expired or is not yet valid</description>
+  </rule>
+
+  <!-- ==============================================================
+       Handshakes and packets that fail
+       ============================================================== -->
+
+  <!-- Scanners, lost packets and clients that gave up. Two lines per attempt. -->
+  <rule id="134950" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS Error: (?:TLS key negotiation failed to occur within \d+ seconds|TLS handshake failed)</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: TLS handshake with $(srcip) did not complete</description>
+    <group>jt_openvpn_handshake,</group>
+  </rule>
+
+  <rule id="134951" level="5" frequency="30" timeframe="1800" ignore="3600">
+    <if_sid>134950</if_sid>
+    <if_matched_group>jt_openvpn_handshake</if_matched_group>
+    <same_source_ip />
+    <description>OpenVPN: $(srcip) keeps opening handshakes that never complete (30 messages within 30 minutes)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- Scans, or a client with the wrong key file. The source of a UDP packet can be forged. -->
+  <rule id="134952" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?TLS Error: (?:tls-crypt unwrapping failed|cannot locate HMAC in incoming packet|incoming packet authentication failed|can not extract tls-crypt-v2 client key|could not determine wrapping|session-id not found in packet) from \[AF_INET6?\]</match>
+    <srcip>0.0.0.0/0</srcip>
+    <srcip>2000::/3</srcip>
+    <srcip>fc00::/7</srcip>
+    <srcip>fe80::/10</srcip>
+    <description>OpenVPN: packet without the valid tls-auth or tls-crypt key from $(srcip)</description>
+    <group>jt_openvpn_wrap,</group>
+  </rule>
+
+  <rule id="134953" level="5" frequency="20" timeframe="600" ignore="3600">
+    <if_sid>134952</if_sid>
+    <if_matched_group>jt_openvpn_wrap</if_matched_group>
+    <same_source_ip />
+    <description>OpenVPN: 20 packets without the valid tls-auth or tls-crypt key from $(srcip) within 10 minutes</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+  </rule>
+
+  <rule id="134954" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:tls-crypt unwrap error: |TLS Error: .*from \[AF_INET6?\]|Authenticate/Decrypt packet error: |.*bad packet ID \(may be a replay\))</match>
+    <description>OpenVPN: packet dropped (failed unwrapping, authentication or replay check)</description>
+    <group>jt_openvpn_packet,</group>
+  </rule>
+
+  <rule id="134955" level="5" frequency="200" timeframe="600" ignore="3600">
+    <if_sid>134954</if_sid>
+    <if_matched_group>jt_openvpn_packet</if_matched_group>
+    <description>OpenVPN: 200 dropped packets within 10 minutes (wrong key, damaged link or replayed traffic)</description>
+  </rule>
+
+  <!-- Everything the rules above do not name. -->
+  <rule id="134956" level="4">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?TLS (?:Auth )?Error(?!: (?:TLS key negotiation failed to occur|TLS handshake failed|Auth Username/Password was not provided|.* from \[AF_INET6?\]))</match>
+    <description>OpenVPN: TLS error (see the full line)</description>
+  </rule>
+
+  <rule id="134958" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?.*TLS Error: (?:TLS key negotiation failed to occur|TLS handshake failed)</match>
+    <description>OpenVPN: TLS handshake did not complete (client name or address not in the expected form)</description>
+  </rule>
+
+  <rule id="134957" level="5" ignore="600">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:MULTI: Connection from .* would exceed new connection frequency limit|Note: --connect-freq-initial \d+ \d+ rate limit exceeded)</match>
+    <description>OpenVPN: more new connections than --connect-freq or --connect-freq-initial allows</description>
+    <mitre>
+      <id>T1499</id>
+    </mitre>
+  </rule>
+
+  <!-- ==============================================================
+       The service itself
+       ============================================================== -->
+
+  <rule id="134960" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?Initialization Sequence Completed</match>
+    <description>OpenVPN started</description>
+  </rule>
+
+  <rule id="134961" level="3">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?SIG(?:TERM|INT)\[[^\]]*\] received, process exiting</match>
+    <description>OpenVPN stopped by a signal</description>
+  </rule>
+
+  <rule id="134962" level="8">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?Exiting due to fatal error$</match>
+    <description>OpenVPN stopped because of a fatal error</description>
+    <group>jt_openvpn_fatal,</group>
+  </rule>
+
+  <rule id="134963" level="10" frequency="5" timeframe="600" ignore="3600">
+    <if_sid>134962</if_sid>
+    <if_matched_group>jt_openvpn_fatal</if_matched_group>
+    <description>[WARN] OpenVPN stopped with a fatal error five times within 10 minutes</description>
+  </rule>
+
+  <rule id="134964" level="7" ignore="600">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?MULTI: (?:no dynamic or static remote --ifconfig address is available|no free --ifconfig-pool addresses are available)</match>
+    <description>OpenVPN: no tunnel address left for a client (address pool exhausted or not configured)</description>
+  </rule>
+
+  <rule id="134965" level="7" ignore="600">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?MULTI: new incoming connection would exceed maximum number of clients</match>
+    <description>OpenVPN: maximum number of clients reached, connections are refused</description>
+  </rule>
+
+  <rule id="134966" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:ERROR: .*route .*command failed|MULTI: Learn FAILED: )</match>
+    <description>OpenVPN: a route could not be set</description>
+  </rule>
+
+  <rule id="134967" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?MULTI: bad source address from client \[</match>
+    <description>OpenVPN: packet with a source address not assigned to the client dropped (missing iroute, or a client leaking LAN traffic)</description>
+  </rule>
+
+  <rule id="134968" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?WARNING: Failed running command \(--[^)]+\): .*exited with error status</match>
+    <description>OpenVPN: a script configured in OpenVPN refused a client or reported an error</description>
+  </rule>
+
+  <rule id="134969" level="7">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?WARNING: (?:Failed running command \(--[^)]+\): (?!.*exited with error status)|(?:client-connect|client-connect-v2|client-disconnect|learn-address) plugin call failed)</match>
+    <description>OpenVPN: a script or plugin configured in OpenVPN could not run</description>
+  </rule>
+
+  <!-- ==============================================================
+       Management interface
+       ============================================================== -->
+
+  <rule id="134970" level="2">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?MANAGEMENT: Client connected from </match>
+    <description>OpenVPN: local client connected to the management interface</description>
+  </rule>
+
+  <!-- The interface can disconnect clients and read passwords. -->
+  <rule id="134971" level="7">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?MANAGEMENT: Client connected from \[AF_INET6?\](?!(?:::ffff:)?127\.|::1[:\]])</match>
+    <description>OpenVPN: connection to the management interface from another host, $(srcip)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134972" level="10">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?MAN: client connection rejected after \d+ failed password attempts</match>
+    <description>[WARN] OpenVPN: management interface closed a connection after failed password attempts</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <!-- ==============================================================
+       Settings OpenVPN itself warns about
+       ============================================================== -->
+
+  <rule id="134975" level="5">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:WARNING: (?:No server certificate verification method has been enabled|POTENTIALLY DANGEROUS OPTION |--ns-cert-type is DEPRECATED|INSECURE cipher |cipher with small block size in use|the current --script-security setting may allow passwords|file '.*' is group or others accessible|you are using chroot without specifying user and group)|Compression for receiving enabled)</match>
+    <description>OpenVPN: the configuration contains a setting OpenVPN warns about (see the full line)</description>
+  </rule>
+
+  <rule id="134976" level="7">
+    <if_sid>134900</if_sid>
+    <match type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? |(?!(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )[^'\[\]]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? )?(?:WARNING: (?:You have disabled Replay Protection|You have disabled Crypto IVs|Using --management on a TCP port WITHOUT passwords)|\*+ WARNING \*+: '--(?:cipher|auth) none' was specified)</match>
+    <description>OpenVPN: a protection is switched off in the configuration (see the full line)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <!-- ==============================================================
+       OpenVPN Access Server (texts from the vendor's list of login errors)
+       ============================================================== -->
+
+  <rule id="134980" level="5">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">password verification failed or authentication failed|no stored password digest found in authcred attributes</match>
+    <description>OpenVPN Access Server: login refused</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>jt_openvpn_as_failed,</group>
+  </rule>
+
+  <rule id="134981" level="5">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">user account suspended|DENY: user in deny list|User access denied|username-only match fail</match>
+    <description>OpenVPN Access Server: login refused by an access rule or a suspended account</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134982" level="5">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">Google Authenticator (?:code is incorrect|must be set up)</match>
+    <description>OpenVPN Access Server: wrong or missing one-time code</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134983" level="8">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">user temporarily locked out due to multiple authentication failures</match>
+    <description>OpenVPN Access Server: account locked after repeated failed logins</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134984" level="8" frequency="10" timeframe="300" ignore="600">
+    <if_sid>134980</if_sid>
+    <if_matched_group>jt_openvpn_as_failed</if_matched_group>
+    <description>OpenVPN Access Server: ten refused logins within 5 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134985" level="7" ignore="600">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">Invalid credentials, facility=admin_bind|OpenVPN daemon job Queue size \(~\d+\) at or above limit</match>
+    <description>OpenVPN Access Server: the directory service account or the authentication queue has a problem, logins fail for everyone</description>
+  </rule>
+
+  <!-- The next two keep what the built-in 81801 and 81803 show. -->
+  <rule id="134986" level="3">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">Peer Connection Initiated with</match>
+    <description>OpenVPN Access Server: TLS session established with a client (see the full line)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134987" level="4">
+    <if_sid>134901</if_sid>
+    <match type="pcre2">TLS (?:Auth )?Error</match>
+    <description>OpenVPN Access Server: TLS error (see the full line)</description>
+  </rule>
+
+  <!-- ==============================================================
+       Files under /etc/openvpn (file integrity monitoring)
+       ============================================================== -->
+
+  <rule id="134990" level="1">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/openvpn/(?:.*/)?(?:[^/]*status[^/]*\.log|openvpn-status[^/]*|ipp\.txt|openvpn\.log)$</field>
+    <description>OpenVPN: status or address file rewritten by the server: $(file)</description>
+  </rule>
+
+  <rule id="134991" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:.*/)?[^/]+\.(?:conf|ovpn)$</field>
+    <description>OpenVPN: configuration changed: $(file)</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134992" level="5">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:[^/]+/)?(?:ccd[^/]*|client-config[^/]*)/[^/]+$</field>
+    <description>OpenVPN: per-client settings changed: $(file)</description>
+  </rule>
+
+  <rule id="134993" level="3">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/.*(?:/(?:issued|reqs|certs_by_serial|revoked|private)/.*|/(?:index\.txt|serial)[^/]*|\.(?:crt|key|pem|csr|req|p12))$</field>
+    <description>OpenVPN: certificate store changed (certificate issued or revoked): $(file)</description>
+  </rule>
+
+  <rule id="134994" level="8">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:.*/)?(?:ca|server[^/]*|ta|tc|tls-?(?:auth|crypt)[^/]*|static)\.(?:crt|key|pem)$</field>
+    <description>OpenVPN: CA certificate, server key or tls-crypt key changed or deleted: $(file)</description>
+    <mitre>
+      <id>T1552.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="134995" level="8">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:.*/)?crl[^/]*\.pem$</field>
+    <description>OpenVPN: certificate revocation list deleted: $(file)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <!-- Scripts named in up, down, client-connect or auth-user-pass-verify run on every start or login. -->
+  <rule id="134996" level="8">
+    <if_sid>550,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:.*\.(?:sh|bash|py|pl|rb|lua|php|so)|(?:.*/)?(?:scripts?|bin|plugins?)/.*)$</field>
+    <description>OpenVPN: script in the OpenVPN directory added or changed: $(file)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="134997" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/openvpn/(?:.*/)?(?:psw-file|passwd[^/]*|htpasswd|users?(?:\.(?:txt|db|sql))?|credentials[^/]*|auth[^/]*\.txt|otp-secrets)$</field>
+    <description>OpenVPN: password file changed: $(file)</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="134998" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/usr/local/openvpn_as/etc/as\.conf$</field>
+    <description>OpenVPN Access Server: basic configuration changed: $(file)</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+
+</group>

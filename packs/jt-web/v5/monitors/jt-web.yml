@@ -78,3 +78,15 @@
   window: 5m
   group_by: [source.ip]
   count: 5
+
+# 4.x 133025: five discovery tools (133024), each different from the one before, under one account of
+# one host within 120 seconds. Here five or more different programs (process.name, so the applets of
+# busybox count separately) within the window: the same tool many times does not count.
+- id: '133025'
+  title: "jt-web: a web service account ran five or more different discovery tools in 5 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-web-133024}
+  window: 5m
+  group_by: [host.hostname, user.id]
+  distinct: {field: process.name, gte: 5}

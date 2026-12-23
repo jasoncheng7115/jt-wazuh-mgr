@@ -1993,7 +1993,7 @@
   - jt.rule.133155
   - jt.pack.jt-php
 - metadata:
-    title: 'The web server''s PHP started {{process.executable}}: {{process.command_line}}'
+    title: 'The web server''s PHP started {{process.executable}}'
     author: Jason Tools
     description: 'Sysmon process creation: php-cgi.exe, php-win.exe, httpd.exe (mod_php) or lsphp.exe started a shell, script host or discovery tool: a web shell at work (PHP''s exec(),
       system(), shell_exec() and backticks start cmd.exe /c). 4.x level 12, mailed.'
@@ -2140,7 +2140,7 @@
   - jt.rule.133160
   - jt.pack.jt-php
 - metadata:
-    title: 'php.exe started {{process.executable}}: {{process.command_line}}'
+    title: 'php.exe started {{process.executable}}'
     author: Jason Tools
     description: 'php.exe is also the command line (composer, artisan, scheduled jobs), which starts git and cmd as a matter of course: recorded, not mailed.'
     references:
@@ -2238,7 +2238,7 @@
   - jt.rule.133161
   - jt.pack.jt-php
 - metadata:
-    title: 'The web server account ran {{process.executable}}'
+    title: 'The web server account ran a program: {{process.executable}}'
     author: Jason Tools
     description: 'auditd (the agent group''s jt-php.rules, key jt_php_exec): a program started by the web server account outside a login session (auid unset: the web server, not a person
       running sudo -u www-data or its cron jobs).'
@@ -2337,7 +2337,7 @@
   - jt.rule.133170
   - jt.pack.jt-php
 - metadata:
-    title: 'The web server account ran {{process.executable}}: {{process.command_line}}'
+    title: 'The web server account ran a shell or system tool: {{process.executable}}'
     author: Jason Tools
     description: 'auditd: the web server account started a shell, a downloader, an interpreter or a discovery command, what a web shell runs first. PHP mail() starting "sh -c sendmail
       ..." (4.x 133172, level 2) is left out. 4.x level 12, mailed.'

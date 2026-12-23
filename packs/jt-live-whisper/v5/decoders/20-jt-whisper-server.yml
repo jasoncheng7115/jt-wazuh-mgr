@@ -1,0 +1,60 @@
+# jt-live-whisper GPU server, remote-update lines of /tmp/jt-whisper-server.log. The pack's agent group
+# sends only the lines that begin with [更新] and gives them a syslog header with the program name
+# jt-whisper-server (out_format). They are plain text:
+#   [更新] 拒絕 <code> 來自 <address>
+#   [更新] 排定 <old> → <new>，來自 <address>，<when>
+#   [更新] <old> → <new>，來自 <address>，備份 <file>，重啟
+#   [更新] 放棄這次更新（<reason>），恢復收件
+# Every pattern covers the whole line; a line that does not fit exactly keeps no field.
+#
+# Field use
+#   event.action     gpu-update-unauthorized (code unauthorized) | gpu-update-refused (other codes) |
+#                    gpu-update-scheduled | gpu-updated | gpu-update-abandoned | other
+#   error.code       the code of a refusal
+#   source.address   the address the line names
+#   service.version  the new version
+#   event.reason     why an update was given up, or when a scheduled one takes place
+name: decoder/jt-whisper-server/0
+enabled: true
+metadata:
+  title: jt-live-whisper GPU server
+  author: Jason Tools
+  description: Remote program updates of the jt-live-whisper GPU server (refused, scheduled, done, given up).
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-whisper-server'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-live-whisper
+      - event.dataset: jt-live-whisper.gpu-server
+      - service.type: jt-live-whisper
+      - event.action: other
+  - check: "regex_match($message, '^[[]更新[]] 拒絕 [a-z_]{3,40} 來自 [0-9A-Fa-f.:]+$')"
+    map:
+      - event.action: gpu-update-refused
+      - event.outcome: failure
+      - error.code: "regex_extract($message, '^[[]更新[]] 拒絕 ([a-z_]+) 來自 ')"
+      - source.address: "regex_extract($message, ' 來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')"
+  - check: "$event.action == 'gpu-update-refused' AND $error.code == 'unauthorized'"
+    map:
+      - event.action: gpu-update-unauthorized
+  - check: "regex_match($message, '^[[]更新[]] 排定 [0-9A-Za-z.+-]+ → [0-9A-Za-z.+-]+，來自 [0-9A-Fa-f.:]+，[^，]+$')"
+    map:
+      - event.action: gpu-update-scheduled
+      - service.version: "regex_extract($message, ' → ([0-9A-Za-z.+-]+)，')"
+      - source.address: "regex_extract($message, '，來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)，')"
+      - event.reason: "regex_extract($message, '，([^，]+)$')"
+  - check: "regex_match($message, '^[[]更新[]] [0-9][0-9A-Za-z.+-]* → [0-9A-Za-z.+-]+，來自 [0-9A-Fa-f.:]+，備份 [0-9A-Za-z._-]+，重啟$')"
+    map:
+      - event.action: gpu-updated
+      - event.outcome: success
+      - service.version: "regex_extract($message, ' → ([0-9A-Za-z.+-]+)，')"
+      - source.address: "regex_extract($message, '，來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)，')"
+  - check: "regex_match($message, '^[[]更新[]] 放棄這次更新（.*），恢復收件$')"
+    map:
+      - event.action: gpu-update-abandoned
+      - event.outcome: failure
+      - event.reason: "regex_extract($message, '^[[]更新[]] 放棄這次更新（(.*)），恢復收件$')"

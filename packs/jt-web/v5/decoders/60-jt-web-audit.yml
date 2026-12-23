@@ -1,0 +1,117 @@
+# Programs started and connections opened by web service accounts: auditd events that carry one of the
+# keys of agent/jt-web.rules (jt_web_exec, jt_web_app, jt_web_connect), the agent's one-line form
+# (type=SYSCALL ... type=EXECVE ... type=CWD ... type=PATH ... type=PROCTITLE ...).
+# The standard auditd integration keeps its own copy of every event. It maps neither uid, nor the
+# PATH records, nor SOCKADDR, which the 4.x rules 133031, 133032, 133025 and 133039 need, so this
+# decoder reads those lines again and settles on ONE event.action (one finding per event):
+#   program-started         4.x 133014    jt_web_exec, any other program
+#   remote-tool             4.x 133028    jt_web_app, download, remote access or privilege tool
+#   discovery-tool          4.x 133024    whoami, id, uname ... (counted by monitor 133025)
+#   shell-started           4.x 133017    jt_web_exec, a shell or interpreter
+#   known-helper            4.x 133016    a shell starting one known helper (mail, image, PDF)
+#   download-tool           4.x 133027    jt_web_exec
+#   discovery-command       4.x 133019    jt_web_exec
+#   own-file-started        4.x 133032    jt_web_exec, the program belongs to the account
+#   service-started         4.x 133018    the parent is systemd
+#   temporary-file-started  4.x 133031    from /tmp, /var/tmp, /dev/shm or an upload directory
+#   network-channel         4.x 133026    netcat, socat or the network devices of bash
+#   account-tool            4.x 133029    useradd, usermod ...
+#   shell-connected         4.x 133039    jt_web_connect, not to the host itself
+# An event with none of them (jt_web_app starting its ordinary helpers, a loopback connection) is
+# discarded in this space. The key, the account and the program come from the SYSCALL record, read
+# field by field from the start of the line: the kernel writes a name holding a quote or a space as
+# hexadecimal, so arguments cannot stand in for them.
+# user.id = uid, file.path / file.uid = the executed file (PATH item 0) and its owner.
+name: decoder/jt-web-audit/0
+enabled: true
+metadata:
+  title: jt-web programs started by web service accounts
+  author: Jason Tools
+  description: auditd events with the keys jt_web_exec, jt_web_app and jt_web_connect, classified as the jt-web 4.x rules do.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: 'regex_match($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?key="jt_web_(?:exec|app|connect)"'')'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-web
+      - event.dataset: jt-web.audit
+      - event.category: array_append(process)
+      - message: $event.original
+      - rule.name: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?key="(jt_web_[a-z]+)"'')'
+      - process.name: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?comm="([^"]*)"'')'
+      - process.executable: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?exe="([^"]*)"'')'
+      - _tmp.uid: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?uid=(\\d+) '')'
+      - user.effective.id: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?euid=(\\d+) '')'
+      - _tmp.ppid: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?ppid=(\\d+) '')'
+      - _tmp.pid: 'regex_extract($event.original, ''^type=SYSCALL msg=audit\\([0-9.:]+\\): (?:[A-Za-z0-9_]+=(?:"[^"]*"|[^" ]*) )*?pid=(\\d+) '')'
+      - process.working_directory: 'regex_extract($event.original, '' type=CWD msg=audit\\([0-9.:]+\\): *cwd="([^"]*)"'')'
+      - file.path: 'regex_extract($event.original, '' type=PATH msg=audit\\([0-9.:]+\\): item=0 name="([^"]*)" '')'
+      - file.uid: 'regex_extract($event.original, '' type=PATH msg=audit\\([0-9.:]+\\): item=0 name=[^ ]+ (?:[a-z_]+=[^ ]+ )*?ouid=(\\d+)'')'
+      - _tmp.saddr: 'regex_extract($event.original, '' type=SOCKADDR msg=audit\\([0-9.:]+\\): saddr=([0-9A-F]+)'')'
+  - check: exists($_tmp.uid)
+    map:
+      - user.id: $_tmp.uid
+  - check: exists($_tmp.ppid)
+    map:
+      - process.parent.pid: parse_long($_tmp.ppid)
+  - check: exists($_tmp.pid)
+    map:
+      - process.pid: parse_long($_tmp.pid)
+  - check: exists($wazuh.agent.host.hostname)
+    map:
+      - host.hostname: $wazuh.agent.host.hostname
+  - check: "NOT exists($host.hostname) AND exists($wazuh.agent.name)"
+    map:
+      - host.hostname: $wazuh.agent.name
+  # From here on the later match wins: lowest 4.x level first.
+  - check: '$rule.name == ''jt_web_exec'''
+    map:
+      - event.action: program-started
+  - check: '$rule.name == ''jt_web_app'' AND regex_match($process.name, ''^(?:curl|wget|ftp|tftp|scp|sftp|ssh|telnet|sudo|su|pkexec|doas)$'')'
+    map:
+      - event.action: remote-tool
+  - check: '($rule.name == ''jt_web_exec'' OR $rule.name == ''jt_web_app'') AND regex_match($process.name, ''^(?:whoami|id|who|w|last|groups|getent|uname|hostname|ifconfig|ip|arp|route|lsb_release)$'')'
+    map:
+      - event.action: discovery-tool
+  - check: '$rule.name == ''jt_web_exec'' AND regex_match($process.executable, ''/(?:(?:ba|da|z|k|c|tc|a|mk)?sh|fish|busybox|perl[\\d.]*|python[\\d.]*|ruby[\\d.]*|php[\\d.]*|lua[\\d.]*|node|nodejs)$'')'
+    map:
+      - event.action: shell-started
+  # One known helper and nothing else (the 4.x lookahead over the hexadecimal text became a list of
+  # allowed bytes: no line feed, carriage return, $ & ; < > ` | except in 2>&1).
+  - check: '$event.action == ''shell-started'' AND regex_match($event.original, '' type=EXECVE msg=audit\\([0-9.:]+\\): argc=3 a0="(?:/usr/bin/|/bin/)?(?:sh|dash|bash)" a1="-c" a2=(?:"(?:/usr/bin/|/usr/sbin/|/usr/lib/|/usr/local/bin/)?(?:convert|cronolog|ffmpeg|ffprobe|identify|magick|pdftotext|rotatelogs|sendmail|wkhtmltopdf)"|(?:2F7573722F62696E2F|2F7573722F7362696E2F|2F7573722F6C69622F|2F7573722F6C6F63616C2F62696E2F)?(?:636F6E76657274|63726F6E6F6C6F67|66666D706567|666670726F6265|6964656E74696679|6D616769636B|706466746F74657874|726F746174656C6F6773|73656E646D61696C|776B68746D6C746F706466)20(?:323E2631|0[0-9BCEF]|1[0-9A-F]|2[0-35789A-F]|3[0-9ADF]|[45][0-9A-F]|6[1-9A-F]|7[0-9ABDEF]|[89A-F][0-9A-F])*)(?:\\s|$)'')'
+    map:
+      - event.action: known-helper
+  - check: '$rule.name == ''jt_web_exec'' AND regex_match($process.name, ''^(?:curl|wget|fetch|ftp|tftp|scp|sftp|ssh|rsync|telnet|lwp-request|aria2c|chattr|base64|gcc|cc|make)$'')'
+    map:
+      - event.action: download-tool
+  - check: '$rule.name == ''jt_web_exec'' AND regex_match($process.name, ''^(?:whoami|id|who|w|last|lastlog|groups|getent|ifconfig|ip|ss|netstat|arp|route|crontab|find|nmap|sudo|su|pkexec|doas)$'')'
+    map:
+      - event.action: discovery-command
+  - check: '$rule.name == ''jt_web_exec'' AND exists($file.uid) AND $_tmp.uid != ''0'' AND string_eq($file.uid, $_tmp.uid)'
+    map:
+      - event.action: own-file-started
+  # Started by systemd: the service itself.
+  - check: '$process.parent.pid == 1 AND ($event.action == ''own-file-started'' OR $event.action == ''shell-started'' OR $event.action == ''known-helper'')'
+    map:
+      - event.action: service-started
+  - check: '($rule.name == ''jt_web_exec'' OR $rule.name == ''jt_web_app'') AND (regex_match($process.executable, ''^(?:/tmp|/var/tmp|/dev/shm)/'') OR regex_match($file.path, ''^(?:(?:/tmp|/var/tmp|/dev/shm)/|/.*/uploads?/)'') OR (regex_match($process.working_directory, ''^(?:/tmp|/var/tmp|/dev/shm)(?:/|$)'') AND regex_match($file.path, ''^[^/]'')))'
+    map:
+      - event.action: temporary-file-started
+  - check: '($rule.name == ''jt_web_exec'' OR $rule.name == ''jt_web_app'') AND (regex_match($process.name, ''^(?:nc|ncat|netcat|nc\\.openbsd|nc\\.traditional|socat)$'') OR regex_match($event.original, '' a\\d+="[^"]*/dev/(?:tcp|udp)/'') OR regex_match($event.original, '' a\\d+=(?:[0-9A-F]{2})*?2F6465762F(?:746370|756470)2F''))'
+    map:
+      - event.action: network-channel
+  - check: '($rule.name == ''jt_web_exec'' OR $rule.name == ''jt_web_app'') AND regex_match($process.name, ''^(?:useradd|adduser|usermod|groupadd|addgroup|gpasswd|chpasswd|newusers|vipw|visudo)$'')'
+    map:
+      - event.action: account-tool
+  - check: '$rule.name == ''jt_web_connect'' AND exists($_tmp.saddr) AND regex_match($_tmp.saddr, ''^(?:0200[0-9A-F]{12}|0A00[0-9A-F]{44})'') AND regex_not_match($_tmp.saddr, ''^(?:0200[0-9A-F]{4}(?:7F|00000000)|0A00[0-9A-F]{12}(?:0{31}1|0{20}FFFF7F))'')'
+    map:
+      - event.action: shell-connected
+      - event.category: array_append(network)
+  - check: "NOT exists($event.action)"
+    map:
+      - wazuh.space.event_discarded: discard_event()
+  - map:
+      - _tmp: delete()

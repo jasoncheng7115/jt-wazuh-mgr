@@ -49,6 +49,7 @@ DEFAULTS = {
     'auto_analysis_per_hour': 6,  # automatic analyses of new incidents, at most this many an hour
     'auto_block': False,          # block automatically: malicious + high confidence, source address only
     'auto_block_per_hour': 5,
+    'compact_history': False,     # long chats: the model summarises the earlier part (ai_compact)
     'chat_max_rounds': 8,         # model turns of one answer that may call tools
     'chat_max_range_days': 90,    # the longest time range one chat search reads
     'chat_retention_days': 180,   # conversations not touched this long go (0 = keep); pinned ones stay
@@ -154,7 +155,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if url and not re.match(r'^https?://[A-Za-z0-9.\[\]:-]+(/[^\s]*)?$', url):
             return None, 'The dashboard address must start with https:// (or http://)'
         out['dashboard_url'] = url[:300]
-    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled', 'auto_close'):
+    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled', 'auto_close', 'compact_history'):
         if k in new:
             out[k] = bool(new[k])
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):
@@ -305,6 +306,9 @@ def _db():
                 'PRIMARY KEY (kind, value))')
     con.execute('CREATE TABLE IF NOT EXISTS incident_state (rule_id TEXT, agent_id TEXT, status TEXT, reason TEXT, '
                 'analysis_id INTEGER, by TEXT, ts REAL, until REAL, PRIMARY KEY (rule_id, agent_id))')
+    con.execute('CREATE TABLE IF NOT EXISTS chat_schedule (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, username TEXT, '
+                'llm TEXT, lang TEXT, question TEXT, cron TEXT, recipients TEXT, notify INTEGER, enabled INTEGER, '
+                'created REAL, last_status TEXT, last_error TEXT, last_conversation_id INTEGER, last_run REAL)')
     try:
         os.chmod(path, 0o600)
     except OSError:
@@ -546,26 +550,34 @@ def list_analyses(limit: int = 50, rule_id: str = '', agent_id: str = '') -> lis
 # too: their answers kept tool records in `tools`, and an answer that failed was a row with no text.
 
 MAX_PINNED = 5
-_CONV_EXTRA = (('pinned_at', 'REAL'), ('server', 'TEXT'))
+_CONV_EXTRA = (('pinned_at', 'REAL'), ('server', 'TEXT'), ('compact', 'TEXT'), ('compact_upto', 'INTEGER'))
 _MSG_EXTRA = (('calls', 'TEXT'), ('chart_ideas', 'TEXT'), ('truncated', 'INTEGER'), ('stopped_at', 'REAL'),
               ('llm', 'TEXT'), ('notes', 'TEXT'))
 _STATE_EXTRA = (('basis', 'TEXT'),)
 _PROP_EXTRA = (('verify', 'TEXT'),)
+_CASE_EXTRA = (('note', 'TEXT'), ('source', 'TEXT'))        # a case made from a conversation
 _migrated = set()
+_migrate_lock = threading.Lock()
 
 
 def _migrate(con) -> None:
     path = os.path.join(data_dir(), 'ai.db')
     if path in _migrated:
         return
+    with _migrate_lock:         # the scheduler and the first request may both be first
+        if path not in _migrated:
+            _add_columns(con)
+            _migrated.add(path)
+
+
+def _add_columns(con) -> None:
     for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA), ('incident_state', _STATE_EXTRA),
-                        ('proposal', _PROP_EXTRA)):
+                        ('proposal', _PROP_EXTRA), ('ai_case', _CASE_EXTRA)):
         have = {r[1] for r in con.execute('PRAGMA table_info(%s)' % table)}
         for name, typ in cols:
             if name not in have:
                 con.execute('ALTER TABLE %s ADD COLUMN %s %s' % (table, name, typ))
     con.commit()
-    _migrated.add(path)
 
 
 def _iso(ts) -> str:
@@ -603,10 +615,15 @@ def chat_new_conv(user: str, title: str, server: str = '') -> int:
 
 
 def chat_get_conv(conv_id: int) -> dict | None:
-    rows = _read('SELECT id, user, ts, updated, title, pinned_at, server FROM chat_conv WHERE id=?', (int(conv_id),))
+    rows = _read('SELECT id, user, ts, updated, title, pinned_at, server, compact, compact_upto FROM chat_conv WHERE id=?', (int(conv_id),))
     if not rows:
         return None
-    return dict(zip(('id', 'user', 'ts', 'updated', 'title', 'pinned_at', 'server'), rows[0]))
+    return dict(zip(('id', 'user', 'ts', 'updated', 'title', 'pinned_at', 'server', 'compact', 'compact_upto'), rows[0]))
+
+
+def chat_set_compact(conv_id: int, text: str, upto: int) -> None:
+    """The summary of the earlier part of a conversation and the last message it covers."""
+    _write('UPDATE chat_conv SET compact=?, compact_upto=? WHERE id=?', (text, int(upto), int(conv_id)))
 
 
 def chat_list(user: str, limit: int = 50, q: str = '') -> list:
@@ -695,6 +712,7 @@ def chat_get(conv_id: int, user: str) -> dict | None:
     return {'id': conv['id'], 'title': conv['title'] or '', 'server': conv.get('server') or '',
             'created_at': _iso(conv['ts']), 'updated_at': _iso(conv['updated']),
             'pinned_at': _iso(conv['pinned_at']) if conv.get('pinned_at') else None,
+            **({'compact': {'text': conv['compact'], 'upto': int(conv.get('compact_upto') or 0)}} if conv.get('compact') else {}),
             'messages': chat_messages(conv['id'])}
 
 

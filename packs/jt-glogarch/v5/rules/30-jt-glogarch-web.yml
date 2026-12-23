@@ -1,0 +1,95 @@
+# jt-glogarch rules for Wazuh 5.x, part 3: requests to the web interface (access log). source.ip is the
+# client as the server sees it: with a reverse proxy on another host it is the address of the proxy.
+
+- metadata:
+    title: "jt-glogarch: an archive was deleted by hand in the web interface from {{source.ip}} ({{url.original}})"
+    author: Jason Tools
+    description: "Retention deletes files without such a request."
+    references: ["Migrated from jt-glogarch 4.x rule 134551"]
+  sigma_id: jt-glogarch-134551
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.access"
+      event.action: "archive-deleted-by-hand"
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+    subtechnique: {id: [T1070.004], name: [File Deletion]}
+  tags: [jt.rule.134551, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a deletion of old archives was started by hand from {{source.ip}} ({{url.original}})"
+    author: Jason Tools
+    description: "A dry run is not reported."
+    references: ["Migrated from jt-glogarch 4.x rule 134553"]
+  sigma_id: jt-glogarch-134553
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.access"
+      event.action: "cleanup-by-hand"
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1070], name: [Indicator Removal]}
+    subtechnique: {id: [T1070.004], name: [File Deletion]}
+  tags: [jt.rule.134553, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a login from {{source.ip}} was refused (wrong name or password, or an expired login page)"
+    author: Jason Tools
+    description: "The browser is sent to this address after a refused login."
+    references: ["Migrated from jt-glogarch 4.x rule 134556"]
+  sigma_id: jt-glogarch-134556
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.access"
+      event.action: "login-refused"
+  tags: [jt.rule.134556, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: a request to the MCP interface from {{source.ip}} was refused (HTTP {{http.response.status_code}})"
+    author: Jason Tools
+    description: "No token or a wrong one, or the interface is off."
+    references: ["Migrated from jt-glogarch 4.x rule 134558"]
+  sigma_id: jt-glogarch-134558
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.access"
+      event.action: "mcp-refused"
+  tags: [jt.rule.134558, jt.pack.jt-glogarch]
+
+- metadata:
+    title: "jt-glogarch: the MCP interface limits {{source.ip}}: too many requests or refused tokens"
+    author: Jason Tools
+    description: "HTTP 429."
+    references: ["Migrated from jt-glogarch 4.x rule 134559"]
+  sigma_id: jt-glogarch-134559
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-glogarch}
+  detection:
+    condition: selection
+    selection:
+      event.dataset: "glogarch.access"
+      event.action: "mcp-limited"
+  tags: [jt.rule.134559, jt.pack.jt-glogarch]

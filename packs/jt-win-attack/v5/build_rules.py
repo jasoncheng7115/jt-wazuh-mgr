@@ -9,6 +9,11 @@ anchored on the whole value, no \\b \\s \\d, no look-around) written in lower ca
   {M}  \\b.*\\b between two words:                                              [^A-Za-z0-9_](.*[^A-Za-z0-9_])?
   {S}  whitespace (space or tab)
   {O}  a Windows option prefix (- / and the like): any character that is not a word character or space
+  {D}  an option prefix as a class of its own, - or slash (the class [,-0] holds , - . slash 0): used
+       where {O} would also take the space in front of a word
+  {P}  what may stand before a PowerShell command: whitespace, a quote, ( ; | { = , ` &
+  {Q}  what may stand after it: whitespace, a quote, ( ) ; | $ ` &
+  {1}  the program at the start of a command line (quoted or not)
   \\    a literal backslash -> [\\]   (a backslash in the value is matched literally by the detector,
                                      but the value must still be a valid Java regex)
 A slash cannot be written at all (the detector's query parser ends the expression there): use . or {O}.
@@ -23,7 +28,9 @@ import yaml
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rules', 'jt-win-attack.yml')
 W = 'A-Za-z0-9_'
 TOK = {'{B}': '(.*[^%s])?' % W, '{E}': '([^%s].*)?' % W, '{M}': '[^%s](.*[^%s])?' % (W, W),
-       '{S}': '[^!-~]', '{O}': '[^%s"\']' % W}
+       '{S}': '[^!-~]', '{O}': '[^%s"\']' % W, '{D}': '[,-0]',
+       '{P}': '([^!-~]|["\'(;|{=,`&])', '{Q}': '([^!-~]|["\'();|$`&])',
+       '{1}': '("[^"]*"|[!#-~][!-~]*)'}
 
 
 def rx(t):
@@ -231,6 +238,17 @@ def cmd(*tmpl):
     return {'process.command_line|re': [rx(t) for t in tmpl] if len(tmpl) > 1 else rx(tmpl[0])}
 
 
+def tool(name, *args):
+    """(main, renamed) conditions: args is the first thing given to the program.
+
+    A regular expression alone cannot say "at the start of the command line" in logtest, which
+    searches. So the main rule reads the arguments after the tool's own name, and only when the
+    command line does not hold that name (it is chosen by the caller) after the first word."""
+    named = ["{B}%s([.]exe)?[\"']?{S}+%s" % (name, a) for a in args]
+    first = ['{1}{S}+' + a for a in args]
+    return OR(cmd(*named), AND(cmd(*first), NOT(cmd('.*%s.*' % name)))), cmd(*first)
+
+
 def parent(*names):
     return {'process.parent.executable|re': ci_file(names)}
 
@@ -252,119 +270,135 @@ VSS = OR(cmd('{B}delete{S}+shadows{E}'),
          AND(cmd("{B}resize{S}+shadowstorage[^%s].*.maxsize=[\"']?[0-9].*" % W),
              NOT(cmd("{B}.*maxsize=[\"']?([0-9]+{S}*(gb|tb|pb|eb|%)|[0-9]{4,}{S}*mb).*".replace('{B}', '')))))
 rule('134001', 13, 'proc', ['vssadmin'], AND(img('vssadmin'), VSS),
-     '[HIGH] Shadow copies deleted or shrunk with vssadmin, a ransomware step: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Shadow copies deleted or shrunk with vssadmin, a ransomware step: started by {{process.parent.executable}} as {{user.name}}',
      'vssadmin deletes the shadow copies or shrinks the shadow storage below 1000 MB (which deletes the existing copies), the step ransomware takes before encrypting.',
      ['T1490'])
-rule('134002', 13, 'proc', ['vssadmin'], AND(orig('vssadmin.exe'), VSS),
-     '[HIGH] Shadow copies deleted or shrunk with a renamed vssadmin, a ransomware step: {{process.executable}} {{process.command_line}}',
+rule('134002', 13, 'proc', ['vssadmin'], AND(orig('vssadmin.exe'), NOT(img('vssadmin')), VSS),
+     '[HIGH] Shadow copies deleted or shrunk with a renamed vssadmin, a ransomware step: {{process.executable}} started by {{process.parent.executable}}',
      'A copy of vssadmin under another name (recognised by the OriginalFileName in its version information) deletes or shrinks the shadow copies.',
      ['T1490', 'T1036'])
 rule('134003', 13, 'proc', None,
-     cmd('{B}shadowcopy{M}delete{E}',
+     cmd("{B}wmic([.]exe)?[\"']?{S}+(.*{S})?[\"']?(win32_)?shadowcopy[\"']?{S}+([^|;&]*{S})?[\"']?delete{E}",
+         "{1}{S}+[\"']?(win32_)?shadowcopy[\"']?{S}+([^|;&]*{S})?[\"']?delete{E}",
+         '{B}shadowcopy{S}+delete({S}[^|]*)?[|]{S}*wmic.*',
          '.*win32_shadowcopy.*([.]delete[(]|[^%s]delete[(][)]|remove-ciminstance|remove-wmiobject|[|]{S}*(rcim|rwmi)([^%s].*)?).*' % (W, W)),
-     '[HIGH] Shadow copies deleted through WMI, a ransomware step: {{process.executable}} {{process.command_line}}',
+     '[HIGH] Shadow copies deleted through WMI, a ransomware step: {{process.executable}} started by {{process.parent.executable}}',
      'wmic shadowcopy delete, or PowerShell deleting Win32_ShadowCopy objects (Delete(), Remove-CimInstance, Remove-WmiObject). Listing shadow copies does not match.',
      ['T1490'])
 WBA = ('{B}delete{S}+(catalog|systemstatebackup|backup){E}',)
 rule('134004', 13, 'proc', ['wbadmin'], AND(img('wbadmin'), cmd(*WBA)),
-     '[HIGH] Windows backup catalogue or backups deleted with wbadmin: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Windows backup catalogue or backups deleted with wbadmin: started by {{process.parent.executable}} as {{user.name}}',
      'wbadmin delete catalog, delete systemstatebackup or delete backup: the backups a recovery would need are gone.',
      ['T1490'])
-rule('134005', 13, 'proc', ['wbadmin'], AND(orig('wbadmin.exe'), cmd(*WBA)),
-     '[HIGH] Windows backup catalogue or backups deleted with a renamed wbadmin: {{process.executable}} {{process.command_line}}',
+rule('134005', 13, 'proc', ['wbadmin'], AND(orig('wbadmin.exe'), NOT(img('wbadmin')), cmd(*WBA)),
+     '[HIGH] Windows backup catalogue or backups deleted with a renamed wbadmin: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of wbadmin deletes the backup catalogue or backups.',
      ['T1490', 'T1036'])
 BCD = ("{B}recoveryenabled{S}+[\"']?(no|off|0|false){E}", "{B}bootstatuspolicy{S}+[\"']?ignoreallfailures{E}")
 rule('134006', 13, 'proc', ['bcdedit'], AND(img('bcdedit'), cmd(*BCD)),
-     '[HIGH] Windows boot recovery switched off with bcdedit: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Windows boot recovery switched off with bcdedit: started by {{process.parent.executable}} as {{user.name}}',
      'bcdedit sets recoveryenabled No or bootstatuspolicy ignoreallfailures, so Windows cannot start its recovery environment.',
      ['T1490'])
-rule('134007', 13, 'proc', ['bcdedit'], AND(orig('bcdedit.exe'), cmd(*BCD)),
-     '[HIGH] Windows boot recovery switched off with a renamed bcdedit: {{process.executable}} {{process.command_line}}',
+rule('134007', 13, 'proc', ['bcdedit'], AND(orig('bcdedit.exe'), NOT(img('bcdedit')), cmd(*BCD)),
+     '[HIGH] Windows boot recovery switched off with a renamed bcdedit: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of bcdedit switches off boot recovery.',
      ['T1490', 'T1036'])
 
 # ---- event logs
-WEV = (".*{S}[\"']?(cl|clear-log)[\"']?{S}.*", '.*{S}(sl|set-log){S}.*{O}e(nabled)?:(false|0){E}')
-rule('134010', 12, 'proc', ['wevtutil'], AND(img('wevtutil'), cmd(*WEV)),
-     '[HIGH] Event log cleared or disabled with wevtutil: {{process.command_line}} by {{user.name}}',
+WEV, WEV2 = tool('wevtutil', "({D}[!-~]+{S}+)*[\"']?((cl|clear-log)[\"']?{S}.*|(sl|set-log)[\"']?{S}"
+                 "(.*({S}|[\"']))?{D}e(nabled)?:[\"']?(false|0){E})")
+rule('134010', 12, 'proc', ['wevtutil'], AND(img('wevtutil'), WEV),
+     '[HIGH] Event log cleared or disabled with wevtutil: started by {{process.parent.executable}} as {{user.name}}',
      'wevtutil cl / clear-log empties a channel (Sysmon, PowerShell, System, ...); sl /e:false switches one off.',
      ['T1070.001', 'T1562.002'])
-rule('134011', 12, 'proc', ['wevtutil'], AND(orig('wevtutil.exe'), cmd(*WEV)),
-     '[HIGH] Event log cleared or disabled with a renamed wevtutil: {{process.executable}} {{process.command_line}}',
+rule('134011', 12, 'proc', ['wevtutil'], AND(orig('wevtutil.exe'), NOT(img('wevtutil')), WEV2),
+     '[HIGH] Event log cleared or disabled with a renamed wevtutil: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of wevtutil clears or disables an event log.',
      ['T1070.001', 'T1036'])
 rule('134012', 12, 'proc', None,
-     cmd('{B}(clear-eventlog|remove-eventlog|clear-winevent){E}', '.*[.]clearlog[(].*'),
-     '[HIGH] Event log cleared from PowerShell or .NET: {{process.executable}} {{process.command_line}}',
+     cmd('.*{P}(clear-eventlog|remove-eventlog|clear-winevent)({Q}.*)?', '.*[.]clearlog[(].*'),
+     '[HIGH] Event log cleared from PowerShell or .NET: {{process.executable}} started by {{process.parent.executable}}',
      'Clear-EventLog, Remove-EventLog, Clear-WinEvent or EventLogSession.ClearLog in a command line.',
      ['T1070.001'])
 
 # ---- LSASS dumps
 rule('134015', 14, 'proc', None,
-     cmd("{B}comsvcs([.]dll)?[\"']?([^!-~]|,)+((.*[^%s])?minidump.*|.*[#]{S}*[+]?0*24{E}|.*[#]-[0-9]+.*)" % W),
-     '[CRITICAL] Process memory dumped with comsvcs.dll MiniDump, the usual LSASS dump without tools: {{process.command_line}} by {{user.name}}',
+     cmd("{B}comsvcs([.]dll)?[\"']?([^!-~]|,)+[\"']?(minidump.*|[#]{S}*[+]?0*24{E}|[#]-[0-9]+.*)"),
+     '[CRITICAL] Process memory dumped with comsvcs.dll MiniDump, the usual LSASS dump without tools: {{process.executable}} started by {{process.parent.executable}}',
      'rundll32 calls MiniDump in comsvcs.dll (by name or by ordinal 24), the common way to dump LSASS with only Windows binaries. Does not depend on Sysmon event 10.',
      ['T1003.001', 'T1218.011'])
 rule('134016', 14, 'proc', None,
-     AND(cmd(".*{S}lsass([.]exe)?[\"']?({S}.*)?"), cmd('.*{S}{O}m[ap]{E}')),
-     '[CRITICAL] Full memory dump of lsass requested (procdump-style -ma): {{process.executable}} {{process.command_line}}',
+     AND(cmd(".*{S}[\"']?lsass([.]exe)?[\"']?({S}.*)?"), cmd('.*{S}{O}m[ap]{E}')),
+     '[CRITICAL] Full memory dump of lsass requested (procdump-style -ma): {{process.executable}} started by {{process.parent.executable}}',
      'A command line names lsass and asks for a full (-ma) or mini (-mp) dump, as procdump and its clones do.',
      ['T1003.001'])
 rule('134017', 14, 'proc', None,
      cmd("{B}rdrleakdiag([.]exe)?[\"']?{S}.*{O}fullmemdmp{E}"),
-     '[CRITICAL] Full process memory dump with rdrleakdiag: {{process.command_line}} by {{user.name}}',
+     '[CRITICAL] Full process memory dump with rdrleakdiag: {{process.executable}} started by {{process.parent.executable}}',
      'rdrleakdiag /fullmemdmp writes the full memory of a process (often LSASS) to disk.',
      ['T1003.001'])
 rule('134018', 12, 'proc', None,
      cmd("{B}sqldumper([.]exe)?[\"']?{S}+[0-9]+{S}+[0-9]+{S}+0x0*1100{E}",
          "{B}createdump([.]exe)?[\"']?{S}(.*{S})?(-u|--full){E}"),
-     '[HIGH] Full process memory dump with a signed Microsoft dump tool: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Full process memory dump with a signed Microsoft dump tool: {{process.executable}} started by {{process.parent.executable}}',
      'sqldumper with the full-dump flags (0x01100) or the .NET createdump asked for a full dump: signed dump tools used on LSASS.',
      ['T1003.001'])
 
 # ---- security services and monitoring
-SVC20 = 'windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice'
-SVC21 = 'sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog'
+SVC20 = 'windefend|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice'
+SVC21 = 'sysmondrv|wazuhsvc|ossecsvc'
 
 
-def svc(names):
-    return ("{B}(stop|delete|stop-service|remove-service){S}+(-name{S}+|-displayname{S}+)?[\"']?(%s)[\"']?({S}.*)?" % names,
-            "{B}(config|set-service){S}+(-name{S}+)?[\"']?(%s)[\"']?{S}.*(start={S}*disabled|-startuptype{S}+[\"']?disabled).*" % names)
+def svc(special, plain):
+    """The service has to be the name the command is given. plain holds the names that are ordinary
+    words elsewhere (a container called sense): only sc, net and the PowerShell commands count."""
+    names = special + '|' + plain
+    given = "[\"']?(%s)([\"',;|&)}].*|{S}.*)?" % names
+    # sc and net apart from the PowerShell commands: one expression for both had 1,400 automaton
+    # states and took 0.6 s of processor time for every rule that holds it
+    return ("(.*[^-.%s])?(sc|net1?)([.]exe)?[\"']?{S}+([!-~]+{S}+)?[\"']?(stop|delete)[\"']?{S}+" % W + given,
+            "{B}(stop-service|remove-service|spsv)({S}([^;|&\"']|[\"'][!#-&(-~]*[\"'])*)?({S}|,)" + given,
+            # further on in a list of names, after a quoted name
+            "{B}(stop-service|remove-service|spsv){S}[^;|&]*[\"']{S}*,{S}*" + given,
+            "{1}{S}+[\"']?(stop|delete)[\"']?{S}+[\"']?(%s)[\"']?({S}.*)?" % special,
+            "{B}(config|set-service({S}+-name)?){S}+[\"']?(%s)[\"']?{S}[^;|&]*(start=|-startuptype({S}|:)){S}*[\"']?disabled.*" % names)
 
 
-rule('134020', 12, 'proc', None, cmd(*svc(SVC20)),
-     '[HIGH] Security service stopped, disabled or deleted: {{process.command_line}} by {{user.name}}',
+rule('134020', 12, 'proc', None, cmd(*svc(SVC20, 'sense')),
+     '[HIGH] Security service stopped, disabled or deleted: {{process.executable}} started by {{process.parent.executable}}',
      'sc / net stop, sc delete, sc config start= disabled, Stop-Service, Set-Service -StartupType Disabled or Remove-Service on Microsoft Defender, Windows Firewall or Security Center services.',
      ['T1562.001'])
 rule('134021', 13, 'proc', None,
-     cmd(*(svc(SVC21) + ("{B}fltmc([.]exe)?[\"']?{S}+(unload|detach){S}+[\"']?sysmondrv{E}",
+     cmd(*(svc(SVC21, 'sysmon64|sysmon|eventlog') + ("{B}fltmc([.]exe)?[\"']?{S}+(unload|detach){S}+[\"']?sysmondrv{E}",
                          "{B}sysmon(64)?([.]exe)?[\"']?{S}+-u{E}"))),
-     '[HIGH] Monitoring itself stopped, disabled or unloaded (Sysmon, Wazuh agent or EventLog): {{process.command_line}} by {{user.name}}',
+     '[HIGH] Monitoring itself stopped, disabled or unloaded (Sysmon, Wazuh agent or EventLog): {{process.executable}} started by {{process.parent.executable}}',
      'Sysmon, its driver, the Wazuh agent or the EventLog service stopped, disabled, deleted or unloaded (sc, net, PowerShell, fltmc unload SysmonDrv, Sysmon64 -u).',
      ['T1562.001', 'T1562.002'])
 
 # ---- Defender exclusions
 rule('134030', 12, 'proc', None,
      cmd('{B}(add|set)-mppreference{E}{S}-exclusion(path|process|extension|ipaddress){E}'.replace('{E}{S}', '([^%s].*)?{S}' % W)),
-     '[HIGH] Microsoft Defender exclusion added: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Microsoft Defender exclusion added: {{process.executable}} started by {{process.parent.executable}}',
      'Add-MpPreference or Set-MpPreference with -ExclusionPath, -ExclusionProcess, -ExclusionExtension or -ExclusionIpAddress.',
      ['T1562.001'])
 
 # ---- firewall, port forwarding
-rule('134035', 10, 'proc', None,
+# The program is not a condition of these three; it only limits which rules they exclude (netsh or
+# Set-NetFirewallProfile can stand in a cmd or PowerShell command line).
+NETSH = ('netsh', 'cmd', 'powershell', 'pwsh')
+rule('134035', 10, 'proc', NETSH,
      cmd('{B}advfirewall{S}+set{S}+[!-~]+{S}+state{S}+off{E}', '{B}firewall{S}+set{S}+opmode{S}+(mode{S}*={S}*)?disable.*'),
-     'Windows Firewall switched off with netsh: {{process.command_line}} by {{user.name}}',
+     'Windows Firewall switched off with netsh: started by {{process.parent.executable}} as {{user.name}}',
      'netsh advfirewall set <profile> state off, or the legacy netsh firewall set opmode disable.',
      ['T1562.004'])
-rule('134036', 10, 'proc', None,
-     cmd("{B}set-netfirewallprofile([^%s].*)?-enabled{S}*:?{S}*[\"']?(false|0|[$]false){E}" % W),
-     'Windows Firewall profile switched off from PowerShell: {{process.command_line}} by {{user.name}}',
+rule('134036', 10, 'proc', NETSH[1:],
+     cmd("{B}set-netfirewallprofile({S}[^;|]*)?{S}-enabled({S}|:)*[\"']?(false|0|[$]false){E}"),
+     'Windows Firewall profile switched off from PowerShell: started by {{process.parent.executable}} as {{user.name}}',
      'Set-NetFirewallProfile -Enabled False.',
      ['T1562.004'])
-rule('134037', 12, 'proc', None,
+rule('134037', 12, 'proc', NETSH,
      cmd('{B}interface{S}+portproxy{S}+(add|set){S}.*'),
-     '[HIGH] Port forwarding set up with netsh portproxy: {{process.command_line}} by {{user.name}}',
+     '[HIGH] Port forwarding set up with netsh portproxy: started by {{process.parent.executable}} as {{user.name}}',
      'netsh interface portproxy add or set: the host now forwards a port, a common pivot.',
      ['T1090'])
 
@@ -374,7 +408,7 @@ OFFICE = ('winword', 'excel', 'powerpnt', 'outlook', 'onenote', 'onenotem', 'msa
 SHELLS = ('cmd', 'powershell', 'pwsh', 'wscript', 'cscript', 'mshta', 'rundll32', 'regsvr32', 'certutil',
           'bitsadmin', 'msiexec', 'schtasks', 'wmic', 'msbuild', 'curl')
 rule('134040', 12, 'proc', SHELLS, AND(parent(*OFFICE), img(*SHELLS)),
-     '[HIGH] Office document or PDF reader started a shell or script host: {{process.parent.executable}} started {{process.command_line}}',
+     '[HIGH] Office document or PDF reader started a shell or script host: {{process.parent.executable}} started {{process.executable}} as {{user.name}}',
      'Word, Excel, PowerPoint, Outlook, OneNote, Access, Publisher, Acrobat, Foxit or WPS started cmd, PowerShell, a script host, mshta, rundll32, regsvr32, certutil, bitsadmin, msiexec, schtasks, wmic, MSBuild or curl.',
      ['T1204.002', 'T1566.001'])
 rule('134041', 12, 'proc', SHELLS,
@@ -384,85 +418,106 @@ rule('134041', 12, 'proc', SHELLS,
      ['T1204.002', 'T1036'])
 
 # ---- signed binary proxy execution
-REGSVR = ("{B}.*{O}i:{S}*[\"']?(https?:..|\\\\\\\\[^\\\\]).*".replace('{B}.*', '.*'), '{B}scrobj([.]dll)?{E}')
-rule('134045', 12, 'proc', ['regsvr32'], AND(img('regsvr32'), cmd(*REGSVR)),
-     '[HIGH] regsvr32 running a remote or script component: {{process.command_line}} by {{user.name}}',
-     'regsvr32 /i: with a URL or a network share, or scrobj.dll (Squiblydoo).',
+REGSVR = OR(cmd(".*{O}i:{S}*[\"']?(https?:..|\\\\\\\\[^\\\\]).*"),
+            AND(cmd(".*{O}i:{S}*[\"']?[!#-&(-~].*"), cmd('{B}scrobj([.]dll)?{E}')))
+rule('134045', 12, 'proc', ['regsvr32'], AND(img('regsvr32'), REGSVR),
+     '[HIGH] regsvr32 running a remote or script component: started by {{process.parent.executable}} as {{user.name}}',
+     'regsvr32 /i: with a URL or a network share, or /i: together with scrobj.dll. Registering scrobj.dll alone (a repair of Windows scripting) does not match.',
      ['T1218.010'])
-rule('134046', 12, 'proc', ['regsvr32'], AND(orig('regsvr32.exe'), cmd(*REGSVR)),
-     '[HIGH] Renamed regsvr32 running a remote or script component: {{process.executable}} {{process.command_line}}',
+rule('134046', 12, 'proc', ['regsvr32'], AND(orig('regsvr32.exe'), NOT(img('regsvr32')), REGSVR),
+     '[HIGH] Renamed regsvr32 running a remote or script component: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of regsvr32 runs a remote or script component.',
      ['T1218.010', 'T1036'])
-MSHTA = ('.*https?:...*', '{B}(javascript|vbscript|about):.*')
-rule('134047', 12, 'proc', ['mshta'], AND(img('mshta'), cmd(*MSHTA)),
-     '[HIGH] mshta running remote or inline script: {{process.command_line}} parent {{process.parent.executable}}',
-     'mshta given a URL or inline javascript:, vbscript: or about: script.',
+MSHTA, MSHTA2 = tool('mshta', "[\"']?(https?:..|javascript:|vbscript:|about:).*")
+rule('134047', 12, 'proc', ['mshta'], AND(img('mshta'), MSHTA),
+     '[HIGH] mshta running remote or inline script: started by {{process.parent.executable}} as {{user.name}}',
+     'mshta given a URL or inline javascript:, vbscript: or about: script as the page to open. A URL passed as a parameter to a local page does not match.',
      ['T1218.005'])
-rule('134048', 12, 'proc', ['mshta'], AND(orig('mshta.exe'), cmd(*MSHTA)),
-     '[HIGH] Renamed mshta running remote or inline script: {{process.executable}} {{process.command_line}}',
+rule('134048', 12, 'proc', ['mshta'], AND(orig('mshta.exe'), NOT(img('mshta')), MSHTA2),
+     '[HIGH] Renamed mshta running remote or inline script: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of mshta runs remote or inline script.',
      ['T1218.005', 'T1036'])
-URLDLL = "{B}url([.]dll)?[\"']?{S}*,{S}*(openurl|fileprotocolhandler){S}+"
-RUNDLL = OR(cmd('{B}javascript:.*', "{B}advpack([.]dll)?[\"']?{S}*,{S}*[#]?registerocx{E}",
-                "{B}pcwutl([.]dll)?[\"']?{S}*,{S}*launchapplication{E}"),
-            AND(cmd(URLDLL + '.*'), NOT(cmd(URLDLL + "[\"']?(https?:|mailto:).*"))))
+URLDLL = "{B}url([.]dll)?[\"']?{S}*,{S}*(openurla?|fileprotocolhandler){S}+[\"']?"
+RUNEXT = 'exe|com|scr|pif|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|hta|sct|msi|cpl|lnk|url|jar'
+INLINE = '(javascript|vbscript):.*'
+
+
+def rundll(inline):
+    return OR(inline, cmd("{B}advpack([.]dll)?[\"']?{S}*,{S}*[#]?registerocx{E}",
+                          "{B}pcwutl([.]dll)?[\"']?{S}*,{S}*launchapplication{E}",
+                          URLDLL + '(javascript|vbscript|ms-appinstaller|ms-msdt|ms-officecmd|search(-ms)?|shell):.*'),
+              AND(cmd(URLDLL + "[^\"]*[.](%s)[\"']?{S}*" % RUNEXT), NOT(cmd(URLDLL + '(https?:|mailto:).*'))))
+
+
+RUNDLL, RUNDLL2 = [rundll(x) for x in tool('rundll32', "[\"']?" + INLINE)]
 rule('134049', 12, 'proc', ['rundll32'], AND(img('rundll32'), RUNDLL),
-     '[HIGH] rundll32 used to run script or another program: {{process.command_line}} by {{user.name}}',
-     'rundll32 with inline javascript:, url.dll OpenURL / FileProtocolHandler on something that is not a web or mail link, advpack RegisterOCX or pcwutl LaunchApplication.',
+     '[HIGH] rundll32 used to run script or another program: started by {{process.parent.executable}} as {{user.name}}',
+     'rundll32 with inline javascript:, url.dll OpenURL / FileProtocolHandler on a program, a script or an installer protocol (not a web or mail link or a plain document), advpack RegisterOCX or pcwutl LaunchApplication.',
      ['T1218.011'])
-rule('134050', 12, 'proc', ['rundll32'], AND(orig('rundll32.exe'), RUNDLL),
-     '[HIGH] Renamed rundll32 used to run script or another program: {{process.executable}} {{process.command_line}}',
+rule('134050', 12, 'proc', ['rundll32'], AND(orig('rundll32.exe'), NOT(img('rundll32')), RUNDLL2),
+     '[HIGH] Renamed rundll32 used to run script or another program: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of rundll32 runs script or another program.',
      ['T1218.011', 'T1036'])
-rule('134051', 10, 'proc', ['msiexec'], AND(img('msiexec'), cmd('.*https?:...*')),
-     'msiexec installing a package straight from a URL: {{process.command_line}} by {{user.name}}',
-     'msiexec given an http or https URL.',
+MSIEXEC = cmd(".*({S}|[\"']|{O}q[nbrf]?[-+!]*){D}(i|package|a|j[mu]?|f[a-z]*|p|update|x|uninstall|t){S}*[\"']?https?:.*",
+              ".*({S}|[\"'])(transforms|patch)=[\"']?([^\"'=]*;)?[@|]?https?:.*")
+rule('134051', 10, 'proc', ['msiexec'], AND(img('msiexec'), MSIEXEC),
+     'msiexec installing a package or applying a transform or patch straight from a URL: started by {{process.parent.executable}} as {{user.name}}',
+     'msiexec given an http or https URL as the package (/i, /package, /a, /j, /f, /p, /x) or as the value of TRANSFORMS= or PATCH=. A local package that receives a URL in a property of its own does not match.',
      ['T1218.007', 'T1105'])
-rule('134052', 10, 'proc', ['msiexec'], AND(orig('msiexec.exe'), cmd('.*https?:...*')),
-     'Renamed msiexec installing a package straight from a URL: {{process.executable}} {{process.command_line}}',
-     'A renamed copy of msiexec installs a package from a URL.',
+rule('134052', 10, 'proc', ['msiexec'], AND(orig('msiexec.exe'), NOT(img('msiexec')), MSIEXEC),
+     'Renamed msiexec installing a package or applying a transform or patch straight from a URL: {{process.executable}} started by {{process.parent.executable}}',
+     'A renamed copy of msiexec installs a package, or applies a transform or patch, from a URL.',
      ['T1218.007', 'T1036'])
-BITS = ('.*{O}(transfer|addfile|setnotifycmdline){E}',)
+BITS = (".*({S}|[\"']|[.]exe){D}(transfer|addfile|setnotifycmdline){E}",)
 rule('134053', 12, 'proc', ['bitsadmin'], AND(img('bitsadmin'), cmd(*BITS)),
-     '[HIGH] bitsadmin download or job command: {{process.command_line}} by {{user.name}}',
+     '[HIGH] bitsadmin download or job command: started by {{process.parent.executable}} as {{user.name}}',
      'bitsadmin /transfer or /addfile downloads; /SetNotifyCmdLine runs a program when a job ends (persistence). Windows Update uses the BITS API, not bitsadmin.exe.',
      ['T1197', 'T1105'])
-rule('134054', 12, 'proc', ['bitsadmin'], AND(orig('bitsadmin.exe'), cmd(*BITS)),
-     '[HIGH] Renamed bitsadmin download or job command: {{process.executable}} {{process.command_line}}',
+rule('134054', 12, 'proc', ['bitsadmin'], AND(orig('bitsadmin.exe'), NOT(img('bitsadmin')), cmd(*BITS)),
+     '[HIGH] Renamed bitsadmin download or job command: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of bitsadmin downloads or sets a job command.',
      ['T1197', 'T1036'])
 DOTNET = ('msbuild', 'installutil', 'regasm', 'regsvcs')
-USERDIR = ('.*[A-Za-z]:\\\\(users\\\\public\\\\|users\\\\[^\\\\]+\\\\(appdata\\\\local\\\\temp|appdata\\\\roaming|downloads|desktop)\\\\'
-           '|windows\\\\temp\\\\|programdata\\\\[^\\\\"]+[.][A-Za-z0-9][A-Za-z0-9]).*', '.*\\\\\\\\[A-Za-z0-9].*')
-rule('134055', 12, 'proc', DOTNET, AND(img(*DOTNET), cmd(*USERDIR)),
-     '[HIGH] .NET build or registration tool given code from a user-writable folder: {{process.command_line}} by {{user.name}}',
-     'MSBuild, InstallUtil, RegAsm or RegSvcs given a file in Public, Temp, Roaming, Downloads, Desktop, Windows\\Temp, the root of ProgramData or a share. Projects under source\\repos or Documents do not match.',
+USERDIR = ('[A-Za-z]:\\\\(users\\\\public\\\\|users\\\\[^\\\\]+\\\\(appdata\\\\local\\\\temp|appdata\\\\roaming|downloads|desktop)\\\\'
+           '|windows\\\\temp\\\\|programdata\\\\[^\\\\"]+[.][A-Za-z0-9][A-Za-z0-9]).*')
+# the project, response file or logger given to the tool, or the tool itself in such a folder
+CODEARG = ".*({S}[\"']?[@]?|{D}(l|logger|dl|distributedlogger):([!#-&(-:<-~]*,)?[\"']?)"
+USERCODE = OR(cmd(CODEARG + USERDIR, CODEARG + '\\\\\\\\[A-Za-z0-9].*'),
+              {'process.executable|re': [rx(USERDIR), rx('\\\\\\\\[A-Za-z0-9].*')]})
+rule('134055', 12, 'proc', DOTNET, AND(img(*DOTNET), USERCODE),
+     '[HIGH] .NET build or registration tool given code from a user-writable folder or share: {{process.executable}} started by {{process.parent.executable}}',
+     'MSBuild, InstallUtil, RegAsm or RegSvcs given a file in Public, Temp, Roaming, Downloads, Desktop, Windows\\Temp, the root of ProgramData or a share. Projects under source\\repos or Documents do not match, nor do output, log or package folders given in a property.',
      ['T1127.001', 'T1218.004', 'T1218.009'])
-rule('134056', 12, 'proc', DOTNET, AND(orig(*[d + '.exe' for d in DOTNET]), cmd(*USERDIR)),
-     '[HIGH] Renamed .NET build or registration tool given code from a user-writable folder: {{process.executable}} {{process.command_line}}',
+rule('134056', 12, 'proc', DOTNET, AND(orig(*[d + '.exe' for d in DOTNET]), NOT(img(*DOTNET)), USERCODE),
+     '[HIGH] Renamed .NET build or registration tool given code from a user-writable folder or share: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of MSBuild, InstallUtil, RegAsm or RegSvcs given a file from a user-writable folder.',
      ['T1127.001', 'T1036'])
 
 # ---- PowerShell
-rule('134060', 12, 'proc', None,
-     AND(cmd('{B}(iex|invoke-expression){E}'),
-         cmd('.*(downloadstring|downloaddata|downloadfile|invoke-webrequest|invoke-restmethod|net[.]webclient|start-bitstransfer).*',
-             '{B}(iwr|irm){E}')),
-     '[HIGH] PowerShell downloading and running code in one command: {{process.command_line}} parent {{process.parent.executable}}',
+# the programs only limit which rules this one excludes (any program that can be given a PowerShell
+# command to start); the program is not a condition
+rule('134060', 12, 'proc', SHELLS,
+     AND(cmd('.*{P}(iex|invoke-expression)({Q}.*)?'),
+         cmd('.*(downloadstring|downloaddata|downloadfile|net[.]webclient).*',
+             '.*{P}(invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer)({Q}.*)?')),
+     '[HIGH] PowerShell downloading and running code in one command: {{process.executable}} started by {{process.parent.executable}}',
      'IEX (Invoke-Expression) together with a download (DownloadString, Invoke-WebRequest, Net.WebClient, Start-BitsTransfer, ...) in one command line.',
      ['T1059.001', 'T1105'])
-ENC = cmd("{B}.*{S}{O}(e|ec|en[A-Za-z]*){S}+[\"']?[!#-&(-~]{20,}([^!#-&(-~].*)?".replace('{B}.*', '.*'))
+ENCOPT = "{S}{D}(e|ec|enc?|enco|encod|encode|encoded|encodedc[a-z]*){S}+[\"']?"
+ENC = AND(cmd('.*' + ENCOPT + "[A-Za-z0-9+.-9]{20,}(=*|=*([\"']|{S}).*)"),
+          NOT(cmd('.*{S}{D}(f|fi|fil|file|c|com[a-z]*){S}.*' + ENCOPT + '.*')))    # what follows -File or -Command
+#                                                                                    belongs to the script
 # Management tools that send encoded commands on purpose (4.x CDB list jt-win-attack-encoded-parents):
 # add their full path here (any letter case). The shipped entry is a placeholder no program has.
 APPROVED = {'process.parent.executable|re': [rx(p.replace('\\', '\\\\').replace('.', '[.]')) for p in
                                              ['C:\\Program Files\\Example Management Agent\\agent.exe']]}
 PS_PARENT = parent('powershell', 'pwsh')       # PowerShell starting PowerShell encoded: built-in 92057 (4.x)
 rule('134061', 10, 'proc', ['powershell', 'pwsh'], AND(img('powershell', 'pwsh'), ENC, NOT(PS_PARENT)),
-     'PowerShell encoded command started by {{process.parent.executable}}: {{process.command_line}}',
+     'PowerShell encoded command started by {{process.parent.executable}} as {{user.name}}',
      'PowerShell -EncodedCommand (any accepted abbreviation) started by a parent other than PowerShell: Explorer, Office, a browser, a script host, a service.',
      ['T1059.001', 'T1027'], note='approved')
-rule('134062', 10, 'proc', ['powershell', 'pwsh'], AND(orig('powershell.exe', 'pwsh.dll'), ENC, NOT(PS_PARENT)),
-     'PowerShell (renamed) encoded command started by {{process.parent.executable}}: {{process.executable}} {{process.command_line}}',
+rule('134062', 10, 'proc', ['powershell', 'pwsh'], AND(orig('powershell.exe', 'pwsh.dll'), NOT(img('powershell', 'pwsh')), ENC, NOT(PS_PARENT)),
+     'PowerShell (renamed) encoded command: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of PowerShell runs an encoded command.',
      ['T1059.001', 'T1027', 'T1036'], note='approved')
 rule('134063', 3, 'proc', ['powershell', 'pwsh'],
@@ -474,11 +529,11 @@ rule('134063', 3, 'proc', ['powershell', 'pwsh'],
 # ---- tscon
 TSCON = AND(cmd('.*{O}dest:.*'), {'user.name|re': rx('system')})
 rule('134085', 13, 'proc', ['tscon'], AND(img('tscon'), TSCON),
-     '[HIGH] RDP session taken over with tscon as SYSTEM: {{process.command_line}} parent {{process.parent.executable}}',
+     '[HIGH] RDP session taken over with tscon as SYSTEM: started by {{process.parent.executable}} as {{user.name}}',
      'tscon /dest: running as SYSTEM connects another user\'s session without their password.',
      ['T1563.002'])
-rule('134086', 13, 'proc', ['tscon'], AND(orig('tscon.exe'), TSCON),
-     '[HIGH] RDP session taken over with a renamed tscon as SYSTEM: {{process.executable}} {{process.command_line}}',
+rule('134086', 13, 'proc', ['tscon'], AND(orig('tscon.exe'), NOT(img('tscon')), TSCON),
+     '[HIGH] RDP session taken over with a renamed tscon as SYSTEM: {{process.executable}} started by {{process.parent.executable}}',
      'A renamed copy of tscon takes over an RDP session as SYSTEM.',
      ['T1563.002', 'T1036'])
 
@@ -486,7 +541,7 @@ rule('134086', 13, 'proc', ['tscon'], AND(orig('tscon.exe'), TSCON),
 DISC = ('whoami', 'nltest', 'net', 'net1', 'quser', 'qwinsta', 'systeminfo', 'ipconfig', 'arp', 'route', 'netstat',
         'tasklist', 'cmdkey', 'klist', 'nslookup', 'dsquery', 'nbtstat')
 rule('134095', 3, 'proc', DISC, img(*DISC),
-     'Discovery tool run: {{process.command_line}} parent {{process.parent.executable}}',
+     'Discovery tool run: {{process.executable}} started by {{process.parent.executable}}',
      'One discovery tool started (whoami, nltest, net, quser, systeminfo, ipconfig, arp, route, netstat, tasklist, cmdkey, klist, nslookup, dsquery, nbtstat). Counted by the monitor 134096 (five different tools from one parent in a short time).',
      ['T1087', 'T1082', 'T1016'])
 
@@ -532,13 +587,14 @@ rule('134032', 12, 'registry', None,
 rule('134065', 12, 'registry', None,
      AND(sysmon('13'), {'registry.path|re': rx('.*\\\\services\\\\[^\\\\]+\\\\imagepath')},
          {'registry.data.strings|re': [rx(t) for t in (
-             "{B}cmd([.]exe)?[\"']?{S}+{O}[ckr]{E}", '.*%comspec%.*',
-             '{B}(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)([.]exe)?{E}',
-             '.*[A-Za-z]:\\\\users\\\\.*', '.*\\\\(appdata|temp)\\\\.*',
-             '.*[A-Za-z]:\\\\programdata\\\\[^\\\\"]+[.](exe|dll|bat|cmd|ps1){E}',
-             "[\"']?\\\\\\\\[^\\\\].*")]}),
-     '[HIGH] Service set to run a shell, a script host or a program from a user-writable folder: {{registry.path}} = {{registry.data.strings}} by {{process.executable}}',
-     'A service ImagePath set to cmd /c, %COMSPEC%, PowerShell, mshta, rundll32, regsvr32 or a script host, or to a program under Users, Temp, AppData, the root of ProgramData or a share: the PsExec and "run as a service" shape.',
+             "{S}*[\"']?(\\\\[?][?]\\\\)?[A-Za-z]:\\\\(users\\\\.*|programdata\\\\[^\\\\\"]+[.](exe|dll|bat|cmd|ps1){E})",
+             "{S}*[\"']?(\\\\\\\\[^\\\\?.].*|%comspec%.*)",
+             '{S}*("[^"]*|[!#-~]*)\\\\(appdata|temp)\\\\.*',
+             '{S}*("([^"]*\\\\)?|([A-Za-z]:\\\\program{S}files({S}[(]x86[)])?\\\\)?([!#-~]*\\\\)?)'
+             "(cmd([.]exe)?[\"']?{S}+({D}[!-~]+{S}+)*{D}[ckr].*|(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)[.]exe{E})",
+             "{S}*[\"']?(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)[\"']?{S}+({D}|[\"'&]|[A-Za-z]:).*")]}),
+     '[HIGH] Service set to run a shell, a script host or a program from a user-writable folder: {{registry.path}} by {{process.executable}}',
+     'A service ImagePath set to cmd /c, %COMSPEC%, PowerShell, mshta, rundll32, regsvr32 or a script host, or to a program under Users, Temp, AppData, the root of ProgramData or a share (the program itself, not its arguments): the PsExec and "run as a service" shape.',
      ['T1543.003', 'T1569.002'], base='none')
 PIPE = sysmon(['17', '18'])
 rule('134070', 12, 'pipe', None,
@@ -596,12 +652,21 @@ rule('134091', 8, 'dns', None,
 # ------------------------------------------------------------------ one finding per event
 # 4.x tried siblings by level (high first), then file order, and stopped at the first match. Here
 # every rule of a group excludes the rules of the same group that 4.x tried before it and that can
-# match the same event (same program, or a rule that looks only at the command line).
+# match the same event (same program, or a rule that looks only at the command line and whose command
+# that program can plausibly run).
 ORDER = {r['id']: n for n, r in enumerate(RULES)}
 
 
 def tried_before(a, b):          # does 4.x try a before b
     return (a['l4'], -int(a['id'])) > (b['l4'], -int(b['id']))
+
+
+# Programs that can plausibly carry the command line of a rule that names no program. Only rules for
+# these programs and that rule exclude each other: every exclusion repeats the whole condition, and
+# the indexer builds each regular expression again for every rule that holds it (see PORTING.md).
+SH = {'cmd', 'powershell', 'pwsh'}
+CARRIES = {'134003': SH, '134012': SH, '134015': SH | {'rundll32'}, '134016': SH, '134017': SH, '134018': SH,
+           '134020': SH | {'net', 'net1'}, '134021': SH | {'net', 'net1'}, '134030': SH}
 
 
 def overlap(a, b):
@@ -611,7 +676,7 @@ def overlap(a, b):
     # before it (rundll32 running comsvcs MiniDump is 134015, not a rundll32 rule).
     if a['bins'] is None and b['bins'] is None:
         return False
-    return a['bins'] is None or b['bins'] is None or bool(a['bins'] & b['bins'])
+    return bool((a['bins'] or CARRIES[a['id']]) & (b['bins'] or CARRIES[b['id']]))
 
 
 def own(r):

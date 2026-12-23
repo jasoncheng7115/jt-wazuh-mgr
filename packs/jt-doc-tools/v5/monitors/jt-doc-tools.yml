@@ -1,0 +1,98 @@
+# jt-doc-tools 4.x frequency and correlation rules as Alerting bucket-level monitors (Wazuh 5.x, beta).
+# 4.x counted "the current event plus N earlier ones"; a monitor sees every document of its window at once.
+# ignore= has no equivalent: a monitor alerts on every run while a bucket is over the line.
+# source.address is the product's ip field as written, as in the 4.x rules. host.hostname is the server
+# that runs jt-doc-tools (several of them can arrive through one agent).
+
+# 4.x 134410 (L10). With the default settings an account is locked after 5 failures, so ten failures from
+# one address are more than one account.
+- id: '134410'
+  title: "jt-doc-tools: 10 failed logins in 5 minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-doc-tools-134405}
+  window: 5m
+  group_by: [source.address]
+  count: 10
+
+# 4.x 134411 (L10): eight failures, seven of them for other accounts than the last.
+- id: '134411'
+  title: "jt-doc-tools: 8 or more failed logins for at least 3 accounts within 30 minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-doc-tools-134405}
+  window: 30m
+  group_by: [source.address]
+  metrics:
+    fails: {count: {event.action: login_fail}}
+    accounts: {distinct: user.name}
+  condition: "fails >= 8 && accounts >= 3"
+
+# 4.x 134412 (L10): all sources together.
+- id: '134412'
+  title: "jt-doc-tools: 30 failed logins in 5 minutes on one server, all sources together"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-doc-tools-134405}
+  window: 5m
+  group_by: [host.hostname]
+  count: 30
+
+# 4.x 134413 (L12): a login accepted after 134410, 134411 or 134418. A monitor cannot read another monitor's
+# alerts, so it counts the failures again: 10 failures, 8 failures for 3 accounts, or a locked address, and a
+# later login from the same address. For login_success a second factor may still be asked for.
+- id: '134413'
+  title: "jt-doc-tools: login accepted after a burst of failed logins from the same address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools}
+  window: 30m
+  group_by: [source.address]
+  metrics:
+    fails: {count: {tags: jt-doc-tools.login-failed}}
+    accounts: {distinct: user.name, where: {tags: jt-doc-tools.login-failed}}
+    locked: {count: {tags: jt-doc-tools.address-locked}}
+    first_fail: {first: {tags: [jt-doc-tools.login-failed, jt-doc-tools.address-locked]}}
+    logins: {count: {tags: jt-doc-tools.login}}
+    last_login: {last: {tags: jt-doc-tools.login}}
+  condition: "(fails >= 10 || (fails >= 8 && accounts >= 3) || locked >= 1) && logins >= 1 && last_login >= first_fail"
+
+# 4.x 134452 (L8): the scanner does not answer.
+- id: '134452'
+  title: "jt-doc-tools: 5 uploads accepted without a malware scan within 30 minutes on one server"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-doc-tools-134451}
+  window: 30m
+  group_by: [host.hostname]
+  count: 5
+
+# 4.x 134456 (L8)
+- id: '134456'
+  title: "jt-doc-tools: 10 online editor requests refused within 5 minutes from one address"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-doc-tools-134455}
+  window: 5m
+  group_by: [source.address]
+  count: 10
+
+# 4.x 134461 (L7). One refused request gives no finding, so the events are counted.
+- id: '134461'
+  title: "jt-doc-tools: 15 requests without permission within 5 minutes from one address"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.no-permission}
+  window: 5m
+  group_by: [source.address]
+  count: 15
+
+# 4.x 134463 (L7). One failed request gives no finding, so the events are counted.
+- id: '134463'
+  title: "jt-doc-tools: 10 tool requests failed with a server error within 10 minutes on one server"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.server-error}
+  window: 10m
+  group_by: [host.hostname]
+  count: 10

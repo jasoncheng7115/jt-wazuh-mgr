@@ -1,0 +1,530 @@
+<!--
+  jt-llm-server: servers that run language models (Ollama, vLLM, LiteLLM proxy, Strata)
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  Rule IDs 134800-134899.
+
+  Rules 134800-134803 (level 0) are the four products; 134804-134807 (level 0)
+  are their answered requests (status 2xx). Everything below is a child of one
+  of them, of the built-in kernel and systemd rules (5100, 5108, 40700, 40704)
+  or of the FIM rules (550, 553, 554).
+
+  Normal use stays quiet: chat, completion and embedding requests from private
+  addresses, model lists, health checks and metrics raise nothing. Levels: 3
+  informational, 5 and 7 to look at, 8 and 10 repeated failures, a service that
+  is down, or a change made from a public address. Nothing here is above 10.
+
+  "Public" means outside loopback, RFC 1918, link-local, 100.64.0.0/10 and the
+  IPv6 unique-local and link-local ranges. Behind a reverse proxy the address
+  is the proxy's, so these rules do not see the real client there.
+
+  A refused API key names no account, so these events carry no jt_auth_* group.
+
+  Prompts and answers: no rule reads or prints them. The start-up lines that
+  can hold keys or proxy credentials are alerted without the full line
+  (no_full_log).
+-->
+
+<group name="llm_server,">
+
+  <rule id="134800" level="0">
+    <decoded_as>jt-llm-ollama</decoded_as>
+    <description>Ollama log</description>
+  </rule>
+
+  <rule id="134801" level="0">
+    <decoded_as>jt-llm-vllm</decoded_as>
+    <description>vLLM log</description>
+  </rule>
+
+  <rule id="134802" level="0">
+    <decoded_as>jt-llm-litellm</decoded_as>
+    <description>LiteLLM proxy log</description>
+  </rule>
+
+  <rule id="134803" level="0">
+    <decoded_as>jt-llm-strata</decoded_as>
+    <description>Strata log</description>
+  </rule>
+
+  <rule id="134804" level="0">
+    <if_sid>134800</if_sid>
+    <field name="llm.status" type="pcre2">^2</field>
+    <description>Ollama: request answered</description>
+  </rule>
+
+  <rule id="134805" level="0">
+    <if_sid>134801</if_sid>
+    <field name="llm.status" type="pcre2">^2</field>
+    <description>vLLM: request answered</description>
+  </rule>
+
+  <rule id="134806" level="0">
+    <if_sid>134802</if_sid>
+    <field name="llm.status" type="pcre2">^2</field>
+    <description>LiteLLM proxy: request answered</description>
+  </rule>
+
+  <rule id="134807" level="0">
+    <if_sid>134803</if_sid>
+    <field name="llm.status" type="pcre2">^2</field>
+    <description>Strata: request answered</description>
+  </rule>
+
+  <!-- Requests refused or failed, any product. -->
+  <rule id="134810" level="3">
+    <if_sid>134800,134801,134802,134803</if_sid>
+    <field name="llm.status" type="pcre2">^40[13]$</field>
+    <description>LLM server: request from $(llm.client) refused with status $(llm.status) ($(llm.method) $(llm.path))</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="134811" level="10" frequency="10" timeframe="120" ignore="300">
+    <if_matched_sid>134810</if_matched_sid>
+    <same_source_ip />
+    <description>LLM server: 10 refused requests from $(srcip) within 2 minutes (wrong or missing API key, or access not allowed)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="134812" level="2">
+    <if_sid>134800,134801,134802,134803</if_sid>
+    <field name="llm.status" type="pcre2">^5\d\d$</field>
+    <description>LLM server: request failed with status $(llm.status) ($(llm.method) $(llm.path))</description>
+  </rule>
+
+  <rule id="134813" level="8" frequency="10" timeframe="300" ignore="900">
+    <if_matched_sid>134812</if_matched_sid>
+    <same_location />
+    <description>LLM server: 10 requests failed with a server error within 5 minutes (latest: status $(llm.status), $(llm.path))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- Ollama has no authentication of its own: whoever reaches the port can use it. -->
+  <rule id="134822" level="10">
+    <if_sid>134804</if_sid>
+    <field name="llm.method" type="pcre2">^(?:POST|DELETE)$</field>
+    <field name="llm.path" type="pcre2">^/api/(?:pull|push|create|copy|delete)/?(?:\?|$)</field>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>Ollama: model change requested from the public address $(srcip) ($(llm.method) $(llm.path)); Ollama has no authentication of its own</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134821" level="5">
+    <if_sid>134804</if_sid>
+    <field name="llm.method" type="pcre2">^(?:POST|DELETE)$</field>
+    <field name="llm.path" type="pcre2">^/api/(?:delete|push)/?(?:\?|$)</field>
+    <description>Ollama: a model was deleted or sent to a registry through the API by $(llm.client) ($(llm.method) $(llm.path))</description>
+  </rule>
+
+  <rule id="134820" level="3">
+    <if_sid>134804</if_sid>
+    <field name="llm.method" type="pcre2">^POST$</field>
+    <field name="llm.path" type="pcre2">^/api/(?:pull|create|copy)/?(?:\?|$)</field>
+    <description>Ollama: a model was downloaded, created or copied through the API by $(llm.client) ($(llm.path))</description>
+  </rule>
+
+  <rule id="134814" level="3">
+    <if_sid>134804</if_sid>
+    <field name="llm.path" type="pcre2">^/(?:api|v1)/</field>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>Ollama: request from the public address $(srcip) answered ($(llm.method) $(llm.path)); Ollama has no authentication of its own</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134815" level="7" ignore="3600">
+    <if_sid>134814</if_sid>
+    <field name="llm.path" type="pcre2">^/(?:api|v1)/</field>
+    <description>Ollama answers requests from the public address $(srcip) ($(llm.method) $(llm.path)); it has no authentication of its own, so its port should not be reachable from the internet</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- vLLM: the API key option covers only paths under /v1 and a few others. -->
+  <rule id="134824" level="10">
+    <if_sid>134805</if_sid>
+    <field name="llm.path" type="pcre2">^/(?:v1/(?:load|unload)_lora_adapter|collective_rpc|sleep|wake_up|(?:init|start|finish)_weight\w*|update_weights|reset_(?:mm|prefix|encoder)_cache|server_info|scale_elastic_ep|abort_requests|pause|resume|checkpoint/[^?]+)/?(?:\?|$)</field>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>vLLM: administration endpoint $(llm.path) used from the public address $(srcip)</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134823" level="5">
+    <if_sid>134805</if_sid>
+    <field name="llm.path" type="pcre2">^/v1/(?:load|unload)_lora_adapter/?(?:\?|$)</field>
+    <description>vLLM: a LoRA adapter was loaded or unloaded at run time by $(llm.client) ($(llm.path))</description>
+  </rule>
+
+  <rule id="134825" level="5">
+    <if_sid>134805</if_sid>
+    <field name="llm.path" type="pcre2">^/(?:v1/(?:load|unload)_lora_adapter|collective_rpc|sleep|wake_up|(?:init|start|finish)_weight\w*|update_weights|reset_(?:mm|prefix|encoder)_cache|server_info|scale_elastic_ep|abort_requests|pause|resume|checkpoint/[^?]+)/?(?:\?|$)</field>
+    <description>vLLM: administration endpoint $(llm.path) used by $(llm.client)</description>
+  </rule>
+
+  <rule id="134816" level="7">
+    <if_sid>134805</if_sid>
+    <field name="llm.path" type="pcre2">^/(?:invocations|pooling|classify|score|rerank|tokenize|detokenize|adapters)/?(?:\?|$)</field>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>vLLM answered $(llm.path) for the public address $(srcip); vLLM does not check the API key on this path</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <!-- LiteLLM proxy: management endpoints (master key or an admin key). -->
+  <rule id="134828" level="8">
+    <if_sid>134806</if_sid>
+    <field name="llm.method" type="pcre2">^(?:POST|PUT|PATCH|DELETE)$</field>
+    <field name="llm.path" type="pcre2">^(?:/[\w.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:new|generate|update|bulk_update|member_add|member_update|member_delete|service-account/generate|unblock|key/bulk_update)|key/[^/?]+/regenerate|key/regenerate)/?(?:\?|$)|^(?:/[\w.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:delete|block)|model/(?:new|update|delete)|model/[^/?]+/update|config/(?:update|field/update|field/delete|callback/delete)|global/spend/reset)/?(?:\?|$)</field>
+    <srcip negate="yes">127.0.0.0/8</srcip>
+    <srcip negate="yes">10.0.0.0/8</srcip>
+    <srcip negate="yes">172.16.0.0/12</srcip>
+    <srcip negate="yes">192.168.0.0/16</srcip>
+    <srcip negate="yes">169.254.0.0/16</srcip>
+    <srcip negate="yes">100.64.0.0/10</srcip>
+    <srcip negate="yes">fc00::/7</srcip>
+    <srcip negate="yes">fe80::/10</srcip>
+    <description>LiteLLM: management request from the public address $(srcip) accepted ($(llm.method) $(llm.path))</description>
+    <mitre>
+      <id>T1133</id>
+    </mitre>
+  </rule>
+
+  <rule id="134827" level="5">
+    <if_sid>134806</if_sid>
+    <field name="llm.method" type="pcre2">^(?:POST|PUT|PATCH|DELETE)$</field>
+    <field name="llm.path" type="pcre2">^(?:/[\w.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:delete|block)|model/(?:new|update|delete)|model/[^/?]+/update|config/(?:update|field/update|field/delete|callback/delete)|global/spend/reset)/?(?:\?|$)</field>
+    <description>LiteLLM: key, user or team removed or blocked, or model or configuration changed, by $(llm.client) ($(llm.method) $(llm.path))</description>
+  </rule>
+
+  <rule id="134826" level="3">
+    <if_sid>134806</if_sid>
+    <field name="llm.method" type="pcre2">^(?:POST|PUT|PATCH|DELETE)$</field>
+    <field name="llm.path" type="pcre2">^(?:/[\w.-]+)?/(?:(?:key|user|team|organization|customer|end_user|budget)/(?:new|generate|update|bulk_update|member_add|member_update|member_delete|service-account/generate|unblock|key/bulk_update)|key/[^/?]+/regenerate|key/regenerate)/?(?:\?|$)</field>
+    <description>LiteLLM: key, user, team or budget created or changed by $(llm.client) ($(llm.method) $(llm.path))</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- Start-up: version, listening address, risky settings. -->
+  <rule id="134831" level="5">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^Listening on (?!127\.|\[::1\]|localhost)</field>
+    <description>Ollama started and accepts connections from other hosts ($(llm.message)); it has no authentication of its own</description>
+  </rule>
+
+  <rule id="134830" level="3">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^Listening on </field>
+    <description>Ollama started ($(llm.message))</description>
+  </rule>
+
+  <rule id="134832" level="5">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^server config$</field>
+    <match type="pcre2">OLLAMA_DEBUG_LOG_REQUESTS:true\b</match>
+    <description>Ollama started with OLLAMA_DEBUG_LOG_REQUESTS on: request bodies, prompts included, are written to files on the host</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="134833" level="3">
+    <if_sid>134801</if_sid>
+    <field name="llm.message" type="pcre2">^version \d</field>
+    <description>vLLM started ($(llm.message))</description>
+  </rule>
+
+  <rule id="134834" level="5">
+    <if_sid>134801</if_sid>
+    <match type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)* \S+ \S+ (?:(?:\x1b|#033)\[[\d;]*m)*\[[^\]]+\](?:(?:\x1b|#033)\[[\d;]*m)* non-default args: .*'trust_remote_code': True\b</match>
+    <description>vLLM started with --trust-remote-code: Python code that comes with the model is run on this host</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="134835" level="5">
+    <if_sid>134801</if_sid>
+    <match type="pcre2">^(?:(?:\x1b|#033)\[[\d;]*m)*(?:\(\S+ pid=\d+\)(?:(?:\x1b|#033)\[[\d;]*m)* )?(?:(?:\x1b|#033)\[[\d;]*m)*INFO(?:(?:\x1b|#033)\[[\d;]*m)* \S+ \S+ (?:(?:\x1b|#033)\[[\d;]*m)*\[[^\]]+\](?:(?:\x1b|#033)\[[\d;]*m)* non-default args: .*'(?:enable_log_outputs|enable_log_requests)': True\b</match>
+    <description>vLLM started with request or answer logging on: prompts or answers can end up in its log</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="134836" level="5">
+    <if_sid>134834</if_sid>
+    <match type="pcre2">'(?:enable_log_outputs|enable_log_requests)': True\b</match>
+    <description>vLLM started with --trust-remote-code (code that comes with the model is run on this host) and with request or answer logging on</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="134837" level="7">
+    <if_sid>134801</if_sid>
+    <field name="llm.message" type="pcre2">^SECURITY WARNING: Development endpoints are enabled</field>
+    <description>vLLM started in development mode: administration endpoints that do not check the API key are open</description>
+  </rule>
+
+  <rule id="134838" level="5">
+    <if_sid>134801</if_sid>
+    <field name="llm.message" type="pcre2">^LoRA dynamic loading \x26 unloading is enabled</field>
+    <description>vLLM started with run-time loading of LoRA adapters on (its own log advises this for local development only)</description>
+  </rule>
+
+  <!-- The model engine: died, did not start, out of GPU memory. -->
+  <rule id="134840" level="10" ignore="300">
+    <if_sid>134801</if_sid>
+    <field name="llm.message" type="pcre2">^(?:EngineCore encountered a fatal error|EngineCore failed to start|(?:[\w.]+\.)?EngineDeadError: |\[shutdown\] API server: EngineCore died unexpectedly)</field>
+    <description>vLLM: the inference engine died or did not start, requests are no longer answered ($(llm.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134841" level="5">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^(?:llama-server process no longer running|llama-server process has terminated|llama-server terminated|model runner has unexpectedly stopped)</field>
+    <description>Ollama: the process that runs a model ended unexpectedly ($(llm.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134842" level="7">
+    <if_sid>134803</if_sid>
+    <field name="llm.message" type="pcre2">^(?:the engine stopped (?:unexpectedly|while the GPU runtime was starting)|the GPU stopped responding|the engine did not start)</field>
+    <description>Strata: the inference engine stopped or did not start ($(llm.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134843" level="7" ignore="600">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^(?:llama-server reported out-of-memory|runtime OOM detected)</field>
+    <description>Ollama: out of GPU memory ($(llm.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134844" level="7" ignore="600">
+    <if_sid>134800</if_sid>
+    <match type="pcre2">^(?!time=|\[GIN\])[^"]*CUDA error: out of memory</match>
+    <description>Ollama: out of GPU memory (reported by the process that runs the model)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134845" level="7" ignore="600">
+    <if_sid>134801</if_sid>
+    <field name="llm.message" type="pcre2">^torch\.(?:cuda\.)?OutOfMemoryError: </field>
+    <description>vLLM: out of GPU memory ($(llm.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134846" level="5">
+    <if_sid>134800</if_sid>
+    <field name="llm.message" type="pcre2">^(?:Load failed|llama-server load failed)</field>
+    <description>Ollama could not load a model: $(llm.model) $(llm.error)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- LiteLLM program lines (text and JSON have the same field names here). -->
+  <rule id="134851" level="5">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*user_api_key_auth\(\): Exception occured - (?:Authentication Error, ?)?Key is blocked</field>
+    <description>LiteLLM refused a request made with a blocked key</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="134852" level="5">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*user_api_key_auth\(\): Exception occured - .{0,60}?(?:Only proxy admin can be used to|is an admin only route)</field>
+    <description>LiteLLM refused a management request made with a key or user that has no administrator role</description>
+    <group>access_denied,</group>
+  </rule>
+
+  <rule id="134853" level="5" ignore="3600">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*user_api_key_auth\(\): Exception occured - .{0,60}?Budget has been exceeded</field>
+    <description>LiteLLM: a key, user or team has used up its budget, its requests are refused</description>
+  </rule>
+
+  <rule id="134850" level="2">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*user_api_key_auth\(\): Exception occured - </field>
+    <description>LiteLLM refused a request (missing, unknown or expired key); the access line is counted by 134810</description>
+  </rule>
+
+  <rule id="134855" level="7" ignore="600">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*_handle_llm_api_exception\(\): Exception occured - (?:litellm_call_id=\S+ - )?litellm\.(?:AuthenticationError|PermissionDeniedError): </field>
+    <description>LiteLLM: a model provider refused the credentials the proxy uses for it</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134856" level="3">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^[\w.]*_handle_llm_api_exception\(\): Exception occured - (?:litellm_call_id=\S+ - )?litellm\.(?:RateLimitError|ServiceUnavailableError|InternalServerError|APIConnectionError|APIError|BadGatewayError|Timeout): </field>
+    <description>LiteLLM: a request to a model provider failed (rate limit, unavailable, server error or timeout)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134857" level="8" frequency="10" timeframe="300" ignore="900">
+    <if_matched_sid>134856</if_matched_sid>
+    <same_location />
+    <description>LiteLLM: 10 requests to model providers failed within 5 minutes</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134862" level="10" ignore="900">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^Auth: DB unavailable .{1,8}issuing restricted </field>
+    <description>LiteLLM: its database is not available and requests are accepted without checking the key (allow_requests_on_db_unavailable)</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134863" level="10">
+    <if_sid>134802</if_sid>
+    <match type="pcre2">LiteLLM Proxy: Database (?:setup failed after multiple retries|migration cannot proceed)</match>
+    <description>LiteLLM did not start: its database could not be set up or migrated</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134861" level="7" ignore="900">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^(?:Prisma DB reconnect failed|Escalating to heavy reconnect)</field>
+    <description>LiteLLM cannot reach its database: keys, budgets and spend records are not available</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134860" level="3" ignore="300">
+    <if_sid>134802</if_sid>
+    <field name="message" type="pcre2">^Attempting Prisma DB reconnect</field>
+    <description>LiteLLM lost the connection to its database and is reconnecting</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- systemd about ollama, vllm, litellm and strata units. "Main process exited"
+       is followed by "Failed with result", which says the same once more.  -->
+  <rule id="134874" level="10">
+    <if_sid>40700,40704</if_sid>
+    <field name="llm.unit" type="pcre2">\S</field>
+    <match type="pcre2">\.service: Start request repeated too quickly</match>
+    <description>$(llm.unit) failed too often and systemd no longer restarts it: the service is down</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134872" level="5">
+    <if_sid>40700,40703,40704</if_sid>
+    <field name="llm.unit" type="pcre2">\S</field>
+    <field name="llm.result" type="pcre2">\S</field>
+    <description>$(llm.unit) ended with a failure ($(llm.result))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134870" level="3">
+    <if_sid>40700</if_sid>
+    <field name="llm.unit" type="pcre2">\S</field>
+    <match type="pcre2">\.service: Scheduled restart job, restart counter is at \d+</match>
+    <description>systemd restarts $(llm.unit) after it ended</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134871" level="2">
+    <if_sid>40700</if_sid>
+    <field name="llm.unit" type="pcre2">\S</field>
+    <match type="pcre2">^(?:Started|Stopped) </match>
+    <description>$(llm.unit) was started or stopped</description>
+  </rule>
+
+  <rule id="134875" level="2">
+    <if_sid>40704</if_sid>
+    <field name="llm.unit" type="pcre2">\S</field>
+    <match type="pcre2">\.service: Main process exited</match>
+    <description>$(llm.unit): the main process exited with an error (reported by 134872)</description>
+  </rule>
+
+  <rule id="134873" level="10" frequency="5" timeframe="600" ignore="900">
+    <if_matched_sid>134870</if_matched_sid>
+    <same_field>llm.unit</same_field>
+    <description>$(llm.unit) was restarted by systemd 5 times within 10 minutes: the service keeps failing</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- Kernel log. 5108 (level 12) raises every process ended by the OOM killer; for
+       these services, which use most of the memory by design, the level is 10.  -->
+  <rule id="134880" level="10">
+    <if_sid>5108</if_sid>
+    <field name="llm.process" type="pcre2">\S</field>
+    <description>The kernel ended the LLM server process $(llm.process) (pid $(llm.pid)): the host ran out of memory</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134881" level="10">
+    <if_sid>5100</if_sid>
+    <field name="gpu.xid" type="pcre2">^(?:48|64|74|79|92|95|119|120|140)$</field>
+    <description>NVIDIA GPU $(gpu.pci): driver error Xid $(gpu.xid) that points to the hardware or needs a GPU reset ($(gpu.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134882" level="5">
+    <if_sid>5100</if_sid>
+    <field name="gpu.xid" type="pcre2">^\d+$</field>
+    <description>NVIDIA GPU $(gpu.pci): driver error Xid $(gpu.xid) ($(gpu.message))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="134883" level="8" frequency="5" timeframe="600" ignore="900">
+    <if_matched_sid>134882</if_matched_sid>
+    <same_field>gpu.pci</same_field>
+    <description>NVIDIA GPU $(gpu.pci): 5 driver errors within 10 minutes (latest Xid $(gpu.xid))</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <!-- Files: units, their drop-ins and environment files, and the configuration.
+       jt-linux-integrity raises /etc/systemd at level 10 or 12 when it is installed
+       too; its alert is the one shown then.  -->
+  <rule id="134890" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/(?:etc|usr/local/lib)/(?:systemd/system/(?:ollama|vllm|litellm|strata)[\w@.-]*\.service(?:\.d/[^/]+)?|(?:default|sysconfig)/(?:ollama|vllm|litellm|strata))$</field>
+    <description>LLM server: service unit or environment file changed: $(file) (listening address, API key and start options are set there)</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+    <group>syscheck,</group>
+  </rule>
+
+  <rule id="134891" level="7">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(?!.*(?:\.dpkg-[a-z]+|\.ucf-[a-z]+|\.rpm(?:new|save|orig)|~|\.sw[a-px])$)/etc/(?:ollama|vllm|litellm|strata)/[^/]+$</field>
+    <description>LLM server: configuration file changed: $(file)</description>
+    <group>syscheck,</group>
+  </rule>
+
+</group>

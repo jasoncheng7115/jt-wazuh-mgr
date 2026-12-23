@@ -1,0 +1,268 @@
+# OpenVPN server and client messages (community edition), from syslog, the journal or the log file read
+# with the agent group's out_format (program name ovpn-log). decoder/jt-syslog/0 already read the header.
+# How a client line begins (OpenVPN multi.c, mroute.c), after an optional time of OpenVPN's own:
+#     [name/][proto:]address:port[ peer-id=N] text
+# "name" is the certificate's common name or the user name, chosen by the client. It is read only without
+# "/", ":", "[", "]" and "'"; when the rest of the line holds a second "/address:port " neither name nor
+# address is taken. source.ip always comes from the beginning of the line, or from the
+# "[AF_INET]address:port" OpenVPN prints itself in a line without any client text.
+# Not taken: OPNsense instances (openvpn_server<N>) and OPNsense's login scripts (jt-opnsense), LDAP
+# plugin lines, OpenVPN Access Server (next decoder).
+#   event.action   one value per message (list in PORTING.md); "log" for everything else
+#   source.ip/.port, user.name, network.direction internal | external, client.nat.ip the tunnel address,
+#   event.outcome of login attempts, event.reason PAM's text, error.message the certificate error
+# GENERATED text patterns; no lookahead in this engine, hence the steps.
+name: decoder/jt-openvpn/0
+enabled: true
+metadata:
+  title: OpenVPN messages
+  author: Jason Tools
+  description: Logins, refused logins, certificates, handshakes, service, management interface and settings warnings of an OpenVPN server.
+  references:
+    - https://github.com/OpenVPN/openvpn/tree/master/src/openvpn
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  regex_match($process.name, '^(?:openvpn|ovpn[-._]|ovpn$)') AND NOT regex_match($process.name, '^(?:openvpn_(?:server|client)[0-9]+$|openvpnas|ovpn-as)')
+  AND NOT regex_match($message, '^(?:LDAP bind failed:|Incorrect password supplied for LDAP DN|user \\x27[^\\x27]*\\x27 (?:could not authenticate[.]|authenticated using \\x27)|Username does not match certificate common name|authentication failed for user \\x27[^\\x27]*\\x27[.] No tunnel network|tls-verify : )|Denying authentication for user ')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: openvpn
+      - event.dataset: openvpn.log
+      - service.type: openvpn
+      - network.protocol: openvpn
+      - event.action: log
+      - _o.body: "regex_extract($message, '^(?:[A-Z][a-z][a-z] [A-Z][a-z][a-z] [ 0-9][0-9] [0-9:]+ [0-9]+ |[0-9]+-[0-9]+-[0-9]+ [0-9]+:[0-9]+:[0-9]+ )?(?:us=[0-9]+ )?(.*)$')"
+  - check: "exists($_o.body)"
+    map:
+      - _o.text: $_o.body
+  - check: "regex_match($_o.body, '^([^][ /:\\\\x27][^][/:\\\\x27]*)/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+    map:
+      - _o.named: name
+      - _o.name: "regex_extract($_o.body, '^([^][ /:\\\\x27][^][/:\\\\x27]*)/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+      - _o.ip: "regex_extract($_o.body, '^[^][ /:\\\\x27][^][/:\\\\x27]*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?((?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:]))[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+      - _o.port: "regex_extract($_o.body, '^[^][ /:\\\\x27][^][/:\\\\x27]*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?:([0-9]+)(?: peer-id=[0-9]+)? ')"
+      - _o.text: "regex_extract($_o.body, '^[^][ /:\\\\x27][^][/:\\\\x27]*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? (.*)$')"
+  - check: "NOT exists($_o.named) AND regex_match($_o.body, '^(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+    map:
+      - _o.peer: peer
+      - _o.ip: "regex_extract($_o.body, '^(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?((?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:]))[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+      - _o.port: "regex_extract($_o.body, '^(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?:([0-9]+)(?: peer-id=[0-9]+)? ')"
+      - _o.text: "regex_extract($_o.body, '^(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? (.*)$')"
+  - check: "NOT exists($_o.named) AND NOT exists($_o.peer) AND regex_match($_o.body, '^[^][\\\\x27]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? ')"
+    map:
+      - _o.text: "regex_extract($_o.body, '^[^][\\\\x27]{1,64}?/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? (.*)$')"
+  - check: "exists($_o.named) AND regex_match($_o.body, '^[^][ /:\\\\x27][^][/:\\\\x27]*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? .*/(?:[a-z0-9-]+:)?[[]?[0-9A-Fa-f:.]+[]]?:[0-9]+ ')"
+    map:
+      - _o.forged: second
+  - check: "exists($_o.peer) AND regex_match($_o.body, '^(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?[[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?(?::[0-9]+)?(?: peer-id=[0-9]+)? .*/(?:[a-z0-9-]+:)?[[]?[0-9A-Fa-f:.]+[]]?:[0-9]+ ') AND NOT regex_match($_o.text, '^VERIFY ERROR: ')"
+    map:
+      - _o.forged: second
+  - check: "NOT exists($_o.ip) AND regex_match($_o.body, '^(?:TLS Error: [A-Za-z0-9 -]+ from |MANAGEMENT: Client connected from |MULTI: Connection from |TCP connection established with )[[]AF_INET6?[]]')"
+    map:
+      - _o.ip: "regex_extract($_o.body, '^(?:TLS Error: [A-Za-z0-9 -]+ from |MANAGEMENT: Client connected from |MULTI: Connection from |TCP connection established with )[[]AF_INET6?[]][[]?(?:::ffff:)?((?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:]))[]]?:[0-9]+(?: |$)')"
+      - _o.port: "regex_extract($_o.body, '^(?:TLS Error: [A-Za-z0-9 -]+ from |MANAGEMENT: Client connected from |MULTI: Connection from |TCP connection established with )[[]AF_INET6?[]][[]?(?:::ffff:)?(?:(?:[0-9]+[.]){3}[0-9]+|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])[]]?:([0-9]+)(?: |$)')"
+  - check: "exists($_o.ip) AND NOT exists($_o.forged) AND (is_ipv4($_o.ip) OR is_ipv6($_o.ip))"
+    map:
+      - source.ip: $_o.ip
+      - source.address: $_o.ip
+      - related.ip: array_append($_o.ip)
+  - check: "exists($source.ip) AND exists($_o.port)"
+    map:
+      - source.port: parse_long($_o.port)
+  - check: "exists($source.ip) AND exists($_o.name)"
+    map:
+      - user.name: $_o.name
+  - check: "exists($source.ip) AND regex_match($source.ip, '^(?:10[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|192[.]168[.]|127[.]|169[.]254[.]|100[.](?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.]|::1$|[Ff][CcDd]|[Ff][Ee][89ABab])')"
+    map:
+      - network.direction: internal
+  - check: "exists($source.ip) AND NOT regex_match($source.ip, '^(?:10[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|192[.]168[.]|127[.]|169[.]254[.]|100[.](?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.]|::1$|[Ff][CcDd]|[Ff][Ee][89ABab])')"
+    map:
+      - network.direction: external
+  # ---- which message it is; a later step replaces an earlier one ----
+  - check: "regex_match($_o.text, '^TLS (?:Auth )?Error')"
+    map:
+      - event.action: tls-error
+  - check: "regex_match($_o.text, '^(?:tls-crypt unwrap error: |TLS Error: .*from [[]AF_INET6?[]]|Authenticate/Decrypt packet error: |.*bad packet ID [(]may be a replay[)])')"
+    map:
+      - event.action: packet-dropped
+  - check: "exists($source.ip) AND regex_match($_o.text, '^TLS Error: (?:tls-crypt unwrapping failed|cannot locate HMAC in incoming packet|incoming packet authentication failed|can not extract tls-crypt-v2 client key|could not determine wrapping|session-id not found in packet) from [[]AF_INET6?[]]')"
+    map:
+      - event.action: wrap-failed
+  - check: "regex_match($_o.text, '^TLS Error: (?:TLS key negotiation failed to occur|TLS handshake failed)')"
+    map:
+      - event.action: handshake-failed
+  - check: "regex_match($_o.text, '^MULTI: primary virtual IP for ')"
+    map:
+      - event.action: login-unproven
+  - check: "exists($user.name) AND regex_match($_o.text, '^MULTI: primary virtual IP for ')"
+    map:
+      - event.action: login
+      - event.category: array_append(authentication)
+      - event.outcome: success
+      - related.user: array_append($user.name)
+      - _o.tip: "regex_extract($_o.text, ': ([0-9A-Fa-f:.]+)$')"
+  - check: "regex_match($_o.text, '^[[].*[]] Peer Connection Initiated with [[]AF_INET6?[]]')"
+    map:
+      - event.action: session-unproven
+  - check: "exists($source.ip) AND regex_match($_o.text, '^[[][^][/:\\\\x27]+[]] Peer Connection Initiated with [[]AF_INET6?[]][^ ]+(?: [(]via [^ ]+[)])?$')"
+    map:
+      - event.action: session
+      - user.name: "regex_extract($_o.text, '^[[]([^][]+)[]] Peer')"
+  - check: "regex_match($_o.text, '^TLS: Username/(?:Password|auth-token) authentication succeeded for username ')"
+    map:
+      - event.action: password-accepted
+      - user.name: "regex_extract($_o.text, '^TLS: Username/[^ ]+ authentication succeeded for username \\\\x27(.*)\\\\x27 ?(?:[[]CN SET[]])?$')"
+  - check: "regex_match($_o.text, '^TLS Auth Error: Auth Username/Password verification failed for peer')"
+    map:
+      - event.action: login-refused-unproven
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "exists($source.ip) AND regex_match($_o.text, '^TLS Auth Error: Auth Username/Password verification failed for peer$')"
+    map:
+      - event.action: login-refused
+  - check: "regex_match($_o.text, '^(?:PLUGIN )?AUTH-PAM: BACKGROUND: (?:user \\\\x27.*\\\\x27 failed to authenticate: |.*deferred auth: PAM rejected)')"
+    map:
+      - event.action: pam-refused
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+      - user.name: "regex_extract($_o.text, 'BACKGROUND: user \\\\x27(.*)\\\\x27 failed to authenticate: ')"
+      - event.reason: "regex_extract($_o.text, 'BACKGROUND: user \\\\x27.*\\\\x27 failed to authenticate: (.*)$')"
+  - check: "regex_match($_o.text, '^SENT CONTROL [[].*[]]: \\\\x27AUTH_FAILED')"
+    map:
+      - event.action: auth-failed-sent
+  - check: "regex_match($_o.text, '^TLS Auth Error: (?:username attempted to change from |TLS object CN attempted to change from |.*client-provided SSL certs unexpectedly changed during mid-session reauth)')"
+    map:
+      - event.action: identity-changed
+  - check: "regex_match($_o.text, '^TLS Auth Error: --client-config-dir authentication failed for common name ')"
+    map:
+      - event.action: ccd-refused
+  - check: "exists($source.ip) AND regex_match($_o.text, '^MULTI: client has been rejected due to \\\\x27disable\\\\x27 directive')"
+    map:
+      - event.action: client-disabled
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "regex_match($_o.text, '^TLS Error: Auth Username/Password was not provided by peer')"
+    map:
+      - event.action: no-password
+  - check: "regex_match($_o.text, '^MULTI: new connection by client \\\\x27.+\\\\x27 will cause previous active sessions')"
+    map:
+      - event.action: session-replaced
+      - user.name: "regex_extract($_o.text, '^MULTI: new connection by client \\\\x27(.+)\\\\x27 will cause previous active')"
+  - check: "regex_match($_o.text, '^(?:VERIFY (?:ERROR|SCRIPT ERROR|PLUGIN ERROR|KU ERROR|EKU ERROR|nsCertType ERROR|X509NAME ERROR)|TLS Error: (?:Convoluted certificate chain|--tls-verify/--peer-fingerprint certificate hash verification failed|Certificate verification failed))')"
+    map:
+      - event.action: cert-refused-unproven
+  - check: "exists($source.ip) AND exists($_o.peer) AND regex_match($_o.text, '^VERIFY ERROR: depth=[0-9]+, ')"
+    map:
+      - event.action: cert-refused
+      - error.message: "regex_extract($_o.text, '^VERIFY ERROR: depth=[0-9]+, error=([^:]+)')"
+  - check: "regex_match($_o.text, '^VERIFY (?:ERROR: depth=[0-9]+, error=certificate revoked|CRL: depth=[0-9]+, .* is revoked)')"
+    map:
+      - event.action: cert-revoked
+  - check: "regex_match($_o.text, '^(?:VERIFY WARNING: depth=[0-9]+, unable to get certificate CRL|VERIFY ERROR: CRL not loaded|(?:WARNING|ERROR): Failed to stat CRL file)')"
+    map:
+      - event.action: crl-missing
+  - check: "regex_match($_o.text, '^VERIFY ERROR: depth=(?:[1-9][0-9]*, error=certificate has expired|[0-9]+, error=CRL has expired)')"
+    map:
+      - event.action: ca-expired
+  # ---- messages of the server itself: only at the beginning of the line or behind a valid client prefix ----
+  - check: "regex_match($_o.text, '^WARNING: Your certificate (?:has expired|is not yet valid)!')"
+    map:
+      - event.action: own-cert-invalid
+  - check: "regex_match($_o.text, '^(?:MULTI: Connection from .* would exceed new connection frequency limit|Note: --connect-freq-initial [0-9]+ [0-9]+ rate limit exceeded)')"
+    map:
+      - event.action: connect-limit
+  - check: "regex_match($_o.text, '^Initialization Sequence Completed')"
+    map:
+      - event.action: started
+  - check: "regex_match($_o.text, '^SIG(?:TERM|INT)[[][^]]*[]] received, process exiting')"
+    map:
+      - event.action: stopped
+  - check: "regex_match($_o.text, '^Exiting due to fatal error$')"
+    map:
+      - event.action: fatal
+  - check: "regex_match($_o.text, '^MULTI: (?:no dynamic or static remote --ifconfig address is available|no free --ifconfig-pool addresses are available)')"
+    map:
+      - event.action: pool-exhausted
+  - check: "regex_match($_o.text, '^MULTI: new incoming connection would exceed maximum number of clients')"
+    map:
+      - event.action: max-clients
+  - check: "regex_match($_o.text, '^(?:ERROR: .*route .*command failed|MULTI: Learn FAILED: )')"
+    map:
+      - event.action: route-failed
+  - check: "regex_match($_o.text, '^MULTI: bad source address from client [[]')"
+    map:
+      - event.action: bad-source-address
+  - check: "regex_match($_o.text, '^(?:WARNING: Failed running command [(]--[^)]+[)]: |WARNING: (?:client-connect|client-connect-v2|client-disconnect|learn-address) plugin call failed)')"
+    map:
+      - event.action: script-error
+  - check: "regex_match($_o.text, '^WARNING: Failed running command [(]--[^)]+[)]: .*exited with error status')"
+    map:
+      - event.action: script-refused
+  - check: "regex_match($_o.text, '^MANAGEMENT: Client connected from ')"
+    map:
+      - event.action: management
+  - check: "exists($source.ip) AND NOT regex_match($source.ip, '^(?:127[.]|::1$)') AND regex_match($_o.text, '^MANAGEMENT: Client connected from [[]AF_INET6?[]]')"
+    map:
+      - event.action: management-remote
+  - check: "regex_match($_o.text, '^MAN: client connection rejected after [0-9]+ failed password attempts')"
+    map:
+      - event.action: management-refused
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "regex_match($_o.text, '^(?:WARNING: (?:No server certificate verification method has been enabled|POTENTIALLY DANGEROUS OPTION |--ns-cert-type is DEPRECATED|INSECURE cipher |cipher with small block size in use|the current --script-security setting may allow passwords|file \\\\x27.*\\\\x27 is group or others accessible|you are using chroot without specifying user and group)|Compression for receiving enabled)')"
+    map:
+      - event.action: weak-setting
+  - check: "regex_match($_o.text, '^(?:WARNING: (?:You have disabled Replay Protection|You have disabled Crypto IVs|Using --management on a TCP port WITHOUT passwords)|[*]+ WARNING [*]+: \\\\x27--(?:cipher|auth) none\\\\x27 was specified)')"
+    map:
+      - event.action: protection-off
+  - check: "exists($_o.tip) AND (is_ipv4($_o.tip) OR is_ipv6($_o.tip))"
+    map:
+      - client.nat.ip: $_o.tip
+  - map:
+      - _o: delete()
+---
+# OpenVPN Access Server. The vendor documents the texts of refused logins, not the layout of the line,
+# so no address and no account are read here and no rule is tagged as a login attempt.
+#   event.action  as-login-refused, as-access-denied, as-otp-refused, as-locked-out, as-auth-problem,
+#                 as-session, as-tls-error, log
+name: decoder/jt-openvpn-as/0
+enabled: true
+metadata:
+  title: OpenVPN Access Server
+  author: Jason Tools
+  description: Refused logins, lockouts and authentication problems of OpenVPN Access Server, recognised by the vendor's documented texts.
+  references:
+    - https://openvpn.net/as-docs/auth-errors---fixes/
+parents:
+  - decoder/jt-syslog/0
+check: "regex_match($process.name, '^(?:openvpnas|ovpn-as)')"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: openvpn
+      - event.dataset: openvpn.access-server
+      - service.type: openvpn-as
+      - event.action: log
+  - check: "regex_match($message, 'TLS (?:Auth )?Error')"
+    map:
+      - event.action: as-tls-error
+  - check: "regex_match($message, 'Peer Connection Initiated with')"
+    map:
+      - event.action: as-session
+  - check: "regex_match($message, 'password verification failed or authentication failed|no stored password digest found in authcred attributes')"
+    map:
+      - event.action: as-login-refused
+  - check: "regex_match($message, 'user account suspended|DENY: user in deny list|User access denied|username-only match fail')"
+    map:
+      - event.action: as-access-denied
+  - check: "regex_match($message, 'Google Authenticator (?:code is incorrect|must be set up)')"
+    map:
+      - event.action: as-otp-refused
+  - check: "regex_match($message, 'Invalid credentials, facility=admin_bind|OpenVPN daemon job Queue size [(]~[0-9]+[)] at or above limit')"
+    map:
+      - event.action: as-auth-problem
+  - check: "regex_match($message, 'user temporarily locked out due to multiple authentication failures')"
+    map:
+      - event.action: as-locked-out

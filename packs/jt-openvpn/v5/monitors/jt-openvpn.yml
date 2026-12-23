@@ -1,0 +1,111 @@
+# jt-openvpn 4.x frequency, sequence and first-seen rules as monitors (format: lib/pack5.py monitor_body).
+# Grouped by host.hostname (the syslog header) and not by the agent: servers behind one syslog relay share
+# the relay's agent. A monitor has no ignore=; its alert stays active until the window is empty again.
+# Messages without a Sigma rule (4.x level 2: logins, handshakes, dropped packets) are read from the events.
+
+# 4.x: first login of a pair (level 4). The engine has no first-time-seen, so: one alert per account and
+# public address, active until the pair has not been seen for 7 days ("first time in 7 days").
+- id: '134916'
+  title: "OpenVPN: login of an account from a public address not seen in the last 7 days"
+  level: informational
+  source: events
+  match: {event.module: openvpn, event.action: login, network.direction: external}
+  window: 7d
+  group_by: [host.hostname, user.name, source.ip]
+  count: 1
+
+# 4.x: three logins from different addresses.
+- id: '134917'
+  title: "OpenVPN: one account logged in from three or more addresses within 30 minutes"
+  level: low
+  source: events
+  match: {event.module: openvpn, event.action: login}
+  window: 30m
+  group_by: [host.hostname, user.name]
+  distinct: {field: source.ip, gte: 3}
+
+- id: '134918'
+  title: "OpenVPN: login from an address right after six or more refused logins from that address"
+  level: high
+  source: events
+  match: {event.module: openvpn, event.action: [login-refused, login]}
+  window: 15m
+  group_by: [host.hostname, source.ip]
+  metrics:
+    fails: {count: {event.action: login-refused}}
+    logins: {count: {event.action: login}}
+    first_fail: {first: {event.action: login-refused}}
+    last_login: {last: {event.action: login}}
+  condition: "fails >= 6 && logins >= 1 && last_login >= first_fail"
+
+- id: '134922'
+  title: "OpenVPN: six or more refused logins from one address within 5 minutes, password guessing"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-openvpn-134920}
+  window: 5m
+  group_by: [host.hostname, source.ip]
+  count: 6
+
+- id: '134931'
+  title: "OpenVPN: two devices appear to share one certificate or account, sessions replaced five times within 10 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-openvpn-134930}
+  window: 10m
+  group_by: [host.hostname, user.name]
+  count: 5
+
+- id: '134943'
+  title: "OpenVPN: six or more rejected certificates from one address within 10 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-openvpn-134940}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 6
+
+- id: '134951'
+  title: "OpenVPN: one address keeps opening handshakes that never complete (30 messages within 30 minutes)"
+  level: low
+  source: events
+  match: {event.module: openvpn, event.action: handshake-failed}
+  window: 30m
+  group_by: [host.hostname, source.ip]
+  count: 30
+
+- id: '134953'
+  title: "OpenVPN: 20 packets without the valid tls-auth or tls-crypt key from one address within 10 minutes"
+  level: low
+  source: events
+  match: {event.module: openvpn, event.action: wrap-failed}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 20
+
+- id: '134955'
+  title: "OpenVPN: 200 dropped packets within 10 minutes (wrong key, damaged link or replayed traffic)"
+  level: low
+  source: events
+  match: {event.module: openvpn, event.action: packet-dropped}
+  window: 10m
+  group_by: [host.hostname]
+  count: 200
+
+- id: '134963'
+  title: "OpenVPN: stopped with a fatal error five times within 10 minutes"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-openvpn-134962}
+  window: 10m
+  group_by: [host.hostname]
+  count: 5
+
+- id: '134984'
+  title: "OpenVPN Access Server: ten or more refused logins within 5 minutes"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-openvpn-134980}
+  window: 5m
+  group_by: [host.hostname]
+  count: 10

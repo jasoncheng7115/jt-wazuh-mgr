@@ -1132,18 +1132,18 @@
   "note": "notification targets are cluster configuration"
  },
  {
-  "event": "Oct 11 00:28:10 pve1 pvedaemon[3802103]: authentication failure; rhost=::ffff:192.0.2.200 user=x msg=failed 2nd factor: TOTP limit reached, locked msg=invalid user name",
+  "event": "Oct 11 00:28:10 pve1 pvedaemon[3802103]: authentication failure; rhost=::ffff:192.0.2.58 user=x msg=failed 2nd factor: TOTP limit reached, locked msg=invalid user name",
   "location": "/var/log/syslog",
   "rules": [
    "87201"
   ],
-  "from4x": "131208 L10",
+  "from4x": "87201 L6",
   "fields": {
    "event.action": "login-failure",
-   "source.ip": "192.0.2.200",
+   "source.ip": "192.0.2.58",
    "user.name": "x"
   },
-  "note": "5.x only (hardening): an account name typed with spaces cannot fake a second-factor lockout; 4.x matched msg= anywhere and gave 131208"
+  "note": "an account name typed with spaces cannot fake a second-factor lockout (4.x before 1.3.1 matched msg= anywhere and gave 131208)"
  },
  {
   "event": "Oct 11 02:07:23 pve1 pvescheduler[4121362]: <root@pam> end task UPID:pve1:003EE313:3389994E:6ACA7D28:vzdump::root@pam: OK",
@@ -1299,5 +1299,185 @@
   "location": "/var/log/syslog",
   "rules": [],
   "note": "near miss: another program"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pct[1000]: <root@pam> starting task UPID:pve1:00001000:00002000:6ACA0000:pull_file:128:root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131219"
+  ],
+  "from4x": "131219 L3",
+  "note": "synthesized from pve-container src/PVE/CLI/pct.pm (pct pull): a file copied out of a container"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> starting task UPID:pve1:00001000:00002000:6ACA0000:pbs-download:backup:root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131219"
+  ],
+  "from4x": "131219 L3",
+  "note": "synthesized from pve-storage API2/Storage/FileRestore.pm: a file taken out of a backup"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> starting task UPID:pve1:00001000:00002000:6ACA0000:vzstart:128:root@pam:",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: an ordinary container start"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description started with -args -cpu host by hand",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the description quotes the args option"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -agent enabled=1,fstrim_cloned_disks=1 -args -cpu host,+aes -description test",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131282"
+  ],
+  "from4x": "131282 L8",
+  "note": "args after an option that sorts before it"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description see -hookscript local:snippets/old.pl in the wiki",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the description quotes the hookscript option"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description web server -hookscript local:snippets/hook.pl -name web1",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131281"
+  ],
+  "from4x": "131281 L10",
+  "note": "a hookscript set together with a description"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description changed password for user 'root@pam'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another message quoted in the description"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description changed password for user 'alice@pve'",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another message quoted in the description"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> update VM 159: -description before adding node pve4 to cluster",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another message quoted in the description"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 qm[1000]: <root@pam> update VM 159: -description before deleting node pve4 from cluster",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: another message quoted in the description (command line)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: authentication failure; rhost=::ffff:192.0.2.57 user=x msg=failed 2nd factor@pam msg=no such user",
+  "location": "/var/log/syslog",
+  "rules": [
+   "87201"
+  ],
+  "from4x": "87201 L6",
+  "note": "near miss: the second factor text typed as part of the account name"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: authentication failure; rhost=::ffff:192.0.2.58 user=x msg=failed 2nd factor: TOTP limit reached@pam msg=no such user",
+  "location": "/var/log/syslog",
+  "rules": [
+   "87201"
+  ],
+  "from4x": "87201 L6",
+  "note": "near miss: the lockout text typed as part of the account name"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"PUT /api2/extjs/pools/firewall HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [],
+  "from4x": "131289 L5",
+  "note": "near miss: a resource pool that is called firewall (4.x reports only the first change from this address); 5.x: no first-time-seen (fts)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"PUT /api2/extjs/storage/firewall HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [
+   "131265"
+  ],
+  "from4x": "131265 L6",
+  "note": "near miss: a storage that is called firewall is cluster configuration"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"DELETE /api2/extjs/nodes/pve1/lxc/128/firewall/rules/0?digest=0123456789abcdef HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [
+   "131263"
+  ],
+  "from4x": "131263 L6",
+  "note": "synthesized from the API viewer: a guest's firewall rule deleted"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"POST /api2/json/cluster/sdn/vnets/vnet1/firewall/rules HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [
+   "131263"
+  ],
+  "from4x": "131263 L6",
+  "note": "synthesized from the API viewer: the firewall of an SDN network"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"DELETE /api2/json/access/domains/corp?note=/access/users/alice@pve/token/x HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [
+   "131260"
+  ],
+  "from4x": "131260 L8",
+  "note": "near miss: the token path as a parameter value"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 jt-pveproxy: ::ffff:192.0.2.200 - root@pam [12/10/2026:10:00:00 +0800] \"DELETE /api2/json/nodes/pve1/qemu/159?purge=1&note=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx HTTP/1.1\" 200 -",
+  "location": "/var/log/pveproxy/access.log",
+  "rules": [
+   "131262"
+  ],
+  "from4x": "131262 L8",
+  "note": "a request longer than a description can be"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pvedaemon[1000]: <root@pam> end task UPID:pve1:00001000:00002000:6ACA0000:qmstart:159:root@pam: start failed: command '/usr/bin/kvm -id 159 -name web1 -device 'virtio-scsi-pci,id=scsihw0,bus=pci.0,addr=0x0' -device 'virtio-scsi-pci,id=scsihw1,bus=pci.0,addr=0x1' -device 'virtio-scsi-pci,id=scsihw2,bus=pci.0,addr=0x2' -device 'virtio-scsi-pci,id=scsihw3,bus=pci.0,addr=0x3' -device 'virtio-scsi-pci,id=scsihw4,bus=pci.0,addr=0x4' -device 'virtio-scsi-pci,id=scsihw5,bus=pci.0,addr=0x5' -device 'virtio-scsi-pci,id=scsihw6,bus=pci.0,addr=0x6' -device 'virtio-scsi-pci,id=scsihw7,bus=pci.0,addr=0x7' -device 'virtio-scsi-pci,id=scsihw8,bus=pci.0,addr=0x8' -device 'virtio-scsi-pci,id=scsihw9,bus=pci.0,addr=0x9' -device 'virtio-scsi-pci,id=scsihw10,bus=pci.0,addr=0xa' -device 'virtio-scsi-pci,id=scsihw11,bus=pci.0,addr=0xb' -device 'virtio-scsi-pci,id=scsihw12,bus=pci.0,addr=0xc' -device 'virtio-scsi-pci,id=scsihw13,bus=pci.0,addr=0xd' -device 'virtio-scsi-pci,id=scsihw14,bus=pci.0,addr=0xe' -device 'virtio-scsi-pci,id=scsihw15,bus=pci.0,addr=0xf' -device 'virtio-scsi-pci,id=scsihw16,bus=pci.0,addr=0x10' -device 'virtio-scsi-pci,id=scsihw17,bus=pci.0,addr=0x11' -device 'virtio-scsi-pci,id=scsihw18,bus=pci.0,addr=0x12' -device 'virtio-scsi-pci,id=scsihw19,bus=pci.0,addr=0x13' -device 'virtio-scsi-pci,id=scsihw20,bus=pci.0,addr=0x14' -device 'virtio-scsi-pci,id=scsihw21,bus=pci.0,addr=0x15' -device 'virtio-scsi-pci,id=scsihw22,bus=pci.0,addr=0x16' -device 'virtio-scsi-pci,id=scsihw23,bus=pci.0,addr=0x17' -device 'virtio-scsi-pci,id=scsihw24,bus=pci.0,addr=0x18' -device 'virtio-scsi-pci,id=scsihw25,bus=pci.0,addr=0x19' -device 'virtio-scsi-pci,id=scsihw26,bus=pci.0,addr=0x1a' -device 'virtio-scsi-pci,id=scsihw27,bus=pci.0,addr=0x1b' -device 'virtio-scsi-pci,id=scsihw28,bus=pci.0,addr=0x1c' -device 'virtio-scsi-pci,id=scsihw29,bus=pci.0,addr=0x1d' -device 'virtio-scsi-pci,id=scsihw30,bus=pci.0,addr=0x1e' -device 'virtio-scsi-pci,id=scsihw31,bus=pci.0,addr=0x1f' -device 'virtio-scsi-pci,id=scsihw32,bus=pci.0,addr=0x20' -device 'virtio-scsi-pci,id=scsihw33,bus=pci.0,addr=0x21' -device 'virtio-scsi-pci,id=scsihw34,bus=pci.0,addr=0x22' -device 'virtio-scsi-pci,id=scsihw35,bus=pci.0,addr=0x23' -device 'virtio-scsi-pci,id=scsihw36,bus=pci.0,addr=0x24' -device 'virtio-scsi-pci,id=scsihw37,bus=pci.0,addr=0x25' -device 'virtio-scsi-pci,id=scsihw38,bus=pci.0,addr=0x26' -device 'virtio-scsi-pci,id=scsihw39,bus=pci.0,addr=0x27'' failed: exit code 1",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131220"
+  ],
+  "from4x": "131220 L5",
+  "note": "synthesized: a failed start whose status quotes the QEMU command line (longer than a description can be)"
+ },
+ {
+  "event": "Oct 12 10:00:00 pve1 pve-notify-worker[1000]: could not notify via target `mail1`: SMTP request failed: unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable unreachable ",
+  "location": "/var/log/syslog",
+  "rules": [
+   "131238"
+  ],
+  "from4x": "131238 L7",
+  "note": "synthesized: an error longer than a description can be"
+ },
+ {
+  "event": "2026-10-12T10:00:00.000000+0800 mon.pve1 (mon.0) 2644901 : cluster [INF] note: Health check cleared: seen on osd.3",
+  "location": "/var/log/ceph/ceph.log",
+  "rules": [],
+  "from4x": "none",
+  "note": "near miss: the text inside another cluster log message"
  }
 ]

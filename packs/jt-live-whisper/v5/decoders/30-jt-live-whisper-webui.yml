@@ -1,0 +1,126 @@
+# jt-live-whisper WebUI security events (audit/webui.log, one JSON object per line, product 2.36.0 or
+# later). The pack's agent group gives the lines a syslog header with the program name
+# jt-live-whisper-webui (out_format).
+#
+# Every value is read from the parsed object, never by searching the text: paths and file names come
+# from the client.
+#
+# Field use
+#   event.action               see below; always set
+#   log.level                  info | warning
+#   source.ip                  client_ip, without a ::ffff: prefix; not set when it is not an address
+#   user.roles                 role of the password (admin | read)
+#   url.path, http.response.status_code
+#   event.reason               the setting that changed, or why an upload was refused
+#
+# event.action
+#   auth.ok          webui-login (admin, or read while a read-only password is set) | webui-open
+#   auth.failed      webui-auth-failed
+#   access.denied    webui-access-denied
+#   ip.denied        webui-ip-denied
+#   config.changed   webui-config-security (listen, password.read, password.admin, forward) |
+#                    webui-read-password-cleared | webui-config-changed (the other settings)
+#   upload.rejected  webui-upload-rejected
+#   file.read        webui-file-read
+#   webui.start/stop webui-started | webui-stopped
+#   anything else    webui-other (auth.required, uploads, saved transcripts, voices, jobs)
+name: decoder/jt-live-whisper-webui/0
+enabled: true
+metadata:
+  title: jt-live-whisper WebUI security log
+  author: Jason Tools
+  description: Classifies the JSON lines of the jt-live-whisper WebUI security log (logins, refused requests, settings, files read) into WCS fields.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: "$process.name == 'jt-live-whisper-webui'"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-live-whisper
+      - event.dataset: jt-live-whisper.webui
+      - service.type: jt-live-whisper
+      - event.action: webui-other
+      - _lw.o: parse_json($message)
+  - check: "is_string($_lw.o.event)"
+    map:
+      - _lw.e: $_lw.o.event
+  - check: "$_lw.o.level == 'info'"
+    map:
+      - log.level: info
+  - check: "$_lw.o.level == 'warn'"
+    map:
+      - log.level: warning
+  - check: "is_string($_lw.o.client_ip)"
+    map:
+      - _lw.ip: "regex_extract($_lw.o.client_ip, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')"
+  - check: "exists($_lw.ip) AND (is_ipv4($_lw.ip) OR is_ipv6($_lw.ip))"
+    map:
+      - source.ip: $_lw.ip
+      - related.ip: array_append($_lw.ip)
+  - check: "is_string($_lw.o.role)"
+    map:
+      - user.roles: $_lw.o.role
+  - check: "is_string($_lw.o.path)"
+    map:
+      - url.path: $_lw.o.path
+  - check: "is_number($_lw.o.status)"
+    map:
+      - http.response.status_code: $_lw.o.status
+  - check: "$_lw.e == 'auth.ok'"
+    map:
+      - event.action: webui-open
+      - event.category: array_append(authentication)
+      - event.outcome: success
+  - check: "$_lw.e == 'auth.ok' AND $_lw.o.role == 'admin'"
+    map:
+      - event.action: webui-login
+  - check: "$_lw.e == 'auth.ok' AND $_lw.o.role == 'read' AND $_lw.o.password == true"
+    map:
+      - event.action: webui-login
+  - check: "$_lw.e == 'auth.failed'"
+    map:
+      - event.action: webui-auth-failed
+      - event.category: array_append(authentication)
+      - event.outcome: failure
+  - check: "$_lw.e == 'access.denied'"
+    map:
+      - event.action: webui-access-denied
+      - event.outcome: failure
+  - check: "$_lw.e == 'ip.denied'"
+    map:
+      - event.action: webui-ip-denied
+      - event.outcome: failure
+  - check: "$_lw.e == 'config.changed'"
+    map:
+      - event.action: webui-config-changed
+      - event.category: array_append(configuration)
+  - check: "$_lw.e == 'config.changed' AND is_string($_lw.o.item)"
+    map:
+      - event.reason: $_lw.o.item
+  - check: "$_lw.e == 'config.changed' AND ($_lw.o.item == 'listen' OR $_lw.o.item == 'password.read' OR $_lw.o.item == 'password.admin' OR $_lw.o.item == 'forward')"
+    map:
+      - event.action: webui-config-security
+  - check: "$_lw.e == 'config.changed' AND $_lw.o.item == 'password.read' AND $_lw.o.value == 'cleared'"
+    map:
+      - event.action: webui-read-password-cleared
+  - check: "$_lw.e == 'upload.rejected'"
+    map:
+      - event.action: webui-upload-rejected
+      - event.outcome: failure
+  - check: "$_lw.e == 'upload.rejected' AND is_string($_lw.o.reason)"
+    map:
+      - event.reason: $_lw.o.reason
+  - check: "$_lw.e == 'file.read'"
+    map:
+      - event.action: webui-file-read
+      - event.category: array_append(file)
+  - check: "$_lw.e == 'webui.start'"
+    map:
+      - event.action: webui-started
+  - check: "$_lw.e == 'webui.stop'"
+    map:
+      - event.action: webui-stopped
+  - map:
+      - _lw: delete()

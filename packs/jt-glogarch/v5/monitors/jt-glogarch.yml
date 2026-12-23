@@ -1,0 +1,65 @@
+# jt-glogarch 4.x frequency rules as Alerting bucket-level monitors (Wazuh 5.x, beta):
+#   source      findings (wazuh-findings-v5-*) or events (wazuh-events-v5-*)
+#   match       findings picked by the rule's sigma_id; events by the decoder's event.action
+#   window      look-back (4.x timeframe)
+#   group_by    host.hostname is the host in the syslog header of the journal line, so hosts behind one
+#               syslog relay stay apart; file integrity events have no such header and always come from
+#               the agent of the host itself, so 134581 groups by wazuh.agent.name
+#   count       alert when a bucket holds at least this many
+# 4.x ignore= has no equivalent: a monitor raises its alert on every run while the bucket stays over the
+# threshold.
+- id: '134517'
+  title: "jt-glogarch: ten archive files missing within ten minutes (deleted outside jt-glogarch, or the archive disk is not mounted)"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-glogarch-134513}
+  window: 10m
+  group_by: [host.hostname, wazuh.protocol.location]
+  count: 10
+
+- id: '134552'
+  title: "jt-glogarch: ten archives deleted by hand within ten minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-glogarch-134551}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+# Every login request counts (4.x 134554, level 2, is not a rule here).
+- id: '134555'
+  title: "jt-glogarch: ten login requests within five minutes from one address (password guessing, or many users behind one proxy)"
+  level: medium
+  source: events
+  match: {event.dataset: glogarch.access, event.action: login-request}
+  window: 5m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134557'
+  title: "jt-glogarch: ten refused logins within five minutes from one address"
+  level: high
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-glogarch-134556}
+  window: 5m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+- id: '134560'
+  title: "jt-glogarch: ten refused requests to the MCP interface within ten minutes from one address"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-glogarch-134558}
+  window: 10m
+  group_by: [host.hostname, source.ip]
+  count: 10
+
+# 4.x 134581 (level 7 with ignore 3600) reports the first program file of a change.
+- id: '134581'
+  title: "jt-glogarch: program files changed (an update, or a change by hand)"
+  level: medium
+  source: findings
+  match: {wazuh.rule.sigma_id: jt-glogarch-134580}
+  window: 5m
+  group_by: [wazuh.agent.name]
+  count: 1

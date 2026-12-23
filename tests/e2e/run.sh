@@ -50,9 +50,13 @@ done
 
 # The image keeps puppeteer in its own working directory, which is not on the
 # module path for a script mounted elsewhere.
+# Waits are longer when the host is busy: load per processor, between 1 and 4.
+SLOW=${E2E_SLOW:-$(awk -v n="$(nproc)" '{ f = $1 / n; print (f < 1 ? 1 : f > 4 ? 4 : f) }' /proc/loadavg)}
+
 docker run --rm --network host \
   -v "$ROOT/tests/e2e:/e2e:ro" \
   -e NODE_PATH=/usr/src/app/node_modules \
   -e E2E_BASE="http://127.0.0.1:$PORT" \
   -e E2E_BASE5="http://127.0.0.1:$PORT5" \
+  -e E2E_SLOW="$SLOW" \
   "$IMAGE" node /e2e/journeys.js

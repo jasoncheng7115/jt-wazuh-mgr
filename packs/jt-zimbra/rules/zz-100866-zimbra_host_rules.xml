@@ -59,7 +59,7 @@
   <rule id="100804" level="12">
     <if_sid>5402</if_sid>
     <regex type="pcre2">COMMAND=\S*postconf -e (?:\S+ )*(?:always_bcc|sender_bcc_maps|recipient_bcc_maps|smtpd_proxy_filter)=\S</regex>
-    <description>[HIGH] Postfix set to copy or divert every message (bcc or proxy filter) through sudo: $(srcuser) ran $(command)</description>
+    <description>[HIGH] Postfix set to copy or divert every message (bcc or proxy filter) through sudo: $(srcuser)</description>
     <mitre>
       <id>T1114.002</id>
     </mitre>

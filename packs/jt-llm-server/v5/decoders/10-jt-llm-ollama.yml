@@ -1,0 +1,221 @@
+# Ollama lines from the journal, or from a log file through the pack's agent group (out_format gives
+# the program name); decoder/jt-syslog/0 read the header. Generated from readable patterns; the shapes
+# come from Ollama's source (v0.40.25), see PORTING.md.
+#
+# Fields: source.address (client as written), source.ip (::ffff: removed, IPv6 loopback left out),
+# network.direction (internal: loopback, RFC 1918, link-local, 100.64/10, fc00::/7, fe80::/10),
+# http.request.method, url.original, url.path, http.response.status_code; message (text of a program
+# line), log.level, log.origin.file.name, service.target.name (model), error.message.
+#
+# event.action (4.x rule): request-refused (134810), request-failed (134812, level 2),
+# model-change-external (134822), model-removed-or-sent (134821), model-added (134820),
+# request-external (134814 / monitor 134815), started (134830), started-open (134831),
+# prompt-logging-on (134832), runner-ended (134841), gpu-out-of-memory (134843, 134844),
+# model-load-failed (134846), request, log. Health polls and debug lines are discarded.
+name: decoder/jt-llm-ollama/0
+enabled: true
+metadata:
+  title: "jt-llm-server: Ollama"
+  author: Jason Tools
+  description: >-
+    Ollama access lines (Gin) and program lines (Go slog), classified into event.action.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'ollama'
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.ollama
+      - service.type: ollama
+  # --- access line of Gin: [GIN] date - time | status | duration | address | METHOD "path"
+  - check: >-
+      regex_match($message, '^[[]GIN[]] [^ ]+ - [^ ]+ [|] *[0-9]{3} *[|] *[^ ]+ *[|] *[^ ]+ *[|] *[^ ]+ +"(?:[^"\\x5c]|\\x5c.)*"')
+    map:
+      - _llm.st: >-
+          regex_extract($message, '^[[]GIN[]] [^ ]+ - [^ ]+ [|] *([0-9]{3}) *[|]')
+      - source.address: >-
+          regex_extract($message, '^[[]GIN[]] [^ ]+ - [^ ]+ [|] *[0-9]{3} *[|] *[^ ]+ *[|] *([^ ]+) *[|]')
+      - http.request.method: >-
+          regex_extract($message, '^[[]GIN[]] [^ ]+ - [^ ]+ [|] *[0-9]{3} *[|] *[^ ]+ *[|] *[^ ]+ *[|] *([^ ]+) ')
+      - url.original: >-
+          regex_extract($message, '^[[]GIN[]] [^ ]+ - [^ ]+ [|] *[0-9]{3} *[|] *[^ ]+ *[|] *[^ ]+ *[|] *[^ ]+ +"((?:[^"\\x5c]|\\x5c.)*)"')
+  # --- the request, whatever the product
+  - check: >-
+      exists($_llm.st)
+    map:
+      - http.response.status_code: >-
+          parse_long($_llm.st)
+      - event.category: >-
+          array_append(web)
+      - _llm.req: yes
+  - check: >-
+      exists($_llm.req) AND regex_match($url.original, '^([^?#]*)')
+    map:
+      - url.path: >-
+          regex_extract($url.original, '^([^?#]*)')
+  - check: >-
+      exists($_llm.req) AND regex_match($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+    map:
+      - _llm.ip: >-
+          regex_extract($source.address, '^(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$')
+  - check: >-
+      exists($_llm.ip) AND (is_ipv4($_llm.ip) OR is_ipv6($_llm.ip)) AND $_llm.ip != '::1'
+    map:
+      - source.ip: >-
+          $_llm.ip
+      - related.ip: >-
+          array_append($_llm.ip)
+      - network.direction: external
+  - check: >-
+      exists($source.ip) AND (in_cidr($source.ip, '10.0.0.0/8') OR in_cidr($source.ip, '172.16.0.0/12') OR in_cidr($source.ip, '192.168.0.0/16') OR in_cidr($source.ip, '127.0.0.0/8') OR in_cidr($source.ip, '169.254.0.0/16') OR in_cidr($source.ip, '100.64.0.0/10') OR regex_match($source.ip, '(?i)^f[cd][0-9a-f]{0,2}:') OR regex_match($source.ip, '(?i)^fe[89ab][0-9a-f]?:'))
+    map:
+      - network.direction: internal
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 200) AND number_lt($http.response.status_code, 300)
+    map:
+      - _llm.ok: yes
+      - event.outcome: success
+  - check: >-
+      exists($_llm.req) AND number_gte($http.response.status_code, 400)
+    map:
+      - event.outcome: failure
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND (number_eq($http.response.status_code, 401) OR number_eq($http.response.status_code, 403))
+    map:
+      - _llm.a: request-refused
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req) AND number_gte($http.response.status_code, 500)
+    map:
+      - _llm.a: request-failed
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND exists($source.ip) AND $network.direction == 'external' AND regex_match($http.request.method, '^(?:POST|DELETE)$') AND regex_match($url.path, '^/api/(?:pull|push|create|copy|delete)/?$')
+    map:
+      - _llm.a: model-change-external
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($http.request.method, '^(?:POST|DELETE)$') AND regex_match($url.path, '^/api/(?:delete|push)/?$')
+    map:
+      - _llm.a: model-removed-or-sent
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND $http.request.method == 'POST' AND regex_match($url.path, '^/api/(?:pull|create|copy)/?$')
+    map:
+      - _llm.a: model-added
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND exists($source.ip) AND $network.direction == 'external' AND regex_match($url.path, '^/(?:api|v1)/')
+    map:
+      - _llm.a: request-external
+  # --- program line (Go slog): time=... level=INFO source=file.go:1 msg="..." key=value ...
+  - check: >-
+      regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=')
+    map:
+      - _llm.log: >-
+          regex_extract($message, '^time=[^ ]+ level=([A-Z]+) ')
+      - log.origin.file.name: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=([^ ]+) ')
+  - check: >-
+      exists($_llm.log)
+    map:
+      - log.level: >-
+          lowercase($_llm.log)
+  - check: >-
+      exists($_llm.log) AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg="((?:[^"\\x5c]|\\x5c.)*)"')
+    map:
+      - _llm.m: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg="((?:[^"\\x5c]|\\x5c.)*)"')
+  - check: >-
+      exists($_llm.log) AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=([^ "]+)')
+    map:
+      - _llm.m: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=([^ "]+)')
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.log) AND regex_match($_llm.log, '^(?:DEBUG|TRACE)')
+    map:
+      - _llm.a: private
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^Listening on (?:127[.]|[[]::1[]]|localhost)')
+    map:
+      - _llm.a: started
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND starts_with($_llm.m, 'Listening on ')
+    map:
+      - _llm.a: started-open
+  - check: >-
+      not_exists($_llm.a) AND $_llm.m == 'server config' AND regex_match($message, '[^A-Za-z0-9_]OLLAMA_DEBUG_LOG_REQUESTS:true(?:[^A-Za-z0-9_]|$)')
+    map:
+      - _llm.a: prompt-logging-on
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:llama-server process no longer running|llama-server process has terminated|llama-server terminated|model runner has unexpectedly stopped)')
+    map:
+      - _llm.a: runner-ended
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:llama-server reported out-of-memory|runtime OOM detected)')
+    map:
+      - _llm.a: gpu-out-of-memory
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.m) AND regex_match($_llm.m, '^(?:Load failed|llama-server load failed)')
+    map:
+      - _llm.a: model-load-failed
+  - check: >-
+      $_llm.a == 'model-load-failed' AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? model="((?:[^"\\x5c]|\\x5c.)*)"')
+    map:
+      - service.target.name: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? model="((?:[^"\\x5c]|\\x5c.)*)"')
+  - check: >-
+      $_llm.a == 'model-load-failed' AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? model=([^ "]+)')
+    map:
+      - service.target.name: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? model=([^ "]+)')
+  - check: >-
+      $_llm.a == 'model-load-failed' AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? error="((?:[^"\\x5c]|\\x5c.)*)"')
+    map:
+      - error.message: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? error="((?:[^"\\x5c]|\\x5c.)*)"')
+  - check: >-
+      $_llm.a == 'model-load-failed' AND regex_match($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? error=([^ "]+)')
+    map:
+      - error.message: >-
+          regex_extract($message, '^time=[^ ]+ level=[A-Z]+ source=[^ ]+ msg=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]+)(?: [A-Za-z0-9_.-]+=(?:"(?:[^"\\x5c]|\\x5c.)*"|[^ "]*))*? error=([^ "]+)')
+  # a line of the process that runs the model, printed as it is
+  - check: >-
+      not_exists($_llm.a) AND not_exists($_llm.log) AND NOT starts_with($message, '[GIN]') AND regex_match($message, '^[^"]*CUDA error: out of memory')
+    map:
+      - _llm.a: gpu-out-of-memory
+  # the start-up line lists the environment, proxy settings included: only its name is kept
+  - check: >-
+      $_llm.m == 'server config'
+    map:
+      - event.original: >-
+          server config (values not kept)
+  - check: >-
+      exists($_llm.m)
+    map:
+      - message: >-
+          $_llm.m
+  # --- what is left
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.ok) AND regex_match($url.path, '^(?:/|/api/version|/api/ps)$')
+    map:
+      - _llm.a: poll
+  - check: >-
+      not_exists($_llm.a) AND exists($_llm.req)
+    map:
+      - _llm.a: request
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+  # health checks and metrics, and debug, prompt and answer lines, are not kept in this space
+  - check: >-
+      $_llm.a == 'poll' OR $_llm.a == 'private'
+    map:
+      - wazuh.space.event_discarded: >-
+          discard_event()
+  - map:
+      - _llm: >-
+          delete()

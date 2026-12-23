@@ -1,0 +1,154 @@
+{
+ "id": "jt-doc-tools",
+ "name": "jt-doc-tools Document Tools",
+ "name_zh": "jt-doc-tools 文件工具",
+ "version": "1.0",
+ "v5_revision": 1,
+ "summary": "jt-doc-tools, the self-hosted web tool for documents and PDFs: password guessing, locked accounts and addresses, wrong second factor codes, login turned off for the whole site, administrator rights, password resets on the command line, API tokens, security settings, refused and unscanned uploads, a damaged database, and changes to its program files, keys and stamp images.",
+ "summary_zh": "jt-doc-tools 自架文件與 PDF 工具：猜密碼、帳號與位址鎖定、第二因素輸入錯誤、全站登入被關閉、管理員權限、以命令列重設密碼、API Token、安全設定、被拒絕與未掃描的上傳、資料庫毀損，以及程式檔、簽章金鑰與印章圖檔的變更。",
+ "rule_id_range": "134400-134499",
+ "notes": [
+  "The audit events of jt-doc-tools are kept in a SQLite database. Nothing reaches Wazuh until an administrator adds a syslog destination in the admin area (Log forwarding), which is off by default. See the setup steps.",
+  "Address of the client: the product takes the left-most X-Forwarded-For entry when that header is present and does not check who sent it. The address is correct only when the reverse proxy overwrites the header and the service port cannot be reached directly. The pack therefore has no active response, and none should be added on this address.",
+  "Logins: a single failure is level 3 (134405); 10 from one address in 5 minutes (134410), 8 from one address over several accounts in 30 minutes (134411) and 30 in 5 minutes from all addresses together (134412) are level 10. A login accepted from an address after such a burst is level 12 (134413). A locked account is level 8 (134417), a locked address level 10 (134418). Three or more wrong second factor codes are level 8 (134416), because the password had already been accepted. Failures caused by an unreachable directory service (134407, level 5) are never counted as password guessing.",
+  "The product writes login_success when the password is accepted, before it asks for a second factor, and in version 1.17.87 the event 2fa_success holds the account number instead of the name. An alert about a successful login therefore does not say whether the second factor was passed.",
+  "Level 12: login turned off for the whole site (134430), a damaged database (134465), and 134413. Level 10 also covers the API no longer requiring a token (134448), log forwarding turned off (134443) and a replaced signing key (134472). The event for forwarding turned off is not certain to arrive, because it leaves through the forwarding that is being turned off; a sender that has gone silent is reported by the jt-syslog-relay pack (134302).",
+  "Level 8: administrator role given (134432, 134434), password reset on the command line (134437), a login header from an address that is not a trusted proxy (134425), a refused upload (134450). The role event holds the complete list after the change, so another change to an account that is already an administrator also raises 134432.",
+  "Normal and without an alert: successful logins, attempts during a lock, logout, tool use and downloads, API and MCP calls, directory synchronisation, auditor page views, manual database backups. Requests without permission (403) and server errors (5xx) are counted: 15 in 5 minutes from one address (134461) and 10 in 10 minutes (134463) are level 7.",
+  "File integrity (agent group jt-doc-tools, Linux, default paths): program files, settings files, signing keys, and the stamp, signature and logo images. A product update writes no audit event and rewrites many program files, so it raises a batch of 134470 (level 7). A replaced stamp image also has no audit event; 134474 (level 7) is the only sign of it. The content of changed files is not sent, because the settings files hold secrets.",
+  "Not covered, because the product writes no audit event for it: a missing or invalid API token, refused access to another account's file, a failed CSRF check, uploads over the size limit, MCP rate limits, service start and stop, failed scheduled backups, conversion and OCR failures, and export or import of settings. The product also has no function that clears the audit records.",
+  "Wazuh 4.12 and 4.13: when only the JSON body arrives (relay device format \"auto\" or \"json\"), these versions do not store the account as the user field. Every rule matches, but the alert text has no account name and the rules of jt-account-guard do not count these logins by account. Use the relay device format \"raw\" or the rsyslog receiver, which have no such limit.",
+  "Line shapes: based on the log format document of jt-doc-tools 1.17.87. The test lines for login success and failure, locked accounts, logout, account creation, role changes, password reset by an administrator, API tokens, log forwarding settings, login turned on and off, and tool use are actual output from that document. The document's other examples, and the lines written for this pack, follow the product's formatter with invented data. 2fa_disabled, 2fa_enabled, user_auto_disable_aborted and the bulk role event follow the source code."
+ ],
+ "notes_zh": [
+  "jt-doc-tools 的稽核事件存在 SQLite 資料庫裡。管理員在管理區的「記錄轉送」加入 syslog 目的地之前，Wazuh 收不到任何事件；這項功能預設關閉，請看部署說明。",
+  "用戶端位址：要求帶有 X-Forwarded-For 標頭時，產品取最左邊的一段，而且不檢查標頭由誰送出。反向代理會覆寫這個標頭，而且服務連接埠無法直接連到時，位址才正確。因此套件沒有提供主動回應，也請不要用這個位址設定主動回應。",
+  "登入：單筆失敗是 level 3（134405）；同一位址 5 分鐘 10 次（134410）、同一位址 30 分鐘內對多個帳號共 8 次（134411）、所有位址合計 5 分鐘 30 次（134412）是 level 10。同一位址大量失敗之後登入成功是 level 12（134413）。帳號鎖定是 level 8（134417），位址鎖定是 level 10（134418）。第二因素輸入錯誤達 3 次是 level 8（134416），因為這時密碼已經通過。目錄服務連不上造成的失敗（134407，level 5）不會算成猜密碼。",
+  "產品在密碼通過時就記錄 login_success，早於第二因素驗證；1.17.87 版的 2fa_success 記的是帳號編號，不是帳號名稱。因此登入成功的告警無法判斷第二因素是否通過。",
+  "level 12：全站登入被關閉（134430）、資料庫毀損（134465），以及 134413。level 10 另外包括 API 不再要求 Token（134448）、記錄轉送被關閉（134443）、簽章金鑰被更換（134472）。記錄轉送被關閉的事件要靠正在關閉的轉送功能送出，不一定收得到；來源長時間沒有記錄時，由 jt-syslog-relay 套件的 134302 告警。",
+  "level 8：給予管理員角色（134432、134434）、以命令列重設密碼（134437）、不在信任清單的位址送來登入標頭（134425）、上傳被拒絕（134450）。角色事件記的是變更後的完整清單，因此再次修改原本就是管理員的帳號，也會觸發 134432。",
+  "屬於正常、不會告警的事件：登入成功、鎖定期間的嘗試、登出、使用工具與下載、API 與 MCP 呼叫、目錄同步、稽核員檢視頁面、手動備份資料庫。沒有權限（403）與伺服器錯誤（5xx）的要求會計數：同一位址 5 分鐘 15 次（134461）、10 分鐘 10 次（134463）是 level 7。",
+  "檔案完整性（agent 群組 jt-doc-tools，Linux 預設路徑）：程式檔、設定檔、簽章金鑰，以及印章、簽名與 Logo 圖檔。產品更新不會留下稽核事件，而且會改寫許多程式檔，所以會出現一批 134470（level 7）。印章圖檔被更換也沒有稽核事件，只能從 134474（level 7）得知。設定檔含有密鑰，因此不會傳送檔案變更的內容。",
+  "下列情況產品沒有稽核事件，套件無法涵蓋：沒有帶或無效的 API Token、讀取其他帳號的檔案被拒絕、CSRF 檢查沒有通過、上傳超過大小上限、MCP 速率限制、服務啟動與停止、排程備份失敗、轉檔與 OCR 失敗、設定匯出與匯入。產品也沒有清除稽核記錄的功能。",
+  "Wazuh 4.12 與 4.13：只收到 JSON 本體時（中繼的設備格式為 auto 或 json），這兩個版本不會把帳號存成使用者欄位。規則都會命中，但告警文字沒有帳號名稱，jt-account-guard 也無法依帳號計算這些登入。請改用中繼的設備格式 raw，或使用 rsyslog 接收，就沒有這個限制。",
+  "記錄格式依據 jt-doc-tools 1.17.87 的記錄格式文件。登入成功與失敗、帳號鎖定、登出、建立帳號、角色變更、管理員重設密碼、API Token、記錄轉送設定、啟用與關閉登入、使用工具等測試記錄，是該文件中的實際輸出；文件的其他範例與本套件自行撰寫的測試記錄，是依產品的格式化函式配上虛構資料。2fa_disabled、2fa_enabled、user_auto_disable_aborted 與批次變更角色的事件依原始碼撰寫。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.7"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-doc-tools_decoders.xml",
+   "dest": "etc/decoders/jt-doc-tools_decoders.xml",
+   "sha256": "afa77e8a4275088dd078042d3451140e47283a3ab1efa7ee0330d3524057d908"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134400-jt_doc_tools_rules.xml",
+   "dest": "etc/rules/zz-134400-jt_doc_tools_rules.xml",
+   "sha256": "382f9c85fbe441c83721a6d43456f53ea56635b32c14b6d9479b292bbaccf07e"
+  }
+ ],
+ "agent_group": {
+  "name": "jt-doc-tools",
+  "config": "agent.conf",
+  "files": [],
+  "description": "jt-doc-tools host (Linux): file integrity of the program, settings, keys and stamp images, and the audit file written by the local rsyslog receiver"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_doc_tools lists the rules of zz-134400-jt_doc_tools_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_doc_tools，會列出 zz-134400-jt_doc_tools_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Choose how the events reach Wazuh",
+   "title_zh": "選擇事件送到 Wazuh 的方式",
+   "body": "jt-doc-tools sends its audit events only as syslog over the network, so something has to receive them. Wazuh 5.x does not receive syslog itself; use one of these two ways with 5.x, and preferably with 4.x too. Use one way only, or every event arrives twice.\n1. jt-syslog-relay pack: on the Syslog relay tab, add the jt-doc-tools host as a device with the format raw. Raw keeps the whole line. With the formats auto or json the rules also work, but on Wazuh 4.x the alerts have no source address field (srcip), and rules of other packs that use it do not see these logins.\n2. rsyslog on the jt-doc-tools host itself, for a host that already has a Wazuh agent: create the directory /var/log/jt-doc-tools, save the configuration below, restart rsyslog, and add the agent to the group jt-doc-tools (Groups tab), which reads the file. The events are sent to 127.0.0.1 and do not cross the network unencrypted. Add the file to logrotate.",
+   "body_zh": "jt-doc-tools 只會以 syslog 經網路送出稽核事件，因此要有一端負責接收。Wazuh 5.x 本身不接收 syslog，5.x 請使用下列兩種方式之一，4.x 也建議這樣做。兩種方式只能選一種，否則每筆事件會收到兩次。\n1. jt-syslog-relay 套件：在「syslog 中繼」分頁把 jt-doc-tools 主機加為設備，格式選 raw，會保留整行記錄。選 auto 或 json 時規則也能運作，但在 Wazuh 4.x 上告警沒有來源位址欄位（srcip），其他套件中使用該欄位的規則就看不到這些登入。\n2. 在 jt-doc-tools 主機上使用 rsyslog，適合已經安裝 Wazuh agent 的主機：建立 /var/log/jt-doc-tools 目錄，儲存下面的設定，重新啟動 rsyslog，再到「群組」分頁把 agent 加入 jt-doc-tools 群組，群組會讀取這個檔案。事件送到 127.0.0.1，不會以未加密的方式經過網路。請把這個檔案加入 logrotate。",
+   "code": "# /etc/rsyslog.d/30-jt-doc-tools.conf on the jt-doc-tools host\nmodule(load=\"imudp\")\ninput(type=\"imudp\" address=\"127.0.0.1\" port=\"5514\" ruleset=\"jtdt\")\ntemplate(name=\"jtdt\" type=\"string\" string=\"%timereported:::date-rfc3164% %hostname% jtdt: %msg:::drop-last-lf%\\n\")\nruleset(name=\"jtdt\") {\n  if $app-name == \"jtdt\" then action(type=\"omfile\" file=\"/var/log/jt-doc-tools/audit.log\" template=\"jtdt\" fileCreateMode=\"0640\")\n}",
+   "verify": "After the next step, new lines appear in the relay's file for the device, or in /var/log/jt-doc-tools/audit.log.",
+   "verify_zh": "完成下一步之後，中繼主機上該設備的檔案，或 /var/log/jt-doc-tools/audit.log，會出現新的記錄。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Turn on log forwarding in jt-doc-tools",
+   "title_zh": "在 jt-doc-tools 開啟記錄轉送",
+   "body": "Forwarding is off by default. Sign in to jt-doc-tools as an administrator, open Log forwarding in the admin area (/admin/log-forward), and add a destination:\n1. Format: syslog. This pack does not read the formats CEF and GELF.\n2. Address and port: the relay host, or 127.0.0.1 port 5514 for the rsyslog receiver of the previous step.\n3. Protocol: UDP or TCP, matching the receiver. The product has no TLS for forwarding, so use a trusted network or the local receiver.\nEvents are sent every 5 seconds.",
+   "body_zh": "記錄轉送預設關閉。以管理員登入 jt-doc-tools，在管理區開啟「記錄轉送」（/admin/log-forward），加入一個目的地：\n1. 格式：syslog。本套件不讀取 CEF 與 GELF 格式。\n2. 位址與連接埠：中繼主機；使用上一步的 rsyslog 時是 127.0.0.1 的 5514 連接埠。\n3. 協定：UDP 或 TCP，要與接收端相同。產品的轉送沒有 TLS，請使用可信任的網路，或使用本機的接收端。\n事件每 5 秒送出一次。",
+   "verify": "Saving the destination is itself an event: rule 134442 (level 7, security setting log_forward changed).",
+   "verify_zh": "儲存目的地這個動作本身就是一筆事件：規則 134442（level 7，安全設定 log_forward 變更）。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Make sure the client address is correct",
+   "title_zh": "確認用戶端位址正確",
+   "body": "jt-doc-tools records the left-most X-Forwarded-For entry as the client address and does not check who sent the header.\n1. Behind a reverse proxy: let the proxy overwrite the header (nginx: the line below), not append to it, and make the service port reachable only from the proxy.\n2. Do not use the address of these events for active response.",
+   "body_zh": "jt-doc-tools 以 X-Forwarded-For 最左邊的一段作為用戶端位址，不檢查標頭由誰送出。\n1. 前面有反向代理時：讓代理覆寫這個標頭（nginx 請用下面這行），不要附加；服務連接埠只允許代理連線。\n2. 不要用這些事件的位址做主動回應。",
+   "code": "proxy_set_header X-Forwarded-For $remote_addr;",
+   "verify": "Sign in with a wrong password from a known computer. Rule 134405 shows the address of that computer.",
+   "verify_zh": "從已知位址的電腦輸入一次錯誤密碼，規則 134405 會顯示該電腦的位址。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: file integrity on the jt-doc-tools host",
+   "title_zh": "選用：監控 jt-doc-tools 主機的檔案完整性",
+   "body": "On the Groups tab, add the agent of the jt-doc-tools host to the group jt-doc-tools. It watches the program files, the settings files, the two signing keys, and the stamp, signature and logo images. The paths are those of a default Linux installation (/opt/jt-doc-tools, /var/lib/jt-doc-tools/data); change them in the group's agent.conf when the installation differs. The systemd unit is watched by the jt-linux-integrity pack.\nRestart the agent to load the group. The first scan records the current state without alerts.\nA product update raises a batch of 134470; check that its time matches the update.",
+   "body_zh": "到「群組」分頁把 jt-doc-tools 主機的 agent 加入 jt-doc-tools 群組。群組會監控程式檔、設定檔、兩個簽章金鑰，以及印章、簽名與 Logo 圖檔。路徑是 Linux 預設安裝的位置（/opt/jt-doc-tools、/var/lib/jt-doc-tools/data），安裝位置不同時請修改群組的 agent.conf。systemd 服務檔由 jt-linux-integrity 套件監控。\n重新啟動 agent 以載入群組設定。第一次掃描只記錄目前狀態，不會告警。\n產品更新會出現一批 134470，請確認時間與更新時間相符。",
+   "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g jt-doc-tools\n/var/ossec/bin/agent_control -R -u <agent_id>",
+   "verify": "Upload a new stamp image in jt-doc-tools: rule 134475 (level 3).",
+   "verify_zh": "在 jt-doc-tools 上傳一張新的印章圖檔，會出現規則 134475（level 3）。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.event",
+    "title": "Event",
+    "title_zh": "事件"
+   },
+   {
+    "field": "data.dstuser",
+    "title": "Account",
+    "title_zh": "帳號"
+   },
+   {
+    "field": "data.ip",
+    "title": "Client address",
+    "title_zh": "用戶端位址"
+   },
+   {
+    "field": "data.target",
+    "title": "Target",
+    "title_zh": "對象"
+   },
+   {
+    "field": "data.details.reason",
+    "title": "Reason",
+    "title_zh": "原因"
+   }
+  ],
+  "columns": [
+   "data.event",
+   "data.dstuser",
+   "data.ip",
+   "data.target"
+  ]
+ }
+}

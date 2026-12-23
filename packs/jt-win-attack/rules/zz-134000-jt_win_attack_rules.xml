@@ -8,6 +8,13 @@
   fetching remote content, a service whose ImagePath is a shell, Cobalt Strike's default pipes,
   process tampering, an unsigned driver or tscon hijacking a session. This pack does.
 
+  Descriptions name the program, its parent and the user, never the command line: analysisd
+  prints a description longer than 1,023 characters without its values (4.14.10), and command
+  lines are often longer. The command line is in the alert as win.eventdata.commandLine.
+
+  In win.eventdata a quote is stored as a backslash and a quote, a separator as two backslashes.
+  An optional quote in a command line is therefore written (?:\\*["'])? here.
+
   Placement (measured on 4.14, see the jt-wazuh-mgr notes on rule order):
     * Process creation rules hang off 61603 AND the built-in level 0 siblings that share event 1
       through <if_group>sysmon_event1</if_group>: 92025 (reg), 92028 (PowerShell running a
@@ -54,8 +61,8 @@
   <rule id="134001" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+vssadmin\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+shadows\b|\bresize\s+shadowstorage\b.*[/-]maxsize=["']?(\d+\s*(b|kb)?|\d{1,3}\s*mb)["']?(\s|$)</field>
-    <description>[HIGH] Shadow copies deleted or shrunk with vssadmin, a ransomware step: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+shadows\b|\bresize\s+shadowstorage\b.*[/-]maxsize=(?:\\*["'])?(\d+\s*(b|kb)?|\d{1,3}\s*mb)(?:\\*["'])?(\s|$)</field>
+    <description>[HIGH] Shadow copies deleted or shrunk with vssadmin, a ransomware step: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1490</id>
     </mitre>
@@ -65,8 +72,8 @@
   <rule id="134002" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^vssadmin\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+shadows\b|\bresize\s+shadowstorage\b.*[/-]maxsize=["']?(\d+\s*(b|kb)?|\d{1,3}\s*mb)["']?(\s|$)</field>
-    <description>[HIGH] Shadow copies deleted or shrunk with a renamed vssadmin, a ransomware step: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+shadows\b|\bresize\s+shadowstorage\b.*[/-]maxsize=(?:\\*["'])?(\d+\s*(b|kb)?|\d{1,3}\s*mb)(?:\\*["'])?(\s|$)</field>
+    <description>[HIGH] Shadow copies deleted or shrunk with a renamed vssadmin, a ransomware step: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1490</id>
       <id>T1036</id>
@@ -75,11 +82,11 @@
   </rule>
 
   <!-- wmic shadowcopy delete; PowerShell Win32_ShadowCopy with Delete(), Remove-CimInstance,
-       Remove-WmiObject. Listing shadow copies does not match. -->
+       Remove-WmiObject. Listing shadow copies, or folders with these names, does not match. -->
   <rule id="134003" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bshadowcopy\b.*\bdelete\b|win32_shadowcopy.*(\.delete\(|\bdelete\(\)|remove-ciminstance|remove-wmiobject|\|\s*(rcim|rwmi)\b)</field>
-    <description>[HIGH] Shadow copies deleted through WMI, a ransomware step: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:\bwmic(?:\.exe)?(?:\\*["'])?\s+(?:.*\s)?|^\s*(?:\\*"[^"]*"|[^\s"]+)\s+)(?:\\*["'])?(?:win32_)?shadowcopy(?:\\*["'])?\s+(?:[^|;\x26]*\s)?(?:\\*["'])?delete\b|\bshadowcopy\s+delete\b[^|]*\|\s*wmic\b|win32_shadowcopy.*(?:\.delete\(|\bdelete\(\)|remove-ciminstance|remove-wmiobject|\|\s*(?:rcim|rwmi)\b)</field>
+    <description>[HIGH] Shadow copies deleted through WMI, a ransomware step: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1490</id>
     </mitre>
@@ -90,7 +97,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+wbadmin\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+(catalog|systemstatebackup|backup)\b</field>
-    <description>[HIGH] Windows backup catalogue or backups deleted with wbadmin: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <description>[HIGH] Windows backup catalogue or backups deleted with wbadmin: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1490</id>
     </mitre>
@@ -101,7 +108,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^wbadmin\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\bdelete\s+(catalog|systemstatebackup|backup)\b</field>
-    <description>[HIGH] Windows backup catalogue or backups deleted with a renamed wbadmin: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <description>[HIGH] Windows backup catalogue or backups deleted with a renamed wbadmin: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1490</id>
       <id>T1036</id>
@@ -112,8 +119,8 @@
   <rule id="134006" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+bcdedit\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brecoveryenabled\s+["']?(no|off|0|false)\b|\bbootstatuspolicy\s+["']?ignoreallfailures\b</field>
-    <description>[HIGH] Windows boot recovery switched off with bcdedit: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brecoveryenabled\s+(?:\\*["'])?(no|off|0|false)\b|\bbootstatuspolicy\s+(?:\\*["'])?ignoreallfailures\b</field>
+    <description>[HIGH] Windows boot recovery switched off with bcdedit: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1490</id>
     </mitre>
@@ -123,8 +130,8 @@
   <rule id="134007" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^bcdedit\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brecoveryenabled\s+["']?(no|off|0|false)\b|\bbootstatuspolicy\s+["']?ignoreallfailures\b</field>
-    <description>[HIGH] Windows boot recovery switched off with a renamed bcdedit: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brecoveryenabled\s+(?:\\*["'])?(no|off|0|false)\b|\bbootstatuspolicy\s+(?:\\*["'])?ignoreallfailures\b</field>
+    <description>[HIGH] Windows boot recovery switched off with a renamed bcdedit: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1490</id>
       <id>T1036</id>
@@ -135,12 +142,13 @@
   <!-- ================================================ event logs cleared (T1070.001) -->
 
   <!-- Built-in 60117 sees only the Security log, after the fact. wevtutil cl / clear-log empties
-       any channel (Sysmon, PowerShell, System); sl /e:false switches one off. -->
+       any channel (Sysmon, PowerShell, System); sl /e:false switches one off. The command is
+       read right after the program name and its options, never inside a file name. -->
   <rule id="134010" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+wevtutil\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s["']?(cl|clear-log)["']?\s|\s(sl|set-log)\s.*[/-]e(nabled)?:(false|0)\b</field>
-    <description>[HIGH] Event log cleared or disabled with wevtutil: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\bwevtutil(?:\.exe)?(?:\\*["'])?)\s+(?:(?:\\*["'])?[/-]\S+\s+)*(?:\\*["'])?(?:(?:cl|clear-log)(?:\\*["'])?\s|(?:sl|set-log)(?:\\*["'])?\s(?:.*[\s"'])?[/-]e(?:nabled)?:(?:\\*["'])?(?:false|0)\b)</field>
+    <description>[HIGH] Event log cleared or disabled with wevtutil: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1070.001</id>
       <id>T1562.002</id>
@@ -151,8 +159,8 @@
   <rule id="134011" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^wevtutil\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s["']?(cl|clear-log)["']?\s|\s(sl|set-log)\s.*[/-]e(nabled)?:(false|0)\b</field>
-    <description>[HIGH] Event log cleared or disabled with a renamed wevtutil: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\bwevtutil(?:\.exe)?(?:\\*["'])?)\s+(?:(?:\\*["'])?[/-]\S+\s+)*(?:\\*["'])?(?:(?:cl|clear-log)(?:\\*["'])?\s|(?:sl|set-log)(?:\\*["'])?\s(?:.*[\s"'])?[/-]e(?:nabled)?:(?:\\*["'])?(?:false|0)\b)</field>
+    <description>[HIGH] Event log cleared or disabled with a renamed wevtutil: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1070.001</id>
       <id>T1036</id>
@@ -162,8 +170,8 @@
 
   <rule id="134012" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bclear-eventlog\b|\bremove-eventlog\b|\.clearlog\(|\bclear-winevent\b</field>
-    <description>[HIGH] Event log cleared from PowerShell or .NET: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^|[\s"'(;|\x26{=,`])(?:clear-eventlog|remove-eventlog|clear-winevent)(?:\\*["']|[\s();|\x26$`]|$)|\.clearlog\(</field>
+    <description>[HIGH] Event log cleared from PowerShell or .NET: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1070.001</id>
     </mitre>
@@ -186,8 +194,8 @@
        These rules read the command line and the dump file instead. -->
   <rule id="134015" level="14">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bcomsvcs(\.dll)?["']?[\s,]+.*(\bminidump|#\s*\+?0*24\b|#-\d+)</field>
-    <description>[CRITICAL] Process memory dumped with comsvcs.dll MiniDump, the usual LSASS dump without tools: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bcomsvcs(?:\.dll)?(?:\\*["'])?[\s,]+(?:\\*["'])?(?:minidump|#\s*\+?0*24\b|#-\d+)</field>
+    <description>[CRITICAL] Process memory dumped with comsvcs.dll MiniDump, the usual LSASS dump without tools: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1003.001</id>
       <id>T1218.011</id>
@@ -197,8 +205,8 @@
 
   <rule id="134016" level="14">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?=.*\slsass(\.exe)?["']?(\s|$))(?=.*\s[-/]m[ap]\b)</field>
-    <description>[CRITICAL] Full memory dump of lsass requested (procdump-style -ma): $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?=.*\s(?:\\*["'])?lsass(\.exe)?(?:\\*["'])?(\s|$))(?=.*\s[-/]m[ap]\b)</field>
+    <description>[CRITICAL] Full memory dump of lsass requested (procdump-style -ma): $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1003.001</id>
     </mitre>
@@ -207,8 +215,8 @@
 
   <rule id="134017" level="14">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brdrleakdiag(\.exe)?["']?\s.*[/-]fullmemdmp\b</field>
-    <description>[CRITICAL] Full process memory dump with rdrleakdiag: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\brdrleakdiag(\.exe)?(?:\\*["'])?\s.*[/-]fullmemdmp\b</field>
+    <description>[CRITICAL] Full process memory dump with rdrleakdiag: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1003.001</id>
     </mitre>
@@ -218,8 +226,8 @@
   <!-- sqldumper with the full-dump flags, .NET createdump asked for a full dump -->
   <rule id="134018" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsqldumper(\.exe)?["']?\s+\d+\s+\d+\s+0x0*1100\b|\bcreatedump(\.exe)?["']?\s(.*\s)?(-u|--full)\b</field>
-    <description>[HIGH] Full process memory dump with a signed Microsoft dump tool: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bsqldumper(\.exe)?(?:\\*["'])?\s+\d+\s+\d+\s+0x0*1100\b|\bcreatedump(\.exe)?(?:\\*["'])?\s(.*\s)?(-u|--full)\b</field>
+    <description>[HIGH] Full process memory dump with a signed Microsoft dump tool: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1003.001</id>
     </mitre>
@@ -241,11 +249,12 @@
 
   <!-- sc / net stop, sc delete, sc config start= disabled, Stop-Service, Set-Service
        -StartupType Disabled, Remove-Service. Starting a service or stopping any other one does
-       not match. -->
+       not match. The service has to be the name the command is given, so a container, a commit
+       message or a display name with the same word does not match. -->
   <rule id="134020" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(\bstop|\bdelete|\bstop-service|\bremove-service)\s+(-name\s+|-displayname\s+)?["']?(windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)["']?(\s|$)|(\bconfig|\bset-service)\s+(-name\s+)?["']?(windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)["']?\s.*(start=\s*disabled|-startuptype\s+["']?disabled)</field>
-    <description>[HIGH] Security service stopped, disabled or deleted: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:(?:^|[^\w.-])(?:sc(?:\.exe)?(?:\\*["'])?\s+(?:\\{4}\S+\s+)?(?:\\*["'])?(?:stop|delete)(?:\\*["'])?|net1?(?:\.exe)?(?:\\*["'])?\s+(?:\\*["'])?stop(?:\\*["'])?)|\b(?:stop-service|remove-service|spsv)(?:\s(?:\\*"[^"]*"|'[^']*'|[^;|\x26"'])*)?)[\s,]+(?:\\*["'])?(?:windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)(?:\\*["']|[\s,;|\x26)}]|$)|^\s*(?:\\*"[^"]*"|[^\s"]+)\s+(?:\\*["'])?(?:stop|delete)(?:\\*["'])?\s+(?:\\*["'])?(?:windefend|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)(?:\\*["'])?(?:\s|$)|(?:\bconfig\s+(?:\\*["'])?(?:windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)(?:\\*["'])?\s[^|\x26]*\bstart=\s*(?:\\*["'])?disabled|\bset-service\s+(?:-name\s+)?(?:\\*["'])?(?:windefend|sense|wdnissvc|wdnisdrv|wdfilter|wdboot|mdcoresvc|mpssvc|wscsvc|securityhealthservice)(?:\\*["'])?\s[^;|\x26]*-startuptype[\s:]+(?:\\*["'])?disabled)</field>
+    <description>[HIGH] Security service stopped, disabled or deleted: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1562.001</id>
     </mitre>
@@ -254,8 +263,8 @@
 
   <rule id="134021" level="13">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(\bstop|\bdelete|\bstop-service|\bremove-service)\s+(-name\s+|-displayname\s+)?["']?(sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog)["']?(\s|$)|(\bconfig|\bset-service)\s+(-name\s+)?["']?(sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog)["']?\s.*(start=\s*disabled|-startuptype\s+["']?disabled)|\bfltmc(\.exe)?["']?\s+(unload|detach)\s+["']?sysmondrv\b|\bsysmon(64)?(\.exe)?["']?\s+-u\b</field>
-    <description>[HIGH] Monitoring itself stopped, disabled or unloaded (Sysmon, Wazuh agent or EventLog): $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:(?:^|[^\w.-])(?:sc(?:\.exe)?(?:\\*["'])?\s+(?:\\{4}\S+\s+)?(?:\\*["'])?(?:stop|delete)(?:\\*["'])?|net1?(?:\.exe)?(?:\\*["'])?\s+(?:\\*["'])?stop(?:\\*["'])?)|\b(?:stop-service|remove-service|spsv)(?:\s(?:\\*"[^"]*"|'[^']*'|[^;|\x26"'])*)?)[\s,]+(?:\\*["'])?(?:sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog)(?:\\*["']|[\s,;|\x26)}]|$)|^\s*(?:\\*"[^"]*"|[^\s"]+)\s+(?:\\*["'])?(?:stop|delete)(?:\\*["'])?\s+(?:\\*["'])?(?:sysmondrv|wazuhsvc|ossecsvc)(?:\\*["'])?(?:\s|$)|(?:\bconfig\s+(?:\\*["'])?(?:sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog)(?:\\*["'])?\s[^|\x26]*\bstart=\s*(?:\\*["'])?disabled|\bset-service\s+(?:-name\s+)?(?:\\*["'])?(?:sysmon64|sysmon|sysmondrv|wazuhsvc|ossecsvc|eventlog)(?:\\*["'])?\s[^;|\x26]*-startuptype[\s:]+(?:\\*["'])?disabled)|\bfltmc(?:\.exe)?(?:\\*["'])?\s+(?:unload|detach)\s+(?:\\*["'])?sysmondrv\b|\bsysmon(?:64)?(?:\.exe)?(?:\\*["'])?\s+[/-]u\b</field>
+    <description>[HIGH] Monitoring itself stopped, disabled or unloaded (Sysmon, Wazuh agent or EventLog): $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1562.001</id>
       <id>T1562.002</id>
@@ -329,7 +338,7 @@
   <rule id="134030" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(add|set)-mppreference\b.*\s-exclusion(path|process|extension|ipaddress)\b</field>
-    <description>[HIGH] Microsoft Defender exclusion added: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <description>[HIGH] Microsoft Defender exclusion added: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1562.001</id>
     </mitre>
@@ -366,7 +375,7 @@
   <rule id="134035" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\badvfirewall\s+set\s+\S+\s+state\s+off\b|\bfirewall\s+set\s+opmode\s+(mode\s*=\s*)?disable</field>
-    <description>Windows Firewall switched off with netsh: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <description>Windows Firewall switched off with netsh: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1562.004</id>
     </mitre>
@@ -375,8 +384,8 @@
 
   <rule id="134036" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bset-netfirewallprofile\b.*-enabled\s*:?\s*["']?(false|0|\$false)\b</field>
-    <description>Windows Firewall profile switched off from PowerShell: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bset-netfirewallprofile\b[^;|]*\s-enabled\s*:?\s*(?:\\*["'])?(?:false|0|\$false)\b</field>
+    <description>Windows Firewall profile switched off from PowerShell: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1562.004</id>
     </mitre>
@@ -386,7 +395,7 @@
   <rule id="134037" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\binterface\s+portproxy\s+(add|set)\s</field>
-    <description>[HIGH] Port forwarding set up with netsh portproxy: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <description>[HIGH] Port forwarding set up with netsh portproxy: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1090</id>
     </mitre>
@@ -399,7 +408,7 @@
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.parentImage" type="pcre2">(?i)\\+(winword|excel|powerpnt|outlook|onenote|onenotem|msaccess|mspub|acrord32|acrobat|foxitpdfreader|foxitreader|wps|et|wpp)\.exe$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|schtasks|wmic|msbuild|curl)\.exe$</field>
-    <description>[HIGH] Office document or PDF reader started a shell or script host: $(win.eventdata.parentImage) started $(win.eventdata.commandLine)</description>
+    <description>[HIGH] Office document or PDF reader started a shell or script host: $(win.eventdata.parentImage) started $(win.eventdata.image) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1204.002</id>
       <id>T1566.001</id>
@@ -421,12 +430,13 @@
 
   <!-- ================================================ signed binary proxy execution (T1218) -->
 
-  <!-- regsvr32 /i: with a URL or a UNC path, or scrobj.dll (Squiblydoo) -->
+  <!-- regsvr32 /i: with a URL or a UNC path, or /i: together with scrobj.dll. Registering
+       scrobj.dll without /i: (a repair of Windows scripting) does not match. -->
   <rule id="134045" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+regsvr32\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]i:\s*["']?(https?://|\\{4}[^\\])|\bscrobj(\.dll)?\b</field>
-    <description>[HIGH] regsvr32 running a remote or script component: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]i:\s*(?:\\*["'])?(?:https?://|\\{4}[^\\])|^(?=.*[/-]i:\s*(?:\\*["'])?[^\s"'])(?=.*\bscrobj(?:\.dll)?(?:\\*["']|\s|$))</field>
+    <description>[HIGH] regsvr32 running a remote or script component: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.010</id>
     </mitre>
@@ -436,8 +446,8 @@
   <rule id="134046" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^regsvr32\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]i:\s*["']?(https?://|\\{4}[^\\])|\bscrobj(\.dll)?\b</field>
-    <description>[HIGH] Renamed regsvr32 running a remote or script component: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]i:\s*(?:\\*["'])?(?:https?://|\\{4}[^\\])|^(?=.*[/-]i:\s*(?:\\*["'])?[^\s"'])(?=.*\bscrobj(?:\.dll)?(?:\\*["']|\s|$))</field>
+    <description>[HIGH] Renamed regsvr32 running a remote or script component: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1218.010</id>
       <id>T1036</id>
@@ -445,12 +455,13 @@
     <group>jt_win_attack_lolbin,</group>
   </rule>
 
-  <!-- mshta with a URL or inline script. Built-in 92047 covers only an Office parent. -->
+  <!-- mshta given a URL or inline script as the page to open. A URL passed as a parameter to a
+       local page does not match. Built-in 92047 covers only an Office parent. -->
   <rule id="134047" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+mshta\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://|\b(javascript|vbscript|about):</field>
-    <description>[HIGH] mshta running remote or inline script: $(win.eventdata.commandLine) parent $(win.eventdata.parentImage)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\bmshta(?:\.exe)?(?:\\*["'])?)\s+(?:\\*["'])?(?:https?://|javascript:|vbscript:|about:)</field>
+    <description>[HIGH] mshta running remote or inline script: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.005</id>
     </mitre>
@@ -460,8 +471,8 @@
   <rule id="134048" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^mshta\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://|\b(javascript|vbscript|about):</field>
-    <description>[HIGH] Renamed mshta running remote or inline script: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\bmshta(?:\.exe)?(?:\\*["'])?)\s+(?:\\*["'])?(?:https?://|javascript:|vbscript:|about:)</field>
+    <description>[HIGH] Renamed mshta running remote or inline script: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1218.005</id>
       <id>T1036</id>
@@ -470,12 +481,12 @@
   </rule>
 
   <!-- rundll32 with inline JavaScript, url.dll opening something that is not a web or mail
-       link, advpack RegisterOCX, pcwutl LaunchApplication -->
+       link or a plain document, advpack RegisterOCX, pcwutl LaunchApplication -->
   <rule id="134049" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+rundll32\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bjavascript:|\burl(\.dll)?["']?\s*,\s*(openurl|fileprotocolhandler)\s+["']?(?!https?:|mailto:)|\badvpack(\.dll)?["']?\s*,\s*#?registerocx\b|\bpcwutl(\.dll)?["']?\s*,\s*launchapplication\b</field>
-    <description>[HIGH] rundll32 used to run script or another program: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\brundll32(?:\.exe)?(?:\\*["'])?)\s+(?:\\*["'])?(?:javascript|vbscript):|\burl(?:\.dll)?(?:\\*["'])?\s*,\s*(?:openurla?|fileprotocolhandler)\s+(?:\\*["'])?(?!https?:|mailto:)(?:(?:javascript|vbscript|ms-appinstaller|ms-msdt|ms-officecmd|search(?:-ms)?|shell):|.*\.(?:exe|com|scr|pif|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|hta|sct|msi|cpl|lnk|url|jar)(?:\\*["'])?\s*$)|\badvpack(?:\.dll)?(?:\\*["'])?\s*,\s*#?registerocx\b|\bpcwutl(?:\.dll)?(?:\\*["'])?\s*,\s*launchapplication\b</field>
+    <description>[HIGH] rundll32 used to run script or another program: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.011</id>
     </mitre>
@@ -485,8 +496,8 @@
   <rule id="134050" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^rundll32\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bjavascript:|\burl(\.dll)?["']?\s*,\s*(openurl|fileprotocolhandler)\s+["']?(?!https?:|mailto:)|\badvpack(\.dll)?["']?\s*,\s*#?registerocx\b|\bpcwutl(\.dll)?["']?\s*,\s*launchapplication\b</field>
-    <description>[HIGH] Renamed rundll32 used to run script or another program: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:^\s*(?:\\*"[^"]*"|[^\s"]+)|\brundll32(?:\.exe)?(?:\\*["'])?)\s+(?:\\*["'])?(?:javascript|vbscript):|\burl(?:\.dll)?(?:\\*["'])?\s*,\s*(?:openurla?|fileprotocolhandler)\s+(?:\\*["'])?(?!https?:|mailto:)(?:(?:javascript|vbscript|ms-appinstaller|ms-msdt|ms-officecmd|search(?:-ms)?|shell):|.*\.(?:exe|com|scr|pif|bat|cmd|ps1|vbs|vbe|js|jse|wsf|wsh|hta|sct|msi|cpl|lnk|url|jar)(?:\\*["'])?\s*$)|\badvpack(?:\.dll)?(?:\\*["'])?\s*,\s*#?registerocx\b|\bpcwutl(?:\.dll)?(?:\\*["'])?\s*,\s*launchapplication\b</field>
+    <description>[HIGH] Renamed rundll32 used to run script or another program: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1218.011</id>
       <id>T1036</id>
@@ -494,11 +505,14 @@
     <group>jt_win_attack_lolbin,</group>
   </rule>
 
+  <!-- msiexec: the URL has to be the package (after /i, /package, /a, /j, /f, /p, /x) or the value of
+       TRANSFORMS= or PATCH=. A local package that receives a URL in a property of its own
+       (SERVER=https://...) does not match. -->
   <rule id="134051" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+msiexec\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://</field>
-    <description>msiexec installing a package straight from a URL: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:[\s"']|/q[nbrf]?[+!-]*)[/-](?:i|package|a|j[mu]?|f[a-z]*|p|update|x|uninstall|t)\s*(?:\\*["'])?https?:[/\\]|[\s"'](?:transforms|patch)=(?:\\*["'])?(?:[^"'=]*;)?[@|]?https?:[/\\]</field>
+    <description>msiexec installing a package or applying a transform or patch straight from a URL: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1218.007</id>
       <id>T1105</id>
@@ -509,8 +523,8 @@
   <rule id="134052" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^msiexec\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)https?://</field>
-    <description>Renamed msiexec installing a package straight from a URL: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:[\s"']|/q[nbrf]?[+!-]*)[/-](?:i|package|a|j[mu]?|f[a-z]*|p|update|x|uninstall|t)\s*(?:\\*["'])?https?:[/\\]|[\s"'](?:transforms|patch)=(?:\\*["'])?(?:[^"'=]*;)?[@|]?https?:[/\\]</field>
+    <description>Renamed msiexec installing a package or applying a transform or patch straight from a URL: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1218.007</id>
       <id>T1036</id>
@@ -523,8 +537,8 @@
   <rule id="134053" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+bitsadmin\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-](transfer|addfile|setnotifycmdline)\b</field>
-    <description>[HIGH] bitsadmin download or job command: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:[\s"']|\.exe)[/-](?:transfer|addfile|setnotifycmdline)\b</field>
+    <description>[HIGH] bitsadmin download or job command: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1197</id>
       <id>T1105</id>
@@ -535,8 +549,8 @@
   <rule id="134054" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^bitsadmin\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-](transfer|addfile|setnotifycmdline)\b</field>
-    <description>[HIGH] Renamed bitsadmin download or job command: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:[\s"']|\.exe)[/-](?:transfer|addfile|setnotifycmdline)\b</field>
+    <description>[HIGH] Renamed bitsadmin download or job command: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1197</id>
       <id>T1036</id>
@@ -546,12 +560,13 @@
 
   <!-- MSBuild, InstallUtil, RegAsm, RegSvcs given a file in a user-writable folder (Public,
        Temp, Roaming, Downloads, Desktop, Windows\Temp, the root of ProgramData) or a share.
-       Projects under source\repos or Documents do not match. -->
+       Projects under source\repos or Documents do not match, nor do output, log or package
+       folders given in a property: only the project, response file or logger counts. -->
   <rule id="134055" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(msbuild|installutil|regasm|regsvcs)\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public\\+|users\\+[^\\]+\\+(appdata\\+local\\+temp|appdata\\+roaming|downloads|desktop)\\+|windows\\+temp\\+|programdata\\+[^\\"]+\.[a-z0-9]{2,8}\b)|\\{4}[a-z0-9]</field>
-    <description>[HIGH] .NET build or registration tool given code from a user-writable folder: $(win.eventdata.commandLine) by $(win.eventdata.user)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:(?:^|\s)(?:\\*["'])?@?|[/-](?:l|logger|dl|distributedlogger):(?:[^\s"';]*,)?(?:\\*["'])?)(?:[a-z]:\\+(?:users\\+public\\+|users\\+[^\\]+\\+(?:appdata\\+local\\+temp|appdata\\+roaming|downloads|desktop)\\+|windows\\+temp\\+|programdata\\+[^\\"]+\.[a-z0-9]{2,8}\b)|\\{4}[a-z0-9])</field>
+    <description>[HIGH] .NET build or registration tool given code from a user-writable folder or share: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1127.001</id>
       <id>T1218.004</id>
@@ -563,8 +578,8 @@
   <rule id="134056" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(msbuild|installutil|regasm|regsvcs)\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)[a-z]:\\+(users\\+public\\+|users\\+[^\\]+\\+(appdata\\+local\\+temp|appdata\\+roaming|downloads|desktop)\\+|windows\\+temp\\+|programdata\\+[^\\"]+\.[a-z0-9]{2,8}\b)|\\{4}[a-z0-9]</field>
-    <description>[HIGH] Renamed .NET build or registration tool given code from a user-writable folder: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:(?:^|\s)(?:\\*["'])?@?|[/-](?:l|logger|dl|distributedlogger):(?:[^\s"';]*,)?(?:\\*["'])?)(?:[a-z]:\\+(?:users\\+public\\+|users\\+[^\\]+\\+(?:appdata\\+local\\+temp|appdata\\+roaming|downloads|desktop)\\+|windows\\+temp\\+|programdata\\+[^\\"]+\.[a-z0-9]{2,8}\b)|\\{4}[a-z0-9])</field>
+    <description>[HIGH] Renamed .NET build or registration tool given code from a user-writable folder or share: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1127.001</id>
       <id>T1036</id>
@@ -574,11 +589,12 @@
 
   <!-- ================================================ PowerShell (T1059.001) -->
 
-  <!-- IEX together with a download in one command line -->
+  <!-- IEX together with a download in one command line, both where a command stands (not inside a
+       URL or a file name) -->
   <rule id="134060" level="12">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?=.*\b(iex|invoke-expression)\b)(?=.*(downloadstring|downloaddata|downloadfile|invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|net\.webclient|start-bitstransfer))</field>
-    <description>[HIGH] PowerShell downloading and running code in one command: $(win.eventdata.commandLine) parent $(win.eventdata.parentImage)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^(?=.*(?:^|[\s"'(;|\x26{=,`])(?:iex|invoke-expression)(?:\\*["']|[\s();|\x26$`]|$))(?=.*(?:downloadstring|downloaddata|downloadfile|net\.webclient|(?:^|[\s"'(;|\x26{=,`])(?:invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer)(?:\\*["']|[\s();|\x26$`]|$)))</field>
+    <description>[HIGH] PowerShell downloading and running code in one command: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1059.001</id>
       <id>T1105</id>
@@ -597,8 +613,8 @@
   <rule id="134061" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh)\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|ec|en[a-z]*)\s+["']?[a-z0-9+/]{20,}={0,2}(["'\s]|$)</field>
-    <description>PowerShell encoded command started by $(win.eventdata.parentImage): $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^\s*(?:\\*"[^"]*"|[^\s"]+)(?:\s+(?![/-](?:fi?|fil|file|c|com[a-z]*)\s)\S+)*?\s+[/-](?:e|ec|enc?|enco|encod|encode|encoded|encodedc[a-z]*)\s+(?:\\*["'])?[a-z0-9+/]{20,}={0,2}(?:\\*["']|\s|$)</field>
+    <description>PowerShell encoded command started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1059.001</id>
       <id>T1027</id>
@@ -609,8 +625,8 @@
   <rule id="134062" level="10">
     <if_sid>61603,92025,92028,92042,92069</if_sid>
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(powershell\.exe|pwsh\.dll)$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/](e|ec|en[a-z]*)\s+["']?[a-z0-9+/]{20,}={0,2}(["'\s]|$)</field>
-    <description>PowerShell (renamed) encoded command started by $(win.eventdata.parentImage): $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)^\s*(?:\\*"[^"]*"|[^\s"]+)(?:\s+(?![/-](?:fi?|fil|file|c|com[a-z]*)\s)\S+)*?\s+[/-](?:e|ec|enc?|enco|encod|encode|encoded|encodedc[a-z]*)\s+(?:\\*["'])?[a-z0-9+/]{20,}={0,2}(?:\\*["']|\s|$)</field>
+    <description>PowerShell (renamed) encoded command: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1059.001</id>
       <id>T1027</id>
@@ -634,8 +650,8 @@
   <rule id="134065" level="12">
     <if_sid>61615,92300</if_sid>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+services\\+[^\\]+\\+imagepath$</field>
-    <field name="win.eventdata.details" type="pcre2">(?i)\bcmd(\.exe)?["']?\s+/[ckr]\b|%comspec%|\b(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(\.exe)?\b|[a-z]:\\+users\\+|\\+(appdata|temp)\\+|[a-z]:\\+programdata\\+[^\\"]+\.(exe|dll|bat|cmd|ps1)\b|^["']?\\{4}[^\\]</field>
-    <description>[HIGH] Service set to run a shell, a script host or a program from a user-writable folder: $(win.eventdata.targetObject) = $(win.eventdata.details) by $(win.eventdata.image)</description>
+    <field name="win.eventdata.details" type="pcre2">(?i)^\s*(?:\\*["'])?(?:(?:\\+\?\?\\+)?[a-z]:\\+(?:users\\+|programdata\\+[^\\"]+\.(?:exe|dll|bat|cmd|ps1)\b)|\\{4}[^\\?.]|%comspec%)|^\s*(?:\\*"[^"]*|[^\s"]*)\\+(?:appdata|temp)\\+|^\s*(?:\\*"(?:[^"]*\\+)?|(?:[a-z]:\\+program files(?: \(x86\))?\\+)?(?:[^\s"]*\\+)?)(?:cmd(?:\.exe)?(?:\\*["'])?\s+(?:/\S+\s+)*/[ckr]|(?:powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)\.exe\b)|^\s*(?:\\*["'])?(?:powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(?:\\*["'])?(?:\s|$)</field>
+    <description>[HIGH] Service set to run a shell, a script host or a program from a user-writable folder: $(win.eventdata.targetObject) by $(win.eventdata.image)</description>
     <mitre>
       <id>T1543.003</id>
       <id>T1569.002</id>
@@ -733,7 +749,7 @@
     <field name="win.eventdata.image" type="pcre2">(?i)\\+tscon\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]dest:</field>
     <field name="win.eventdata.integrityLevel" type="pcre2">(?i)^system$</field>
-    <description>[HIGH] RDP session taken over with tscon as SYSTEM: $(win.eventdata.commandLine) parent $(win.eventdata.parentImage)</description>
+    <description>[HIGH] RDP session taken over with tscon as SYSTEM: started by $(win.eventdata.parentImage) as $(win.eventdata.user)</description>
     <mitre>
       <id>T1563.002</id>
     </mitre>
@@ -745,7 +761,7 @@
     <field name="win.eventdata.originalFileName" type="pcre2">(?i)^tscon\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)[/-]dest:</field>
     <field name="win.eventdata.integrityLevel" type="pcre2">(?i)^system$</field>
-    <description>[HIGH] RDP session taken over with a renamed tscon as SYSTEM: $(win.eventdata.image) $(win.eventdata.commandLine)</description>
+    <description>[HIGH] RDP session taken over with a renamed tscon as SYSTEM: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1563.002</id>
       <id>T1036</id>
@@ -792,7 +808,7 @@
   <rule id="134095" level="3">
     <if_sid>61603,92025,92028,92042,92069,92000,92031,92032,92033,92034,92035,92036,92037,92039,92068</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(whoami|nltest|net|net1|quser|qwinsta|systeminfo|ipconfig|arp|route|netstat|tasklist|cmdkey|klist|nslookup|dsquery|nbtstat)\.exe$</field>
-    <description>Discovery tool run: $(win.eventdata.commandLine) parent $(win.eventdata.parentImage)</description>
+    <description>Discovery tool run: $(win.eventdata.image) started by $(win.eventdata.parentImage)</description>
     <mitre>
       <id>T1087</id>
       <id>T1082</id>

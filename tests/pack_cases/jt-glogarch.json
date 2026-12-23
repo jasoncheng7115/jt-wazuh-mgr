@@ -1,0 +1,1544 @@
+{
+ "pack": "jt-glogarch",
+ "cases": [
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVRBTVBFUkVEIGFyY2hpdmUgKEhNQUMgbWlzbWF0Y2gpG1swbSAbWzM2bWFyY2hpdmVfaWQbWzBtPRtbMzVtMTIwMRtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134510",
+   "expect_level": 12,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "TAMPERED archive (HMAC mismatch)",
+    "glogarch.archive_id": "1201",
+    "glogarch.path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   },
+   "expect_in_description": [
+    "archive 1201",
+    "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   ],
+   "note": "sealed archive changed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVRBTVBFUkVEIGFyY2hpdmUgKEhNQUMgbWlzbWF0Y2gpG1swbSAbWzM2bWFyY2hpdmVfaWQbWzBtPRtbMzVtNxtbMG0gG1szNm1wYXRoG1swbT0bWzM1bScvZGF0YS9teSBhcmNoaXZlcy94Lmpzb24uZ3onG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134510",
+   "expect_level": 12,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "TAMPERED archive (HMAC mismatch)",
+    "glogarch.path": "/data/my archives/x.json.gz"
+   },
+   "note": "path with a space is quoted"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUNvcnJ1cHRlZCBmaWxlICAgICAgICAgICAgICAgIBtbMG0gG1szNm1hY3R1YWwbWzBtPRtbMzVtYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYhtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTEyMDEbWzBtIBtbMzZtZXhwZWN0ZWQbWzBtPRtbMzVtYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYRtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134511",
+   "expect_level": 10,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Corrupted file",
+    "glogarch.archive_id": "1201",
+    "glogarch.path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   },
+   "note": "checksum differs, archive not sealed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUNoZWNrc3VtIG1pc21hdGNoICAgICAgICAgICAgIBtbMG0gG1szNm1hY3R1YWwbWzBtPRtbMzVtYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYhtbMG0gG1szNm1leHBlY3RlZBtbMG09G1szNW1hYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhG1swbSAbWzM2bWZpbGVfcGF0aBtbMG09G1szNW0vZGF0YS9ncmF5bG9nLWFyY2hpdmVzL2dsMS8yMDI2L2dsMV9maXJld2FsbF8yMDI2MTIwMV8yMDI2MTIwMl8wMDEuanNvbi5nehtbMG0=",
+   "location": "journald",
+   "expect_rule": "134512",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Checksum mismatch",
+    "glogarch.path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   },
+   "note": "file_path key"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbU1pc3NpbmcgZmlsZSAgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTEyMDIbWzBtIBtbMzZtcGF0aBtbMG09G1szNW0vZGF0YS9ncmF5bG9nLWFyY2hpdmVzL2dsMS8yMDI2L2dsMV9maXJld2FsbF8yMDI2MTIwMV8yMDI2MTIwMl8wMDEuanNvbi5nehtbMG0=",
+   "location": "journald",
+   "expect_rule": "134513",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Missing file",
+    "glogarch.archive_id": "1202"
+   },
+   "note": "archive file gone"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUFyY2hpdmUgY291bGQgbm90IGJlIHNlYWxlZCAtIHRhbXBlci1ldmlkZW5jZSBpcyBOT1QgaW4gcGxhY2UgZm9yIHRoaXMgYXJjaGl2ZRtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nZGlzayBJL08gZXJyb3InG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134514",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Archive could not be sealed - tamper-evidence is NOT in place for this archive"
+   },
+   "note": "archive not sealed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUludGVncml0eSBlbmFibGVkIGJ1dCBubyBITUFDIGtleSBhdmFpbGFibGUg4oCUIGFyY2hpdmUgbm90IHNlYWxlZBtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTUbWzBt",
+   "location": "journald",
+   "expect_rule": "134514",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Integrity enabled but no HMAC key available — archive not sealed"
+   },
+   "note": "archive not sealed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUFyY2hpdmUgc2VhbGluZyBmYWlsZWQgICAgICAgIBtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTUbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtJ3JlYWQgZXJyb3InG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134514",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Archive sealing failed"
+   },
+   "note": "archive not sealed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUNvdWxkIG5vdCByZWFkIGhtYWNfa2V5X2ZpbGUgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0iW0Vycm5vIDEzXSBQZXJtaXNzaW9uIGRlbmllZDogJy9vcHQvanQtZ2xvZ2FyY2gvLmhtYWNfa2V5JyIbWzBt",
+   "location": "journald",
+   "expect_rule": "134514",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Could not read hmac_key_file"
+   },
+   "note": "archive not sealed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUNvdWxkIG5vdCByZXN0cmljdCBwZXJtaXNzaW9ucyBvbiB0aGUgSE1BQyBrZXkgZmlsZSAtIGl0IG1heSBiZSByZWFkYWJsZSBieSBvdGhlciB1c2VycxtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nW0Vycm5vIDFdIE9wZXJhdGlvbiBub3QgcGVybWl0dGVkJxtbMG0=",
+   "location": "journald",
+   "expect_rule": "134515",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Could not restrict permissions on the HMAC key file - it may be readable by other users"
+   },
+   "note": "chmod failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUhNQUMgdGFtcGVyIGNoZWNrIGVycm9yZWQg4oCUIGFyY2hpdmUgcmVwb3J0ZWQgYnkgU0hBMjU2IG9ubHksIE5PVCB0YW1wZXItdmVyaWZpZWQbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtJ2JhZCBrZXknG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134516",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "HMAC tamper check errored — archive reported by SHA256 only, NOT tamper-verified",
+    "glogarch.error": "bad key"
+   },
+   "note": "seal check could not run"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbU9ycGhhbiBmaWxlIChubyBEQiByZWNvcmQpICAgIBtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Orphan file (no DB record)"
+   },
+   "note": "file without a database record: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVZlcmlmaWNhdGlvbiBjb21wbGV0ZWQgICAgICAgIBtbMG0gG1szNm1jb3JydXB0ZWQbWzBtPRtbMzVtMBtbMG0gG1szNm1taXNzaW5nG1swbT0bWzM1bTAbWzBtIBtbMzZtdG90YWwbWzBtPRtbMzVtMTIwG1swbSAbWzM2bXZhbGlkG1swbT0bWzM1bTEyMBtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Verification completed"
+   },
+   "note": "normal verify run"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUZpbGUgbm90IGZvdW5kICAgICAgICAgICAgICAgIBtbMG0gG1szNm1maWxlX3BhdGgbWzBtPRtbMzVtL2RhdGEvZ3JheWxvZy1hcmNoaXZlcy9nbDEvMjAyNi9nbDFfZmlyZXdhbGxfMjAyNjEyMDFfMjAyNjEyMDJfMDAxLmpzb24uZ3obWzBt",
+   "location": "journald",
+   "expect_rule": "134501",
+   "expect_level": 4,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "File not found"
+   },
+   "note": "a different integrity event of level error: only the general rule"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgZmFpbGVkIGFmdGVyIGFsbCByZXRyaWVzG1swbSAbWzM2bWF0dGVtcHRzG1swbT0bWzM1bTMbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtJ0FsbCBjb25uZWN0aW9uIGF0dGVtcHRzIGZhaWxlZCcbWzBt",
+   "location": "journald",
+   "expect_rule": "134520",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled export failed after all retries",
+    "glogarch.error": "All connection attempts failed"
+   },
+   "note": "no attempt succeeded"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgZmFpbGVkLCByZXRyeWluZxtbMG0gG1szNm1hdHRlbXB0G1swbT0bWzM1bTEbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtJ0FsbCBjb25uZWN0aW9uIGF0dGVtcHRzIGZhaWxlZCcbWzBtIBtbMzZtbWF4G1swbT0bWzM1bTMbWzBtIBtbMzZtcmV0cnlfaW4bWzBtPRtbMzVtMzAwG1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Scheduled export failed, retrying"
+   },
+   "note": "an attempt that is retried: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgc2tpcHBlZCA0IHJ1bihzKSBpbiBhIHJvdyBhbmQgTk8gZXhwb3J0IGlzIHJ1bm5pbmcg4oCUIHRoZSBwZXItc2VydmVyIGxvY2sgaXMgc3RhbGUgYW5kIHRoaXMgc2NoZWR1bGUgaGFzIHN0b3BwZWQgYXJjaGl2aW5nLiBSZXN0YXJ0IGp0LWdsb2dhcmNoIHRvIGNsZWFyIGl0LhtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nYW5vdGhlciBleHBvcnQgaXMgcnVubmluZycbWzBtIBtbMzZtc2NoZWR1bGUbWzBtPRtbMzVtaG91cmx5G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134521",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled export skipped 4 run(s) in a row and NO export is running — the per-server lock is stale and this schedule has stopped archiving. Restart jt-glogarch to clear it.",
+    "glogarch.schedule": "hourly"
+   },
+   "expect_in_description": [
+    "schedule hourly"
+   ],
+   "note": "stale lock"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgc2tpcHBlZCA2IHJ1bihzKSBhbmQgdGhlIHJ1bm5pbmcgZXhwb3J0IGhhcyBub3QgYWR2YW5jZWQgYWNyb3NzIDUgb2YgdGhlbSAoc3RpbGwgMSwyMDAsMDAwIHJlY29yZHMpIOKAlCBpdCBtYXkgYmUgd2VkZ2VkLhtbMG0gG1szNm1qb2IbWzBtPRtbMzVtYTFiMhtbMG0gG1szNm1zY2hlZHVsZRtbMG09G1szNW1ob3VybHkbWzBt",
+   "location": "journald",
+   "expect_rule": "134521",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled export skipped 6 run(s) and the running export has not advanced across 5 of them (still 1,200,000 records) — it may be wedged."
+   },
+   "note": "export not advancing"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgY29tcGxldGVkICAgIBtbMG0gG1szNm1yZWNvcmRzG1swbT0bWzM1bTEwMDAbWzBtIBtbMzZtc2NoZWR1bGUbWzBtPRtbMzVtaG91cmx5G1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Scheduled export completed"
+   },
+   "note": "normal export"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgc2tpcHBlZCAxIHJ1bihzKRtbMG0gG1szNm1zY2hlZHVsZRtbMG09G1szNW1ob3VybHkbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Scheduled export skipped 1 run(s)"
+   },
+   "note": "same wording at level info: not the alert"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUluc3VmZmljaWVudCBkaXNrIHNwYWNlICAgICAgIBtbMG0gG1szNm1hdmFpbGFibGVfbWIbWzBtPRtbMzVtMzEyLjAbWzBtIBtbMzZtcmVxdWlyZWRfbWIbWzBtPRtbMzVtNTAwG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134522",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Insufficient disk space",
+    "glogarch.available_mb": "312.0"
+   },
+   "expect_in_description": [
+    "312.0 MB"
+   ],
+   "note": "disk full"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUluZGV4IHNjYW4gcmV0dXJuZWQgZmV3ZXIgZG9jdW1lbnRzIHRoYW4gdGhlIGluZGV4IHJlcG9ydGVkLiBUaGUgY2h1bmtzIGFscmVhZHkgd3JpdHRlbiBhcmUgdmFsaWQsIGJ1dCB0aGlzIGluZGV4IGlzIE5PVCBjb21wbGV0ZWx5IGFyY2hpdmVkIGZvciB0aGlzIHJ1bi4bWzBtIBtbMzZtZXhwZWN0ZWQbWzBtPRtbMzVtMTAwMDAwG1swbSAbWzM2bWZldGNoZWQbWzBtPRtbMzVtOTkwMDAbWzBtIBtbMzZtaW5kZXgbWzBtPRtbMzVtZXhhbXBsZV80MhtbMG0gG1szNm1taXNzaW5nG1swbT0bWzM1bTEwMDAbWzBtIBtbMzZtc2hhcmRzG1swbT0bWzM1bTQbWzBt",
+   "location": "journald",
+   "expect_rule": "134523",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Index scan returned fewer documents than the index reported. The chunks already written are valid, but this index is NOT completely archived for this run.",
+    "glogarch.index": "example_42",
+    "glogarch.missing": "1000"
+   },
+   "expect_in_description": [
+    "example_42",
+    "1000 documents"
+   ],
+   "note": "incomplete index"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUluZGV4IHNldHMgTk9UIGNvdmVyZWQgYnkgdGhpcyBPcGVuU2VhcmNoIGV4cG9ydCDigJQgdGhlaXIgbG9ncyB3aWxsIE5PVCBiZSBhcmNoaXZlZCBhbmQgd2lsbCBiZSBsb3N0IHdoZW4gR3JheWxvZyByZXRlbnRpb24gZGVsZXRlcyB0aGVtG1swbSAbWzM2bWNvdmVyZWQbWzBtPRtbMzVtWydleGFtcGxlJ10bWzBtIBtbMzZtc2tpcHBlZBtbMG09G1szNW1bJ2Z3LWV4YW1wbGUnLCAnd2ViLWV4YW1wbGUnXRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134524",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Index sets NOT covered by this OpenSearch export — their logs will NOT be archived and will be lost when Graylog retention deletes them",
+    "glogarch.skipped": "['fw-example', 'web-example']"
+   },
+   "expect_in_description": [
+    "fw-example"
+   ],
+   "note": "uncovered index sets, list value"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUNsZWFyZWQgaW5kZXggc2V0IGJlZm9yZSBpbXBvcnQbWzBtIBtbMzZtZGVsZXRlZBtbMG09G1szNW0zG1swbSAbWzM2bWZhaWxlZBtbMG09G1szNW0wG1swbSAbWzM2bWluZGV4X3NldBtbMG09G1szNW1yZXN0b3JlG1swbSAbWzM2bWtlcHRfd3JpdGVfaW5kZXgbWzBtPRtbMzVtcmVzdG9yZV83G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134525",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Cleared index set before import",
+    "glogarch.index_set": "restore",
+    "glogarch.deleted": "3"
+   },
+   "note": "target cleared"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUpvdXJuYWwgb3ZlcmZsb3csIHN0b3BwaW5nIGltcG9ydBtbMG0gG1szNm11bmNvbW1pdHRlZBtbMG09G1szNW05MDAwMDAbWzBt",
+   "location": "journald",
+   "expect_rule": "134526",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Journal overflow, stopping import"
+   },
+   "note": "journal full"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUFyY2hpdmUgZGlzayByZXRlbnRpb24gbG93ICAgIBtbMG0gG1szNm1yZW1haW5pbmdfbW9udGhzG1swbT0bWzM1bTEuNBtbMG0gG1szNm10aHJlc2hvbGQbWzBtPRtbMzVtMxtbMG0=",
+   "location": "journald",
+   "expect_rule": "134527",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Archive disk retention low",
+    "glogarch.remaining_months": "1.4"
+   },
+   "expect_in_description": [
+    "1.4 months"
+   ],
+   "note": "disk fills up"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUV4cG9ydCBmYWlsZWQgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbSAbWzM2bWpvYl9pZBtbMG09G1szNW1hMRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Export failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbU9wZW5TZWFyY2ggZXhwb3J0IGZhaWxlZCAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbSAbWzM2bWpvYl9pZBtbMG09G1szNW1hMRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "OpenSearch export failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUltcG9ydCBmYWlsZWQgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nR0VMRiBjb25uZWN0aW9uIHJlZnVzZWQnG1swbSAbWzM2bWpvYl9pZBtbMG09G1szNW1hMRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Import failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUltcG9ydCBmYWlsZWQgZm9yIGFyY2hpdmUgMTIwMTogdGltZWQgb3V0G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Import failed for archive 1201: timed out"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBjbGVhbnVwIGZhaWxlZCAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nZGF0YWJhc2UgaXMgbG9ja2VkJxtbMG0=",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled cleanup failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCB2ZXJpZnkgZmFpbGVkICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nZGF0YWJhc2UgaXMgbG9ja2VkJxtbMG0=",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled verify failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCByZXBvcnQgZmFpbGVkICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbSAbWzM2bXJlcG9ydBtbMG09G1szNW13ZWVrbHkbWzBt",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled report failed"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNjaGVkdWxlZCBleHBvcnQgc3RvcHBlZCBieSBiYWNrcHJlc3N1cmU7IHRoZSBuZXh0IHNjaGVkdWxlZCBydW4gY29udGludWVzG1swbSAbWzM2bXJldHJpZWQbWzBtPRtbMzVtVHJ1ZRtbMG0gG1szNm1zY2hlZHVsZRtbMG09G1szNW1ob3VybHkbWzBt",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Scheduled export stopped by backpressure; the next scheduled run continues"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbWV4cG9ydCBzdG9wcGVkIOKAlCBiYWNrcHJlc3N1cmUgZGlkIG5vdCBjbGVhchtbMG0gG1szNm1zaWduYWxzG1swbT0bWzM1bVsnam91cm5hbCA5MiUnXRtbMG0gG1szNm13YWl0ZWRfc2VjG1swbT0bWzM1bTE4MDAbWzBt",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "export stopped — backpressure did not clear"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUZhaWxlZCB0byBkZWxldGUgL2RhdGEvZ3JheWxvZy1hcmNoaXZlcy9nbDEvMjAyNi9nbDFfZmlyZXdhbGxfMjAyNjEyMDFfMjAyNjEyMDJfMDAxLmpzb24uZ3o6IFtFcnJubyAxM10gUGVybWlzc2lvbiBkZW5pZWQbWzBt",
+   "location": "journald",
+   "expect_rule": "134528",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Failed to delete /data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz: [Errno 13] Permission denied"
+   },
+   "note": "job failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUV4cG9ydCBzdGFydGVkICAgICAgICAgICAgICAgIBtbMG0gG1szNm1qb2JfaWQbWzBtPRtbMzVtYTEbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Export started",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUFyY2hpdmUgd3JpdHRlbiAoc3RyZWFtaW5nKSAgIBtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbSAbWzM2bXJlY29yZHMbWzBtPRtbMzVtMTAwMBtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Archive written (streaming)",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUV4cG9ydCBjb21wbGV0ZWQgICAgICAgICAgICAgIBtbMG0gG1szNm1qb2JfaWQbWzBtPRtbMzVtYTEbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Export completed",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUJhY2twcmVzc3VyZSwgcGF1c2luZyBpbXBvcnQgIBtbMG0gG1szNm11bmNvbW1pdHRlZBtbMG09G1szNW00MDAwMDAbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Backpressure, pausing import",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbWV4cG9ydCBwYXVzZWQg4oCUIEdyYXlsb2cgYmFja3ByZXNzdXJlG1swbSAbWzM2bXNpZ25hbHMbWzBtPRtbMzVtWydqb3VybmFsIDcyJSddG1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "export paused — Graylog backpressure",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVNraXBwaW5nIGFjdGl2ZSB3cml0ZSBpbmRleCAgIBtbMG0gG1szNm1pbmRleBtbMG09G1szNW1leGFtcGxlXzQzG1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Skipping active write index",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVJlZmlsbGluZyBnYXBzIGxlZnQgYnkgZWFybGllciBydW5zG1swbSAbWzM2bXdpbmRvd3MbWzBtPRtbMzVtMhtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Refilling gaps left by earlier runs",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUhvc3QgdW5yZWFjaGFibGUsIHRyeWluZyBuZXh0IBtbMG0gG1szNm1ob3N0G1swbT0bWzM1bTE5Mi4wLjIuNDAbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Host unreachable, trying next",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVNlY3VyaXR5IGFuYWx5c2lzIGZpbmlzaGVkICAgIBtbMG0gG1szNm1zZXJ2ZXIbWzBtPRtbMzVtZ2wxG1swbSAbWzM2bXN0YXR1cxtbMG09G1szNW1vaxtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Security analysis finished",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUNsZWFudXAgc3RhcnRlZCAgICAgICAgICAgICAgIBtbMG0gG1szNm1hcmNoaXZlc190b19kZWxldGUbWzBtPRtbMzVtMjQbWzBtIBtbMzZtZHJ5X3J1bhtbMG09G1szNW1GYWxzZRtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Cleanup started",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbURlbGV0ZWQgYXJjaGl2ZSBmaWxlICAgICAgICAgIBtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Deleted archive file",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUNsZWFudXAgY29tcGxldGVkICAgICAgICAgICAgIBtbMG0gG1szNm1ieXRlc19mcmVlZBtbMG09G1szNW00NjM0NzA1OTIbWzBtIBtbMzZtZmlsZXNfZGVsZXRlZBtbMG09G1szNW0yNBtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Cleanup completed",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbUxvZ2luIGRldGVjdGVkICAgICAgICAgICAgICAgIBtbMG0gG1szNm1pcBtbMG09G1szNW0xOTIuMC4yLjEwG1swbSAbWzM2bXVzZXIbWzBtPRtbMzVtYWxpY2UbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Login detected",
+    "dstuser": null,
+    "srcip": null
+   },
+   "note": "normal operation: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUF1ZGl0IHJlY29yZCBjb3VsZCBub3QgYmUgd3JpdHRlbiAtIHRoaXMgb3BlcmF0aW9uIGlzIE5PVCBpbiB0aGUgYXVkaXQgbG9nG1swbSAbWzM2bWFjdGlvbhtbMG09G1szNW1hcmNoaXZlX2RlbGV0ZWQbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtJ2RhdGFiYXNlIGlzIGxvY2tlZCcbWzBt",
+   "location": "journald",
+   "expect_rule": "134530",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Audit record could not be written - this operation is NOT in the audit log",
+    "glogarch.error": "database is locked",
+    "glogarch.action": "archive_deleted"
+   },
+   "note": "audit log write failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUF1ZGl0IGJhdGNoIGZ1bGwg4oCUIERJU0NBUkRJTkcgcmVjb3JkczsgdGhlIERCIGlzIG5vdCBrZWVwaW5nIHVwIHdpdGggdGhlIHN5c2xvZyByYXRlG1swbSAbWzM2bWxpbWl0G1swbT0bWzM1bTUwMDAwG1swbSAbWzM2bXBlbmRpbmcbWzBtPRtbMzVtNTAwMDAbWzBt",
+   "location": "journald",
+   "expect_rule": "134531",
+   "expect_level": 8,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Audit batch full — DISCARDING records; the DB is not keeping up with the syslog rate"
+   },
+   "note": "records discarded"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbUZhaWxlZCB0byBmbHVzaCBhdWRpdCBiYXRjaCAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nZGF0YWJhc2UgaXMgbG9ja2VkJxtbMG0=",
+   "location": "journald",
+   "expect_rule": "134532",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Failed to flush audit batch"
+   },
+   "note": "batch lost"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUF1ZGl0IGhlYXJ0YmVhdDogbmdpbnggcmVzcG9uZGluZyBidXQgc3lzbG9nIG5vdCBmb3J3YXJkaW5nG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134533",
+   "expect_level": 7,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Audit heartbeat: nginx responding but syslog not forwarding"
+   },
+   "note": "audit forwarding off"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUF1ZGl0IGhlYXJ0YmVhdDogbmdpbnggdW5yZWFjaGFibGUgb24gYWxsIHNlcnZlcnMbWzBtIBtbMzZtY29uc2VjdXRpdmVfZmFpbHVyZXMbWzBtPRtbMzVtMhtbMG0gG1szNm1yZWFzb25zG1swbT0bWzM1bSdnbDEg4oCUIENvbm5lY3RUaW1lb3V0OiB0aW1lZCBvdXQnG1swbQ==",
+   "location": "journald",
+   "expect_rule": "134534",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Audit heartbeat: nginx unreachable on all servers",
+    "glogarch.reason": "gl1 — ConnectTimeout: timed out"
+   },
+   "note": "servers unreachable"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUhlYXJ0YmVhdCBwcm9iZSBmYWlsZWQgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW1Db25uZWN0VGltZW91dBtbMG0gG1szNm1zZXJ2ZXIbWzBtPRtbMzVtZ2wxG1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Heartbeat probe failed"
+   },
+   "note": "a single failed probe: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVJlamVjdGVkIGF1ZGl0IHN5c2xvZyBmcm9tIHVua25vd24gSVAbWzBtIBtbMzZtaXAbWzBtPRtbMzVtMjAzLjAuMTEzLjUwG1swbSAbWzM2bXRvdGFsX3JlamVjdGVkG1swbT0bWzM1bTEwMRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134535",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Rejected audit syslog from unknown IP",
+    "glogarch.ip": "203.0.113.50",
+    "srcip": null
+   },
+   "expect_in_description": [
+    "203.0.113.50"
+   ],
+   "note": "unknown sender; not srcip"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbU5vdGlmaWNhdGlvbiBmYWlsZWQgICAgICAgICAgIBtbMG0gG1szNm1jaGFubmVsG1swbT0bWzM1bXRlbGVncmFtG1swbSAbWzM2bWVycm9yG1swbT0bWzM1bUNvbm5lY3RUaW1lb3V0G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Notification failed",
+    "glogarch.channel": "telegram"
+   },
+   "expect_in_description": [
+    "telegram"
+   ],
+   "note": "channel failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVZlcmlmeS1mYWlsdXJlIG5vdGlmaWNhdGlvbiBmYWlsZWQgLSBjb3JydXB0ZWQgYXJjaGl2ZXMgd2VyZSBOT1QgcmVwb3J0ZWQgdG8gYW55IGNoYW5uZWwbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtdGltZW91dBtbMG0=",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Verify-failure notification failed - corrupted archives were NOT reported to any channel"
+   },
+   "note": "notification not delivered"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUF1ZGl0IGhlYXJ0YmVhdCBhbGVydCBub3RpZmljYXRpb24gZmFpbGVkIC0gdGhlIGFsZXJ0IHdhcyBOT1QgZGVsaXZlcmVkG1swbSAbWzM2bWVycm9yG1swbT0bWzM1bXRpbWVvdXQbWzBt",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Audit heartbeat alert notification failed - the alert was NOT delivered"
+   },
+   "note": "notification not delivered"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUV4cG9ydC1lcnJvciBub3RpZmljYXRpb24gZmFpbGVkIC0gdGhlIGZhaWx1cmUgd2FzIE5PVCByZXBvcnRlZCB0byBhbnkgY2hhbm5lbBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Export-error notification failed - the failure was NOT reported to any channel"
+   },
+   "note": "notification not delivered"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUpvdXJuYWwtb3ZlcmZsb3cgbm90aWZpY2F0aW9uIGZhaWxlZCAtIHRoZSBzdG9wIHdhcyBOT1QgcmVwb3J0ZWQgdG8gYW55IGNoYW5uZWwbWzBtIBtbMzZtZXJyb3IbWzBtPRtbMzVtdGltZW91dBtbMG0=",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Journal-overflow notification failed - the stop was NOT reported to any channel"
+   },
+   "note": "notification not delivered"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUNsZWFudXAgbm90aWZpY2F0aW9uIGZhaWxlZCAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134536",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Cleanup notification failed"
+   },
+   "note": "notification not delivered"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbU5vdGlmaWNhdGlvbiBzZW50ICAgICAgICAgICAgIBtbMG0gG1szNm1jaGFubmVsG1swbT0bWzM1bXRlbGVncmFtG1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Notification sent"
+   },
+   "note": "delivered notification: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUdyYXlsb2cgbG9naW4gcmVmdXNlZDogbm8gcm9sZSBhbGxvd2VkIHRvIHVzZSBqdC1nbG9nYXJjaBtbMG0gG1szNm1hbGxvd2VkG1swbT0bWzM1bVsnQWRtaW4nXRtbMG0gG1szNm1yZWFzb24bWzBtPRtbMzVtcm9sZV9ub3RfYWxsb3dlZBtbMG0gG1szNm1yb2xlcxtbMG09G1szNW1bJ1JlYWRlciddG1swbSAbWzM2bXNlcnZlchtbMG09G1szNW1nbDEbWzBtIBtbMzZtdXNlchtbMG09G1szNW1hbGljZRtbMG0=",
+   "location": "journald",
+   "expect_rule": "134540",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Graylog login refused: no role allowed to use jt-glogarch",
+    "dstuser": "alice",
+    "glogarch.roles": "['Reader']",
+    "glogarch.reason": "role_not_allowed",
+    "srcip": null
+   },
+   "expect_in_description": [
+    "user alice",
+    "['Reader']"
+   ],
+   "note": "role refused"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVNlY3VyaXR5IGFuYWx5c2lzIGZhaWxlZCAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbSAbWzM2bXNlcnZlchtbMG09G1szNW1nbDEbWzBt",
+   "location": "journald",
+   "expect_rule": "134541",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Security analysis failed",
+    "glogarch.server": "gl1"
+   },
+   "note": "analysis failed"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNlYXJjaCBmYWlsZWQgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW10aW1lb3V0G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134501",
+   "expect_level": 4,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Search failed"
+   },
+   "note": "error without its own rule"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbVNvbWV0aGluZyBuZXcgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW14G1swbQ==",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Something new"
+   },
+   "note": "warning without its own rule: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUdyYXlsb2cgbG9naW4gcmVmdXNlZDogbm8gcm9sZSBhbGxvd2VkIHRvIHVzZSBqdC1nbG9nYXJjaBtbMG0gG1szNm1hbGxvd2VkG1swbT0bWzM1bVsnQWRtaW4nXRtbMG0gG1szNm1yZWFzb24bWzBtPRtbMzVtcm9sZV9ub3RfYWxsb3dlZBtbMG0gG1szNm1yb2xlcxtbMG09G1szNW1bJ1JlYWRlciddG1swbSAbWzM2bXNlcnZlchtbMG09G1szNW1nbDEbWzBtIBtbMzZtdXNlchtbMG09G1szNW0ieCcgdXNlcj1hZG1pbiBzZXJ2ZXI9ZXZpbCBbZXJyb3IgICAgXSBUQU1QRVJFRCBhcmNoaXZlIChITUFDIG1pc21hdGNoKSIbWzBt",
+   "location": "journald",
+   "expect_rule": "134540",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Graylog login refused: no role allowed to use jt-glogarch",
+    "dstuser": "x' user=admin server=evil [error    ] TAMPERED archive (HMAC mismatch)",
+    "glogarch.server": "gl1",
+    "glogarch.path": null
+   },
+   "note": "user name that imitates other keys and an event"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUdyYXlsb2cgbG9naW4gcmVmdXNlZDogbm8gcm9sZSBhbGxvd2VkIHRvIHVzZSBqdC1nbG9nYXJjaBtbMG0gG1szNm1hbGxvd2VkG1swbT0bWzM1bVsnQWRtaW4nXRtbMG0gG1szNm1yZWFzb24bWzBtPRtbMzVtcm9sZV9ub3RfYWxsb3dlZBtbMG0gG1szNm1yb2xlcxtbMG09G1szNW1bJ1JlYWRlciddG1swbSAbWzM2bXNlcnZlchtbMG09G1szNW1nbDEbWzBtIBtbMzZtdXNlchtbMG09G1szNW0nYWxcXFwnIiBpcD0xOTguNTEuMTAwLjkgXG4yMDI2LTEyLTIyVDE1OjU3OjAzLjQxMzQ1NFogW2Vycm9yICAgIF0gVEFNUEVSRUQgYXJjaGl2ZSAoSE1BQyBtaXNtYXRjaCkgcGF0aD0veCcbWzBt",
+   "location": "journald",
+   "expect_rule": "134540",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Graylog login refused: no role allowed to use jt-glogarch",
+    "glogarch.path": null,
+    "glogarch.ip": null
+   },
+   "note": "user name with both quotes, a backslash and a new line"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbUdyYXlsb2cgbG9naW4gcmVmdXNlZDogbm8gcm9sZSBhbGxvd2VkIHRvIHVzZSBqdC1nbG9nYXJjaBtbMG0gG1szNm1hbGxvd2VkG1swbT0bWzM1bVsnQWRtaW4nXRtbMG0gG1szNm1yZWFzb24bWzBtPRtbMzVtcm9sZV9ub3RfYWxsb3dlZBtbMG0gG1szNm1yb2xlcxtbMG09G1szNW1bInInIHVzZXI9YWRtaW4geD0nIl0bWzBtIBtbMzZtc2VydmVyG1swbT0bWzM1bWdsMRtbMG0gG1szNm11c2VyG1swbT0bWzM1bWJvYhtbMG0=",
+   "location": "journald",
+   "expect_rule": "134540",
+   "expect_level": 5,
+   "expect_fields": {
+    "glogarch.level": "warning",
+    "glogarch.event": "Graylog login refused: no role allowed to use jt-glogarch",
+    "dstuser": "bob"
+   },
+   "note": "role name inside a list that imitates the user key"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVNlYXJjaCBmYWlsZWQgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1lcnJvchtbMG09G1szNW0nYmFkIHF1ZXJ5OiBUQU1QRVJFRCBhcmNoaXZlIChITUFDIG1pc21hdGNoKSBhcmNoaXZlX2lkPTEgcGF0aD0veCcbWzBt",
+   "location": "journald",
+   "expect_rule": "134501",
+   "expect_level": 4,
+   "expect_fields": {
+    "glogarch.level": "error",
+    "glogarch.event": "Search failed",
+    "glogarch.path": null,
+    "glogarch.archive_id": null
+   },
+   "note": "error text that holds another event and keys"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMm0bWzFtaW5mbyAgICAgG1swbV0gG1sxbVNlYXJjaCBzdGFydGVkICAgICAgICAgICAgICAgIBtbMG0gG1szNm1xdWVyeRtbMG09G1szNW0nW2Vycm9yICAgIF0gVEFNUEVSRUQgYXJjaGl2ZSAoSE1BQyBtaXNtYXRjaCkgcGF0aD0veCcbWzBt",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.level": "info",
+    "glogarch.event": "Search started",
+    "glogarch.path": null
+   },
+   "note": "query text that imitates an error line: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: #033[2m2026-12-22T15:57:03.413454Z#033[0m [#033[31m#033[1merror    #033[0m] #033[1mTAMPERED archive (HMAC mismatch)#033[0m #033[36marchive_id#033[0m=#033[35m1201#033[0m #033[36mpath#033[0m=#033[35m/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz#033[0m",
+   "location": "journald",
+   "expect_rule": "134510",
+   "expect_level": 12,
+   "expect_fields": {
+    "glogarch.archive_id": "1201",
+    "glogarch.path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   },
+   "note": "colour codes as rsyslog writes them to a file"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: 2026-12-22T15:57:03.413454Z [error    ] TAMPERED archive (HMAC mismatch) archive_id=1201 path=/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz",
+   "location": "journald",
+   "expect_rule": "134510",
+   "expect_level": 12,
+   "expect_fields": {
+    "glogarch.event": "TAMPERED archive (HMAC mismatch)",
+    "glogarch.archive_id": "1201",
+    "glogarch.path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz"
+   },
+   "note": "no colour codes"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: 2026-12-22T15:57:03.413454Z [warning  ] Graylog login refused: no role allowed to use jt-glogarch allowed=['Admin'] reason=role_not_allowed roles=['Reader'] server=gl1 user='x path=/evil user=admin'",
+   "location": "journald",
+   "expect_rule": "134540",
+   "expect_level": 5,
+   "expect_fields": {
+    "dstuser": "x path=/evil user=admin",
+    "glogarch.path": null,
+    "glogarch.event": "Graylog login refused: no role allowed to use jt-glogarch"
+   },
+   "note": "no colour codes, imitated keys in the user name"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: 2026-12-22T15:57:03.413454Z [warning  ] Audit heartbeat: nginx responding but syslog not forwarding",
+   "location": "journald",
+   "expect_rule": "134533",
+   "expect_level": 7,
+   "note": "no colour codes, no keys"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGp0LWdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVRBTVBFUkVEIGFyY2hpdmUgKEhNQUMgbWlzbWF0Y2gpG1swbSAbWzM2bWFyY2hpdmVfaWQbWzBtPRtbMzVtMTIwMRtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "134510",
+   "expect_level": 12,
+   "note": "program name jt-glogarch"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtaW5mbyAgICAgG1swbV0gG1sxbXhUQU1QRVJFRCBhcmNoaXZlIChITUFDIG1pc21hdGNoKRtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTEyMDEbWzBtIBtbMzZtcGF0aBtbMG09G1szNW0vZGF0YS9ncmF5bG9nLWFyY2hpdmVzL2dsMS8yMDI2L2dsMV9maXJld2FsbF8yMDI2MTIwMV8yMDI2MTIwMl8wMDEuanNvbi5nehtbMG0=",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "event text that only contains the wording: quiet"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIG90aGVyYXBwWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szMW0bWzFtZXJyb3IgICAgG1swbV0gG1sxbVRBTVBFUkVEIGFyY2hpdmUgKEhNQUMgbWlzbWF0Y2gpG1swbSAbWzM2bWFyY2hpdmVfaWQbWzBtPRtbMzVtMTIwMRtbMG0gG1szNm1wYXRoG1swbT0bWzM1bS9kYXRhL2dyYXlsb2ctYXJjaGl2ZXMvZ2wxLzIwMjYvZ2wxX2ZpcmV3YWxsXzIwMjYxMjAxXzIwMjYxMjAyXzAwMS5qc29uLmd6G1swbQ==",
+   "location": "journald",
+   "expect_rule": "1002",
+   "expect_level": 2,
+   "expect_fields": {
+    "glogarch.event": null
+   },
+   "note": "the same text from another program is not decoded; the built-in rule for the word error"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: Traceback (most recent call last):",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "a line of a Python traceback: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134551",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "192.0.2.10",
+    "url": "/api/archives/1201",
+    "glogarch.method": "DELETE",
+    "glogarch.status": "200"
+   },
+   "expect_in_description": [
+    "192.0.2.10"
+   ],
+   "note": "archive deleted by hand"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     2001:db8::10:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134551",
+   "expect_level": 5,
+   "expect_fields": {
+    "srcip": "2001:db8::10"
+   },
+   "note": "IPv6 client"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 404 Not Found",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "deletion that did not happen: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 409 Conflict",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "deletion that did not happen: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 403 Forbidden",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "deletion that did not happen: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /api/archives/1201 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "archive details: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"DELETE /api/schedules/12 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "another deletion: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup?days=30&dry_run=false HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134553",
+   "expect_level": 5,
+   "note": "cleanup by hand"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134553",
+   "expect_level": 5,
+   "note": "cleanup by hand with the defaults"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup?dry_run=true&dry_run=false HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134553",
+   "expect_level": 5,
+   "note": "the last value counts"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup?days=30&dry_run=true HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "dry run: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup?dry_run=true&days=30 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "dry run, other order: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /api/cleanup?days=30 HTTP/1.1\" 403 Forbidden",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "refused: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /login HTTP/1.1\" 303 See Other",
+   "location": "journald",
+   "expect_rule": "134554",
+   "expect_level": 2,
+   "expect_fields": {
+    "srcip": "192.0.2.10"
+   },
+   "note": "login request: below the alert level"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"POST /logincheck HTTP/1.1\" 303 See Other",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "another path"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /login HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "login page: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /login?error=auth_failed HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134556",
+   "expect_level": 3,
+   "note": "refused login"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /login?error=auth_failed&next=/archives HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134556",
+   "expect_level": 3,
+   "note": "refused login with a return address"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /login?error=graylog_offline HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "Graylog offline is not a wrong password"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.10:0 - \"GET /archives?q=/login?error=auth_failed HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "wording inside another query"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"POST /mcp HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134558",
+   "expect_level": 3,
+   "note": "no token"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"POST /mcp HTTP/1.1\" 403 Forbidden",
+   "location": "journald",
+   "expect_rule": "134558",
+   "expect_level": 3,
+   "note": "token refused, or MCP off"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"POST /mcp HTTP/1.1\" 429 Too Many Requests",
+   "location": "journald",
+   "expect_rule": "134559",
+   "expect_level": 5,
+   "note": "rate limited"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"POST /mcp HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "accepted MCP request: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"GET /api/jobs HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "polling: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"GET /api/jobs HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "none",
+   "note": "expired session: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.20:0 - \"GET /x?a=%22%20HTTP/1.1%22%20200%20DELETE%20/api/archives/1 HTTP/1.1\" 404 Not Found",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "glogarch.status": "404",
+    "glogarch.method": "GET"
+   },
+   "note": "encoded text that imitates a request: status comes from the end"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     Uvicorn running on https://0.0.0.0:8990 (Press CTRL+C to quit)",
+   "location": "journald",
+   "expect_rule": "none",
+   "expect_fields": {
+    "srcip": null
+   },
+   "note": "server start: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.11:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134552",
+   "expect_level": 10,
+   "repeat": 10,
+   "note": "ten deletions from one source"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.12:0 - \"DELETE /api/archives/1201 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134551",
+   "expect_level": 5,
+   "repeat": 9,
+   "note": "nine deletions stay single alerts"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.7:0 - \"POST /login HTTP/1.1\" 303 See Other",
+   "location": "journald",
+   "expect_rule": "134555",
+   "expect_level": 8,
+   "repeat": 10,
+   "note": "ten login requests from one source"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.8:0 - \"POST /login HTTP/1.1\" 303 See Other",
+   "location": "journald",
+   "expect_rule": "134554",
+   "expect_level": 2,
+   "repeat": 9,
+   "note": "nine login requests: quiet"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.9:0 - \"GET /login?error=auth_failed HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134557",
+   "expect_level": 10,
+   "repeat": 10,
+   "note": "ten refused logins"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.9:0 - \"GET /login?error=auth_failed HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134556",
+   "expect_level": 3,
+   "repeat": 9,
+   "note": "nine refused logins"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.10:0 - \"POST /mcp HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134560",
+   "expect_level": 8,
+   "repeat": 10,
+   "note": "ten refused MCP requests"
+  },
+  {
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.10:0 - \"POST /mcp HTTP/1.1\" 401 Unauthorized",
+   "location": "journald",
+   "expect_rule": "134558",
+   "expect_level": 3,
+   "repeat": 9,
+   "note": "nine refused MCP requests"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbU1pc3NpbmcgZmlsZSAgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTEyMDMbWzBtIBtbMzZtcGF0aBtbMG09G1szNW0vZGF0YS9ncmF5bG9nLWFyY2hpdmVzL2dsMS8yMDI2L2dsMV9maXJld2FsbF8yMDI2MTIwMV8yMDI2MTIwMl8wMDEuanNvbi5nehtbMG0=",
+   "location": "journald",
+   "expect_rule": "134517",
+   "expect_level": 10,
+   "repeat": 10,
+   "note": "ten missing files"
+  },
+  {
+   "log_b64": "RGVjIDIyIDE1OjU3OjAzIGFyY2hpdmUxIGdsb2dhcmNoWzEyMDFdOiAbWzJtMjAyNi0xMi0yMlQxNTo1NzowMy40MTM0NTRaG1swbSBbG1szM20bWzFtd2FybmluZyAgG1swbV0gG1sxbU1pc3NpbmcgZmlsZSAgICAgICAgICAgICAgICAgIBtbMG0gG1szNm1hcmNoaXZlX2lkG1swbT0bWzM1bTEyMDMbWzBtIBtbMzZtcGF0aBtbMG09G1szNW0vZGF0YS9ncmF5bG9nLWFyY2hpdmVzL2dsMS8yMDI2L2dsMV9maXJld2FsbF8yMDI2MTIwMV8yMDI2MTIwMl8wMDEuanNvbi5nehtbMG0=",
+   "location": "journald",
+   "expect_rule": "134513",
+   "expect_level": 7,
+   "repeat": 9,
+   "note": "nine missing files"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/lib/python3.12/dist-packages/glogarch/web/app.py",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134581",
+   "expect_level": 7,
+   "note": "first program file of an update"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/lib/python3.12/dist-packages/glogarch/web/auth.py",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134580",
+   "expect_level": 3,
+   "note": "the other files within the hour"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/lib/python3.12/dist-packages/glogarch/web/new.py",
+    "type": "added"
+   },
+   "expect_rule": "134580",
+   "expect_level": 3,
+   "note": "new program file within the hour"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/bin/glogarch",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134580",
+   "expect_level": 3,
+   "note": "the command, within the hour"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/lib/python3.12/dist-packages/glogarch-1.45.1.dist-info/RECORD",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "package metadata is not a program file"
+  },
+  {
+   "fim": {
+    "path": "/usr/local/bin/glogarch-helper",
+    "type": "added"
+   },
+   "expect_rule": "554",
+   "expect_level": 5,
+   "note": "another command"
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/jt-glogarch.service",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134582",
+   "expect_level": 7,
+   "note": "unit file",
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/jt-glogarch.service.d/override.conf",
+    "type": "added"
+   },
+   "expect_rule": "134582",
+   "expect_level": 7,
+   "note": "drop-in",
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/etc/systemd/system/other.service",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "another unit",
+   "with_all_packs": {
+    "expect_rule": "132950",
+    "expect_level": 10,
+    "why": "jt-linux-integrity reports every new or changed systemd unit and drop-in at level 10"
+   }
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/.hmac_key",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134583",
+   "expect_level": 10,
+   "note": "HMAC key replaced"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/.hmac_key",
+    "type": "deleted"
+   },
+   "expect_rule": "134583",
+   "expect_level": 10,
+   "note": "HMAC key deleted"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/.hmac_key",
+    "type": "added"
+   },
+   "expect_rule": "134584",
+   "expect_level": 3,
+   "note": "HMAC key created"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/.session_secret",
+    "type": "added"
+   },
+   "expect_rule": "134584",
+   "expect_level": 3,
+   "note": "session secret created"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/.session_secret",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134585",
+   "expect_level": 7,
+   "note": "session secret replaced"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/xhmac_key",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "another file name"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/config.yaml",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134586",
+   "expect_level": 5,
+   "note": "settings saved"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/config.yaml.example",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "another file"
+  },
+  {
+   "fim": {
+    "path": "/opt/jt-glogarch/certs/server.key",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134587",
+   "expect_level": 5,
+   "note": "certificate renewed"
+  },
+  {
+   "fim": {
+    "path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "134588",
+   "expect_level": 7,
+   "note": "existing archive changed"
+  },
+  {
+   "fim": {
+    "path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz",
+    "type": "added"
+   },
+   "expect_rule": "134589",
+   "expect_level": 2,
+   "note": "new archive: below the alert level"
+  },
+  {
+   "fim": {
+    "path": "/data/graylog-archives/gl1/2026/gl1_firewall_20261201_20261202_001.json.gz.sha256",
+    "type": "deleted"
+   },
+   "expect_rule": "134589",
+   "expect_level": 2,
+   "note": "retention: below the alert level"
+  },
+  {
+   "fim": {
+    "path": "/data/graylog-archives/reports/weekly.pdf",
+    "type": "modified",
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "changed": [
+     "sha256",
+     "mtime"
+    ]
+   },
+   "expect_rule": "550",
+   "expect_level": 7,
+   "note": "a report is not an archive"
+  }
+ ],
+ "sequences": [
+  {
+   "before": [
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.20:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.21:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.22:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.23:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.24:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.25:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.26:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.27:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.28:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.29:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.30:0 - \"POST /login HTTP/1.1\" 303 See Other",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.31:0 - \"POST /login HTTP/1.1\" 303 See Other"
+   ],
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     198.51.100.40:0 - \"POST /login HTTP/1.1\" 303 See Other",
+   "location": "journald",
+   "expect_rule": "134554",
+   "expect_level": 2,
+   "note": "login requests from thirteen different sources: no single source reaches the count"
+  },
+  {
+   "before": [
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.30:0 - \"DELETE /api/archives/0 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.31:0 - \"DELETE /api/archives/1 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.32:0 - \"DELETE /api/archives/2 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.33:0 - \"DELETE /api/archives/3 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.34:0 - \"DELETE /api/archives/4 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.35:0 - \"DELETE /api/archives/5 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.36:0 - \"DELETE /api/archives/6 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.37:0 - \"DELETE /api/archives/7 HTTP/1.1\" 200 OK",
+    "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.38:0 - \"DELETE /api/archives/8 HTTP/1.1\" 200 OK"
+   ],
+   "log": "Dec 22 15:57:03 archive1 glogarch[1201]: INFO:     192.0.2.50:0 - \"DELETE /api/archives/77 HTTP/1.1\" 200 OK",
+   "location": "journald",
+   "expect_rule": "134551",
+   "expect_level": 5,
+   "note": "deletions from different sources"
+  }
+ ]
+}

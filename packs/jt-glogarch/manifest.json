@@ -1,0 +1,118 @@
+{
+ "id": "jt-glogarch",
+ "name": "jt-glogarch Graylog Log Archive",
+ "name_zh": "jt-glogarch Graylog 記錄封存",
+ "version": "1.0",
+ "v5_revision": 1,
+ "summary": "jt-glogarch, the Graylog log archive: archives that were changed, damaged or are missing, archiving that stopped or is incomplete, audit records that are lost, archives deleted by hand, repeated refused logins to the web interface, and changes to its program, key and settings files.",
+ "summary_zh": "jt-glogarch（Graylog 記錄封存）：封存檔遭變更、損毀或遺失，封存工作停止或不完整，稽核記錄遺失，手動刪除封存，網頁介面登入重複遭拒，以及程式、金鑰與設定檔的變更。",
+ "rule_id_range": "134500-134599",
+ "notes": [
+  "Archives: 134510 (level 12) is a sealed archive whose HMAC no longer matches, 134511 (level 10) one that differs from its recorded SHA256, 134512 (level 7) the checksum mismatch line that jt-glogarch writes before either of them and also when a single file is checked. 134513 (level 7) is an archive file that is gone without having been deleted by the retention run, 134517 (level 10) ten of them within 10 minutes. 134514 to 134516 (level 7) say that archives are not sealed or the seal could not be checked. When the HMAC key file was replaced or restored from another host, every sealed archive fails at once with 134510: compare the key first.",
+  "Archiving: 134520 a scheduled export failed after all retries, 134521 a schedule keeps being skipped, 134522 the archive disk is full, 134523 an index was not archived completely, 134526 an import filled Graylog's journal (all level 7). 134524 (level 5) names index sets that no export covers, 134525 (level 5) an import that emptied an index set first, 134527 (level 5) a disk that will be full soon, 134528 (level 5) any other failed job. 134501 (level 4) is any other error line.",
+  "Audit log: 134530 (level 7) an operation in jt-glogarch that could not be recorded, 134531 (level 8) and 134532 (level 7) audit records of Graylog that were discarded or could not be stored, 134533 (level 7) and 134534 (level 5) a Graylog server from which no audit records arrive. 134535 (level 5) is audit syslog from an unknown address; it is UDP, so the address can be forged and is not used as srcip.",
+  "Web interface: the access log gives address, method, path and status. 134551 (level 5) an archive deleted by hand, 134552 (level 10) ten in 10 minutes, 134553 (level 5) a deletion of old archives started by hand. 134555 (level 8) counts all login requests of one address (ten in 5 minutes), and 134556 (level 3) and 134557 (level 10, ten in 5 minutes) count the page that follows a refused login. 134558 to 134560 are refused or limited requests to the MCP interface.",
+  "With a reverse proxy on another host every request carries the address of the proxy: jt-glogarch accepts X-Forwarded-For only from 127.0.0.1. 134552, 134555, 134557 and 134560 then count all users together, and an active response on them would block the proxy.",
+  "134540 (level 5) is a Graylog user whose password was correct but whose role may not use jt-glogarch. This line names the user but no address, and the access log names the address but no user, so no rule of this pack carries the login tags jt_auth_success / jt_auth_failure that jt-account-guard and jt-ioc use.",
+  "Files: 134580 (level 3) a program file changed and 134581 (level 7) the first of them within an hour, 134582 (level 7) the systemd unit, 134583 (level 10) the HMAC key changed or deleted, 134585 (level 7) the session secret, 134586 (level 5) config.yaml, 134587 (level 5) certificates, 134588 (level 7) an existing archive file changed (only when the optional block of the agent group is turned on). An update of jt-glogarch raises 134581 and possibly 134582; saving the settings raises 134586.",
+  "Normal operation raises nothing: exports, imports, verification and cleanup that complete, a deletion by the retention run, one failed attempt that is retried, pauses because Graylog is busy, the write index being skipped.",
+  "The line shapes were taken from the source of jt-glogarch: the test lines were written by its own logging configuration, including the colour codes, with invented values. They have not been compared with lines from a running server. Some events exist only in later versions: 1.7.6 for the audit heartbeat and the export that failed after all retries, 1.12.0 for sealed archives (134510), 1.13.14 for 134524, 1.13.43 for 134527, 1.13.66 for 134525, 1.14.5 for 134523 and 134530, 1.18.2 for 134540, 1.20.0 for 134541, 1.21.0 for the MCP interface."
+ ],
+ "notes_zh": [
+  "封存檔：134510（level 12）是已封印的封存檔 HMAC 不符，134511（level 10）是與記錄的 SHA256 不同，134512（level 7）是 jt-glogarch 在上述兩者之前、以及單獨檢查一個檔案時都會寫的 checksum 不符。134513（level 7）是封存檔不見了，且不是由保留期限清理刪除；10 分鐘內十個為 134517（level 10）。134514 至 134516（level 7）表示封存檔沒有封印，或封印無法檢查。HMAC 金鑰檔若被換掉或從別台主機還原，所有已封印的封存檔會同時出現 134510，請先核對金鑰。",
+  "封存工作：134520 排程匯出重試後仍失敗、134521 排程一直被略過、134522 封存磁碟空間不足、134523 索引沒有完整封存、134526 匯入使 Graylog 的 journal 滿載（皆為 level 7）。134524（level 5）列出沒有任何匯出涵蓋的 index set，134525（level 5）是匯入前先清空 index set，134527（level 5）是磁碟即將用完，134528（level 5）是其他失敗的工作。134501（level 4）是其他錯誤記錄。",
+  "稽核記錄：134530（level 7）是 jt-glogarch 的操作無法寫入稽核記錄，134531（level 8）與 134532（level 7）是 Graylog 的稽核記錄被捨棄或無法儲存，134533（level 7）與 134534（level 5）是收不到 Graylog 伺服器的稽核記錄。134535（level 5）是來自未知位址的稽核 syslog；它使用 UDP，位址可以偽造，因此不放進 srcip。",
+  "網頁介面：存取記錄有位址、方法、路徑與狀態碼。134551（level 5）是手動刪除封存，10 分鐘內十次為 134552（level 10），134553（level 5）是手動執行舊封存的清理。134555（level 8）計算同一位址的所有登入要求（5 分鐘內十次），134556（level 3）與 134557（level 10，5 分鐘內十次）計算登入遭拒後開啟的頁面。134558 至 134560 是 MCP 介面遭拒或被限制的要求。",
+  "反向代理在另一台主機時，所有要求記到的都是代理的位址，因為 jt-glogarch 只接受來自 127.0.0.1 的 X-Forwarded-For。此時 134552、134555、134557、134560 會把所有使用者合併計算；對這些規則啟用主動回應會封鎖代理。",
+  "134540（level 5）是 Graylog 使用者密碼正確，但角色不允許使用 jt-glogarch。這一行有使用者、沒有位址，存取記錄則有位址、沒有使用者，因此本套件的規則都沒有加上 jt-account-guard 與 jt-ioc 使用的登入標記 jt_auth_success／jt_auth_failure。",
+  "檔案：134580（level 3）是程式檔變更，134581（level 7）是一小時內的第一筆，134582（level 7）是 systemd 單元檔，134583（level 10）是 HMAC 金鑰變更或刪除，134585（level 7）是 session 密鑰，134586（level 5）是 config.yaml，134587（level 5）是憑證，134588（level 7）是既有封存檔變更（只有啟用 agent 群組中的選用區塊才會有）。更新 jt-glogarch 時會出現 134581，也可能出現 134582；儲存設定時會出現 134586。",
+  "正常運作不會告警：匯出、匯入、驗證與清理完成，保留期限到期的刪除，失敗後會再重試的單次嘗試，因 Graylog 忙碌而暫停，以及略過寫入中的索引。",
+  "記錄格式取自 jt-glogarch 的原始碼：測試用的記錄由它自己的記錄設定產生，含色碼，值為虛構，尚未與實際運作中伺服器的記錄比對。部分事件只有較新版本才有：稽核 heartbeat 與重試後仍失敗的匯出為 1.7.6，封存檔封印（134510）為 1.12.0，134524 為 1.13.14，134527 為 1.13.43，134525 為 1.13.66，134523 與 134530 為 1.14.5，134540 為 1.18.2，134541 為 1.20.0，MCP 介面為 1.21.0。"
+ ],
+ "author": "Jason Tools",
+ "license": "AGPL-3.0-or-later",
+ "requires": {
+  "wazuh": ">=4.8"
+ },
+ "tested_with": [
+  "4.14.7"
+ ],
+ "files": [
+  {
+   "type": "decoder",
+   "name": "jt-glogarch_decoders.xml",
+   "dest": "etc/decoders/jt-glogarch_decoders.xml",
+   "sha256": "3f64991bb606efc504131fe15f71acd85ee42018b88c0b1f9743ffb431f5be41"
+  },
+  {
+   "type": "rule",
+   "name": "zz-134500-jt_glogarch_rules.xml",
+   "dest": "etc/rules/zz-134500-jt_glogarch_rules.xml",
+   "sha256": "c3a3e9399d0cfee243c0edad9a0ec08cf21de1de151d0ad6137c3552e79210b4"
+  }
+ ],
+ "agent_group": {
+  "name": "glogarch",
+  "config": "agent.conf",
+  "files": [],
+  "description": "jt-glogarch's journal (jt-glogarch.service) and file integrity of its program, settings, keys and certificates"
+ },
+ "setup": [
+  {
+   "platform": "manager",
+   "required": true,
+   "title": "Install the pack and reload every node",
+   "title_zh": "安裝套件並重新載入所有節點",
+   "body": "1. Install the pack from this page.\n2. On the Rules tab, click Reload Ruleset. A cluster copies rule files to the workers but does not reload them.",
+   "body_zh": "1. 在本頁安裝套件。\n2. 到「規則」分頁按「重新載入規則集」。叢集會把規則檔複製到 worker，但不會重新載入。",
+   "verify": "On the Rules tab, a hierarchy search for jt_glogarch lists the rules of zz-134500-jt_glogarch_rules.xml.",
+   "verify_zh": "在「規則」分頁的階層模式搜尋 jt_glogarch，會列出 zz-134500-jt_glogarch_rules.xml 的規則。"
+  },
+  {
+   "platform": "linux",
+   "required": true,
+   "title": "Add the jt-glogarch host to the agent group glogarch",
+   "title_zh": "把 jt-glogarch 主機加入 agent 群組 glogarch",
+   "body": "1. On the jt-glogarch host, look at /var/ossec/etc/ossec.conf. If the agent already reads the whole journal (log_format journald without a filter), or reads /var/log/syslog and rsyslog writes the journal there, remove the localfile block from the group's agent.conf first (Groups tab): otherwise every line arrives twice.\n2. On the Groups tab, add the agent to the group glogarch, or use the command below on the master.\n3. Restart the agent, so that file integrity monitoring starts with the new paths.\nThe group uses the paths of jt-glogarch's installer: the program in /usr/local/lib/python3.*/dist-packages/glogarch and /usr/local/bin/glogarch, settings and keys in /opt/jt-glogarch. Change them in agent.conf when yours differ. The unit file in /etc/systemd/system is covered by the /etc entry of Wazuh's default configuration.",
+   "body_zh": "1. 在 jt-glogarch 主機查看 /var/ossec/etc/ossec.conf。agent 若已讀取整個 journal（log_format journald 且沒有 filter），或已讀取 /var/log/syslog 且 rsyslog 會把 journal 寫入該檔，請先到「群組」分頁把群組 agent.conf 的 localfile 區塊移除，否則每行會收到兩次。\n2. 到「群組」分頁把 agent 加入 glogarch 群組，或在 master 上執行下面的指令。\n3. 重新啟動 agent，檔案完整性監控才會開始監控新的路徑。\n群組使用 jt-glogarch 安裝程式的路徑：程式在 /usr/local/lib/python3.*/dist-packages/glogarch 與 /usr/local/bin/glogarch，設定與金鑰在 /opt/jt-glogarch。路徑不同時請修改 agent.conf。/etc/systemd/system 的單元檔已由 Wazuh 預設設定的 /etc 涵蓋。",
+   "code": "/var/ossec/bin/agent_groups -a -i <agent_id> -g glogarch",
+   "verify": "Enter a wrong password once on the login page of jt-glogarch: rule 134556 (level 3) appears, with your address or the address of the reverse proxy as srcip.",
+   "verify_zh": "在 jt-glogarch 的登入頁輸入一次錯誤的密碼，會出現規則 134556（level 3），srcip 是您的位址或反向代理的位址。"
+  },
+  {
+   "platform": "linux",
+   "required": false,
+   "title": "Optional: also monitor the archive files",
+   "title_zh": "選用：同時監控封存檔",
+   "body": "jt-glogarch's own verification compares SHA256 and HMAC of the archives at its schedule. File integrity monitoring reports a changed archive (134588) with the time of the scan, independently of jt-glogarch. Every archive and every .sha256 file counts against the agent's limit of monitored files (100,000 by default) and is read at each scan: count the files first. In the group's agent.conf, take the block at the end out of the comment, set your archive directory, and restart the agent. The rule expects /data/graylog-archives; for another directory, change the path in rules 134588 and 134589 as well.",
+   "body_zh": "jt-glogarch 自己的驗證會依排程比對封存檔的 SHA256 與 HMAC。檔案完整性監控則獨立於 jt-glogarch，在掃描時回報被變更的封存檔（134588）。每個封存檔與 .sha256 檔都會計入 agent 的監控檔案數上限（預設 100,000），且每次掃描都會讀取，請先計算檔案數量。在群組的 agent.conf 取消最後一個區塊的註解，填入您的封存目錄，再重新啟動 agent。規則預設的目錄是 /data/graylog-archives；目錄不同時，規則 134588 與 134589 的路徑也要一併修改。",
+   "code": "find /data/graylog-archives -name '*.json.gz*' | wc -l",
+   "verify": "/var/ossec/logs/ossec.log on the agent has no line with \"maximum files limit\" after the next scan.",
+   "verify_zh": "下一次掃描後，agent 的 /var/ossec/logs/ossec.log 沒有含「maximum files limit」的行。"
+  }
+ ],
+ "dashboard": {
+  "fields": [
+   {
+    "field": "data.glogarch.event",
+    "title": "Event",
+    "title_zh": "事件"
+   },
+   {
+    "field": "data.glogarch.error",
+    "title": "Error",
+    "title_zh": "錯誤"
+   },
+   {
+    "field": "data.srcip",
+    "title": "Client address",
+    "title_zh": "用戶端位址"
+   }
+  ],
+  "columns": [
+   "data.glogarch.event",
+   "data.glogarch.path",
+   "data.srcip"
+  ]
+ }
+}

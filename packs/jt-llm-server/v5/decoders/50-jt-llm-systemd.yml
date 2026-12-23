@@ -1,0 +1,69 @@
+# What systemd says about a unit whose name begins with ollama, vllm, litellm or strata; every other
+# systemd line is left alone. service.name is the unit, event.reason the result of a failure.
+#
+# event.action (4.x rule): service-gave-up (134874), service-failed (134872), service-restart (134870 /
+# monitor 134873), service-changed (134871, level 2), main-process-exited (134875, level 2), log.
+name: decoder/jt-llm-systemd/0
+enabled: true
+metadata:
+  title: "jt-llm-server: systemd lines"
+  author: Jason Tools
+  description: >-
+    systemd lines about ollama, vllm, litellm and strata units.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-syslog/0
+check: >-
+  $process.name == 'systemd' AND regex_match($message, '^(?:Started |Stopped )?(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service(?:[^A-Za-z0-9_]|$)')
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-llm-server
+      - event.dataset: jt-llm-server.systemd
+      - service.name: >-
+          regex_extract($message, '^(?:Started |Stopped )?((?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service)')
+  - check: >-
+      regex_match($message, '^([a-z]+)')
+    map:
+      - service.type: >-
+          regex_extract($message, '^([a-z]+)')
+  - check: >-
+      regex_match($message, '^(?:Started |Stopped )([a-z]+)')
+    map:
+      - service.type: >-
+          regex_extract($message, '^(?:Started |Stopped )([a-z]+)')
+  - check: >-
+      regex_match($message, '^(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service: Failed with result \\x27([A-Za-z0-9_-]+)\\x27')
+    map:
+      - event.reason: >-
+          regex_extract($message, '^(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service: Failed with result \\x27([A-Za-z0-9_-]+)\\x27')
+  - check: >-
+      not_exists($_llm.a) AND regex_match($message, '^(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service: Start request repeated too quickly')
+    map:
+      - _llm.a: service-gave-up
+  - check: >-
+      not_exists($_llm.a) AND exists($event.reason)
+    map:
+      - _llm.a: service-failed
+  - check: >-
+      not_exists($_llm.a) AND regex_match($message, '^(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service: Scheduled restart job, restart counter is at [0-9]+')
+    map:
+      - _llm.a: service-restart
+  - check: >-
+      not_exists($_llm.a) AND regex_match($message, '^(?:Started|Stopped) ')
+    map:
+      - _llm.a: service-changed
+  - check: >-
+      not_exists($_llm.a) AND regex_match($message, '^(?:ollama|vllm|litellm|strata)[A-Za-z0-9_@.:-]*[.]service: Main process exited')
+    map:
+      - _llm.a: main-process-exited
+  - check: >-
+      not_exists($_llm.a)
+    map:
+      - _llm.a: log
+  - map:
+      - event.action: >-
+          $_llm.a
+      - _llm: >-
+          delete()

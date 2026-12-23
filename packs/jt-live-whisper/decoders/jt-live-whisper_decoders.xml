@@ -1,0 +1,91 @@
+<!--
+  jt-live-whisper decoders
+  Copyright Jason Tools Co., Ltd. / AGPL-3.0-or-later
+
+  The pack's agent group gives the three logs a syslog header (out_format), so a
+  line is recognised by its program name and nothing else:
+
+    jt-live-whisper-api: {"ts": "...", "level": "...", "event": "...", ...}
+    jt-live-whisper-webui: {"ts": "...", "level": "...", "event": "...", ...}
+    jt-whisper-server: [更新] ...
+
+  API lines are parsed as JSON: the request id, the path, external_ref and the
+  rejected host come from the caller and stay inside their own value. srcip is
+  read from client_ip of request.done / request.failed only, and only where the
+  key itself is unescaped. An IPv4-mapped address loses its ::ffff: prefix.
+
+  WebUI security events (audit/webui.log, product 2.36.0 or later) are JSON too.
+  client_ip always follows event directly, so srcip is read from that place and
+  nowhere else; paths and file names come later in the line. When the product
+  could not tell the address, it writes a text there and srcip stays empty.
+
+  GPU server lines are plain text without a time stamp. Every pattern covers the
+  whole line, from the bracket to the last character; a line that does not fit
+  exactly keeps no field and raises nothing. The address on these lines is
+  decoded as jtlw.remote.
+-->
+<decoder name="jt-live-whisper-api">
+  <program_name>^jt-live-whisper-api$</program_name>
+</decoder>
+
+<decoder name="jt-live-whisper-api-fields">
+  <parent>jt-live-whisper-api</parent>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-live-whisper-api-fields">
+  <parent>jt-live-whisper-api</parent>
+  <regex type="pcre2">^\{"ts": "[^"]*", "level": "[a-z]+", "event": "request\.(?:done|failed)", .*"client_ip": "(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)"[,}]</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-live-whisper-webui">
+  <program_name>^jt-live-whisper-webui$</program_name>
+</decoder>
+
+<decoder name="jt-live-whisper-webui-fields">
+  <parent>jt-live-whisper-webui</parent>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+
+<decoder name="jt-live-whisper-webui-fields">
+  <parent>jt-live-whisper-webui</parent>
+  <regex type="pcre2">^\{"ts": "[^"]*", "level": "[a-z]+", "event": "[a-z_.]+", "client_ip": "(?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)"[,}]</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="jt-whisper-server">
+  <program_name>^jt-whisper-server$</program_name>
+</decoder>
+
+<!-- [更新] 拒絕 unauthorized 來自 203.0.113.7 -->
+<decoder name="jt-whisper-server-refused">
+  <parent>jt-whisper-server</parent>
+  <prematch type="pcre2">^\[更新\] 拒絕 </prematch>
+  <regex type="pcre2">^\[更新\] 拒絕 ([a-z_]{3,40}) 來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)$</regex>
+  <order>jtlw.refused, jtlw.remote</order>
+</decoder>
+
+<!-- [更新] 排定 2.34.1 → 2.35.0，來自 198.51.100.10，立即換版 -->
+<decoder name="jt-whisper-server-scheduled">
+  <parent>jt-whisper-server</parent>
+  <prematch type="pcre2">^\[更新\] 排定 </prematch>
+  <regex type="pcre2">^\[更新\] 排定 ([0-9A-Za-z.+-]+) → ([0-9A-Za-z.+-]+)，來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)，([^，]+)$</regex>
+  <order>jtlw.from_version, jtlw.to_version, jtlw.remote, jtlw.when</order>
+</decoder>
+
+<!-- [更新] 2.34.1 → 2.35.0，來自 198.51.100.10，備份 server.py.bak-20261222-120000，重啟 -->
+<decoder name="jt-whisper-server-updated">
+  <parent>jt-whisper-server</parent>
+  <prematch type="pcre2">^\[更新\] [0-9]</prematch>
+  <regex type="pcre2">^\[更新\] ([0-9A-Za-z.+-]+) → ([0-9A-Za-z.+-]+)，來自 (?:::[Ff]{4}:)?([0-9A-Fa-f.:]+)，備份 ([0-9A-Za-z._-]+)，重啟$</regex>
+  <order>jtlw.from_version, jtlw.to_version, jtlw.remote, jtlw.backup</order>
+</decoder>
+
+<!-- [更新] 放棄這次更新（<reason>），恢復收件 -->
+<decoder name="jt-whisper-server-abandoned">
+  <parent>jt-whisper-server</parent>
+  <prematch type="pcre2">^\[更新\] 放棄這次更新（</prematch>
+  <regex type="pcre2">^\[更新\] 放棄這次更新（(.*)），恢復收件$</regex>
+  <order>jtlw.abandoned</order>
+</decoder>

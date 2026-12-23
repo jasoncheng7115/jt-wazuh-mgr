@@ -2,7 +2,8 @@
 # it. The host's backup, fencing and update alerts are not reaching anyone while this goes on.
 #   could not notify via target `mail1`: SMTP request failed: Connection error
 # Field use: orchestrator.resource.name (the notification target), orchestrator.resource.type
-# notification-target, error.message (why), event.action notification-failed.
+# notification-target, error.message (why, the first
+# 200 characters), event.action notification-failed.
 name: decoder/jt-proxmox-notify/0
 enabled: true
 metadata:
@@ -25,4 +26,4 @@ normalize:
       - event.outcome: failure
       - orchestrator.resource.type: notification-target
       - orchestrator.resource.name: "regex_extract($message, '^could not notify via target `([^`]+)`: ')"
-      - error.message: "regex_extract($message, '^could not notify via target `[^`]+`: (.*)$')"
+      - error.message: "regex_extract($message, '^could not notify via target `[^`]+`: (.{1,200})')"

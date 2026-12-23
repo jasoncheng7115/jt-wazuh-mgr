@@ -3945,6 +3945,16 @@ class TestPreflightPrivacyPattern(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertTrue(self._flags(value), '%s should be flagged' % value)
 
+    def test_a_placeholder_does_not_hide_a_real_address_after_it(self):
+        self.assertEqual(self.pf.internal_names('from 10.0.0.5 to 10.20.30.40, net 10.8.0.0/24'),  # preflight:allow-example
+                         ['10.20.30.40'])                                                         # preflight:allow-example
+
+    def test_jt_glogarch_is_a_product_and_a_host(self):
+        for value in ('Dec 22 10:00:00 jt-glogarch app: x', 'root@jt-glogarch'):   # preflight:allow-example
+            self.assertTrue(self._flags(value), value)
+        for value in ('/opt/jt-glogarch/config.yaml', 'jt-glogarch 1.42', 'Dec 22 10:00:00 log1 jt-glogarch[812]: x'):
+            self.assertFalse(self._flags(value), value)
+
     def test_leaves_documentation_placeholders_alone(self):
         for value in ('192.168.1.100', '192.168.1.1', '10.0.0.50',
                       '172.31.255.1', 'you@example.com', 'agent-example', 'root@host1.example.com',

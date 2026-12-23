@@ -1,0 +1,91 @@
+<!--
+  jt-openvpn decoders. Licence: AGPL-3.0-or-later   Jason Tools Co., Ltd.
+
+  Wazuh's own "openvpn" decoder takes every program whose name contains
+  "openvpn" or "ovpn-server". Its children read "name/address:port", "address:port
+  [name] ..." and "... [AF_INET]address:port" lines (srcip, srcport, srcuser) and
+  are always tried first. The decoders below add
+    - a second "openvpn" parent for other names: ovpn-<name>, ovpn.<name> and
+      the name ovpn-log that this pack's agent.conf gives to log files. Only
+      the children in this file apply to it, so all fields are complete;
+    - children for lines the built-in ones do not read.
+  The rules need no change: both parents have the same name.
+
+  The address is read from the beginning of the line only. A name is read only
+  without "/", ":", "[" and "]"; if the rest of the line holds a second
+  "/address:port ", no address is taken at all.
+
+  srcuser and dstuser both hold the client name: the built-in children fill
+  srcuser, the login correlation of other packs reads dstuser.
+-->
+
+<decoder name="openvpn">
+  <program_name type="pcre2">^ovpn[-._]</program_name>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?</prematch>
+</decoder>
+
+<!-- alice/198.51.100.7:5001 MULTI: primary virtual IP for alice/198.51.100.7:5001: 10.0.8.6
+     In its own decoder for the first-time-seen key (user, address). -->
+<decoder name="jt-openvpn-login">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?[^\s/:\[\]'][^/:\[\]']*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )MULTI: primary virtual IP for </prematch>
+  <regex type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?=([^\s/:\[\]'][^/:\[\]']*)/)([^\s/:\[\]'][^/:\[\]']*)/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?(?::(\d+))?(?: peer-id=\d+)? MULTI: primary virtual IP for .*: (\S+)$</regex>
+  <order>srcuser, dstuser, srcip, srcport, openvpn.tunnel_ip</order>
+  <fts>name, dstuser, srcip</fts>
+</decoder>
+
+<!-- 198.51.100.7:5001 [alice] Peer Connection Initiated with [AF_INET]198.51.100.7:5001 -->
+<decoder name="jt-openvpn-session">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? \[[^/:\[\]']+\] Peer Connection Initiated with \[AF_INET6?\]</prematch>
+  <regex type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?(?::(\d+))?(?: peer-id=\d+)? \[(?=([^\]]+)\])([^\]]+)\] Peer</regex>
+  <order>srcip, srcport, srcuser, dstuser</order>
+</decoder>
+
+<!-- 198.51.100.7:5001 TLS: Username/Password authentication succeeded for username 'alice' [CN SET] -->
+<decoder name="jt-openvpn-password">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )TLS: Username/(?:Password|auth-token) authentication \w+ for username '</prematch>
+  <regex type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:[^\s/:\[\]'][^/:\[\]']*/)?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?(?::(\d+))?(?: peer-id=\d+)? TLS: Username/\S+ authentication (\w+) for username '(.*)' ?(?:\[CN SET\])?$</regex>
+  <order>srcip, srcport, openvpn.result, dstuser</order>
+</decoder>
+
+<!-- MULTI: new connection by client 'alice' will cause previous active sessions by this client to be dropped. -->
+<decoder name="jt-openvpn-duplicate">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:\S+ )?MULTI: new connection by client '</prematch>
+  <regex type="pcre2">MULTI: new connection by client '(?=(.+)' will cause previous active)(.+)' will cause previous active</regex>
+  <order>srcuser, dstuser</order>
+</decoder>
+
+<!-- PLUGIN AUTH-PAM: BACKGROUND: user 'alice' failed to authenticate: Authentication failure -->
+<decoder name="jt-openvpn-pam">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:PLUGIN )?AUTH-PAM: BACKGROUND: user '</prematch>
+  <regex type="pcre2">BACKGROUND: user '(.*)' failed to authenticate: (.*)$</regex>
+  <order>dstuser, openvpn.reason</order>
+</decoder>
+
+<!-- alice/198.51.100.7:5001 <anything>   198.51.100.7:5001 <anything> -->
+<decoder name="jt-openvpn-client">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?[^\s/:\[\]'][^/:\[\]']*/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?[0-9A-Fa-f:.]+\]?(?::\d+)?(?: peer-id=\d+)? (?!.*/(?:[a-z0-9-]+:)?\[?[0-9A-Fa-f:.]+\]?:\d+ )</prematch>
+  <regex type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?=([^\s/:\[\]'][^/:\[\]']*)/)([^\s/:\[\]'][^/:\[\]']*)/(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?(?::(\d+))?(?: peer-id=\d+)? </regex>
+  <order>srcuser, dstuser, srcip, srcport</order>
+</decoder>
+<decoder name="jt-openvpn-peer">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?(?:(?:\d{1,3}\.){3}\d{1,3}|\[[0-9A-Fa-f:.]+\]|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)(?::\d+)?(?: peer-id=\d+)? </prematch>
+  <regex type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:(?:udp|tcp)[46]?(?:-server|-client)?:)?\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?(?::(\d+))?(?: peer-id=\d+)? </regex>
+  <order>srcip, srcport</order>
+</decoder>
+
+<!-- TLS Error: tls-crypt unwrapping failed from [AF_INET]198.51.100.7:5001 (via [AF_INET]192.0.2.1%eth0)
+     MANAGEMENT: Client connected from [AF_INET]127.0.0.1:51000
+     The address OpenVPN prints itself, at the end of a line without any client text. -->
+<decoder name="jt-openvpn-from">
+  <parent>openvpn</parent>
+  <prematch type="pcre2">^(?:[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4} |\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )?(?:us=\d+ )?(?:TLS Error: [A-Za-z0-9 -]+ from |MANAGEMENT: Client connected from |MULTI: Connection from |TCP connection established with )\[AF_INET6?\]</prematch>
+  <regex type="pcre2"> \[AF_INET6?\]\[?(?:::ffff:)?((?:\d{1,3}\.){3}\d{1,3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*[0-9A-Fa-f.:])\]?:(\d+)(?: |$)</regex>
+  <order>srcip, srcport</order>
+</decoder>
