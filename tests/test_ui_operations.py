@@ -21,7 +21,9 @@ hand-written one, so a route added later is covered without anyone remembering.
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -257,10 +259,47 @@ class TestConfigurationEditing(WebUITestCase):
                 resp = self.client.put('/api/nodes/node01/config', json=body)
                 self.assertNotEqual(resp.status_code, 200)
 
-    def test_group_config_put_rejects_malformed_xml(self):
-        resp = self.client.put('/api/groups/default/config',
-                               json={'content': '<agent_config><localfile>'})
-        self.assertNotEqual(resp.status_code, 200)
+    def _layout(self, checker):
+        """A manager of our own with group `web` and this script as verify-agent-conf."""
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, True)
+        os.makedirs(home + '/etc/shared/web')
+        with open(home + '/etc/shared/web/agent.conf', 'w') as f:
+            f.write('<agent_config></agent_config>')
+        if checker:
+            os.makedirs(home + '/bin')
+            with open(home + '/bin/verify-agent-conf', 'w') as f:
+                f.write('#!/bin/sh\n' + checker)
+            os.chmod(home + '/bin/verify-agent-conf', 0o755)
+        layout = {k: v.replace('/var/ossec', home) for k, v in web_ui.WAZUH_LAYOUTS[4].items()}
+        p = mock.patch.dict(web_ui.WAZUH_LAYOUTS, {4: layout, 5: layout})
+        p.start()
+        self.addCleanup(p.stop)
+        return home + '/etc/shared/web/agent.conf'
+
+    def test_group_config_that_wazuh_refuses_is_not_saved(self):
+        conf = self._layout('grep -q "<localfile></agent" "$2" || exit 0\n'
+                            'echo "2026/12/25 20:46:57 verify-agent-conf: ERROR: (1226): Error reading XML file \'$2\': not closed." >&2; exit 1\n')
+        for dry in (True, False):
+            resp = self.client.put('/api/groups/web/config', json={'content': '<agent_config><localfile></agent_config>', 'dry_run': dry})
+            self.assertEqual(resp.status_code, 400)
+            self.assertIn("refuses this agent.conf, so it was not saved: Error reading XML file 'agent.conf': not closed.", resp.get_json()['error'])
+        self.assertEqual(open(conf).read(), '<agent_config></agent_config>')
+        self.assertEqual(self.client.put('/api/groups/web/config', json={'content': '<agent_config>ok</agent_config>'}).status_code, 200)
+        self.assertEqual(open(conf).read(), '<agent_config>ok</agent_config>')
+
+    def test_group_config_is_saved_where_the_checker_is_missing(self):
+        conf = self._layout('')
+        self.assertEqual(self.client.put('/api/groups/web/config', json={'content': '<agent_config>new</agent_config>'}).status_code, 200)
+        self.assertIn('new', open(conf).read())
+
+    def test_node_config_dry_run_writes_nothing(self):
+        self.api_reply = {'error': 0, 'data': {'affected_items': [{'name': 'node01', 'type': 'master'}]}}
+        self._layout('')
+        with mock.patch('shutil.copy2') as copied:
+            resp = self.client.put('/api/nodes/node01/config', json={'content': '<ossec_config/>', 'dry_run': True})
+        self.assertEqual((resp.status_code, resp.get_json().get('dry_run')), (200, True))
+        copied.assert_not_called()
 
     def test_group_config_put_rejects_an_external_entity(self):
         """XXE: a config editor that resolves entities reads any file it can open."""

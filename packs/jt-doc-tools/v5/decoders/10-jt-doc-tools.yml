@@ -70,14 +70,14 @@ normalize:
       - service.name: jt-doc-tools
       - event.action: $_jtdt.o.event
       - _jtdt.a: $_jtdt.o.event
-  # The account. 2fa_success carries the account's number instead of its name.
+  # The account. Before 1.17.88, 2fa_success carries the account's number instead of its name.
   - check: >-
-      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND $_jtdt.a != '2fa_success'
+      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND ($_jtdt.a != '2fa_success' OR NOT regex_match($_jtdt.o.user, '^[0-9]+$'))
     map:
       - user.name: $_jtdt.o.user
       - related.user: array_append($_jtdt.o.user)
   - check: >-
-      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND $_jtdt.a == '2fa_success'
+      exists($_jtdt.ok) AND $_jtdt.o.user != '' AND $_jtdt.a == '2fa_success' AND regex_match($_jtdt.o.user, '^[0-9]+$')
     map:
       - user.id: $_jtdt.o.user
   # ip as the product wrote it, and source.ip when it is an address (::ffff: removed, no IPv6 loopback).
@@ -158,6 +158,10 @@ normalize:
       exists($_jtdt.ok) AND exists($_jtdt.o.details.enforce)
     map:
       - _jtdt.enforce: to_string($_jtdt.o.details.enforce)
+  - check: >-
+      exists($_jtdt.ok) AND exists($_jtdt.o.details.previous_stop_recorded)
+    map:
+      - _jtdt.stopped: to_string($_jtdt.o.details.previous_stop_recorded)
   - check: >-
       exists($_jtdt.ok) AND is_array($_jtdt.o.details.roles) AND array_contains_any($_jtdt.o.details.roles, 'admin')
     map:
@@ -271,7 +275,7 @@ normalize:
       - _jtdt.c: account-upkeep
   # 134437
   - check: >-
-      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_pwd_reset' AND $_jtdt.o.user == '(cli)' AND $_jtdt.o.details.via == 'jtdt reset-password'
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'user_pwd_reset' AND regex_match($_jtdt.o.user, '^(?:[(]cli[)]|cli)$') AND $_jtdt.o.details.via == 'jtdt reset-password'
     map:
       - _jtdt.c: password-reset-cli
   # 134436
@@ -311,7 +315,7 @@ normalize:
       - _jtdt.c: setting-changed
   # 134444
   - check: >-
-      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'retention_sweep'
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'retention_sweep' AND ($_jtdt.o.user != 'system' OR $_jtdt.o.ip != '')
     map:
       - _jtdt.c: retention-cleanup
   # 134448
@@ -379,6 +383,101 @@ normalize:
       exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'db_corruption'
     map:
       - _jtdt.c: database-damaged
+  # 134427
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'settings_export' AND ($_jtdt.o.user != 'system' OR $_jtdt.o.ip != '')
+    map:
+      - _jtdt.c: settings-exported
+  # 134428
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'settings_import'
+    map:
+      - _jtdt.c: settings-imported
+  # 134429
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'auth_backend_change'
+    map:
+      - _jtdt.c: login-method-changed
+  # 134464
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'db_backup_failed'
+    map:
+      - _jtdt.c: database-backup-failed
+  # 134469
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'db_restore'
+    map:
+      - _jtdt.c: database-restored
+  # 134467
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'asset_change' AND regex_match($_jtdt.o.details.action, '^(?:delete|import|update)$')
+    map:
+      - _jtdt.c: asset-replaced
+  # 134466
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'asset_change'
+    map:
+      - _jtdt.c: asset-changed
+  # 134492
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'service_start' AND $_jtdt.stopped == 'false'
+    map:
+      - _jtdt.c: service-start-after-abort
+  # 134494
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'service_bind_change' AND regex_match($_jtdt.o.details.to, '^(?:0[.]0[.]0[.]0|[[]?::[]]?):[0-9]+$')
+    map:
+      - _jtdt.c: service-opened-to-network
+  # 134493
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'service_bind_change'
+    map:
+      - _jtdt.c: service-address-changed
+  # 134495
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'system_update'
+    map:
+      - _jtdt.c: product-updated
+  # 134496
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'job_failed'
+    map:
+      - _jtdt.c: job-failed
+  # 134482
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND exists($_jtdt.o.details.suppressed_site)
+    map:
+      - _jtdt.c: access-denied-flood
+  # 134481
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND $_jtdt.o.details.reason != 'upload_too_large' AND exists($_jtdt.o.details.suppressed)
+    map:
+      - _jtdt.c: access-denied-many
+  # 134491
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND regex_match($_jtdt.o.details.reason, '^api_token_(?:owner_disabled|no_owner)$')
+    map:
+      - _jtdt.c: api-token-without-owner
+  # 134484
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND regex_match($_jtdt.o.details.reason, '^api_token_(?:invalid|missing)$')
+    map:
+      - _jtdt.c: api-token-refused
+  # 134486
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND $_jtdt.o.details.reason == 'not_owner'
+    map:
+      - _jtdt.c: not-owner
+  # 134488
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND regex_match($_jtdt.o.details.reason, '^(?:admin|auditor)_required$')
+    map:
+      - _jtdt.c: admin-required
+  # 134480
+  - check: >-
+      exists($_jtdt.ok) AND not_exists($_jtdt.c) AND $_jtdt.a == 'access_denied' AND $_jtdt.o.details.reason != 'upload_too_large'
+    map:
+      - _jtdt.c: access-denied
   # Categories
   - check: >-
       exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:login)$')
@@ -396,10 +495,15 @@ normalize:
     map:
       - event.category: array_append(iam)
   - check: >-
-      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:.*-setting-changed|setting-changed|log-forwarding-off|login-turned-o(?:n|ff)|retention-cleanup)$')
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:.*-setting-changed|setting-changed|log-forwarding-off|login-turned-o(?:n|ff)|retention-cleanup|settings-(?:exported|imported)|login-method-changed|asset-.*|service-(?:opened-to-network|address-changed)|product-updated)$')
     map:
       - event.category: array_append(configuration)
       - event.type: array_append(change)
+  - check: >-
+      exists($_jtdt.c) AND regex_match($_jtdt.c, '^(?:access-denied.*|api-token-(?:refused|without-owner)|not-owner|admin-required)$')
+    map:
+      - event.type: array_append(denied)
+      - event.outcome: failure
   - check: >-
       exists($_jtdt.c)
     map:

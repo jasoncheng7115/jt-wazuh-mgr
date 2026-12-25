@@ -62,6 +62,15 @@ class TestIocUpdater(unittest.TestCase):
         tor_only = mod.build_lists({'tor_exit': {N('198.51.100.40/32')}}, {}, [], [])
         self.assertNotIn('198.51.100.40', tor_only[1])
 
+    def test_ipsum_only_adds_to_the_general_list(self):
+        self.assertIn('ipsum', mod.enabled_feeds({}))
+        self.assertNotIn('ipsum', mod.enabled_feeds({'ipsum': 'no'}))
+        main, high, st = mod.build_lists({'ipsum': {N('198.51.100.50/32'), N('198.51.100.51/32')},
+                                          'cins': {N('198.51.100.51/32')}}, {}, [], [])
+        self.assertIn('198.51.100.50', main)
+        self.assertNotIn('198.51.100.50', high)
+        self.assertNotIn('198.51.100.51', high)                   # built from CINS: not a second vote
+
     def test_scanners_and_exclusions_are_removed(self):
         feeds = {'blocklist_de': {N('198.51.100.10/32'), N('198.51.100.11/32'), N('198.51.0.0/16')},
                  'cins': {N('198.51.100.10/32')}}

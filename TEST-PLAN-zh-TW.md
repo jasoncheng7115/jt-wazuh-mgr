@@ -152,6 +152,20 @@ tests/e2e/run.sh          # 31 條旅程、205 項檢查，需要 docker
 若更新剛好落在「輸入完」與「按下按鈕」之間，就會重繪對話框——
 前一刻檢查還正常的對話框，按下去時按鈕已經不在了。
 
+### 控制項測試（v1.67.0 起）
+
+```bash
+PYTHONPATH=.vendor tests/e2e/controls.sh            # 所有範圍，Wazuh 4.x 與 5.x，最後產生涵蓋報告
+PYTHONPATH=.vendor tests/e2e/controls.sh nodes      # 單一範圍
+```
+
+旅程測的是完整工作；控制項測試則走過每個分頁與對話框，以真實的滑鼠與鍵盤事件操作
+每個按鈕、欄位、清單與連結：正確值、空值、錯誤值、被拒絕的要求、連線中斷、較晚回來的回應，
+以及伺服器傳回的每個值都帶有標記語法。`tests/e2e/controls/coverage.py` 直接從原始碼找出
+所有控制項，列出在某個版本會顯示、卻沒有測試操作過的項目。少數無法操作的項目連同理由
+寫在 `exceptions.json`。這些測試對的是模擬的 API，不能代表實際的 manager。
+細節見 `tests/e2e/controls/README.md`。
+
 ## 第四層之二——瀏覽器人工清單
 
 自動化測試操作的是 Flask 路由，不是 DOM。以下每一項都需要人與瀏覽器。

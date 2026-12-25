@@ -184,10 +184,10 @@ def clean_notify(new, old) -> tuple:
                 if f == 'security' and v and v not in SECURITY:
                     return None, 'SMTP security must be starttls, ssl or none'
                 c[f] = v
-            # a URL that changed does not keep a secret saved for the old one
+            # an address that changed does not keep a secret saved for the old one
             for f in secrets:
                 if f not in URL_FIELDS and cfg.get(f) == MASK:
-                    for uf in URL_FIELDS:
+                    for uf in URL_FIELDS + ('smtp_host',):
                         if uf in fields and prev.get(uf) and c.get(uf) != prev.get(uf):
                             c[f] = ''
             chans[name] = c

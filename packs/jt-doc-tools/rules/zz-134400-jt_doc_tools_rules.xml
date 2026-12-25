@@ -21,8 +21,9 @@
   is empty on 4.12 and 4.13 when only the JSON body arrives.
 
   Quiet on purpose (level 0-2): successful logins, single requests without
-  permission or with a server error, attempts during a lock (login_locked),
-  logout, normal tool use and downloads, MCP calls, directory synchronisation,
+  permission or with a server error, single refused requests and failed jobs,
+  attempts during a lock (login_locked), normal service starts and stops, the
+  scheduled clean-up and settings export, logout, normal tool use and downloads, MCP calls, directory synchronisation,
   auditor page views, manual database backups. Other events stay at 134403.
 -->
 
@@ -350,7 +351,7 @@
   <rule id="134437" level="8">
     <if_sid>134403</if_sid>
     <field name="event" type="pcre2">^user_pwd_reset$</field>
-    <regex type="pcre2">^[^{]*+\{"user":"\(cli\)",</regex>
+    <regex type="pcre2">^[^{]*+\{"user":"(?:\(cli\)|cli)",</regex>
     <field name="details.via" type="pcre2">^jtdt reset-password$</field>
     <description>[WARN] jt-doc-tools: password of $(target) reset from the command line on the host</description>
     <mitre>
@@ -422,9 +423,11 @@
     </mitre>
   </rule>
 
+  <!-- The daily clean-up (user "system") stays quiet; this is the one started by hand. -->
   <rule id="134444" level="5">
     <if_sid>134403</if_sid>
     <field name="event" type="pcre2">^retention_sweep$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"(?!system","ip":"")</regex>
     <description>jt-doc-tools: retention clean-up started by $(dstuser) from $(ip) ($(details.audit_events) audit events deleted)</description>
     <mitre>
       <id>T1070</id>
@@ -579,11 +582,233 @@
     </mitre>
   </rule>
 
+  <!-- ================================================================
+       Settings leaving or entering the product, and the way accounts log in.
+       These events exist from jt-doc-tools 1.17.88.
+       ================================================================ -->
+
+  <!-- The scheduled export (user "system", target "schedule") stays quiet. -->
+  <rule id="134427" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^settings_export$</field>
+    <regex type="pcre2">^[^{]*+\{"user":"(?!system","ip":"")</regex>
+    <description>[WARN] jt-doc-tools: settings exported by $(dstuser) from $(ip) ($(target))</description>
+    <mitre>
+      <id>T1552.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134428" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^settings_import$</field>
+    <description>[WARN] jt-doc-tools: settings imported by $(dstuser) from $(ip) ($(target))</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134429" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^auth_backend_change$</field>
+    <description>[WARN] jt-doc-tools: login method changed from $(details.from) to $(details.to) by $(dstuser) ($(details.via), $(ip))</description>
+    <mitre>
+      <id>T1556</id>
+    </mitre>
+  </rule>
+
+
+  <!-- ================================================================
+       Databases, stamp and signature images, service (from 1.17.88).
+       ================================================================ -->
+
+  <!-- A successful scheduled backup writes no event. -->
+  <rule id="134464" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^db_backup_failed$</field>
+    <description>[WARN] jt-doc-tools: backup of $(target) failed ($(details.reason))</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+  </rule>
+
+  <!-- Done with the command line on the host. Accounts, permissions and the audit
+       go back to the time of the backup. -->
+  <rule id="134469" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^db_restore$</field>
+    <description>[WARN] jt-doc-tools: database restored from a backup on the host ($(target))</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134467" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^asset_change$</field>
+    <field name="details.action" type="pcre2">^(?:delete|import|update)$</field>
+    <description>jt-doc-tools: stamp, signature or logo image "$(details.name)": $(details.action) by $(dstuser) from $(ip)</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+  </rule>
+
+  <rule id="134466" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^asset_change$</field>
+    <description>jt-doc-tools: stamp, signature or logo image "$(details.name)": $(details.action) by $(dstuser) from $(ip)</description>
+  </rule>
+
+  <!-- A normal start or stop stays quiet. The first start of a version that writes
+       these events can match once. -->
+  <rule id="134492" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^service_start$</field>
+    <field name="details.previous_stop_recorded" type="pcre2">^false$</field>
+    <description>jt-doc-tools: service started; the previous run did not stop normally (version $(target))</description>
+  </rule>
+
+  <rule id="134494" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^service_bind_change$</field>
+    <field name="details.to" type="pcre2">^(?:0\.0\.0\.0|\[?::\]?):\d+$</field>
+    <description>[WARN] jt-doc-tools: service now accepts connections on every address: $(details.to), before $(details.from)</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+  </rule>
+
+  <rule id="134493" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^service_bind_change$</field>
+    <description>jt-doc-tools: listen address changed from $(details.from) to $(details.to)</description>
+  </rule>
+
+  <!-- Explains a batch of 134470 at the same time. -->
+  <rule id="134495" level="3">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^system_update$</field>
+    <description>jt-doc-tools: product updated from $(details.from) to $(details.to)</description>
+  </rule>
+
+  <rule id="134496" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^job_failed$</field>
+    <description>jt-doc-tools: background job of $(target) failed for $(dstuser) ($(details.error_type))</description>
+  </rule>
+
+  <rule id="134497" level="7" frequency="10" timeframe="600" ignore="1800">
+    <if_matched_sid>134496</if_matched_sid>
+    <description>[WARN] jt-doc-tools: 10 background jobs failed within 10 minutes (last: $(target), $(details.error_type))</description>
+  </rule>
+
+
+  <!-- ================================================================
+       Refused access (event access_denied, from 1.17.88). The product writes at
+       most 10 records per minute for one address, account and reason, and 300 per
+       minute in all; the next record then says how many were left out.
+       ================================================================ -->
+
+  <rule id="134482" level="8">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.suppressed_site" type="pcre2">^[1-9]\d*$</field>
+    <description>[WARN] jt-doc-tools: more than 300 refused requests per minute, $(details.suppressed_site) of them not recorded (last from $(ip))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="134481" level="7">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^(?!upload_too_large$)</field>
+    <field name="details.suppressed" type="pcre2">^[1-9]\d*$</field>
+    <description>[WARN] jt-doc-tools: many refused requests from $(ip) ($(details.reason)), $(details.suppressed) more not recorded</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="134491" level="5">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^api_token_(?:owner_disabled|no_owner)$</field>
+    <description>jt-doc-tools: API token refused from $(ip): the account of the token is disabled or missing ($(details.reason))</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <rule id="134484" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^api_token_(?:invalid|missing)$</field>
+    <description>jt-doc-tools: API request refused from $(ip) ($(details.reason))</description>
+  </rule>
+
+  <rule id="134485" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>134484</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 10 API requests without a valid token within 5 minutes from $(ip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+
+  <rule id="134486" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^not_owner$</field>
+    <description>jt-doc-tools: $(dstuser) asked for a file or job of another account from $(ip)</description>
+  </rule>
+
+  <rule id="134487" level="8" frequency="10" timeframe="300">
+    <if_matched_sid>134486</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 10 requests for files or jobs of other accounts within 5 minutes from $(ip) (last account: $(dstuser))</description>
+    <mitre>
+      <id>T1213</id>
+    </mitre>
+  </rule>
+
+  <rule id="134488" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^(?:admin|auditor)_required$</field>
+    <description>jt-doc-tools: $(dstuser) asked for an administration page from $(ip) ($(details.reason))</description>
+  </rule>
+
+  <rule id="134489" level="8" frequency="10" timeframe="300">
+    <if_matched_sid>134488</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 10 requests for administration pages without permission within 5 minutes from $(ip) (last account: $(dstuser))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <rule id="134480" level="2">
+    <if_sid>134403</if_sid>
+    <field name="event" type="pcre2">^access_denied$</field>
+    <field name="details.reason" type="pcre2">^(?!upload_too_large$).</field>
+    <description>jt-doc-tools: request refused for $(dstuser) from $(ip) ($(details.reason))</description>
+  </rule>
+
+  <rule id="134490" level="7" frequency="20" timeframe="300">
+    <if_matched_sid>134480</if_matched_sid>
+    <same_field>ip</same_field>
+    <description>[WARN] jt-doc-tools: 20 refused requests within 5 minutes from $(ip) (last reason: $(details.reason))</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
 
   <!-- ================================================================
        File integrity (agent group jt-doc-tools). A product update rewrites the
-       program files, so it gives a batch of 134470; it writes no audit event. A
-       replaced stamp or signature image has no audit event either, only 134474.
+       program files, so it gives a batch of 134470; from 1.17.88 the next start
+       writes 134495 as well. An image changed in the product gives 134466 or
+       134467 from 1.17.88; 134474 also sees a change made directly on the disk.
        ================================================================ -->
 
   <rule id="134470" level="7">

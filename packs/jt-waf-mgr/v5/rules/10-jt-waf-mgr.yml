@@ -528,7 +528,7 @@
     condition: waf and sel and not other and not crit
     waf: {event.dataset: jt_waf_mgr.audit}
     sel: {event.action|endswith: [_denied, .denied]}
-    other: {tags: [jt-waf-mgr.source-not-allowed]}
+    other: {tags: [jt-waf-mgr.source-not-allowed, jt-waf-mgr.token-unusable, jt-waf-mgr.token-revoked]}
     crit: {log.level: crit}
   tags: [jt.rule.134738, jt.pack.jt-waf-mgr]
 
@@ -552,6 +552,63 @@
     tactic: {id: [TA0006], name: [Credential Access]}
     technique: {id: [T1528], name: [Steal Application Access Token]}
   tags: [jt.rule.134739, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: API request from {{source.ip}} refused, token {{event.reason}} {{user.name}}"
+    author: Jason Tools
+    description: "The token does not exist, is not a token, or has expired. One record in ten minutes for the same address, token and reason."
+    references: ["Written together with jt-waf-mgr 4.x rule 134758"]
+  sigma_id: jt-waf-mgr-134758
+  enabled: true
+  status: experimental
+  level: low
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: token.denied}
+    with1: {tags: jt-waf-mgr.token-unusable}
+    crit: {log.level: crit}
+  tags: [jt.rule.134758, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: revoked API token {{user.name}} used from {{source.ip}}"
+    author: Jason Tools
+    description: "A program still uses a token that was revoked, or somebody else has a copy."
+    references: ["Written together with jt-waf-mgr 4.x rule 134759"]
+  sigma_id: jt-waf-mgr-134759
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: token.denied}
+    with1: {tags: jt-waf-mgr.token-revoked}
+    crit: {log.level: crit}
+  mitre:
+    tactic: {id: [TA0006], name: [Credential Access]}
+    technique: {id: [T1528], name: [Steal Application Access Token]}
+  tags: [jt.rule.134759, jt.pack.jt-waf-mgr]
+
+- metadata:
+    title: "jt-waf-mgr: a background job cannot start or keeps failing on {{observer.name}}"
+    author: Jason Tools
+    description: "The reason and the systemd unit are in the record."
+    references: ["Written together with jt-waf-mgr 4.x rule 134773"]
+  sigma_id: jt-waf-mgr-134773
+  enabled: true
+  status: experimental
+  level: medium
+  logsource: {product: jt-waf-mgr}
+  detection:
+    condition: waf and act and with1 and not crit
+    waf: {event.dataset: jt_waf_mgr.audit}
+    act: {event.action: alert.created}
+    with1: {tags: jt-waf-mgr.alert-service}
+    crit: {log.level: crit}
+  tags: [jt.rule.134773, jt.pack.jt-waf-mgr]
 
 # --- WAF changes
 
@@ -1160,7 +1217,7 @@
     waf: {event.dataset: jt_waf_mgr.audit}
     act: {event.action: alert.created}
     with1: {tags: jt-waf-mgr.alert-warning}
-    other: {tags: [jt-waf-mgr.alert-config-outside]}
+    other: {tags: [jt-waf-mgr.alert-config-outside, jt-waf-mgr.alert-service]}
     crit: {log.level: crit}
   tags: [jt.rule.134775, jt.pack.jt-waf-mgr]
 

@@ -85,7 +85,7 @@ class LLMServer:
         known = {f for f in cls.__dataclass_fields__}
         s = cls(**{k: v for k, v in (d or {}).items() if k in known})
         s.timeout_seconds = max(10, min(900, int(s.timeout_seconds or 300)))
-        s.temperature = float(s.temperature if s.temperature is not None else 0.2)
+        s.temperature = max(0.0, min(2.0, float(s.temperature if s.temperature is not None else 0.2)))
         s.context_tokens = max(0, int(s.context_tokens or 0))
         s.max_output_tokens = max(0, min(MAX_OUTPUT_TOKENS, int(s.max_output_tokens or 0)))
         s.daily_tokens = max(0, int(s.daily_tokens or 0))
@@ -338,6 +338,14 @@ def chat(server: LLMServer, messages: list, tools=None, max_tokens: int = 2048,
 
 
 # ---- streaming (ported from the same author's Graylog archive tool, made synchronous) --------
+def stream_lines(r):
+    """The lines of a streamed reply as they come. requests reads 512 bytes at a time, which holds small
+    events back when the server does not send chunks (it closes the connection at the end instead)."""
+    if getattr(getattr(r, 'raw', None), 'chunked', True):
+        return r.iter_lines()
+    return r.iter_lines(chunk_size=1)
+
+
 # The answer and the model's thinking show as they are written; a reasoning model can think for
 # minutes before the first word. Tool-call deltas come by index, reasoning_content apart, usage in
 # the last chunk with stream_options.include_usage (measured on llama.cpp and strata).
@@ -463,7 +471,7 @@ def chat_stream(server: LLMServer, messages: list, tools=None, max_tokens: int =
                     r_sent, r_at = now_r, time.monotonic()
                     on_reasoning(now_r)
 
-            for raw_line in r.iter_lines(decode_unicode=False):
+            for raw_line in stream_lines(r):
                 if should_stop and should_stop():
                     raise LLMStopped('Stopped')
                 if on_silent and not quiet['got'] and not quiet['fired'] and time.monotonic() - started > SILENT_SEC:

@@ -9,6 +9,7 @@ https://github.com/iconoir-icons/iconoir/blob/main/LICENSE
 from . import __version__ as VERSION
 
 import json
+import ipaddress
 import os
 import glob
 import secrets
@@ -17,6 +18,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 from functools import wraps
+from html import unescape
 
 # Setup logging
 def setup_logging(log_file: str = None):
@@ -47,7 +49,7 @@ def setup_logging(log_file: str = None):
 logger = setup_logging()
 
 try:
-    from flask import Flask, render_template_string, jsonify, request, session, redirect, url_for
+    from flask import Flask, render_template_string, jsonify, request, session, redirect, url_for, g, has_request_context
     HAS_FLASK = True
 except ImportError:
     HAS_FLASK = False
@@ -349,18 +351,23 @@ def validate_agent_id(agent_id: str) -> bool:
 
 def validate_group_name(name: str) -> bool:
     """Validate group name to prevent injection attacks."""
-    if not name or len(name) > 128:
+    if not isinstance(name, str) or not name or len(name) > 128:
         return False
     # See validate_node_name: '.' is a permitted character, which let '..'
-    # through as a group name.
-    if name in ('.', '..') or '..' in name:
+    # through as a group name. 'all' is reserved: DELETE /groups?groups_list=all
+    # deletes every group.
+    if name in ('.', '..', 'all') or '..' in name:
         return False
     return bool(VALID_GROUP_NAME_PATTERN.match(name))
 
 
+# The accounts Wazuh and its dashboard log in with.
+SYSTEM_USERS = ('wazuh', 'wazuh-wui')
+
+
 def validate_username(name: str) -> bool:
     """Validate username to prevent injection attacks."""
-    if not name or len(name) > 64:
+    if not isinstance(name, str) or not name or len(name) > 64:
         return False
     return bool(VALID_USERNAME_PATTERN.match(name))
 
@@ -1132,8 +1139,11 @@ HTML_TEMPLATE = '''
         .toolbar .toggle-switch-box, .toolbar .rules-mode-toggle { min-height: 36px; box-sizing: border-box; }
         .toolbar select, .toolbar > input, .toolbar > * > input[type="text"], .toolbar > * > input[type="number"] { height: 36px; box-sizing: border-box; }
         .toolbar .rules-mode-toggle button { min-height: 34px; }
-        .action-bar-container { position: relative; min-height: 52px; margin-bottom: 10px; }
-        .action-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex-shrink: 0; padding: 10px 15px; background: var(--surface); border-radius: 6px; min-height: 44px; position: absolute; top: 0; left: 0; right: 0; z-index: 10; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        /* Both bars in one grid cell, as high as the higher one: the buttons wrap to a second row on most
+           screens and must not lie over the table head, and the rows must not move when one is ticked. */
+        .action-bar-container > * { grid-area: 1 / 1; min-width: 0; }
+        .action-bar-container { display: grid; position: relative; min-height: 52px; margin-bottom: 10px; }
+        .action-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex-shrink: 0; padding: 10px 15px; background: var(--surface); border-radius: 6px; min-height: 44px; position: relative; z-index: 10; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
         .action-bar.visible { opacity: 1; pointer-events: auto; }
         .distribution-bar { display: flex; gap: 12px; align-items: center; padding: 10px 15px; background: var(--surface); border-radius: 6px; min-height: 44px; }
         .distribution-bar select { padding: 4px 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; font-size: 12px; cursor: pointer; }
@@ -1237,7 +1247,7 @@ HTML_TEMPLATE = '''
         .rule-expand { color: var(--text-muted); cursor: pointer; margin-left: -5px; padding: 4px; border-radius: 4px; background: rgba(255,255,255,0.05); transition: all 0.2s; }
         .rule-expand:hover { color: var(--accent); background: rgba(79,195,247,0.2); }
         .rule-content { margin-top: 0; padding: 0; background: var(--sunken); border-radius: 4px; font-size: 12px; line-height: 1.6; overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease, margin 0.3s ease; position: relative; }
-        .rule-content.show { max-height: 2000px; opacity: 1; padding: 15px; padding-right: 50px; overflow-x: auto; margin-top: 10px; }
+        .rule-content.show { max-height: none; opacity: 1; padding: 15px; padding-right: 50px; overflow-x: auto; margin-top: 10px; }
         .rule-content code { color: var(--text-code); white-space: pre; display: block; tab-size: 2; }
         .rule-copy-btn { position: absolute; top: 8px; right: 8px; background: var(--chip-bg); border: 1px solid var(--border-444); color: var(--text-dim); padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.2s; }
         .rule-copy-btn:hover { background: var(--chip-bg-hover); color: var(--text-strong); border-color: var(--accent-line); }
@@ -1250,9 +1260,8 @@ HTML_TEMPLATE = '''
         .xml-view .xml-tag { color: var(--accent); } .xml-view .xml-attr { color: var(--orange); }
         .xml-view .xml-value { color: var(--success-4ade80); } .xml-view .xml-comment { color: var(--text-comment); font-style: italic; }
         .xml-view code { white-space: pre-wrap; word-break: break-word; }
-        .dec-tree .rule-content.show { max-height: none; padding-right: 15px; }
+        .dec-tree .rule-content.show { padding-right: 15px; }
         .dec-tree .rule-content pre, .dec-tree .rule-content .dec-fields { margin: 0; }
-        .dec-tree li:not(.collapsed) > ul { max-height: none; }
         .dec-tree .dec-def + .dec-def { margin-top: 16px; }
         .dec-tree .dec-def-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-muted); }
         .dec-tree .dec-def-head .btn { margin-left: auto; }
@@ -1269,8 +1278,8 @@ HTML_TEMPLATE = '''
         .cv-table td input { width: 100%; box-sizing: border-box; font-family: monospace; }
         .cv-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
         .cv-pages input { width: 80px; padding: 4px 8px; }
-        .rule-tree li > ul { max-height: 5000px; overflow: hidden; transition: max-height 0.3s ease-out, opacity 0.3s ease-out; opacity: 1; }
-        .collapsed > ul { max-height: 0 !important; opacity: 0; transition: max-height 0.2s ease-in, opacity 0.2s ease-in; }
+        .rule-tree li > ul { overflow: hidden; transition: opacity 0.3s ease-out; opacity: 1; }
+        .collapsed > ul { max-height: 0 !important; opacity: 0; transition: opacity 0.2s ease-in; }
         .rule-expand svg { transition: transform 0.2s ease; }
         .collapsed .rule-expand svg { transform: rotate(-90deg); }
 
@@ -1307,6 +1316,7 @@ HTML_TEMPLATE = '''
         .stats-table td { font-variant-numeric: tabular-nums; }
         .stats-meter { height: 10px; background: var(--sunken); border-radius: 5px; overflow: hidden; }
         .stats-meter span { display: block; height: 100%; border-radius: 5px; min-width: 2px; }
+        .version-unknown [data-needs] { visibility: hidden; }
         .v5-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle;
             color: #1b1f24; background: #f2c037; }
         .et-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 14px; margin-bottom: 10px; }
@@ -1836,7 +1846,9 @@ HTML_TEMPLATE = '''
            logout buttons stay on screen (the page itself does not scroll sideways). */
         @media (max-width: 760px) {
             header { flex-wrap: wrap; gap: 12px; }
-            .header-right { flex-wrap: wrap; gap: 12px; }
+            header h1 { white-space: normal; flex-shrink: 1; }
+            .header-right { flex-wrap: wrap; gap: 12px; max-width: 100%; }
+            .header-buttons { flex-wrap: wrap; flex-shrink: 1; }
             .stats-bar { flex-wrap: wrap; gap: 8px; }
             .tabs { flex-wrap: wrap; }
             .modal-content, .modal-content.resizable { min-width: 0; width: calc(100vw - 24px); padding: 20px 16px; }
@@ -1874,7 +1886,7 @@ HTML_TEMPLATE = '''
     <link rel="stylesheet" href="/static/ai_chat.css?v={{ version }}">
     <script src="/static/ai_chat.js?v={{ version }}" defer></script>
 </head>
-<body>
+<body class="version-unknown">
     <!-- Icons from Iconoir (https://iconoir.com/) - MIT License Copyright 2021 Luca Burgio -->
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
         <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.168 8A10.003 10.003 0 0 0 12 2c-5.185 0-9.449 3.947-9.95 9"/><path d="M17 8h4.4a.6.6 0 0 0 .6-.6V3M2.881 16c1.544 3.532 5.068 6 9.168 6 5.186 0 9.45-3.947 9.951-9"/><path d="M7.05 16h-4.4a.6.6 0 0 0-.6.6V21"/></symbol>
@@ -2015,7 +2027,7 @@ HTML_TEMPLATE = '''
                         <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'synced')"><input type="checkbox" checked data-col="synced"><span class="multi-select-item-text">Sync</span></div>
                     </div>
                 </div>
-                <button class="btn" id="btnUpgradeProgress" style="background:var(--solid-17a2b8);color:#fff;" onclick="showAllUpgradeProgress()" title="View upgrade progress"><svg class="icon"><use href="#icon-clock"/></svg></button>
+                <button class="btn" id="btnUpgradeProgress" data-needs="upgrade_result" style="background:var(--solid-17a2b8);color:#fff;" onclick="showAllUpgradeProgress()" title="View upgrade progress"><svg class="icon"><use href="#icon-clock"/></svg></button>
                 <div class="export-dropdown">
                     <button class="btn" onclick="toggleExportMenu()" title="Export to file"><svg class="icon"><use href="#icon-download"/></svg></button>
                     <div class="export-menu" id="exportMenu">
@@ -2133,7 +2145,7 @@ HTML_TEMPLATE = '''
         <!-- Nodes Panel -->
         <div class="panel" id="nodes-panel">
             <div class="toolbar">
-                <button class="btn" style="background:var(--solid-607d8b);color:#fff;" onclick="showNodeConfigDiff()" title="Compare each node's ossec.conf against the master"><svg class="icon"><use href="#icon-file-code"/></svg>Config Diff</button>
+                <button class="btn" style="background:var(--solid-607d8b);color:#fff;" onclick="showNodeConfigDiff()" title="Compare each node's manager configuration against the master"><svg class="icon"><use href="#icon-file-code"/></svg>Config Diff</button>
                 <button class="btn" data-needs="active_response" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseOverview()" title="Every active response on every node: settings, problems, recent runs, open blocks"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
                 <button class="btn btn-warning" data-needs="cluster_reload" style="display:none;" onclick="reloadCluster5()" title="Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected"><svg class="icon"><use href="#icon-restart"/></svg>Reload manager</button>
                 <button class="btn btn-primary" onclick="refreshNodes()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
@@ -2186,11 +2198,11 @@ HTML_TEMPLATE = '''
                     <input type="text" id="rulesAllSearch" placeholder="Search rules..." style="padding:8px 12px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:4px;min-width:200px;" oninput="filterAllRulesDebounced()">
                     <div class="rules-toolbar-filters">
                         <span style="color:var(--text-muted);font-size:12px;">Level:</span>
-                        <input type="number" id="rulesLevelMin" min="0" max="16" placeholder="Min" onchange="renderAllRules()">
+                        <input type="number" id="rulesLevelMin" min="0" max="16" placeholder="Min" onchange="rulesGoToPage(1)">
                         <span style="color:var(--text-faint);">-</span>
-                        <input type="number" id="rulesLevelMax" min="0" max="16" placeholder="Max" onchange="renderAllRules()">
-                        <select id="rulesFileFilter" onchange="renderAllRules()"><option value="">All Files</option></select>
-                        <select id="rulesTypeFilter" onchange="renderAllRules()">
+                        <input type="number" id="rulesLevelMax" min="0" max="16" placeholder="Max" onchange="rulesGoToPage(1)">
+                        <select id="rulesFileFilter" onchange="rulesGoToPage(1)"><option value="">All Files</option></select>
+                        <select id="rulesTypeFilter" onchange="rulesGoToPage(1)">
                             <option value="">All Types</option>
                             <option value="custom">Custom</option>
                             <option value="builtin">Built-in</option>
@@ -2721,9 +2733,11 @@ HTML_TEMPLATE = '''
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
             toast.innerHTML = `
-                <span>${message}</span>
+                <span></span>
                 <button class="toast-close" onclick="this.parentElement.remove()"><svg class="icon" style="width:14px;height:14px;"><use href="#icon-xmark"/></svg></button>
             `;
+            // often the words of a server: text, never HTML
+            toast.querySelector('span').textContent = message;
             container.appendChild(toast);
 
             // Auto remove after duration
@@ -2772,8 +2786,8 @@ HTML_TEMPLATE = '''
 
             const escaped = escapeHtml(nodeName);
 
-            // Check if this node exists in the current cluster
-            if (validNodeNames.length > 0 && !validNodeNames.includes(nodeName)) {
+            // Check if this node exists in the current cluster ("unknown": the agent has never connected)
+            if (validNodeNames.length > 0 && nodeName !== 'unknown' && !validNodeNames.includes(nodeName)) {
                 return `<span style="color:var(--danger);text-decoration:line-through;" title="Node '${escaped}' no longer exists in cluster">${escaped}</span>`;
             }
 
@@ -2930,7 +2944,16 @@ HTML_TEMPLATE = '''
         let serverInfo = null;
 
         async function applyServerCapabilities() {
-            const info = await api('/capabilities');
+            // 4.x and 5.x have different Rules tabs: show neither until the version is known
+            const rulesPanel = document.getElementById('rules-panel');
+            if (rulesPanel) rulesPanel.style.visibility = 'hidden';
+            let info;
+            // nor the buttons only one of them has
+            document.body.classList.add('version-unknown');
+            try { info = await api('/capabilities'); } finally {
+                if (rulesPanel) rulesPanel.style.visibility = '';
+                document.body.classList.remove('version-unknown');
+            }
             if (!info || info.error) return;
             serverInfo = info;
             serverCapabilities = info.capabilities || {};
@@ -2943,6 +2966,9 @@ HTML_TEMPLATE = '''
                         escapeHtml(info.server_version) + ' · beta</span>');
                 }
                 document.querySelectorAll('.v5-ai-note').forEach(el => { el.style.display = ''; });
+                // a page opened on one of these tabs (#rules, a reload) was drawn before the version was known
+                const open = document.querySelector('.tab.active');
+                if (open && ['rules', 'packs', 'arx'].includes(open.dataset.tab)) switchToTab(open.dataset.tab, true);
             }
             const hidden = [];
             for (const tab of Object.keys(CAPABILITY_TABS)) {
@@ -2972,21 +2998,19 @@ HTML_TEMPLATE = '''
             if (!ids.length) { showToast('Select at least one agent', 'warning'); return; }
             if (!await showConfirm('Reload ' + ids.length + ' agent(s)? They re-read their configuration without restarting.')) return;
             const r = await api('/agents/reload', 'POST', { agent_ids: ids, dry_run: document.getElementById('dryRunMode').checked });
-            if (r && !r.error) showToast(r.message || 'Reload sent', 'success');
-            else showToast((r && r.error) || 'Reload failed', 'error', 8000);
+            if (reportResult(r, 'Reload sent') && !r.dry_run) keepFailedSelected(r);
         }
 
         async function scanSelected5() {
             const ids = Array.from(selectedAgents);
             if (!ids.length) { showToast('Select at least one agent', 'warning'); return; }
-            const r = await api('/agents/scan-vulnerability', 'POST', { agent_ids: ids });
-            if (r && !r.error) showToast(r.message || 'Scan requested', 'success');
-            else showToast((r && r.error) || 'Scan request failed', 'error', 8000);
+            const r = await api('/agents/scan-vulnerability', 'POST', { agent_ids: ids, dry_run: document.getElementById('dryRunMode').checked });
+            if (reportResult(r, 'Scan requested') && !r.dry_run) keepFailedSelected(r);
         }
 
         async function reloadCluster5() {
             if (!await showConfirm('Reload the manager on every node? The daemons restart; agents stay connected.', true)) return;
-            const r = await api('/cluster/reload', 'POST', { nodes: [] });
+            const r = await api('/cluster/reload', 'POST', { nodes: [] }).catch(() => null);
             if (r && !r.error) { showToast(r.message || 'Reload sent', 'success'); setTimeout(refreshNodes, 8000); }
             else showToast((r && r.error) || 'Reload failed', 'error', 8000);
         }
@@ -2994,18 +3018,10 @@ HTML_TEMPLATE = '''
         async function showEnrollmentTokens() {
             showModal('Enrollment tokens', '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const d = await api('/enrollment-tokens');
-            const body = document.getElementById('modalBody');
-            if (!body || !document.getElementById('modal').classList.contains('show')) return;
+            const body = document.getElementById('modalBody'), box = body.firstElementChild;
+            const d = await apiAnswer('/enrollment-tokens');
+            if (!stillOpen(box)) return;
             if (!d || d.error) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
-            const rows = (d.tokens || []).map(t => {
-                const state = t.revoked ? 'Revoked' : (t.expires && Date.parse(t.expires) < Date.now()) ? 'Expired'
-                    : (t.max_uses && t.uses >= t.max_uses) ? 'Used up' : 'Usable';
-                return '<tr><td style="font-family:monospace;">' + escapeHtml(String(t.id || '').slice(0, 8)) + '…</td><td>' + escapeHtml(t.address || '') + '</td>' +
-                    '<td>' + escapeHtml(t.description || '') + '</td><td style="white-space:nowrap;">' + escapeHtml(String(t.uses || 0)) + ' / ' + escapeHtml(t.max_uses ? String(t.max_uses) : '∞') + '</td>' +
-                    '<td style="white-space:nowrap;">' + escapeHtml(t.expires ? new Date(t.expires).toLocaleString() : '') + '</td><td><span>' + state + '</span></td>' +
-                    '<td>' + (t.revoked ? '' : '<button class="btn btn-sm btn-danger" onclick="revokeEnrollmentToken(\\'' + escapeHtml(t.id) + '\\')"><svg class="icon"><use href="#icon-xmark"/></svg><span>Revoke</span></button>') + '</td></tr>';
-            }).join('');
             body.innerHTML = '<p class="pack-lead">Wazuh 5.x agents enroll with a token minted by the manager (beta). The address must be one of the names in the manager\\'s agent certificate; the token text is shown once, when it is created.</p>' +
                 '<div class="ai-card" style="margin-bottom:12px;"><div class="et-form">' +
                 '<label><span>Address agents connect to</span><input type="text" id="etAddr" value="' + escapeHtml(location.hostname) + '"></label>' +
@@ -3017,33 +3033,55 @@ HTML_TEMPLATE = '''
                 '<div id="etResult" style="margin-top:10px;"></div></div>' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h4 class="pack-h" style="margin:0;">Tokens</h4>' +
                 '<button class="btn btn-sm btn-secondary" onclick="purgeEnrollmentTokens()"><svg class="icon"><use href="#icon-trash"/></svg><span>Remove revoked, expired and used up</span></button></div>' +
-                '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>ID</th><th>Address</th><th>Description</th><th>Uses</th><th>Expires</th><th>State</th><th class="nosort">Actions</th></tr></thead><tbody>' +
-                (rows || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No tokens yet.</td></tr>') + '</tbody></table></div>';
+                '<div style="overflow-x:auto;"><table class="data-table" style="width:100%;font-size:13px;"><thead><tr><th>ID</th><th>Address</th><th>Description</th><th>Uses</th><th>Expires</th><th>State</th><th class="nosort">Actions</th></tr></thead><tbody id="etRows">' +
+                enrollmentTokenRows(d.tokens) + '</tbody></table></div>';
+        }
+
+        function enrollmentTokenRows(tokens) {
+            return (tokens || []).map(t => {
+                const state = t.revoked ? 'Revoked' : (t.expires && Date.parse(t.expires) < Date.now()) ? 'Expired'
+                    : (t.max_uses && t.uses >= t.max_uses) ? 'Used up' : 'Usable';
+                return '<tr><td style="font-family:monospace;">' + escapeHtml(String(t.id || '').slice(0, 8)) + '…</td><td>' + escapeHtml(t.address || '') + '</td>' +
+                    '<td>' + escapeHtml(t.description || '') + '</td><td style="white-space:nowrap;">' + escapeHtml(String(t.uses || 0)) + ' / ' + escapeHtml(t.max_uses ? String(t.max_uses) : '∞') + '</td>' +
+                    '<td style="white-space:nowrap;">' + escapeHtml(t.expires ? new Date(t.expires).toLocaleString() : '') + '</td><td><span>' + state + '</span></td>' +
+                    '<td>' + (t.revoked ? '' : '<button class="btn btn-sm btn-danger" data-id="' + escapeHtml(t.id) + '" onclick="revokeEnrollmentToken(this.dataset.id)"><svg class="icon"><use href="#icon-xmark"/></svg><span>Revoke</span></button>') + '</td></tr>';
+            }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No tokens yet.</td></tr>';
+        }
+
+        // only the list is drawn again: the text of a token just created is on screen once
+        async function refreshEnrollmentTokens() {
+            const rows = document.getElementById('etRows');
+            const d = await apiAnswer('/enrollment-tokens');
+            if (d && !d.error && stillOpen(rows)) rows.innerHTML = enrollmentTokenRows(d.tokens);
         }
 
         async function createEnrollmentToken() {
             const out = document.getElementById('etResult');
-            const r = await api('/enrollment-tokens', 'POST', {
+            const r = await apiAnswer('/enrollment-tokens', 'POST', {
                 address: (document.getElementById('etAddr').value || '').trim(), ttl: (document.getElementById('etTtl').value || '').trim(),
                 max_uses: Number(document.getElementById('etUses').value || 0), description: (document.getElementById('etDesc').value || '').trim(),
                 embed_ca: document.getElementById('etCa').checked });
             if (!r || r.error || !r.token) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
             out.innerHTML = '<div class="alert alert-success"><div><strong>Copy it now: it is not shown again.</strong> Give it to the agent as WAZUH_ENROLLMENT_TOKEN (Docker) or in its enrollment settings.</div>' +
                 '<textarea id="etToken" readonly style="width:100%;height:80px;margin-top:6px;font-family:monospace;font-size:12px;background:var(--sunken);color:var(--text);border:1px solid var(--border);border-radius:4px;">' + escapeHtml(r.token) + '</textarea>' +
-                '<button class="btn btn-sm" onclick="(function(){const t=document.getElementById(\\'etToken\\');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);showToast(\\'Copied\\',\\'success\\');})()"><svg class="icon"><use href="#icon-copy"/></svg><span>Copy</span></button>' +
+                '<button class="btn btn-sm" data-copy="' + escapeHtml(r.token) + '" onclick="copyToClipboard(this)"><svg class="icon"><use href="#icon-copy"/></svg><span>Copy</span></button>' +
                 '<div class="pack-meta">Expires ' + escapeHtml(r.expires ? new Date(r.expires).toLocaleString() : '') + '</div></div>';
+            refreshEnrollmentTokens();
         }
 
         async function revokeEnrollmentToken(id) {
-            if (!await showConfirm('Revoke this token? No agent can enroll with it any more.', true)) return;
+            const back = keepModal();
+            const yes = await showConfirm('Revoke this token? No agent can enroll with it any more.', true);
+            back();
+            if (!yes) return;
             const r = await api('/enrollment-tokens/' + encodeURIComponent(id), 'DELETE');
-            if (r && !r.error) { showToast('Token revoked', 'success'); showEnrollmentTokens(); }
+            if (r && !r.error) { showToast('Token revoked', 'success'); refreshEnrollmentTokens(); }
             else showToast((r && r.error) || 'Revoke failed', 'error', 8000);
         }
 
         async function purgeEnrollmentTokens() {
             const r = await api('/enrollment-tokens?status=dead', 'DELETE');
-            if (r && !r.error) { showToast(r.message || 'Removed', 'success'); showEnrollmentTokens(); }
+            if (r && !r.error) { showToast(r.message || 'Removed', 'success'); refreshEnrollmentTokens(); }
             else showToast((r && r.error) || 'Failed', 'error', 8000);
         }
 
@@ -3087,13 +3125,9 @@ HTML_TEMPLATE = '''
             isBackendConnected = connected;
             const statusEl = document.querySelector('.api-status');
             if (statusEl) {
-                if (connected) {
-                    statusEl.textContent = 'API Connected';
-                    statusEl.className = 'api-status connected';
-                } else {
-                    statusEl.textContent = 'Connection Lost';
-                    statusEl.className = 'api-status disconnected';
-                }
+                // a new element, so that the tooltip is translated too: in a narrow window it is all there is to read
+                const text = connected ? 'API Connected' : 'Connection Lost';
+                statusEl.outerHTML = `<span class="api-status ${connected ? 'connected' : 'disconnected'}" title="${text}">${text}</span>`;
             }
         }
 
@@ -3118,7 +3152,13 @@ HTML_TEMPLATE = '''
                     window.location.href = '/login';
                     return null;
                 }
-                const json = await res.json();
+                let json;
+                try {
+                    json = await res.json();
+                } catch (e) {
+                    if (e.name === 'AbortError') throw e;
+                    throw new Error('The server sent an answer that could not be read (HTTP ' + res.status + ')');
+                }
                 // Handle session expired from API response
                 if (json && json.session_expired) {
                     showToast('Session expired. Redirecting to login...', 'warning');
@@ -3140,6 +3180,19 @@ HTML_TEMPLATE = '''
                 throw err;
             }
         }
+
+        // like api(), but a lost connection or session comes back as an { error } to show
+        async function apiTry(endpoint, method = 'GET', data = null, signal = null) {
+            try {
+                return await api(endpoint, method, data, signal) || { error: 'Session expired. Redirecting to login...' };
+            } catch (err) {
+                if (err.name === 'AbortError') throw err;
+                return { error: err.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : err.message };
+            }
+        }
+
+        // a value inside '...' of an inline handler
+        const jsArg = v => escapeHtml(String(v ?? '').replace(/[\\\\']/g, '\\\\$&'));
 
         // Load agents
         async function refreshAgents() {
@@ -3165,12 +3218,15 @@ HTML_TEMPLATE = '''
                 if (!agentData) return;
 
                 if (agentData.error) {
-                    body.innerHTML = `<tr><td colspan="20" class="loading" style="color:var(--danger);">Error: ${agentData.error}</td></tr>`;
+                    body.innerHTML = `<tr><td colspan="20" class="loading" style="color:var(--danger);">Error: ${escapeHtml(String(agentData.error))}</td></tr>`;
                     showToast('Failed to load agents: ' + agentData.error, 'error');
                     return;
                 }
 
                 agents = agentData.agents || [];
+                // an agent that is gone cannot stay selected
+                const known = new Set(agents.map(a => a.id));
+                [...selectedAgents].forEach(id => { if (!known.has(id)) selectedAgents.delete(id); });
 
                 // Only load queue sizes if enabled (to avoid filesystem reads on every refresh)
                 if (showQueueDB) {
@@ -3194,6 +3250,7 @@ HTML_TEMPLATE = '''
         // Load queue DB sizes separately (filesystem operation)
         async function loadQueueSizes() {
             const queueData = await api('/agents/queue-size');
+            if (queueData && queueData.error) showToast('Error: ' + queueData.error, 'error');
             if (queueData && queueData.queue_sizes) {
                 queueSizes = queueData.queue_sizes;  // Now an object with arrays: {agent_id: [{size, node}, ...]}
                 queueSizeNode = queueData.local_node || '';
@@ -3217,7 +3274,7 @@ HTML_TEMPLATE = '''
 
                 // Show appropriate message based on results
                 if (failedNodes.length > 0) {
-                    console.warn(`Queue DB SSH failed nodes: ${failedNodes.join(', ')}`);
+                    showToast(`Queue DB could not be read on: ${failedNodes.join(', ')}`, 'warning', 6000);
                 }
                 if (loadedNodes.length > 1) {
                     showToast(`Queue DB loaded from all nodes: ${loadedNodes.join(', ')}`, 'success', 4000);
@@ -3235,8 +3292,8 @@ HTML_TEMPLATE = '''
             // Update column visibility
             updateQueueDBColumn();
 
-            // Load queue sizes if just enabled
-            if (showQueueDB && Object.keys(queueSizes).length === 0) {
+            // Load queue sizes if just enabled, also when the list was loaded again while the column was off
+            if (showQueueDB && (Object.keys(queueSizes).length === 0 || agents.some(a => !a.queue_entries))) {
                 await loadQueueSizes();
                 renderAgents();
             } else {
@@ -3336,38 +3393,7 @@ HTML_TEMPLATE = '''
         });
 
         function renderAgents() {
-            const search = document.getElementById('agentSearch').value.toLowerCase();
-            const statusValues = getFilterValues('statusFilter');
-            const groupValues = getFilterValues('groupFilter');
-            const osValues = getFilterValues('osFilter');
-            const versionValues = getFilterValues('versionFilter');
-            const nodeValues = getFilterValues('nodeFilter');
-            const syncValues = getFilterValues('syncFilter');
-
-            let filtered = agents.filter(a => {
-                // Search all columns
-                if (search) {
-                    const searchFields = [
-                        a.id, a.name, a.ip, a.status, a.os, a.version, a.group, a.node_name, a.synced
-                    ].map(f => (f || '').toLowerCase());
-                    if (!searchFields.some(f => f.includes(search))) return false;
-                }
-                if (statusValues.length > 0 && !statusValues.includes(a.status.toLowerCase().replace(' ', '_'))) return false;
-                // Group can be comma-separated list, check if any selected group matches
-                if (groupValues.length > 0) {
-                    const agentGroups = (a.group || '').split(',').map(g => g.trim()).filter(g => g);
-                    // Handle "(no group)" filter
-                    const hasNoGroup = !a.group || a.group.trim() === '';
-                    const matchesNoGroup = groupValues.includes('(no group)') && hasNoGroup;
-                    const matchesGroup = groupValues.some(g => g !== '(no group)' && agentGroups.includes(g));
-                    if (!matchesNoGroup && !matchesGroup) return false;
-                }
-                if (osValues.length > 0 && !osValues.includes(a.os || '')) return false;
-                if (versionValues.length > 0 && !versionValues.includes(a.version || '')) return false;
-                if (nodeValues.length > 0 && !nodeValues.includes(a.node_name || '')) return false;
-                if (syncValues.length > 0 && !syncValues.includes(a.synced || 'unknown')) return false;
-                return true;
-            });
+            const filtered = getFilteredAgents();
 
             // Apply sorting
             filtered.sort((a, b) => {
@@ -3385,6 +3411,11 @@ HTML_TEMPLATE = '''
                 // Handle version sorting using semantic version comparison
                 else if (sortColumn === 'version') {
                     const cmp = compareVersions(valA, valB);
+                    return sortDirection === 'asc' ? cmp : -cmp;
+                }
+                // Addresses by the number in each part: .9 before .11
+                else if (sortColumn === 'ip') {
+                    const cmp = jtCompare(valA, valB);
                     return sortDirection === 'asc' ? cmp : -cmp;
                 }
                 // Default string sorting
@@ -3435,6 +3466,7 @@ HTML_TEMPLATE = '''
                     <td class="queue-db-cell" style="display:${showQueueDB ? '' : 'none'}">${formatQueueSize(a)}</td>
                 </tr>`;
             }).join('');
+            updateSelectedUI();
         }
 
         // Pagination functions
@@ -3459,7 +3491,7 @@ HTML_TEMPLATE = '''
         }
 
         function goToPage(page) {
-            currentPage = parseInt(page);
+            currentPage = parseInt(page, 10) || 1;
             renderAgents();
         }
 
@@ -3478,14 +3510,18 @@ HTML_TEMPLATE = '''
         async function showAgentDetails(agentId) {
             showModal('Agent Details', '<div class="loading"><div class="spinner"></div>Loading...</div>', '');
 
+            const box = document.getElementById('modalBody').firstElementChild;
+
             try {
                 const data = await api(`/agents/${agentId}`);
+                if (!stillOpen(box)) return;
                 if (!data || data.error) {
-                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + ((data && data.error) || 'Failed to load agent details') + '</div>';
+                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + escapeHtml(String((data && data.error) || 'Failed to load agent details')) + '</div>';
                     return;
                 }
 
                 const a = data.agent || {};
+                const esc = v => escapeHtml(String(v || '-'));
                 const formatDate = (d) => {
                     if (!d) return '-';
                     // Handle Unix timestamp (seconds) - if number is small enough to be seconds
@@ -3510,40 +3546,40 @@ HTML_TEMPLATE = '''
                 const queueEntries = queueSizes[a.id] || [];
                 let queueSizeDisplay = '-';
                 if (queueEntries.length === 1) {
-                    queueSizeDisplay = `${formatBytes(queueEntries[0].size)} <span style="color:var(--text-muted);font-size:11px">(on ${queueEntries[0].node})</span>`;
+                    queueSizeDisplay = `${formatBytes(queueEntries[0].size)} <span style="color:var(--text-muted);font-size:11px">(on ${escapeHtml(String(queueEntries[0].node))})</span>`;
                 } else if (queueEntries.length > 1) {
                     queueSizeDisplay = queueEntries.map(e =>
-                        `${formatBytes(e.size)} <span style="color:var(--text-muted);font-size:11px">(on ${e.node})</span>`
+                        `${formatBytes(e.size)} <span style="color:var(--text-muted);font-size:11px">(on ${escapeHtml(String(e.node))})</span>`
                     ).join('<br>');
                 }
 
                 const html = `
                     <table style="width:100%">
-                        <tr><td style="color:var(--text-dim);width:40%">ID</td><td><strong>${a.id || '-'}</strong></td></tr>
-                        <tr><td style="color:var(--text-dim)">Name</td><td><strong>${a.name || '-'}</strong></td></tr>
-                        <tr><td style="color:var(--text-dim)">IP</td><td>${a.ip || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Status</td><td><span class="status status-${getStatusClass(a.status || '')}">${a.status || '-'}</span></td></tr>
-                        <tr><td style="color:var(--text-dim)">Manager</td><td>${a.manager || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Node</td><td>${a.node_name || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Version</td><td>${a.version || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">OS</td><td>${(a.os && a.os.name) || (a.os && a.os.platform) || '-'} ${(a.os && a.os.version) || ''}</td></tr>
-                        <tr><td style="color:var(--text-dim)">OS Architecture</td><td>${(a.os && a.os.arch) || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Groups</td><td>${(a.group || []).join(', ') || '-'}</td></tr>
+                        <tr><td style="color:var(--text-dim);width:40%">ID</td><td><strong>${esc(a.id)}</strong></td></tr>
+                        <tr><td style="color:var(--text-dim)">Name</td><td><strong>${esc(a.name)}</strong></td></tr>
+                        <tr><td style="color:var(--text-dim)">IP</td><td>${esc(a.ip)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Status</td><td><span class="status status-${getStatusClass(a.status || '')}">${esc(a.status)}</span></td></tr>
+                        <tr><td style="color:var(--text-dim)">Manager</td><td>${esc(a.manager)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Node</td><td>${esc(a.node_name)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Version</td><td>${esc(a.version)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">OS</td><td>${esc((a.os && a.os.name) || (a.os && a.os.platform))} ${escapeHtml(String((a.os && a.os.version) || ''))}</td></tr>
+                        <tr><td style="color:var(--text-dim)">OS Architecture</td><td>${esc(a.os && a.os.arch)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Groups</td><td>${esc((a.group || []).join(', '))}</td></tr>
                         <tr><td style="color:var(--text-dim)">Registration Date</td><td>${formatDate(a.dateAdd)}</td></tr>
                         <tr><td style="color:var(--text-dim)">Last Keep Alive</td><td>${formatDate(a.lastKeepAlive)}</td></tr>
                         <tr><td style="color:var(--text-dim)">Queue DB Size</td><td>${queueSizeDisplay}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Config Sum</td><td style="font-family:monospace;font-size:11px">${a.configSum || '-'}</td></tr>
-                        <tr><td style="color:var(--text-dim)">Merged Sum</td><td style="font-family:monospace;font-size:11px">${a.mergedSum || '-'}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Config Sum</td><td style="font-family:monospace;font-size:11px">${esc(a.configSum)}</td></tr>
+                        <tr><td style="color:var(--text-dim)">Merged Sum</td><td style="font-family:monospace;font-size:11px">${esc(a.mergedSum)}</td></tr>
                     </table>
                 `;
 
                 document.getElementById('modalBody').innerHTML = html;
                 document.getElementById('modalFooter').innerHTML =
-                    '<button class="btn" onclick="showAgentRuntimeConfig(\\'' + escapeHtml(a.id) + '\\')" title="Configuration the agent is actually running"><svg class="icon"><use href="#icon-file"/></svg>Running Config</button>' +
+                    (capOn('agent_runtime_config') ? '<button class="btn" onclick="showAgentRuntimeConfig(\\'' + escapeHtml(a.id) + '\\')" title="Configuration the agent is actually running"><svg class="icon"><use href="#icon-file"/></svg>Running Config</button>' : '') +
                     '<button class="btn" onclick="showAgentKey(\\'' + escapeHtml(a.id) + '\\')" title="Enrollment key for re-registering this agent"><svg class="icon"><use href="#icon-link"/></svg>Agent Key</button>' +
                     '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             } catch (e) {
-                document.getElementById('modalBody').innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
+                if (stillOpen(box)) document.getElementById('modalBody').innerHTML = `<div class="alert alert-error">Error: ${escapeHtml(e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message)}</div>`;
             }
         }
 
@@ -3570,9 +3606,9 @@ HTML_TEMPLATE = '''
             showModal('Running Config - Agent ' + agentId,
                 header + '<div id="agentRuntimeBody"><div class="loading"><div class="spinner"></div>Loading...</div></div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const result = await api('/agents/' + agentId + '/runtime-config?component=' + encodeURIComponent(comp) + '&configuration=' + encodeURIComponent(conf));
             const target = document.getElementById('agentRuntimeBody');
-            if (!target) return;
+            const result = await apiAnswer('/agents/' + agentId + '/runtime-config?component=' + encodeURIComponent(comp) + '&configuration=' + encodeURIComponent(conf));
+            if (!stillOpen(target)) return;
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Failed to load') +
                     '<div style="margin-top:6px;color:var(--text-muted);font-size:12px;">The agent must be active for this to work.</div></div>';
@@ -3588,7 +3624,9 @@ HTML_TEMPLATE = '''
         }
 
         async function showAgentKey(agentId) {
-            const result = await api('/agents/' + agentId + '/key');
+            const box = document.getElementById('modalBody').firstElementChild;
+            const result = await apiAnswer('/agents/' + agentId + '/key');
+            if (!stillOpen(box)) return;
             if (!result || result.error) {
                 showToast((result && result.error) || 'Failed to load the agent key', 'error');
                 return;
@@ -3619,7 +3657,7 @@ HTML_TEMPLATE = '''
             }
 
             // Update header styles
-            document.querySelectorAll('th.sortable').forEach(th => {
+            document.querySelectorAll('#agentsTable th.sortable').forEach(th => {
                 th.classList.remove('asc', 'desc');
                 if (th.dataset.sort === column) {
                     th.classList.add(sortDirection);
@@ -3664,6 +3702,13 @@ HTML_TEMPLATE = '''
                 actionBar.classList.remove('visible');
             }
             countEl.querySelector('span').textContent = count;
+
+            // the box in the table head says what is ticked on this page
+            const boxes = Array.from(document.querySelectorAll('#agentsBody input[type="checkbox"]'));
+            const ticked = boxes.filter(cb => cb.checked).length;
+            const selectAll = document.getElementById('selectAll');
+            selectAll.checked = boxes.length > 0 && ticked === boxes.length;
+            selectAll.indeterminate = ticked > 0 && ticked < boxes.length;
         }
 
         async function updateStats() {
@@ -3692,6 +3737,7 @@ HTML_TEMPLATE = '''
                 updateStatValue('activeAgents', '0');
                 updateStatValue('disconnectedAgents', '0');
                 updateStatValue('pendingAgents', '0');
+                updateDistributionBar();
                 return;
             }
 
@@ -3817,8 +3863,8 @@ HTML_TEMPLATE = '''
                     : colorMap[index % colorMap.length];
 
                 // Always show label, CSS will truncate if too long
-                const label = `<span>${name} (${count})</span>`;
-                chartHtml += `<div class="distribution-segment" style="width:${pct}%;background:${color}" title="${name}: ${count} (${pct.toFixed(1)}%)" onclick="filterByDistribution('${type}','${escapeHtml(name)}')">${label}</div>`;
+                const label = `<span>${escapeHtml(name)} (${count})</span>`;
+                chartHtml += `<div class="distribution-segment" style="width:${pct}%;background:${color}" title="${escapeHtml(name)}: ${count} (${pct.toFixed(1)}%)" data-type="${type}" data-name="${escapeHtml(name)}" onclick="filterByDistribution(this.dataset.type, this.dataset.name)">${label}</div>`;
             });
 
             chart.innerHTML = chartHtml;
@@ -3866,11 +3912,7 @@ HTML_TEMPLATE = '''
         }
 
         function filterByStatus(status) {
-            // Switch to Agents tab
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-            document.querySelector('[data-tab="agents"]').classList.add('active');
-            document.getElementById('agents-panel').classList.add('active');
+            if (!document.getElementById('agents-panel').classList.contains('active')) switchToTab('agents');
 
             // Clear all filters
             ['statusFilter', 'groupFilter', 'osFilter', 'versionFilter', 'nodeFilter', 'syncFilter'].forEach(filterId => {
@@ -3896,11 +3938,7 @@ HTML_TEMPLATE = '''
         }
 
         function filterByNode(nodeName) {
-            // Switch to Agents tab
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-            document.querySelector('[data-tab="agents"]').classList.add('active');
-            document.getElementById('agents-panel').classList.add('active');
+            if (!document.getElementById('agents-panel').classList.contains('active')) switchToTab('agents');
 
             // Clear all filters
             ['statusFilter', 'groupFilter', 'osFilter', 'versionFilter', 'nodeFilter', 'syncFilter'].forEach(filterId => {
@@ -3946,13 +3984,16 @@ HTML_TEMPLATE = '''
                 } else {
                     groupSet.add('(no group)');
                 }
-                if (a.os) osSet.add(a.os);
-                if (a.version) versionSet.add(a.version);
-                if (a.node_name) nodeSet.add(a.node_name);
+                osSet.add(a.os || 'Unknown');
+                versionSet.add(a.version || 'Unknown');
+                nodeSet.add(a.node_name || 'Unknown');
                 // Add sync status (handle empty as 'unknown')
                 const syncVal = a.synced || 'unknown';
                 syncSet.add(syncVal);
             });
+
+            // a group that has no agents stays selected (the count on the Groups tab opens it)
+            savedFilters.groupFilter.forEach(v => { if (groups.some(g => g.name === v)) groupSet.add(v); });
 
             // Ensure common sync statuses are always available
             syncSet.add('synced');
@@ -3964,7 +4005,7 @@ HTML_TEMPLATE = '''
                 const savedValues = savedFilters[filterId] || [];
                 return sorted.map(v => {
                     const isChecked = savedValues.includes(v) ? ' checked' : '';
-                    return `<div class="multi-select-item" onclick="toggleCheckbox(this, event)"><input type="checkbox" value="${v}"${isChecked} onchange="onFilterChange()"><span class="multi-select-item-text">${v}</span></div>`;
+                    return `<div class="multi-select-item" onclick="toggleCheckbox(this, event)"><input type="checkbox" value="${escapeHtml(v)}"${isChecked} onchange="onFilterChange()"><span class="multi-select-item-text">${escapeHtml(v)}</span></div>`;
                 }).join('') + `<div class="multi-select-clear" onclick="clearFilter('${filterId}')">Clear</div>`;
             };
 
@@ -4001,6 +4042,10 @@ HTML_TEMPLATE = '''
             try {
                 const data = await api('/groups');
                 if (!data) return;
+                if (data.error) {
+                    body.innerHTML = `<tr><td colspan="4" class="loading" style="color:var(--danger);">Error loading groups: ${escapeHtml(String(data.error))}</td></tr>`;
+                    return;
+                }
                 groups = data.groups || [];
                 renderGroups();
             } catch (err) {
@@ -4050,6 +4095,10 @@ HTML_TEMPLATE = '''
                 return 0;
             });
 
+            if (!sorted.length) {
+                body.innerHTML = '<tr><td colspan="4" class="loading">No groups found</td></tr>';
+                return;
+            }
             body.innerHTML = sorted.map(g => {
                 const safeName = escapeHtml(g.name);
                 const jsName = g.name.replace(/'/g, "\\'").replace(/"/g, '\\"');
@@ -4100,6 +4149,10 @@ HTML_TEMPLATE = '''
                 const nodesData = await api('/nodes');
 
                 if (!nodesData) return;
+                if (nodesData.error) {
+                    body.innerHTML = `<tr><td colspan="9" class="loading" style="color:var(--danger);">Error loading nodes: ${escapeHtml(nodesData.error)}</td></tr>`;
+                    return;
+                }
                 const nodes = nodesData.nodes || [];
 
                 // Store valid node names for use in agent table
@@ -4120,23 +4173,26 @@ HTML_TEMPLATE = '''
                 loadingRow.innerHTML = '<td colspan="9" style="padding:8px;color:var(--text-muted);font-size:12px;text-align:center;"><span class="icon-spin" style="display:inline-block;margin-right:6px;">⟳</span>Loading services...</td>';
                 body.appendChild(loadingRow);
 
-                const servicesData = await api('/nodes/services');
+                const servicesData = await api('/nodes/services').catch(() => null);
                 if (servicesData && !servicesData.error) {
                     nodeServices = servicesData.services || {};
                     renderNodes(nodes);
+                    body.appendChild(loadingRow);
                 }
 
                 // Step 3: Load sync status
                 loadingRow.innerHTML = '<td colspan="9" style="padding:8px;color:var(--text-muted);font-size:12px;text-align:center;"><span class="icon-spin" style="display:inline-block;margin-right:6px;">⟳</span>Loading sync status...</td>';
                 syncStatusLoading = true;
                 renderNodes(nodes);  // Re-render to show loading indicator
+                body.appendChild(loadingRow);
 
-                const syncData = await api('/nodes/sync-status');
+                const syncData = await api('/nodes/sync-status').catch(() => null);
                 syncStatusLoading = false;
                 if (syncData && !syncData.error) {
                     nodeSyncStatus = syncData.sync_status || {};
                 }
                 renderNodes(nodes);
+                body.appendChild(loadingRow);
 
                 // Step 4: Load logs info (archives and alerts) for each node (in parallel)
                 loadingRow.innerHTML = '<td colspan="9" style="padding:8px;color:var(--text-muted);font-size:12px;text-align:center;"><span class="icon-spin" style="display:inline-block;margin-right:6px;">⟳</span>Loading logs info...</td>';
@@ -4197,7 +4253,7 @@ HTML_TEMPLATE = '''
                     }
                 } else {
                     // Master node - show as reference source with blue indicators
-                    const syncItems = ['Rules', 'Decoders', 'Groups', 'Keys', 'Lists', 'SCA'];
+                    const syncItems = serverInfo && serverInfo.beta ? ['Groups', 'Keys'] : ['Rules', 'Decoders', 'Groups', 'Keys', 'Lists', 'SCA'];
                     syncHtml = '<div class="service-status">' + syncItems.map(item =>
                         `<span class="service-indicator sync-source" title="Reference source"><span class="dot source"></span>${item}</span>`
                     ).join('') + '</div>';
@@ -4257,12 +4313,14 @@ HTML_TEMPLATE = '''
         // Show sync detail modal
         async function showSyncDetail(nodeName, itemName, itemPath) {
             showModal('Sync Detail: ' + itemName, '<div class="loading"><div class="spinner"></div>Loading comparison...</div>', '', true);
+            const mine = document.getElementById('modalBody').firstElementChild;
 
             try {
                 const data = await api('/nodes/' + encodeURIComponent(nodeName) + '/sync-detail?item=' + encodeURIComponent(itemName) + '&path=' + encodeURIComponent(itemPath));
+                if (!stillOpen(mine)) return;
 
                 if (!data || data.error) {
-                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + (data ? data.error : 'Failed to load') + '</div>';
+                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + (data ? escapeHtml(data.error) : 'Failed to load') + '</div>';
                     return;
                 }
 
@@ -4322,6 +4380,7 @@ HTML_TEMPLATE = '''
 
                 document.getElementById('modalBody').innerHTML = html;
             } catch (err) {
+                if (!stillOpen(mine)) return;
                 document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">Error: ' + escapeHtml(err.message) + '</div>';
             }
         }
@@ -4463,7 +4522,7 @@ HTML_TEMPLATE = '''
                 if (!data) return;
 
                 if (data.error) {
-                    content.innerHTML = `<div class="alert alert-error">${data.error}</div>`;
+                    content.innerHTML = `<div class="alert alert-error">${escapeHtml(data.error)}</div>`;
                     return;
                 }
 
@@ -4487,6 +4546,7 @@ HTML_TEMPLATE = '''
             if (mb) { mb.removeAttribute('data-ai-case'); mb.removeAttribute('data-ai-analysis'); mb.removeAttribute('data-cdb-list'); }
             if (typeof cv !== 'undefined' && cv) { if (cv.ctl) cv.ctl.abort(); cv = null; }
             if (typeof aiCaseTimer !== 'undefined' && aiCaseTimer) { clearTimeout(aiCaseTimer); aiCaseTimer = null; }
+            if (typeof upgradeProgressInterval !== 'undefined' && upgradeProgressInterval) { clearInterval(upgradeProgressInterval); upgradeProgressInterval = null; }
         }
 
         function showModal(title, body, footer, wide = false) {
@@ -4502,6 +4562,7 @@ HTML_TEMPLATE = '''
 
         function closeModal() {
             clearModalOwner();
+            if (confirmResolve) { const no = confirmResolve; confirmResolve = null; no(false); }  // closed by its cross: the answer is no
             document.getElementById('modal').classList.remove('show');
             const modalContent = document.querySelector('.modal-content');
             modalContent.classList.remove('wide', 'resizable');
@@ -4514,6 +4575,15 @@ HTML_TEMPLATE = '''
         // Custom confirm dialog (returns Promise)
         let confirmResolve = null;
 
+        // An action without its own handler for a lost connection still tells the user why nothing happened.
+        window.addEventListener('unhandledrejection', e => {
+            const message = (e.reason && e.reason.message) || '';
+            const lost = message === 'BACKEND_UNAVAILABLE';
+            if (!lost && !message.startsWith('The server sent an answer')) return;
+            e.preventDefault();
+            showToast(lost ? 'Backend Service Unavailable' : message, 'error', 8000);
+        });
+
         // Close modal on ESC key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && document.getElementById('modal').classList.contains('show')) {
@@ -4524,12 +4594,34 @@ HTML_TEMPLATE = '''
         function showConfirm(message, isDanger = false) {
             return new Promise((resolve) => {
                 confirmResolve = resolve;
-                const body = '<p style="margin:0;font-size:15px;">' + message + '</p>';
+                // message is HTML: callers escape names. Each line gets its own element, which also keeps it translatable.
+                const body = String(message).split('\\n').map(line => '<div style="font-size:15px;min-height:8px;">' + line + '</div>').join('');
                 const btnClass = isDanger ? 'btn-danger' : 'btn-primary';
                 const footer = '<button class="btn" onclick="confirmResolve(false);closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
                     '<button class="btn ' + btnClass + '" onclick="confirmResolve(true);closeModal()"><svg class="icon"><use href="#icon-check"/></svg>Confirm</button>';
                 showModal('Confirm', body, footer);
             });
+        }
+
+        // There is one dialog and showConfirm() uses it: this remembers the dialog on screen, the returned function puts it back.
+        function keepModal() {
+            if (!document.getElementById('modal').classList.contains('show')) return () => {};
+            const body = document.getElementById('modalBody'), footer = document.getElementById('modalFooter');
+            const box = document.querySelector('.modal-content');
+            const title = document.getElementById('modalTitle').textContent, cls = box.className, style = box.style.cssText;
+            const kept = [[body, [...body.childNodes]], [footer, [...footer.childNodes]]];
+            return () => {
+                document.getElementById('modalTitle').textContent = title;
+                kept.forEach(([el, nodes]) => el.replaceChildren(...nodes));
+                box.className = cls;
+                box.style.cssText = style;
+                document.getElementById('modal').classList.add('show');
+            };
+        }
+
+        // A late answer may only write into the dialog it was asked for: el is an element of that dialog.
+        function stillOpen(el) {
+            return !!el && el.isConnected && document.getElementById('modal').classList.contains('show');
         }
 
         // Click-to-sort for every plain table: the static tables below and any table.data-table
@@ -4585,12 +4677,13 @@ HTML_TEMPLATE = '''
             return (td.dataset.sort !== undefined ? td.dataset.sort : td.textContent).trim();
         }
 
-        function jtCompare(a, b) {
+        // versions: 1.10 is a later version than 1.9, not a smaller number
+        function jtCompare(a, b, versions) {
             if (a === b) return 0;
             if (a === '' || a === '—' || a === '…') return 1;
             if (b === '' || b === '—' || b === '…') return -1;
             const na = a.replace(/,/g, ''), nb = b.replace(/,/g, '');
-            if (/^-?\\d+(\\.\\d+)?$/.test(na) && /^-?\\d+(\\.\\d+)?$/.test(nb)) return Number(na) - Number(nb);
+            if (!versions && /^-?\\d+(\\.\\d+)?$/.test(na) && /^-?\\d+(\\.\\d+)?$/.test(nb)) return Number(na) - Number(nb);
             return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
         }
 
@@ -4600,11 +4693,12 @@ HTML_TEMPLATE = '''
             if (!st) return;
             const th = table.tHead.rows[table.tHead.rows.length - 1].cells[st.col];
             if (th) th.classList.add(st.dir);
+            const versions = !!th && /version|版本|バージョン/i.test(th.title + ' ' + th.textContent);
             Array.from(table.tBodies).forEach(tb => {
                 const rows = Array.from(tb.rows);
                 if (rows.length < 2 || rows.some(r => r.cells.length === 1 && r.cells[0].colSpan > 1)) return;
                 const sorted = rows.slice().sort((x, y) => {
-                    const c = jtCompare(jtCellValue(x, st.col), jtCellValue(y, st.col));
+                    const c = jtCompare(jtCellValue(x, st.col), jtCellValue(y, st.col), versions);
                     return st.dir === 'desc' ? -c : c;
                 });
                 if (sorted.every((r, i) => r === rows[i])) return;   // already in order: no DOM change, no observer loop
@@ -4634,11 +4728,52 @@ HTML_TEMPLATE = '''
             flush();
         })();
 
-        function showAddToGroupModal() {
+        // Shows what the server answered. False: nothing was done, so the dialog and the selection stay as they are.
+        // api(), but a lost connection or an unreadable answer comes back as {error} for the place that waits for it.
+        async function apiAnswer(path, method, body) {
+            try {
+                return await api(path, method, body);
+            } catch (e) {
+                return { error: e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message };
+            }
+        }
+
+        function reportResult(result, fallback) {
+            if (!result) return false;  // api() already went to the login page
+            if (result.error) { showToast(String(result.error), 'error', 8000); return false; }
+            const partial = (result.failed && result.failed.length) || result.warning;
+            showToast(result.message || fallback, partial ? 'warning' : 'success', partial ? 8000 : 4000);
+            return true;
+        }
+
+        // After a partial result only the agents that failed stay selected.
+        function keepFailedSelected(result) {
+            selectedAgents.clear();
+            ((result && result.failed) || []).forEach(f => { if (agents.some(a => a.id === f.id)) selectedAgents.add(f.id); });
+            updateSelectedUI();
+        }
+
+        // The groups for a dialog; they are only loaded with the Groups tab otherwise.
+        async function ensureGroups() {
+            if (groups.length) return true;
+            const data = await api('/groups');
+            if (!data) return false;
+            if (data.error) { showToast(String(data.error), 'error', 8000); return false; }
+            groups = data.groups || [];
+            return true;
+        }
+
+        function groupOptions(list, selected, withCount) {
+            return list.map(g => '<option value="' + escapeHtml(g.name) + '"' + (g.name === selected ? ' selected' : '') + '>' +
+                escapeHtml(g.name) + (withCount ? ' (' + g.count + ' agents)' : '') + '</option>').join('');
+        }
+
+        async function showAddToGroupModal() {
+            if (!await ensureGroups()) return;
             const body = `
                 <div class="form-group">
                     <label>Select Group</label>
-                    <select id="targetGroup">${groups.map(g => `<option value="${g.name}">${g.name}</option>`).join('')}</select>
+                    <select id="targetGroup">${groupOptions(groups)}</select>
                 </div>
                 <p>Will add ${selectedAgents.size} agent(s) to the selected group.</p>
                 ${document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : ''}
@@ -4652,19 +4787,19 @@ HTML_TEMPLATE = '''
 
         async function addToGroup() {
             const group = document.getElementById('targetGroup').value;
+            if (!group) { showToast('Please select a target group', 'warning'); return; }
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + group + '/agents', 'POST', {
+            const result = await api('/groups/' + encodeURIComponent(group) + '/agents', 'POST', {
                 agent_ids: Array.from(selectedAgents),
                 dry_run: dryRun
             });
+            if (!reportResult(result, 'Agents added to group')) return;
             closeModal();
-            if (result) {
-                showToast(result.message || 'Agents added to group', 'success');
-                if (!dryRun) { selectedAgents.clear(); updateSelectedUI(); refreshAgents(); }
-            }
+            if (!dryRun) { keepFailedSelected(result); refreshAgents(); }
         }
 
-        function showRemoveFromGroupModal() {
+        async function showRemoveFromGroupModal() {
+            if (!await ensureGroups()) return;
             // Get currently selected group from filter (if any)
             const selectedGroupFilters = getFilterValues('groupFilter');
             const preselectedGroup = selectedGroupFilters.length === 1 ? selectedGroupFilters[0] : '';
@@ -4672,7 +4807,7 @@ HTML_TEMPLATE = '''
             const body = `
                 <div class="form-group">
                     <label>Select Group</label>
-                    <select id="targetGroup">${groups.map(g => `<option value="${g.name}"${g.name === preselectedGroup ? ' selected' : ''}>${g.name}</option>`).join('')}</select>
+                    <select id="targetGroup">${groupOptions(groups, preselectedGroup)}</select>
                 </div>
                 <p>Will remove ${selectedAgents.size} agent(s) from the selected group.</p>
                 ${document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : ''}
@@ -4686,16 +4821,15 @@ HTML_TEMPLATE = '''
 
         async function removeFromGroup() {
             const group = document.getElementById('targetGroup').value;
+            if (!group) { showToast('Please select a target group', 'warning'); return; }
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + group + '/agents', 'DELETE', {
+            const result = await api('/groups/' + encodeURIComponent(group) + '/agents', 'DELETE', {
                 agent_ids: Array.from(selectedAgents),
                 dry_run: dryRun
             });
+            if (!reportResult(result, 'Agents removed from group')) return;
             closeModal();
-            if (result) {
-                showToast(result.message || 'Agents removed from group', 'success');
-                if (!dryRun) { selectedAgents.clear(); updateSelectedUI(); refreshAgents(); }
-            }
+            if (!dryRun) { keepFailedSelected(result); refreshAgents(); }
         }
 
         async function showMoveToNodeModal() {
@@ -4723,10 +4857,7 @@ HTML_TEMPLATE = '''
                 agent_ids: Array.from(selectedAgents),
                 dry_run: dryRun
             });
-            if (result) {
-                showToast(result.message || 'Restart command sent', 'success');
-                if (!dryRun) { selectedAgents.clear(); updateSelectedUI(); }
-            }
+            if (reportResult(result, 'Restart command sent') && !dryRun) keepFailedSelected(result);
         }
 
         async function reconnectSelected() {
@@ -4736,10 +4867,7 @@ HTML_TEMPLATE = '''
                 agent_ids: Array.from(selectedAgents),
                 dry_run: dryRun
             });
-            if (result) {
-                showToast(result.message || 'Reconnect command sent', 'success');
-                if (!dryRun) { selectedAgents.clear(); updateSelectedUI(); }
-            }
+            if (reportResult(result, 'Reconnect command sent') && !dryRun) keepFailedSelected(result);
         }
 
         async function deleteSelected() {
@@ -4751,10 +4879,7 @@ HTML_TEMPLATE = '''
                 agent_ids: Array.from(selectedAgents),
                 dry_run: dryRun
             });
-            if (result) {
-                showToast(result.message || 'Agents deleted', 'success');
-                if (!dryRun) { selectedAgents.clear(); updateSelectedUI(); refreshAgents(); }
-            }
+            if (reportResult(result, 'Agents deleted') && !dryRun) { keepFailedSelected(result); refreshAgents(); }
         }
 
         async function cleanQueueDBSelected() {
@@ -4765,7 +4890,7 @@ HTML_TEMPLATE = '''
                 const sizeStr = entries.length > 0
                     ? entries.map(e => formatBytes(e.size) + ' on ' + e.node).join(', ')
                     : 'unknown size';
-                return id + ' (' + (a ? a.name : '?') + ') - ' + sizeStr;
+                return escapeHtml(id + ' (' + (a ? a.name : '?') + ') - ' + sizeStr);
             }).join('\\n');
 
             if (!await showConfirm(
@@ -4788,7 +4913,9 @@ HTML_TEMPLATE = '''
                 dry_run: dryRun
             });
 
-            if (result) {
+            if (result && result.error) {
+                showToast(String(result.error), 'error', 8000);
+            } else if (result) {
                 if (result.details) {
                     showModal('Clean Queue DB Results', formatCleanResults(result), '');
                 } else {
@@ -4818,7 +4945,7 @@ HTML_TEMPLATE = '''
 
             (result.details || []).forEach(d => {
                 const a = agents.find(x => x.id === d.agent_id);
-                const agentLabel = d.agent_id + (a ? ' (' + escapeHtml(a.name) + ')' : '');
+                const agentLabel = d.agent_id + (a ? ' (' + a.name + ')' : '');
                 if (d.deleted && d.deleted.length > 0) {
                     d.deleted.forEach(del => {
                         const status = del.dry_run
@@ -4855,9 +4982,11 @@ HTML_TEMPLATE = '''
                 const data = result.restart_result.data || {};
                 const affected = data.affected_items || [];
                 const failed = data.failed_items || [];
-                const borderColor = failed.length > 0 ? 'var(--danger-f44336)' : 'var(--success-4caf50)';
+                // refused as a whole, or no answer: no list of agents, only the reason
+                const why = result.restart_result.data ? '' : String(result.restart_result.detail || result.restart_result.error || 'Unknown error');
+                const borderColor = why || failed.length > 0 ? 'var(--danger-f44336)' : 'var(--success-4caf50)';
                 html += '<div style="margin-top:12px;padding:8px 12px;background:var(--bg);border-left:3px solid ' + borderColor + ';border-radius:4px;">';
-                html += 'Agent restart: ' + affected.length + ' agent(s) restarted';
+                html += why ? 'Agent restart failed: ' + escapeHtml(why) : 'Agent restart: ' + affected.length + ' agent(s) restarted';
                 if (failed.length > 0) {
                     html += ', <span style="color:var(--danger-f44336);">' + failed.length + ' failed</span>';
                     html += '<div style="margin-top:6px;font-size:12px;color:var(--text-dim);">';
@@ -4906,10 +5035,10 @@ HTML_TEMPLATE = '''
                 </div>
                 <p style="color:var(--text-dim);margin-bottom:5px;">Upgrade Options</p>
                 <div style="background:var(--bg);padding:12px;border-radius:4px;margin-bottom:15px;">
-                    <div style="margin-bottom:10px;"><input type="radio" name="upgradeType" value="latest" id="upgradeLatest" checked style="margin-right:8px;"><label for="upgradeLatest" style="cursor:pointer;"><span>Upgrade to manager version</span>${managerVersion ? ' (<span style="color:var(--accent);">v' + managerVersion + '</span>)' : ''}</label></div>
+                    <div style="margin-bottom:10px;"><input type="radio" name="upgradeType" value="latest" id="upgradeLatest" checked style="margin-right:8px;"><label for="upgradeLatest" style="cursor:pointer;"><span>Upgrade to manager version</span>${managerVersion ? ' (<span style="color:var(--accent);">v' + escapeHtml(managerVersion) + '</span>)' : ''}</label></div>
                     <div style="margin-bottom:10px;"><input type="radio" name="upgradeType" value="custom" id="upgradeCustom" style="margin-right:8px;"><label for="upgradeCustom" style="cursor:pointer;">Specify version:</label> <input type="text" id="customVersion" placeholder="e.g., 4.14.0" style="width:100px;margin-left:5px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;" onfocus="document.getElementById('upgradeCustom').checked=true;"></div>
                     <div><input type="radio" name="upgradeType" value="wpk" id="upgradeWpk" style="margin-right:8px;"><label for="upgradeWpk" style="cursor:pointer;">WPK file on the manager:</label>
-                        <select id="upgradeWpkFile" style="margin-left:5px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;max-width:340px;" onfocus="document.getElementById('upgradeWpk').checked=true;">
+                        <select id="upgradeWpkFile" style="margin-left:5px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;max-width:340px;" onfocus="document.getElementById('upgradeWpk').checked=true;" onchange="document.getElementById('upgradeWpk').checked=true;">
                             <option value="">Loading...</option>
                         </select>
                         <div style="color:var(--text-muted);font-size:11px;margin-top:4px;">Use this when the manager has no internet access.</div>
@@ -4936,6 +5065,10 @@ HTML_TEMPLATE = '''
             const node = master.name;
             const result = await api('/nodes/' + node + '/upgrade-files');
             const files = (result && result.files) ? result.files.filter(f => (f.name || '').endsWith('.wpk')) : [];
+            if (result && result.error) {
+                select.innerHTML = '<option value="">Error: ' + escapeHtml(String(result.error)) + '</option>';
+                return;
+            }
             if (!files.length) {
                 select.innerHTML = '<option value="">No WPK files uploaded</option>';
                 return;
@@ -4946,7 +5079,7 @@ HTML_TEMPLATE = '''
         async function executeUpgrade() {
             const selectedList = Array.from(selectedAgents);
             const upgradeType = document.querySelector('input[name="upgradeType"]:checked').value;
-            const customVersion = document.getElementById('customVersion').value.trim();
+            const customVersion = document.getElementById('customVersion').value.trim().replace(/^v/i, '');
             const force = document.getElementById('upgradeForce').checked;
             const dryRun = document.getElementById('dryRunMode').checked;
 
@@ -4961,24 +5094,27 @@ HTML_TEMPLATE = '''
                     showToast('Please select a WPK file', 'warning');
                     return;
                 }
-                closeModal();
-                if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s) using ' + wpkFile + '?', true)) return;
+                const back = keepModal();
+                if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s) using ' + escapeHtml(wpkFile) + '?', true)) { back(); return; }
                 showToast('Starting upgrade for ' + selectedList.length + ' agent(s)...', 'info');
                 const wpkResult = await api('/agents/upgrade-custom', 'POST', {
-                    agent_ids: selectedList, file_path: wpkFile
+                    agent_ids: selectedList, file_path: wpkFile, dry_run: dryRun
                 });
-                if (!wpkResult || wpkResult.error) {
-                    showToast((wpkResult && wpkResult.error) || 'Upgrade failed', 'error');
-                    return;
+                if (!wpkResult) return;
+                const wpkFailed = wpkResult.failed_agents || [];
+                if (wpkResult.error) {
+                    showToast(String(wpkResult.error), 'error', 8000);
+                } else if (wpkFailed.length && !wpkResult.success_count) {
+                    showUpgradeErrorModal(wpkFailed);
+                } else {
+                    showToast(wpkResult.message || 'Upgrade queued', wpkResult.fail_count ? 'warning' : 'success', wpkResult.fail_count ? 8000 : 4000);
+                    if (!dryRun) showUpgradeProgress(selectedList, wpkFailed);
                 }
-                showToast(wpkResult.message || 'Upgrade queued', wpkResult.fail_count ? 'warning' : 'success');
-                showUpgradeProgress(selectedList);
                 return;
             }
 
-            closeModal();
-
-            if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s)' + (upgradeType === 'custom' ? ' to v' + customVersion : ' to latest version') + '?', true)) return;
+            const back = keepModal();
+            if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s)' + (upgradeType === 'custom' ? ' to v' + escapeHtml(customVersion) : ' to latest version') + '?', true)) { back(); return; }
 
             showToast('Starting upgrade for ' + selectedList.length + ' agent(s)...', 'info');
 
@@ -4991,7 +5127,7 @@ HTML_TEMPLATE = '''
 
             if (result) {
                 if (result.error) {
-                    showToast('Upgrade failed: ' + result.error, 'error');
+                    showToast(String(result.error), 'error', 8000);
                 } else {
                     const successCount = result.success_count || 0;
                     const failCount = result.fail_count || 0;
@@ -5004,7 +5140,7 @@ HTML_TEMPLATE = '''
                         // Partial success
                         showToast(`Upgrade: ${successCount} success, ${failCount} failed`, 'warning', 8000);
                         if (!dryRun) {
-                            showUpgradeProgress(selectedList);
+                            showUpgradeProgress(selectedList, failedAgents);
                         }
                     } else {
                         showToast(result.message || 'Upgrade initiated for ' + successCount + ' agent(s)', 'success');
@@ -5021,11 +5157,8 @@ HTML_TEMPLATE = '''
             agents.forEach(a => { agentMap[a.id] = a; });
 
             // Check if any error is WPK related
-            const hasWpkError = failedAgents.some(fa =>
-                (fa.error && (fa.error.toLowerCase().includes('wpk') ||
-                              fa.error.includes('Upgrade task not created') ||
-                              fa.error.includes('/var/ossec/var/upgrade')))
-            );
+            const hasWpkError = failedAgents.some(fa => /wpk|Upgrade task not created|\\/var\\/ossec\\/var\\/upgrade/i.test(String(fa.error || '')));
+            const wpkSite = 'https://packages.wazuh.com/' + ((managerVersion || '4').split('.')[0]) + '.x/wpk/';
 
             let html = '<table style="width:100%;border-collapse:collapse;">';
             html += '<thead><tr style="background:var(--surface);"><th style="padding:10px;text-align:left;">Agent</th><th style="padding:10px;text-align:left;">Error</th></tr></thead>';
@@ -5037,9 +5170,9 @@ HTML_TEMPLATE = '''
                 const agentVersion = agent.version || '';
                 const agentNode = agent.node_name || '';
                 html += '<tr style="border-bottom:1px solid var(--border-1a3a6e);">';
-                html += '<td style="padding:10px;"><span style="color:var(--info-0dcaf0);">' + escapeHtml(fa.id) + '</span><br><span style="color:var(--text-muted);font-size:11px;">' + escapeHtml(agentName) + (agentVersion ? ' (' + agentVersion + ')' : '') + '</span></td>';
+                html += '<td style="padding:10px;"><span style="color:var(--info-0dcaf0);">' + escapeHtml(fa.id) + '</span><br><span style="color:var(--text-muted);font-size:11px;">' + escapeHtml(agentName) + (agentVersion ? ' (' + escapeHtml(agentVersion) + ')' : '') + '</span></td>';
                 // Format error message with line breaks for readability
-                const errorHtml = escapeHtml(fa.error || 'Unknown error').replace(/\\n/g, '<br>');
+                const errorHtml = escapeHtml(String(fa.error || 'Unknown error')).replace(/\\n/g, '<br>');
                 html += '<td style="padding:10px;color:var(--danger-dc3545);white-space:pre-line;">' + errorHtml + '</td>';
                 html += '</tr>';
             }
@@ -5061,7 +5194,7 @@ HTML_TEMPLATE = '''
                             <li>Check if the WPK files exist for your target version</li>
                         </ul>
                         <p style="color:var(--text-muted);font-size:11px;margin:10px 0 0 0;">
-                            WPK files can be downloaded from: <a href="https://packages.wazuh.com/4.x/wpk/" target="_blank" style="color:var(--accent);">https://packages.wazuh.com/4.x/wpk/</a>
+                            WPK files can be downloaded from: <a href="${wpkSite}" target="_blank" rel="noopener" style="color:var(--accent);">${wpkSite}</a>
                         </p>
                     </div>
                 `;
@@ -5084,7 +5217,23 @@ HTML_TEMPLATE = '''
         let lastUpgradedAgentIds = [];  // Store recently upgraded agent IDs
         let upgradeHistoryCleared = false;  // Flag to track if history was manually cleared
 
-        function showUpgradeProgress(agentIds) {
+        // What a status of /agents/upgrade_result means. The timeout and legacy ones are sentences and the last word of the manager.
+        function upgradeState(status) {
+            const s = String(status || '').toLowerCase();
+            if (['updated', 'done', 'success'].includes(s)) return 'done';
+            if (['updating', 'in progress', 'downloading'].includes(s)) return 'busy';
+            if (s === 'error' || s === 'failed' || s.includes('could not start')) return 'failed';
+            if (s.startsWith('legacy') || s.startsWith('timeout')) return 'check';
+            return 'waiting';
+        }
+
+        // refused: [{id, error}] of the agents no upgrade was started for
+        function showUpgradeProgress(agentIds, refused = []) {
+            if (!capOn('upgrade_result')) {  // 5.x has no upgrade results to follow
+                if (refused.length) showUpgradeErrorModal(refused);
+                return;
+            }
+            window.upgradeRefused = Object.fromEntries(refused.map(f => [f.id, f.error]));
             // Store for later viewing and reset cleared flag
             lastUpgradedAgentIds = agentIds;
             upgradeHistoryCleared = false;
@@ -5129,12 +5278,12 @@ HTML_TEMPLATE = '''
             if (!agentIds.length) return;
 
             try {
-                const resp = await fetch('/api/agents/upgrade-result?agent_ids=' + agentIds.join(','));
-                const data = await resp.json();
+                const data = await api('/agents/upgrade-result?agent_ids=' + agentIds.join(','));
+                const box = document.getElementById('upgradeProgressContent');
+                if (!data || !stillOpen(box)) return;
 
                 if (data.error) {
-                    document.getElementById('upgradeProgressContent').innerHTML =
-                        '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(data.error) + '</div>';
+                    box.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(String(data.error)) + '</div>';
                     return;
                 }
 
@@ -5150,9 +5299,11 @@ HTML_TEMPLATE = '''
                 // Track completion
                 let completedCount = 0;
                 let failedCount = 0;
+                let checkCount = 0;
+                const refused = window.upgradeRefused || {};
 
                 for (const agentId of agentIds) {
-                    const result = results.find(r => r.agent_id === agentId);
+                    const result = refused[agentId] ? { status: 'Failed', error: refused[agentId] } : results.find(r => r.agent_id === agentId);
                     const agentName = agentMap[agentId] || agentId;
 
                     let status = 'Pending';
@@ -5162,23 +5313,29 @@ HTML_TEMPLATE = '''
                     let details = '';
 
                     if (result) {
-                        const s = result.status.toLowerCase();
-                        if (s === 'updated' || s === 'done' || s === 'success') {
+                        const s = String(result.status || 'Unknown').toLowerCase(), state = upgradeState(s);
+                        if (state === 'done') {
                             status = 'Updated';
                             statusColor = 'var(--success-28a745)';
                             statusIcon = 'check';
                             completedCount++;
-                        } else if (s === 'updating' || s === 'in progress' || s === 'downloading') {
+                        } else if (state === 'busy') {
                             status = s.charAt(0).toUpperCase() + s.slice(1);
                             statusColor = 'var(--info)';
                             statusIcon = 'refresh';
                             iconSpin = true;
-                        } else if (s === 'error' || s === 'failed') {
+                        } else if (state === 'failed') {
                             status = 'Failed';
                             statusColor = 'var(--danger-dc3545)';
                             statusIcon = 'xmark';
-                            details = result.error || '';
+                            details = result.error || (/ /.test(s) ? result.status : '');
                             failedCount++;
+                            completedCount++;
+                        } else if (state === 'check') {
+                            status = 'Unknown';
+                            statusColor = 'var(--warning)';
+                            details = result.status;
+                            checkCount++;
                             completedCount++;
                         } else {
                             status = s.charAt(0).toUpperCase() + s.slice(1);
@@ -5188,7 +5345,7 @@ HTML_TEMPLATE = '''
                     const iconClass = iconSpin ? 'icon icon-spin' : 'icon';
                     html += '<tr style="border-bottom:1px solid var(--border-1a3a6e);">';
                     html += '<td style="padding:10px;"><span style="color:var(--info-0dcaf0);">' + escapeHtml(agentId) + '</span><br><span style="color:var(--text-muted);font-size:11px;">' + escapeHtml(agentName) + '</span></td>';
-                    html += '<td style="padding:10px;"><span style="color:' + statusColor + ';"><svg class="' + iconClass + '" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-' + statusIcon + '"/></svg>' + status + '</span></td>';
+                    html += '<td style="padding:10px;"><span style="color:' + statusColor + ';"><svg class="' + iconClass + '" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-' + statusIcon + '"/></svg>' + escapeHtml(status) + '</span></td>';
                     html += '<td style="padding:10px;color:var(--text-muted);font-size:12px;">' + escapeHtml(details) + '</td>';
                     html += '</tr>';
                 }
@@ -5198,16 +5355,19 @@ HTML_TEMPLATE = '''
                 // Summary
                 const remaining = agentIds.length - completedCount;
                 let summary = '<div style="padding:15px;background:var(--sunken);border-radius:4px;margin-top:15px;">';
-                summary += '<span style="color:var(--success-28a745);margin-right:15px;"><svg class="icon" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-check"/></svg>' + (completedCount - failedCount) + ' Updated</span>';
+                summary += '<span style="color:var(--success-28a745);margin-right:15px;"><svg class="icon" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-check"/></svg>' + (completedCount - failedCount - checkCount) + ' Updated</span>';
                 if (failedCount > 0) {
                     summary += '<span style="color:var(--danger-dc3545);margin-right:15px;"><svg class="icon" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-xmark"/></svg>' + failedCount + ' Failed</span>';
+                }
+                if (checkCount > 0) {
+                    summary += '<span style="color:var(--warning);margin-right:15px;">' + checkCount + ' to check on the agent</span>';
                 }
                 if (remaining > 0) {
                     summary += '<span style="color:var(--text-muted);"><svg class="icon" style="width:14px;height:14px;vertical-align:middle;margin-right:5px;"><use href="#icon-clock"/></svg>' + remaining + ' In Progress</span>';
                 }
                 summary += '</div>';
 
-                document.getElementById('upgradeProgressContent').innerHTML = html + summary;
+                box.innerHTML = html + summary;
 
                 // Stop polling if all done
                 if (remaining === 0 && upgradeProgressInterval) {
@@ -5216,7 +5376,9 @@ HTML_TEMPLATE = '''
                 }
 
             } catch (e) {
-                console.error('Failed to fetch upgrade progress:', e);
+                const box = document.getElementById('upgradeProgressContent');
+                const text = e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message;
+                if (stillOpen(box)) box.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(text) + '</div>';
             }
         }
 
@@ -5259,10 +5421,10 @@ HTML_TEMPLATE = '''
             // Fetch upgrade results (with agent filter if available)
             try {
                 const url = useAgentIds
-                    ? '/api/agents/upgrade-result?agent_ids=' + lastUpgradedAgentIds.join(',')
-                    : '/api/agents/upgrade-result';
-                const resp = await fetch(url);
-                const data = await resp.json();
+                    ? '/agents/upgrade-result?agent_ids=' + lastUpgradedAgentIds.join(',')
+                    : '/agents/upgrade-result';
+                const data = await api(url);
+                if (!data) return;
 
                 const container = document.getElementById('allUpgradeProgressContent');
                 if (!container) return;
@@ -5296,20 +5458,20 @@ HTML_TEMPLATE = '''
                     let statusColor = 'var(--text-muted)';
                     let statusIcon = 'clock';
 
-                    const s = status.toLowerCase();
-                    if (s === 'updated' || s === 'done' || s === 'success') {
+                    const state = upgradeState(status);
+                    if (state === 'done') {
                         statusColor = 'var(--success-28a745)';
                         statusIcon = 'check';
                         updatedCount++;
-                    } else if (s === 'updating' || s === 'in progress' || s === 'downloading') {
+                    } else if (state === 'busy') {
                         statusColor = 'var(--info)';
                         statusIcon = 'refresh';
                         inProgressCount++;
-                    } else if (s === 'error' || s === 'failed') {
+                    } else if (state === 'failed') {
                         statusColor = 'var(--danger-dc3545)';
                         statusIcon = 'xmark';
                         failedCount++;
-                    } else if (s === 'legacy') {
+                    } else if (state === 'check') {
                         statusColor = 'var(--warning)';
                         statusIcon = 'clock';
                     }
@@ -5340,10 +5502,10 @@ HTML_TEMPLATE = '''
                 container.innerHTML = html + summary;
 
             } catch (e) {
-                console.error('Failed to fetch upgrade progress:', e);
                 const container = document.getElementById('allUpgradeProgressContent');
+                const text = e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message;
                 if (container) {
-                    container.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + e.message + '</div>';
+                    container.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(text) + '</div>';
                 }
             }
         }
@@ -5361,6 +5523,7 @@ HTML_TEMPLATE = '''
                     <label>Group Name</label>
                     <input type="text" id="newGroupName" placeholder="Enter group name">
                 </div>
+                ${document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : ''}
             `;
             const footer = `
                 <button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
@@ -5370,25 +5533,20 @@ HTML_TEMPLATE = '''
         }
 
         async function createGroup() {
-            const name = document.getElementById('newGroupName').value;
+            const name = document.getElementById('newGroupName').value.trim();
             if (!name) { showToast('Please enter a group name', 'warning'); return; }
             const dryRun = document.getElementById('dryRunMode').checked;
             const result = await api('/groups', 'POST', { name, dry_run: dryRun });
+            if (!reportResult(result, 'Group created')) return;
             closeModal();
-            if (result) {
-                showToast(result.message || 'Group created', 'success');
-                if (!dryRun) refreshGroups();
-            }
+            if (!dryRun) refreshGroups();
         }
 
         async function deleteGroup(name) {
-            if (!await showConfirm('Delete group "' + name + '"?', true)) return;
+            if (!await showConfirm('Delete group "' + escapeHtml(name) + '"?', true)) return;
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + name, 'DELETE', { dry_run: dryRun });
-            if (result) {
-                showToast(result.message || 'Group deleted', 'success');
-                if (!dryRun) refreshGroups();
-            }
+            const result = await api('/groups/' + encodeURIComponent(name), 'DELETE', { dry_run: dryRun });
+            if (reportResult(result, 'Group deleted') && !dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         let renameFromGroup = '';
@@ -5401,7 +5559,7 @@ HTML_TEMPLATE = '''
             const body = `
                 <div class="form-group">
                     <label>Current Name</label>
-                    <input type="text" value="${groupName}" disabled style="background:var(--sunken);">
+                    <input type="text" value="${escapeHtml(groupName)}" disabled style="background:var(--sunken);">
                 </div>
                 <div class="form-group">
                     <label>New Name</label>
@@ -5427,7 +5585,6 @@ HTML_TEMPLATE = '''
             if (groups.find(g => g.name === newName)) { showToast('Group "' + newName + '" already exists', 'warning'); return; }
 
             const dryRun = document.getElementById('dryRunMode').checked;
-            closeModal();
             showToast('Renaming group...', 'info');
 
             const result = await api('/groups/rename', 'POST', {
@@ -5436,26 +5593,18 @@ HTML_TEMPLATE = '''
                 dry_run: dryRun
             });
 
-            if (result) {
-                if (result.error) {
-                    showToast(result.error, 'error');
-                } else {
-                    showToast(result.message || 'Group renamed successfully', 'success');
-                    if (!dryRun) { refreshGroups(); refreshAgents(); }
-                }
-            }
+            if (!reportResult(result, 'Group renamed successfully')) return;
+            closeModal();
+            if (!dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         async function removeAllFromGroup(groupName) {
             const group = groups.find(g => g.name === groupName);
             const count = group ? group.count : 0;
-            if (!await showConfirm('Remove all ' + count + ' agent(s) from group "' + groupName + '"?', true)) return;
+            if (!await showConfirm('Remove all ' + count + ' agent(s) from group "' + escapeHtml(groupName) + '"?', true)) return;
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + groupName + '/agents/all', 'DELETE', { dry_run: dryRun });
-            if (result) {
-                showToast(result.message || 'All agents removed from group', 'success');
-                if (!dryRun) { refreshGroups(); refreshAgents(); }
-            }
+            const result = await api('/groups/' + encodeURIComponent(groupName) + '/agents/all', 'DELETE', { dry_run: dryRun });
+            if (reportResult(result, 'All agents removed from group') && !dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         async function setExclusiveGroup(groupName) {
@@ -5465,15 +5614,8 @@ HTML_TEMPLATE = '''
                 '<span>Set "' + escapeHtml(groupName) + '" as exclusive group for ' + count + ' agent(s)?</span><br><br>' +
                 '<span>This will REMOVE these agents from ALL other groups.</span>', true)) return;
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + groupName + '/exclusive', 'POST', { dry_run: dryRun });
-            if (result) {
-                if (result.error) {
-                    showToast('Error: ' + result.error, 'error');
-                } else {
-                    showToast(result.message || 'Agents now only belong to this group', 'success');
-                    if (!dryRun) { refreshGroups(); refreshAgents(); }
-                }
-            }
+            const result = await api('/groups/' + encodeURIComponent(groupName) + '/exclusive', 'POST', { dry_run: dryRun });
+            if (reportResult(result, 'Agents now only belong to this group') && !dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         let moveFromGroup = '';
@@ -5481,13 +5623,13 @@ HTML_TEMPLATE = '''
             moveFromGroup = groupName;
             const group = groups.find(g => g.name === groupName);
             const count = group ? group.count : 0;
-            const otherGroups = groups.filter(g => g.name !== groupName);
-            const options = otherGroups.map(g => '<option value="' + g.name + '">' + g.name + ' (' + g.count + ' agents)</option>').join('');
+            const safeName = escapeHtml(groupName);
             const body = '<div class="form-group">' +
-                '<label>Move ' + count + ' agent(s) from "' + groupName + '" to:</label>' +
-                '<select id="moveTargetGroup">' + options + '</select>' +
+                '<label>Move ' + count + ' agent(s) from "' + safeName + '" to:</label>' +
+                '<select id="moveTargetGroup">' + groupOptions(groups.filter(g => g.name !== groupName), '', true) + '</select>' +
                 '</div>' +
-                '<p style="color:var(--text-muted);font-size:12px;">Note: Agents will be added to the target group and removed from "' + groupName + '".</p>';
+                '<p style="color:var(--text-muted);font-size:12px;">Note: Agents will be added to the target group and removed from "' + safeName + '".</p>' +
+                (document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : '');
             const footer = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
                 '<button class="btn btn-primary" onclick="moveGroupAgents()"><svg class="icon"><use href="#icon-move"/></svg>Move</button>';
             showModal('Move Agents to Another Group', body, footer);
@@ -5497,15 +5639,13 @@ HTML_TEMPLATE = '''
             const targetGroup = document.getElementById('moveTargetGroup').value;
             if (!targetGroup) { showToast('Please select a target group', 'warning'); return; }
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/groups/' + moveFromGroup + '/move', 'POST', {
+            const result = await api('/groups/' + encodeURIComponent(moveFromGroup) + '/move', 'POST', {
                 target_group: targetGroup,
                 dry_run: dryRun
             });
+            if (!reportResult(result, 'Agents moved successfully')) return;
             closeModal();
-            if (result) {
-                showToast(result.message || 'Agents moved successfully', 'success');
-                if (!dryRun) { refreshGroups(); refreshAgents(); }
-            }
+            if (!dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         // CSV Import functions
@@ -5515,7 +5655,7 @@ HTML_TEMPLATE = '''
         function showImportCsvModal(groupName) {
             importTargetGroup = groupName;
             const body = '<div class="form-group">' +
-                '<label>Select CSV file to import agents into group "' + groupName + '"</label>' +
+                '<label>Select CSV file to import agents into group "' + escapeHtml(groupName) + '"</label>' +
                 '<input type="file" id="csvFileInput" accept=".csv" style="margin-top:10px;">' +
                 '</div>' +
                 '<div style="background:var(--bg);padding:12px;border-radius:4px;margin-top:15px;font-size:12px;">' +
@@ -5581,6 +5721,27 @@ HTML_TEMPLATE = '''
             showToast('Exported ' + groupAgents.length + ' agents to CSV', 'success');
         }
 
+        // CSV rows as lists of trimmed cells. Cells may be quoted; blank lines are left out.
+        function parseCsv(text) {
+            const rows = [];
+            let row = [], cell = '', quoted = false;
+            const endCell = () => { row.push(cell.trim()); cell = ''; };
+            const endRow = () => { endCell(); if (row.some(c => c)) rows.push(row); row = []; };
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i];
+                if (quoted) {
+                    if (c !== '"') cell += c;
+                    else if (text[i + 1] === '"') { cell += '"'; i++; }
+                    else quoted = false;
+                } else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+                else if (c === ',') endCell();
+                else if (c === '\\n') endRow();
+                else if (c !== '\\r') cell += c;
+            }
+            endRow();
+            return rows;
+        }
+
         async function previewCsvImport() {
             const fileInput = document.getElementById('csvFileInput');
             if (!fileInput.files || fileInput.files.length === 0) {
@@ -5590,7 +5751,7 @@ HTML_TEMPLATE = '''
 
             const file = fileInput.files[0];
             const text = await file.text();
-            const lines = text.trim().split(/\\r?\\n/);
+            const lines = parseCsv(text);
 
             if (lines.length < 2) {
                 showToast('CSV file is empty or has no data rows', 'warning');
@@ -5598,7 +5759,7 @@ HTML_TEMPLATE = '''
             }
 
             // Parse header - support multiple column name variations
-            const header = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/[_-]/g, ''));
+            const header = lines[0].map(h => h.toLowerCase().replace(/[_-]/g, ''));
 
             // Find matching columns (first/leftmost match wins)
             let idIndex = -1, nameIndex = -1, ipIndex = -1;
@@ -5629,8 +5790,8 @@ HTML_TEMPLATE = '''
             // Parse data rows
             const importData = [];
             for (let i = 1; i < lines.length; i++) {
-                const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-                if (cols.length === 0 || (cols.length === 1 && !cols[0])) continue;
+                const cols = lines[i];
+                if (![idIndex, nameIndex, ipIndex].some(x => x >= 0 && cols[x])) continue;  // nothing to look the agent up by
                 importData.push({
                     id: idIndex >= 0 && cols[idIndex] ? cols[idIndex] : null,
                     name: nameIndex >= 0 && cols[nameIndex] ? cols[nameIndex] : null,
@@ -5649,13 +5810,14 @@ HTML_TEMPLATE = '''
 
             // Call API with preview mode to get matching info
             showToast('Analyzing CSV data...', 'info');
-            const result = await api('/groups/' + importTargetGroup + '/import', 'POST', {
+            const result = await api('/groups/' + encodeURIComponent(importTargetGroup) + '/import', 'POST', {
                 agents: importData,
                 dry_run: true
             });
 
-            if (!result) {
-                showToast('Failed to analyze CSV', 'error');
+            if (!result) return;
+            if (result.error) {
+                showToast(String(result.error), 'error', 8000);
                 return;
             }
 
@@ -5693,6 +5855,7 @@ HTML_TEMPLATE = '''
             const footer = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
                 (canImport ? '<button class="btn btn-success" onclick="confirmCsvImport()"><svg class="icon"><use href="#icon-check"/></svg>Confirm Import (' + result.added.length + ')</button>' : '');
 
+            previewHtml += (document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : '');
             showModal('Import Preview - ' + importTargetGroup, previewHtml, footer);
         }
 
@@ -5702,33 +5865,32 @@ HTML_TEMPLATE = '''
                 return;
             }
 
-            closeModal();
+            const dryRun = document.getElementById('dryRunMode').checked;
             showToast('Importing agents...', 'info');
-
-            const result = await api('/groups/' + importTargetGroup + '/import', 'POST', {
+            const result = await api('/groups/' + encodeURIComponent(importTargetGroup) + '/import', 'POST', {
                 agents: pendingImportData,
-                dry_run: false
+                dry_run: dryRun
             });
+            if (!result) return;
+            if (result.error) { showToast(String(result.error), 'error', 8000); return; }
 
+            const failed = result.failed || [];
+            const added = result.added ? result.added.length : 0;
+            closeModal();
             pendingImportData = [];
-
-            if (result) {
-                const addedCount = result.added ? result.added.length : 0;
-                if (addedCount > 0) {
-                    showToast('Successfully added ' + addedCount + ' agent(s) to group', 'success');
-                    refreshGroups();
-                    refreshAgents();
-                } else {
-                    showToast('No agents were added', 'warning');
-                }
-            }
+            if (dryRun) showToast('[DRY-RUN] Would add ' + added + ' agent(s) to the group', 'success');
+            else if (failed.length) showToast(result.message, 'warning', 8000);
+            else if (added > 0) showToast('Successfully added ' + added + ' agent(s) to group', 'success');
+            else showToast('No agents were added', 'warning');
+            if (!dryRun) { refreshGroups(); refreshAgents(); }
         }
 
         async function reconnectNodeAgents(nodeName) {
-            if (!await showConfirm('Reconnect all agents on node "' + nodeName + '"?')) return;
+            if (!await showConfirm('Reconnect all agents on node "' + escapeHtml(nodeName) + '"?')) return;
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/nodes/' + nodeName + '/reconnect', 'POST', { dry_run: dryRun });
-            if (result) showToast(result.message || 'Reconnect command sent', 'success');
+            const result = await api('/nodes/' + nodeName + '/reconnect', 'POST', { dry_run: dryRun }).catch(() => null);
+            if (!result || result.error) { showToast((result && result.error) || 'Failed to reconnect agents', 'error'); return; }
+            showToast(result.message || 'Reconnect command sent', 'success');
         }
 
         // Config Editor
@@ -5742,7 +5904,7 @@ HTML_TEMPLATE = '''
             configEditMode = false;
             showToast('Loading config...', 'info');
 
-            const result = await api('/nodes/' + nodeName + '/config');
+            const result = await api('/nodes/' + nodeName + '/config').catch(() => null);
             if (!result || result.error) {
                 // Check if this is a remote node error - show SSH setup tutorial
                 if (result && result.is_remote) {
@@ -5754,29 +5916,30 @@ HTML_TEMPLATE = '''
             }
 
             configContent = result.content || '';
+            configEditor = null;
 
             const body = `
                 <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
-                    <div><strong>File:</strong> <code>${escapeHtml(result.path) || '/var/ossec/etc/ossec.conf'}</code></div>
+                    <div><strong>File:</strong> <code>${escapeHtml(result.path || confFileName())}</code></div>
                     <div id="configToolbar" style="display:none;gap:8px;">
-                        <button class="btn btn-sm" onclick="configEditor && configEditor.undo()"><svg class="icon"><use href="#icon-undo"/></svg>Undo</button>
-                        <button class="btn btn-sm" onclick="configEditor && configEditor.redo()"><svg class="icon"><use href="#icon-redo"/></svg>Redo</button>
+                        <button class="btn btn-sm" onclick="configHistory('undo')"><svg class="icon"><use href="#icon-undo"/></svg>Undo</button>
+                        <button class="btn btn-sm" onclick="configHistory('redo')"><svg class="icon"><use href="#icon-redo"/></svg>Redo</button>
                     </div>
                 </div>
                 <div id="configEditorContainer" style="border:1px solid var(--border-444);border-radius:4px;overflow:auto;flex:1;min-height:300px;height:60vh;">
-                    <textarea id="configEditorArea">${escapeHtml(configContent)}</textarea>
+                    <textarea id="configEditorArea" readonly spellcheck="false" style="width:100%;height:100%;min-height:300px;box-sizing:border-box;border:0;resize:none;font-family:monospace;font-size:13px;white-space:pre-wrap;background:var(--bg);color:var(--text);">${escapeHtml(configContent)}</textarea>
                 </div>
                 <div id="configSaveResult" style="margin-top:10px;"></div>
             `;
             const footer = `
-                <button class="btn" onclick="downloadConfigFromModal()" title="Download ossec.conf"><svg class="icon"><use href="#icon-download"/></svg>Download</button>
+                <button class="btn" onclick="downloadConfigFromModal()" title="Download ${confFileName()}"><svg class="icon"><use href="#icon-download"/></svg>Download</button>
                 <button class="btn" onclick="validateNodeConfig()" title="Check the config before restarting"><svg class="icon"><use href="#icon-check"/></svg>Validate</button>
-                <button class="btn" onclick="reloadNodeRuleset()" title="Reload the ruleset without restarting"><svg class="icon"><use href="#icon-refresh"/></svg>Reload Ruleset</button>
+                ${capOn('analysisd_reload') ? `<button class="btn" onclick="reloadNodeRuleset()" title="Reload the ruleset without restarting"><svg class="icon"><use href="#icon-refresh"/></svg>Reload Ruleset</button>` : ''}
                 <button id="configEditBtn" class="btn btn-primary" onclick="toggleConfigEditMode()"><svg class="icon"><use href="#icon-edit"/></svg>Edit</button>
                 <button id="configCancelBtn" class="btn" onclick="cancelConfigEdit()" style="display:none;"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
                 <button id="configSaveBtn" class="btn btn-success" onclick="saveConfig()" style="display:none;"><svg class="icon"><use href="#icon-save"/></svg>Save</button>
             `;
-            showModal('ossec.conf - ' + nodeName, body, footer, true);
+            showModal(confFileName() + ' - ' + nodeName, body, footer, true);
 
             // Make modal resizable
             const modalContent = document.querySelector('.modal-content');
@@ -5803,7 +5966,7 @@ HTML_TEMPLATE = '''
                     // Update editor size when modal is resized
                     if (container) {
                         const resizeObserver = new ResizeObserver(() => {
-                            configEditor.refresh();
+                            if (configEditor) configEditor.refresh();
                         });
                         resizeObserver.observe(container);
                     }
@@ -5816,7 +5979,7 @@ HTML_TEMPLATE = '''
             if (!node) return;
             const target = document.getElementById('configSaveResult');
             if (target) target.innerHTML = '<span style="color:var(--text-muted);">Validating...</span>';
-            const result = await api('/nodes/' + node + '/config/validate');
+            const result = await api('/nodes/' + node + '/config/validate').catch(() => null);
             if (!result || result.error) {
                 const msg = (result && result.error) || 'Validation failed';
                 if (target) target.innerHTML = '<div class="alert alert-error">' + escapeHtml(msg) + '</div>';
@@ -5838,8 +6001,12 @@ HTML_TEMPLATE = '''
         async function reloadNodeRuleset(nodeName) {
             const node = nodeName || currentConfigNode;
             if (!node) return;
-            if (!await showConfirm('Reload the ruleset on "' + node + '"? Running services are not restarted.')) return;
-            const result = await api('/nodes/' + node + '/reload-ruleset', 'PUT');
+            const back = keepModal();
+            const yes = await showConfirm('Reload the ruleset on "' + escapeHtml(node) + '"? Running services are not restarted.');
+            back();
+            if (configEditor) configEditor.refresh();
+            if (!yes) return;
+            const result = await api('/nodes/' + node + '/reload-ruleset', 'PUT').catch(() => null);
             if (!result || result.error) {
                 showToast((result && result.error) || 'Reload failed', 'error');
                 return;
@@ -5853,10 +6020,24 @@ HTML_TEMPLATE = '''
                     'A rule named here is loaded but will never match.</div>' +
                     '<ul style="margin:8px 0 0 18px;font-size:13px;">' +
                     result.warnings.map(w => '<li>' + escapeHtml(w) + '</li>').join('') +
-                    '</ul>');
+                    '</ul>',
+                    '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
                 return;
             }
             showToast('Ruleset reloaded on ' + node, 'success');
+        }
+
+        // The editor library comes from the internet; without it the plain text field does the same work.
+        function configText() { return configEditor ? configEditor.getValue() : document.getElementById('configEditorArea').value; }
+        function setConfigReadOnly(on) {
+            const area = document.getElementById('configEditorArea');
+            if (configEditor) configEditor.setOption('readOnly', on); else area.readOnly = on;
+            if (!on) (configEditor || area).focus();
+        }
+        function configHistory(what) {
+            if (configEditor) { configEditor[what](); return; }
+            document.getElementById('configEditorArea').focus();
+            document.execCommand(what);
         }
 
         function toggleConfigEditMode() {
@@ -5867,10 +6048,7 @@ HTML_TEMPLATE = '''
             const toolbar = document.getElementById('configToolbar');
 
             // Switch to edit mode
-            if (configEditor) {
-                configEditor.setOption('readOnly', false);
-                configEditor.focus();
-            }
+            setConfigReadOnly(false);
             editBtn.style.display = 'none';
             cancelBtn.style.display = '';
             saveBtn.style.display = '';
@@ -5886,10 +6064,9 @@ HTML_TEMPLATE = '''
             const toolbar = document.getElementById('configToolbar');
 
             // Revert content and switch to view mode
-            if (configEditor) {
-                configEditor.setValue(configContent);  // Restore original content
-                configEditor.setOption('readOnly', true);
-            }
+            if (configEditor) configEditor.setValue(configContent);  // Restore original content
+            else document.getElementById('configEditorArea').value = configContent;
+            setConfigReadOnly(true);
             editBtn.style.display = '';
             cancelBtn.style.display = 'none';
             saveBtn.style.display = 'none';
@@ -5900,23 +6077,23 @@ HTML_TEMPLATE = '''
         function downloadConfigFromModal() {
             if (!currentConfigNode) return;
             // Create download from current content
-            const content = configEditor ? configEditor.getValue() : configContent;
+            const content = configText();
             const blob = new Blob([content], { type: 'application/xml' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = currentConfigNode + '_ossec.conf';
+            a.download = currentConfigNode + '_' + confFileName();
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('Downloaded ' + currentConfigNode + '_ossec.conf', 'success');
+            showToast('Downloaded ' + currentConfigNode + '_' + confFileName(), 'success');
         }
 
         async function saveConfig() {
-            if (!configEditor || !currentConfigNode) return;
+            if (!currentConfigNode) return;
 
-            const content = configEditor.getValue();
+            const content = configText();
             if (!content.trim()) {
                 showToast('Config cannot be empty', 'error');
                 return;
@@ -5925,7 +6102,18 @@ HTML_TEMPLATE = '''
             const resultDiv = document.getElementById('configSaveResult');
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
-            const result = await api('/nodes/' + currentConfigNode + '/config', 'PUT', { content: content });
+            const dryRun = document.getElementById('dryRunMode').checked;
+            const result = await api('/nodes/' + currentConfigNode + '/config', 'PUT', { content: content, dry_run: dryRun }).catch(() => null);
+            if (dryRun && result && !result.error) {     // nothing was written: the text stays in the editor
+                resultDiv.innerHTML = '';
+                showToast(result.message, 'success');
+                return;
+            }
+            if (!stillOpen(resultDiv)) {
+                if (!result || result.error) showToast((result && result.error) || 'Failed to save config', 'error', 8000);
+                else showToast('Config saved! Remember to restart services.', 'success', 5000);
+                return;
+            }
 
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save config</span>';
@@ -5933,13 +6121,14 @@ HTML_TEMPLATE = '''
             }
 
             if (result.error) {
-                resultDiv.innerHTML = '<span style="color:var(--danger);">Error: ' + result.error + '</span>';
+                resultDiv.innerHTML = '<span style="color:var(--danger);">Error: ' + escapeHtml(result.error) + '</span>';
                 return;
             }
 
+            configContent = content;
             let msg = '<span style="color:var(--success-4ade80);">Config saved successfully!</span>';
             if (result.backup_path) {
-                msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + result.backup_path + '</span>';
+                msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + escapeHtml(result.backup_path) + '</span>';
             }
             msg += '<br><br><span style="color:var(--orange);font-weight:bold;">Remember to restart services for changes to take effect!</span>';
             resultDiv.innerHTML = msg;
@@ -5960,7 +6149,7 @@ HTML_TEMPLATE = '''
             emailAlertEditIndex = -1;
             showToast('Loading email alerts...', 'info');
 
-            const result = await api('/nodes/' + nodeName + '/email-alerts');
+            const result = await api('/nodes/' + nodeName + '/email-alerts').catch(() => null);
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to load email alerts', 'error');
                 return;
@@ -6019,7 +6208,7 @@ HTML_TEMPLATE = '''
                         return `<tr>
                             <td>${escapeHtml(emails)}</td>
                             <td>${escapeHtml(a.rule_id || '')}</td>
-                            <td style="text-align:center;">${a.level || ''}</td>
+                            <td style="text-align:center;">${escapeHtml(String(a.level || ''))}</td>
                             <td>${escapeHtml(a.group || '')}</td>
                             <td>${escapeHtml(a.event_location || '')}</td>
                             <td>${escapeHtml(a.format || '')}</td>
@@ -6187,7 +6376,7 @@ HTML_TEMPLATE = '''
 
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
-            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts });
+            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts }).catch(() => null);
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save</span>';
                 return;
@@ -6206,13 +6395,15 @@ HTML_TEMPLATE = '''
             if (index < 0 || index >= emailAlertsData.length) return;
             const alert = emailAlertsData[index];
             const desc = (alert.email_to || []).join(', ') + (alert.rule_id ? ' (Rule: ' + alert.rule_id + ')' : '');
+            const back = keepModal();
             const confirmed = await showConfirm('Are you sure you want to delete this rule?<br><br><code>' + escapeHtml(desc) + '</code>', true);
+            back();
             if (!confirmed) return;
 
             const newAlerts = emailAlertsData.filter((_, i) => i !== index);
 
             showToast('Deleting...', 'info');
-            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts });
+            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts }).catch(() => null);
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to delete', 'error');
                 return;
@@ -6230,12 +6421,14 @@ HTML_TEMPLATE = '''
                 return;
             }
 
+            const back = keepModal();
             const confirmed = await showConfirm(
                 'Sync current email alerts config to the following worker nodes?<br><br>' +
                 workerNodes.map(n => '<code>' + escapeHtml(n) + '</code>').join('<br>') +
                 '<br><br><span style="color:var(--orange);">Each node&apos;s ossec.conf will be backed up before modification.</span>',
                 false
             );
+            back();
             if (!confirmed) return;
 
             showToast('Syncing...', 'info');
@@ -6243,7 +6436,7 @@ HTML_TEMPLATE = '''
             let failedNodes = [];
 
             for (const workerName of workerNodes) {
-                const result = await api('/nodes/' + workerName + '/email-alerts', 'PUT', { alerts: emailAlertsData });
+                const result = await api('/nodes/' + workerName + '/email-alerts', 'PUT', { alerts: emailAlertsData }).catch(() => null);
                 if (result && result.success) {
                     successCount++;
                 } else {
@@ -6254,8 +6447,7 @@ HTML_TEMPLATE = '''
             if (failedNodes.length === 0) {
                 showToast('Successfully synced to ' + successCount + ' worker node(s)! Remember to restart services.', 'success', 6000);
             } else {
-                showToast('Sync completed: ' + successCount + ' succeeded, ' + failedNodes.length + ' failed', 'warning', 8000);
-                console.warn('Sync failed nodes:', failedNodes);
+                showToast('Sync completed: ' + successCount + ' succeeded, ' + failedNodes.length + ' failed: ' + failedNodes.join('; '), 'warning', 8000);
             }
         }
 
@@ -6275,10 +6467,10 @@ HTML_TEMPLATE = '''
             jsonExpandState = {};
             showToast('Loading ' + category + '...', 'info');
 
-            const result = await api('/nodes/' + nodeName + '/logs/' + category + '/' + logType + '?lines=' + currentLogLines);
+            const result = await api('/nodes/' + nodeName + '/logs/' + category + '/' + logType + '?lines=' + currentLogLines).catch(() => null);
             if (!result || result.error) {
                 if (result && result.is_remote) {
-                    showSSHSetupTutorial(nodeName, '');
+                    showSSHSetupTutorial(nodeName, result.node_ip || '');
                     return;
                 }
                 showToast(result ? result.error : 'Failed to load ' + category, 'error');
@@ -6286,12 +6478,13 @@ HTML_TEMPLATE = '''
             }
 
             const fileName = category + '.' + logType;
+            logViewerEditor = null;
             const fileSize = formatFileSize(result.size || 0);
 
             const body = `
                 <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
                     <div>
-                        <strong>File:</strong> <code>${escapeHtml(result.path) || '/var/ossec/logs/' + category + '/' + fileName}</code>
+                        <strong>File:</strong> <code>${escapeHtml(result.path || fileName)}</code>
                         <span style="margin-left:15px;color:var(--text-muted);">Size: <strong>${fileSize}</strong></span>
                     </div>
                     <div style="display:flex;align-items:center;gap:10px;">
@@ -6311,7 +6504,7 @@ HTML_TEMPLATE = '''
                     </div>
                 </div>
                 <div id="logViewerContainer" style="border:1px solid var(--border-444);border-radius:4px;overflow:auto;flex:1;min-height:0;">
-                    <textarea id="logViewerArea">${escapeHtml(result.content || '')}</textarea>
+                    <textarea id="logViewerArea" readonly spellcheck="false" style="width:100%;height:100%;min-height:400px;box-sizing:border-box;border:0;resize:none;font-family:monospace;font-size:13px;white-space:pre;background:var(--bg);color:var(--text);">${escapeHtml(result.content || '')}</textarea>
                 </div>
             `;
             const footer = `<button class="btn" onclick="downloadLogFromModal()" title="Download ${fileName}"><svg class="icon"><use href="#icon-download"/></svg>Download</button>`;
@@ -6347,6 +6540,7 @@ HTML_TEMPLATE = '''
                     // Update editor size when modal is resized
                     if (container) {
                         const resizeObserver = new ResizeObserver(() => {
+                            if (!logViewerEditor) return;
                             const newHeight = container.clientHeight || 400;
                             logViewerEditor.setSize('100%', Math.max(newHeight, 400) + 'px');
                             logViewerEditor.refresh();
@@ -6462,10 +6656,10 @@ HTML_TEMPLATE = '''
         }
 
         function toggleLogWrap() {
-            if (!logViewerEditor) return;
             const checkbox = document.getElementById('logWrapToggle');
             const wrap = checkbox ? checkbox.checked : false;
-            logViewerEditor.setOption('lineWrapping', wrap);
+            if (logViewerEditor) logViewerEditor.setOption('lineWrapping', wrap);
+            else document.getElementById('logViewerArea').style.whiteSpace = wrap ? 'pre-wrap' : 'pre';
         }
 
         async function refreshLogViewerContent() {
@@ -6476,8 +6670,10 @@ HTML_TEMPLATE = '''
                 currentLogLines = parseInt(select.value) || 100;
             }
 
+            const mine = document.getElementById('logViewerArea');
             showToast('Refreshing...', 'info');
-            const result = await api('/nodes/' + currentLogNode + '/logs/' + currentLogCategory + '/' + currentLogType + '?lines=' + currentLogLines);
+            const result = await api('/nodes/' + currentLogNode + '/logs/' + currentLogCategory + '/' + currentLogType + '?lines=' + currentLogLines).catch(() => null);
+            if (!stillOpen(mine)) return;
 
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to refresh', 'error');
@@ -6494,12 +6690,15 @@ HTML_TEMPLATE = '''
             if (logViewerEditor) {
                 logViewerEditor.setValue(result.content || '');
                 if (currentLogType === 'json') {
-                    setTimeout(function() { addJsonExpandMarkers(); }, 50);
+                    setTimeout(function() { if (stillOpen(mine)) addJsonExpandMarkers(); }, 50);
                 }
                 // Scroll to bottom
                 setTimeout(function() {
-                    logViewerEditor.scrollIntoView({line: logViewerEditor.lineCount() - 1, ch: 0});
+                    if (stillOpen(mine)) logViewerEditor.scrollIntoView({line: logViewerEditor.lineCount() - 1, ch: 0});
                 }, 60);
+            } else {
+                mine.value = result.content || '';
+                mine.scrollTop = mine.scrollHeight;
             }
             showToast('Content refreshed (' + currentLogLines + ' lines)', 'success');
         }
@@ -6507,7 +6706,7 @@ HTML_TEMPLATE = '''
         function downloadLogFromModal() {
             if (!currentLogNode || !currentLogCategory || !currentLogType) return;
             const fileName = currentLogCategory + '.' + currentLogType;
-            const content = logViewerEditor ? logViewerEditor.getValue() : '';
+            const content = logViewerEditor ? logViewerEditor.getValue() : document.getElementById('logViewerArea').value;
             const mimeType = currentLogType === 'json' ? 'application/json' : 'text/plain';
             const blob = new Blob([content], { type: mimeType });
             const url = URL.createObjectURL(blob);
@@ -6526,40 +6725,40 @@ HTML_TEMPLATE = '''
             const text = btn.getAttribute('data-copy');
             if (!text) return;
 
-            navigator.clipboard.writeText(text).then(() => {
+            const done = () => {
                 const originalHtml = btn.innerHTML;
                 btn.innerHTML = '<svg class="icon" style="width:14px;height:14px;color:var(--success-4ade80);"><use href="#icon-check"/></svg>';
                 showToast('Copied to clipboard', 'success', 1500);
                 setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
-            }).catch((err) => {
-                // Fallback for older browsers or non-secure contexts
+            };
+            // For non-secure contexts (http://<address>), which have no navigator.clipboard at all
+            const fallback = () => {
                 const textarea = document.createElement('textarea');
                 textarea.value = text;
                 textarea.style.position = 'fixed';
                 textarea.style.opacity = '0';
                 document.body.appendChild(textarea);
                 textarea.select();
-                try {
-                    document.execCommand('copy');
-                    const originalHtml = btn.innerHTML;
-                    btn.innerHTML = '<svg class="icon" style="width:14px;height:14px;color:var(--success-4ade80);"><use href="#icon-check"/></svg>';
-                    showToast('Copied to clipboard', 'success', 1500);
-                    setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
-                } catch (e) {
-                    showToast('Failed to copy to clipboard', 'error');
-                }
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (e) { /* reported below */ }
                 document.body.removeChild(textarea);
-            });
+                if (ok) done(); else showToast('Failed to copy to clipboard', 'error');
+            };
+            if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(fallback);
+            else fallback();
         }
 
         // Settings Modal
         async function showSettingsModal() {
             showModal('Settings', '<div class="loading"><div class="spinner"></div>Loading...</div>', '');
 
+            const box = document.getElementById('modalBody').firstElementChild;
+
             try {
                 const data = await api('/settings');
-                if (!data) {
-                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">Failed to load settings</div>';
+                if (!stillOpen(box)) return;
+                if (!data || data.error) {
+                    document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + escapeHtml(String((data && data.error) || 'Failed to load settings')) + '</div>';
                     return;
                 }
 
@@ -6575,9 +6774,9 @@ HTML_TEMPLATE = '''
                         <div style="background:var(--surface);padding:15px;border-radius:8px;">
                             <h4 style="color:var(--accent);margin:0 0 15px 0;">API Connection</h4>
                             <table style="width:100%;font-size:14px;">
-                                <tr><td style="color:var(--text-muted);padding:5px 8px;width:120px;">Host</td><td style="color:var(--text);padding:5px 8px;">{{ host }}</td></tr>
+                                <tr><td style="color:var(--text-muted);padding:5px 8px;width:120px;">Host</td><td style="color:var(--text);padding:5px 8px;">${escapeHtml({{ host|tojson }})}</td></tr>
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;">Port</td><td style="color:var(--text);padding:5px 8px;">{{ port }}</td></tr>
-                                <tr><td style="color:var(--text-muted);padding:5px 8px;">Username</td><td style="color:var(--text);padding:5px 8px;">{{ username }}</td></tr>
+                                <tr><td style="color:var(--text-muted);padding:5px 8px;">Username</td><td style="color:var(--text);padding:5px 8px;">${escapeHtml({{ username|tojson }})}</td></tr>
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;">SSL Verify</td><td style="color:var(--text);padding:5px 8px;">${data.api_verify_ssl ? '<span style="color:var(--success-4ade80);">Enabled</span>' : '<span style="color:var(--warning);">Disabled</span>'}</td></tr>
                             </table>
                         </div>
@@ -6589,10 +6788,10 @@ HTML_TEMPLATE = '''
                             </div>
                             <table style="width:100%;font-size:14px;">
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;width:120px;">Status</td><td style="padding:5px 8px;">${sshEnabled ? '<span style="color:var(--success-4ade80);">Enabled</span>' : '<span style="color:var(--text-muted);">Disabled</span>'}</td></tr>
-                                <tr><td style="color:var(--text-muted);padding:5px 8px;">Key File</td><td style="color:var(--text);padding:5px 8px;">${data.ssh_key_file || '<span style="color:var(--text-faint);">Not configured</span>'}</td></tr>
+                                <tr><td style="color:var(--text-muted);padding:5px 8px;">Key File</td><td style="color:var(--text);padding:5px 8px;">${escapeHtml(data.ssh_key_file) || '<span style="color:var(--text-faint);">Not configured</span>'}</td></tr>
                                 <tr><td style="color:var(--text-muted);padding:5px 8px;">Configured Nodes</td><td style="color:var(--text);padding:5px 8px;">${sshNodesCount > 0 ? sshNodesCount + ' node(s)' : '<span style="color:var(--text-faint);">None</span>'}</td></tr>
                             </table>
-                            ${sshNodesCount > 0 ? '<div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:4px;font-size:12px;color:var(--text-dim);">' + Object.entries(sshNodes).map(([name, cfg]) => name + ' → ' + (cfg.host || cfg.ip || '?') + ':' + (cfg.port || 22)).join('<br>') + '</div>' : ''}
+                            ${sshNodesCount > 0 ? '<div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:4px;font-size:12px;color:var(--text-dim);">' + Object.entries(sshNodes).map(([name, cfg]) => escapeHtml(name + ' → ' + (cfg.host || cfg.ip || '?') + ':' + (cfg.port || 22))).join('<br>') + '</div>' : ''}
                             ${!sshEnabled ? '<p style="color:var(--text-muted);font-size:12px;margin:10px 0 0 0;">SSH is required for remote node config editing and service management.</p>' : ''}
                         </div>
 
@@ -6610,7 +6809,7 @@ HTML_TEMPLATE = '''
 
                 showModal('Settings', body, '');
             } catch (e) {
-                document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">Error loading settings: ' + e.message + '</div>';
+                if (stillOpen(box)) document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">Error loading settings: ' + escapeHtml(e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message) + '</div>';
             }
         }
 
@@ -6701,6 +6900,7 @@ HTML_TEMPLATE = '''
 
         // Group Config Editor
         let groupConfigEditor = null;
+        let groupConfigPath = '';
         let currentConfigGroup = null;
 
         let groupConfigEditMode = false;
@@ -6710,20 +6910,23 @@ HTML_TEMPLATE = '''
             groupConfigEditMode = false;
             showToast('Loading agent.conf...', 'info');
 
-            const result = await api('/groups/' + encodeURIComponent(groupName) + '/config');
+            const result = await apiAnswer('/groups/' + encodeURIComponent(groupName) + '/config');
+            if (currentConfigGroup !== groupName) return;  // another group was opened meanwhile; Save writes to that one
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to load config', 'error');
                 return;
             }
 
-            renderGroupAgentConfModal(groupName, result.content, result.path);
+            groupConfigPath = result.path || '';
+            renderGroupAgentConfModal(groupName, result.content, groupConfigPath);
         }
 
         function renderGroupAgentConfModal(groupName, content, filePath) {
             const isEdit = groupConfigEditMode;
+            groupConfigEditor = null;  // until the new one exists, the buttons must not read the text of the last one
             const body = `
                 <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-                    <div><strong>File:</strong> <code>${escapeHtml(filePath) || '/var/ossec/etc/shared/' + escapeHtml(groupName) + '/agent.conf'}</code></div>
+                    <div><strong>File:</strong> <code>${escapeHtml(filePath) || 'agent.conf'}</code></div>
                     <div style="display:flex;gap:8px;" id="groupConfigToolbar">
                         ${isEdit ? `
                             <button class="btn btn-sm" onclick="groupConfigEditor && groupConfigEditor.undo()"><svg class="icon"><use href="#icon-undo"/></svg>Undo</button>
@@ -6735,6 +6938,7 @@ HTML_TEMPLATE = '''
                     <textarea id="groupConfigEditorArea">${escapeHtml(content) || ''}</textarea>
                 </div>
                 ${isEdit ? `<p style="color:var(--text-muted);font-size:12px;margin-top:10px;">This config will be applied to all agents in group "${escapeHtml(groupName)}".</p>` : ''}
+                ${isEdit && document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : ''}
                 <div id="groupConfigSaveResult" style="margin-top:10px;"></div>
             `;
             const footer = isEdit ? `
@@ -6759,7 +6963,13 @@ HTML_TEMPLATE = '''
             setTimeout(() => {
                 const textarea = document.getElementById('groupConfigEditorArea');
                 const container = document.getElementById('groupConfigEditorContainer');
-                if (textarea && typeof CodeMirror !== 'undefined') {
+                if (textarea && typeof CodeMirror === 'undefined') {
+                    // The editor library could not be loaded (no internet access): the plain field does the same.
+                    textarea.readOnly = !isEdit;
+                    textarea.style.cssText = 'width:100%;height:100%;min-height:290px;box-sizing:border-box;border:0;padding:10px;background:var(--sunken);color:var(--text);font-family:monospace;font-size:12px;';
+                    const step = what => { textarea.focus(); document.execCommand(what); };
+                    groupConfigEditor = { getValue: () => textarea.value, undo: () => step('undo'), redo: () => step('redo') };
+                } else if (textarea) {
                     groupConfigEditor = CodeMirror.fromTextArea(textarea, {
                         mode: 'xml',
                         theme: (window.jtwzCmTheme ? window.jtwzCmTheme() : 'dracula'),
@@ -6774,7 +6984,7 @@ HTML_TEMPLATE = '''
                     // Update editor size when modal is resized
                     if (container) {
                         const resizeObserver = new ResizeObserver(() => {
-                            groupConfigEditor.refresh();
+                            if (groupConfigEditor && groupConfigEditor.refresh) groupConfigEditor.refresh();
                         });
                         resizeObserver.observe(container);
                     }
@@ -6786,7 +6996,7 @@ HTML_TEMPLATE = '''
             if (!groupConfigEditor || !currentConfigGroup) return;
             const content = groupConfigEditor.getValue();
             groupConfigEditMode = editMode;
-            renderGroupAgentConfModal(currentConfigGroup, content, null);
+            renderGroupAgentConfModal(currentConfigGroup, content, groupConfigPath);
         }
 
         async function saveGroupConfig() {
@@ -6796,7 +7006,8 @@ HTML_TEMPLATE = '''
             const resultDiv = document.getElementById('groupConfigSaveResult');
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
-            const result = await api('/groups/' + encodeURIComponent(currentConfigGroup) + '/config', 'PUT', { content: content });
+            const dryRun = document.getElementById('dryRunMode').checked;
+            const result = await apiAnswer('/groups/' + encodeURIComponent(currentConfigGroup) + '/config', 'PUT', { content: content, dry_run: dryRun });
 
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save config</span>';
@@ -6805,6 +7016,13 @@ HTML_TEMPLATE = '''
 
             if (result.error) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Error: ' + escapeHtml(result.error) + '</span>';
+                if (!stillOpen(resultDiv)) showToast(String(result.error), 'error', 8000);
+                return;
+            }
+
+            if (dryRun) {  // nothing was written: the dialog stays open and keeps the text
+                resultDiv.innerHTML = '';
+                showToast(result.message, 'success');
                 return;
             }
 
@@ -6818,12 +7036,22 @@ HTML_TEMPLATE = '''
             showToast('Group config saved!', 'success', 5000);
         }
 
-        function downloadGroupConfig(groupName) {
-            window.open('/api/groups/' + encodeURIComponent(groupName) + '/config/download', '_blank');
+        async function downloadGroupConfig(groupName) {
+            const result = await apiAnswer('/groups/' + encodeURIComponent(groupName) + '/config');
+            if (!result || result.error) { showToast((result && result.error) || 'Failed to load config', 'error'); return; }
+            if (!result.exists) { showToast('This group has no agent.conf yet. Save it first.', 'warning'); return; }
+            const url = URL.createObjectURL(new Blob([result.content], { type: 'application/xml;charset=utf-8' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'agent.conf.' + groupName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
         }
 
         async function restartNodeServices(nodeName) {
-            if (!await showConfirm('Restart all Wazuh services on node "' + nodeName + '"? This may briefly interrupt monitoring.', true)) return;
+            if (!await showConfirm('Restart all Wazuh services on node "' + escapeHtml(nodeName) + '"? This may briefly interrupt monitoring.', true)) return;
 
             // Show waiting modal
             const modalBody = `
@@ -6834,6 +7062,8 @@ HTML_TEMPLATE = '''
                 </div>
             `;
             showModal('Restarting ' + nodeName, modalBody, '', false);
+            const mine = document.getElementById('restartStatus');
+            const closeMine = () => { if (stillOpen(mine)) closeModal(); };  // the user may have opened another dialog meanwhile
 
             const updateStatus = (status, progress) => {
                 const statusEl = document.getElementById('restartStatus');
@@ -6842,17 +7072,18 @@ HTML_TEMPLATE = '''
                 if (progressEl) progressEl.textContent = progress || '';
             };
 
-            const result = await api('/nodes/' + nodeName + '/restart', 'POST');
+            const result = await api('/nodes/' + nodeName + '/restart', 'POST').catch(() => null);
 
             if (!result) {
-                closeModal();
+                closeMine();
                 showToast('Failed to restart services', 'error');
                 return;
             }
 
             if (result.error) {
-                closeModal();
-                if (result.is_remote) {
+                const waiting = stillOpen(mine);
+                closeMine();
+                if (result.is_remote && waiting) {
                     showSSHSetupTutorial(nodeName, result.node_ip || '');
                     return;
                 }
@@ -6872,18 +7103,19 @@ HTML_TEMPLATE = '''
                 updateStatus('Waiting for services...', `Checking status (${attempts}/${maxAttempts})`);
 
                 try {
-                    const statusResult = await api('/nodes/' + nodeName + '/services');
-                    if (statusResult && !statusResult.error && statusResult.services) {
+                    const statusResult = await api('/nodes/services');
+                    const services = (statusResult && statusResult.services || {})[nodeName] || [];
+                    if (services.length) {
                         // Check if all critical services are running
-                        const runningCount = statusResult.services.filter(s => s.status === 'running').length;
-                        const totalCount = statusResult.services.length;
+                        const runningCount = services.filter(s => s.status === 'running').length;
+                        const totalCount = services.length;
 
                         if (runningCount > 0) {
                             updateStatus('Services starting...', `${runningCount}/${totalCount} services running`);
 
                             // Consider success if most services are running
                             if (runningCount >= totalCount * 0.8) {
-                                closeModal();
+                                closeMine();
                                 showToast('Services restarted successfully on ' + nodeName, 'success');
                                 refreshNodes();
                                 return;
@@ -6897,7 +7129,7 @@ HTML_TEMPLATE = '''
                 if (attempts < maxAttempts) {
                     setTimeout(checkNodeStatus, checkInterval);
                 } else {
-                    closeModal();
+                    closeMine();
                     showToast('Restart command sent. Node may still be starting up.', 'warning');
                     refreshNodes();
                 }
@@ -6923,7 +7155,7 @@ HTML_TEMPLATE = '''
                 }
                 // Trigger download
                 const blob = await response.blob();
-                const filename = fileType === 'config' ? nodeName + '_ossec.conf' : nodeName + '_cluster.key';
+                const filename = fileType === 'config' ? nodeName + '_' + confFileName() : nodeName + '_cluster.key';
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
                 a.download = filename;
@@ -6957,10 +7189,12 @@ HTML_TEMPLATE = '''
 
         async function loadUpgradeFiles(nodeName) {
             const content = document.getElementById('upgradeFilesContent');
+            if (!content) return;
             content.style.height = '100%';
             content.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
 
-            const data = await api('/nodes/' + nodeName + '/upgrade-files');
+            const data = await api('/nodes/' + nodeName + '/upgrade-files').catch(() => null);
+            if (!stillOpen(content)) return;
 
             if (!data) {
                 content.innerHTML = '<div style="color:var(--danger);">Failed to load upgrade files</div>';
@@ -6969,6 +7203,7 @@ HTML_TEMPLATE = '''
 
             if (data.error) {
                 if (data.is_remote) {
+                    closeModal();
                     showSSHSetupTutorial(nodeName, data.node_ip || '');
                     return;
                 }
@@ -7135,15 +7370,23 @@ HTML_TEMPLATE = '''
         }
 
         async function deleteUpgradeFile(filename) {
-            if (!await showConfirm('Delete "' + filename + '"?', true)) return;
+            const back = keepModal();
+            const yes = await showConfirm('Delete "' + escapeHtml(filename) + '"?', true);
+            back();
+            if (!yes) return;
 
             showToast('Deleting ' + filename + '...', 'info');
 
-            const response = await fetch('/api/nodes/' + upgradeFilesNodeName + '/upgrade-files/' + encodeURIComponent(filename), {
-                method: 'DELETE'
-            });
-
-            const data = await response.json();
+            let data;
+            try {
+                const response = await fetch('/api/nodes/' + upgradeFilesNodeName + '/upgrade-files/' + encodeURIComponent(filename), {
+                    method: 'DELETE'
+                });
+                data = await response.json();
+            } catch (e) {
+                showToast('Delete failed: ' + e.message, 'error');
+                return;
+            }
 
             if (data.error) {
                 if (data.is_remote) {
@@ -7171,7 +7414,7 @@ HTML_TEMPLATE = '''
                 if (!data) return;
 
                 if (data.error) {
-                    body.innerHTML = '<tr><td colspan="4" class="loading" style="color:var(--danger);">Error: ' + data.error + '</td></tr>';
+                    body.innerHTML = '<tr><td colspan="4" class="loading" style="color:var(--danger);">Error: ' + escapeHtml(String(data.error)) + '</td></tr>';
                     return;
                 }
 
@@ -7189,18 +7432,18 @@ HTML_TEMPLATE = '''
                 }
 
                 body.innerHTML = apiUsers.map(u => {
-                    const roles = (u.roles || []).map(r => `<span class="badge">${r}</span>`).join(' ');
-                    const isSystem = u.username === 'wazuh' || u.username === 'wazuh-wui';
+                    const roles = (u.roles || []).map(r => `<span class="badge">${escapeHtml(String(r))}</span>`).join(' ');
+                    const isSystem = (data.protected || ['wazuh', 'wazuh-wui']).includes(u.username);
                     let userNote = '';
                     if (u.username === 'wazuh') userNote = " <span style='color:var(--text-muted);font-size:11px;'>(system - API admin)</span>";
                     else if (u.username === 'wazuh-wui') userNote = " <span style='color:var(--text-muted);font-size:11px;'>(system - Dashboard)</span>";
                     else userNote = " <span style='color:var(--text-muted);font-size:11px;'>(API user)</span>";
                     const actionBtns = isSystem ?
                         '<div class="btn-wrap"><span style="display:inline-block;padding:4px 8px;color:var(--text-muted);font-size:12px;">Protected</span></div>' :
-                        `<div class="btn-wrap"><button class="btn btn-sm btn-warning" onclick="showEditUserRolesModal('${u.username}')"><svg class="icon"><use href="#icon-edit"/></svg>Edit Roles</button>
-                         <button class="btn btn-sm btn-danger" onclick="deleteUser('${u.username}')"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button></div>`;
+                        `<div class="btn-wrap"><button class="btn btn-sm btn-warning" data-user="${escapeHtml(u.username)}" onclick="showEditUserRolesModal(this.dataset.user)"><svg class="icon"><use href="#icon-edit"/></svg>Edit Roles</button>
+                         <button class="btn btn-sm btn-danger" data-user="${escapeHtml(u.username)}" onclick="deleteUser(this.dataset.user)"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button></div>`;
                     return `<tr>
-                        <td>${u.username}${userNote}</td>
+                        <td>${escapeHtml(u.username)}${userNote}</td>
                         <td>${roles || "<span style='color:var(--text-muted)'>none</span>"}</td>
                         <td>${u.allow_run_as ? "Yes" : "No"}</td>
                         <td>${actionBtns}</td>
@@ -7224,7 +7467,7 @@ HTML_TEMPLATE = '''
             } else {
                 roleOptions = availableRoles.map(r =>
                     `<div class="multi-select-item" onclick="toggleCheckbox(this, event)">
-                    <input type="checkbox" value="${r.name}"><span class="multi-select-item-text">${r.name}</span></div>`
+                    <input type="checkbox" value="${escapeHtml(r.name)}"><span class="multi-select-item-text">${escapeHtml(r.name)}</span></div>`
                 ).join('');
             }
 
@@ -7272,15 +7515,9 @@ HTML_TEMPLATE = '''
                 role_names: selectedRoles  // Send role names for CLI
             });
 
+            if (!reportResult(result, 'User created')) return;
             closeModal();
-            if (result) {
-                if (result.error) {
-                    showToast('Error: ' + result.error, 'error');
-                } else {
-                    showToast(result.message || 'User created', 'success');
-                    refreshUsers();
-                }
-            }
+            refreshUsers();
         }
 
         function showEditUserRolesModal(username) {
@@ -7290,51 +7527,38 @@ HTML_TEMPLATE = '''
             const roleOptions = availableRoles.map(r => {
                 const checked = userRoleIds.includes(r.id) ? 'checked' : '';
                 return `<div class="multi-select-item" onclick="toggleCheckbox(this, event)">
-                    <input type="checkbox" value="${r.id}" ${checked}><span class="multi-select-item-text">${r.name}</span></div>`;
-            }).join('');
+                    <input type="checkbox" value="${r.id}" ${checked}><span class="multi-select-item-text">${escapeHtml(r.name)}</span></div>`;
+            }).join('') || '<span style="color:var(--danger);">Could not fetch the roles from the Wazuh API. Check permissions.</span>';
 
             const body = `<div class="form-group">
-                <label>Roles for user "${username}"</label>
+                <label>Roles for user "${escapeHtml(username)}"</label>
                 <div id="roleCheckboxes" style="max-height:200px;overflow-y:auto;background:var(--bg);padding:10px;border-radius:4px;">${roleOptions}</div>
                 </div>`;
             const footer = `<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
-                <button class="btn btn-primary" onclick="updateUserRoles('${username}')"><svg class="icon"><use href="#icon-save"/></svg>Save</button>`;
+                ${availableRoles.length ? `<button class="btn btn-primary" data-user="${escapeHtml(username)}" onclick="updateUserRoles(this.dataset.user)"><svg class="icon"><use href="#icon-save"/></svg>Save</button>` : ''}`;
             showModal('Edit User Roles', body, footer);
         }
 
         async function updateUserRoles(username) {
             const selectedRoles = [];
             document.querySelectorAll('#roleCheckboxes input[type="checkbox"]:checked').forEach(cb => {
-                selectedRoles.push(parseInt(cb.value));
+                selectedRoles.push(parseInt(cb.value, 10));
             });
 
-            const result = await api('/users/' + username + '/roles', 'PUT', {
+            const result = await api('/users/' + encodeURIComponent(username) + '/roles', 'PUT', {
                 role_ids: selectedRoles
             });
 
+            if (!reportResult(result, 'Roles updated')) return;
             closeModal();
-            if (result) {
-                if (result.error) {
-                    showToast('Error: ' + result.error, 'error');
-                } else {
-                    showToast(result.message || 'Roles updated', 'success');
-                    refreshUsers();
-                }
-            }
+            refreshUsers();
         }
 
         async function deleteUser(username) {
-            if (!await showConfirm('Delete user "' + username + '"?', true)) return;
+            if (!await showConfirm('Delete user "' + escapeHtml(username) + '"?', true)) return;
 
-            const result = await api('/users/' + username, 'DELETE');
-            if (result) {
-                if (result.error) {
-                    showToast('Error: ' + result.error, 'error');
-                } else {
-                    showToast(result.message || 'User deleted', 'success');
-                    refreshUsers();
-                }
-            }
+            const result = await api('/users/' + encodeURIComponent(username), 'DELETE');
+            if (reportResult(result, 'User deleted')) refreshUsers();
         }
 
         // Log functions
@@ -7420,6 +7644,7 @@ HTML_TEMPLATE = '''
 
         // The Hierarchy view shows either the rules or the decoders
         let hierKind = 'rules';
+        let hierSeq = 0;      // raised by every new view, so that a late answer cannot replace it
         const HIER_PLACEHOLDER = {
             rules: 'Rule ID (100001) or file name (zenarmor, adguard-rule.xml)',
             decoders: 'Decoder name (sshd) or file name (0310-ssh_decoders.xml)',
@@ -7439,10 +7664,11 @@ HTML_TEMPLATE = '''
             const status = document.getElementById('ruleSearchStatus');
             container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading decoders...</div>';
             status.textContent = '';
-            const data = await api('/decoders/hierarchy?q=' + encodeURIComponent(search)).catch(e => ({ error: e.message }));
-            if (hierKind !== 'decoders') return;
-            if (!data || data.error) {
-                container.innerHTML = '<div style="color:var(--danger);text-align:center;padding:20px;">' + escapeHtml((data && data.error) || 'Failed to load decoders') + '</div>';
+            const seq = ++hierSeq;
+            const data = await apiTry('/decoders/hierarchy?q=' + encodeURIComponent(search));
+            if (seq !== hierSeq) return;
+            if (data.error) {
+                container.innerHTML = '<div style="color:var(--danger);text-align:center;padding:20px;">' + escapeHtml(data.error) + '</div>';
                 return;
             }
             status.innerHTML = decTreeStatus(data, search);
@@ -7491,15 +7717,15 @@ HTML_TEMPLATE = '''
             box.innerHTML = '<span style="color:var(--text-muted)">Loading...</span>';
             const failed = (d) => '<span style="color:var(--danger)">' + escapeHtml((d && d.error) || 'Failed to load') + '</span>';
             if (node.id) {
-                const d = await api('/rules5/item', 'POST', Object.assign({}, p5.conn, { kind: 'decoders', space: r5.space, id: node.id })).catch(e => ({ error: e.message }));
+                const d = await apiTry('/rules5/item', 'POST', Object.assign({}, p5.conn, { kind: 'decoders', space: (r5.data || {}).space || r5.space, id: node.id }));
                 if (!d || d.error) { box.innerHTML = failed(d); return; }
                 box.innerHTML = '<code>' + escapeHtml(d.yaml || '') + '</code>';
             } else {
-                const d = await api('/decoders?name=' + encodeURIComponent(node.name)).catch(e => ({ error: e.message }));
+                const d = await apiTry('/decoders?name=' + encodeURIComponent(node.name));
                 if (!d || d.error) { box.innerHTML = failed(d); return; }
                 box.innerHTML = (d.decoders || []).filter(x => x.name === node.name && decoderParent(x) === node.parent).map(x =>
                     '<div class="dec-def"><div class="dec-def-head"><svg class="icon"><use href="#icon-file-code"/></svg><span>' + escapeHtml((x.relative_dirname ? x.relative_dirname + '/' : '') + (x.filename || '')) + '</span>' +
-                    '<button class="btn btn-sm" onclick="showDecoderFile(\\'' + escapeHtml(x.filename || '') + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button></div>' +
+                    '<button class="btn btn-sm" onclick="showDecoderFile(\\'' + jsArg(x.filename) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button></div>' +
                     decoderFieldsHtml(x.details || {}) + '</div>').join('') || '<span style="color:var(--text-muted)">No content available</span>';
             }
             box.dataset.loaded = '1';
@@ -7523,9 +7749,11 @@ HTML_TEMPLATE = '''
             const status = document.getElementById('ruleSearchStatus');
             container.innerHTML = '<div class="loading"><div class="spinner"></div>Searching rules...</div>';
             status.textContent = '';
+            const seq = ++hierSeq;
 
             try {
-                const data = await api('/rules/hierarchy?rule_id=' + encodeURIComponent(ruleId));
+                const data = await apiTry('/rules/hierarchy?rule_id=' + encodeURIComponent(ruleId));
+                if (seq !== hierSeq) return;
                 if (!data || data.error) {
                     container.innerHTML = '<div style="color:var(--danger);text-align:center;padding:20px;">' +
                         escapeHtml((data && data.error) || 'Rule not found') + '</div>';
@@ -7608,18 +7836,17 @@ HTML_TEMPLATE = '''
                 } else if (isGroup) {
                     // Group node - clickable to show member rules
                     const memberRulesJson = node.member_rules ? JSON.stringify(node.member_rules) : '[]';
-                    const groupName = node.group_name || '';
-                    html += '<div class="rule-node ' + nodeClass + '" onclick="toggleGroupContent(this, ' + escapeHtml(memberRulesJson) + ', \\'' + escapeHtml(groupName) + '\\')" style="cursor:pointer;">';
+                    html += '<div class="rule-node ' + nodeClass + '" onclick="toggleGroupContent(this, ' + escapeHtml(memberRulesJson) + ')" style="cursor:pointer;">';
                     if (hasChildren) {
                         html += '<span class="rule-expand" onclick="event.stopPropagation();toggleRuleExpand(this.parentElement.parentElement)"><svg class="icon" style="width:16px;height:16px;"><use href="#icon-nav-arrow-down"/></svg></span>';
                     }
                     html += '<span class="rule-id">' + escapeHtml(node.id) + '</span>';
                     html += '<span class="rule-desc">' + escapeHtml(node.description || '') + '</span>';
                     html += '</div>';
-                    html += '<div class="rule-content" id="group-content-' + escapeHtml(groupName) + '"></div>';
+                    html += '<div class="rule-content"></div>';
                 } else {
                     // Regular rule node
-                    html += '<div class="rule-node ' + nodeClass + '" onclick="toggleRuleContent(this, \\'' + escapeHtml(node.id) + '\\')">';
+                    html += '<div class="rule-node ' + nodeClass + '" onclick="toggleRuleContent(this, \\'' + jsArg(node.id) + '\\')">';
                     if (hasChildren) {
                         html += '<span class="rule-expand" onclick="event.stopPropagation();toggleRuleExpand(this.parentElement.parentElement)"><svg class="icon" style="width:16px;height:16px;"><use href="#icon-nav-arrow-down"/></svg></span>';
                     }
@@ -7634,7 +7861,7 @@ HTML_TEMPLATE = '''
                     html += '<span class="rule-desc">' + escapeHtml(node.description || '') + '</span>';
                     html += '<span class="rule-file' + (node.is_custom ? ' custom' : '') + '">' + escapeHtml(node.file || '') + '</span>';
                     html += '</div>';
-                    html += '<div class="rule-content" id="rule-content-' + escapeHtml(node.id) + '"></div>';
+                    html += '<div class="rule-content"></div>';
                 }
 
                 if (hasChildren) {
@@ -7661,7 +7888,7 @@ HTML_TEMPLATE = '''
         }
 
         async function toggleRuleContent(nodeEl, ruleId) {
-            const contentEl = document.getElementById('rule-content-' + ruleId);
+            const contentEl = nodeEl.nextElementSibling;      // a rule may be on the page more than once
             if (!contentEl) return;
 
             if (contentEl.classList.contains('show')) {
@@ -7672,24 +7899,22 @@ HTML_TEMPLATE = '''
             // Load content if not cached
             if (!contentEl.querySelector('code')) {
                 contentEl.innerHTML = '<span style="color:var(--text-muted)">Loading...</span>';
-                try {
-                    const data = await api('/rules/' + encodeURIComponent(ruleId));
-                    if (data && data.content) {
-                        contentEl.innerHTML = '<button class="rule-copy-btn" onclick="copyRuleContent(this, \\'' + ruleId + '\\')">Copy</button><code>' + highlightXml(data.content) + '</code>';
-                        contentEl.dataset.rawContent = data.content;
-                    } else {
-                        contentEl.innerHTML = '<span style="color:var(--text-muted)">No content available</span>';
-                    }
-                } catch (err) {
-                    contentEl.innerHTML = '<span style="color:var(--danger)">Error loading rule</span>';
+                contentEl.classList.add('show');
+                const data = await apiTry('/rules/' + encodeURIComponent(ruleId));
+                if (data.content) {
+                    contentEl.innerHTML = '<button class="rule-copy-btn" onclick="copyRuleContent(this)">Copy</button><code>' + highlightXml(data.content) + '</code>';
+                    contentEl.dataset.rawContent = data.content;
+                } else {
+                    contentEl.innerHTML = '<span style="color:var(--danger)">' + escapeHtml(data.error || 'No content available') + '</span>';
                 }
+                return;
             }
 
             contentEl.classList.add('show');
         }
 
-        async function toggleGroupContent(nodeEl, memberRules, groupName) {
-            const contentEl = document.getElementById('group-content-' + groupName);
+        async function toggleGroupContent(nodeEl, memberRules) {
+            const contentEl = nodeEl.nextElementSibling;
             if (!contentEl) return;
 
             if (contentEl.classList.contains('show')) {
@@ -7700,31 +7925,25 @@ HTML_TEMPLATE = '''
             // Load content if not cached
             if (!contentEl.querySelector('code')) {
                 contentEl.innerHTML = '<span style="color:var(--text-muted)">Loading member rules...</span>';
-                try {
-                    let html = '';
-                    for (const ruleId of memberRules) {
-                        const data = await api('/rules/' + encodeURIComponent(ruleId));
-                        if (data && data.content) {
-                            html += '<div style="margin-bottom:15px;border-bottom:1px solid var(--border-333);padding-bottom:15px;">';
-                            html += '<div style="color:var(--accent-5dade2);font-weight:bold;margin-bottom:8px;">Rule ' + ruleId + '</div>';
-                            html += '<code>' + highlightXml(data.content) + '</code>';
-                            html += '</div>';
-                        }
-                    }
-                    if (html) {
-                        contentEl.innerHTML = html;
-                    } else {
-                        contentEl.innerHTML = '<span style="color:var(--text-muted)">No member rule content available</span>';
-                    }
-                } catch (err) {
-                    contentEl.innerHTML = '<span style="color:var(--danger)">Error loading rules</span>';
+                contentEl.classList.add('show');
+                let html = '';
+                for (const ruleId of memberRules) {
+                    const data = await apiTry('/rules/' + encodeURIComponent(ruleId));
+                    html += '<div style="margin-bottom:15px;border-bottom:1px solid var(--border-333);padding-bottom:15px;">';
+                    html += '<div style="color:var(--accent-5dade2);font-weight:bold;margin-bottom:8px;">Rule ' + escapeHtml(ruleId) + '</div>';
+                    html += data.content ? '<code>' + highlightXml(data.content) + '</code>'
+                        : '<span style="color:var(--danger)">' + escapeHtml(data.error || 'No content available') + '</span>';
+                    html += '</div>';
                 }
+                contentEl.innerHTML = html || '<span style="color:var(--text-muted)">No member rule content available</span>';
+                return;
             }
 
             contentEl.classList.add('show');
         }
 
         function clearRuleSearch(search) {
+            hierSeq++;
             document.getElementById('ruleIdSearch').value = search || '';
             document.getElementById('ruleSearchStatus').textContent = '';
             if (hierKind === 'decoders') { loadDecoderTree(search || ''); return; }
@@ -7736,8 +7955,8 @@ HTML_TEMPLATE = '''
             rulesCache = {};
         }
 
-        async function copyRuleContent(btn, ruleId) {
-            const contentEl = document.getElementById('rule-content-' + ruleId);
+        async function copyRuleContent(btn) {
+            const contentEl = btn.parentElement;
             if (!contentEl || !contentEl.dataset.rawContent) return;
 
             try {
@@ -7819,16 +8038,19 @@ HTML_TEMPLATE = '''
             if (loader) loader();
         }
 
+        let allRulesSeq = 0;      // the full list and the content search fill the same table
         async function loadAllRules() {
             const tbody = document.getElementById('rulesAllBody');
             const status = document.getElementById('rulesAllStatus');
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading all rules...</div></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading all rules...</div></td></tr>';
             status.textContent = '';
+            const seq = ++allRulesSeq;
 
             try {
-                const data = await api('/rules');
+                const data = await apiTry('/rules');
+                if (seq !== allRulesSeq) return;
                 if (!data || data.error) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load rules') + '</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load rules') + '</td></tr>';
                     return;
                 }
 
@@ -7857,7 +8079,7 @@ HTML_TEMPLATE = '''
                 rulesCurrentPage = 1;
                 renderAllRules();
             } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">Error: ' + escapeHtml(err.message) + '</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:30px;">Error: ' + escapeHtml(err.message) + '</td></tr>';
             }
         }
 
@@ -7866,7 +8088,7 @@ HTML_TEMPLATE = '''
         async function reloadClusterRuleset() {
             if (!await showConfirm('Reload the ruleset on every cluster node? Running services are not restarted.')) return;
             showToast('Reloading ruleset...', 'info');
-            const result = await api('/cluster/reload-ruleset', 'POST');
+            const result = await apiTry('/cluster/reload-ruleset', 'POST');
             if (!result || result.error) {
                 showToast((result && result.error) || 'Reload failed', 'error');
                 return;
@@ -7892,12 +8114,16 @@ HTML_TEMPLATE = '''
         }
 
         // ---------- Decoders ----------
+        let decodersSeq = 0;
         async function loadDecoders() {
             const tbody = document.getElementById('decodersBody');
             const status = document.getElementById('decoderStatus');
             const search = (document.getElementById('decoderSearch').value || '').trim();
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading decoders...</div></td></tr>';
-            const data = await api('/decoders' + (search ? '?search=' + encodeURIComponent(search) : ''));
+            status.textContent = '';
+            const seq = ++decodersSeq;
+            const data = await apiTry('/decoders' + (search ? '?search=' + encodeURIComponent(search) : ''));
+            if (seq !== decodersSeq) return;
             if (!data || data.error) {
                 tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load decoders') + '</td></tr>';
                 return;
@@ -7986,8 +8212,8 @@ HTML_TEMPLATE = '''
                         (x.c.position !== undefined ? ' <span style="color:var(--text-muted);">#' + escapeHtml(String(x.c.position)) + '</span>' : '') + '</li>').join('') + '</ul>';
             }
             showModal('Decoder - ' + (d.name || ''), html,
-                '<button class="btn" onclick="showDecoderInTree(\\'' + escapeHtml(d.name || '') + '\\')"><svg class="icon"><use href="#icon-tree"/></svg>Show hierarchy</button>' +
-                '<button class="btn" onclick="showDecoderFile(\\'' + escapeHtml(d.filename || '') + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button>' +
+                '<button class="btn" onclick="showDecoderInTree(\\'' + jsArg(d.name) + '\\')"><svg class="icon"><use href="#icon-tree"/></svg>Show hierarchy</button>' +
+                '<button class="btn" onclick="showDecoderFile(\\'' + jsArg(d.filename) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View file</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
         }
 
@@ -7995,9 +8221,9 @@ HTML_TEMPLATE = '''
             if (!filename) return;
             const close = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             showModal('Decoder - ' + filename, '<div class="loading"><div class="spinner"></div>Loading...</div>', close, true);
-            const data = await api('/decoders/file?filename=' + encodeURIComponent(filename));
-            const body = document.getElementById('modalBody');
-            if (!body || !document.getElementById('modal').classList.contains('show')) return;
+            const body = document.getElementById('modalBody'), mine = body.firstElementChild;
+            const data = await apiTry('/decoders/file?filename=' + encodeURIComponent(filename));
+            if (!mine.isConnected || !document.getElementById('modal').classList.contains('show')) return;     // closed, or another dialog
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load') + '</div>';
                 return;
@@ -8006,11 +8232,15 @@ HTML_TEMPLATE = '''
         }
 
         // ---------- CDB lists ----------
+        let cdbSeq = 0;
         async function loadCdbLists() {
             const tbody = document.getElementById('cdbBody');
             const status = document.getElementById('cdbStatus');
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading lists...</div></td></tr>';
-            const data = await api('/lists');
+            status.textContent = '';
+            const seq = ++cdbSeq;
+            const data = await apiTry('/lists');
+            if (seq !== cdbSeq) return;
             if (!data || data.error) {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Failed to load lists') + '</td></tr>';
                 return;
@@ -8025,12 +8255,12 @@ HTML_TEMPLATE = '''
             tbody.innerHTML = cdbListsData.map(l => {
                 const name = l.filename || '';
                 return '<tr>' +
-                    '<td><a class="rule-id-link" onclick="editCdbList(\\'' + escapeHtml(name) + '\\')">' + escapeHtml(name) + '</a></td>' +
+                    '<td><a class="rule-id-link" onclick="editCdbList(\\'' + jsArg(name) + '\\')">' + escapeHtml(name) + '</a></td>' +
                     '<td style="color:var(--text-muted);">' + escapeHtml(l.relative_dirname || '') + '</td>' +
                     '<td class="cdb-count" data-list="' + escapeHtml(name) + '" style="text-align:right;color:var(--text-muted);font-variant-numeric:tabular-nums;">…</td>' +
                     '<td><span class="rule-type-badge ' + (l.is_custom ? 'custom' : 'builtin') + '">' + (l.is_custom ? 'Custom' : 'Built-in') + '</span></td>' +
-                    '<td><button class="btn btn-sm" onclick="editCdbList(\\'' + escapeHtml(name) + '\\')"><svg class="icon"><use href="#icon-edit"/></svg>Edit</button>' +
-                    '<button class="btn btn-sm btn-danger" style="margin-left:6px;" onclick="deleteCdbList(\\'' + escapeHtml(name) + '\\')"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button></td>' +
+                    '<td><button class="btn btn-sm" onclick="editCdbList(\\'' + jsArg(name) + '\\')"><svg class="icon"><use href="#icon-edit"/></svg>Edit</button>' +
+                    '<button class="btn btn-sm btn-danger" style="margin-left:6px;" onclick="deleteCdbList(\\'' + jsArg(name) + '\\')"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button></td>' +
                     '</tr>';
             }).join('');
             loadCdbCounts();
@@ -8039,7 +8269,7 @@ HTML_TEMPLATE = '''
         // Entry counts come from a separate request so the table never waits for them: the
         // server counts lines on disk (a list can hold a million entries) and caches by size and mtime.
         async function loadCdbCounts() {
-            const data = await api('/lists/counts');
+            const data = await apiTry('/lists/counts');
             const counts = (data && data.counts) || {};
             document.querySelectorAll('#cdbBody td.cdb-count').forEach(td => {
                 const n = counts[td.dataset.list];
@@ -8079,8 +8309,8 @@ HTML_TEMPLATE = '''
             let data;
             try {
                 data = me.kvdb
-                    ? await api('/rules5/entries', 'POST', Object.assign({}, p5.conn, { space: me.space, id: me.kvdb, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), ctl.signal)
-                    : await api('/lists/entries?' + new URLSearchParams({ filename: me.name, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), 'GET', null, ctl.signal);
+                    ? await apiTry('/rules5/entries', 'POST', Object.assign({}, p5.conn, { space: me.space, id: me.kvdb, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), ctl.signal)
+                    : await apiTry('/lists/entries?' + new URLSearchParams({ filename: me.name, q: me.q, field: me.field, offset: me.offset, limit: CV_PAGE }), 'GET', null, ctl.signal);
             } catch (e) {
                 if (e.name === 'AbortError') return;
                 data = { error: e.message };
@@ -8100,6 +8330,12 @@ HTML_TEMPLATE = '''
             }
             me.data = data;
             me.edit = me.del = null;
+            const k = me.keep;      // what was typed when the list turned out to be changed
+            if (k) {
+                const same = f => data.rows.findIndex(f);
+                const at = k.action === 'add' ? -1 : Math.max(same(r => r.line === k.line), same(r => r.key === k.key));
+                if (at >= 0 || k.action === 'add') me.edit = at; else me.keep = null;
+            }
             cvRender();
         }
 
@@ -8133,14 +8369,14 @@ HTML_TEMPLATE = '''
             const form = r => '<tr class="cv-form"><td><input type="text" id="cvKey" aria-label="Key" value="' + escapeHtml(r.key) + '" onkeydown="if(event.key===\\'Enter\\')cvSave()"></td>' +
                 '<td><input type="text" id="cvValue" aria-label="Value" value="' + escapeHtml(r.value) + '" onkeydown="if(event.key===\\'Enter\\')cvSave()"></td>' +
                 '<td class="cv-act">' + btn('save', 'Save', 'cvSave()', 'btn-success') + btn('xmark', 'Cancel', 'cvEdit(null)') + '</td></tr>';
-            const rows = d.rows.map((r, i) => cv.edit === i ? form(r) :
+            const rows = d.rows.map((r, i) => cv.edit === i ? form(cv.keep || r) :
                 '<tr><td>' + escapeHtml(r.key) + '</td><td>' + escapeHtml(r.value) + '</td>' + (!cv.editable ? '' : '<td class="cv-act">' + (cv.del === i
                     ? '<span>Delete this entry?</span> ' + btn('trash', 'Delete', 'cvDelete(' + i + ')', 'btn-danger') + btn('xmark', 'Cancel', 'cvAskDelete(null)')
                     : btn('edit', 'Edit', 'cvEdit(' + i + ')') + btn('trash', 'Delete', 'cvAskDelete(' + i + ')', 'btn-danger')) + '</td>') + '</tr>').join('');
             const box = document.getElementById('cvRows');
             const top = (box.firstElementChild || {}).scrollTop || 0;
             box.innerHTML = '<div class="cv-scroll"><table class="cv-table"><thead><tr><th>Key</th><th>Value</th>' + (cv.editable ? '<th></th>' : '') + '</tr></thead><tbody>' +
-                (cv.edit === -1 ? form({ key: '', value: '' }) : '') +
+                (cv.edit === -1 ? form(cv.keep || { key: '', value: '' }) : '') +
                 (rows || '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:30px;font-family:inherit;">' + (cv.q ? 'No entries match.' : 'The list is empty.') + '</td></tr>') + '</tbody></table></div>';
             box.firstElementChild.scrollTop = cv.edit === -1 || cv.shown !== d.offset ? 0 : top;
             cv.shown = d.offset;
@@ -8156,13 +8392,13 @@ HTML_TEMPLATE = '''
 
         function cvEdit(i) {
             if (!cv || !cv.data) return;
-            cv.edit = i; cv.del = null;
+            cv.edit = i; cv.del = cv.keep = null;
             cvRender();
         }
 
         function cvAskDelete(i) {
             if (!cv || !cv.data) return;
-            cv.del = i; cv.edit = null;
+            cv.del = i; cv.edit = cv.keep = null;
             cvRender();
         }
 
@@ -8182,9 +8418,10 @@ HTML_TEMPLATE = '''
             if (!me || me.busy) return;
             me.busy = true;
             const note = document.getElementById('cvNote');
-            const r = await api('/lists/entry', 'POST', Object.assign({ filename: me.name, signature: me.data.signature }, change)).catch(e => ({ error: e.message }));
+            const r = await apiTry('/lists/entry', 'POST', Object.assign({ filename: me.name, signature: me.data.signature }, change));
             me.busy = false;
             if (cv !== me) return;
+            me.keep = r.changed && change.action !== 'delete' ? change : null;
             if (!r || r.error) {
                 note.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Save failed') + '</div>';
                 if (r && r.changed) cvLoad();
@@ -8204,7 +8441,7 @@ HTML_TEMPLATE = '''
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
             const ctl = new AbortController();
             const me = cv = { name: name, ctl: ctl };
-            const data = await api('/lists/file?filename=' + encodeURIComponent(name), 'GET', null, ctl.signal).catch(e => ({ error: e.message }));
+            const data = await apiTry('/lists/file?filename=' + encodeURIComponent(name), 'GET', null, ctl.signal).catch(e => ({ error: e.message }));
             if (cv !== me) return;
             me.ctl = null;
             if (!data || data.error) {
@@ -8236,19 +8473,22 @@ HTML_TEMPLATE = '''
                 target.innerHTML = '<div class="alert alert-error">A list name is required</div>';
                 return;
             }
-            const result = await api('/lists/file', 'PUT', { filename: name, content: content });
+            if (target.dataset.busy) return;
+            target.dataset.busy = '1';
+            const result = await apiTry('/lists/file', 'PUT', { filename: name, content: content, create: !document.getElementById('cdbName').readOnly });
+            delete target.dataset.busy;
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Save failed') + '</div>';
                 return;
             }
-            closeModal();
+            if (target.isConnected) closeModal();
             showToast(result.message || 'List saved', 'success', 6000);
             loadCdbLists();
         }
 
         async function deleteCdbList(filename) {
-            if (!await showConfirm('Delete CDB list "' + filename + '"?', true)) return;
-            const result = await api('/lists/file?filename=' + encodeURIComponent(filename), 'DELETE');
+            if (!await showConfirm('Delete CDB list "' + escapeHtml(filename) + '"?', true)) return;
+            const result = await apiTry('/lists/file?filename=' + encodeURIComponent(filename), 'DELETE');
             if (!result || result.error) {
                 showToast((result && result.error) || 'Delete failed', 'error');
                 return;
@@ -8258,6 +8498,7 @@ HTML_TEMPLATE = '''
         }
 
         // ---------- Log test ----------
+        let logtestSeq = 0;
         async function runLogtest() {
             const event = (document.getElementById('logtestEvent').value || '').trim();
             const target = document.getElementById('logtestResult');
@@ -8267,12 +8508,14 @@ HTML_TEMPLATE = '''
                 return;
             }
             target.innerHTML = '<div class="loading"><div class="spinner"></div>Testing...</div>';
-            const result = await api('/logtest', 'POST', {
+            const seq = ++logtestSeq;
+            const result = await apiTry('/logtest', 'POST', {
                 event: event,
                 log_format: document.getElementById('logtestFormat').value,
-                location: (document.getElementById('logtestLocation').value || 'stdin').trim(),
+                location: document.getElementById('logtestLocation').value.trim() || 'stdin',
                 token: logtestToken || undefined
             });
+            if (seq !== logtestSeq) return;
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Log test failed') + '</div>';
                 return;
@@ -8287,7 +8530,7 @@ HTML_TEMPLATE = '''
                 const level = rule.level !== undefined ? rule.level : '-';
                 const levelClass = level === 0 ? 'zero' : (level >= 12 ? 'high' : (level >= 6 ? 'medium' : 'low'));
                 html += '<div style="background:var(--sunken);padding:15px;border-radius:4px;border-left:3px solid #28a745;margin-bottom:12px;">' +
-                    '<div style="margin-bottom:6px;">Matched rule <a class="rule-id-link" onclick="browseToRuleHierarchy(\\'' + escapeHtml(String(rule.id)) + '\\')">' + escapeHtml(String(rule.id)) + '</a> ' +
+                    '<div style="margin-bottom:6px;">Matched rule <a class="rule-id-link" onclick="browseToRuleHierarchy(\\'' + jsArg(rule.id) + '\\')">' + escapeHtml(String(rule.id)) + '</a> ' +
                     '<span class="rule-level ' + levelClass + '">' + escapeHtml(String(level)) + '</span></div>' +
                     '<div style="color:var(--text);">' + escapeHtml(rule.description || '') + '</div>' +
                     (rule.groups && rule.groups.length ? '<div class="rules-group-tags" style="margin-top:8px;">' + rule.groups.map(g => '<span class="rules-group-tag">' + escapeHtml(g) + '</span>').join('') + '</div>' : '') +
@@ -8316,10 +8559,10 @@ HTML_TEMPLATE = '''
             document.getElementById('logtestEvent').value = '';
             document.getElementById('logtestResult').innerHTML = '';
             document.getElementById('logtestStatus').textContent = '';
-            if (logtestToken) {
-                await api('/logtest/session/' + encodeURIComponent(logtestToken), 'DELETE');
-                logtestToken = '';
-            }
+            logtestSeq++;
+            const token = logtestToken;
+            logtestToken = '';
+            if (token) await apiTry('/logtest/session/' + encodeURIComponent(token), 'DELETE');
         }
 
         // ---------- Inventory (cross-agent syscollector) ----------
@@ -8333,13 +8576,19 @@ HTML_TEMPLATE = '''
                 columns.map(c => '<th title="' + escapeHtml(c) + '">' + escapeHtml(INV_LABELS[c] || c) + '</th>').join('');
         }
 
+        let inventorySeq = 0;         // an answer that a newer search or another category has overtaken is dropped
+        let inventoryType = '';       // the category of inventoryRows
+
         async function onInventoryTypeChange() {
+            inventorySeq++;
             const type = document.getElementById('invType').value;
             if (!invTypeCols) {
-                const t = await api('/inventory/types');
-                invTypeCols = (t && t.types) || {};
+                const t = await apiAnswer('/inventory/types');
+                if (t && t.types) invTypeCols = t.types;
+                else if (t && t.error) showToast('Error: ' + t.error, 'error');
             }
-            const cols = (invTypeCols[type] || {}).columns;
+            if (document.getElementById('invType').value !== type) return;
+            const cols = ((invTypeCols || {})[type] || {}).columns;
             if (cols) document.getElementById('invHead').innerHTML = invHeadHtml(cols);
             inventoryRows = [];
             document.getElementById('invBody').innerHTML =
@@ -8395,9 +8644,13 @@ HTML_TEMPLATE = '''
             if (!query && !(await showConfirm('No search text: this lists every item of this category on every agent (up to 5,000 rows) and can take a minute. Search anyway?'))) return;
             warn.innerHTML = '';
             status.textContent = '';
+            inventoryRows = [];
+            inventoryType = type;
+            const seq = ++inventorySeq;
             body.innerHTML = '<tr><td colspan="' + invSpan() + '" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Querying agents...</div></td></tr>';
-            const data = await api('/inventory/search?type=' + encodeURIComponent(type) +
+            const data = await apiAnswer('/inventory/search?type=' + encodeURIComponent(type) +
                 '&q=' + encodeURIComponent(query) + '&agents=' + encodeURIComponent(agents));
+            if (seq !== inventorySeq) return;
             if (!data || data.error) {
                 body.innerHTML = '<tr><td colspan="' + invSpan() + '" style="text-align:center;color:var(--danger);padding:30px;">' +
                     escapeHtml((data && data.error) || 'Search failed') + '</td></tr>';
@@ -8412,6 +8665,7 @@ HTML_TEMPLATE = '''
             const notes = [];
             if (data.truncated) notes.push('Only the first ' + data.max_rows + ' results are shown');
             if (data.agents_total && data.agents_queried < data.agents_total) notes.push('stopped after ' + data.agents_queried + ' of ' + data.agents_total + ' agents');
+            if (data.agents_cut) notes.push(data.agents_cut + ' agents have more results than the ' + data.per_agent_limit + ' read from each');
             if (data.agents_failed && data.agents_failed.length) notes.push(data.agents_failed.length + ' agents returned no data');
             warn.innerHTML = notes.map(n => '<span style="color:var(--orange-fd7e14);margin-right:10px;">&#9888; <span>' + escapeHtml(n) + '</span></span>').join('');
             if (!inventoryRows.length) {
@@ -8453,7 +8707,7 @@ HTML_TEMPLATE = '''
             const blob = new Blob([lines.join('\\n')], { type: 'text/csv' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = 'inventory_' + document.getElementById('invType').value + '.csv';
+            link.download = 'inventory_' + inventoryType + '.csv';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -8465,14 +8719,15 @@ HTML_TEMPLATE = '''
         async function showNodeConfigDiff() {
             showModal('Node Config Diff', '<div class="loading"><div class="spinner"></div>Comparing nodes...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const data = await api('/nodes/config-diff');
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const data = await api('/nodes/config-diff').catch(() => null);
             const body = document.getElementById('modalBody');
-            if (!body) return;
+            if (!stillOpen(mine)) return;
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to compare') + '</div>';
                 return;
             }
-            let html = '<p style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">ossec.conf is not synchronised by the cluster. ' +
+            let html = '<p style="color:var(--text-muted);font-size:12px;margin-bottom:12px;">' + confFileName() + ' is not synchronised by the cluster. ' +
                 'Compared against the master <strong>' + escapeHtml(data.reference) + '</strong>: ' +
                 escapeHtml(data.nodes.join(', ')) + '</p>';
             if (!data.differences.length) {
@@ -8510,9 +8765,10 @@ HTML_TEMPLATE = '''
             hours = hours || 24;
             showModal('Active response overview', '<div class="loading"><div class="spinner"></div>Reading every node...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const data = await api('/active-response/overview?hours=' + hours);
             const body = document.getElementById('modalBody');
-            if (!body) return;
+            const mine = body.firstElementChild;
+            const data = await api('/active-response/overview?hours=' + hours);
+            if (!stillOpen(mine)) return;
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to read the active response settings') + '</div>';
                 return;
@@ -8618,12 +8874,13 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('arxContent');
             if (!box) return;
             document.querySelectorAll('#arx-panel .a4only').forEach(el => { el.style.display = rules5Active() ? 'none' : ''; });
-            if (rules5Active()) { renderArx5(); return; }
+            if (rules5Active()) { a5.data = null; renderArx5(); return; }  // read again, not redrawn from memory
             if (!arxData) box.innerHTML = '<div class="loading"><div class="spinner"></div>Reading every node...</div>';
             const days = (document.getElementById('arxDays') || {}).value || '7';
             const d = await api('/active-response/dashboard?days=' + encodeURIComponent(days));
             if (!box.isConnected) return;
             if (!d || d.error) {
+                arxExcKeep();
                 box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to read the active response settings') + '</div>';
                 return;
             }
@@ -8739,6 +8996,7 @@ HTML_TEMPLATE = '''
         function renderArx() {
             const d = arxData, box = document.getElementById('arxContent');
             if (!d || !box) return;
+            arxExcKeep();
             const prots = (d.protections || []).filter(p => p.category !== 'other' || p.enabled);
             const on = prots.filter(p => p.enabled && p.category !== 'other');
             const off = prots.filter(p => !p.enabled);
@@ -8755,7 +9013,8 @@ HTML_TEMPLATE = '''
             const bad = prots.filter(p => (p.problems || []).length);
             if (bad.length) warn.push(['error', '<span>Some responses have a problem and may not run. See the cards marked Problem.</span>']);
             if (ai.auto_block && !ai.service_account) warn.push(['warning', '<span>AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.</span>']);
-            if (d.events_source === 'node') warn.push(['info', '<span>History comes from this node&#39;s alerts only; connect the indexer under AI response, Settings, to include every node.</span>']);
+            if (d.events_source === 'node') warn.push(['info', '<span>History comes from this node&#39;s alerts only; connect the indexer under AI response, Settings, to include every node.</span>' +
+                (Number(d.days) > 2 ? ' <span>Without it, only the last two days are read.</span>' : '')]);
             if (d.events_error) warn.push(['info', escapeHtml(d.events_error)]);
             html += warn.map(w => '<div class="alert alert-' + w[0] + ' arx-alert">' + w[1] + '</div>').join('');
 
@@ -8838,12 +9097,19 @@ HTML_TEMPLATE = '''
 
         // Never-blocked addresses: one list for Wazuh's white_list on every node and the AI's never-block list.
         let arxExc = null;
+        let arxExcTyped = ['', ''];  // address and note not added yet: the page is redrawn around them
+
+        function arxExcKeep() {
+            const v = document.getElementById('arxExcValue'), n = document.getElementById('arxExcNote');
+            if (v && n) arxExcTyped = [v.value, n.value];
+        }
 
         async function arxLoadExc() {
             const box = document.getElementById('arxExcBox');
             if (!box) return;
             const d = await api('/active-response/exceptions');
             if (!box.isConnected) return;
+            arxExcKeep();
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             arxExc = d;
             let html = '';
@@ -8869,6 +9135,8 @@ HTML_TEMPLATE = '''
                     ? '<button class="btn btn-sm btn-danger" onclick="arxExcRemove(' + "'" + escapeHtml(r.value) + "'" + ')"><svg class="icon"><use href="#icon-trash"/></svg>Remove</button>' : '' },
             ], d.entries || [], 'No exception yet.');
             box.innerHTML = html;
+            document.getElementById('arxExcValue').value = arxExcTyped[0];
+            document.getElementById('arxExcNote').value = arxExcTyped[1];
         }
 
         async function arxExcAdd() {
@@ -8878,6 +9146,8 @@ HTML_TEMPLATE = '''
             const r = await api('/active-response/exceptions', 'POST', { action: 'add', value: v.trim(), note: note.trim() });
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
             showToast(r.restart_required ? 'Added. It takes effect after the managers restart.' : 'Added', 'success');
+            ['arxExcValue', 'arxExcNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            arxExcTyped = ['', ''];
             arxLoadExc();
         }
 
@@ -8924,6 +9194,8 @@ HTML_TEMPLATE = '''
             const sel = document.getElementById('packsGen');
             if (sel && sel.value !== v) sel.value = v;
             document.querySelectorAll('#packs-panel .p4only').forEach(el => { el.style.display = v === '5' ? 'none' : ''; });
+            const upAll = document.getElementById('packsUpdateAllBtn');
+            if (upAll) upAll.style.display = 'none';       // renderPacks shows it when there is something to update
             const box = document.getElementById('packs5View');
             if (box) box.style.display = v === '5' ? '' : 'none';
             if (v === '5') loadPacks5(); else refreshPacks();
@@ -8933,10 +9205,15 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('packs5View');
             if (!box) return;
             if (!p5.data) box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-            const d = await api('/packs5');
+            const d = await apiTry('/packs5');
             if (!box.isConnected) return;
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             p5.data = d;
+            if (p5.conn && !p5.status && d.can_install) {  // connected on another tab: the versions installed are not known here yet
+                const r = await apiTry('/packs5/status', 'POST', p5.conn);
+                if (r && !r.error) p5.status = r.status || {};
+                else showToast((r && r.error) || 'Failed', 'error');
+            }
             renderPacks5();
         }
 
@@ -8945,8 +9222,9 @@ HTML_TEMPLATE = '''
             if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
             const st = document.getElementById('p5ConnState');
             if (st) st.innerHTML = 'Connecting...';
-            const r = await api('/packs5/status', 'POST', c);
+            const r = await apiTry('/packs5/status', 'POST', c);
             if (!r || r.error) {
+                const st = document.getElementById('p5ConnState');  // the page may have been redrawn meanwhile
                 if (st) st.innerHTML = '<span class="ai-bad">' + escapeHtml((r && r.error) || 'Failed') + '</span>';
                 return;
             }
@@ -8990,23 +9268,40 @@ HTML_TEMPLATE = '''
         async function p5Notes(id) {
             showModal('Porting notes - ' + id, '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const r = await api('/packs5/' + encodeURIComponent(id) + '/notes');
-            const body = document.getElementById('modalBody');
-            if (!body) return;
-            body.innerHTML = r && !r.error ? '<pre class="p5-notes">' + escapeHtml(r.notes || '') + '</pre>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>';
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const r = await apiTry('/packs5/' + encodeURIComponent(id) + '/notes');
+            if (!stillOpen(mine)) return;
+            document.getElementById('modalBody').innerHTML = r && !r.error ? '<pre class="p5-notes">' + escapeHtml(r.notes || '') + '</pre>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>';
         }
 
         async function p5Install(id) {
             if (!p5.conn) return;
             if (!(await showConfirm('Install the Wazuh 5.x content of ' + escapeHtml(id) + ' (beta) into the custom space and create its detector and monitors?'))) return;
-            showModal('Install - ' + id, '<div class="loading"><div class="spinner"></div>Installing...</div>', '', true);
-            const r = await api('/packs5/' + encodeURIComponent(id) + '/install', 'POST', p5.conn);
-            const body = document.getElementById('modalBody');
-            if (body) body.innerHTML = (r && !r.error ? '<div class="alert alert-success">' + escapeHtml(r.message || 'Installed') + '</div>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>') +
-                ((r && r.steps) ? '<pre class="p5-notes">' + escapeHtml(r.steps.join('\\n')) + '</pre>' : '');
-            const f = document.getElementById('modalFooter');
-            if (f) f.innerHTML = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
-            p5Connect();
+            showModal('Install - ' + id, '<div class="loading"><div class="spinner"></div>Installing...</div>', p5Close, true);
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const r = await apiTry('/packs5/' + encodeURIComponent(id) + '/install', 'POST', p5.conn);
+            p5Done(mine, r, 'Installed', (r && r.steps) || []);
+            p5Reload();
+        }
+
+        const p5Close = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+
+        // The outcome of a long action: in its dialog, or as a notice when that was closed meanwhile.
+        function p5Done(mine, r, done, steps) {
+            const ok = !!r && !r.error;
+            const text = ok ? r.message || done : (r && r.error) || 'Failed';
+            if (!stillOpen(mine)) { showToast(text, ok ? 'success' : 'error', ok ? 4000 : 8000); return; }
+            document.getElementById('modalBody').innerHTML = '<div class="alert alert-' + (ok ? 'success' : 'error') + '">' + escapeHtml(text) + '</div>' +
+                (steps.length ? '<pre class="p5-notes">' + escapeHtml(steps.join('\\n')) + '</pre>' : '');
+            document.getElementById('modalFooter').innerHTML = p5Close;
+        }
+
+        // The list again, for the connection in use (the form may hold another one by now).
+        async function p5Reload() {
+            const r = await apiTry('/packs5/status', 'POST', p5.conn);
+            if (r.error) { showToast(r.error, 'error'); return; }
+            p5.status = r.status || {};
+            loadPacks5();
         }
 
         // A pack's updater on this 5.x manager refreshed its lists (KVDBs); upload them with the indexer
@@ -9015,9 +9310,9 @@ HTML_TEMPLATE = '''
             if (!p5.conn) return;
             const footer = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             showModal('Refreshed lists', '<div class="loading"><div class="spinner"></div>Loading...</div>', footer, true);
-            const r = await api('/packs5/' + encodeURIComponent(id) + '/kvdbs');
-            const body = document.getElementById('modalBody');
-            if (!body) return;
+            const body = document.getElementById('modalBody'), mine = body.firstElementChild;
+            const r = await apiTry('/packs5/' + encodeURIComponent(id) + '/kvdbs');
+            if (!stillOpen(mine)) return;
             if (!r || r.error) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
             const rows = (r.files || []).map(f => '<tr><td>' + escapeHtml(f.kvdb || f.file) + '</td><td class="num">' + f.keys + '</td><td>' +
                 escapeHtml(new Date(f.modified * 1000).toLocaleString()) + '</td><td>' +
@@ -9030,29 +9325,37 @@ HTML_TEMPLATE = '''
 
         async function p5KvdbsUpload(id) {
             const body = document.getElementById('modalBody');
-            if (body) body.innerHTML = '<div class="loading"><div class="spinner"></div>Uploading...</div>';
-            const r = await api('/packs5/' + encodeURIComponent(id) + '/kvdbs', 'POST', p5.conn);
-            if (body) body.innerHTML = (r && !r.error ? '<div class="alert alert-success">' + escapeHtml(r.message || 'Uploaded') + '</div>' : '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>') +
-                ((r && r.steps) ? '<pre class="p5-notes">' + escapeHtml(r.steps.concat(r.skipped || []).join('\\n')) + '</pre>' : '');
-            const f = document.getElementById('modalFooter');
-            if (f) f.innerHTML = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            body.innerHTML = '<div class="loading"><div class="spinner"></div>Uploading...</div>';
+            document.getElementById('modalFooter').innerHTML = p5Close;
+            const mine = body.firstElementChild;
+            const r = await apiTry('/packs5/' + encodeURIComponent(id) + '/kvdbs', 'POST', p5.conn);
+            p5Done(mine, r, 'Uploaded', ((r && r.steps) || []).concat((r && r.skipped) || []));
             loadPacks5();
         }
 
         async function p5Remove(id) {
             if (!p5.conn) return;
             if (!(await showConfirm('Remove the Wazuh 5.x content of ' + escapeHtml(id) + ' with its detector and monitors?', true))) return;
-            const r = await api('/packs5/' + encodeURIComponent(id) + '/remove', 'POST', p5.conn);
+            const r = await apiTry('/packs5/' + encodeURIComponent(id) + '/remove', 'POST', p5.conn);
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
             showToast(r.message || 'Removed', 'success');
-            p5Connect();
+            p5Reload();
         }
 
         // ---------- Rules tab on Wazuh 5.x (beta): the Content Manager's spaces and the 5.x log test ----------
         const r5 = { kind: 'rules', space: 'custom', q: '', offset: 0, data: null, lt: null, tree: false };
 
+        // What was typed into a connection form and not connected yet: redrawing the page keeps it.
+        const p5Typed = {};
+
         function p5ConnForm(prefix, onConnect) {
-            const c = p5.conn || {};
+            const old = ['Url', 'User', 'Pass', 'Verify'].map(x => document.getElementById(prefix + x));
+            if (old[0]) {
+                const now = p5ConnFrom(prefix);
+                if (old.some(e => e && (e.type === 'checkbox' ? e.checked !== e.defaultChecked : e.value !== e.defaultValue))) p5Typed[prefix] = now;
+                if (p5.conn && Object.keys(now).every(k => now[k] === p5.conn[k])) delete p5Typed[prefix];
+            }
+            const c = p5Typed[prefix] || p5.conn || {};
             const d = p5.data || {};
             return '<div class="p5-conn"><label><span>Indexer</span><input type="text" id="' + prefix + 'Url" value="' + escapeHtml(c.url || d.default_indexer_url || ('https://' + location.hostname + ':9200')) + '"></label>' +
                 '<label><span>Administrator</span><input type="text" id="' + prefix + 'User" value="' + escapeHtml(c.username || 'admin') + '" autocomplete="username"></label>' +
@@ -9074,6 +9377,7 @@ HTML_TEMPLATE = '''
             p5.conn = c;
             r5.offset = 0;
             const ok = await r5Load();
+            if (ok === undefined) return;     // something else was opened meanwhile
             if (!ok) p5.conn = null;
             renderRules5();
         }
@@ -9089,24 +9393,32 @@ HTML_TEMPLATE = '''
             Array.from(panel.children).forEach(el => { if (el.id !== 'rules5View') el.style.display = 'none'; });
             const box = document.getElementById('rules5View');
             box.style.display = '';
-            if (!p5.data) api('/packs5').then(d => { if (d && !d.error) p5.data = d; renderRules5(); });
+            if (!p5.data) apiTry('/packs5').then(d => { if (!d.error) p5.data = d; renderRules5(); });
             else renderRules5();
-            if (p5.conn && !r5.data) r5Load().then(renderRules5);
+            if (p5.conn && !r5.data) r5Reload();
         }
 
+        // true or false, or undefined when another request was started before the answer came
         async function r5Load() {
             if (!p5.conn) return false;
-            const r = await api(r5.kind === 'decoders' && r5.tree ? '/rules5/decoders' : '/rules5/browse', 'POST',
-                Object.assign({}, p5.conn, { kind: r5.kind, space: r5.space, q: r5.q, offset: r5.offset }));
-            if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); r5.data = null; return false; }
-            r5.data = r;
+            const seq = r5.seq = (r5.seq || 0) + 1;
+            const what = { kind: r5.kind, space: r5.space };
+            const r = await apiTry(r5.kind === 'decoders' && r5.tree ? '/rules5/decoders' : '/rules5/browse', 'POST',
+                Object.assign({}, p5.conn, what, { q: r5.q, offset: r5.offset }));
+            if (seq !== r5.seq) return undefined;
+            if (r.error) { showToast(r.error, 'error'); r5.data = null; return false; }
+            r5.data = Object.assign(r, what);
             return true;
         }
 
+        function r5Reload() {
+            r5Load().then(ok => { if (ok !== undefined) renderRules5(); });
+        }
+
         function r5Set(key, value) {
-            r5[key] = value;
+            r5[key] = key === 'q' ? value.trim() : value;
             if (key !== 'offset') r5.offset = 0;
-            r5Load().then(renderRules5);
+            r5Reload();
         }
 
         function r5Level(l) {
@@ -9117,7 +9429,7 @@ HTML_TEMPLATE = '''
         function r5View(i) {
             const row = ((r5.data || {}).rows || [])[i];
             if (!row) return;
-            if (r5.kind === 'kvdbs') { openEntries({ title: row.title || row.id, kvdb: row.id, space: r5.space, editable: false }); return; }
+            if (r5.data.kind === 'kvdbs') { openEntries({ title: row.title || row.id, kvdb: row.id, space: r5.data.space, editable: false }); return; }
             showCodeViewer((row.title || row.name || row.id), null, row.yaml || '',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
         }
@@ -9129,6 +9441,9 @@ HTML_TEMPLATE = '''
         function renderRules5() {
             const box = document.getElementById('rules5View');
             if (!box) return;
+            r5ReadLogtest();
+            const was = document.getElementById('r5Q');      // a search text that was not sent yet
+            const typed = was && was.value !== was.defaultValue && was.value.trim() !== r5.q ? was.value : null;
             let html = '<div class="alert alert-info p5-lead"><b>Wazuh 5.x ruleset (beta).</b> <span>Decoders, Sigma rules and key-value databases live in the indexer&#39;s Content Manager, grouped in integrations and kept in spaces: standard (shipped by Wazuh), custom (in use, with your own content), test and draft (being edited). Detection runs in the indexer&#39;s detectors; a finding is written when a Sigma rule matches.</span></div>';
             html += p5ConnForm('r5', 'r5Connect()');
             if (p5.conn) {
@@ -9155,7 +9470,7 @@ HTML_TEMPLATE = '''
                         decoders: [['Name', r => '<code>' + escapeHtml(r.name) + '</code>'], ['Title', r => escapeHtml(r.title)], ['Parents', r => escapeHtml((r.parents || []).join(', '))], ['Description', r => escapeHtml(r.description)]],
                         rules: [['Title', r => escapeHtml(r.title)], ['Level', r => r5Level(r.level)], ['Sigma id', r => '<code>' + escapeHtml(r.sigma_id) + '</code>'], ['Product', r => escapeHtml(r.product)], ['Tags', r => (r.tags || []).map(t => '<span class="arx-tag">' + escapeHtml(t) + '</span>').join(' ')]],
                         kvdbs: [['Title', r => escapeHtml(r.title)], ['Entries', r => r.entries === null || r.entries === undefined ? '-' : r.entries], ['Description', r => escapeHtml(r.description)]],
-                    }[r5.kind];
+                    }[d.kind];
                     html += '<div class="r5-count"><span>' + d.total + '</span> <span>items</span>' + (d.total > rows.length ? ' · <span>showing</span> ' + (d.offset + 1) + '-' + (d.offset + rows.length) : '') +
                         (d.offset > 0 ? ' <button class="btn btn-sm" onclick="r5Set(' + "'offset', " + Math.max(0, d.offset - 100) + ')"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Previous</button>' : '') +
                         (d.offset + rows.length < d.total ? ' <button class="btn btn-sm" onclick="r5Set(' + "'offset', " + (d.offset + 100) + ')"><svg class="icon"><use href="#icon-nav-arrow-down"/></svg>Next</button>' : '') + '</div>';
@@ -9166,7 +9481,23 @@ HTML_TEMPLATE = '''
                 }
             }
             box.innerHTML = html;
+            const q = document.getElementById('r5Q');
+            if (q && typed !== null) q.value = typed;
             if (r5.lt) r5ShowLogtest(true);
+        }
+
+        // what was typed into the log test: redrawing the page keeps it
+        function r5ReadLogtest() {
+            const t = r5.lt, event = document.getElementById('r5LtEvent');
+            if (!t || !event) return;
+            t.event = event.value;
+            t.location = document.getElementById('r5LtLoc').value;
+            t.space = document.getElementById('r5LtSpace').value;
+        }
+
+        function r5LogtestOut(t) {
+            return t.run ? '<div class="loading"><div class="spinner"></div>Testing...</div>'
+                : t.error ? '<div class="alert alert-error">' + escapeHtml(t.error) + '</div>' : t.result ? r5LogtestHtml(t.result) : '';
         }
 
         function r5ShowLogtest(keep) {
@@ -9180,7 +9511,7 @@ HTML_TEMPLATE = '''
                 '<div class="r5-bar"><span class="ai-fpair"><label for="r5LtLoc">Location</label><input type="text" id="r5LtLoc" value="' + escapeHtml(t.location) + '"></span>' +
                 '<span class="ai-fpair"><label for="r5LtSpace">Space</label><select id="r5LtSpace">' + ['standard', 'custom', 'test', 'draft'].map(x => '<option' + (t.space === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></span>' +
                 '<button class="btn btn-primary btn-sm" onclick="r5RunLogtest()"><svg class="icon"><use href="#icon-search"/></svg>Test</button></div>' +
-                '<div id="r5LtOut">' + (t.result ? r5LogtestHtml(t.result) : '') + '</div></div>';
+                '<div id="r5LtOut">' + r5LogtestOut(t) + '</div></div>';
         }
 
         function r5Flat(o, p, out) {
@@ -9204,16 +9535,21 @@ HTML_TEMPLATE = '''
 
         async function r5RunLogtest() {
             const t = r5.lt;
-            t.event = (document.getElementById('r5LtEvent') || {}).value || '';
-            t.location = (document.getElementById('r5LtLoc') || {}).value || '';
-            t.space = (document.getElementById('r5LtSpace') || {}).value || 'custom';
+            r5ReadLogtest();
             if (!t.event.trim()) { showToast('Enter one log line', 'warning'); return; }
-            const out = document.getElementById('r5LtOut');
-            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Testing...</div>';
-            const r = await api('/rules5/logtest', 'POST', Object.assign({}, p5.conn, { event: t.event, location: t.location, space: t.space }));
-            if (!r || r.error) { if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>'; return; }
-            t.result = r;
-            if (out) out.innerHTML = r5LogtestHtml(r);
+            const show = () => {
+                const out = document.getElementById('r5LtOut');
+                if (out) out.innerHTML = r5LogtestOut(t);
+            };
+            const run = t.run = {};
+            t.result = null;
+            t.error = '';
+            show();
+            const r = await apiTry('/rules5/logtest', 'POST', Object.assign({}, p5.conn, { event: t.event, location: t.location, space: t.space }));
+            if (r5.lt !== t || t.run !== run) return;      // closed, or tested again
+            t.run = null;
+            if (r.error) t.error = r.error; else t.result = r;
+            show();
         }
 
         // ---------- Syslog relay: a Linux host with an agent that collects syslog for devices without one ----------
@@ -9228,8 +9564,8 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('relayContent');
             if (!box) return;
             if (!rl.data) box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-            if (rules5Active() && !p5.data) { const p = await api('/packs5'); if (p && !p.error) p5.data = p; }
-            const d = await api('/relays');
+            if (rules5Active() && !p5.data) { const p = await apiTry('/packs5'); if (p && !p.error) p5.data = p; }
+            const d = await apiTry('/relays');
             if (!d || d.error) {
                 box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Could not read the relays') + '</div>';
                 return;
@@ -9237,7 +9573,8 @@ HTML_TEMPLATE = '''
             rl.data = d;
             if (rl.id && !d.relays[rl.id]) rl.id = '';
             if (!rl.id && !rl.form) rl.id = Object.keys(d.relays)[0] || '';
-            if (!rl.form) rlForm();
+            if (rl.form) { rlReadForm(); rlReadTry(); } else rlForm();
+            rlReadTest();
             renderRelay();
             if (rl.id) rlStatus();
         }
@@ -9260,6 +9597,11 @@ HTML_TEMPLATE = '''
             f.udp = v('Udp').checked; f.tcp = v('Tcp').checked;
         }
 
+        function rlReadTest() {
+            const e = document.getElementById('rlTestId');
+            if (e) rl.testId = e.value;
+        }
+
         function rlReadTry() {
             const v = id => document.getElementById('rl' + id);
             if (!v('TryLines')) return;
@@ -9267,7 +9609,7 @@ HTML_TEMPLATE = '''
         }
 
         function rlPick(id) {
-            rl.id = id; rl.form = null; rl.status = null; rl.statusError = ''; rl.test = null;
+            rl.id = id; rl.form = null; rl.status = null; rl.statusError = ''; rl.test = null; rl.testId = '';
             rlForm();
             renderRelay();
             if (id) rlStatus();
@@ -9353,7 +9695,7 @@ HTML_TEMPLATE = '''
         async function rlSave() {
             rlReadForm();
             const f = rl.form, err = document.getElementById('rlSaveError');
-            const r = await api('/relays', 'POST', Object.assign({}, f, { agent_id: rl.id || f.agent_id, lang: aiLang() }));
+            const r = await apiTry('/relays', 'POST', Object.assign({}, f, { agent_id: rl.id || f.agent_id, lang: aiLang() }));
             if (!r || r.error) {
                 if (err) err.innerHTML = '<div class="alert alert-error rl-errors">' + String((r && r.error) || 'Could not save').split('\\n').map(x => '<div>' + escapeHtml(x) + '</div>').join('') + '</div>';
                 return;
@@ -9366,7 +9708,7 @@ HTML_TEMPLATE = '''
 
         async function rlDelete() {
             if (!await showConfirm('Delete this relay from the page? The host keeps relaying until “jt-syslog-relay uninstall” is run there.', true)) return;
-            const r = await api('/relays/' + rl.id, 'DELETE');
+            const r = await apiTry('/relays/' + rl.id, 'DELETE');
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
             rl.id = ''; rl.form = null; rl.status = null; rl.test = null;
             refreshRelay();
@@ -9376,36 +9718,44 @@ HTML_TEMPLATE = '''
             rlReadForm();
             const btn = document.getElementById('rlJoin');
             if (btn) btn.disabled = true;
-            const r = await api('/groups/' + encodeURIComponent(rl.data.group) + '/agents', 'POST', { agent_ids: [rl.id] });
-            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); if (btn) btn.disabled = false; return; }
+            const r = await apiTry('/groups/' + encodeURIComponent(rl.data.group) + '/agents', 'POST', { agent_ids: [rl.id] });
+            const refused = rlRefused(r);
+            if (refused) { showToast(refused, 'error'); if (btn) btn.disabled = false; return; }
             showToast('The agent is in the group', 'success');
             refreshRelay();
         }
 
+        // the server answers with an error when the agent could not be done
+        function rlRefused(r) {
+            return !r ? 'Failed' : r.error || '';
+        }
+
         async function rlRestart() {
-            const r = await api('/agents/restart', 'POST', { agent_ids: [rl.id] });
-            showToast(r && !r.error ? 'The agent is restarting' : ((r && r.error) || 'Failed'), r && !r.error ? 'success' : 'error');
+            const refused = rlRefused(await apiTry('/agents/restart', 'POST', { agent_ids: [rl.id] }));
+            showToast(refused || 'The agent is restarting', refused ? 'error' : 'success');
         }
 
         async function rlConnect() {
             const c = p5ConnFrom('rl');
             if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
             rlReadForm();
-            const r = await api('/packs5/status', 'POST', c);
+            const r = await apiTry('/packs5/status', 'POST', c);
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
             p5.conn = c;
+            p5.status = r.status || {};
             renderRelay();
             if (rl.id) rlStatus();
         }
 
         async function rlStatus(test) {
             const id = rl.id;
-            const r = await api('/relays/' + id + '/status', 'POST', Object.assign({}, p5.conn || {}, test ? { test: test } : {}));
+            const r = await apiTry('/relays/' + id + '/status', 'POST', Object.assign({}, p5.conn || {}, test ? { test: test } : {}));
             if (id !== rl.id) return;
             const bad = !r || r.error;
             if (test) rl.test = { id: test, error: bad ? ((r && r.error) || 'Failed') : '', events: bad ? [] : r.events };
             else { rl.status = bad ? null : r; rl.statusError = bad ? ((r && r.error) || 'Failed') : ''; }
             const box = document.getElementById('rlStatusBox');
+            rlReadTest();
             if (box) box.innerHTML = rlStatusHtml();
         }
 
@@ -9448,7 +9798,7 @@ HTML_TEMPLATE = '''
                     : 'On Wazuh 4.x a record without an alert is not stored, so a quiet device can show 0 alerts and still arrive.') + '</div>';
             // one record all the way
             h += '<div class="rl-test"><span>Send one test record per device through the relay. The script prints a test ID; look it up here a minute later.</span>' + rlCode('jt-syslog-relay test') +
-                '<div class="r5-bar"><input type="text" id="rlTestId" maxlength="8" placeholder="Test ID" value="' + escapeHtml(rl.test ? rl.test.id : '') + '" onkeydown="if(event.key===\\'Enter\\')rlLookUp()">' +
+                '<div class="r5-bar"><input type="text" id="rlTestId" maxlength="8" placeholder="Test ID" value="' + escapeHtml(rl.testId || '') + '" onkeydown="if(event.key===\\'Enter\\')rlLookUp()">' +
                 '<button class="btn btn-primary" id="rlTestRun" onclick="rlLookUp()"><svg class="icon"><use href="#icon-search"/></svg>Look it up</button>' +
                 '<button class="btn" onclick="rlRestart()"><svg class="icon"><use href="#icon-restart"/></svg>Restart the agent</button>' +
                 '<button class="btn" onclick="rlStatus()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button></div><div id="rlTestOut">' + rlTestHtml(names) + '</div></div>';
@@ -9482,7 +9832,7 @@ HTML_TEMPLATE = '''
             if (!t.lines.trim()) { showToast('Enter one log line', 'warning'); return; }
             const out = document.getElementById('rlTryOut');
             if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Testing...</div>';
-            const r = await api('/relays/diagnose', 'POST', Object.assign({}, p5.conn || {}, { lines: t.lines, format: t.format, name: t.name }));
+            const r = await apiTry('/relays/diagnose', 'POST', Object.assign({}, p5.conn || {}, { lines: t.lines, format: t.format, name: t.name }));
             rl.diag = r || { error: 'Failed' };
             const now = document.getElementById('rlTryOut');
             if (now) now.innerHTML = rlDiagHtml();
@@ -9508,7 +9858,7 @@ HTML_TEMPLATE = '''
 
         async function rlEnable(name) {
             if (!await showConfirm('Switch on this Wazuh integration for every agent? Its decoders and rules then apply to all collected logs.')) return;
-            const r = await api('/relays/integration', 'POST', Object.assign({}, p5.conn || {}, { integration: name }));
+            const r = await apiTry('/relays/integration', 'POST', Object.assign({}, p5.conn || {}, { integration: name }));
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error'); return; }
             showToast('Switched on', 'success');
             setTimeout(rlDiagnose, 5000);
@@ -9523,23 +9873,24 @@ HTML_TEMPLATE = '''
         async function a5Connect() {
             const c = p5ConnFrom('a5');
             if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            if (!(await a5Load(c))) return;  // the credentials in use stay as they were
             p5.conn = c;
-            await a5Load();
+            p5.status = null;
             renderArx5();
         }
 
-        async function a5Load() {
-            if (!p5.conn) return;
-            const r = await api('/active-response5/overview', 'POST', p5.conn);
-            if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); a5.data = null; return; }
+        async function a5Load(conn) {
+            const r = await api('/active-response5/overview', 'POST', conn);
+            if (!r || r.error) { showToast((r && r.error) || 'Failed to read the indexer', 'error'); return false; }
             a5.data = r;
+            return true;
         }
 
         async function renderArx5() {
             const box = document.getElementById('arxContent');
             if (!box) return;
-            if (!p5.data) { const d = await api('/packs5'); if (d && !d.error) p5.data = d; }
-            if (p5.conn && !a5.data) await a5Load();
+            if (!p5.data) { const d = await apiTry('/packs5'); if (d && !d.error) p5.data = d; }
+            if (p5.conn && !a5.data) await a5Load(p5.conn);
             let html = '<div class="alert alert-info p5-lead"><b>Active response on Wazuh 5.x (beta).</b> <span>5.0 runs a response through a notification channel of type active_response (which command, on which agents, for how long). A detector trigger or an Alerting monitor sends to the channel when its rules match; the indexer queues the request and the manager hands it to the agents. The channels and triggers are set up in the Wazuh dashboard (Notifications, Security Analytics, Alerting); this page shows them and what ran.</span></div>';
             html += p5ConnForm('a5', 'a5Connect()');
             const d = a5.data;
@@ -9568,17 +9919,13 @@ HTML_TEMPLATE = '''
 
         // ---------- Rule packs ----------
         let packsData = [];
+        let packsError = '';    // why there is no list; stays while the filters are used
 
         async function refreshPacks() {
             const body = document.getElementById('packsBody');
-            const status = document.getElementById('packsStatus');
             body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Loading...</div></td></tr>';
-            const data = await api('/packs');
-            if (!data || data.error) {
-                body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:30px;">' +
-                    escapeHtml((data && data.error) || 'Failed to load packs') + '</td></tr>';
-                return;
-            }
+            const data = await apiTry('/packs');
+            packsError = data.error || '';
             packsData = data.packs || [];
             renderPacks();
         }
@@ -9628,8 +9975,10 @@ HTML_TEMPLATE = '''
             const fs = (document.getElementById('packsStateFilter') || {}).value || '';
             const shown = packsData.filter(p => packMatchesFilter(p, fq, fs));
             if (fq || fs) status.innerHTML += ' &middot; <span>Showing ' + shown.length + ' of ' + packsData.length + '</span>';
+            if (packsError) status.innerHTML = '';
             if (!packsData.length) {
-                body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px;">No packs available.</td></tr>';
+                body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--' + (packsError ? 'danger' : 'text-muted') + ');padding:30px;">' +
+                    escapeHtml(packsError || 'No packs available.') + '</td></tr>';
                 return;
             }
             if (!shown.length) {
@@ -9723,7 +10072,7 @@ HTML_TEMPLATE = '''
             if (box.style.display !== 'none') { box.style.display = 'none'; return; }
             box.style.display = 'block';
             box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-            const r = await api('/packs/' + encodeURIComponent(packId) + '/file?path=' + encodeURIComponent(path));
+            const r = await apiTry('/packs/' + encodeURIComponent(packId) + '/file?path=' + encodeURIComponent(path));
             if (!r || r.error) {
                 box.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed to load') + '</div>';
                 return;
@@ -9736,24 +10085,26 @@ HTML_TEMPLATE = '''
             const code = btn.parentNode.querySelector('code');
             if (!code) return;
             const text = code.textContent;
+            let done = true;
             try {
                 await navigator.clipboard.writeText(text);
             } catch (e) {
                 // plain http, or a browser that refuses the clipboard API
                 const ta = document.createElement('textarea');
                 ta.value = text; document.body.appendChild(ta); ta.select();
-                try { document.execCommand('copy'); } catch (e2) { /* nothing more to try */ }
+                try { done = document.execCommand('copy'); } catch (e2) { done = false; }
                 document.body.removeChild(ta);
             }
-            showToast('Copied', 'success');
+            if (done) showToast('Copied', 'success');
+            else showToast('The browser did not copy it: select the text and copy it yourself', 'warning');
         }
 
         async function showPackSetup(packId) {
             showModal('Setup guide', '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const d = await api('/packs/' + encodeURIComponent(packId));
-            const body = document.getElementById('modalBody');
-            if (!body) return;
+            const body = document.getElementById('modalBody'), mine = body.firstElementChild;
+            const d = await apiTry('/packs/' + encodeURIComponent(packId));
+            if (!stillOpen(mine)) return;
             if (!d || d.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
                 return;
@@ -9770,7 +10121,7 @@ HTML_TEMPLATE = '''
             document.querySelectorAll('select.pack-setting').forEach(e => { values[e.getAttribute('data-key')] = e.value; });
             const out = document.getElementById('packSettingsStatus');
             if (out) out.textContent = 'Saving...';
-            const r = await api('/packs/' + encodeURIComponent(packId) + '/settings', 'POST', {values: values});
+            const r = await apiTry('/packs/' + encodeURIComponent(packId) + '/settings', 'POST', {values: values});
             if (!r || r.error) {
                 if (out) out.textContent = '';
                 showToast((r && r.error) || 'Failed to save settings', 'error');
@@ -9783,9 +10134,9 @@ HTML_TEMPLATE = '''
         async function showPackDetail(packId) {
             showModal('Pack Details', '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const d = await api('/packs/' + encodeURIComponent(packId));
-            const body = document.getElementById('modalBody');
-            if (!body) return;
+            const body = document.getElementById('modalBody'), mine = body.firstElementChild;
+            const d = await apiTry('/packs/' + encodeURIComponent(packId));
+            if (!stillOpen(mine)) return;
             if (!d || d.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
                 return;
@@ -9972,7 +10323,7 @@ HTML_TEMPLATE = '''
 
         async function rewritePackSchedule(packId) {
             const out = document.getElementById('packScheduleResult');
-            const data = await api('/packs/' + encodeURIComponent(packId) + '/schedule', 'POST', {});
+            const data = await apiTry('/packs/' + encodeURIComponent(packId) + '/schedule', 'POST', {});
             if (!data || data.error) {
                 const msg = (data && data.error) || 'Failed to rewrite the schedule';
                 if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml(msg) + '</div>';
@@ -9993,8 +10344,9 @@ HTML_TEMPLATE = '''
 
         // Every installed pack's dashboard with one dashboard login.
         async function showAllPackDashboards() {
-            const info = await api('/packs/dashboards');
+            const info = await apiTry('/packs/dashboards');
             if (!info || info.error) { showToast((info && info.error) || 'Failed to load the dashboard', 'error'); return; }
+            if (document.getElementById('modal').classList.contains('show')) return;  // something else was opened meanwhile
             if (!(info.packs || []).length) { showToast('No installed pack has a dashboard', 'warning'); return; }
             const field = 'width:100%;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;';
             const body =
@@ -10007,102 +10359,95 @@ HTML_TEMPLATE = '''
                 '<div id="dashResult"></div>';
             showModal('Import all dashboards', body,
                 '<button class="btn btn-primary" id="dashImportBtn" onclick="submitAllPackDashboards()"><svg class="icon"><use href="#icon-upload"/></svg>Import</button>' +
-                '<button class="btn" onclick="dashImportStop = true; closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', false);
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', false);
         }
 
         // One request per pack, so the dialog can show which pack is being imported
         // and how far it got. A login-level error (address, account, missing index
         // pattern) stops the loop at the first pack instead of repeating 30 times.
         // The password lives in this function only and is cleared when it ends.
-        let dashImportStop = false;
+        // Closing the dialog, in whatever way, stops the run after the pack at work.
 
-        // While the import runs the form is locked (what is being imported cannot
-        // change half-way), and the progress list follows the newest line.
-        function dashLockInputs(locked) {
-            ['dashUrl', 'dashUser', 'dashPass', 'dashVerify'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = locked;
-            });
+        // What the dashboard form holds, or null after saying what is missing: the typed password then stays.
+        function dashForm(action, out) {
+            const v = id => (document.getElementById(id) || {}).value || '';
+            const form = { action: action, url: v('dashUrl'), username: v('dashUser'), password: v('dashPass'),
+                           verify_tls: !!(document.getElementById('dashVerify') || {}).checked, lang: packUiLang() };
+            if (form.username && form.password) {
+                document.getElementById('dashPass').value = '';
+                return form;
+            }
+            out.innerHTML = '<div class="alert alert-error">' + escapeHtml('Enter the user name and password of a dashboard user') + '</div>';
+            return null;
         }
-        function dashScrollRows() {
-            const list = document.querySelector('#dashResult .dash-progress-rows');
-            if (list) list.scrollTop = list.scrollHeight;
+
+        // While a request runs the form is locked: it cannot be sent twice, and what is being
+        // imported cannot change half-way. Returns the function that unlocks this same form.
+        function dashLock() {
+            const els = ['dashUrl', 'dashUser', 'dashPass', 'dashVerify', 'dashImportBtn'].map(id => document.getElementById(id)).filter(Boolean);
+            els.forEach(el => { el.disabled = true; });
+            return () => els.forEach(el => { el.disabled = false; });
         }
 
         async function submitAllPackDashboards() {
-            const out = document.getElementById('dashResult');
-            const btn = document.getElementById('dashImportBtn');
-            const creds = {
-                action: 'import',
-                url: (document.getElementById('dashUrl') || {}).value || '',
-                username: (document.getElementById('dashUser') || {}).value || '',
-                password: (document.getElementById('dashPass') || {}).value || '',
-                verify_tls: !!(document.getElementById('dashVerify') || {}).checked,
-                lang: packUiLang(),
+            const box = document.getElementById('dashResult');
+            const creds = dashForm('import', box);
+            if (!creds) return;
+            const unlock = dashLock();
+            const scrollRows = () => {  // the progress list follows the newest line
+                const list = box.querySelector('.dash-progress-rows');
+                if (list) list.scrollTop = list.scrollHeight;
             };
-            const pass = document.getElementById('dashPass');
-            if (pass) pass.value = '';
-            if (!creds.username || !creds.password) {
-                if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml('Enter the user name and password of a dashboard user') + '</div>';
-                return;
-            }
-            const info = await api('/packs/dashboards');
+            const info = await apiTry('/packs/dashboards');
             const packs = (info && info.packs) || [];
             if (!packs.length) {
-                if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((info && info.error) || 'No installed pack has a dashboard') + '</div>';
+                unlock();
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((info && info.error) || 'No installed pack has a dashboard') + '</div>';
                 return;
             }
-            dashImportStop = false;
-            if (btn) btn.disabled = true;
-            dashLockInputs(true);
             const rows = [];
             let done = 0, failed = 0, stopped = '';
             const draw = (i, current) => {
-                const box = document.getElementById('dashResult');
-                if (!box) return;
                 box.innerHTML = (current ? '<div class="dash-progress-text">' + escapeHtml('Importing ' + current + ' (' + (i + 1) + ' of ' + packs.length + ')') + '</div>' : '') +
                     '<div class="dash-progress"><div class="dash-progress-bar" style="width:' + Math.round(100 * i / packs.length) + '%"></div></div>' +
                     '<div class="dash-progress-rows">' + rows.join('') + '</div>';
-                dashScrollRows();
+                scrollRows();
             };
             for (let i = 0; i < packs.length; i++) {
-                if (dashImportStop) { stopped = 'Stopped after ' + i + ' of ' + packs.length + ' dashboards.'; break; }
+                if (!stillOpen(box)) break;
                 draw(i, packs[i]);
-                let d = null;
-                try {
-                    d = await api('/packs/' + encodeURIComponent(packs[i]) + '/dashboard', 'POST', creds);
-                } catch (e) {
-                    d = { error: 'Request failed', scope: 'login' };
-                }
-                if (d && d.scope === 'login') { stopped = d.error || 'Request failed'; break; }
-                const ok = d && !d.error;
+                const d = await apiTry('/packs/' + encodeURIComponent(packs[i]) + '/dashboard', 'POST', creds);
+                if (d.scope === 'login' || !isBackendConnected) { stopped = d.error || 'Request failed'; break; }
+                const ok = !d.error;
                 if (ok) done++; else failed++;
                 rows.push('<div style="font-family:monospace;font-size:12px;">' +
                     (ok ? '<span style="color:var(--success);">OK</span> ' : '<span style="color:var(--danger);">FAILED</span> ') +
                     escapeHtml(packs[i]) + (ok ? '' : ': ' + escapeHtml((d && d.error) || 'Request failed')) + '</div>');
             }
             creds.password = '';
-            if (btn) btn.disabled = false;
-            dashLockInputs(false);
-            if (dashImportStop) return;
-            const box = document.getElementById('dashResult');
-            if (!box) return;
+            unlock();
+            if (!stillOpen(box)) {
+                showToast('Stopped after ' + done + ' of ' + packs.length + ' dashboards.', 'warning');
+                return;
+            }
             let base = creds.url;
             while (base.endsWith('/')) base = base.slice(0, -1);
             const message = 'Imported ' + done + ' of ' + packs.length + ' dashboards.';
             showToast(stopped ? stopped : message, stopped ? 'error' : (failed ? 'warning' : 'success'));
             box.innerHTML = (stopped ? '<div class="alert alert-error">' + escapeHtml(stopped) + '</div>' : '') +
                 '<div class="alert ' + (stopped || failed ? 'alert-warning' : 'alert-success') + '">' + escapeHtml(message) +
-                (done ? ' <a target="_blank" rel="noopener" href="' + escapeHtml(base + '/app/dashboards#/list?filter=jt') + '">Open the dashboard list</a>' : '') + '</div>' +
+                (done ? ' <a target="_blank" rel="noopener" href="' + escapeHtml(base) + '/app/dashboards#/list?filter=jt">Open the dashboard list</a>' : '') + '</div>' +
                 '<div class="dash-progress"><div class="dash-progress-bar" style="width:' + Math.round(100 * (done + failed) / packs.length) + '%"></div></div>' +
                 '<div class="dash-progress-rows">' + rows.join('') + '</div>';
-            dashScrollRows();
+            scrollRows();
         }
 
         // Importing needs a dashboard (indexer) user, not the Wazuh API account the
         // tool is logged in with. The password is sent with this one request only.
         async function showPackDashboard(packId, action) {
-            const info = await api('/packs/' + encodeURIComponent(packId) + '/dashboard');
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const info = await apiTry('/packs/' + encodeURIComponent(packId) + '/dashboard');
+            if (!stillOpen(mine)) return;
             if (!info || info.error) { showToast((info && info.error) || 'Failed to load the dashboard', 'error'); return; }
             const url = (info.imported && info.imported.url) || info.default_url || '';
             const field = 'width:100%;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;';
@@ -10117,31 +10462,26 @@ HTML_TEMPLATE = '''
                 '<p style="color:var(--text-muted);font-size:12px;">A dashboard user such as admin: the Wazuh API account does not work there. The password is used for this request only and is not stored.</p>' +
                 '<div id="dashResult"></div>';
             showModal(action === 'remove' ? 'Remove dashboard' : 'Import dashboard', body,
-                '<button class="btn ' + (action === 'remove' ? 'btn-danger' : 'btn-primary') + '" onclick="submitPackDashboard(\\'' + escapeHtml(packId) + '\\', \\'' + action + '\\')">' +
+                '<button class="btn ' + (action === 'remove' ? 'btn-danger' : 'btn-primary') + '" id="dashImportBtn" onclick="submitPackDashboard(\\'' + escapeHtml(packId) + '\\', \\'' + action + '\\')">' +
                 (action === 'remove' ? 'Remove' : 'Import') + '</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', false);
         }
 
         async function submitPackDashboard(packId, action) {
             const out = document.getElementById('dashResult');
-            const payload = {
-                action: action,
-                url: (document.getElementById('dashUrl') || {}).value || '',
-                username: (document.getElementById('dashUser') || {}).value || '',
-                password: (document.getElementById('dashPass') || {}).value || '',
-                verify_tls: !!(document.getElementById('dashVerify') || {}).checked,
-                lang: packUiLang(),
-            };
-            if (out) out.innerHTML = '<div class="loading"><div class="spinner"></div>Working...</div>';
-            const data = await api('/packs/' + encodeURIComponent(packId) + '/dashboard', 'POST', payload);
-            const pass = document.getElementById('dashPass');
-            if (pass) pass.value = '';
-            if (!data || data.error) {
-                if (out) out.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Request failed') + '</div>';
+            const payload = dashForm(action, out);
+            if (!payload) return;
+            const unlock = dashLock();
+            out.innerHTML = '<div class="loading"><div class="spinner"></div>Working...</div>';
+            const data = await apiTry('/packs/' + encodeURIComponent(packId) + '/dashboard', 'POST', payload);
+            unlock();
+            if (data.error) {
+                if (!stillOpen(out)) showToast(data.error, 'error', 8000);
+                out.innerHTML = '<div class="alert alert-error">' + escapeHtml(data.error) + '</div>';
                 return;
             }
             showToast(data.message || 'Done', 'success');
-            if (out) out.innerHTML = '<div class="alert alert-success">' + escapeHtml(data.message || '') +
+            out.innerHTML = '<div class="alert alert-success">' + escapeHtml(data.message || '') +
                 (data.link ? ' <a target="_blank" rel="noopener" href="' + escapeHtml(data.link) + '">Open dashboard</a>' : '') + '</div>';
         }
 
@@ -10166,7 +10506,7 @@ HTML_TEMPLATE = '''
         async function loadPackAr(packId) {
             const box = document.getElementById('packArBox');
             if (!box) return;
-            const d = await api('/packs/' + encodeURIComponent(packId) + '/active-response');
+            const d = await apiTry('/packs/' + encodeURIComponent(packId) + '/active-response');
             if (!box.isConnected) return;
             if (!d || d.error) {
                 box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
@@ -10265,8 +10605,10 @@ HTML_TEMPLATE = '''
         }
 
         async function disablePackAr(packId, arId) {
-            if (!await showConfirm('Switch off this response on every node? Addresses it has already blocked are released when their block time runs out.')) return;
-            applyPackAr(packId, arId, false);
+            const back = keepModal();
+            const yes = await showConfirm('Switch off this response on every node? Addresses it has already blocked are released when their block time runs out.');
+            back();
+            if (yes) applyPackAr(packId, arId, false);
         }
 
         async function applyPackAr(packId, arId, enabled, localOnly) {
@@ -10278,29 +10620,67 @@ HTML_TEMPLATE = '''
                 if (a) payload.agent_id = a.value.trim();
             }
             if (localOnly) payload.local_only = true;
-            const res = await api('/packs/' + encodeURIComponent(packId) + '/active-response/' + encodeURIComponent(arId), 'POST', payload);
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const buttons = [...document.querySelectorAll('#modalFooter .btn-danger, #packArBox button')].filter(b => !b.disabled);
+            buttons.forEach(b => { b.disabled = true; });
+            const res = await apiTry('/packs/' + encodeURIComponent(packId) + '/active-response/' + encodeURIComponent(arId), 'POST', payload);
+            buttons.forEach(b => { b.disabled = false; });
             if (!res || res.error) {
-                if (res && res.local_only_possible && !localOnly &&
-                        await showConfirm((res.error || '') + ' Apply it to this manager only?', true)) {
-                    return applyPackAr(packId, arId, enabled, true);
+                if (res && res.local_only_possible && !localOnly && stillOpen(mine)) {
+                    const why = (res.unreachable || []).map(n => '\\n' + escapeHtml(n.node + ': ' + (n.error || ''))).join('');
+                    if (await askOver(escapeHtml(res.error || '') + ' Apply it to this manager only?' + why)) return applyPackAr(packId, arId, enabled, true);
+                    return;
                 }
                 const extra = res && res.problems && res.problems.length ? ' ' + res.problems.slice(0, 3).join(' / ') : '';
                 showToast(((res && res.error) || 'Failed') + extra, 'error', 12000);
                 return;
             }
             showToast(res.message || 'Done', 'success', 10000);
-            showPackDetail(packId);
+            if (stillOpen(mine)) showPackDetail(packId);
         }
 
-        async function installPack(packId, force) {
-            if (!force && !await showConfirm('Install pack "' + packId + '"? Files are backed up and rolled back if the ruleset fails to validate.')) return;
+        // One change of a pack at a time: installing, updating and removing write the same files and record.
+        const packsAtWork = new Set();
+        function packBusy(ids) {
+            if (!ids.some(id => packsAtWork.has(id))) return false;
+            showToast('This pack is still being changed. Wait until that is finished.', 'warning');
+            return true;
+        }
+        async function packChange(packId, path, method, data) {
+            packsAtWork.add(packId);
+            try { return await apiTry('/packs/' + encodeURIComponent(packId) + path, method, data); }
+            finally { packsAtWork.delete(packId); }
+        }
+
+        // The rules of a 409 answer with the file that holds each, as HTML for showConfirm().
+        function packConflictText(r) {
+            const files = r.conflict_files || {};
+            return r.conflicts.slice(0, 8).map(id => escapeHtml(id + (files[id] ? ' (' + files[id] + ')' : ''))).join(', ');
+        }
+
+        // A question that comes with a late answer: whatever dialog is open by then returns afterwards.
+        async function askOver(message) {
+            const back = keepModal();
+            const yes = await showConfirm(message, true);
+            back();
+            return yes;
+        }
+
+        async function installPack(packId, force, localOnly) {
+            if (packBusy([packId])) return;
+            if (!force && !localOnly && !await showConfirm('Install pack "' + packId + '"? Files are backed up and rolled back if the ruleset fails to validate.')) return;
             showToast('Installing...', 'info');
-            const result = await api('/packs/' + encodeURIComponent(packId) + '/install', 'POST', force ? { force: true } : {});
+            const result = await packChange(packId, '/install', 'POST', Object.assign(force ? { force: true } : {}, localOnly ? { local_only: true } : {}));
             if (!result || result.error) {
                 if (result && result.conflicts) {
-                    if (await showConfirm('Rule ID conflict: ' + result.conflicts.slice(0, 8).join(', ') +
-                            '. Install anyway and overwrite?', true)) {
-                        return installPack(packId, true);
+                    if (await askOver('Rule ID conflict: ' + packConflictText(result) + '. Install anyway and overwrite?')) {
+                        return installPack(packId, true, localOnly);
+                    }
+                    return;
+                }
+                if (result && /local_only/.test(result.error || '') && !localOnly) {
+                    if (await askOver('Some cluster nodes could not be reached. Install on this node only, and declare the lists on the others later?')) {
+                        return installPack(packId, force, true);
                     }
                     return;
                 }
@@ -10337,9 +10717,9 @@ HTML_TEMPLATE = '''
         async function updatePack(packId) {
             showModal('Update pack', '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
-            const plan = await api('/packs/' + encodeURIComponent(packId) + '/update');
-            const body = document.getElementById('modalBody');
-            if (!body) return;
+            const body = document.getElementById('modalBody'), mine = body.firstElementChild;
+            const plan = await apiTry('/packs/' + encodeURIComponent(packId) + '/update');
+            if (!stillOpen(mine)) return;
             if (!plan || plan.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((plan && plan.error) || 'Failed to load') + '</div>';
                 return;
@@ -10405,22 +10785,31 @@ HTML_TEMPLATE = '''
                 const box = document.getElementById('packOverwrite');
                 opts = { overwrite_modified: !!(box && box.checked) };
             }
+            if (packBusy([packId])) return;
+            const go = document.getElementById('packUpdateGo');
+            if (go) go.disabled = true;
             showToast('Updating...', 'info');
-            const r = await api('/packs/' + encodeURIComponent(packId) + '/update', 'POST', opts);
+            const r = await packChange(packId, '/update', 'POST', opts);
+            if (go) go.disabled = false;
             if (!r || r.error) {
                 if (r && r.conflicts) {
-                    if (await showConfirm('Rule ID conflict: ' + r.conflicts.slice(0, 8).join(', ') + '. Update anyway?', true)) {
+                    if (await askOver('Rule ID conflict: ' + packConflictText(r) + '. Update anyway?')) {
                         return applyPackUpdate(packId, Object.assign({}, opts, { force: true }));
                     }
                     return;
                 }
                 if (r && /local_only/.test(r.error || '') && !opts.local_only) {
-                    if (await showConfirm('Some cluster nodes could not be reached. Update on this node only, and declare the lists on the others later?', true)) {
+                    if (await askOver('Some cluster nodes could not be reached. Update on this node only, and declare the lists on the others later?')) {
                         return applyPackUpdate(packId, Object.assign({}, opts, { local_only: true }));
                     }
                     return;
                 }
                 showToast((r && r.error) || 'Update failed', 'error', 10000);
+                return;
+            }
+            if (!stillOpen(go)) {  // closed meanwhile: a notice, the dialog now open is another one
+                showToast('Updated ' + packId + ' to ' + r.to + '. Reload the ruleset on every node for the new rules to take effect.', 'success', 8000);
+                refreshPacks();
                 return;
             }
             let html = '<div class="pack-detail"><div class="alert alert-success">' +
@@ -10478,7 +10867,7 @@ HTML_TEMPLATE = '''
         }
 
         let aiView = null;
-        let aiIncidents = [];
+        let aiIncidents = [], aiIncSeq = 0, aiCaseSeq = 0, aiIncFailed = false;
         const aiWatching = {};
 
         function setAIView(v) {
@@ -10558,6 +10947,11 @@ HTML_TEMPLATE = '''
             if (!aiPatch || force) box.innerHTML = '<div class="loading"><div class="spinner"></div>' + (force ? 'Reading the vulnerability state...' : 'Loading...') + '</div>';
             const d = force ? await api('/ai/patch/refresh', 'POST', {}) : await api('/ai/patch');
             if (!box.isConnected || aiView !== 'patch') return;
+            if (force && aiPatch && (!d || d.error)) {       // the plan read before is still good
+                showToast((d && d.error) || 'Failed to load', 'error', 8000);
+                drawAIPatch();
+                return;
+            }
             if (!d || d.error) {
                 box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>' +
                     '<button class="btn btn-secondary btn-sm" onclick="setAIView(' + "'settings'" + ')"><svg class="icon"><use href="#icon-settings"/></svg>Settings</button>';
@@ -10752,7 +11146,7 @@ HTML_TEMPLATE = '''
         }
 
         // ---- cases (lib/ai_cases.py) and their investigations (lib/ai_investigate.py)
-        let aiCaseTimer = null;
+        let aiCaseTimer = null, aiCaseMisses = 0;
 
         // "malicious / high" from a time line row -> the same words the analyses use
         function aiTimelineVerdict(text) {
@@ -10848,8 +11242,9 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('aiCaseBox');
             if (!box) return;
             const st = (document.getElementById('aiCaseStatus') || {}).value || 'open';
+            const seq = ++aiCaseSeq;
             const d = await api('/ai/cases?status=' + encodeURIComponent(st) + (refresh ? '&refresh=1' : ''));
-            if (!document.getElementById('aiCaseBox')) return;
+            if (seq !== aiCaseSeq || !document.getElementById('aiCaseBox')) return;
             if (!d || (d.error && !d.cases)) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             const cases = d.cases || [];
             box.innerHTML = (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') + aiGrid('aiCaseTable', [
@@ -10874,9 +11269,12 @@ HTML_TEMPLATE = '''
         }
 
         async function drawAICase(id) {
-            const d = await api('/ai/cases/' + id);
+            const d = await api('/ai/cases/' + id).catch(() => null);
             const body = document.getElementById('modalBody');
             if (!body || body.getAttribute('data-ai-case') !== String(id)) return;
+            // one lost answer while an investigation runs does not end the live view
+            if ((!d || !d.case) && aiCaseTimer && aiCaseMisses++ < 5) { aiCaseTimer = setTimeout(() => drawAICase(id), 2000); return; }
+            aiCaseMisses = 0;
             if (!d || !d.case) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             const c = d.case;
             const inv = (d.investigations || [])[0];
@@ -11002,7 +11400,9 @@ HTML_TEMPLATE = '''
             } else {
                 const body = document.getElementById('modalBody');
                 const clone = body.cloneNode(true);
-                clone.querySelectorAll('button, .ai-followups, a[onclick]').forEach(e => e.replaceWith(document.createTextNode(e.textContent || '')));
+                clone.querySelectorAll('svg, .ai-followups').forEach(e => e.remove());        // symbols and buttons of this page
+                clone.querySelectorAll('button, a[onclick]').forEach(e => e.replaceWith(document.createTextNode(e.textContent || '')));
+                clone.querySelectorAll('[onclick]').forEach(e => e.removeAttribute('onclick'));
                 const css = 'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1f2328;line-height:1.7;font-size:14px}' +
                     'table{border-collapse:collapse;width:100%;margin:8px 0 14px}th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;vertical-align:top}th{background:#f6f8fa}' +
                     'h1{font-size:20px}h4{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #d0d7de;padding-bottom:4px}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;color:#0a3069}' +
@@ -11032,12 +11432,13 @@ HTML_TEMPLATE = '''
             let reason = '';
             if (action === 'close') {
                 const ok = await showConfirm('Close this case? It stays in the closed list with your name.', true);
-                if (!ok) return;
+                if (!ok) { showAICase(id); return; }  // the question took the place of the case
             }
             const r = await api('/ai/cases/' + id + '/state', 'POST', { action: action, reason: reason });
-            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
-            drawAICase(id);
-            loadAICases();
+            const failed = !r || r.error;
+            if (failed) showToast((r && r.error) || 'Request failed', 'error', 8000);
+            if (action === 'close') showAICase(id); else drawAICase(id);
+            if (!failed) loadAICases();
         }
 
         async function aiIntelLookup(value) {
@@ -11068,8 +11469,8 @@ HTML_TEMPLATE = '''
                      rejected: 'Rejected', expired: 'Expired' }[st] || st;
         }
 
-        function aiPropRows(rows) {
-            return aiGrid('aiPropTable', [
+        function aiPropRows(rows, id) {
+            return aiGrid(id || 'aiPropTable', [
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: p => Number(p.ts), cell: p => escapeHtml(aiTime(p.ts)) },
                 { key: 'what', label: 'Response', cls: 'ai-nowrap', sort: p => p.action, cell: p => '<strong>' + escapeHtml(aiPropText(p).title) + '</strong>' },
                 { key: 'target', label: 'Target', cls: 'ai-mono', sort: p => aiPropText(p).detail, cell: p => '<span style="word-break:break-all;">' + escapeHtml(aiPropText(p).detail) + '</span>' },
@@ -11089,7 +11490,8 @@ HTML_TEMPLATE = '''
             if (!box) return;
             const d = await api('/ai/proposals');
             if (!document.getElementById('aiPropBox')) return;
-            const rows = ((d && d.proposals) || []).filter(p => p.status === 'proposed' || (Date.now() / 1000 - (p.decided_ts || p.ts)) < 86400).slice(0, 20);
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const rows = (d.proposals || []).filter(p => p.status === 'proposed' || (Date.now() / 1000 - (p.decided_ts || p.ts)) < 86400).slice(0, 20);
             if (!rows.length) { box.innerHTML = ''; return; }
             box.innerHTML = aiCard('Proposed responses', '<p class="pack-lead">Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).</p>' + aiPropRows(rows), 'bell');
         }
@@ -11110,19 +11512,23 @@ HTML_TEMPLATE = '''
         }
 
         async function verifyAIProposal(id) {
+            const from = document.getElementById('modalBody').getAttribute('data-ai-analysis');
             const r = await api('/ai/proposals/' + id + '/verify', 'POST', {});
             if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
             loadAIProposals();
+            if (from && document.getElementById('modalBody').getAttribute('data-ai-analysis') === from) showAIAnalysis(Number(from));
         }
 
         async function decideAIProposal(id, approve) {
-            if (approve && !(await showConfirm('Run this response now? It runs on the agent through the Wazuh API with your account.', true))) return;
+            const from = document.getElementById('modalBody').getAttribute('data-ai-analysis');      // pressed in the dialog of an analysis
+            const back = () => { if (from && !document.getElementById('modal').classList.contains('show')) showAIAnalysis(Number(from)); };
+            if (approve && !(await showConfirm('Run this response now? It runs on the agent through the Wazuh API with your account.', true))) { back(); return; }
             const r = await api('/ai/proposals/' + id + '/' + (approve ? 'approve' : 'reject'), 'POST', {});
             if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
             else showToast(approve ? 'Sent to the agent' : 'Rejected', 'success');
             loadAIProposals();
-            const body = document.getElementById('modalBody');
-            if (body && body.getAttribute('data-ai-analysis')) showAIAnalysis(Number(body.getAttribute('data-ai-analysis')));
+            if (approve) back();                      // the question took the place of the dialog
+            else if (from && document.getElementById('modalBody').getAttribute('data-ai-analysis') === from) showAIAnalysis(Number(from));
         }
 
         // Markdown in AI analyses (the AI chat has its own renderer, /static/ai_chat.js)
@@ -11194,9 +11600,11 @@ HTML_TEMPLATE = '''
             box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
             const h = (document.getElementById('aiHours') || {}).value || 24;
             const l = (document.getElementById('aiMinLevel') || {}).value || 10;
+            const seq = ++aiIncSeq;
             const d = await api('/ai/incidents?hours=' + encodeURIComponent(h) + '&min_level=' + encodeURIComponent(l));
-            if (!document.getElementById('aiIncBox')) return;
-            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            if (seq !== aiIncSeq || !document.getElementById('aiIncBox')) return;     // an older answer that came late
+            aiIncFailed = !d || !!d.error;
+            if (aiIncFailed) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             aiIncidents = d.incidents || [];
             aiIncidents.forEach((r, i) => { r._i = i; });
             const sel = document.getElementById('aiIncAgent');
@@ -11212,7 +11620,7 @@ HTML_TEMPLATE = '''
 
         function drawAIIncidents() {
             const box = document.getElementById('aiIncBox');
-            if (!box) return;
+            if (!box || aiIncFailed) return;          // the error stays on screen, not the rows read before it
             const q = ((document.getElementById('aiIncSearch') || {}).value || '').trim().toLowerCase();
             const ag = (document.getElementById('aiIncAgent') || {}).value || '';
             const vd = (document.getElementById('aiIncVerdict') || {}).value || '';
@@ -11270,7 +11678,8 @@ HTML_TEMPLATE = '''
             if (!box) return;
             const d = await api('/ai/analyses');
             if (!document.getElementById('aiAnaBox')) return;
-            const rows = (d && d.analyses) || [];
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const rows = d.analyses || [];
             box.innerHTML = aiGrid('aiAnaTable', [
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: a => Number(a.ts), cell: a => escapeHtml(aiTime(a.ts)) },
                 { key: 'rule', label: 'Rule', cls: 'ai-nowrap ai-mono', sort: a => Number(a.rule_id), cell: a => escapeHtml(a.rule_id) },
@@ -11348,18 +11757,21 @@ HTML_TEMPLATE = '''
         function watchAIAnalysis(id) {
             if (aiWatching[id]) return;
             aiWatching[id] = Date.now();
+            let misses = 0;
             const tick = async () => {
-                const a = await api('/ai/analyses/' + id);
+                let a = null;
+                try { a = await api('/ai/analyses/' + id); } catch (e) { a = null; }
                 const shown = () => { const b = document.getElementById('modalBody'); return !!b && b.getAttribute('data-ai-analysis') === String(id); };
                 if (a && a.status === 'running' && Date.now() - aiWatching[id] < 900000) {
                     if (shown()) renderAIAnalysis(a);
+                    misses = 0;
                     setTimeout(tick, shown() ? 1000 : 5000);    // once a second while someone watches it
                     return;
                 }
+                if ((!a || !a.status) && misses++ < 5) { setTimeout(tick, 2000); return; }      // one lost answer does not end it
                 delete aiWatching[id];
-                const body = document.getElementById('modalBody');
-                if (body && body.getAttribute('data-ai-analysis') === String(id) && a && !a.error_http) renderAIAnalysis(a);
-                if (document.getElementById('aiAnaBox')) { loadAIAnalyses(); loadAIIncidents(); }
+                if (shown() && a && a.status) renderAIAnalysis(a);
+                if (document.getElementById('aiAnaBox')) { loadAIAnalyses(); loadAIIncidents(); loadAIProposals(); }
             };
             setTimeout(tick, 1000);
         }
@@ -11370,7 +11782,8 @@ HTML_TEMPLATE = '''
             const body = document.getElementById('modalBody');
             if (body) body.setAttribute('data-ai-analysis', String(id));
             const a = await api('/ai/analyses/' + id);
-            if (!a || a.error && !a.status) { if (body) body.innerHTML = '<div class="alert alert-error">' + escapeHtml((a && a.error) || 'Failed to load') + '</div>'; return; }
+            if (!body || body.getAttribute('data-ai-analysis') !== String(id)) return;     // closed, or another one opened
+            if (!a || a.error && !a.status) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((a && a.error) || 'Failed to load') + '</div>'; return; }
             renderAIAnalysis(a);
             if (a.status === 'running') watchAIAnalysis(id);
         }
@@ -11421,8 +11834,10 @@ HTML_TEMPLATE = '''
                 '</div>';
             api('/ai/proposals?analysis_id=' + Number(a.id)).then(d => {
                 const box = document.getElementById('aiAnaProps');
-                const rows = (d && d.proposals) || [];
-                if (box && rows.length) box.innerHTML = '<h4 class="pack-h">Proposed responses</h4>' + aiPropRows(rows);
+                if (!box || body.getAttribute('data-ai-analysis') !== String(a.id)) return;     // another analysis is open now
+                if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+                const rows = d.proposals || [];
+                if (rows.length) box.innerHTML = '<h4 class="pack-h">Proposed responses</h4>' + aiPropRows(rows, 'aiAnaPropTable');
             });
         }
 
@@ -11854,7 +12269,7 @@ HTML_TEMPLATE = '''
             saveAISettings({ intel: {
                 misp: { enabled: on('aiMispOn'), url: v('aiMispUrl'), api_key: v('aiMispKey'), fingerprint: v('aiMispFp'), verify_ssl: on('aiMispVerify') },
                 cortex: { enabled: on('aiCortexOn'), url: v('aiCortexUrl'), api_key: v('aiCortexKey'), fingerprint: v('aiCortexFp'), verify_ssl: on('aiCortexVerify'),
-                          max_per_day: parseInt(v('aiCortexMax'), 10) || 0, wait_seconds: parseInt(v('aiCortexWait'), 10) || 60,
+                          max_per_day: aiNum('aiCortexMax'), wait_seconds: parseInt(v('aiCortexWait'), 10) || 60,
                           analyzers: v('aiCortexAn').split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean) } },
                 investigation_max_rounds: parseInt(v('aiInvRounds'), 10) || 8 });
         }
@@ -11891,13 +12306,17 @@ HTML_TEMPLATE = '''
         }
 
         function saveAIChat() {
-            const v = id => (document.getElementById(id) || {}).value;
-            saveAISettings({ chat_max_rounds: Number(v('aiChatRounds')), chat_max_range_days: Number(v('aiChatRange')),
-                             chat_retention_days: Number(v('aiChatKeep')), dashboard_url: (v('aiDashUrl') || '').trim() });
+            saveAISettings({ chat_max_rounds: aiNum('aiChatRounds'), chat_max_range_days: aiNum('aiChatRange'),
+                             chat_retention_days: aiNum('aiChatKeep'), dashboard_url: ((document.getElementById('aiDashUrl') || {}).value || '').trim() });
+        }
+        // The number in a field; an emptied field is left out of the request, so the stored value stays.
+        function aiNum(id) {
+            const n = parseInt((document.getElementById(id) || {}).value, 10);
+            return isNaN(n) ? undefined : n;
         }
 
         function saveAIAuto() {
-            const n = id => parseInt((document.getElementById(id) || {}).value || '0', 10) || 0;
+            const n = aiNum;
             saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
                              analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
                              auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'),
@@ -11910,7 +12329,11 @@ HTML_TEMPLATE = '''
             if (!box) return;
             const d = await api('/ai/service');
             if (!document.getElementById('aiServiceBox')) return;
-            if (!d || !d.configured) {
+            if (!d || (d.error && !('configured' in d))) {
+                box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
+                return;
+            }
+            if (!d.configured) {
                 box.innerHTML = '<p class="pack-lead">No service account yet' + (aiData.settings.auto_block ? ': automatic blocks cannot run.' : '.') + '</p>' +
                     '<button class="btn btn-success btn-sm" onclick="changeAIService(true)"><svg class="icon"><use href="#icon-plus"/></svg><span>Create the service account</span></button>';
                 return;
@@ -11963,7 +12386,8 @@ HTML_TEMPLATE = '''
             if (!box) return;
             const d = await api('/ai/audit');
             if (!document.getElementById('aiAuditBox')) return;
-            const rows = ((d && d.entries) || []).slice(0, 30);
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const rows = (d.entries || []).slice(0, 30);
             box.innerHTML = aiGrid('aiAuditTable', [
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => Number(r.ts), cell: r => escapeHtml(aiTime(r.ts)) },
                 { key: 'user', label: 'User', cls: 'ai-nowrap', sort: r => String(r.user || ''), cell: r => escapeHtml(r.user) },
@@ -12008,15 +12432,45 @@ HTML_TEMPLATE = '''
             const r = await api('/ai/settings', 'POST', changes);
             if (!r || r.error) {
                 showToast((r && r.error) || 'Save failed', 'error', 8000);
-                refreshAI();
+                Object.keys(AI_SWITCHES).forEach(id => {     // the form stays as it was typed; only a refused switch goes back
+                    const el = document.getElementById(id);
+                    if (el && AI_SWITCHES[id] in changes) el.checked = !!aiData.settings[AI_SWITCHES[id]];
+                });
                 return false;
             }
             aiData.settings = r.settings;
-            renderAI();
-            loadAIIndexer();
-            loadAIAudit();
+            aiRedraw(changes);
             showToast('Saved', 'success');
             return true;
+        }
+        const AI_SWITCHES = { aiEnabled: 'enabled', aiChatEnabled: 'chat_enabled', aiCompact: 'compact_history', aiMcp: 'mcp_enabled' };
+        // the fields that belong to each group of settings: these show the stored values after a save
+        const AI_SAVED_FIELDS = { websearch: /^aiWs/, cve_lookup: /^aiCve/, intel: /^ai(Misp|Cortex|InvRounds)/, chat_max_rounds: /^ai(Chat(Rounds|Range|Keep)|DashUrl)$/,
+            analysis_enabled: /^ai(Auto|Block|Close|Esc)/, site_context: /^aiSiteContext$/, never_block: /^aiNeverBlock$/, own_addresses: /^aiOwnAddr$/,
+            daily_tokens: /^ai(User)?(Daily|Monthly)$/ };
+        // Draws the settings again and puts back what was typed in the other sections and is not saved yet.
+        function aiRedraw(changes) {
+            const skip = Object.keys(changes || {}).map(k => AI_SAVED_FIELDS[k]).filter(Boolean);
+            const n = (changes || {}).notify;
+            if (n) skip.push(n.channels ? new RegExp('^aiN_(' + Object.keys(n.channels).join('|') + ')_') : /^aiNotify/);
+            const key = el => el.id || (el.classList.contains('aiNotifyVerdict') ? 'aiNotifyVerdict:' + el.value : '');
+            const fields = () => Array.from(document.querySelectorAll('#aiContent input, #aiContent textarea, #aiContent select')).filter(el => key(el) && !(el.id in AI_SWITCHES));
+            const typed = {};
+            fields().forEach(el => {
+                if (skip.some(re => re.test(key(el)))) return;
+                if (el.type === 'checkbox') { if (el.checked !== el.defaultChecked) typed[key(el)] = el.checked; }
+                else if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; if (o && !o.defaultSelected && (el.selectedIndex || el.querySelector('option[selected]'))) typed[key(el)] = el.value; }
+                else if (el.value !== el.defaultValue) typed[key(el)] = el.value;
+            });
+            renderAI();
+            fields().forEach(el => {
+                if (!(key(el) in typed)) return;
+                const v = typed[key(el)];
+                if (el.type === 'checkbox') el.checked = v;
+                else if (el.tagName !== 'SELECT' || Array.from(el.options).some(o => o.value === v)) el.value = v;
+            });
+            loadAIIndexer();
+            loadAIAudit();
         }
 
         function saveAILimits() {
@@ -12106,7 +12560,7 @@ HTML_TEMPLATE = '''
 
         function knownForm() {
             const v = id => ((document.getElementById(id) || {}).value || '').trim();
-            return { rule: v('kbRule') || '*', agent: v('kbAgent') || '*', condition: v('kbCond'), reason: v('kbReason'), until: knownUntil(v('kbUntil')) };
+            return { rule: v('kbRule'), agent: v('kbAgent'), condition: v('kbCond'), reason: v('kbReason'), until: knownUntil(v('kbUntil')) };
         }
 
         async function testKnownRule() {
@@ -12131,7 +12585,7 @@ HTML_TEMPLATE = '''
             const x = aiKnownRules[i];
             if (!x) return;
             const r = await api('/ai/known', 'POST', { action: 'toggle', id: x.id, enabled: !!on });
-            if (!r || r.error) { showToast((r && r.error) || 'Save failed', 'error', 8000); return; }
+            if (!r || r.error) { showToast((r && r.error) || 'Save failed', 'error', 8000); if (document.getElementById('aiKnownTable')) aiRedraw(); return; }
             aiKnownChanged(r.rules);
         }
 
@@ -12147,13 +12601,15 @@ HTML_TEMPLATE = '''
             aiKnownRules = rules || [];
             if (aiData && aiData.settings) aiData.settings.known_benign = aiKnownRules;
             showToast('Saved', 'success');
-            if (document.getElementById('aiKnownTable')) renderAI();
+            if (document.getElementById('aiKnownTable')) aiRedraw();
             if (document.getElementById('aiIncBox')) loadAIIncidents();
         }
 
-        function showLLMServerModal(i) {
-            const cur = i >= 0 ? aiData.settings.llm_servers[i] : { name: '', url: 'http://', model: '', api_key: '', timeout_seconds: 300,
-                temperature: 0.2, context_tokens: 0, max_output_tokens: 0, daily_tokens: 0, monthly_tokens: 0, allow_external: false };
+        function showLLMServerModal(i, typed) {        // typed: the form comes back as it was
+            llmSeq++;
+            llmLoading = false;
+            const cur = typed || (i >= 0 ? aiData.settings.llm_servers[i] : { name: '', url: 'http://', model: '', api_key: '', timeout_seconds: 300,
+                temperature: 0.2, context_tokens: 0, max_output_tokens: 0, daily_tokens: 0, monthly_tokens: 0, allow_external: false });
             const t = (id, v, type, ph) => '<input type="' + (type || 'text') + '" id="' + id + '" value="' + escapeHtml(String(v == null ? '' : v)) + '"' +
                 (ph ? ' placeholder="' + escapeHtml(ph) + '"' : '') + ' autocomplete="off">';
             llmFacts = null;
@@ -12190,7 +12646,7 @@ HTML_TEMPLATE = '''
             ['llmCtx', 'llmMaxOut'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', llmTokenInfo); });
             llmKindShow();
             llmTokenInfo();
-            if (/^https?:[/][/][^/]+/.test(cur.url || '')) loadLLMModels(i);
+            if (!typed && /^https?:[/][/][^/]+/.test(cur.url || '')) loadLLMModels(i);
         }
 
         function llmIsClaude() { return (document.getElementById('llmKind') || {}).value === 'anthropic'; }
@@ -12211,11 +12667,13 @@ HTML_TEMPLATE = '''
             document.getElementById('llmModel').innerHTML = model ? '<option value="' + model + '" selected>' + model + '</option>'
                 : '<option value="" selected disabled>Load the model list from the server</option>';
             llmFacts = null;
+            llmSeq++;
+            llmLoading = false;
             llmKindShow();
             llmTokenInfo();
         }
 
-        let llmFacts = null, llmLoading = false;
+        let llmFacts = null, llmLoading = false, llmSeq = 0;
 
         // Beside the two token fields: what 0 means right now (the server's window, our automatic output budget).
         function llmTokenInfo() {
@@ -12245,17 +12703,22 @@ HTML_TEMPLATE = '''
 
         // Fills the model drop-down from the server (GET /v1/models) and reads the chosen model's window.
         async function loadLLMModels(i) {
-            const out = document.getElementById('llmModelList');
-            if (out) out.innerHTML = '';
-            if (llmIsClaude() && llmFormValues(i).allow_external && !aiData.settings.external_ack) {   // nothing leaves before this is accepted
-                if (!(await llmAskExternal())) return;
+            const form = llmFormValues(i);
+            if (llmIsClaude() && form.allow_external && !aiData.settings.external_ack) {   // nothing leaves before this is accepted
+                const yes = await llmAskExternal();
+                showLLMServerModal(i, form);          // the question took the place of the form
+                if (!yes) return;
                 const a = await api('/ai/settings', 'POST', { external_ack: true });
                 if (!a || a.error) { showToast((a && a.error) || 'Save failed', 'error', 8000); return; }
                 aiData.settings = a.settings;
             }
+            const out = document.getElementById('llmModelList');
+            if (out) out.innerHTML = '';
+            const seq = ++llmSeq;
             llmLoading = true;
             llmTokenInfo();
             const r = await api('/ai/llm/models', 'POST', { server: llmFormValues(i) });
+            if (seq !== llmSeq) return;               // another form, type or request came after this one
             llmLoading = false;
             const sel = document.getElementById('llmModel');
             if (!sel) return;
@@ -12286,7 +12749,9 @@ HTML_TEMPLATE = '''
             if (i >= 0) list[i] = v; else list.push(v);
             const changes = { llm_servers: list };
             if (v.allow_external && !aiData.settings.external_ack) {
-                if (!(await llmAskExternal())) return;
+                const yes = await llmAskExternal();
+                showLLMServerModal(i, v);             // the question took the place of the form
+                if (!yes) return;
                 changes.external_ack = true;
             }
             if (!aiData.settings.default_llm) changes.default_llm = v.name;
@@ -12307,11 +12772,11 @@ HTML_TEMPLATE = '''
 
         async function testLLMServer(i) {
             const v = aiData.settings.llm_servers[i];
-            showModal('Test LLM server', '<div class="loading"><div class="spinner"></div>Testing...</div>',
+            showModal('Test LLM server', '<div id="llmTestBox"><div class="loading"><div class="spinner"></div>Testing...</div></div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const body = document.getElementById('llmTestBox');
             const r = await api('/ai/llm/test', 'POST', { name: v.name });
-            const body = document.getElementById('modalBody');
-            if (!body) return;
+            if (!body.isConnected) return;            // another dialog is open by now
             if (!r || r.error && !('ok' in r)) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Request failed') + '</div>'; return; }
             const f = r.facts || {};
             body.innerHTML = '<div class="pack-detail">' +
@@ -12343,13 +12808,13 @@ HTML_TEMPLATE = '''
             if (!ids.length) { showToast('Every installed pack is up to date', 'info'); return; }
             showModal('Update all packs', '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>', true);
+            const mine = document.getElementById('modalBody').firstElementChild;
             const rows = [];
             const groups = [];
             let blocked = 0;
             for (const id of ids) {
-                let plan = null;
-                try { plan = await api('/packs/' + encodeURIComponent(id) + '/update'); } catch (e) { plan = null; }
-                if (!document.getElementById('modalBody')) return;
+                const plan = await apiTry('/packs/' + encodeURIComponent(id) + '/update');
+                if (!stillOpen(mine)) return;
                 if (!plan || plan.error) {
                     blocked++;
                     rows.push('<tr><td><code>' + escapeHtml(id) + '</code></td><td colspan="2" style="color:var(--danger);">' +
@@ -12390,13 +12855,15 @@ HTML_TEMPLATE = '''
 
         async function applyUpdateAllPacks() {
             const ids = packsUpdateAllIds.slice();
+            if (packBusy(ids)) return;
+            ids.forEach(id => packsAtWork.add(id));
             const go = document.getElementById('packsUpdateAllGo');
             if (go) go.disabled = true;
+            const box = document.getElementById('packsUpdateAllResult');  // of this dialog, which may be closed meanwhile
             const out = [];
             let ok = 0, failed = 0;
             const setups = [];
             const draw = (i, current) => {
-                const box = document.getElementById('packsUpdateAllResult');
                 if (!box) return;
                 box.innerHTML = (current ? '<div class="dash-progress-text">' + escapeHtml('Updating ' + current + ' (' + (i + 1) + ' of ' + ids.length + ')') + '</div>' : '') +
                     '<div class="dash-progress"><div class="dash-progress-bar" style="width:' + Math.round(100 * i / ids.length) + '%"></div></div>' +
@@ -12406,8 +12873,7 @@ HTML_TEMPLATE = '''
             };
             for (let i = 0; i < ids.length; i++) {
                 draw(i, ids[i]);
-                let r = null;
-                try { r = await api('/packs/' + encodeURIComponent(ids[i]) + '/update', 'POST', { overwrite_modified: false }); } catch (e) { r = null; }
+                const r = await packChange(ids[i], '/update', 'POST', { overwrite_modified: false });
                 const good = r && !r.error;
                 if (good) {
                     ok++;
@@ -12420,7 +12886,6 @@ HTML_TEMPLATE = '''
                           : '<span style="color:var(--danger);">FAILED</span> ' + escapeHtml(ids[i]) + ': ' + escapeHtml((r && r.error) || 'Request failed')) + '</div>');
             }
             draw(ids.length, '');
-            const box = document.getElementById('packsUpdateAllResult');
             if (box) {
                 let extra = '<div class="alert ' + (failed ? 'alert-warning' : 'alert-success') + '"><div>' + escapeHtml('Updated ' + ok + ' of ' + ids.length + ' packs.') + '</div>' +
                     (ok ? '<div>' + escapeHtml('Reload the ruleset on every node for the new rules to take effect.') + '</div>' : '') + '</div>';
@@ -12431,7 +12896,7 @@ HTML_TEMPLATE = '''
                 box.insertAdjacentHTML('afterbegin', extra);
             }
             const footer = document.getElementById('modalFooter');
-            if (footer) {
+            if (stillOpen(box)) {
                 footer.innerHTML = (ok ? '<button class="btn btn-success" onclick="closeModal();reloadClusterRuleset()"><svg class="icon"><use href="#icon-refresh"/></svg><span>Reload ruleset now</span></button>' : '') +
                     '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
             }
@@ -12440,12 +12905,13 @@ HTML_TEMPLATE = '''
         }
 
         async function uninstallPack(packId, force) {
+            if (packBusy([packId])) return;
             if (!force && !await showConfirm('Remove pack "' + packId + '"? Files it replaced are restored.', true)) return;
-            const result = await api('/packs/' + encodeURIComponent(packId), 'DELETE', force ? { force: true } : {});
+            const result = await packChange(packId, '', 'DELETE', force ? { force: true } : {});
             if (!result || result.error) {
                 if (result && result.modified) {
-                    if (await showConfirm('These files were edited after installation: ' +
-                            result.modified.join(', ') + '. Remove them anyway?', true)) {
+                    if (await askOver('These files were edited after installation: ' +
+                            result.modified.map(escapeHtml).join(', ') + '. Remove them anyway?')) {
                         return uninstallPack(packId, true);
                     }
                     return;
@@ -12462,16 +12928,19 @@ HTML_TEMPLATE = '''
             showModal('Health - ' + nodeName, '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="showDaemonStats(\\'' + nodeName + '\\')"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const data = await api('/nodes/' + nodeName + '/daemon-stats');
+            const mine = document.getElementById('modalBody').firstElementChild;
+            const data = await api('/nodes/' + nodeName + '/daemon-stats').catch(() => null);
             const body = document.getElementById('modalBody');
-            if (!body) return;
+            if (!stillOpen(mine)) return;
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load') + '</div>';
                 return;
             }
             const daemons = data.daemons || [];
+            const failed = (data.errors && data.errors.length) ?
+                '<div class="alert alert-error">' + data.errors.map(e => escapeHtml(e)).join('<br>') + '</div>' : '';
             if (!daemons.length) {
-                body.innerHTML = '<div style="color:var(--text-muted);padding:20px;text-align:center;">No daemon statistics returned.</div>';
+                body.innerHTML = failed || '<div style="color:var(--text-muted);padding:20px;text-align:center;">No daemon statistics returned.</div>';
                 return;
             }
             body.innerHTML = daemons.map(d => {
@@ -12481,18 +12950,17 @@ HTML_TEMPLATE = '''
                     '<div style="color:var(--accent);margin-bottom:8px;">' + escapeHtml(name) + '</div>' +
                     '<pre style="margin:0;font-size:12px;max-height:40vh;overflow:auto;">' +
                     escapeHtml(JSON.stringify(metrics, null, 2)) + '</pre></div>';
-            }).join('') +
-            ((data.errors && data.errors.length) ?
-                '<div class="alert alert-error">' + data.errors.map(e => escapeHtml(e)).join('<br>') + '</div>' : '');
+            }).join('') + failed;
         }
 
         // ---------- Group files ----------
         async function showGroupFiles(groupName) {
             showModal('Group Files - ' + groupName, '<div class="loading"><div class="spinner"></div>Loading...</div>',
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
-            const data = await api('/groups/' + encodeURIComponent(groupName) + '/files');
+            const box = document.getElementById('modalBody').firstElementChild;
+            const data = await apiAnswer('/groups/' + encodeURIComponent(groupName) + '/files');
+            if (!stillOpen(box)) return;
             const body = document.getElementById('modalBody');
-            if (!body) return;
             if (!data || data.error) {
                 body.innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load') + '</div>';
                 return;
@@ -12508,19 +12976,19 @@ HTML_TEMPLATE = '''
                     const fn = f.filename || '';
                     return '<tr><td style="padding:6px 10px;font-family:monospace;">' + escapeHtml(fn) + '</td>' +
                         '<td style="padding:6px 10px;color:var(--text-muted);font-family:monospace;font-size:11px;">' + escapeHtml(f.hash || '') + '</td>' +
-                        '<td style="padding:6px 10px;"><button class="btn btn-sm" onclick="showGroupFileContent(\\'' + escapeHtml(groupName) + '\\', \\'' + escapeHtml(fn) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View</button></td></tr>';
+                        '<td style="padding:6px 10px;"><button class="btn btn-sm" onclick="showGroupFileContent(\\'' + jsArg(groupName) + '\\', \\'' + jsArg(fn) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg>View</button></td></tr>';
                 }).join('') + '</tbody></table></div>';
         }
 
         async function showGroupFileContent(groupName, filename) {
             // agent.conf has its own viewer and editor; use it so the file looks the same either way
             if (filename === 'agent.conf') { showGroupAgentConfModal(groupName); return; }
-            const data = await api('/groups/' + encodeURIComponent(groupName) + '/files/' + encodeURIComponent(filename));
+            const data = await apiAnswer('/groups/' + encodeURIComponent(groupName) + '/files/' + encodeURIComponent(filename));
             if (!data || data.error) {
                 showToast((data && data.error) || 'Failed to load the file', 'error');
                 return;
             }
-            showCodeViewer(filename + ' - ' + groupName, '/var/ossec/etc/shared/' + groupName + '/' + filename, data.content || '',
+            showCodeViewer(filename + ' - ' + groupName, data.path || filename, data.content || '',
                 '<button class="btn" onclick="showGroupFiles(\\'' + escapeHtml(groupName) + '\\')"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg>Back</button>' +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
         }
@@ -12585,10 +13053,17 @@ HTML_TEMPLATE = '''
                 showToast('A command is required', 'warning');
                 return;
             }
+            if (!args && AR_PRESETS.some(([cmd, desc, needsArg]) => cmd === command && needsArg)) {
+                showToast('This command needs an argument: the address or the account', 'warning');
+                return;
+            }
             const selectedList = Array.from(selectedAgents);
             const dryRun = document.getElementById('dryRunMode').checked;
-            closeModal();
-            if (!await showConfirm('Run "' + command + '" on ' + selectedList.length + ' agent(s)?', true)) return;
+            const mine = document.getElementById('arCommand');
+            const back = keepModal();
+            const yes = await showConfirm('Run "' + escapeHtml(command) + '" on ' + selectedList.length + ' agent(s)?', true);
+            back();  // what was typed stays until the command is sent
+            if (!yes) return;
             const result = await api('/active-response', 'POST', {
                 agent_ids: selectedList,
                 command: command,
@@ -12599,6 +13074,7 @@ HTML_TEMPLATE = '''
                 showToast((result && result.error) || 'Active response failed', 'error');
                 return;
             }
+            if (stillOpen(mine)) closeModal();
             showToast(result.message || 'Command sent', result.fail_count ? 'warning' : 'success');
         }
 
@@ -12621,7 +13097,7 @@ HTML_TEMPLATE = '''
                 return;
             }
             target.innerHTML = '<div class="loading"><div class="spinner"></div>Registering...</div>';
-            const result = await api('/agents/register', 'POST', { names: names });
+            const result = await apiAnswer('/agents/register', 'POST', { names: names });
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Registration failed') + '</div>';
                 return;
@@ -12671,11 +13147,14 @@ HTML_TEMPLATE = '''
                 input.focus();
                 return;
             }
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Searching rule content...</div></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;"><div class="loading"><div class="spinner"></div>Searching rule content...</div></td></tr>';
+            status.textContent = '';
+            const seq = ++allRulesSeq;
             try {
-                const data = await api('/rules/search?q=' + encodeURIComponent(q) + '&match=' + encodeURIComponent(match));
+                const data = await apiTry('/rules/search?q=' + encodeURIComponent(q) + '&match=' + encodeURIComponent(match));
+                if (seq !== allRulesSeq) return;
                 if (!data || data.error) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Search failed') + '</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:30px;">' + escapeHtml((data && data.error) || 'Search failed') + '</td></tr>';
                     return;
                 }
                 allRulesData = data.rules || [];
@@ -12688,7 +13167,7 @@ HTML_TEMPLATE = '''
                     showToast('Too many matches, showing first ' + data.max_results, 'warning', 6000);
                 }
             } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:30px;">Error: ' + escapeHtml(err.message) + '</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:30px;">Error: ' + escapeHtml(err.message) + '</td></tr>';
             }
         }
 
@@ -12786,14 +13265,14 @@ HTML_TEMPLATE = '''
                     }
                     const fileClass = r.is_custom ? ' style="color:var(--orange);"' : '';
                     html += '<tr>' +
-                        '<td><a class="rule-id-link" onclick="browseToRuleHierarchy(\\'' + escapeHtml(r.id) + '\\')">' + escapeHtml(r.id) + '</a></td>' +
+                        '<td><a class="rule-id-link" onclick="browseToRuleHierarchy(\\'' + jsArg(r.id) + '\\')">' + escapeHtml(r.id) + '</a></td>' +
                         '<td><span class="rule-level ' + levelClass + '">' + r.level + '</span></td>' +
                         '<td style="max-width:400px;" title="' + escapeHtml(r.description || '') + '"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(r.description || '') + '</div>' +
                             (r.snippet ? '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:11px;font-family:monospace;margin-top:2px;" title="' + escapeHtml(r.snippet) + '">' + escapeHtml(r.snippet) + '</div>' : '') + '</td>' +
                         '<td>' + groupsHtml + '</td>' +
                         '<td' + fileClass + '>' + escapeHtml(r.file || '') + '</td>' +
                         '<td><span class="rule-type-badge ' + typeClass + '">' + typeLabel + '</span></td>' +
-                        '<td style="white-space:nowrap;"><button class="btn btn-sm btn-secondary" onclick="browseToRuleHierarchy(\\'' + escapeHtml(r.id) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg><span>Details</span></button></td>' +
+                        '<td style="white-space:nowrap;"><button class="btn btn-sm btn-secondary" onclick="browseToRuleHierarchy(\\'' + jsArg(r.id) + '\\')"><svg class="icon"><use href="#icon-eye"/></svg><span>Details</span></button></td>' +
                         '</tr>';
                 }
                 tbody.innerHTML = html;
@@ -12842,6 +13321,7 @@ HTML_TEMPLATE = '''
 
         function browseToRuleHierarchy(ruleId) {
             switchRulesMode('hierarchy');
+            if (hierKind !== 'rules') setHierarchyKind('rules');
             document.getElementById('ruleIdSearch').value = ruleId;
             searchRuleHierarchy();
         }
@@ -12871,7 +13351,7 @@ HTML_TEMPLATE = '''
                     ].map(f => (f || '').toLowerCase());
                     if (!searchFields.some(f => f.includes(search))) return false;
                 }
-                if (statusValues.length > 0 && !statusValues.includes(a.status.toLowerCase().replace(' ', '_'))) return false;
+                if (statusValues.length > 0 && !statusValues.includes((a.status || '').toLowerCase().replace(' ', '_'))) return false;
                 if (groupValues.length > 0) {
                     const agentGroups = (a.group || '').split(',').map(g => g.trim()).filter(g => g);
                     // Handle "(no group)" filter
@@ -12880,9 +13360,9 @@ HTML_TEMPLATE = '''
                     const matchesGroup = groupValues.some(g => g !== '(no group)' && agentGroups.includes(g));
                     if (!matchesNoGroup && !matchesGroup) return false;
                 }
-                if (osValues.length > 0 && !osValues.includes(a.os || '')) return false;
-                if (versionValues.length > 0 && !versionValues.includes(a.version || '')) return false;
-                if (nodeValues.length > 0 && !nodeValues.includes(a.node_name || '')) return false;
+                if (osValues.length > 0 && !osValues.includes(a.os || 'Unknown')) return false;
+                if (versionValues.length > 0 && !versionValues.includes(a.version || 'Unknown')) return false;
+                if (nodeValues.length > 0 && !nodeValues.includes(a.node_name || 'Unknown')) return false;
                 if (syncValues.length > 0 && !syncValues.includes(a.synced || 'unknown')) return false;
                 return true;
             });
@@ -12917,9 +13397,10 @@ HTML_TEMPLATE = '''
                     const row = columns.map(col => {
                         let val = a[col] || '';
                         // Escape quotes and wrap in quotes if contains separator or quotes
-                        if (format === 'csv' && (val.includes(',') || val.includes('"') || val.includes(String.fromCharCode(10)))) {
+                        if (format === 'csv' && (val.includes(',') || val.includes('"') || val.includes(String.fromCharCode(10)) || val.includes(String.fromCharCode(13)))) {
                             val = '"' + val.replace(/"/g, '""') + '"';
                         }
+                        if (format === 'tsv') val = val.replace(/[\\t\\r\\n]+/g, ' ');
                         return val;
                     });
                     rows.push(row.join(separator));
@@ -12968,7 +13449,7 @@ HTML_TEMPLATE = '''
             if (!found && groupDropdown) {
                 const item = document.createElement('div');
                 item.className = 'multi-select-item';
-                item.innerHTML = '<input type="checkbox" value="' + groupName + '" onchange="onFilterChange()" checked><span class="multi-select-item-text">' + groupName + '</span>';
+                item.innerHTML = '<input type="checkbox" value="' + escapeHtml(groupName) + '" onchange="onFilterChange()" checked><span class="multi-select-item-text">' + escapeHtml(groupName) + '</span>';
                 item.onclick = function(e) { toggleCheckbox(this, e); };
                 groupDropdown.insertBefore(item, groupDropdown.firstChild);
             }
@@ -13220,6 +13701,51 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      // agents, groups and users
+      'The group \'default\' cannot be renamed': '不能重新命名群組「default」',
+      'A WPK file must be selected': '必須選擇 WPK 檔案',
+      'Agent not found': '找不到代理程式',
+      'At least one agent name is required': '至少要有一個代理程式名稱',
+      'At most 100 agents can be registered at once': '一次最多註冊 100 個代理程式',
+      'Both old_name and new_name are required': '必須提供原名稱與新名稱',
+      'Cannot change system users': '不能變更系統使用者',
+      'Cannot delete system users': '不能刪除系統使用者',
+      'Could not get user ID': '無法取得使用者 ID',
+      'Description: one line, at most 200 characters': '說明：單行，最多 200 個字元',
+      'Invalid WPK file name': 'WPK 檔名無效',
+      'Invalid agent ID in the list': '清單中有無效的代理程式 ID',
+      'Invalid agent ID': '代理程式 ID 無效',
+      'Invalid component or configuration': '元件或設定名稱無效',
+      'Invalid file name': '檔名無效',
+      'Invalid password or role list': '密碼或角色清單無效',
+      'Invalid target group name': '目標群組名稱無效',
+      'Invalid token ID': '權杖 ID 無效',
+      'Invalid username': '使用者名稱無效',
+      'Key not available for this agent': '無法取得這個代理程式的金鑰',
+      'Lifetime: a number of seconds, or a number followed by d, h, m or s': '有效期：秒數，或數字後面加 d、h、m、s',
+      'New name is the same as old name': '新名稱與原名稱相同',
+      'No agents data provided': '沒有提供代理程式資料',
+      'SSH not configured': '尚未設定 SSH',
+      'Search text is too long': '搜尋文字過長',
+      'Target group is required': '必須選擇目標群組',
+      'The address must be the name or IP the agents connect to': '位址必須是代理程式連線用的名稱或 IP',
+      'The target group is the same group': '目標群組就是目前的群組',
+      'Token refresh failed': '權杖更新失敗',
+      'Unexpected answer from the Wazuh API': 'Wazuh API 的回應不符預期',
+      'Unknown inventory type': '未知的資產類別',
+      'Wazuh 5.x keeps the agents\' inventory in the indexer only. Set up the read-only indexer connection used by the AI features (/etc/jt-wazuh-mgr/indexer-ai.json) and search again.': 'Wazuh 5.x 的資產清單只存放在 indexer。請先設定 AI 功能所用的唯讀 indexer 連線（/etc/jt-wazuh-mgr/indexer-ai.json），再重新搜尋。',
+      'Uses must be a number (0 = unlimited)': '使用次數必須是數字（0 = 不限）',
+      'Uses must be between 0 (unlimited) and 100000': '使用次數必須介於 0（不限）到 100000',
+      'agents must be a list of rows': '匯入的資料格式不正確',
+      'content must be text': '內容必須是文字',
+      'role_ids must be a list of role numbers': '角色清單格式不正確',
+      '[DRY-RUN] Would scan every agent': '[模擬] 將掃描所有代理程式',
+      'No groups found': '沒有群組',
+      'This group has no agent.conf yet. Save it first.': '這個群組還沒有 agent.conf，請先儲存。',
+      'Failed to load agent details': '無法載入代理程式詳細資訊',
+      'Could not fetch the roles from the Wazuh API. Check permissions.': '無法從 Wazuh API 取得角色，請檢查權限。',
+      'The Wazuh API changed nothing': 'Wazuh API 沒有做任何變更',
+      'Command sent': '指令已送出',
       'Notes from the AI chat': '來自 AI 問答的記錄',
       'Agent key': '代理程式金鑰',
       'The tree is cut off. Search for a name to see the rest.': '階層太大，只顯示一部分。請搜尋名稱來檢視其餘部分。',
@@ -13515,10 +14041,21 @@ _I18N_SCRIPT = r"""
       'Download failed': '下載失敗',
       'Downloaded': '已下載',
       'Download ossec.conf': '下載 ossec.conf',
+      'Download wazuh-manager.conf': '下載 wazuh-manager.conf',
       'Exported': '已匯出',
       'Failed': '失敗',
       'Failed to load': '載入失敗',
       'Failed to load config': '載入設定失敗',
+      'section': '區段',
+      '— section': '— 區段',
+      'optional': '選用',
+      'Failed to refresh': '重新整理失敗',
+      'Ruleset reloaded, with warnings': '規則集已重新載入，但有警告',
+      'Waiting for node to come back online': '正在等待節點恢復連線',
+      'File deleted successfully': '檔案已刪除',
+      'Each node\'s ossec.conf will be backed up before modification.': '修改前會先備份各節點的 ossec.conf。',
+      'File uploaded successfully': '檔案已上傳',
+      'Failed to reconnect agents': '重新連線代理程式失敗',
       'Failed to load email alerts': '載入電子郵件警示失敗',
       'Failed to delete': '刪除失敗',
       'Failed to analyze CSV': '分析 CSV 失敗',
@@ -13656,6 +14193,7 @@ _I18N_SCRIPT = r"""
       '. Rules that read the list are ignored there, with no error and no warning. Declare the list inside': '。這些節點會忽略讀取該清單的規則，既不報錯也沒有警告。請在該節點 ossec.conf 的',
       'in the ossec.conf on that node and reload it, or install this pack again once the node can be reached.': '區段內宣告清單並重新載入，或等該節點連得上之後重新安裝本套件。',
       'ossec.conf is not synchronised by the cluster. Compared against the master': 'ossec.conf 不會由叢集同步。比對基準為 master',
+      'wazuh-manager.conf is not synchronised by the cluster. Compared against the master': 'wazuh-manager.conf 不會由叢集同步。比對基準為 master',
       'Files in this group\'s directory': '此群組目錄中的檔案',
       // agent dialogs
       'Section:': '區段：',
@@ -13689,6 +14227,7 @@ _I18N_SCRIPT = r"""
       'Required': '必要',
       'Optional': '選用',
       'Copied': '已複製',
+      'The browser did not copy it: select the text and copy it yourself': '瀏覽器沒有複製成功：請選取文字後自行複製',
       'View file': '檢視檔案',
       'Import': '匯入',
       'FAILED': '失敗',
@@ -13970,7 +14509,9 @@ _I18N_SCRIPT = r"""
       'Left as they are (changed on this manager):': '保持原狀（已在這台 manager 上修改）：',
       'The CDB list could not be declared on these nodes:': '下列節點無法宣告 CDB 清單：',
       'Some cluster nodes could not be reached. Update on this node only, and declare the lists on the others later?': '有叢集節點無法連線。要只更新這個節點，之後再到其他節點宣告清單嗎？',
+      'Some cluster nodes could not be reached. Install on this node only, and declare the lists on the others later?': '有叢集節點無法連線。要只安裝到這個節點，之後再到其他節點宣告清單嗎？',
       'Update failed': '更新失敗',
+      'This pack is still being changed. Wait until that is finished.': '這個套件還在變更中，請等它完成。',
       'Install': '安裝',
       'Remove': '移除',
       'Details': '詳細資訊',
@@ -13984,7 +14525,7 @@ _I18N_SCRIPT = r"""
       'Status': '狀態',
       'Actions': '操作',
       'Node Config Diff': '節點設定差異',
-      "Compare each node's ossec.conf against the master": '比對各節點的 ossec.conf 與 master 的差異',
+      "Compare each node's manager configuration against the master": '比對各節點與 master 的 Manager 設定差異',
       'Comparing nodes...': '比對節點中…',
       'Failed to compare': '比對失敗',
       'All nodes match the master in the sections that affect detection.': '所有節點在影響偵測的區段上都與 master 一致。',
@@ -14071,6 +14612,8 @@ _I18N_SCRIPT = r"""
       'Template downloaded': '範本已下載',
       'Upgrade history cleared': '升級記錄已清除',
       'Session expired. Redirecting to login...': 'Session 已過期，正在導向登入頁…',
+      'Session expired. Please login again.': 'Session 已過期，請重新登入。',
+      'Your session expired. Please try again.': 'Session 已過期，請再試一次。',
       'This feature is still under development': '此功能仍在開發中',
       'Under Development': '開發中',
       // --- modal titles / section headings ---
@@ -14214,6 +14757,7 @@ _I18N_SCRIPT = r"""
       'Saving...': '儲存中…',
       'Sending restart command...': '傳送重新啟動指令中…',
       'No content available': '無可用內容',
+      'Refused by the Wazuh API': 'Wazuh API 拒絕了這項要求',
       'No data': '無資料',
       'No DB file found': '找不到 DB 檔案',
       'No log entries': '沒有記錄項目',
@@ -14555,6 +15099,8 @@ _I18N_SCRIPT = r"""
       'Changes take effect after the manager restarts.': 'manager 重新啟動後變更才會生效。',
       'Some responses have a problem and may not run. See the cards marked Problem.': '有些主動回應有問題，可能不會執行。請看標示「有問題」的卡片。',
       'AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.': 'AI 自動封鎖已開啟，但還沒有服務帳號，所以無法封鎖。請到「AI 應變 → 設定」建立服務帳號。',
+      'Without it, only the last two days are read.': '沒有連接時，只讀取最近兩天的記錄。',
+      'This command needs an argument: the address or the account': '這個指令需要引數：位址或帳號',
       'History comes from this node\'s alerts only; connect the indexer under AI response, Settings, to include every node.': '紀錄只來自這個節點的告警；請到「AI 應變 → 設定」連接 indexer，才能涵蓋所有節點。',
       'Malicious, high confidence only': '只限惡意且高信心',
       'Needs a service account': '需要服務帳號',
@@ -15068,6 +15614,51 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      // agents, groups and users
+      'The group \'default\' cannot be renamed': 'グループ「default」の名前は変更できません',
+      'A WPK file must be selected': 'WPK ファイルを選択してください',
+      'Agent not found': 'エージェントが見つかりません',
+      'At least one agent name is required': 'エージェント名が 1 つ以上必要です',
+      'At most 100 agents can be registered at once': '一度に登録できるエージェントは 100 件までです',
+      'Both old_name and new_name are required': '元の名前と新しい名前の両方が必要です',
+      'Cannot change system users': 'システムユーザーは変更できません',
+      'Cannot delete system users': 'システムユーザーは削除できません',
+      'Could not get user ID': 'ユーザー ID を取得できません',
+      'Description: one line, at most 200 characters': '説明：1 行、200 文字以内',
+      'Invalid WPK file name': 'WPK ファイル名が無効です',
+      'Invalid agent ID in the list': '一覧に無効なエージェント ID があります',
+      'Invalid agent ID': 'エージェント ID が無効です',
+      'Invalid component or configuration': 'コンポーネントまたは設定名が無効です',
+      'Invalid file name': 'ファイル名が無効です',
+      'Invalid password or role list': 'パスワードまたはロール一覧が無効です',
+      'Invalid target group name': '移動先グループ名が無効です',
+      'Invalid token ID': 'トークン ID が無効です',
+      'Invalid username': 'ユーザー名が無効です',
+      'Key not available for this agent': 'このエージェントのキーは取得できません',
+      'Lifetime: a number of seconds, or a number followed by d, h, m or s': '有効期間：秒数、または数字の後に d、h、m、s',
+      'New name is the same as old name': '新しい名前が元の名前と同じです',
+      'No agents data provided': 'エージェントのデータがありません',
+      'SSH not configured': 'SSH が設定されていません',
+      'Search text is too long': '検索文字列が長すぎます',
+      'Target group is required': '移動先グループが必要です',
+      'The address must be the name or IP the agents connect to': 'アドレスはエージェントが接続する名前または IP を指定してください',
+      'The target group is the same group': '移動先が同じグループです',
+      'Token refresh failed': 'トークンの更新に失敗しました',
+      'Unexpected answer from the Wazuh API': 'Wazuh API から想定外の応答がありました',
+      'Unknown inventory type': '不明なインベントリの種類です',
+      'Wazuh 5.x keeps the agents\' inventory in the indexer only. Set up the read-only indexer connection used by the AI features (/etc/jt-wazuh-mgr/indexer-ai.json) and search again.': 'Wazuh 5.x のインベントリはインデクサーにのみ保存されます。AI 機能で使う読み取り専用のインデクサー接続（/etc/jt-wazuh-mgr/indexer-ai.json）を設定してから、もう一度検索してください。',
+      'Uses must be a number (0 = unlimited)': '使用回数は数値で指定してください（0 = 無制限）',
+      'Uses must be between 0 (unlimited) and 100000': '使用回数は 0（無制限）から 100000 の間で指定してください',
+      'agents must be a list of rows': 'インポートするデータの形式が正しくありません',
+      'content must be text': '内容はテキストである必要があります',
+      'role_ids must be a list of role numbers': 'ロール一覧の形式が正しくありません',
+      '[DRY-RUN] Would scan every agent': '[ドライラン] すべてのエージェントをスキャンします',
+      'No groups found': 'グループがありません',
+      'This group has no agent.conf yet. Save it first.': 'このグループにはまだ agent.conf がありません。先に保存してください。',
+      'Failed to load agent details': 'エージェントの詳細を読み込めませんでした',
+      'Could not fetch the roles from the Wazuh API. Check permissions.': 'Wazuh API からロールを取得できません。権限を確認してください。',
+      'The Wazuh API changed nothing': 'Wazuh API は何も変更しませんでした',
+      'Command sent': 'コマンドを送信しました',
       'Notes from the AI chat': 'AI チャットからのメモ',
       'Agent key': 'エージェントキー',
       'The tree is cut off. Search for a name to see the rest.': '階層が大きいため一部だけを表示しています。残りは名前で検索してください。',
@@ -15363,10 +15954,21 @@ _I18N_SCRIPT = r"""
       'Download failed': 'ダウンロードに失敗しました',
       'Downloaded': 'ダウンロードしました',
       'Download ossec.conf': 'ossec.conf をダウンロード',
+      'Download wazuh-manager.conf': 'wazuh-manager.conf をダウンロード',
       'Exported': 'エクスポートしました',
       'Failed': '失敗',
       'Failed to load': '読み込みに失敗しました',
       'Failed to load config': '設定の読み込みに失敗しました',
+      'section': 'セクション',
+      '— section': '— セクション',
+      'optional': '任意',
+      'Failed to refresh': '更新に失敗しました',
+      'Ruleset reloaded, with warnings': 'ルールセットを再読み込みしましたが、警告があります',
+      'Waiting for node to come back online': 'ノードがオンラインに戻るのを待っています',
+      'File deleted successfully': 'ファイルを削除しました',
+      'Each node\'s ossec.conf will be backed up before modification.': '変更前に各ノードの ossec.conf をバックアップします。',
+      'File uploaded successfully': 'ファイルをアップロードしました',
+      'Failed to reconnect agents': 'エージェントの再接続に失敗しました',
       'Failed to load email alerts': 'メール通知の読み込みに失敗しました',
       'Failed to delete': '削除に失敗しました',
       'Failed to analyze CSV': 'CSV の解析に失敗しました',
@@ -15500,6 +16102,7 @@ _I18N_SCRIPT = r"""
       '. Rules that read the list are ignored there, with no error and no warning. Declare the list inside': '。これらのノードでは、リストを参照するルールがエラーも警告もなく無視されます。そのノードの ossec.conf の',
       'in the ossec.conf on that node and reload it, or install this pack again once the node can be reached.': '内でリストを宣言して再読み込みするか、ノードに接続できるようになってからこのパックを再インストールしてください。',
       'ossec.conf is not synchronised by the cluster. Compared against the master': 'ossec.conf はクラスターで同期されません。比較の基準は master',
+      'wazuh-manager.conf is not synchronised by the cluster. Compared against the master': 'wazuh-manager.conf はクラスターで同期されません。比較の基準は master',
       'Files in this group\'s directory': 'このグループのディレクトリにあるファイル',
       'Section:': 'セクション：',
       'Each line holds one': '1 行に 1 組の',
@@ -15531,6 +16134,7 @@ _I18N_SCRIPT = r"""
       'Required': '必須',
       'Optional': '任意',
       'Copied': 'コピーしました',
+      'The browser did not copy it: select the text and copy it yourself': 'ブラウザーがコピーできませんでした。文字列を選択してコピーしてください',
       'View file': 'ファイルを表示',
       'Import': 'インポート',
       'FAILED': '失敗',
@@ -15812,7 +16416,9 @@ _I18N_SCRIPT = r"""
       'Left as they are (changed on this manager):': 'そのまま残したファイル（このマネージャー上で変更済み）：',
       'The CDB list could not be declared on these nodes:': '次のノードでは CDB リストを宣言できませんでした：',
       'Some cluster nodes could not be reached. Update on this node only, and declare the lists on the others later?': '一部のクラスターノードに接続できません。このノードだけを更新し、他のノードでは後でリストを宣言しますか？',
+      'Some cluster nodes could not be reached. Install on this node only, and declare the lists on the others later?': '一部のクラスターノードに接続できません。このノードにだけインストールし、他のノードでは後でリストを宣言しますか？',
       'Update failed': '更新に失敗しました',
+      'This pack is still being changed. Wait until that is finished.': 'このパックは変更中です。完了するまでお待ちください。',
       'Install': 'インストール',
       'Remove': '削除',
       'Details': '詳細',
@@ -15823,7 +16429,7 @@ _I18N_SCRIPT = r"""
       'Failed to load packs': 'パックの読み込みに失敗しました',
       'No packs available.': '利用できるパックがありません。',
       'Node Config Diff': 'ノード設定の差分',
-      "Compare each node's ossec.conf against the master": '各ノードの ossec.conf をマスターと比較',
+      "Compare each node's manager configuration against the master": '各ノードのマネージャー設定をマスターと比較',
       'Comparing nodes...': 'ノードを比較中…',
       'Failed to compare': '比較に失敗しました',
       'All nodes match the master in the sections that affect detection.': '検知に影響するセクションについて、すべてのノードがマスターと一致しています。',
@@ -15906,6 +16512,8 @@ _I18N_SCRIPT = r"""
       'Template downloaded': 'テンプレートをダウンロードしました',
       'Upgrade history cleared': 'アップグレード履歴をクリアしました',
       'Session expired. Redirecting to login...': 'セッションの有効期限が切れました。ログイン画面へ移動します…',
+      'Session expired. Please login again.': 'セッションの有効期限が切れました。もう一度ログインしてください。',
+      'Your session expired. Please try again.': 'セッションの有効期限が切れました。もう一度お試しください。',
       'This feature is still under development': 'この機能は現在開発中です',
       'Under Development': '開発中',
       // --- modal titles / section headings ---
@@ -16047,6 +16655,7 @@ _I18N_SCRIPT = r"""
       'Saving...': '保存中…',
       'Sending restart command...': '再起動コマンドを送信中…',
       'No content available': '表示できる内容がありません',
+      'Refused by the Wazuh API': 'Wazuh API に拒否されました',
       'No data': 'データがありません',
       'No DB file found': 'DB ファイルが見つかりません',
       'No log entries': 'ログエントリがありません',
@@ -16384,6 +16993,8 @@ _I18N_SCRIPT = r"""
       'Changes take effect after the manager restarts.': 'マネージャーの再起動後に変更が反映されます。',
       'Some responses have a problem and may not run. See the cards marked Problem.': '一部のレスポンスに問題があり、実行されない可能性があります。「問題あり」のカードを確認してください。',
       'AI auto-block is on, but no service account exists yet, so it cannot block. Create one under AI response, Settings.': 'AI 自動ブロックはオンですが、サービスアカウントがまだないためブロックできません。「AI 対応 → 設定」で作成してください。',
+      'Without it, only the last two days are read.': '接続しない場合は、直近 2 日分のみ読み取ります。',
+      'This command needs an argument: the address or the account': 'このコマンドには引数（アドレスまたはアカウント）が必要です',
       'History comes from this node\'s alerts only; connect the indexer under AI response, Settings, to include every node.': '履歴はこのノードのアラートのみです。すべてのノードを含めるには「AI 対応 → 設定」で indexer に接続してください。',
       'Malicious, high confidence only': '悪意かつ高信頼のみ',
       'Needs a service account': 'サービスアカウントが必要',
@@ -16899,6 +17510,81 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Restart failed:\s*([\s\S]+)$/, '重新啟動失敗：$1'],
+      [/^Reconnect failed:\s*([\s\S]+)$/, '重新連線失敗：$1'],
+      [/^Add to group failed:\s*([\s\S]+)$/, '加入群組失敗：$1'],
+      [/^Remove from group failed:\s*([\s\S]+)$/, '移出群組失敗：$1'],
+      [/^Move failed:\s*([\s\S]+)$/, '移動失敗：$1'],
+      [/^Import failed:\s*([\s\S]+)$/, '匯入失敗：$1'],
+      [/^Create group failed:\s*([\s\S]+)$/, '建立群組失敗：$1'],
+      [/^Delete group failed:\s*([\s\S]+)$/, '刪除群組失敗：$1'],
+      [/^Indexer: ([\s\S]+)$/, 'Indexer：$1'],
+      [/^Wazuh API: ([\s\S]+)$/, 'Wazuh API：$1'],
+      [/^All agents in '([^']+)' already belong only to this group$/, '「$1」的代理程式都已經只屬於這個群組'],
+      [/^Config file not found for group '([^']+)'$/, '找不到群組「$1」的設定檔'],
+      [/^Config saved for group '([^']+)'$/, '已儲存群組「$1」的設定'],
+      [/^Group '([^']+)' created$/, '已建立群組「$1」'],
+      [/^Group '([^']+)' deleted$/, '已刪除群組「$1」'],
+      [/^Group '([^']+)' does not exist$/, '群組「$1」不存在'],
+      [/^Group '([^']+)' already exists$/, '群組「$1」已存在'],
+      [/^No agents in group '([^']+)'$/, '群組「$1」沒有代理程式'],
+      [/^Group renamed from '([^']+)' to '([^']+)' \((\d+) agents moved, (\d+) config files copied\)$/, '已將群組「$1」重新命名為「$2」（移動 $3 個代理程式，複製 $4 個設定檔）'],
+      [/^([\s\S]+)\. The group '([^']+)' was not changed$/, '$1。群組「$2」沒有變更'],
+      [/^The group '([^']+)' was created with (\d+) agent\(s\), but the old group '([^']+)' could not be deleted: ([\s\S]+)$/, '已建立群組「$1」並移入 $2 個代理程式，但無法刪除原群組「$3」：$4'],
+      [/^Roles updated for user '([^']+)'$/, '已更新使用者「$1」的角色'],
+      [/^User '([^']+)' deleted successfully$/, '已刪除使用者「$1」'],
+      [/^User '([^']+)' not found$/, '找不到使用者「$1」'],
+      [/^User '([^']+)' created$/, '已建立使用者「$1」'],
+      [/^User '([^']+)' created successfully$/, '已建立使用者「$1」'],
+      [/^User '([^']+)' created, but roles are missing: ([\s\S]+)$/, '已建立使用者「$1」，但有角色沒有指派成功：$2'],
+      [/^Upgrade initiated: (\d+) success, (\d+) failed$/, '已開始升級：$1 個成功，$2 個失敗'],
+      [/^\[DRY-RUN\] Would add (\d+) agents to group '([^']+)'$/, '[模擬] 將把 $1 個代理程式加入群組「$2」'],
+      [/^\[DRY-RUN\] Would add (\d+) agent\(s\) to the group$/, '[模擬] 將把 $1 個代理程式加入群組'],
+      [/^\[DRY-RUN\] Would create group '([^']+)'$/, '[模擬] 將建立群組「$1」'],
+      [/^\[DRY-RUN\] Would delete group '([^']+)'$/, '[模擬] 將刪除群組「$1」'],
+      [/^\[DRY-RUN\] Would save the config of group '([^']+)'$/, '[模擬] 將儲存群組「$1」的設定'],
+      [/^\[DRY-RUN\] Would save the config of node '([^']+)'$/, '[模擬] 將儲存節點「$1」的設定'],
+      [/^((?:Error: )?)Wazuh refuses this agent\.conf, so it was not saved: ([\s\S]*)$/, '$1Wazuh 不接受這份 agent.conf，因此沒有儲存：$2'],
+      [/^\[DRY-RUN\] Would delete (\d+) agents$/, '[模擬] 將刪除 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would move (\d+) agents from '([^']+)' to '([^']+)'$/, '[模擬] 將把 $1 個代理程式從「$2」移到「$3」'],
+      [/^\[DRY-RUN\] Would reconnect (\d+) agents$/, '[模擬] 將重新連線 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would restart (\d+) agents$/, '[模擬] 將重新啟動 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would remove (\d+) agent\(s\) from other groups: (.+)$/, '[模擬] 將把 $1 個代理程式移出其他群組：$2'],
+      [/^\[DRY-RUN\] Would remove (\d+) agents from group '([^']+)'$/, '[模擬] 將把 $1 個代理程式移出群組「$2」'],
+      [/^\[DRY-RUN\] Would rename '([^']+)' to '([^']+)' \((\d+) agents, (\d+) config files\)$/, '[模擬] 將把「$1」重新命名為「$2」（$3 個代理程式，$4 個設定檔）'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents to latest version$/, '[模擬] 將把 $1 個代理程式升級到最新版本'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents to (\S+)$/, '[模擬] 將把 $1 個代理程式升級到 $2'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents using (.+)$/, '[模擬] 將用 $2 升級 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would scan (\d+) agent\(s\)$/, '[模擬] 將掃描 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would reload (\d+) agent\(s\)$/, '[模擬] 將重新載入 $1 個代理程式'],
+      [/^\[DRY-RUN\] Would clean Queue DB for (\d+) agent\(s\) \((\d+) file\(s\) would be deleted, (\d+) error\(s\)\)$/, '[模擬] 將清除 $1 個代理程式的 Queue DB（會刪除 $2 個檔案，$3 個錯誤）'],
+      [/^Cleaned Queue DB for (\d+) agent\(s\) \((\d+) file\(s\) deleted, (\d+) error\(s\)\)$/, '已清除 $1 個代理程式的 Queue DB（刪除 $2 個檔案，$3 個錯誤）'],
+      [/^Invalid agent name: (.+)$/, '代理程式名稱無效：$1'],
+      [/^Restarted (\d+)\/(\d+) agents$/, '已重新啟動 $1/$2 個代理程式'],
+      [/^Restarted (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, '已重新啟動 $1/$2 個代理程式。錯誤：$3'],
+      [/^Reloaded (\d+)\/(\d+) agents$/, '已重新載入 $1/$2 個代理程式'],
+      [/^Reloaded (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, '已重新載入 $1/$2 個代理程式。錯誤：$3'],
+      [/^Scan requested for (\d+)\/(\d+) agents$/, '已要求掃描 $1/$2 個代理程式'],
+      [/^Scan requested for (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, '已要求掃描 $1/$2 個代理程式。錯誤：$3'],
+      [/^Reconnected (\d+)\/(\d+) agents$/, '已重新連線 $1/$2 個代理程式'],
+      [/^Reconnected (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, '已重新連線 $1/$2 個代理程式。錯誤：$3'],
+      [/^Deleted (\d+)\/(\d+) agents$/, '已刪除 $1/$2 個代理程式'],
+      [/^Deleted (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, '已刪除 $1/$2 個代理程式。錯誤：$3'],
+      [/^Added (\d+)\/(\d+) agents to group '([^']+)'$/, '已將 $1/$2 個代理程式加入群組「$3」'],
+      [/^Added (\d+) agents to group '([^']+)'$/, '已將 $1 個代理程式加入群組「$2」'],
+      [/^Removed (\d+)\/(\d+) agents from (?:group )?'([^']+)'$/, '已將 $1/$2 個代理程式移出群組「$3」'],
+      [/^Moved (\d+)\/(\d+) agents from '([^']+)' to '([^']+)'$/, '已將 $1/$2 個代理程式從「$3」移到「$4」'],
+      [/^Added (\d+)\/(\d+) agents to group '([^']+)'\. Errors: ([\s\S]+)$/, '已將 $1/$2 個代理程式加入群組「$3」。錯誤：$4'],
+      [/^Added (\d+) agents to group '([^']+)'\. Errors: ([\s\S]+)$/, '已將 $1 個代理程式加入群組「$2」。錯誤：$3'],
+      [/^Removed (\d+)\/(\d+) agents from (?:group )?'([^']+)'\. Errors: ([\s\S]+)$/, '已將 $1/$2 個代理程式移出群組「$3」。錯誤：$4'],
+      [/^Moved (\d+)\/(\d+) agents from '([^']+)' to '([^']+)'\. Errors: ([\s\S]+)$/, '已將 $1/$2 個代理程式從「$3」移到「$4」。錯誤：$5'],
+      [/^Removed (\d+) agent\(s\) from other groups: (.+)$/, '已將 $1 個代理程式移出其他群組：$2'],
+      [/^Role (\d+) could not be assigned, no role was removed: ([\s\S]+)$/, '無法指派角色 $1，沒有移除任何角色：$2'],
+      [/^Role (\d+) could not be removed: ([\s\S]+)$/, '無法移除角色 $1：$2'],
+      [/^The server sent an answer that could not be read \(HTTP (\d+)\)$/, '伺服器的回應無法讀取（HTTP $1）'],
+      [/^Queue DB could not be read on: (.+)$/, '無法讀取這些節點的 Queue DB：$1'],
+      [/^Error loading groups: ([\s\S]+)$/, '載入群組錯誤：$1'],
+      [/^Error loading settings: ([\s\S]+)$/, '載入設定錯誤：$1'],
       [/^([\d,]+) match(?:es)?$/, function (m) { return m[1] + ' 筆符合'; }],
       [/^([\d,]+) entr(?:y|ies)$/, function (m) { return m[1] + ' 筆'; }],
       [/^([\d,]+) decoders?$/, function (m) { return m[1] + ' 個解碼器'; }],
@@ -16908,6 +17594,7 @@ _I18N_SCRIPT = r"""
       [/^The (key|value) is longer than (\d+) characters$/, function (m) { return (m[1] === 'key' ? '鍵' : '值') + '超過 ' + m[2] + ' 個字元'; }],
       [/^Could not read the list: (.+)$/, function (m) { return '無法讀取清單：' + m[1]; }],
       [/^Could not write the list: (.+)$/, function (m) { return '無法寫入清單：' + m[1]; }],
+      [/^A list named (.+) already exists$/, function (m) { return '已有名為 ' + m[1] + ' 的清單'; }],
       [/^Line (\d+): (.+) is not an IP address$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 不是 IP 位址'; }],
       [/^Line (\d+): (.+) is the relay itself$/, function (m) { return '第 ' + m[1] + ' 行：' + m[2] + ' 是中繼主機本身'; }],
       [/^Line (\d+): the device name is missing$/, function (m) { return '第 ' + m[1] + ' 行：缺少設備名稱'; }],
@@ -16947,6 +17634,7 @@ _I18N_SCRIPT = r"""
       [/^Only the first (\d+) results are shown$/, function (m) { return '結果太多，只顯示前 ' + m[1] + ' 筆'; }],
       [/^stopped after (\d+) of (\d+) agents$/, function (m) { return '已查 ' + m[1] + ' 台（共 ' + m[2] + ' 台）就停止'; }],
       [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台代理程式沒有回傳資料'; }],
+      [/^(\d+) agents have more results than the (\d+) read from each$/, function (m) { return m[1] + ' 台代理程式的結果超過每台讀取的上限 ' + m[2] + ' 筆，未全部列出'; }],
       [/^Remove (\S+) from the exceptions\? Automatic responses may block it again\.$/, function (m) { return '要把 ' + m[1] + ' 從例外移除嗎？自動回應之後可能會封鎖它。'; }],
       [/^Restart the Wazuh manager on (.+)\? Agents reconnect by themselves; alerts pause for about a minute\.$/, function (m) { return '要重新啟動 ' + m[1] + ' 的 Wazuh manager 嗎？agent 會自動重新連線，告警約暫停一分鐘。'; }],
       [/^Restarting (\S+)\.\.\.$/, function (m) { return '正在重新啟動 ' + m[1] + '…'; }],
@@ -16960,7 +17648,9 @@ _I18N_SCRIPT = r"""
       [/^Connection timeout - Wazuh API at (\S+) is not responding$/, function (m) { return '連線逾時：' + m[1] + ' 的 Wazuh API 沒有回應。'; }],
       [/^API returned status (\d+)$/, function (m) { return 'API 回應狀態碼 ' + m[1]; }],
       [/^SSL certificate error - ([\s\S]*)$/, function (m) { return 'SSL 憑證錯誤：' + m[1]; }],
-      [/^Connection failed: ([\s\S]*)$/, function (m) { return '連線失敗：' + m[1]; }],
+      [/^Connection failed: ([\s\S]*)$/, function (m) { return '連線失敗：' + (translate(m[1], 'zh-TW') || m[1]); }],
+      [/^API returned status (\d+)$/, 'API 回應狀態碼 $1'],
+      [/^Access forbidden - check user permissions$/, '拒絕存取，請檢查使用者的權限'],
       [/^(\d+) days?$/, function (m) { return m[1] + ' 天'; }],
       [/^(\d+) hours?$/, function (m) { return m[1] + ' 小時'; }],
       [/^(\d+) minutes?$/, function (m) { return m[1] + ' 分鐘'; }],
@@ -17069,6 +17759,9 @@ _I18N_SCRIPT = r"""
       [/^(\d+) Updated$/, function (m) { return m[1] + ' 個已更新'; }],
       [/^(\d+) Failed$/, function (m) { return m[1] + ' 個失敗'; }],
       [/^(\d+) In Progress$/, function (m) { return m[1] + ' 個進行中'; }],
+      [/^(\d+) to check on the agent$/, function (m) { return m[1] + ' 個需到代理程式上確認'; }],
+      [/^Agent restart: (\d+) agent\(s\) restarted(,?)$/, function (m) { return '重新啟動代理程式：已重新啟動 ' + m[1] + ' 個' + (m[2] ? '，' : ''); }],
+      [/^Agent restart failed: ([\s\S]+)$/, function (m) { return '重新啟動代理程式失敗：' + m[1]; }],
       [/^Older than manager \((.+)\)$/, function (m) { return '比 Manager 版本舊（' + m[1] + '）'; }],
       [/^Newer than manager \((.+)\)$/, function (m) { return '比 Manager 版本新（' + m[1] + '）'; }],
       // --- Confirmation dialogs (interpolated) ---
@@ -17092,14 +17785,44 @@ _I18N_SCRIPT = r"""
       [/^Edit Rule #(\d+)$/, function (m) { return '編輯規則 #' + m[1]; }],
       [/^Download (?!failed)(.+)$/, function (m) { return '下載 ' + m[1]; }],
       [/^Content refreshed \((\d+) lines\)$/, function (m) { return '內容已更新（' + m[1] + ' 行）'; }],
-      [/^Sync completed: (\d+) succeeded, (\d+) failed$/, function (m) { return '同步完成：' + m[1] + ' 個成功，' + m[2] + ' 個失敗'; }],
+      [/^Sync completed: (\d+) succeeded, (\d+) failed: (.+)$/, function (m) { return '同步完成：' + m[1] + ' 個成功，' + m[2] + ' 個失敗：' + m[3]; }],
+      [/^No agent on '(.+)' was reconnected: (.+)$/, function (m) { return '節點 ' + m[1] + ' 上沒有代理程式重新連線：' + m[2]; }],
+      [/^Could not read the master node's configuration \((.+?)\)(?:: (.+))?$/, function (m) { return '無法讀取 master 節點（' + m[1] + '）的設定' + (m[2] ? '：' + m[2] : ''); }],
       [/^Found (\d+) related rules?$/, function (m) { return '找到 ' + m[1] + ' 條相關規則'; }],
       [/^Found (\d+) rules? in (\d+) files?$/, function (m) { return '在 ' + m[2] + ' 個檔案中找到 ' + m[1] + ' 條規則'; }],
       [/^Found (\d+) rules? in (\d+) files? \(more files matched, showing the first 20\)$/, function (m) { return '在 ' + m[2] + ' 個檔案中找到 ' + m[1] + ' 條規則（尚有更多檔案符合，僅顯示前 20 個）'; }],
       [/^(\d+) rules$/, function (m) { return m[1] + ' 條規則'; }],
       // --- v1.5 (interpolated) ---
       [/^Health - (.+)$/, function (m) { return '健康狀態 - ' + m[1]; }],
+      [/^Error loading nodes:\s*(.+)$/, function (m) { return '載入節點錯誤：' + m[1]; }],
+      [/^Error loading statistics:\s*(.+)$/, function (m) { return '載入統計錯誤：' + m[1]; }],
+      [/^Error loading logs:\s*(.+)$/, function (m) { return '載入記錄錯誤：' + m[1]; }],
+      [/^View ((?:archives|alerts)\.(?:log|json)) \((.+)\)$/, function (m) { return '檢視 ' + m[1] + '（' + m[2] + '）'; }],
+      [/^Total files: (\d+)$/, function (m) { return '檔案總數：' + m[1]; }],
+      [/^Only on Master \((\d+)\)$/, function (m) { return '只在 Master 上（' + m[1] + '）'; }],
+      [/^Only on Worker \((\d+)\)$/, function (m) { return '只在 Worker 上（' + m[1] + '）'; }],
+      [/^Different Content \((\d+)\)$/, function (m) { return '內容不同（' + m[1] + '）'; }],
+      [/^Reconnect all agents on node "(.+)"\?$/, function (m) { return '要重新連線節點「' + m[1] + '」上的所有代理程式嗎？'; }],
+      [/^Restart all Wazuh services on node "(.+)"\? This may briefly interrupt monitoring\.$/, function (m) { return '要重新啟動節點「' + m[1] + '」上的所有 Wazuh 服務嗎？監控可能短暫中斷。'; }],
+      [/^Restarting (\S*[^\s.])$/, function (m) { return '正在重新啟動 ' + m[1]; }],
+      [/^Checking status \((\d+\/\d+)\)$/, function (m) { return '檢查狀態（' + m[1] + '）'; }],
+      [/^(\d+\/\d+) services running$/, function (m) { return m[1] + ' 個服務執行中'; }],
+      [/^Delete "(.+)"\?$/, function (m) { return '要刪除「' + m[1] + '」嗎？'; }],
+      [/^Deleting (\S+)\.\.\.$/, function (m) { return '正在刪除 ' + m[1] + '…'; }],
+      [/^Uploading (\S+)\.\.\.$/, function (m) { return '正在上傳 ' + m[1] + '…'; }],
+      [/^The ruleset reloaded on (.+), but analysisd reported the following\. A rule named here is loaded but will never match\.$/, function (m) { return m[1] + ' 的規則集已重新載入，但 analysisd 回報以下內容。這裡列出的規則雖已載入，但永遠不會命中。'; }],
+      [/^Backup: (\S.*)$/, function (m) { return '備份：' + m[1]; }],
+      [/^\[DRY-RUN\] Would reconnect (\d+) agents on node '(.+)'$/, function (m) { return '[模擬] 將重新連線節點「' + m[2] + '」上的 ' + m[1] + ' 個代理程式'; }],
+      [/^No agents found on node '(.+)'$/, function (m) { return '節點「' + m[1] + '」上沒有代理程式'; }],
+      [/^Reconnected (\d+)\/(\d+) agents on '(.+)'$/, function (m) { return '節點「' + m[3] + '」已重新連線 ' + m[1] + '／' + m[2] + ' 個代理程式'; }],
+      [/^Config saved to (\S+) via SSH$/, function (m) { return '設定已透過 SSH 儲存到 ' + m[1]; }],
+      [/^File "(.+)" uploaded successfully$/, function (m) { return '檔案「' + m[1] + '」已上傳'; }],
+      [/^File "(.+)" uploaded to (\S+) successfully$/, function (m) { return '檔案「' + m[1] + '」已上傳到 ' + m[2]; }],
+      [/^File "(.+)" deleted successfully$/, function (m) { return '檔案「' + m[1] + '」已刪除'; }],
+      [/^File "(.+)" deleted from (\S+) successfully$/, function (m) { return '已從 ' + m[2] + ' 刪除檔案「' + m[1] + '」'; }],
+      [/^Invalid email format: (.+)$/, function (m) { return '電子郵件格式錯誤：' + m[1]; }],
       [/^Group Files - (.+)$/, function (m) { return '群組檔案 - ' + m[1]; }],
+      [/^This config will be applied to all agents in group "(.+)"\.$/, function (m) { return '此設定會套用到群組「' + m[1] + '」的所有代理程式。'; }],
       [/^Decoder - (.+)$/, function (m) { return '解碼器 - ' + m[1]; }],
       [/^CDB List - (.+)$/, function (m) { return 'CDB 清單 - ' + m[1]; }],
       [/^Agent Key - (.+)$/, function (m) { return '代理程式金鑰 - ' + m[1]; }],
@@ -17128,6 +17851,7 @@ _I18N_SCRIPT = r"""
       [/^Importing (\S+) \((\d+) of (\d+)\)$/, function (m) { return '正在匯入 ' + m[1] + '（' + m[2] + '／' + m[3] + '）'; }],
       [/^(\d+) packs have a newer version\.$/, function (m) { return m[1] + ' 個套件有新版本。'; }],
       [/^Updating (\S+) \((\d+) of (\d+)\)$/, function (m) { return '正在更新 ' + m[1] + '（' + m[2] + '／' + m[3] + '）'; }],
+      [/^Updated (\S+) to (\S+)\. Reload the ruleset on every node for the new rules to take effect\.$/, function (m) { return '已將 ' + m[1] + ' 更新到 ' + m[2] + '。請在每個節點重新載入規則集，新規則才會生效。'; }],
       [/^Updated (\d+) of (\d+) packs\.$/, function (m) { return '已更新 ' + m[1] + '／' + m[2] + ' 個套件。'; }],
       [/^Stopped after (\d+) of (\d+) dashboards\.$/, function (m) { return '已中止：完成 ' + m[1] + '／' + m[2] + ' 個看板。'; }],
       [/^Update the pack first: installed (\S+), catalogue (\S+)$/, function (m) { return '請先更新套件：已安裝 ' + m[1] + '，目錄清單為 ' + m[2]; }],
@@ -17142,26 +17866,7 @@ _I18N_SCRIPT = r"""
       [/^Note: Agents will be added to the target group and removed from "(.+)"\.$/, function (m) { return '注意：代理程式會加入目標群組，並從「' + m[1] + '」移除。'; }],
       // the 501 a 5.x server gets for a feature it removed
       [/^Not available on Wazuh (\S+): this needs (.+)\.$/, function (m) {
-        var what = {
-        'the /rules, /decoders and /lists endpoints': '/rules、/decoders 與 /lists 端點',
-        'the ruleset as XML files under etc/rules': 'etc/rules 下的 XML 規則檔',
-        'CDB lists (5.x uses a key-value database)': 'CDB 清單（5.x 改用鍵值資料庫）',
-        'the /logtest endpoint': '/logtest 端點',
-        'the /manager/* endpoints': '/manager/* 端點',
-        'the /syscollector/* endpoints': '/syscollector/* 端點',
-        'the /active-response endpoint': '/active-response 端點',
-        'the /agents/reconnect endpoint': '/agents/reconnect 端點',
-        'the /agents/upgrade_result endpoint': '/agents/upgrade_result 端點',
-        'rule packs, which install XML rules and CDB lists': '規則套件（安裝 XML 規則與 CDB 清單）',
-        'the analysisd ruleset reload endpoint': 'analysisd 的規則集重新載入端點',
-        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration 端點',
-        'the /agents/{id}/config endpoint': '/agents/{id}/config 端點',
-        'enrollment tokens (/agents/enrollment-tokens)': '註冊權杖（/agents/enrollment-tokens）',
-        'reloading agents (/agents/reload)': '重新載入代理程式（/agents/reload）',
-        'reloading the manager daemons (/cluster/reload)': '重新載入 Manager 服務程式（/cluster/reload）',
-        'on-demand vulnerability scans (/agents/scan/vulnerability)': '立即弱點掃描（/agents/scan/vulnerability）',
-        'e-mail alerts (5.0 removed wazuh-maild)': '電子郵件告警（5.0 移除了 wazuh-maild）'
-      };
+        var what = FEATURE_WORDS['zh-TW'];
         return 'Wazuh ' + m[1] + ' 不支援：這項功能需要' + (what[m[2]] || m[2]) + '。';
       }],
       // distribution bar tooltips: "active: 10 (83.3%)"
@@ -17174,6 +17879,7 @@ _I18N_SCRIPT = r"""
       [/^Uploaded (\d+) list\(s\) of (.+)\.$/, function (m) { return '已上傳 ' + m[2] + ' 的 ' + m[1] + ' 份清單。'; }],
       [/^No list files to upload for (.+)$/, function (m) { return m[1] + ' 沒有可上傳的清單檔'; }],
       [/^Reload the ruleset on "(.+)"\? Running services are not restarted\.$/, function (m) { return '要在「' + m[1] + '」重新載入規則集嗎？執行中的服務不會重新啟動。'; }],
+      [/^Command sent to (\d+) agent\(s\), (\d+) failed: (.*)$/, function (m) { return '指令已送出至 ' + m[1] + ' 個代理程式，' + m[2] + ' 個失敗：' + m[3]; }],
       [/^Command sent to (\d+) agent\(s\)$/, function (m) { return '指令已送出至 ' + m[1] + ' 個代理程式'; }],
       [/^Run "(.+)" on (\d+) agent\(s\)\?$/, function (m) { return '要在 ' + m[2] + ' 個代理程式上執行「' + m[1] + '」嗎？'; }],
       [/^Registered (\d+) of (\d+) agent\(s\)$/, function (m) { return '已註冊 ' + m[2] + ' 個中的 ' + m[1] + ' 個代理程式'; }],
@@ -17193,6 +17899,8 @@ _I18N_SCRIPT = r"""
       [/^Search query is too long$/, function () { return '搜尋字串過長'; }],
       [/^\u26a0\s*(\d+)\s+rule files? could not be parsed$/, function (m) { return '\u26a0 ' + m[1] + ' 個規則檔無法解析'; }],
       [/^Error loading agents:\s*(.+)$/, function (m) { return '載入代理程式錯誤：' + m[1]; }],
+      [/^This server is Wazuh (\S+), which does not provide: (.+)$/, function (m) { return '這台伺服器是 Wazuh ' + m[1] + '，沒有提供：' + features(m[2], 'zh-TW'); }],
+      [/^Error loading users:\s*(.+)$/, function (m) { return '載入使用者錯誤：' + (translate(m[1], 'zh-TW') || m[1]); }],
       [/^Successfully synced to\s+(.+)$/, function (m) { return '已成功同步到 ' + m[1]; }],
       [/^Services restarted successfully on\s+(.+)$/, function (m) { return '已成功在 ' + m[1] + ' 重新啟動服務'; }],
       [/^Successfully added\s+(.+)$/, function (m) { return '已成功新增 ' + m[1]; }],
@@ -17232,6 +17940,81 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Restart failed:\s*([\s\S]+)$/, '再起動に失敗しました：$1'],
+      [/^Reconnect failed:\s*([\s\S]+)$/, '再接続に失敗しました：$1'],
+      [/^Add to group failed:\s*([\s\S]+)$/, 'グループへの追加に失敗しました：$1'],
+      [/^Remove from group failed:\s*([\s\S]+)$/, 'グループからの削除に失敗しました：$1'],
+      [/^Move failed:\s*([\s\S]+)$/, '移動に失敗しました：$1'],
+      [/^Import failed:\s*([\s\S]+)$/, 'インポートに失敗しました：$1'],
+      [/^Create group failed:\s*([\s\S]+)$/, 'グループの作成に失敗しました：$1'],
+      [/^Delete group failed:\s*([\s\S]+)$/, 'グループの削除に失敗しました：$1'],
+      [/^Indexer: ([\s\S]+)$/, 'インデクサー：$1'],
+      [/^Wazuh API: ([\s\S]+)$/, 'Wazuh API：$1'],
+      [/^All agents in '([^']+)' already belong only to this group$/, '「$1」のエージェントはすべてこのグループだけに所属しています'],
+      [/^Config file not found for group '([^']+)'$/, 'グループ「$1」の設定ファイルが見つかりません'],
+      [/^Config saved for group '([^']+)'$/, 'グループ「$1」の設定を保存しました'],
+      [/^Group '([^']+)' created$/, 'グループ「$1」を作成しました'],
+      [/^Group '([^']+)' deleted$/, 'グループ「$1」を削除しました'],
+      [/^Group '([^']+)' does not exist$/, 'グループ「$1」は存在しません'],
+      [/^Group '([^']+)' already exists$/, 'グループ「$1」はすでに存在します'],
+      [/^No agents in group '([^']+)'$/, 'グループ「$1」にエージェントはありません'],
+      [/^Group renamed from '([^']+)' to '([^']+)' \((\d+) agents moved, (\d+) config files copied\)$/, 'グループ「$1」の名前を「$2」に変更しました（エージェント $3 件を移動、設定ファイル $4 件をコピー）'],
+      [/^([\s\S]+)\. The group '([^']+)' was not changed$/, '$1。グループ「$2」は変更されていません'],
+      [/^The group '([^']+)' was created with (\d+) agent\(s\), but the old group '([^']+)' could not be deleted: ([\s\S]+)$/, 'グループ「$1」を作成しエージェント $2 件を移動しましたが、元のグループ「$3」を削除できませんでした：$4'],
+      [/^Roles updated for user '([^']+)'$/, 'ユーザー「$1」のロールを更新しました'],
+      [/^User '([^']+)' deleted successfully$/, 'ユーザー「$1」を削除しました'],
+      [/^User '([^']+)' not found$/, 'ユーザー「$1」が見つかりません'],
+      [/^User '([^']+)' created$/, 'ユーザー「$1」を作成しました'],
+      [/^User '([^']+)' created successfully$/, 'ユーザー「$1」を作成しました'],
+      [/^User '([^']+)' created, but roles are missing: ([\s\S]+)$/, 'ユーザー「$1」を作成しましたが、割り当てられなかったロールがあります：$2'],
+      [/^Upgrade initiated: (\d+) success, (\d+) failed$/, 'アップグレードを開始しました：成功 $1 件、失敗 $2 件'],
+      [/^\[DRY-RUN\] Would add (\d+) agents to group '([^']+)'$/, '[ドライラン] エージェント $1 件をグループ「$2」に追加します'],
+      [/^\[DRY-RUN\] Would add (\d+) agent\(s\) to the group$/, '[ドライラン] エージェント $1 件をグループに追加します'],
+      [/^\[DRY-RUN\] Would create group '([^']+)'$/, '[ドライラン] グループ「$1」を作成します'],
+      [/^\[DRY-RUN\] Would delete group '([^']+)'$/, '[ドライラン] グループ「$1」を削除します'],
+      [/^\[DRY-RUN\] Would save the config of group '([^']+)'$/, '[ドライラン] グループ「$1」の設定を保存します'],
+      [/^\[DRY-RUN\] Would save the config of node '([^']+)'$/, '[ドライラン] ノード「$1」の設定を保存します'],
+      [/^((?:Error: )?)Wazuh refuses this agent\.conf, so it was not saved: ([\s\S]*)$/, '$1Wazuh がこの agent.conf を受け付けないため、保存していません：$2'],
+      [/^\[DRY-RUN\] Would delete (\d+) agents$/, '[ドライラン] エージェント $1 件を削除します'],
+      [/^\[DRY-RUN\] Would move (\d+) agents from '([^']+)' to '([^']+)'$/, '[ドライラン] エージェント $1 件を「$2」から「$3」に移動します'],
+      [/^\[DRY-RUN\] Would reconnect (\d+) agents$/, '[ドライラン] エージェント $1 件を再接続します'],
+      [/^\[DRY-RUN\] Would restart (\d+) agents$/, '[ドライラン] エージェント $1 件を再起動します'],
+      [/^\[DRY-RUN\] Would remove (\d+) agent\(s\) from other groups: (.+)$/, '[ドライラン] エージェント $1 件を他のグループから外します：$2'],
+      [/^\[DRY-RUN\] Would remove (\d+) agents from group '([^']+)'$/, '[ドライラン] エージェント $1 件をグループ「$2」から外します'],
+      [/^\[DRY-RUN\] Would rename '([^']+)' to '([^']+)' \((\d+) agents, (\d+) config files\)$/, '[ドライラン] 「$1」の名前を「$2」に変更します（エージェント $3 件、設定ファイル $4 件）'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents to latest version$/, '[ドライラン] エージェント $1 件を最新バージョンにアップグレードします'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents to (\S+)$/, '[ドライラン] エージェント $1 件を $2 にアップグレードします'],
+      [/^\[DRY-RUN\] Would upgrade (\d+) agents using (.+)$/, '[ドライラン] $2 でエージェント $1 件をアップグレードします'],
+      [/^\[DRY-RUN\] Would scan (\d+) agent\(s\)$/, '[ドライラン] エージェント $1 件をスキャンします'],
+      [/^\[DRY-RUN\] Would reload (\d+) agent\(s\)$/, '[ドライラン] エージェント $1 件を再読み込みします'],
+      [/^\[DRY-RUN\] Would clean Queue DB for (\d+) agent\(s\) \((\d+) file\(s\) would be deleted, (\d+) error\(s\)\)$/, '[ドライラン] エージェント $1 件の Queue DB を消去します（$2 ファイルを削除、エラー $3 件）'],
+      [/^Cleaned Queue DB for (\d+) agent\(s\) \((\d+) file\(s\) deleted, (\d+) error\(s\)\)$/, 'エージェント $1 件の Queue DB を消去しました（$2 ファイルを削除、エラー $3 件）'],
+      [/^Invalid agent name: (.+)$/, 'エージェント名が無効です：$1'],
+      [/^Reloaded (\d+)\/(\d+) agents$/, 'エージェント $1/$2 件を再読み込みしました'],
+      [/^Reloaded (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件を再読み込みしました。エラー：$3'],
+      [/^Scan requested for (\d+)\/(\d+) agents$/, 'エージェント $1/$2 件のスキャンを要求しました'],
+      [/^Scan requested for (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件のスキャンを要求しました。エラー：$3'],
+      [/^Restarted (\d+)\/(\d+) agents$/, 'エージェント $1/$2 件を再起動しました'],
+      [/^Restarted (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件を再起動しました。エラー：$3'],
+      [/^Reconnected (\d+)\/(\d+) agents$/, 'エージェント $1/$2 件を再接続しました'],
+      [/^Reconnected (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件を再接続しました。エラー：$3'],
+      [/^Deleted (\d+)\/(\d+) agents$/, 'エージェント $1/$2 件を削除しました'],
+      [/^Deleted (\d+)\/(\d+) agents\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件を削除しました。エラー：$3'],
+      [/^Added (\d+)\/(\d+) agents to group '([^']+)'$/, 'エージェント $1/$2 件をグループ「$3」に追加しました'],
+      [/^Added (\d+) agents to group '([^']+)'$/, 'エージェント $1 件をグループ「$2」に追加しました'],
+      [/^Removed (\d+)\/(\d+) agents from (?:group )?'([^']+)'$/, 'エージェント $1/$2 件をグループ「$3」から外しました'],
+      [/^Moved (\d+)\/(\d+) agents from '([^']+)' to '([^']+)'$/, 'エージェント $1/$2 件を「$3」から「$4」に移動しました'],
+      [/^Added (\d+)\/(\d+) agents to group '([^']+)'\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件をグループ「$3」に追加しました。エラー：$4'],
+      [/^Added (\d+) agents to group '([^']+)'\. Errors: ([\s\S]+)$/, 'エージェント $1 件をグループ「$2」に追加しました。エラー：$3'],
+      [/^Removed (\d+)\/(\d+) agents from (?:group )?'([^']+)'\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件をグループ「$3」から外しました。エラー：$4'],
+      [/^Moved (\d+)\/(\d+) agents from '([^']+)' to '([^']+)'\. Errors: ([\s\S]+)$/, 'エージェント $1/$2 件を「$3」から「$4」に移動しました。エラー：$5'],
+      [/^Removed (\d+) agent\(s\) from other groups: (.+)$/, 'エージェント $1 件を他のグループから外しました：$2'],
+      [/^Role (\d+) could not be assigned, no role was removed: ([\s\S]+)$/, 'ロール $1 を割り当てられませんでした。削除されたロールはありません：$2'],
+      [/^Role (\d+) could not be removed: ([\s\S]+)$/, 'ロール $1 を外せませんでした：$2'],
+      [/^The server sent an answer that could not be read \(HTTP (\d+)\)$/, 'サーバーの応答を読み取れません（HTTP $1）'],
+      [/^Queue DB could not be read on: (.+)$/, '次のノードの Queue DB を読み取れません：$1'],
+      [/^Error loading groups: ([\s\S]+)$/, 'グループの読み込みエラー：$1'],
+      [/^Error loading settings: ([\s\S]+)$/, '設定の読み込みエラー：$1'],
       [/^([\d,]+) match(?:es)?$/, function (m) { return m[1] + ' 件一致'; }],
       [/^([\d,]+) entr(?:y|ies)$/, function (m) { return m[1] + ' 件'; }],
       [/^([\d,]+) decoders?$/, function (m) { return m[1] + ' 個のデコーダー'; }],
@@ -17241,6 +18024,7 @@ _I18N_SCRIPT = r"""
       [/^The (key|value) is longer than (\d+) characters$/, function (m) { return (m[1] === 'key' ? 'キー' : '値') + 'が ' + m[2] + ' 文字を超えています'; }],
       [/^Could not read the list: (.+)$/, function (m) { return 'リストを読み取れません：' + m[1]; }],
       [/^Could not write the list: (.+)$/, function (m) { return 'リストを書き込めません：' + m[1]; }],
+      [/^A list named (.+) already exists$/, function (m) { return m[1] + ' という名前のリストはすでにあります'; }],
       [/^Line (\d+): (.+) is not an IP address$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は IP アドレスではありません'; }],
       [/^Line (\d+): (.+) is the relay itself$/, function (m) { return m[1] + ' 行目：' + m[2] + ' は中継ホスト自身です'; }],
       [/^Line (\d+): the device name is missing$/, function (m) { return m[1] + ' 行目：機器名がありません'; }],
@@ -17280,6 +18064,7 @@ _I18N_SCRIPT = r"""
       [/^Only the first (\d+) results are shown$/, function (m) { return '結果が多いため、最初の ' + m[1] + ' 件のみ表示しています'; }],
       [/^stopped after (\d+) of (\d+) agents$/, function (m) { return m[2] + ' 台中 ' + m[1] + ' 台を調べた時点で停止しました'; }],
       [/^(\d+) agents returned no data$/, function (m) { return m[1] + ' 台のエージェントからデータが返りませんでした'; }],
+      [/^(\d+) agents have more results than the (\d+) read from each$/, function (m) { return m[1] + ' 台のエージェントは結果が 1 台あたりの上限 ' + m[2] + ' 件を超えるため、一部のみ表示しています'; }],
       [/^Remove (\S+) from the exceptions\? Automatic responses may block it again\.$/, function (m) { return m[1] + ' を例外から削除しますか？自動レスポンスで再びブロックされる可能性があります。'; }],
       [/^Restart the Wazuh manager on (.+)\? Agents reconnect by themselves; alerts pause for about a minute\.$/, function (m) { return m[1] + ' の Wazuh マネージャーを再起動しますか？エージェントは自動で再接続し、アラートは約 1 分止まります。'; }],
       [/^Restarting (\S+)\.\.\.$/, function (m) { return m[1] + ' を再起動しています…'; }],
@@ -17293,7 +18078,9 @@ _I18N_SCRIPT = r"""
       [/^Connection timeout - Wazuh API at (\S+) is not responding$/, function (m) { return '接続タイムアウト：' + m[1] + ' の Wazuh API が応答しません。'; }],
       [/^API returned status (\d+)$/, function (m) { return 'API がステータス ' + m[1] + ' を返しました'; }],
       [/^SSL certificate error - ([\s\S]*)$/, function (m) { return 'SSL 証明書エラー：' + m[1]; }],
-      [/^Connection failed: ([\s\S]*)$/, function (m) { return '接続に失敗しました：' + m[1]; }],
+      [/^Connection failed: ([\s\S]*)$/, function (m) { return '接続に失敗しました：' + (translate(m[1], 'ja') || m[1]); }],
+      [/^API returned status (\d+)$/, 'API の応答ステータスは $1 です'],
+      [/^Access forbidden - check user permissions$/, 'アクセスが拒否されました。ユーザーの権限を確認してください'],
       [/^(\d+) days?$/, function (m) { return m[1] + ' 日'; }],
       [/^(\d+) hours?$/, function (m) { return m[1] + ' 時間'; }],
       [/^(\d+) minutes?$/, function (m) { return m[1] + ' 分'; }],
@@ -17402,6 +18189,9 @@ _I18N_SCRIPT = r"""
       [/^(\d+) Updated$/, function (m) { return m[1] + ' 件更新済み'; }],
       [/^(\d+) Failed$/, function (m) { return m[1] + ' 件失敗'; }],
       [/^(\d+) In Progress$/, function (m) { return m[1] + ' 件実行中'; }],
+      [/^(\d+) to check on the agent$/, function (m) { return m[1] + ' 件はエージェント側で確認が必要'; }],
+      [/^Agent restart: (\d+) agent\(s\) restarted(,?)$/, function (m) { return 'エージェントの再起動：' + m[1] + ' 件を再起動しました' + (m[2] ? '、' : ''); }],
+      [/^Agent restart failed: ([\s\S]+)$/, function (m) { return 'エージェントの再起動に失敗しました：' + m[1]; }],
       [/^Older than manager \((.+)\)$/, function (m) { return 'マネージャーより古い（' + m[1] + '）'; }],
       [/^Newer than manager \((.+)\)$/, function (m) { return 'マネージャーより新しい（' + m[1] + '）'; }],
       // --- Confirmation dialogs (interpolated) ---
@@ -17425,14 +18215,44 @@ _I18N_SCRIPT = r"""
       [/^Edit Rule #(\d+)$/, function (m) { return 'ルール #' + m[1] + ' を編集'; }],
       [/^Download (?!failed)(.+)$/, function (m) { return m[1] + ' をダウンロード'; }],
       [/^Content refreshed \((\d+) lines\)$/, function (m) { return '内容を更新しました（' + m[1] + ' 行）'; }],
-      [/^Sync completed: (\d+) succeeded, (\d+) failed$/, function (m) { return '同期が完了しました：成功 ' + m[1] + ' 件、失敗 ' + m[2] + ' 件'; }],
+      [/^Sync completed: (\d+) succeeded, (\d+) failed: (.+)$/, function (m) { return '同期が完了しました：成功 ' + m[1] + ' 件、失敗 ' + m[2] + ' 件：' + m[3]; }],
+      [/^No agent on '(.+)' was reconnected: (.+)$/, function (m) { return 'ノード ' + m[1] + ' で再接続されたエージェントはありません：' + m[2]; }],
+      [/^Could not read the master node's configuration \((.+?)\)(?:: (.+))?$/, function (m) { return 'マスターノード（' + m[1] + '）の設定を読み取れませんでした' + (m[2] ? '：' + m[2] : ''); }],
       [/^Found (\d+) related rules?$/, function (m) { return '関連するルールが ' + m[1] + ' 件見つかりました'; }],
       [/^Found (\d+) rules? in (\d+) files?$/, function (m) { return m[2] + ' 個のファイルで ' + m[1] + ' 件のルールが見つかりました'; }],
       [/^Found (\d+) rules? in (\d+) files? \(more files matched, showing the first 20\)$/, function (m) { return m[2] + ' 個のファイルで ' + m[1] + ' 件のルールが見つかりました（該当ファイルは他にもありますが、先頭 20 件のみ表示）'; }],
       [/^(\d+) rules$/, function (m) { return m[1] + ' 件のルール'; }],
       // --- v1.5 (interpolated) ---
       [/^Health - (.+)$/, function (m) { return '稼働状況 - ' + m[1]; }],
+      [/^Error loading nodes:\s*(.+)$/, function (m) { return 'ノードの読み込みエラー：' + m[1]; }],
+      [/^Error loading statistics:\s*(.+)$/, function (m) { return '統計の読み込みエラー：' + m[1]; }],
+      [/^Error loading logs:\s*(.+)$/, function (m) { return 'ログの読み込みエラー：' + m[1]; }],
+      [/^View ((?:archives|alerts)\.(?:log|json)) \((.+)\)$/, function (m) { return m[1] + ' を表示（' + m[2] + '）'; }],
+      [/^Total files: (\d+)$/, function (m) { return 'ファイル総数：' + m[1]; }],
+      [/^Only on Master \((\d+)\)$/, function (m) { return 'マスターのみ（' + m[1] + '）'; }],
+      [/^Only on Worker \((\d+)\)$/, function (m) { return 'ワーカーのみ（' + m[1] + '）'; }],
+      [/^Different Content \((\d+)\)$/, function (m) { return '内容が異なる（' + m[1] + '）'; }],
+      [/^Reconnect all agents on node "(.+)"\?$/, function (m) { return 'ノード「' + m[1] + '」のすべてのエージェントを再接続しますか？'; }],
+      [/^Restart all Wazuh services on node "(.+)"\? This may briefly interrupt monitoring\.$/, function (m) { return 'ノード「' + m[1] + '」のすべての Wazuh サービスを再起動しますか？監視が一時的に中断することがあります。'; }],
+      [/^Restarting (\S*[^\s.])$/, function (m) { return m[1] + ' を再起動しています'; }],
+      [/^Checking status \((\d+\/\d+)\)$/, function (m) { return '状態を確認中（' + m[1] + '）'; }],
+      [/^(\d+\/\d+) services running$/, function (m) { return m[1] + ' 件のサービスが稼働中'; }],
+      [/^Delete "(.+)"\?$/, function (m) { return '「' + m[1] + '」を削除しますか？'; }],
+      [/^Deleting (\S+)\.\.\.$/, function (m) { return m[1] + ' を削除しています…'; }],
+      [/^Uploading (\S+)\.\.\.$/, function (m) { return m[1] + ' をアップロードしています…'; }],
+      [/^The ruleset reloaded on (.+), but analysisd reported the following\. A rule named here is loaded but will never match\.$/, function (m) { return m[1] + ' のルールセットを再読み込みしましたが、analysisd が次の内容を報告しました。ここに示されたルールは読み込まれていますが、一致することはありません。'; }],
+      [/^Backup: (\S.*)$/, function (m) { return 'バックアップ：' + m[1]; }],
+      [/^\[DRY-RUN\] Would reconnect (\d+) agents on node '(.+)'$/, function (m) { return '[ドライラン] ノード「' + m[2] + '」のエージェント ' + m[1] + ' 台を再接続します'; }],
+      [/^No agents found on node '(.+)'$/, function (m) { return 'ノード「' + m[1] + '」にエージェントはありません'; }],
+      [/^Reconnected (\d+)\/(\d+) agents on '(.+)'$/, function (m) { return 'ノード「' + m[3] + '」のエージェントを ' + m[1] + '／' + m[2] + ' 台再接続しました'; }],
+      [/^Config saved to (\S+) via SSH$/, function (m) { return '設定を SSH 経由で ' + m[1] + ' に保存しました'; }],
+      [/^File "(.+)" uploaded successfully$/, function (m) { return 'ファイル「' + m[1] + '」をアップロードしました'; }],
+      [/^File "(.+)" uploaded to (\S+) successfully$/, function (m) { return 'ファイル「' + m[1] + '」を ' + m[2] + ' にアップロードしました'; }],
+      [/^File "(.+)" deleted successfully$/, function (m) { return 'ファイル「' + m[1] + '」を削除しました'; }],
+      [/^File "(.+)" deleted from (\S+) successfully$/, function (m) { return m[2] + ' からファイル「' + m[1] + '」を削除しました'; }],
+      [/^Invalid email format: (.+)$/, function (m) { return 'メールアドレスの形式が正しくありません：' + m[1]; }],
       [/^Group Files - (.+)$/, function (m) { return 'グループのファイル - ' + m[1]; }],
+      [/^This config will be applied to all agents in group "(.+)"\.$/, function (m) { return 'この設定はグループ「' + m[1] + '」のすべてのエージェントに適用されます。'; }],
       [/^Decoder - (.+)$/, function (m) { return 'デコーダー - ' + m[1]; }],
       [/^CDB List - (.+)$/, function (m) { return 'CDB リスト - ' + m[1]; }],
       [/^Agent Key - (.+)$/, function (m) { return 'エージェントキー - ' + m[1]; }],
@@ -17460,6 +18280,7 @@ _I18N_SCRIPT = r"""
       [/^Importing (\S+) \((\d+) of (\d+)\)$/, function (m) { return m[1] + ' をインポート中（' + m[2] + '／' + m[3] + '）'; }],
       [/^(\d+) packs have a newer version\.$/, function (m) { return m[1] + ' 個のパックに新しいバージョンがあります。'; }],
       [/^Updating (\S+) \((\d+) of (\d+)\)$/, function (m) { return m[1] + ' を更新中（' + m[2] + '／' + m[3] + '）'; }],
+      [/^Updated (\S+) to (\S+)\. Reload the ruleset on every node for the new rules to take effect\.$/, function (m) { return m[1] + ' を ' + m[2] + ' に更新しました。新しいルールを有効にするには、すべてのノードでルールセットを再読み込みしてください。'; }],
       [/^Updated (\d+) of (\d+) packs\.$/, function (m) { return m[1] + '／' + m[2] + ' 個のパックを更新しました。'; }],
       [/^Stopped after (\d+) of (\d+) dashboards\.$/, function (m) { return m[2] + ' 個中 ' + m[1] + ' 個で中止しました。'; }],
       [/^Update the pack first: installed (\S+), catalogue (\S+)$/, function (m) { return '先にパックを更新してください：インストール済み ' + m[1] + '、カタログ ' + m[2]; }],
@@ -17473,26 +18294,7 @@ _I18N_SCRIPT = r"""
       [/^(\S+) \((\d+) agents?\)$/, function (m) { return m[1] + '（' + m[2] + ' 件のエージェント）'; }],
       [/^Note: Agents will be added to the target group and removed from "(.+)"\.$/, function (m) { return '注意：エージェントは対象グループに追加され、「' + m[1] + '」から削除されます。'; }],
       [/^Not available on Wazuh (\S+): this needs (.+)\.$/, function (m) {
-        var what = {
-        'the /rules, /decoders and /lists endpoints': '/rules、/decoders、/lists エンドポイント',
-        'the ruleset as XML files under etc/rules': 'etc/rules 配下の XML ルールファイル',
-        'CDB lists (5.x uses a key-value database)': 'CDB リスト（5.x はキーバリューデータベースを使用）',
-        'the /logtest endpoint': '/logtest エンドポイント',
-        'the /manager/* endpoints': '/manager/* エンドポイント',
-        'the /syscollector/* endpoints': '/syscollector/* エンドポイント',
-        'the /active-response endpoint': '/active-response エンドポイント',
-        'the /agents/reconnect endpoint': '/agents/reconnect エンドポイント',
-        'the /agents/upgrade_result endpoint': '/agents/upgrade_result エンドポイント',
-        'rule packs, which install XML rules and CDB lists': 'ルールパック（XML ルールと CDB リストをインストール）',
-        'the analysisd ruleset reload endpoint': 'analysisd のルールセット再読み込みエンドポイント',
-        'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration エンドポイント',
-        'the /agents/{id}/config endpoint': '/agents/{id}/config エンドポイント',
-        'enrollment tokens (/agents/enrollment-tokens)': '登録トークン（/agents/enrollment-tokens）',
-        'reloading agents (/agents/reload)': 'エージェントの再読み込み（/agents/reload）',
-        'reloading the manager daemons (/cluster/reload)': 'マネージャーのデーモンの再読み込み（/cluster/reload）',
-        'on-demand vulnerability scans (/agents/scan/vulnerability)': '即時の脆弱性スキャン（/agents/scan/vulnerability）',
-        'e-mail alerts (5.0 removed wazuh-maild)': 'メールアラート（5.0 で wazuh-maild が削除されました）'
-      };
+        var what = FEATURE_WORDS['ja'];
         return 'Wazuh ' + m[1] + ' では使用できません：' + (what[m[2]] || m[2]) + 'が必要です。';
       }],
       [/^active: (\d+) \(([\d.]+%)\)$/, function (m) { return '接続中：' + m[1] + ' (' + m[2] + ')'; }],
@@ -17504,6 +18306,7 @@ _I18N_SCRIPT = r"""
       [/^Uploaded (\d+) list\(s\) of (.+)\.$/, function (m) { return m[2] + ' のリストを ' + m[1] + ' 件アップロードしました。'; }],
       [/^No list files to upload for (.+)$/, function (m) { return m[1] + ' にアップロードするリストファイルはありません'; }],
       [/^Reload the ruleset on "(.+)"\? Running services are not restarted\.$/, function (m) { return '「' + m[1] + '」でルールセットを再読み込みしますか？ 稼働中のサービスは再起動されません。'; }],
+      [/^Command sent to (\d+) agent\(s\), (\d+) failed: (.*)$/, function (m) { return m[1] + ' 件のエージェントへコマンドを送信し、' + m[2] + ' 件が失敗しました：' + m[3]; }],
       [/^Command sent to (\d+) agent\(s\)$/, function (m) { return m[1] + ' 件のエージェントへコマンドを送信しました'; }],
       [/^Run "(.+)" on (\d+) agent\(s\)\?$/, function (m) { return m[2] + ' 件のエージェントで「' + m[1] + '」を実行しますか？'; }],
       [/^Registered (\d+) of (\d+) agent\(s\)$/, function (m) { return m[2] + ' 件中 ' + m[1] + ' 件のエージェントを登録しました'; }],
@@ -17523,6 +18326,8 @@ _I18N_SCRIPT = r"""
       [/^Search query is too long$/, function () { return '検索文字列が長すぎます'; }],
       [/^⚠\s*(\d+)\s+rule files? could not be parsed$/, function (m) { return '⚠ ' + m[1] + ' 個のルールファイルを解析できませんでした'; }],
       [/^Error loading agents:\s*(.+)$/, function (m) { return 'エージェントの読み込みエラー：' + m[1]; }],
+      [/^This server is Wazuh (\S+), which does not provide: (.+)$/, function (m) { return 'このサーバーは Wazuh ' + m[1] + ' です。使用できないもの：' + features(m[2], 'ja'); }],
+      [/^Error loading users:\s*(.+)$/, function (m) { return 'ユーザーの読み込みエラー：' + (translate(m[1], 'ja') || m[1]); }],
       [/^Successfully synced to\s+(.+)$/, function (m) { return m[1] + ' への同期に成功しました'; }],
       [/^Services restarted successfully on\s+(.+)$/, function (m) { return m[1] + ' でサービスを再起動しました'; }],
       [/^Successfully added\s+(.+)$/, function (m) { return m[1] + ' を追加しました'; }],
@@ -17561,6 +18366,53 @@ _I18N_SCRIPT = r"""
     ]
   };
 
+  // what a 5.x server no longer has (SERVER_FEATURES in web_ui.py)
+  var FEATURE_WORDS = {
+    'zh-TW': {
+      'the /rules, /decoders and /lists endpoints': '/rules、/decoders 與 /lists 端點',
+      'the ruleset as XML files under etc/rules': 'etc/rules 下的 XML 規則檔',
+      'CDB lists (5.x uses a key-value database)': 'CDB 清單（5.x 改用鍵值資料庫）',
+      'the /logtest endpoint': '/logtest 端點',
+      'the /manager/* endpoints': '/manager/* 端點',
+      'the /syscollector/* endpoints': '/syscollector/* 端點',
+      'the /active-response endpoint': '/active-response 端點',
+      'the /agents/reconnect endpoint': '/agents/reconnect 端點',
+      'the /agents/upgrade_result endpoint': '/agents/upgrade_result 端點',
+      'rule packs, which install XML rules and CDB lists': '規則套件（安裝 XML 規則與 CDB 清單）',
+      'the analysisd ruleset reload endpoint': 'analysisd 的規則集重新載入端點',
+      'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration 端點',
+      'the /agents/{id}/config endpoint': '/agents/{id}/config 端點',
+      'enrollment tokens (/agents/enrollment-tokens)': '註冊權杖（/agents/enrollment-tokens）',
+      'reloading agents (/agents/reload)': '重新載入代理程式（/agents/reload）',
+      'reloading the manager daemons (/cluster/reload)': '重新載入 Manager 服務程式（/cluster/reload）',
+      'on-demand vulnerability scans (/agents/scan/vulnerability)': '立即弱點掃描（/agents/scan/vulnerability）',
+      'e-mail alerts (5.0 removed wazuh-maild)': '電子郵件告警（5.0 移除了 wazuh-maild）'
+    },
+    'ja': {
+      'the /rules, /decoders and /lists endpoints': '/rules、/decoders、/lists エンドポイント',
+      'the ruleset as XML files under etc/rules': 'etc/rules 配下の XML ルールファイル',
+      'CDB lists (5.x uses a key-value database)': 'CDB リスト（5.x はキーバリューデータベースを使用）',
+      'the /logtest endpoint': '/logtest エンドポイント',
+      'the /manager/* endpoints': '/manager/* エンドポイント',
+      'the /syscollector/* endpoints': '/syscollector/* エンドポイント',
+      'the /active-response endpoint': '/active-response エンドポイント',
+      'the /agents/reconnect endpoint': '/agents/reconnect エンドポイント',
+      'the /agents/upgrade_result endpoint': '/agents/upgrade_result エンドポイント',
+      'rule packs, which install XML rules and CDB lists': 'ルールパック（XML ルールと CDB リストをインストール）',
+      'the analysisd ruleset reload endpoint': 'analysisd のルールセット再読み込みエンドポイント',
+      'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration エンドポイント',
+      'the /agents/{id}/config endpoint': '/agents/{id}/config エンドポイント',
+      'enrollment tokens (/agents/enrollment-tokens)': '登録トークン（/agents/enrollment-tokens）',
+      'reloading agents (/agents/reload)': 'エージェントの再読み込み（/agents/reload）',
+      'reloading the manager daemons (/cluster/reload)': 'マネージャーのデーモンの再読み込み（/cluster/reload）',
+      'on-demand vulnerability scans (/agents/scan/vulnerability)': '即時の脆弱性スキャン（/agents/scan/vulnerability）',
+      'e-mail alerts (5.0 removed wazuh-maild)': 'メールアラート（5.0 で wazuh-maild が削除されました）'
+    }
+  };
+  function features(text, lang) {
+    return text.split('; ').map(function (w) { return FEATURE_WORDS[lang][w] || w; }).join(lang === 'ja' ? '、' : '；');
+  }
+
   var LANG_KEY = 'jtwz_lang';
   // The order is the order of the language menu. Each language is listed under
   // its own name, so a reader who cannot read the current one still finds theirs.
@@ -17595,7 +18447,11 @@ _I18N_SCRIPT = r"""
     var pats = I18N_PATTERNS[lang] || [];
     for (var i = 0; i < pats.length; i++) {
       var mm = key.match(pats[i][0]) || (flat !== key ? flat.match(pats[i][0]) : null);
-      if (mm) return raw.replace(key, pats[i][1](mm));
+      if (!mm) continue;
+      // a function builds the sentence; a string is one with $1, $2 ... for the groups
+      var to = pats[i][1];
+      var out = typeof to === 'string' ? to.replace(/\$(\d)/g, function (_, n) { return mm[n] || ''; }) : to(mm);
+      return raw.replace(key, function () { return out; });
     }
     return null;
   }
@@ -17897,7 +18753,54 @@ HTML_TEMPLATE = HTML_TEMPLATE.replace(_VIEWPORT_META, _VIEWPORT_META + _THEME_HE
 
 class SessionExpiredException(Exception):
     """Raised when Wazuh API session/token has expired."""
-    pass
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        # Many routes turn every exception into a 500 with its text. The after-request hook reads
+        # this mark and answers "session expired" instead, so the page goes to the login form.
+        if has_request_context():
+            g.wazuh_session_expired = True
+
+
+class WazuhAPIError(Exception):
+    """The Wazuh API refused a request or could not be reached."""
+
+
+def api_failure(result):
+    """The error text of a failed Wazuh API reply, or None when it succeeded.
+
+    A success carries "error": 0 and "data". A failure from the API has a
+    non-zero error and a title/detail, or data.failed_items with the reasons
+    (error 1: nothing done, 2: part of it); one from WazuhAPISession.request
+    (timeout, connection refused) is {"error": "<text>"}. Reading only
+    data.affected_items turns any of these into an empty list on the screen.
+    """
+    if not isinstance(result, dict):
+        return 'unexpected reply'
+    err = result.get('error')
+    if err in (0, None, False):
+        # a request the API itself refuses (a value its specification does not allow, a wrong path) is
+        # answered with title and detail only, without "error"
+        if err is None and 'data' not in result and result.get('title'):
+            return str(result.get('detail') or result['title'])
+        return None
+    failed = (result.get('data') or {}).get('failed_items') or []
+    if failed and isinstance(failed[0], dict):
+        why = failed[0].get('error')
+        text = why.get('message') if isinstance(why, dict) else why
+        if text:
+            return str(text)
+    return str(result.get('detail') or result.get('title') or result.get('message') or err)
+
+
+def api_items(result):
+    """data.affected_items of a list request; raises WazuhAPIError when there is no answer to show."""
+    data = result.get('data') if isinstance(result, dict) else None
+    if not data:
+        failure = api_failure(result)
+        if failure:
+            raise WazuhAPIError(failure)
+    return (data or {}).get('affected_items') or []
 
 
 class WazuhAPISession:
@@ -17936,12 +18839,12 @@ class WazuhAPISession:
                 raise Exception("Access forbidden - check user permissions")
             else:
                 raise Exception(f"API returned status {response.status_code}")
-        except http_requests.exceptions.ConnectionError:
-            raise Exception(f"Cannot connect to Wazuh API at {self.host}:{self.port} - check if the service is running")
+        except http_requests.exceptions.SSLError as e:      # this and ConnectTimeout are ConnectionErrors too: first
+            raise Exception(f"SSL certificate error - {str(e)}")
         except http_requests.exceptions.Timeout:
             raise Exception(f"Connection timeout - Wazuh API at {self.host}:{self.port} is not responding")
-        except http_requests.exceptions.SSLError as e:
-            raise Exception(f"SSL certificate error - {str(e)}")
+        except http_requests.exceptions.ConnectionError:
+            raise Exception(f"Cannot connect to Wazuh API at {self.host}:{self.port} - check if the service is running")
         except Exception as e:
             if "Invalid username or password" in str(e) or "Cannot connect" in str(e) or "timeout" in str(e).lower():
                 raise
@@ -18009,6 +18912,17 @@ class WazuhAPISession:
                 except Exception:
                     detail = response.text[:300]
                 return False, detail or f'HTTP {response.status_code}'
+            # A file the API refused (wrong format, exists already, no such file) is
+            # a 200 answer too: JSON whose only content is failed_items.
+            if response.headers.get('Content-Type', '').startswith('application/json'):
+                try:
+                    reply = response.json()
+                    data = reply.get('data') or {}
+                    if reply.get('error') and data.get('failed_items') and not data.get('affected_items'):
+                        err = data['failed_items'][0].get('error') or {}
+                        return False, err.get('message') or reply.get('message') or 'Refused by the Wazuh API'
+                except (ValueError, AttributeError):
+                    pass
             return True, response.text
         except SessionExpiredException:
             raise
@@ -18028,7 +18942,7 @@ class WazuhAPISession:
             # field"), and the whole request with them: ask again without.
             params['select'] = 'id,name,ip,status,os.platform,os.name,os.version,version,group'
             result = self.request('GET', '/agents', params=params)
-        items = result.get('data', {}).get('affected_items', [])
+        items = api_items(result)
         # Flatten the response
         agents = []
         for item in items:
@@ -18052,8 +18966,7 @@ class WazuhAPISession:
 
     def get_groups(self):
         """Get groups list."""
-        result = self.request('GET', '/groups')
-        items = result.get('data', {}).get('affected_items', [])
+        items = api_items(self.request('GET', '/groups'))
         return [{'name': g.get('name'), 'count': g.get('count', 0)} for g in items]
 
     def get_nodes(self):
@@ -18193,8 +19106,7 @@ class WazuhAPISession:
 
     def get_agent_details(self, agent_id: str):
         """Get detailed agent information."""
-        result = self.request('GET', f'/agents?agents_list={agent_id}')
-        items = result.get('data', {}).get('affected_items', [])
+        items = api_items(self.request('GET', f'/agents?agents_list={agent_id}'))
         return items[0] if items else None
 
     def get_stats_summary(self):
@@ -18245,8 +19157,7 @@ class WazuhAPISession:
         all_roles = self.get_roles()
         role_id_to_name = {r['id']: r['name'] for r in all_roles}
 
-        result = self.request('GET', '/security/users')
-        users = result.get('data', {}).get('affected_items', [])
+        users = api_items(self.request('GET', '/security/users'))
         parsed_users = []
         for u in users:
             roles = u.get('roles', [])
@@ -18286,13 +19197,7 @@ class WazuhAPISession:
         if result.get('data', {}).get('affected_items'):
             return {'success': True}
         else:
-            failed = result.get('data', {}).get('failed_items', [])
-            if failed:
-                error_msg = failed[0].get('error', {}).get('message', 'Unknown error')
-                return {'error': error_msg}
-            if result.get('error'):
-                return {'error': result.get('error')}
-            return {'error': 'Failed to create user'}
+            return {'error': api_failure(result) or 'Failed to create user'}
 
     def delete_user(self, username: str):
         """Delete an API user."""
@@ -18311,24 +19216,22 @@ class WazuhAPISession:
         if result.get('data', {}).get('affected_items'):
             return {'success': True}
         else:
-            failed = result.get('data', {}).get('failed_items', [])
-            if failed:
-                error_msg = failed[0].get('error', {}).get('message', 'Unknown error')
-                return {'error': error_msg}
-            return {'error': 'Failed to delete user'}
+            return {'error': api_failure(result) or 'Failed to delete user'}
 
     def assign_user_role(self, user_id: int, role_id: int):
         """Assign a role to a user."""
         result = self.request('POST', f'/security/users/{user_id}/roles', params={'role_ids': role_id})
-        if result.get('error'):
-            return {'error': result['error']}
+        failure = api_failure(result)
+        if failure:
+            return {'error': failure}
         return {'success': True}
 
     def remove_user_role(self, user_id: int, role_id: int):
         """Remove a role from a user."""
         result = self.request('DELETE', f'/security/users/{user_id}/roles', params={'role_ids': role_id})
-        if result.get('error'):
-            return {'error': result['error']}
+        failure = api_failure(result)
+        if failure:
+            return {'error': failure}
         return {'success': True}
 
     # ============ Service Status Methods ============
@@ -18453,22 +19356,11 @@ class WazuhAPISession:
             if target_version:
                 params['upgrade_version'] = target_version
 
-            # Print to terminal for debugging
-            print(f"[UPGRADE] Agent {agent_id}: target_version={target_version}, params={params}")
             logger.info(f"Upgrade request: agent={agent_id} ({agent_name}) current_version={agent_version} target_version={target_version or 'latest'} force={force} params={params}")
 
             # Use the correct endpoint: PUT /agents/upgrade (not /agents/{id}/upgrade)
             result = self.request('PUT', '/agents/upgrade', params=params)
-            print(f"[UPGRADE] Agent {agent_id} API response: {json.dumps(result)}")
             logger.info(f"Wazuh API upgrade response for agent {agent_id}: {json.dumps(result)}")
-
-            # Check for errors in response
-            if result.get('error'):
-                error_msg = result.get('error')
-                if isinstance(error_msg, dict):
-                    error_msg = error_msg.get('message', str(error_msg))
-                logger.warning(f"Upgrade error for agent {agent_id}: {error_msg}")
-                return {'error': error_msg}
 
             # Check for failed_items
             if result.get('data', {}).get('failed_items'):
@@ -18490,16 +19382,21 @@ class WazuhAPISession:
                     logger.warning(f"Upgrade failed_items for agent {agent_id}: {error_msg}")
                     return {'error': error_msg}
 
+            # A refusal of the whole request. After failed_items: with those the
+            # error is only "1", and the reason is in the item.
+            failure = api_failure(result)
+            if failure:
+                logger.warning(f"Upgrade error for agent {agent_id}: {failure}")
+                return {'error': failure}
+
             # Check if there are affected_items (success)
             affected = result.get('data', {}).get('affected_items', [])
             if affected:
-                print(f"[UPGRADE] Agent {agent_id}: SUCCESS - upgrade initiated")
                 logger.info(f"Upgrade initiated for agent {agent_id}: {affected}")
                 return {'success': True, 'result': result}
             else:
                 # No affected items and no errors - Wazuh silently ignored the request
                 # This typically means WPK not available or version mismatch
-                print(f"[UPGRADE] Agent {agent_id}: FAILED - no affected_items in response")
                 logger.warning(f"No affected_items in upgrade response for agent {agent_id}. Full response: {json.dumps(result)}")
 
                 # Use the computed target version for error message
@@ -18594,6 +19491,18 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     )
 
     @app.after_request
+    def session_expired_answer(response):
+        """A route that caught SessionExpiredException as any other error still says so."""
+        if response.status_code >= 400 and getattr(g, 'wazuh_session_expired', False) and request.path.startswith('/api/'):
+            answer, status = handle_session_expired(None)
+            response.status_code = status
+            response.set_data(answer.get_data())
+            response.content_type = 'application/json'
+            if 'api_session' in session:       # /login, where the page goes now, asks for a new token
+                session['api_session'] = dict(session['api_session'], token_refused=True)
+        return response
+
+    @app.after_request
     def set_security_headers(response):
         response.headers.setdefault('Content-Security-Policy', CSP)
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')
@@ -18628,10 +19537,39 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             del _credential_store[k]
 
     def get_client_ip():
-        """Get client IP address, considering proxies."""
-        if request.headers.get('X-Forwarded-For'):
-            return request.headers.get('X-Forwarded-For').split(',')[0].strip()
-        return request.remote_addr or 'unknown'
+        """The client's address, for the login lockout and the log.
+
+        Anyone can send X-Forwarded-For, so it counts only when the connection comes from a trusted
+        proxy (this host, or web.trusted_proxies in config.yaml), read from the right: the last
+        address that is not a trusted proxy is the one the proxy itself saw.
+        """
+        peer = request.remote_addr or 'unknown'
+        if not _is_trusted_proxy(peer):
+            return peer
+        for part in reversed(','.join(request.headers.getlist('X-Forwarded-For')).split(',')):
+            try:
+                addr = str(ipaddress.ip_address(part.strip()))
+            except ValueError:
+                break
+            peer = addr
+            if not _is_trusted_proxy(addr):
+                break
+        return peer
+
+    trusted_proxies = [ipaddress.ip_network(n) for n in ('127.0.0.0/8', '::1/128')]
+    for entry in get_config().web_trusted_proxies:
+        try:
+            trusted_proxies.append(ipaddress.ip_network(str(entry).strip(), strict=False))
+        except ValueError:
+            logger.warning("web.trusted_proxies: %s is not an address or network", sanitize_for_log(str(entry), 60))
+
+    def _is_trusted_proxy(address):
+        try:
+            ip = ipaddress.ip_address(address)
+        except ValueError:
+            return False
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        return any(ip in net for net in trusted_proxies)
 
     def get_wazuh_api_token_timeout():
         """Get Wazuh API token timeout from api.yaml config file."""
@@ -18781,6 +19719,77 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return None, (jsonify({'error': f'Invalid agent ID: {sanitize_for_log(invalid[0])}'}), 400)
         return agent_ids, None
 
+    def _agent_outcome(result):
+        """(ids done, [{'id', 'error'}], error text when nothing was done) of an API answer about agents."""
+        data = (result.get('data') if isinstance(result, dict) else None) or {}
+        failed = []
+        for f in data.get('failed_items') or []:
+            why = f.get('error')
+            text = str((why.get('message') if isinstance(why, dict) else why) or 'unknown error')
+            ids = f.get('id')
+            failed += [{'id': str(i), 'error': text} for i in (ids if isinstance(ids, list) else [ids])]
+        done = [str(x.get('id') if isinstance(x, dict) else x) for x in data.get('affected_items') or []]
+        error = None
+        if not done:
+            error = failed[0]['error'] if failed else api_failure(result) or 'The Wazuh API changed nothing'
+        return done, failed, error
+
+    def _failed_text(failed):
+        """The first three reasons, for the end of a message."""
+        return '; '.join('%s: %s' % (f['id'], f['error']) for f in failed[:3]) + ('; ...' if len(failed) > 3 else '')
+
+    def _agents_reply(result, verb, message, **extra):
+        """(json, status) of an action on agents; message(n) is the notice for n agents done.
+
+        Nothing done is an error (400). Part of it done is 200 with the reasons in "failed", and the
+        page shows that as a warning.
+        """
+        done, failed, error = _agent_outcome(result)
+        if error:
+            return jsonify({'error': '%s failed: %s' % (verb, error), 'failed': failed}), 400
+        text = message(len(done))
+        if failed:
+            text += '. Errors: ' + _failed_text(failed)
+        return jsonify(dict(extra, message=text, affected=len(done), failed=failed)), 200
+
+    def _agent_conf_refused(content):
+        """What verify-agent-conf says against this text; '' when it accepts it or cannot be run."""
+        tool = wpath('home') + '/bin/verify-agent-conf'
+        if not os.access(tool, os.X_OK):
+            return ''
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix='jtwm-agent-conf-') as tmp:
+            path = os.path.join(tmp, 'agent.conf')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(content)
+            try:
+                p = subprocess.run([tool, '-f', path], capture_output=True, text=True, errors='replace', timeout=20)
+            except (OSError, subprocess.SubprocessError) as e:
+                logger.warning(f"verify-agent-conf could not be run: {e}")
+                return ''
+        if p.returncode == 0:
+            return ''
+        lines = [re.sub(r'^.*?ERROR: (\(\d+\): )?', '', x).replace(path, 'agent.conf')
+                 for x in (p.stdout + p.stderr).splitlines() if 'ERROR' in x]
+        return (lines[0] if lines else 'verify-agent-conf ended with code %d' % p.returncode)[:400]
+
+    def _own_like(path, directory):
+        """Give a file in a group directory the owner of that directory.
+
+        It is wazuh:wazuh since 4.3, wazuh-manager:wazuh-manager on 5.x and was ossec:ossec before;
+        a file the manager cannot read never reaches the agents.
+        """
+        try:
+            st = os.stat(directory)
+            os.chown(path, st.st_uid, st.st_gid)
+            os.chmod(path, 0o660)
+        except OSError as e:
+            logger.warning(f"Could not set the owner of {path}: {e}")
+
+    def _agents_in_group(api, name):
+        return [a for a in api.get_agents() if name in [g.strip() for g in (a.get('group') or '').split(',')]]
+
     @app.route('/images/<path:filename>')
     def serve_image(filename):
         """Serve images from the images directory."""
@@ -18845,8 +19854,19 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             # Back from the app lands here: with a live session, go straight back in
             # rather than showing a login form for an account that is already signed in.
             import time
-            if int(time.time()) < int(session['api_session'].get('session_exp') or 0):
-                return redirect(url_for('index'))
+            sess_data = session['api_session']
+            if int(time.time()) < int(sess_data.get('session_exp') or 0):
+                if not sess_data.get('token_refused'):
+                    return redirect(url_for('index'))
+                # Wazuh no longer accepts the token (it withdraws the tokens of a user whose roles or
+                # password change). Going back in with it would lead here again without end: get a new
+                # one, and when that is refused too, or a new one was just refused, show the form.
+                just_renewed = int(time.time()) - sess_data.get('renewed_at', 0) < 30
+                if not just_renewed and not isinstance(refresh_session_token(), tuple):
+                    session['api_session'] = dict(session['api_session'], renewed_at=int(time.time()))
+                    return redirect(url_for('index'))
+                session.pop('api_session', None)
+                error = 'Session expired. Please login again.'
 
         if request.method == 'POST':
             expected = session.get('csrf_token')
@@ -18924,7 +19944,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 else:
                     # Record failed attempt
                     just_locked = record_failed_login(client_ip)
-                    logger.warning(f"LOGIN FAILED: user={username} from={client_ip} api={host}:{port_int}")
+                    logger.warning(sanitize_for_log(f"LOGIN FAILED: user={username} from={client_ip} api={host}:{port_int}"))
                     if just_locked:
                         logger.warning(f"IP LOCKED: {client_ip} due to too many failed attempts")
                         error = f'Too many failed attempts. IP locked for {lockout_minutes} minutes.'
@@ -18935,7 +19955,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 error = 'Invalid port number.'
             except Exception as e:
                 error_msg = str(e)
-                logger.warning(f"LOGIN ERROR: user={username} from={client_ip} api={host}:{port} error={error_msg}")
+                logger.warning(sanitize_for_log(f"LOGIN ERROR: user={username} from={client_ip} api={host}:{port} error={error_msg}", 600))
                 # Only record failed attempt for auth errors, not connection errors
                 if "Invalid username or password" in error_msg:
                     just_locked = record_failed_login(client_ip)
@@ -19017,6 +20037,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 sess_data['token'] = api.token
                 sess_data['token_exp'] = token_exp
                 sess_data['token_iat'] = token_iat
+                sess_data.pop('token_refused', None)
                 session['api_session'] = sess_data
                 session.modified = True
 
@@ -19081,7 +20102,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             for n in nodes:
                 node_name = n.get('name', '')
-                if (node_name == local_hostname or
+                if (n.get('type') == 'master' or  # this tool runs on the master, whose node name need not be the host name
+                    node_name == local_hostname or
                     node_name.replace('-server', '') == local_hostname or
                     local_hostname.replace('-server', '') == node_name.replace('-server', '')):
                     local_node_name = node_name
@@ -19223,7 +20245,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             for n in nodes:
                 node_name = n.get('name', '')
-                if (node_name == local_hostname or
+                if (n.get('type') == 'master' or
+                    node_name == local_hostname or
                     node_name.replace('-server', '') == local_hostname or
                     local_hostname.replace('-server', '') == node_name.replace('-server', '')):
                     local_node_name = node_name
@@ -19292,6 +20315,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     restart_result = api.restart_agents(agent_ids)
                     logger.info(f"QUEUE_DB_CLEAN: restarted agents {agent_ids}")
                 except Exception as e:
+                    restart_result = {'error': str(e)}
                     logger.error(f"QUEUE_DB_CLEAN: restart failed: {e}")
 
             # Summary
@@ -19329,12 +20353,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             api = get_api_session()
             result = api.delete_agents(agent_ids)
-            affected = len(result.get('data', {}).get('affected_items', []))
-            logger.info(f"AGENT DELETE: user={user} agents={agent_ids} affected={affected}")
-            return jsonify({
-                'message': f"Deleted {affected}/{len(agent_ids)} agents",
-                'result': result
-            })
+            logger.info(f"AGENT DELETE: user={user} agents={agent_ids} affected={len(_agent_outcome(result)[0])}")
+            return _agents_reply(result, 'Delete', lambda n: f"Deleted {n}/{len(agent_ids)} agents")
         except Exception as e:
             logger.error(f"AGENT DELETE ERROR: {str(e)}")
             return jsonify({'error': str(e)}), 500
@@ -19359,12 +20379,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             api = get_api_session()
             result = api.restart_agents(agent_ids)
-            affected = len(result.get('data', {}).get('affected_items', []))
-            logger.info(f"AGENT RESTART: user={user} agents={agent_ids} affected={affected}")
-            return jsonify({
-                'message': f"Restarted {affected}/{len(agent_ids)} agents",
-                'result': result
-            })
+            logger.info(f"AGENT RESTART: user={user} agents={agent_ids} affected={len(_agent_outcome(result)[0])}")
+            return _agents_reply(result, 'Restart', lambda n: f"Restarted {n}/{len(agent_ids)} agents")
         except Exception as e:
             logger.error(f"AGENT RESTART ERROR: {str(e)}")
             return jsonify({'error': str(e)}), 500
@@ -19504,6 +20520,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             else:
                 result = api.request('PUT', '/agents/reload', params={'agents_list': ','.join(ids)} if ids else None)
             logger.info(f"AGENT RELOAD: user={get_current_user()} agents={ids or 'all'} group={sanitize_for_log(group)}")
+            if ids:                       # part of them can be refused: say which and why
+                return _agents_reply(result, 'Reload', lambda n: f"Reloaded {n}/{len(ids)} agents")
             return _api_reply(result, 'Reload')
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -19517,10 +20535,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ids, err = _optional_agent_ids(data)
         if err:
             return err
+        if data.get('dry_run'):
+            return jsonify({'message': '[DRY-RUN] Would scan ' + (f'{len(ids)} agent(s)' if ids else 'every agent'),
+                            'dry_run': True})
         try:
             result = get_api_session().request('PUT', '/agents/scan/vulnerability',
                                                params={'agents_list': ','.join(ids)} if ids else None)
             logger.info(f"VULNERABILITY SCAN: user={get_current_user()} agents={ids or 'all'}")
+            if ids:
+                return _agents_reply(result, 'Scan request', lambda n: f"Scan requested for {n}/{len(ids)} agents")
             return _api_reply(result, 'Scan request')
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -19565,12 +20588,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             api = get_api_session()
             result = api.reconnect_agents(agent_ids)
-            affected = len(result.get('data', {}).get('affected_items', []))
-            logger.info(f"AGENT RECONNECT: user={user} agents={agent_ids} affected={affected}")
-            return jsonify({
-                'message': f"Reconnected {affected}/{len(agent_ids)} agents",
-                'result': result
-            })
+            logger.info(f"AGENT RECONNECT: user={user} agents={agent_ids} affected={len(_agent_outcome(result)[0])}")
+            return _agents_reply(result, 'Reconnect', lambda n: f"Reconnected {n}/{len(agent_ids)} agents")
         except Exception as e:
             logger.error(f"AGENT RECONNECT ERROR: {str(e)}")
             return jsonify({'error': str(e)}), 500
@@ -19596,15 +20615,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not version:
                 try:
                     nodes = api.get_nodes()
-                    print(f"[UPGRADE] Nodes: {nodes}")
                     master_node = next((n for n in nodes if n.get('type') == 'master'), nodes[0] if nodes else None)
                     if master_node:
                         raw_version = master_node.get('version', '')
                         manager_version = raw_version.replace('Wazuh ', '').replace('v', '').strip()
-                        print(f"[UPGRADE] Master node: {master_node.get('name')}, raw_version={raw_version}, manager_version={manager_version}")
                         logger.info(f"Manager version detected: {manager_version}")
                 except Exception as e:
-                    print(f"[UPGRADE] ERROR getting manager version: {e}")
                     logger.warning(f"Could not get manager version: {e}")
 
             version_str = f"v{version}" if version else f"v{manager_version}" if manager_version else "latest"
@@ -19663,13 +20679,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             logger.debug(f"Upgrade result API response: {result}")
 
             # Handle various Wazuh API error response formats
-            if result.get('error'):
+            # (with results for some of the agents "error" is 2; the others have no task yet)
+            if result.get('error') and not (result.get('data') or {}).get('affected_items'):
                 error_info = result.get('error')
                 # Error might be a dict with 'message' or just a string/code
                 if isinstance(error_info, dict):
                     error_msg = error_info.get('message', str(error_info))
                 else:
-                    error_msg = str(error_info)
+                    # a refusal of the whole request has its reason in "detail"; "error" is only a number
+                    error_msg = str(result.get('detail') or error_info)
 
                 # Wazuh returns error code 1 or "No task in DB" when no tasks found
                 if error_msg in ['1', '2'] or 'no task' in error_msg.lower() or 'not found' in error_msg.lower():
@@ -19747,6 +20765,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             api = get_api_session()
             result = api.create_group(name)
+            failure = api_failure(result)
+            if failure:
+                logger.warning(f"GROUP CREATE FAILED: user={user} group={name} error={failure}")
+                return jsonify({'error': f"Create group failed: {failure}"}), 400
             logger.info(f"GROUP CREATE: user={user} group={name}")
             return jsonify({'success': True, 'message': f"Group '{name}' created", 'result': result})
         except Exception as e:
@@ -19773,6 +20795,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             api = get_api_session()
             result = api.delete_group(name)
+            failure = api_failure(result)
+            if failure:
+                logger.warning(f"GROUP DELETE FAILED: user={user} group={name} error={failure}")
+                return jsonify({'error': f"Delete group failed: {failure}"}), 400
             logger.info(f"GROUP DELETE: user={user} group={name}")
             return jsonify({'success': True, 'message': f"Group '{name}' deleted", 'result': result})
         except Exception as e:
@@ -19794,20 +20820,23 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not old_name or not new_name:
                 return jsonify({'error': 'Both old_name and new_name are required'}), 400
 
-            # Validate group names
             if not validate_group_name(old_name) or not validate_group_name(new_name):
                 return jsonify({'error': 'Invalid group name'}), 400
 
             if old_name == new_name:
                 return jsonify({'error': 'New name is the same as old name'}), 400
 
-            # Validate group names (security: prevent path traversal)
-            if '/' in old_name or '\\' in old_name or '..' in old_name:
-                return jsonify({'error': 'Invalid old group name'}), 400
-            if '/' in new_name or '\\' in new_name or '..' in new_name:
-                return jsonify({'error': 'Invalid new group name'}), 400
-
             api = get_api_session()
+
+            # Creating the new group first and deleting the old one last means that a name that is
+            # already taken would merge the two groups and overwrite the other one's files.
+            groups = {g.get('name') for g in api.get_groups()}
+            if old_name not in groups:
+                return jsonify({'error': f"Group '{old_name}' does not exist"}), 404
+            if new_name in groups:
+                return jsonify({'error': f"Group '{new_name}' already exists"}), 409
+            if old_name == 'default':
+                return jsonify({'error': "The group 'default' cannot be renamed"}), 400
 
             # Get agents in old group
             agents = api.get_agents(group=old_name)
@@ -19836,47 +20865,51 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     'dry_run': True
                 })
 
+            def undo(why):
+                """Give up before anything of the old group was changed: remove the new one again."""
+                logger.error(f"GROUP RENAME: old={old_name} new={new_name} stopped: {why}")
+                left = api_failure(api.delete_group(new_name))
+                text = f"{why}. The group '{old_name}' was not changed"
+                if left:
+                    text += f", but the new group '{new_name}' could not be removed again: {left}"
+                return jsonify({'error': text}), 400
+
             # Step 1: Create new group
-            try:
-                api.create_group(new_name)
-                logger.info(f"GROUP RENAME: Created new group '{new_name}'")
-            except Exception as e:
-                if 'already exists' not in str(e).lower():
-                    raise Exception(f"Failed to create new group: {e}")
+            failure = api_failure(api.create_group(new_name))
+            if failure:
+                return jsonify({'error': f"Create group failed: {failure}"}), 400
 
-            # Step 2: Copy config files from old group to new group
+            # Step 2: Copy config files from old group to new group. The manager creates the
+            # directory; without the files the agents would lose their configuration.
             copied_files = []
-            if has_config and os.path.exists(new_group_path):
+            if config_files:
                 try:
+                    os.makedirs(new_group_path, exist_ok=True)
                     for filename in config_files:
-                        src = os.path.join(old_group_path, filename)
                         dst = os.path.join(new_group_path, filename)
-                        shutil.copy2(src, dst)
+                        shutil.copy2(os.path.join(old_group_path, filename), dst)
+                        _own_like(dst, old_group_path)
                         copied_files.append(filename)
-                    logger.info(f"GROUP RENAME: Copied {len(copied_files)} config files to '{new_name}'")
-                except Exception as e:
-                    logger.warning(f"GROUP RENAME: Failed to copy some config files: {e}")
+                except OSError as e:
+                    return undo(f"Copying the group's files failed: {e}")
 
-            # Step 3: Move agents to new group (if any)
+            # Step 3: Put the agents into the new group (if any)
             if agent_ids:
-                try:
-                    api.add_agents_to_group(new_name, agent_ids)
-                    logger.info(f"GROUP RENAME: Moved {agent_count} agents to '{new_name}'")
-                except Exception as e:
-                    logger.error(f"GROUP RENAME: Failed to move agents: {e}")
-                    # Try to clean up - delete the new group
-                    try:
-                        api.delete_group(new_name)
-                    except:
-                        pass
-                    raise Exception(f"Failed to move agents: {e}")
+                done, failed, error = _agent_outcome(api.add_agents_to_group(new_name, agent_ids))
+                missing = [i for i in agent_ids if i not in done]
+                if missing:
+                    why = error or _failed_text(failed) or 'the Wazuh API did not confirm ' + ', '.join(missing[:5])
+                    if done:
+                        api.remove_agents_from_group(new_name, done)
+                    return undo(f"Moving the agents failed: {why}")
 
             # Step 4: Delete old group
-            try:
-                api.delete_group(old_name)
-                logger.info(f"GROUP RENAME: Deleted old group '{old_name}'")
-            except Exception as e:
-                logger.warning(f"GROUP RENAME: Failed to delete old group (agents already moved): {e}")
+            failure = api_failure(api.delete_group(old_name))
+            if failure:
+                logger.warning(f"GROUP RENAME: Failed to delete old group (agents already moved): {failure}")
+                return jsonify({
+                    'error': f"The group '{new_name}' was created with {agent_count} agent(s), "
+                             f"but the old group '{old_name}' could not be deleted: {failure}"}), 400
 
             logger.info(f"GROUP RENAME: user={user} old={old_name} new={new_name} agents={agent_count} configs={len(copied_files)}")
             return jsonify({
@@ -19909,41 +20942,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             api = get_api_session()
             result = api.add_agents_to_group(name, agent_ids)
 
-            # Log result for debugging
-            print(f"[DEBUG] Add to group '{name}' agents={agent_ids}: {result}")
-
-            # Check for errors in the result (error != 0 means failure)
-            if result.get('error') and result.get('error') != 0:
-                return jsonify({
-                    'message': f"Error: {result.get('error')}",
-                    'result': result
-                }), 400
-
-            data = result.get('data', {})
-            affected = len(data.get('affected_items', []))
-            failed = data.get('failed_items', [])
-            total_failed = data.get('total_failed_items', 0)
-
-            msg = f"Added {affected}/{len(agent_ids)} agents to '{name}'"
-
-            # Parse failed items - id can be string or list
-            if total_failed > 0 or failed:
-                error_msgs = []
-                for f in failed[:5]:
-                    err_msg = f.get('error', {}).get('message', 'unknown error')
-                    ids = f.get('id', [])
-                    if isinstance(ids, list):
-                        ids_str = ','.join(str(i) for i in ids[:3])
-                    else:
-                        ids_str = str(ids)
-                    error_msgs.append(f"{ids_str}: {err_msg}")
-                if error_msgs:
-                    msg += f". Errors: {'; '.join(error_msgs)}"
-
-            return jsonify({
-                'message': msg,
-                'result': result
-            })
+            logger.info(f"GROUP ADD: user={get_current_user()} group={name} agents={agent_ids}")
+            return _agents_reply(result, 'Add to group', lambda n: f"Added {n}/{len(agent_ids)} agents to '{name}'")
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -19968,26 +20968,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             api = get_api_session()
             result = api.remove_agents_from_group(name, agent_ids)
 
-            # Check for errors in the result (error != 0 means failure)
-            if result.get('error') and result.get('error') != 0:
-                return jsonify({
-                    'message': f"Error: {result.get('error')}",
-                    'result': result
-                }), 400
-
-            affected = len(result.get('data', {}).get('affected_items', []))
-            failed = result.get('data', {}).get('failed_items', [])
-            failed_count = len(failed)
-
-            msg = f"Removed {affected}/{len(agent_ids)} agents from '{name}'"
-            if failed_count > 0:
-                errors = [f"{f.get('id', '?')}: {f.get('error', {}).get('message', 'unknown')}" for f in failed[:3]]
-                msg += f". Failed: {', '.join(errors)}"
-
-            return jsonify({
-                'message': msg,
-                'result': result
-            })
+            logger.info(f"GROUP REMOVE: user={get_current_user()} group={name} agents={agent_ids}")
+            return _agents_reply(result, 'Remove from group', lambda n: f"Removed {n}/{len(agent_ids)} agents from '{name}'")
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -20002,10 +20984,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             dry_run = data.get('dry_run', False)
 
             api = get_api_session()
-            # First get all agents in this group
-            all_agents = api.get_agents()
-            agents_in_group = [a for a in all_agents if name in (a.get('group') or '').split(',')]
-            agent_ids = [a['id'] for a in agents_in_group]
+            agent_ids = [a['id'] for a in _agents_in_group(api, name)]
 
             if len(agent_ids) == 0:
                 return jsonify({'message': f"No agents in group '{name}'"})
@@ -20018,15 +20997,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             result = api.remove_agents_from_group(name, agent_ids)
 
-            # Check for errors (error != 0 means failure)
-            if result.get('error') and result.get('error') != 0:
-                return jsonify({'message': f"Error: {result.get('error')}", 'result': result}), 400
-
-            affected = len(result.get('data', {}).get('affected_items', []))
-            return jsonify({
-                'message': f"Removed {affected}/{len(agent_ids)} agents from group '{name}'",
-                'result': result
-            })
+            logger.info(f"GROUP REMOVE ALL: user={get_current_user()} group={name} agents={agent_ids}")
+            return _agents_reply(result, 'Remove from group',
+                                 lambda n: f"Removed {n}/{len(agent_ids)} agents from group '{name}'")
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -20041,45 +21014,42 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             dry_run = data.get('dry_run', False)
 
             api = get_api_session()
-            # Get all agents in this group
-            all_agents = api.get_agents()
-            agents_in_group = [a for a in all_agents if name in (a.get('group') or '').split(',')]
-
-            if len(agents_in_group) == 0:
+            agents_in_group = _agents_in_group(api, name)
+            if not agents_in_group:
                 return jsonify({'message': f"No agents in group '{name}'"})
 
-            # Find agents that belong to other groups
-            affected_count = 0
-            other_groups_removed = set()
-
+            # other group -> its agents that are also in this one
+            others = {}
             for agent in agents_in_group:
-                agent_groups = [g.strip() for g in (agent.get('group') or '').split(',') if g.strip()]
-                other_groups = [g for g in agent_groups if g != name]
-
-                if other_groups:
-                    if dry_run:
-                        for g in other_groups:
-                            other_groups_removed.add(g)
-                        affected_count += 1
-                    else:
-                        # Remove agent from each other group
-                        for other_group in other_groups:
-                            api.remove_agents_from_group(other_group, [agent['id']])
-                            other_groups_removed.add(other_group)
-                        affected_count += 1
-
-            if affected_count == 0:
+                for g in (agent.get('group') or '').split(','):
+                    if g.strip() and g.strip() != name:
+                        others.setdefault(g.strip(), []).append(agent['id'])
+            if not others:
                 return jsonify({'message': f"All agents in '{name}' already belong only to this group"})
 
             if dry_run:
+                count = len({i for ids in others.values() for i in ids})
                 return jsonify({
-                    'message': f"[DRY-RUN] Would remove {affected_count} agent(s) from other groups: {', '.join(sorted(other_groups_removed))}",
+                    'message': f"[DRY-RUN] Would remove {count} agent(s) from other groups: {', '.join(sorted(others))}",
                     'dry_run': True
                 })
 
-            return jsonify({
-                'message': f"Removed {affected_count} agent(s) from other groups: {', '.join(sorted(other_groups_removed))}"
-            })
+            changed, left, failed = set(), [], []
+            for other, ids in sorted(others.items()):
+                done, bad, error = _agent_outcome(api.remove_agents_from_group(other, ids))
+                if done:
+                    changed.update(done)
+                    left.append(other)
+                failed += [{'id': f['id'], 'error': f"{other}: {f['error']}"} for f in bad]
+                if error and not bad:
+                    failed += [{'id': i, 'error': f"{other}: {error}"} for i in ids]
+            logger.info(f"GROUP EXCLUSIVE: user={get_current_user()} group={name} removed={sorted(changed)} from={left} failed={len(failed)}")
+            if not changed:
+                return jsonify({'error': 'Remove from group failed: ' + _failed_text(failed), 'failed': failed}), 400
+            text = f"Removed {len(changed)} agent(s) from other groups: {', '.join(left)}"
+            if failed:
+                text += '. Errors: ' + _failed_text(failed)
+            return jsonify({'message': text, 'affected': len(changed), 'failed': failed})
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -20101,11 +21071,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not validate_group_name(target_group):
                 return jsonify({'error': 'Invalid target group name'}), 400
 
+            if target_group == name:
+                return jsonify({'error': 'The target group is the same group'}), 400
+
             api = get_api_session()
-            # Get all agents in source group
-            all_agents = api.get_agents()
-            agents_in_group = [a for a in all_agents if name in (a.get('group') or '').split(',')]
-            agent_ids = [a['id'] for a in agents_in_group]
+            agent_ids = [a['id'] for a in _agents_in_group(api, name)]
 
             if len(agent_ids) == 0:
                 return jsonify({'message': f"No agents in group '{name}'"})
@@ -20116,19 +21086,20 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     'dry_run': True
                 })
 
-            # Add agents to target group first
-            add_result = api.add_agents_to_group(target_group, agent_ids)
-            added = len(add_result.get('data', {}).get('affected_items', []))
-
-            # Then remove from source group
-            remove_result = api.remove_agents_from_group(name, agent_ids)
-            removed = len(remove_result.get('data', {}).get('affected_items', []))
-
-            return jsonify({
-                'message': f"Moved {removed}/{len(agent_ids)} agents from '{name}' to '{target_group}'",
-                'added': added,
-                'removed': removed
-            })
+            # Add to the target group first, and take only the agents that arrived there out of
+            # this one: an agent must not lose its group because the target refused it.
+            added, failed, error = _agent_outcome(api.add_agents_to_group(target_group, agent_ids))
+            if error:
+                return jsonify({'error': f"Move failed: {error}", 'failed': failed}), 400
+            removed, not_removed, error = _agent_outcome(api.remove_agents_from_group(name, added))
+            failed += not_removed
+            if error and not not_removed:
+                failed += [{'id': i, 'error': error} for i in added]
+            logger.info(f"GROUP MOVE: user={get_current_user()} from={name} to={target_group} added={added} removed={removed}")
+            text = f"Moved {len(removed)}/{len(agent_ids)} agents from '{name}' to '{target_group}'"
+            if failed:
+                text += '. Errors: ' + _failed_text(failed)
+            return jsonify({'message': text, 'added': len(added), 'removed': len(removed), 'failed': failed})
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -20145,13 +21116,16 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             if not agents_data:
                 return jsonify({'error': 'No agents data provided'}), 400
+            if not isinstance(agents_data, list) or not all(isinstance(r, dict) for r in agents_data):
+                return jsonify({'error': 'agents must be a list of rows'}), 400
+            agents_data = [{k: str(r.get(k) or '').strip() for k in ('id', 'name', 'ip', 'primaryMatch')} for r in agents_data]
 
             api = get_api_session()
             all_agents = api.get_agents()
 
             # Build lookup tables
             id_map = {a['id']: a for a in all_agents}
-            name_map = {a['name'].lower(): a for a in all_agents}
+            name_map = {(a['name'] or '').lower(): a for a in all_agents}
             ip_map = {a['ip']: a for a in all_agents}
 
             added = []
@@ -20162,7 +21136,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             for row in agents_data:
                 agent = None
                 identifier = None
-                primary = row.get('primaryMatch', 'id')
+                primary = row['primaryMatch'] or 'id'
 
                 # Define match order based on primaryMatch (leftmost column in CSV)
                 if primary == 'id':
@@ -20177,7 +21151,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     if agent:
                         break
                     if match_type == 'id' and row.get('id'):
-                        agent = id_map.get(row['id'])
+                        # spreadsheets drop the leading zeros of 001
+                        agent = id_map.get(row['id'].zfill(3))
                         identifier = identifier or f"ID:{row['id']}"
                     elif match_type == 'name' and row.get('name'):
                         agent = name_map.get(row['name'].lower())
@@ -20196,6 +21171,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 # Check if already in group
                 current_groups = (agent.get('group') or '').split(',')
                 current_groups = [g.strip() for g in current_groups if g.strip()]
+                if agent['id'] in agent_ids_to_add:
+                    continue
                 if name in current_groups:
                     already_in_group.append(f"{agent['id']} ({agent['name']})")
                     continue
@@ -20213,14 +21190,23 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 })
 
             # Actually add agents
+            failed = []
             if agent_ids_to_add:
-                api.add_agents_to_group(name, agent_ids_to_add)
+                done, failed, error = _agent_outcome(api.add_agents_to_group(name, agent_ids_to_add))
+                if error:
+                    return jsonify({'error': f"Import failed: {error}", 'failed': failed}), 400
+                added = [text for i, text in zip(agent_ids_to_add, added) if i in done]
+                logger.info(f"GROUP IMPORT: user={get_current_user()} group={name} agents={done}")
 
+            text = f"Added {len(added)} agents to group '{name}'"
+            if failed:
+                text += '. Errors: ' + _failed_text(failed)
             return jsonify({
-                'message': f"Added {len(agent_ids_to_add)} agents to group '{name}'",
+                'message': text,
                 'added': added,
                 'not_found': not_found,
-                'already_in_group': already_in_group
+                'already_in_group': already_in_group,
+                'failed': failed
             })
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -20279,7 +21265,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid group name'}), 400
         try:
             data = request.get_json(silent=True) or {}
-            content = data.get('content', '')
+            content = data.get('content')
+            if not isinstance(content, str):
+                return jsonify({'error': 'content must be text'}), 400
             user = get_current_user()
 
             group_dir = f"{wpath('shared')}/{name}"
@@ -20288,6 +21276,18 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             # Check if group directory exists
             if not os.path.exists(group_dir):
                 return jsonify({'error': f"Group '{name}' does not exist"}), 404
+
+            # a broken agent.conf reaches every agent of the group: Wazuh's own checker reads it first
+            refused = _agent_conf_refused(content)
+            if refused:
+                return jsonify({'error': 'Wazuh refuses this agent.conf, so it was not saved: ' + refused}), 400
+
+            if data.get('dry_run', False):
+                logger.info(f"GROUP CONFIG SAVE [DRY-RUN]: user={user} group={name}")
+                return jsonify({
+                    'message': f"[DRY-RUN] Would save the config of group '{name}'",
+                    'dry_run': True
+                })
 
             # Create backup if file exists
             backup_path = None
@@ -20305,16 +21305,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             with open(config_path, 'w', encoding='utf-8') as f:
                 f.write(content)
 
-            # Set proper permissions (ossec:ossec)
-            try:
-                import pwd
-                import grp
-                uid = pwd.getpwnam('ossec').pw_uid
-                gid = grp.getgrnam('ossec').gr_gid
-                os.chown(config_path, uid, gid)
-                os.chmod(config_path, 0o660)
-            except:
-                pass  # Ignore permission errors on non-Wazuh systems
+            _own_like(config_path, group_dir)
 
             logger.info(f"Group config saved: {config_path} by user '{user}'")
             return jsonify({
@@ -20413,7 +21404,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return jsonify({'message': f"No agents found on node '{name}'"})
 
             result = api.reconnect_agents(node_agents)
-            affected = len(result.get('data', {}).get('affected_items', []))
+            failed = (result.get('data') or {}).get('failed_items') or []
+            affected = len((result.get('data') or {}).get('affected_items') or [])
+            if not affected:
+                reason = ((failed[0].get('error') or {}).get('message') if failed else '') or result.get('detail') or (
+                    result.get('error') if isinstance(result.get('error'), str) else '') or 'no agent answered'
+                return jsonify({'error': f"No agent on '{name}' was reconnected: {reason}"}), 502
             return jsonify({
                 'message': f"Reconnected {affected}/{len(node_agents)} agents on '{name}'",
                 'result': result
@@ -20955,6 +21951,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not target_node:
                 return jsonify({'error': f'Node "{name}" not found'}), 404
 
+            if data.get('dry_run'):
+                logger.info(f"NODE CONFIG SAVE [DRY-RUN]: user={get_current_user()} node={name}")
+                return jsonify({'message': f"[DRY-RUN] Would save the config of node '{name}'", 'dry_run': True})
+
             # Check if this is the local node
             local_hostname = socket.gethostname()
             is_local = (target_node.get('type') == 'master' or
@@ -20972,7 +21972,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
                 # Create backup with timestamp
                 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                backup_filename = f'ossec.conf.{timestamp}.bak'
+                backup_filename = f"{wpath('conf_name')}.{timestamp}.bak"
                 backup_path = os.path.join(backup_dir, backup_filename)
 
                 # Backup current config
@@ -21000,7 +22000,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     try:
                         # Create backup command and save command
                         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                        backup_path = f'{backup_dir}/ossec.conf.{timestamp}.bak'
+                        backup_path = f"{backup_dir}/{wpath('conf_name')}.{timestamp}.bak"
                         remote_cmd = f"mkdir -p {backup_dir} && cp {config_path} {backup_path} 2>/dev/null; cat > {config_path}"
 
                         ssh_cmd = [
@@ -21112,21 +22112,22 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     def generate_email_alerts_xml(alerts):
         """Generate formatted XML string from alerts list."""
+        from xml.sax.saxutils import escape
         lines = []
         for alert in alerts:
             lines.append('  <email_alerts>')
             for email in alert.get('email_to', []):
-                lines.append(f'    <email_to>{email}</email_to>')
+                lines.append(f'    <email_to>{escape(str(email))}</email_to>')
             if alert.get('rule_id'):
-                lines.append(f'    <rule_id>{alert["rule_id"]}</rule_id>')
+                lines.append(f'    <rule_id>{escape(str(alert["rule_id"]))}</rule_id>')
             if alert.get('level') is not None:
                 lines.append(f'    <level>{alert["level"]}</level>')
             if alert.get('group'):
-                lines.append(f'    <group>{alert["group"]}</group>')
+                lines.append(f'    <group>{escape(str(alert["group"]))}</group>')
             if alert.get('event_location'):
-                lines.append(f'    <event_location>{alert["event_location"]}</event_location>')
+                lines.append(f'    <event_location>{escape(str(alert["event_location"]))}</event_location>')
             if alert.get('format'):
-                lines.append(f'    <format>{alert["format"]}</format>')
+                lines.append(f'    <format>{escape(str(alert["format"]))}</format>')
             if alert.get('do_not_delay'):
                 lines.append('    <do_not_delay />')
             if alert.get('do_not_group'):
@@ -21280,7 +22281,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                    local_hostname.replace('-server', '') == name.replace('-server', ''))
 
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        backup_filename = f'ossec.conf.{timestamp}.bak'
+        backup_filename = f"{wpath('conf_name')}.{timestamp}.bak"
 
         if is_local:
             if not os.path.exists(backup_dir):
@@ -21552,7 +22553,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 else:
                     return jsonify({
                         'error': f'Worker node "{name}" requires SSH configuration.',
-                        'is_remote': True
+                        'is_remote': True,
+                        'node_ip': target_node.get('ip', '')
                     }), 400
         except Exception as e:
             return jsonify({'error': str(e)}), 500
@@ -21699,7 +22701,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 else:
                     return jsonify({
                         'error': f'Worker node "{name}" requires SSH configuration.',
-                        'is_remote': True
+                        'is_remote': True,
+                        'node_ip': target_node.get('ip', '')
                     }), 400
         except PermissionError:
             return jsonify({'error': 'Permission denied. Run with sudo or as root.'}), 403
@@ -21898,7 +22901,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     with open(file_path, 'r', encoding='utf-8') as f:
                         key = f.read().strip()
                 if not key:
-                    return jsonify({'error': 'No cluster key on this manager: ossec.conf has no enabled <cluster> block with a <key>.'}), 404
+                    return jsonify({'error': f"No cluster key on this manager: {wpath('conf_name')} has no enabled <cluster> block with a <key>."}), 404
                 logger.info(f"CLUSTER KEY DOWNLOADED: node={sanitize_for_log(name)} by user={get_current_user()}")
                 return Response(key + '\n', mimetype='text/plain',
                                 headers={'Content-Disposition': f'attachment; filename="{download_name}"'})
@@ -23465,10 +24468,6 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             steps = pack5.install(ix, PACKS_DIR, PACKS5_BASE_DIR, pack_id, version)
             steps += _pack5_agent_group(pack_id)
             steps += _pack5_scripts(pack_id)
-        except (ValueError, OSError) as e:
-            logger.warning("5.x pack %s scripts failed for '%s': %s", pack_id, user, e)
-            return jsonify({'error': 'The pack was installed in the indexer, but its manager scripts were not: %s'
-                                     % e}), 500
         except pack5.Pack5Error as e:
             logger.warning("5.x pack %s install failed for '%s': %s", pack_id, user, e)
             return jsonify({'error': str(e)}), 400
@@ -23477,6 +24476,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                      % (_dashboard_ca() or 'not found on this host')}), 400
         except http_requests.exceptions.RequestException as e:
             return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        except (ValueError, OSError) as e:
+            logger.warning("5.x pack %s scripts failed for '%s': %s", pack_id, user, e)
+            return jsonify({'error': 'The pack was installed in the indexer, but its manager scripts were not: %s'
+                                     % e}), 500
         logger.info("5.x pack %s installed by '%s'", pack_id, user)
         return jsonify({'message': 'Installed %s (Wazuh 5.x beta).' % pack_id, 'steps': steps})
 
@@ -23491,12 +24494,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             steps = pack5.remove(_indexer_from_body(request.get_json(silent=True) or {}), PACKS_DIR, pack_id)
             steps += _pack5_scripts(pack_id, remove=True)
-        except OSError as e:
-            return jsonify({'error': 'Removed from the indexer, but not its manager scripts: %s' % e}), 500
         except pack5.Pack5Error as e:
             return jsonify({'error': str(e)}), 400
         except http_requests.exceptions.RequestException as e:
             return jsonify({'error': 'Could not reach the indexer: %s' % e.__class__.__name__}), 502
+        except OSError as e:
+            return jsonify({'error': 'Removed from the indexer, but not its manager scripts: %s' % e}), 500
         logger.info("5.x pack %s removed by '%s'", pack_id, user)
         return jsonify({'message': 'Removed %s.' % pack_id, 'steps': steps})
 
@@ -25095,10 +26098,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             try:
                 link, count, _stale = _import_pack_dashboard(pid, sess, base, body.get('lang') or 'en')
                 results.append({'pack': pid, 'ok': True, 'objects': count, 'link': link})
+            except http_requests.exceptions.RequestException as e:      # before OSError, its base class
+                results.append({'pack': pid, 'ok': False, 'error': 'Could not reach the dashboard: %s' % e.__class__.__name__})
             except (DashboardError, OSError, ValueError) as e:
                 results.append({'pack': pid, 'ok': False, 'error': str(e)})
-            except http_requests.exceptions.RequestException as e:
-                results.append({'pack': pid, 'ok': False, 'error': e.__class__.__name__})
         done = sum(1 for r in results if r['ok'])
         return jsonify({'results': results, 'imported': done, 'failed': len(results) - done,
                         'list_link': base + '/app/dashboards#/list?filter=jt',
@@ -25162,10 +26165,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                             'removed_stale': stale})
         except DashboardError as e:
             return jsonify({'error': str(e)}), 400
+        except http_requests.exceptions.RequestException as e:          # before OSError, its base class
+            return jsonify({'error': 'Could not reach the dashboard: %s' % e.__class__.__name__}), 502
         except (OSError, ValueError) as e:
             return jsonify({'error': 'Dashboard file unreadable: %s' % e}), 500
-        except http_requests.exceptions.RequestException as e:
-            return jsonify({'error': 'Could not reach the dashboard: %s' % e.__class__.__name__}), 502
 
     @app.route('/api/packs/<pack_id>/install', methods=['POST'])
     @login_required
@@ -25193,7 +26196,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             conflicts = [rid for rid in _pack_rule_ids(pdir, manifest) if rid in existing]
             if conflicts and not force:
                 return jsonify({'error': 'Rule ID conflict with rules already installed',
-                                'conflicts': conflicts[:20]}), 409
+                                'conflicts': conflicts[:20],
+                                'conflict_files': {rid: existing[rid] for rid in conflicts[:20]}}), 409
 
             backup_dir = os.path.join(_pack_state_dir(), 'backup',
                                       f'{pack_id}-{int(_time.time())}')
@@ -25527,7 +26531,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         local_only = bool(data.get('local_only'))
         if plan['conflicts'] and not force:
             return jsonify({'error': 'Rule ID conflict with rules already installed',
-                            'conflicts': [c['rule'] for c in plan['conflicts']][:20]}), 409
+                            'conflicts': [c['rule'] for c in plan['conflicts']][:20],
+                            'conflict_files': {c['rule']: c['file'] for c in plan['conflicts'][:20]}}), 409
 
         wazuh, pdir = _wazuh_path(), _pack_dir(pack_id)
         import tempfile
@@ -26057,7 +27062,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         """(valid, problems) for a node's ossec.conf as it is now on disk."""
         if node['local']:
             return _ruleset_is_valid()
-        result = api.request('GET', f"/cluster/{node['name']}/configuration/validation")
+        # nodes_list: a per-node /cluster/{node}/configuration/validation never existed
+        result = api.request('GET', '/cluster/configuration/validation', params={'nodes_list': node['name']})
         data = result.get('data') if isinstance(result, dict) else None
         if not isinstance(data, dict):
             return False, ['could not ask the node to validate its configuration: %s'
@@ -26382,16 +27388,17 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         return problems
 
     def _alert_files(hours):
-        """Today's alerts.json, plus yesterday's archive when the window reaches back into it."""
+        """The alert files of the last `hours`, oldest first: the archive of every day the window touches, then today's alerts.json."""
         base = os.path.join(_wazuh_path(), 'logs', 'alerts')
         files = []
         now = datetime.now()
         since = now - timedelta(hours=hours)
-        if since.date() < now.date():
-            y = since
-            gz = os.path.join(base, y.strftime('%Y'), y.strftime('%b'), 'ossec-alerts-%s.json.gz' % y.strftime('%d'))
+        day = since
+        while day.date() < now.date():
+            gz = os.path.join(base, day.strftime('%Y'), day.strftime('%b'), 'ossec-alerts-%s.json.gz' % day.strftime('%d'))
             if os.path.exists(gz):
                 files.append(gz)
+            day += timedelta(days=1)
         current = os.path.join(base, 'alerts.json')
         if os.path.exists(current):
             files.append(current)
@@ -26653,7 +27660,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 opener = gzip.open if path.endswith('.gz') else open
                 with opener(path, 'rt', encoding='utf-8', errors='replace') as fh:
                     for line in fh:
-                        if '"active_response"' not in line and '"134782"' not in line and '"133590"' not in line and '"133420"' not in line:
+                        if '"active_response"' not in line and not any('"%s"' % r in line for r in query_rules):
                             continue
                         try:
                             a = json.loads(line)
@@ -27036,7 +28043,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     errors[name] = str(e)[:200]
 
             if reference not in fingerprints:
-                return jsonify({'error': f"Could not read the master node's configuration ({reference})",
+                return jsonify({'error': f"Could not read the master node's configuration ({reference})" +
+                                (f": {errors[reference]}" if errors.get(reference) else ''),
                                 'errors': errors}), 502
 
             base = fingerprints[reference]
@@ -27086,6 +28094,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             api = get_api_session()
             status = api.request('GET', '/cluster/status')
+            failure = _api_failure(status)
+            if failure:
+                # guessing "not a cluster" here would reload this node only
+                return jsonify({'error': 'Wazuh API: ' + failure}), 502
             data = status.get('data', {}) or {}
             clustered = str(data.get('enabled', 'no')).lower() in ('yes', 'true') and \
                         str(data.get('running', 'no')).lower() in ('yes', 'true')
@@ -27098,6 +28110,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 result = api.request('PUT', '/manager/analysisd/reload')
                 scope = 'manager'
 
+            # a partial failure carries data: its nodes are listed below
+            failure = None if result.get('data') else _api_failure(result)
+            if failure:
+                return jsonify({'error': 'Wazuh API: ' + failure}), 502
             payload = result.get('data', {}) or {}
             affected = payload.get('affected_items') or []
             failed = payload.get('failed_items') or []
@@ -27200,22 +28216,32 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if installer and not re.match(r'^[A-Za-z0-9._-]+$', installer):
                 return jsonify({'error': 'Invalid installer name'}), 400
 
-            params = {'agents_list': ','.join(agent_ids), 'file_path': f'var/upgrade/{filename}'}
+            if data.get('dry_run', False):
+                return jsonify({
+                    'message': f"[DRY-RUN] Would upgrade {len(agent_ids)} agents using {filename}",
+                    'dry_run': True,
+                    'success_count': len(agent_ids),
+                    'fail_count': 0
+                })
+
+            # the API takes only a full path below the installation directory ("is not a 'wpk_path'" otherwise)
+            params = {'agents_list': ','.join(agent_ids), 'file_path': f"{wpath('upgrade')}/{filename}"}
             if installer:
                 params['installer'] = installer
             api = get_api_session()
             result = api.request('PUT', '/agents/upgrade_custom', params=params)
-            failed = result.get('data', {}).get('failed_items') or []
-            affected = result.get('data', {}).get('affected_items') or []
+            affected, failed, error = _agent_outcome(result)
             logger.info(
                 f"AGENT UPGRADE CUSTOM: user={get_current_user()} agents={agent_ids} "
                 f"wpk={sanitize_for_log(filename)} ok={len(affected)} failed={len(failed)}"
             )
+            if error and not failed:
+                return jsonify({'error': f"Upgrade failed: {error}"}), 400
             return jsonify({
                 'success_count': len(affected),
                 'fail_count': len(failed),
+                'failed_agents': failed or None,
                 'message': f"Custom upgrade queued for {len(affected)} agent(s)",
-                'result': result,
             })
         except Exception as e:
             logger.error(f"AGENT UPGRADE CUSTOM ERROR: {e}")
@@ -27239,11 +28265,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             api = get_api_session()
             result = api.request('GET', f'/agents/{agent_id}/config/{component}/{configuration}')
-            if result.get('error'):
-                msg = result.get('error')
-                if isinstance(msg, dict):
-                    msg = msg.get('message', str(msg))
-                return jsonify({'error': msg}), 400
+            failure = api_failure(result)
+            if failure:
+                return jsonify({'error': failure}), 400
             return jsonify({'agent_id': agent_id, 'component': component,
                             'configuration': configuration,
                             'config': result.get('data', {})})
@@ -27262,7 +28286,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             result = api.request('GET', f'/agents/{agent_id}/key')
             items = result.get('data', {}).get('affected_items') or []
             if not items:
-                return jsonify({'error': 'Key not available for this agent'}), 404
+                return jsonify({'error': api_failure(result) or 'Key not available for this agent'}), 404
             logger.info(f"AGENT KEY VIEWED: user={get_current_user()} agent={agent_id}")
             return jsonify({'agent_id': agent_id, 'key': items[0].get('key', '')})
         except Exception as e:
@@ -27553,7 +28577,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             log_format = (data.get('log_format') or 'syslog').strip()
             if log_format not in LOGTEST_FORMATS:
                 return jsonify({'error': 'Unsupported log format'}), 400
-            location = (data.get('location') or 'stdin').strip()[:256]
+            location = (data.get('location') or '').strip()[:256] or 'stdin'
             token = (data.get('token') or '').strip()
             if token and not re.match(r'^[A-Za-z0-9]{1,64}$', token):
                 return jsonify({'error': 'Invalid session token'}), 400
@@ -27563,11 +28587,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 payload['token'] = token
             api = get_api_session()
             result = api.request('PUT', '/logtest', data=payload)
-            if result.get('error') and not result.get('data'):
-                msg = result.get('error')
-                if isinstance(msg, dict):
-                    msg = msg.get('message', str(msg))
-                return jsonify({'error': msg}), 400
+            failure = _api_failure(result)
+            if failure:
+                return jsonify({'error': 'Wazuh API: ' + failure}), 502
             payload_data = result.get('data', {})
             logger.info(f"LOGTEST: user={get_current_user()} format={log_format}")
             return jsonify({
@@ -27594,20 +28616,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
-    def _api_failure(result):
-        """The error text of a failed Wazuh API reply, or None when it succeeded.
-
-        A success carries "error": 0 and "data". A failure from the API has a
-        non-zero error and a title/detail; one from WazuhAPISession.request
-        (timeout, connection refused) is {"error": "<text>"}. Reading only
-        data.affected_items turns either into an empty list on the screen.
-        """
-        if not isinstance(result, dict):
-            return 'unexpected reply'
-        err = result.get('error')
-        if err in (0, None, False) or (result.get('data') and err == 0):
-            return None
-        return str(result.get('detail') or result.get('title') or err)
+    _api_failure = api_failure
 
     @app.route('/api/decoders', methods=['GET'])
     @login_required
@@ -27855,7 +28864,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             api = get_api_session()
             path, _ = _cdb_locate(api, filename)
-            if path and os.path.getsize(path) > CDB_TEXT_MAX:
+            if path and os.path.isfile(path) and os.path.getsize(path) > CDB_TEXT_MAX:
                 return jsonify({'error': 'This list is too large to edit as one text. Change its entries in the table.'}), 413
             ok, content = api.request_raw('GET', f'/lists/files/{filename}', params={'raw': 'true'})
             if not ok:
@@ -27874,6 +28883,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
         Wazuh needs the ruleset reloaded (or the manager restarted) before a
         changed list takes effect; the UI says so after a successful save.
+        With "create", a list that already has this name is left alone.
         """
         data = request.get_json(silent=True) or {}
         filename = (data.get('filename') or '').strip()
@@ -27884,10 +28894,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Content is required'}), 400
         if len(content) > 5 * 1024 * 1024:
             return jsonify({'error': 'List is too large'}), 400
+        create = data.get('create') is True
         try:
             api = get_api_session()
-            ok, response = api.request_raw('PUT', f'/lists/files/{filename}',
-                                           body=content, params={'overwrite': 'true'})
+            ok, response = api.request_raw('PUT', f'/lists/files/{filename}', body=content,
+                                           params={'overwrite': 'false' if create else 'true'})
+            if not ok and create and 'already exists' in str(response):
+                return jsonify({'error': f'A list named {filename} already exists'}), 409
             if not ok:
                 logger.warning(f"CDB LIST SAVE FAILED: user={get_current_user()} "
                                f"file={sanitize_for_log(filename)} error={sanitize_for_log(str(response))}")
@@ -27915,6 +28928,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if failed:
                 err = failed[0].get('error', {})
                 return jsonify({'error': err.get('message') if isinstance(err, dict) else str(err)}), 400
+            failure = _api_failure(result)
+            if failure:
+                return jsonify({'error': 'Wazuh API: ' + failure}), 502
             logger.info(f"CDB LIST DELETED: user={get_current_user()} file={sanitize_for_log(filename)}")
             return jsonify({'success': True, 'message': f"Deleted {filename}"})
         except Exception as e:
@@ -28029,7 +29045,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 must.append({'bool': {'should': [{'term': {f: int(query)}} for f in num_fields], 'minimum_should_match': 1}})
             else:
                 pat = '*' + re.sub(r'([*?\\])', r'\\\1', query) + '*'
-                must.append({'bool': {'should': [{'wildcard': {f: {'value': pat, 'case_insensitive': True}}}
+                # an address field takes no wildcard: the whole search would fail. It matches an address or a CIDR range
+                must.append({'bool': {'should': [{'match': {f: {'query': query, 'lenient': True}}} if f.endswith('.ip')
+                                                 else {'wildcard': {f: {'value': pat, 'case_insensitive': True}}}
                                                  for f in text_fields + ['wazuh.agent.name']], 'minimum_should_match': 1}})
         body = {'size': MAX_ROWS, 'track_total_hits': True, 'query': {'bool': {'filter': flt, 'must': must}},
                 'sort': [{'wazuh.agent.id': 'asc'}]}
@@ -28086,23 +29104,26 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             # Decide which agents to query, and remember their names for display
             if agents_arg in ('active', 'all'):
                 status = None if agents_arg == 'all' else 'active'
-                agent_items = api.get_agents(status=status, limit=MAX_AGENTS)
+                agent_items = api.get_agents(status=status)
             else:
                 ids = [a for a in agents_arg.split(',') if a]
                 if not all(validate_agent_id(a) for a in ids):
                     return jsonify({'error': 'Invalid agent ID in the list'}), 400
-                agent_items = api.get_agents(limit=MAX_AGENTS)
-                agent_items = [a for a in agent_items if a.get('id') in ids]
+                agent_items = [a for a in api.get_agents() if a.get('id') in ids]
 
             # get_agents() already flattens os into a display string
             targets = [(a.get('id'), a.get('name', ''), a.get('os', ''))
                        for a in agent_items if a.get('id') and a.get('id') != '000']
-            truncated_agents = len(targets) >= MAX_AGENTS
+            # the page says "stopped after 300 of 812 agents" when there are more than this
+            agents_total = len(targets)
+            targets = targets[:MAX_AGENTS]
             path, columns = INVENTORY_TYPES[inv_type]
 
             # Wazuh's search= matches the text anywhere in any field, so "3306" also finds port 33306
             # and pid 3306746. A number searched among ports or processes means that port or pid.
             exact = _inventory_exact_match(inv_type, query)
+
+            cut = set()   # agents that have more than per_agent_limit
 
             def fetch(target):
                 agent_id, agent_name, agent_os = target
@@ -28121,6 +29142,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                         err = err.get('message', str(err))
                     return agent_id, agent_name, agent_os, [], str(err)
                 items = res.get('data', {}).get('affected_items') or []
+                if not items and api_failure(res):
+                    return agent_id, agent_name, agent_os, [], api_failure(res)
+                if int(res.get('data', {}).get('total_affected_items') or 0) > len(items):
+                    cut.add(agent_id)
                 if exact:
                     items = [i for i in items if isinstance(i, dict) and exact(i)]
                 return agent_id, agent_name, agent_os, items, None
@@ -28160,10 +29185,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 'rows': rows,
                 'total': len(rows),
                 'agents_queried': queried,
-                'agents_total': len(targets),
+                'agents_total': agents_total,
                 'agents_matched': matched_agents,
                 'agents_failed': errors,
-                'truncated': len(rows) >= MAX_ROWS or truncated_agents,
+                'agents_cut': len(cut),
+                'per_agent_limit': per_agent_limit,
+                'truncated': len(rows) >= MAX_ROWS,
                 'max_rows': MAX_ROWS,
             })
         except SessionExpiredException:
@@ -28216,7 +29243,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             api = get_api_session()
             result = api.request('GET', f'/groups/{name}/files', params={'limit': 500})
-            items = result.get('data', {}).get('affected_items') or []
+            items = api_items(result)
             return jsonify({'group': name, 'files': items, 'total': len(items)})
         except Exception as e:
             logger.error(f"GROUP FILES ERROR: {e}")
@@ -28236,13 +29263,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                           params={'raw': 'true'})
             if not ok:
                 return jsonify({'error': content}), 400
-            return jsonify({'group': name, 'filename': filename, 'content': content})
+            return jsonify({'group': name, 'filename': filename, 'content': content,
+                            'path': '%s/%s/%s' % (wpath('shared'), name, filename)})
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
     # Only commands Wazuh ships as active-response scripts, plus the operator's
     # own (a leading '!' means "a script name, not a binary").
-    AR_COMMAND_PATTERN = re.compile(r'^!?[A-Za-z0-9._-]{1,64}$')
+    AR_RUN_PATTERN = re.compile(r'^!?[A-Za-z0-9._-]{1,64}$')  # by hand: a leading ! names a script
 
     @app.route('/api/active-response', methods=['POST'])
     @login_required
@@ -28252,7 +29280,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             data = request.get_json(silent=True) or {}
             command = (data.get('command') or '').strip()
-            if not AR_COMMAND_PATTERN.match(command):
+            if not AR_RUN_PATTERN.match(command):
                 return jsonify({'error': 'Invalid active response command'}), 400
             arguments = data.get('arguments') or []
             if not isinstance(arguments, list) or len(arguments) > 16:
@@ -28290,8 +29318,16 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             failed = result.get('data', {}).get('failed_items') or []
             logger.info(f"ACTIVE RESPONSE: user={get_current_user()} command={sanitize_for_log(command)} "
                         f"args={clean_args} agents={agent_ids} ok={len(affected)} failed={len(failed)}")
-            return jsonify({'success_count': len(affected), 'fail_count': len(failed),
-                            'message': f"Command sent to {len(affected)} agent(s)", 'result': result})
+            reason = next((str(f['error'].get('message') or '') for f in failed
+                           if isinstance(f, dict) and isinstance(f.get('error'), dict)), '')
+            if not affected:
+                # Wazuh answers a refused command with 200 and an error in the body
+                return jsonify({'error': reason or str(result.get('detail') or result.get('message') or 'Active response failed'),
+                                'success_count': 0, 'fail_count': len(failed)}), 502
+            message = f"Command sent to {len(affected)} agent(s)"
+            if failed:
+                message += f", {len(failed)} failed: {reason}"
+            return jsonify({'success_count': len(affected), 'fail_count': len(failed), 'message': message, 'result': result})
         except Exception as e:
             logger.error(f"ACTIVE RESPONSE ERROR: {e}")
             return jsonify({'error': str(e)}), 500
@@ -28326,7 +29362,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             created, failed = [], []
             for name in clean:
                 result = api.request('POST', '/agents/insert/quick', params={'agent_name': name})
-                items = result.get('data', {}).get('affected_items') or []
+                data = result.get('data') or {}
+                # this endpoint answers {"data": {"id", "key"}}, without a list
+                items = data.get('affected_items') or ([data] if data.get('id') else [])
                 if items:
                     created.append({'name': name, 'id': items[0].get('id', ''),
                                     'key': items[0].get('key', '')})
@@ -28474,12 +29512,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             result = {
                 'users': users,
                 'roles': roles,
-                'roles_source': roles_source
+                'roles_source': roles_source,
+                'protected': list(SYSTEM_USERS)
             }
 
             # Note if roles couldn't be fetched
             if not roles:
-                result['roles_warning'] = 'Could not fetch roles via API or CLI. Check permissions.'
+                result['roles_warning'] = 'Could not fetch the roles from the Wazuh API. Check permissions.'
 
             return jsonify(result)
         except Exception as e:
@@ -28500,6 +29539,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return jsonify({'error': 'Username is required'}), 400
             if not password:
                 return jsonify({'error': 'Password is required'}), 400
+            # The name becomes part of the URL of the other user routes, which refuse
+            # anything else: such a user could be created here but not deleted.
+            if not isinstance(username, str) or not validate_username(username):
+                return jsonify({'error': 'Invalid username'}), 400
+            if not isinstance(password, str) or not isinstance(role_names, list):
+                return jsonify({'error': 'Invalid password or role list'}), 400
 
             api = get_api_session()
 
@@ -28510,22 +29555,29 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 logger.warning(f"USER CREATE FAILED: operator={operator} new_user={username} error={result['error']}")
                 return jsonify({'error': result['error']}), 400
 
-            # Assign roles if specified
+            # Assign roles if specified. The user exists from here on, so a role that
+            # cannot be assigned is reported and does not make the whole answer an error.
+            failed = []
             if role_names:
-                # Get user_id of newly created user
-                users = api.get_users()
-                new_user = next((u for u in users if u['username'] == username), None)
-                if new_user and new_user.get('user_id'):
-                    user_id = new_user['user_id']
-                    roles = api.get_roles()
-                    role_map = {r['name']: r['id'] for r in roles}
+                try:
+                    user_id = next((u['user_id'] for u in api.get_users() if u['username'] == username), None)
+                    role_map = {r['name']: r['id'] for r in api.get_roles()}
                     for role_name in role_names:
                         role_id = role_map.get(role_name)
-                        if role_id:
-                            api.assign_user_role(user_id, role_id)
+                        if role_id is None or user_id is None:
+                            failed.append({'id': str(role_name), 'error': 'not found'})
+                            continue
+                        error = api.assign_user_role(user_id, role_id).get('error')
+                        if error:
+                            failed.append({'id': str(role_name), 'error': str(error)})
+                except WazuhAPIError as e:
+                    failed = [{'id': str(r), 'error': str(e)} for r in role_names]
 
-            logger.info(f"USER CREATE: operator={operator} new_user={username} roles={role_names}")
-            return jsonify({'message': f"User '{username}' created successfully"})
+            logger.info(f"USER CREATE: operator={operator} new_user={username} roles={role_names} failed={len(failed)}")
+            text = f"User '{username}' created successfully"
+            if failed:
+                text = f"User '{username}' created, but roles are missing: {_failed_text(failed)}"
+            return jsonify({'message': text, 'failed': failed})
         except Exception as e:
             logger.error(f"USER CREATE ERROR: {str(e)}")
             return jsonify({'error': str(e)}), 500
@@ -28539,7 +29591,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             operator = get_current_user()
             # Prevent deleting system users
-            if username in ['wazuh', 'wazuh-wui']:
+            if username in SYSTEM_USERS:
                 logger.warning(f"USER DELETE BLOCKED: operator={operator} attempted to delete system user={username}")
                 return jsonify({'error': 'Cannot delete system users'}), 400
 
@@ -28566,8 +29618,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({'error': 'Invalid username'}), 400
         try:
             data = request.get_json(silent=True) or {}
-            role_ids = data.get('role_ids', [])
+            role_ids = data.get('role_ids')
             operator = get_current_user()
+            if not isinstance(role_ids, list) or not all(re.match(r'^[0-9]{1,9}$', str(r)) for r in role_ids):
+                return jsonify({'error': 'role_ids must be a list of role numbers'}), 400
+            if username in SYSTEM_USERS:
+                logger.warning(f"USER ROLES UPDATE BLOCKED: operator={operator} target={username}")
+                return jsonify({'error': 'Cannot change system users'}), 400
+            role_ids = list(dict.fromkeys(int(r) for r in role_ids))
 
             api = get_api_session()
 
@@ -28581,15 +29639,19 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not user_id:
                 return jsonify({'error': 'Could not get user ID'}), 400
 
-            old_roles = user.get('role_ids', [])
-            # Remove all current roles
-            if user.get('role_ids'):
-                for role_id in user['role_ids']:
-                    api.remove_user_role(user_id, role_id)
-
-            # Then assign new roles
+            # New roles first: when the API refuses one, the user still has the old ones.
+            old_roles = user.get('role_ids') or []
             for role_id in role_ids:
-                api.assign_user_role(user_id, role_id)
+                if role_id not in old_roles:
+                    error = api.assign_user_role(user_id, role_id).get('error')
+                    if error:
+                        return jsonify({'error': f"Role {role_id} could not be assigned, "
+                                                 f"no role was removed: {error}"}), 400
+            for role_id in old_roles:
+                if role_id not in role_ids:
+                    error = api.remove_user_role(user_id, role_id).get('error')
+                    if error:
+                        return jsonify({'error': f"Role {role_id} could not be removed: {error}"}), 400
 
             logger.info(f"USER ROLES UPDATE: operator={operator} target={username} old_roles={old_roles} new_roles={role_ids}")
             return jsonify({
@@ -28813,9 +29875,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def get_rule_content(rule_id: str) -> str:
         """Get the XML content of a specific rule."""
         import re
+        # the custom directory first: a rule overwritten there is the one in effect
         rule_dirs = [
-            '/var/ossec/ruleset/rules/',
-            '/var/ossec/etc/rules/'
+            '/var/ossec/etc/rules/',
+            '/var/ossec/ruleset/rules/'
         ]
 
         for rule_dir in rule_dirs:
@@ -28828,13 +29891,17 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                 content = f.read()
 
                             # Find the rule with matching ID, including leading whitespace
-                            pattern = rf'^[ \t]*<rule\s+id="{re.escape(rule_id)}"[^>]*>.*?</rule>'
+                            pattern = rf'^[ \t]*<rule\s[^>]*?\bid="{re.escape(rule_id)}"[^>]*>.*?</rule>'
                             match = re.search(pattern, content, re.DOTALL | re.MULTILINE)
                             if match:
                                 return match.group(0)
                         except Exception:
                             continue
         return ''
+
+    def rule_parents(rule: dict) -> list:
+        """The IDs of if_sid / if_matched_sid, which may name several rules."""
+        return [p for p in re.split(r'[,\s]+', rule.get('parent_id') or '') if p]
 
     def build_hierarchy(rules_dict: dict, group_to_rules: dict, target_rule_id: str) -> dict:
         """Build a hierarchy tree for the target rule, showing parents and children."""
@@ -28843,22 +29910,25 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
         target_rule = rules_dict[target_rule_id]
         visited = {target_rule_id}
+        parents = {rid: rule_parents(rule) for rid, rule in rules_dict.items()}
 
-        # Find all ancestors (parents going up)
+        # Find all ancestors (parents going up); of several parents the first one is shown
+        def parent_of(rule_id):
+            return next((p for p in parents[rule_id] if p in rules_dict and p not in visited), None)
+
         ancestors = []
-        current_id = target_rule.get('parent_id')
-
-        while current_id and current_id in rules_dict and current_id not in visited:
+        current_id = parent_of(target_rule_id)
+        while current_id:
             visited.add(current_id)
             ancestors.insert(0, current_id)
-            current_id = rules_dict[current_id].get('parent_id')
+            current_id = parent_of(current_id)
 
         # Check if target rule has if_group (group-based parent)
         if_group = target_rule.get('if_group')
         group_parent_rules = []
         if if_group and not ancestors:
             # Find rules that belong to this group
-            group_parent_rules = group_to_rules.get(if_group, [])
+            group_parent_rules = list(dict.fromkeys(group_to_rules.get(if_group, [])))
 
         # Find all descendants (children going down).
         # `visited` already prevents cycles, but a long if_group chain can still
@@ -28876,7 +29946,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 if rid in visited:
                     continue
                 # Check if_sid or if_matched_sid
-                if rule.get('parent_id') == parent_id:
+                if parent_id in parents[rid]:
                     visited.add(rid)
                     children.append({
                         'id': rid,
@@ -29072,8 +30142,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                         results.append({
                             'id': m.group(1),
                             'level': int(lvl.group(1)) if lvl else 0,
-                            'description': ' '.join(desc.group(1).split()) if desc else '',
-                            'group': ' '.join(grp.group(1).split()) if grp else '',
+                            'description': unescape(' '.join(desc.group(1).split())) if desc else '',
+                            'group': unescape(' '.join(grp.group(1).split())) if grp else '',
                             'file': filename,
                             'is_custom': is_custom,
                             'snippet': snippet,
@@ -29130,6 +30200,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         matched = sorted(by_file)
         truncated = len(matched) > MAX_FILES
         matched = matched[:MAX_FILES]
+        parents = {rid: rule_parents(rules_dict[rid]) for f in matched for rid in by_file[f]}
 
         def node(rid, own_ids, seen):
             rule = rules_dict[rid]
@@ -29138,7 +30209,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             for cid in sorted(own_ids, key=lambda x: (len(x), x)):
                 if cid in seen:
                     continue
-                if rules_dict[cid].get('parent_id') == rid:
+                if rid in parents[cid]:
                     kids.append(node(cid, own_ids, seen))
             return {
                 'id': rid,
@@ -29154,7 +30225,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             own = set(by_file[fname])
             seen = set()
             roots = [r for r in sorted(own, key=lambda x: (len(x), x))
-                     if rules_dict[r].get('parent_id') not in own]
+                     if not own.intersection(parents[r])]
             file_children = [node(r, own, seen) for r in roots if r not in seen]
             # anything left over (a cycle, or a parent that was itself nested) still shows
             file_children += [node(r, own, seen) for r in sorted(own, key=lambda x: (len(x), x))

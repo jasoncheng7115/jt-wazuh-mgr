@@ -2108,6 +2108,69 @@
    "location": "/var/log/syslog",
    "expect_rule": "none",
    "note": "JSON of another shape"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":null,\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"reason\":\"unknown\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134758",
+   "expect_level": 5,
+   "note": "0.5.61: unknown token"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":null,\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"reason\":\"malformed\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134758",
+   "expect_level": 5,
+   "note": "0.5.61: malformed token"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"reason\":\"expired\",\"not_logged_before\":14}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134758",
+   "expect_level": 5,
+   "note": "0.5.61: expired token"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"reason\":\"revoked\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134759",
+   "expect_level": 10,
+   "note": "0.5.61: revoked token used"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"token.denied\",\"actor\":\"mail-gw\",\"actor_type\":\"token\",\"src_ip\":\"192.0.2.10\",\"result\":\"denied\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"reason\":\"wrong_secret\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134738",
+   "expect_level": 8,
+   "note": "0.5.61: wrong secret for an existing token"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"integrity.database_failed\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"failed\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"quick_check\":\"row 3 missing from index\",\"severity\":\"crit\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134711",
+   "expect_level": 12,
+   "note": "0.5.61: failed database check"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"waf.paused\",\"actor\":\"alice\",\"actor_type\":\"user\",\"src_ip\":\"192.0.2.10\",\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"scope\":\"site\",\"host\":\"app.example.com\",\"hours\":2,\"reason\":\"test\",\"severity\":\"warning\"}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134751",
+   "expect_level": 10,
+   "note": "0.5.61: waf.paused with severity warning"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.created\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"alert_severity\":\"warning\",\"source\":\"system\",\"notify\":true,\"link\":\"/admin/system\",\"reason\":\"the background job jt-waf-mgr-nginxup.service cannot start (exit-code, exit status 226)\",\"msg\":\"service_cannot_start\",\"severity\":\"warning\",\"kind\":\"service_failing\",\"alert_id\":42}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134773",
+   "expect_level": 7,
+   "note": "0.5.61: background job cannot start"
+  },
+  {
+   "log": "Dec 23 10:00:01 waf1 jt-waf-mgr: {\"jt_waf_mgr\":{\"v\":1,\"action\":\"alert.handled\",\"actor\":\"system\",\"actor_type\":\"system\",\"src_ip\":null,\"result\":\"ok\",\"node_id\":\"waf1\",\"ts\":\"2026-12-23T10:00:00+08:00\",\"audit_id\":5001,\"hash\":\"ab12\",\"kind\":\"service_failing\",\"alert_id\":42}}",
+   "location": "/var/log/syslog",
+   "expect_rule": "134778",
+   "expect_level": 3,
+   "note": "0.5.61: background job works again"
   }
  ]
 }

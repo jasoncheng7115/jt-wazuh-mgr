@@ -162,7 +162,7 @@ The same script, with a 5.x branch (`main_v5`) when `--wazuh-path` holds
   Manager and the lookups found a high key at the end of it and a listed key at the start
   (2026-12-21). With object values (`{tier, feeds}`, the first design) a shard held only about 1,700.
 - **What is kept.** Keys are ranked: all high-confidence keys first, then listed-only keys by feed
-  (Tor exits, ET compromised, blocklist.de, CINS, DShield, matthewroberts, blocklist.net.ua last:
+  (Tor exits, ET compromised, blocklist.de, CINS, DShield, matthewroberts, IPsum, blocklist.net.ua last:
   mostly month-old bans), more feeds before fewer, networks before single addresses. The selection
   fills about 98 % of the shards in rank order, octets are packed largest first into the emptiest
   shard, and a shard that still overflows leaves out its lowest-ranked keys.

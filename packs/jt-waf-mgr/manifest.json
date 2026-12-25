@@ -2,37 +2,36 @@
  "id": "jt-waf-mgr",
  "name": "jt-waf-mgr (WAF Management Console)",
  "name_zh": "jt-waf-mgr（WAF 管理主控台）",
- "version": "1.0",
- "v5_revision": 1,
+ "version": "1.1",
  "summary": "Audit trail of jt-waf-mgr, the management console for nginx + ModSecurity v3 + OWASP CRS: a WAF that was paused, integrity failures of the audit trail, program files and database, configuration files changed outside the console, sign-ins, locked accounts and API tokens, approved and failed WAF changes, exports and backups, addresses blocked at the reverse proxy, and rule set releases with a bad signature.",
  "summary_zh": "jt-waf-mgr（nginx＋ModSecurity v3＋OWASP CRS 的管理主控台）的稽核記錄：WAF 被暫停、稽核鏈／程式檔／資料庫完整性檢查失敗、設定檔在主控台以外被修改、登入、帳號鎖定與 API 權杖、WAF 變更的核准與失敗、匯出與備份、反向代理上封鎖的位址，以及簽章不符的規則集版本。",
  "rule_id_range": "134700-134799",
  "notes": [
   "Moved out of jt-modsecurity: up to version 1.3 that pack contained the rules for jt-waf-mgr (133560-133596). Where jt-modsecurity is installed, update it to 1.4 before installing this pack; with an older version the decoder and the rules exist twice. The rule IDs are new, so saved searches, dashboards and active responses that name 1335xx need the new IDs; the main ones: 133562 -> 134711, 133563 -> 134714, 133565 -> 134722, 133567 -> 134724, 133574 -> 134745, 133577 -> 134707, 133578 -> 134769, 133579 -> 134717, 133590 -> 134782.",
-  "All 127 audit actions of jt-waf-mgr 0.5.60 have a defined level, as do its records without an action (chain anchors, restore and monitor notices, copies of WAF events and alerts). The line shapes come from the event document of the jt-waf-mgr project for 0.5.60: synthetic examples, mostly taken from its unit tests, a few written from the code. An action added in a later version stays at level 0 (134700), or level 12 (134707) when jt-waf-mgr marks it critical.",
+  "All 127 audit actions of jt-waf-mgr 0.5.61 have a defined level, as do its records without an action (chain anchors, restore and monitor notices, copies of WAF events and alerts). The line shapes come from the event document of the jt-waf-mgr project for 0.5.60: synthetic examples, mostly taken from its unit tests, a few written from the code. An action added in a later version stays at level 0 (134700), or level 12 (134707) when jt-waf-mgr marks it critical.",
   "Normal and quiet (levels 0-2, no alert): use of API tokens (token.used, about 90 % of the records of one installation), chain anchors, scheduled look-ups and automatic analysis (including their occasional errors), queued requests, tests, a change that did not pass its check, and sign-ins from a private address. Copies of WAF events and alerts, when that option is turned on in jt-waf-mgr, are level 1: the requests themselves are reported by the jt-modsecurity pack.",
   "Pausing the WAF: one site for a limited time level 10 (134751), all sites or without an end time level 12 (134752, 134753), the daily reminder level 7, for all sites level 10 (134755, 134756), a pause or resumption that could not be applied level 12 (134757), active again level 3.",
   "Level 12, sent by mail in a default setup: integrity failures (134711, 134713), a restored database or an older program version (134714, 134715), files edited outside the console that stopped or were overwritten by a change (134747), a failed change to nginx, CRS or protocol settings (134746), repeated wrong one-time codes (134733, 134734), the audit trail to syslog turned off (134762), a CRS release with a bad signature (134793), a block list or country list that could not be applied (134788, 134795), a critical alert of jt-waf-mgr (134776), and any other record marked critical (134707).",
-  "On jt-waf-mgr 0.5.60 a failed database check is only written as a monitor_error notice for the task db; the project's document says this is corrected in 0.5.61. That notice is therefore level 12 (134709), other background checks that fail are level 7 (134708).",
+  "A failed database check is an audit action of its own from jt-waf-mgr 0.5.61 (integrity.database_failed, 134711). Version 0.5.60 only writes a monitor_error notice for the task db, which is therefore level 12 too (134709); other background checks that fail are level 7 (134708). A background job that cannot start is an alert of its own from 0.5.61 (134773, level 7).",
   "Sign-ins carry the groups jt_auth_success, jt_auth_failure and jt_auth_lockout with the client address and the account, for the jt-account-guard pack. A successful sign-in is level 2 from a private address and level 5 from a public one (134721); a failed one level 5, five from one address in five minutes level 10 (134723); a locked account level 10 (134724). The account name of a failed sign-in is whatever was typed; it cannot change the address, the action or the level. The address is null for actions of the system and most change records, and \"cli\" for commands on the host; neither becomes an address.",
   "Blocked addresses (134782-134789): the source, reason and note are written by the program that calls the API. They are shown, not judged.",
   "A change of a file outside the console is written twice by jt-waf-mgr, as config.changed and as an alert. The first is level 10 (134717), the second level 3 (134777).",
-  "Not in the audit trail of 0.5.60, so not covered: requests with an invalid, expired or revoked API token (the project's document says they only get HTTP 401; see the web server's access log), reports generated by the schedule, single sign-on (not in the product), and nginx reload failures as an action of their own (they are part of the failed change, block list or country list). Records that stop arriving are not detected either.",
+  "API tokens that are not accepted are recorded from 0.5.61: an unknown, malformed or expired token level 5 (134758), a wrong secret for an existing token level 8 (134738), a revoked token level 10 (134759), a token used from an address it is not allowed to use level 10 (134739). jt-waf-mgr writes one record in ten minutes for the same address, token and reason, so the number of alerts is not the number of attempts. Not in the audit trail, so not covered: reports generated by the schedule, single sign-on (not in the product), and nginx reload failures as an action of their own (they are part of the failed change, block list or country list). Records that stop arriving are not detected either.",
   "The pack reads the JSON format. CEF, LEEF, GELF and key=value, which jt-waf-mgr can also send, are not decoded.",
   "Where jt-waf-mgr manages the Core Rule Set, do not install jt-crs-update (jt-modsecurity pack) as well.",
   "The Wazuh 5.x edition is beta. It was tested with the 5.0.0 logtest; the two repeated-event rules are monitors that were not created on a server."
  ],
  "notes_zh": [
   "由 jt-modsecurity 移出：該套件到 1.3 版為止包含 jt-waf-mgr 的規則（133560-133596）。已安裝 jt-modsecurity 時，請先把它更新到 1.4，再安裝本套件；版本較舊時，解碼器與規則會各有兩份。規則編號是新的，已儲存的搜尋、儀表板與主動回應若指定 1335xx，要改成新編號，主要的對應：133562 → 134711、133563 → 134714、133565 → 134722、133567 → 134724、133574 → 134745、133577 → 134707、133578 → 134769、133579 → 134717、133590 → 134782。",
-  "jt-waf-mgr 0.5.60 的 127 個稽核動作都有定義等級，沒有動作名稱的記錄（稽核鏈錨點、還原與背景檢查通知、WAF 事件與警示的副本）也有。記錄格式取自 jt-waf-mgr 專案的 0.5.60 事件文件：範例是合成的，多數擷取自單元測試，少數依程式碼撰寫。之後版本新增的動作會停在 level 0（134700）；jt-waf-mgr 標為 crit 的則是 level 12（134707）。",
+  "jt-waf-mgr 0.5.61 的 127 個稽核動作都有定義等級，沒有動作名稱的記錄（稽核鏈錨點、還原與背景檢查通知、WAF 事件與警示的副本）也有。記錄格式取自 jt-waf-mgr 專案的 0.5.60 事件文件：範例是合成的，多數擷取自單元測試，少數依程式碼撰寫。之後版本新增的動作會停在 level 0（134700）；jt-waf-mgr 標為 crit 的則是 level 12（134707）。",
   "屬於正常、不產生告警的記錄（level 0-2）：使用 API 權杖（token.used，在一個安裝環境約占 90%）、稽核鏈錨點、排程查詢與自動分析（包含偶發的錯誤）、排入佇列的要求、測試、未通過檢查的變更，以及從私有位址登入。在 jt-waf-mgr 勾選送出 WAF 事件與警示時，那些副本是 level 1；請求本身由 jt-modsecurity 套件回報。",
   "暫停 WAF：單一站台且有結束時間為 level 10（134751），所有站台或沒有結束時間為 level 12（134752、134753），每日提醒為 level 7、所有站台為 level 10（134755、134756），暫停或恢復無法套用為 level 12（134757），恢復阻擋為 level 3。",
   "level 12（預設設定會寄信）：完整性檢查失敗（134711、134713）、資料庫被還原或啟動了較舊的程式版本（134714、134715）、主控台以外修改的檔案使變更無法套用或被變更覆寫（134747）、nginx／CRS／協定設定的變更失敗（134746）、一次性驗證碼多次錯誤（134733、134734）、關閉稽核記錄的 syslog 傳送（134762）、CRS 版本簽章不符（134793）、封鎖清單或國家清單無法套用（134788、134795）、jt-waf-mgr 的嚴重警示（134776），以及其他標為 crit 的記錄（134707）。",
-  "jt-waf-mgr 0.5.60 的資料庫檢查失敗只會寫成工作名稱為 db 的 monitor_error 通知；專案文件說明 0.5.61 已修正。因此這個通知是 level 12（134709），其他背景檢查失敗是 level 7（134708）。",
+  "資料庫檢查失敗從 jt-waf-mgr 0.5.61 起有自己的稽核動作（integrity.database_failed，134711）。0.5.60 只會寫成工作名稱為 db 的 monitor_error 通知，因此這個通知也是 level 12（134709）；其他背景檢查失敗是 level 7（134708）。0.5.61 起，背景工作無法啟動時會有專屬的警示（134773，level 7）。",
   "登入記錄帶有 jt_auth_success、jt_auth_failure、jt_auth_lockout 群組，以及用戶端位址與帳號，供 jt-account-guard 套件使用。登入成功：私有位址 level 2，公開位址 level 5（134721）；登入失敗 level 5，同一位址 5 分鐘內 5 次 level 10（134723）；帳號鎖定 level 10（134724）。登入失敗記錄的帳號是對方輸入的任意文字，無法改變位址、動作或等級。系統動作與多數變更記錄的位址是 null，在主機上以指令操作時是「cli」，兩者都不會被當成位址。",
   "封鎖位址（134782-134789）：來源、原因與備註由呼叫 API 的程式填寫，只供顯示，不作為判斷依據。",
   "檔案在主控台以外被修改時，jt-waf-mgr 會寫兩筆：config.changed 與一則警示。前者為 level 10（134717），後者為 level 3（134777）。",
-  "0.5.60 的稽核記錄沒有、因此未涵蓋的項目：使用無效、過期或已撤銷 API 權杖的請求（專案文件說明只回應 HTTP 401，請看網站伺服器的存取記錄）、排程自動產生的報告、單一登入（產品沒有這項功能）、nginx 重新載入失敗的獨立動作（併在變更、封鎖清單或國家清單的失敗記錄裡）。記錄停止送達也不會被偵測到。",
+  "0.5.61 起會記錄沒有被接受的 API 權杖：不存在、格式不對或過期為 level 5（134758），權杖存在但密鑰錯誤為 level 8（134738），已撤銷為 level 10（134759），從不允許的位址使用為 level 10（134739）。同一位址、權杖與原因，jt-waf-mgr 每 10 分鐘只寫一筆，因此告警數量不等於嘗試次數。稽核記錄沒有、因此未涵蓋的項目：排程自動產生的報告、單一登入（產品沒有這項功能）、nginx 重新載入失敗的獨立動作（併在變更、封鎖清單或國家清單的失敗記錄裡）。記錄停止送達也不會被偵測到。",
   "本套件讀取 JSON 格式。jt-waf-mgr 也能送出的 CEF、LEEF、GELF 與 key=value 格式不會解碼。",
   "由 jt-waf-mgr 管理 Core Rule Set 的主機，不要再安裝 jt-crs-update（jt-modsecurity 套件）。",
   "Wazuh 5.x 版本是 beta，以 5.0.0 的 logtest 測試過；兩條計算重複次數的規則是 monitor，尚未在伺服器上建立。"
@@ -56,7 +55,7 @@
    "type": "rule",
    "name": "zz-134700-jt_waf_mgr_rules.xml",
    "dest": "etc/rules/zz-134700-jt_waf_mgr_rules.xml",
-   "sha256": "3c5f8af52d891da05cea3ca62be5855ee909e1d2aa51e25b7f9dc7f13dad706d"
+   "sha256": "8aa557326db8fc5a836327acd2cffa478b37eee29728cd93e5ab6810a1cf1994"
   }
  ],
  "setup": [

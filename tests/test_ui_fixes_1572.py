@@ -73,7 +73,7 @@ class TestModalOwnership(unittest.TestCase):
 
     def test_cdb_list_shows_a_spinner_before_the_list_arrives(self):
         js = _js_function(web_ui.HTML_TEMPLATE, 'cvLoad')
-        self.assertLess(js.index('spinner'), js.index("api('/lists/entries"))
+        self.assertLess(js.index('spinner'), js.index("apiTry('/lists/entries"))
 
     def test_plain_tables_sort_by_their_headers(self):
         t = web_ui.HTML_TEMPLATE

@@ -168,6 +168,23 @@ refreshes on a timer, and a refresh landing between typing into a dialog and
 pressing its button repaints the modal. The dialog checked out a moment earlier
 and had no button left by the time it was pressed.
 
+### Control tests (since v1.67.0)
+
+```bash
+PYTHONPATH=.vendor tests/e2e/controls.sh            # every area, Wazuh 4.x and 5.x, then the coverage report
+PYTHONPATH=.vendor tests/e2e/controls.sh nodes      # one area
+```
+
+The journeys test whole tasks. The control tests go through every tab and dialog
+and operate each button, field, list and link with real mouse and keyboard events:
+valid, empty and wrong values, a refused request, a lost connection, an answer
+that arrives late, and markup in every value the server returns.
+`tests/e2e/controls/coverage.py` finds the controls in the source itself and lists
+each one that no test has operated in a version that shows it. The few that cannot
+be operated are named with the reason in `exceptions.json`. They run against the
+mocked API, so they say nothing about a real manager. See
+`tests/e2e/controls/README.md`.
+
 ## Layer 4b — browser checklist, by hand
 
 The automated suite drives Flask routes, not the DOM. Everything below needs a

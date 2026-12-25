@@ -89,8 +89,8 @@ def clean_rule(raw: dict, user: str = '', old: dict | None = None) -> tuple:
     """(rule to store, error)."""
     if not isinstance(raw, dict):
         return None, 'Bad rule'
-    rule = str(raw.get('rule', '') or '').strip() or '*'
-    agent = str(raw.get('agent', '') or '').strip() or '*'
+    rule = str(raw.get('rule', '') or '').strip()           # an empty field is not "any": that is written *
+    agent = str(raw.get('agent', '') or '').strip()
     cond = str(raw.get('condition', '') or '').strip()
     reason = str(raw.get('reason', '') or '').strip()
     if not _RULE.match(rule):
@@ -150,10 +150,10 @@ def clean_addresses(items) -> tuple:
             net = ipaddress.ip_network(str(x).strip(), strict=False)
         except ValueError:
             return None, 'Own public addresses: %s is not an address or network' % str(x)[:60]
-        if net.prefixlen < (16 if net.version == 4 else 32):
-            return None, 'Own public addresses: %s is too wide (IPv4 /16, IPv6 /32 at most)' % net
         if net.is_private or net.is_loopback or net.is_link_local:
             return None, 'Own public addresses: %s is a private address, already treated as internal' % net
+        if net.prefixlen < (16 if net.version == 4 else 32):
+            return None, 'Own public addresses: %s is too wide (IPv4 /16, IPv6 /32 at most)' % net
         if str(net) not in out:
             out.append(str(net))
     return out, None

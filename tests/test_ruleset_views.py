@@ -333,5 +333,24 @@ class TestRulesetViews5(unittest.TestCase):
             pack5.kvdb_entries(ix, 'custom', 'k', 'x', 'all')
 
 
+class TestRefusedFile(unittest.TestCase):
+    """The Wazuh API refuses a list file with a 200 answer whose only content is failed_items."""
+
+    def ask(self, payload, content_type='application/json'):
+        session = web_ui.WazuhAPISession.__new__(web_ui.WazuhAPISession)
+        session.token, session.base_url, session._verify = 'x', 'https://192.0.2.1:55000', False
+        answer = mock.Mock(status_code=200, headers={'Content-Type': content_type}, text='text')
+        answer.json.return_value = payload
+        with mock.patch.object(web_ui.http_requests, 'request', return_value=answer):
+            return session.request_raw('PUT', '/lists/files/demo', 'k:v\n')
+
+    def test_a_refusal_is_not_a_success(self):
+        refused = {'error': 1, 'message': 'Could not upload list file',
+                   'data': {'affected_items': [], 'failed_items': [{'error': {'code': 1905, 'message': 'exists already'}}]}}
+        self.assertEqual(self.ask(refused), (False, 'exists already'))
+        self.assertEqual(self.ask({'error': 0, 'data': {'affected_items': ['demo'], 'failed_items': []}}), (True, 'text'))
+        self.assertEqual(self.ask(None, 'text/plain'), (True, 'text'))
+
+
 if __name__ == '__main__':
     unittest.main()

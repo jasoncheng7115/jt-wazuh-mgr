@@ -1,7 +1,10 @@
 # jt-ai-agent on Wazuh 5.x (beta) - porting notes
 
-Ported by hand from jt-ai-agent 1.7 (4.x, rules 133700-133799; inventory script 1.3) and tested on the
-shared Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-ai-agent`: **295/295 cases pass** (281 expect a finding; every one of the 72 Sigma rules has at least one positive case; 1.7.2 added 14 heredoc cases, the same as on 4.x)
+Ported by hand from jt-ai-agent 1.7.3 (4.x, rules 133700-133799; inventory script 1.3) and tested on the
+shared Wazuh 5.0.0 GA test machine with `tools/pack5_dev.py all jt-ai-agent`: **307/307 cases pass** (281 expect a finding; every one of the 72 Sigma rules has at least one positive case; 1.7.2 added 14 heredoc cases and 1.7.3 twelve, the same as on 4.x)
+The patterns are matched against the hook's `run` field when it is there (the command without text only written to a
+file), else against `cmd`; 4.x does the same with rule 133788 (level 3), which is the ordinary 133702 (133703 when the command also used ssh) here.
+
 (235 converted one to one from `tests/pack_cases/jt-ai-agent.json`, 8 from its correlation sequences
 (their last line alone), 38 near misses written for the 5.x rewrite). 5.x support is beta. The official
 migration tool (rmig) translated 12 of 83 items and asked 66 questions; nothing of its output is used.

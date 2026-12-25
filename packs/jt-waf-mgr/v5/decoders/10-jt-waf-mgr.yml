@@ -166,6 +166,12 @@ normalize:
   - check: "$event.action == 'token.denied' AND $_tmp.w.jt_waf_mgr.reason == 'source_not_allowed'"
     map:
       - tags: array_append(jt-waf-mgr.source-not-allowed)
+  - check: "$event.action == 'token.denied' AND ($_tmp.w.jt_waf_mgr.reason == 'unknown' OR $_tmp.w.jt_waf_mgr.reason == 'malformed' OR $_tmp.w.jt_waf_mgr.reason == 'expired')"
+    map:
+      - tags: array_append(jt-waf-mgr.token-unusable)
+  - check: "$event.action == 'token.denied' AND $_tmp.w.jt_waf_mgr.reason == 'revoked'"
+    map:
+      - tags: array_append(jt-waf-mgr.token-revoked)
   - check: "$event.action == 'change.approved' AND $_tmp.w.jt_waf_mgr.own == true"
     map:
       - tags: array_append(jt-waf-mgr.own-change)
@@ -202,6 +208,9 @@ normalize:
   - check: "$event.action == 'alert.created' AND $_tmp.w.jt_waf_mgr.kind == 'config_outside'"
     map:
       - tags: array_append(jt-waf-mgr.alert-config-outside)
+  - check: "$event.action == 'alert.created' AND $_tmp.w.jt_waf_mgr.kind == 'service_failing'"
+    map:
+      - tags: array_append(jt-waf-mgr.alert-service)
   - check: "$event.action == 'notify.failed' AND $_tmp.w.jt_waf_mgr.test == true"
     map:
       - tags: array_append(jt-waf-mgr.test-notification)

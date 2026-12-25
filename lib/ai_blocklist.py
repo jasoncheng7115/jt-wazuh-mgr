@@ -54,11 +54,17 @@ def refang(text: str) -> str:
     return re.sub(r"\bhxxp", "http", text, flags=re.I)
 
 
+# "agent.name", "event.group": a field of an alert, not a domain, although its last word is also a TLD
+_FIELD = re.compile(r"(?:agent|rule|data|decoder|manager|cluster|host|user|file|process|source|destination|event|syscheck"
+                    r"|network|dns|url|win|audit|wazuh|vulnerability)\.(?:[a-z0-9_-]+\.)*"
+                    r"(?:name|app|host|date|group|network|link|info|email|services|id)")
+
+
 def domains(text: str) -> list[str]:
     out: list[str] = []
     for m in _DOMAIN.finditer(re.sub(r"\bhttps?://", " ", text, flags=re.I)):
         name, tld = m.group(1).lower(), m.group(2).lower()
-        if tld in _NOT_TLD or not (len(tld) == 2 or tld in _GTLD or tld.startswith("xn--")):
+        if tld in _NOT_TLD or not (len(tld) == 2 or tld in _GTLD or tld.startswith("xn--")) or _FIELD.fullmatch(name):
             continue
         if name not in out:
             out.append(name)

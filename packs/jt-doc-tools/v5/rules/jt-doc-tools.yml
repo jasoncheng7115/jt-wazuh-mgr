@@ -1096,6 +1096,382 @@
     - jt.pack.jt-doc-tools
 
 - metadata:
+    title: 'jt-doc-tools: settings exported by {{user.name}} from {{source.address}}'
+    author: Jason Tools
+    description: 'An administrator exported the settings of the product.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134427 (level 7)
+  sigma_id: jt-doc-tools-134427
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.settings-exported'
+  mitre:
+    tactic:
+      id: [TA0006]
+      name: [Credential Access]
+    technique:
+      id: [T1552]
+      name: [Unsecured Credentials]
+    subtechnique:
+      id: [T1552.001]
+      name: [Credentials In Files]
+  tags:
+    - jt.rule.134427
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: settings imported by {{user.name}} from {{source.address}}'
+    author: Jason Tools
+    description: 'A settings file replaced settings of the product.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134428 (level 8)
+  sigma_id: jt-doc-tools-134428
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.settings-imported'
+  mitre:
+    tactic:
+      id: [TA0040]
+      name: [Impact]
+    technique:
+      id: [T1565]
+      name: [Data Manipulation]
+    subtechnique:
+      id: [T1565.001]
+      name: [Stored Data Manipulation]
+  tags:
+    - jt.rule.134428
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: login method changed to {{service.target.name}} by {{user.name}} from {{source.address}}'
+    author: Jason Tools
+    description: 'Accounts are now checked in another place (local, LDAP, Active Directory).'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134429 (level 8)
+  sigma_id: jt-doc-tools-134429
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.login-method-changed'
+  mitre:
+    tactic:
+      id: [TA0006]
+      name: [Credential Access]
+    technique:
+      id: [T1556]
+      name: [Modify Authentication Process]
+  tags:
+    - jt.rule.134429
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: backup of {{service.target.name}} failed'
+    author: Jason Tools
+    description: 'A database backup of the product failed.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134464 (level 7)
+  sigma_id: jt-doc-tools-134464
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.database-backup-failed'
+  mitre:
+    tactic:
+      id: [TA0040]
+      name: [Impact]
+    technique:
+      id: [T1490]
+      name: [Inhibit System Recovery]
+  tags:
+    - jt.rule.134464
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: database restored from a backup: {{service.target.name}}'
+    author: Jason Tools
+    description: 'Accounts, permissions and the audit went back to the time of the backup.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134469 (level 8)
+  sigma_id: jt-doc-tools-134469
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.database-restored'
+  mitre:
+    tactic:
+      id: [TA0040]
+      name: [Impact]
+    technique:
+      id: [T1565]
+      name: [Data Manipulation]
+    subtechnique:
+      id: [T1565.001]
+      name: [Stored Data Manipulation]
+  tags:
+    - jt.rule.134469
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: stamp, signature or logo image replaced or deleted by {{user.name}} from {{source.address}}'
+    author: Jason Tools
+    description: 'An existing stamp, signature or logo image was changed, imported or deleted.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134467 (level 5)
+  sigma_id: jt-doc-tools-134467
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.asset-replaced'
+  mitre:
+    tactic:
+      id: [TA0040]
+      name: [Impact]
+    technique:
+      id: [T1565]
+      name: [Data Manipulation]
+    subtechnique:
+      id: [T1565.001]
+      name: [Stored Data Manipulation]
+  tags:
+    - jt.rule.134467
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: stamp, signature or logo image added or adjusted by {{user.name}} from {{source.address}}'
+    author: Jason Tools
+    description: 'A stamp, signature or logo image was added, cropped or made the default.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134466 (level 3)
+  sigma_id: jt-doc-tools-134466
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.asset-changed'
+  tags:
+    - jt.rule.134466
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: service started on {{host.hostname}}, the previous run did not stop normally'
+    author: Jason Tools
+    description: 'The process ended without a recorded stop: a crash, a kill or a power loss.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134492 (level 5)
+  sigma_id: jt-doc-tools-134492
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.service-start-after-abort'
+  tags:
+    - jt.rule.134492
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: service on {{host.hostname}} now accepts connections on every address: {{service.target.name}}'
+    author: Jason Tools
+    description: 'The listen address was changed, so the service can be reached without the reverse proxy.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134494 (level 8)
+  sigma_id: jt-doc-tools-134494
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.service-opened-to-network'
+  mitre:
+    tactic:
+      id: [TA0005]
+      name: [Defense Evasion]
+    technique:
+      id: [T1562]
+      name: [Impair Defenses]
+  tags:
+    - jt.rule.134494
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: listen address of {{host.hostname}} changed to {{service.target.name}}'
+    author: Jason Tools
+    description: 'The service listens on another address or port than at its previous start.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134493 (level 5)
+  sigma_id: jt-doc-tools-134493
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.service-address-changed'
+  tags:
+    - jt.rule.134493
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: product on {{host.hostname}} updated to {{service.target.name}}'
+    author: Jason Tools
+    description: 'The version differs from the one at the previous start.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134495 (level 3)
+  sigma_id: jt-doc-tools-134495
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.product-updated'
+  tags:
+    - jt.rule.134495
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: more than 300 refused requests per minute on {{host.hostname}}, some not recorded'
+    author: Jason Tools
+    description: 'The product reached its limit of records per minute for refused requests.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134482 (level 8)
+  sigma_id: jt-doc-tools-134482
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.access-denied-flood'
+  mitre:
+    tactic:
+      id: [TA0001]
+      name: [Initial Access]
+    technique:
+      id: [T1190]
+      name: [Exploit Public-Facing Application]
+  tags:
+    - jt.rule.134482
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: many refused requests from {{source.address}} ({{event.reason}})'
+    author: Jason Tools
+    description: 'More than 10 refused requests per minute from one address with one reason; the rest was not recorded.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134481 (level 7)
+  sigma_id: jt-doc-tools-134481
+  enabled: true
+  status: experimental
+  level: medium
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.access-denied-many'
+  mitre:
+    tactic:
+      id: [TA0001]
+      name: [Initial Access]
+    technique:
+      id: [T1190]
+      name: [Exploit Public-Facing Application]
+  tags:
+    - jt.rule.134481
+    - jt.pack.jt-doc-tools
+
+- metadata:
+    title: 'jt-doc-tools: API token without a usable account used from {{source.address}} ({{event.reason}})'
+    author: Jason Tools
+    description: 'The token is valid, but its account is disabled or was never set.'
+    references:
+      - Migrated from jt-doc-tools 4.x rule 134491 (level 5)
+  sigma_id: jt-doc-tools-134491
+  enabled: true
+  status: experimental
+  level: low
+  logsource:
+    product: jt-doc-tools
+  detection:
+    condition: selection
+    selection:
+      wazuh.integration.name: 'jt-doc-tools'
+      tags: 'jt-doc-tools.api-token-without-owner'
+  mitre:
+    tactic:
+      id: [TA0001]
+      name: [Initial Access]
+    technique:
+      id: [T1078]
+      name: [Valid Accounts]
+  tags:
+    - jt.rule.134491
+    - jt.pack.jt-doc-tools
+
+- metadata:
     title: 'jt-doc-tools: program file {{file.path}} changed ({{event.action}})'
     author: Jason Tools
     description: 'A program file was changed, added or deleted. A product update gives a batch of these.'

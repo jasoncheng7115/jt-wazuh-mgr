@@ -154,6 +154,12 @@ class Config:
         return self._config.get('web', {}).get('session_timeout', 120)
 
     @property
+    def web_trusted_proxies(self) -> list:
+        """Reverse proxies whose X-Forwarded-For is believed, besides this host."""
+        value = (self._config.get('web') or {}).get('trusted_proxies') or []
+        return value if isinstance(value, list) else [value]
+
+    @property
     def ssh_enabled(self) -> bool:
         """Check if SSH is enabled for remote node access."""
         return self._config.get('ssh', {}).get('enabled', False)

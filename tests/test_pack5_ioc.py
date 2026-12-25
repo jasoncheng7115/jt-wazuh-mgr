@@ -78,6 +78,7 @@ FEED_DATA = {
     'spamhaus.org': '{"cidr": "203.0.113.0/24", "sblid": "SBL1"}\n',
     'blocklist.net.ua': '',
     'emergingthreats': '192.0.2.200\n',
+    'stamparm/ipsum': '198.51.100.10\n',     # an aggregate: not a second vote
 }
 
 
@@ -183,7 +184,7 @@ class TestKvdbs(Base):
     def test_lists_become_sharded_kvdbs_with_tier_and_feed_codes(self):
         self.assertEqual(self.run_v5(), 0)
         keys = self.keys()
-        self.assertEqual(keys['198.51.100.10'][0], 'lb')
+        self.assertEqual(keys['198.51.100.10'][0], 'lbi')       # IPsum is no second vote: still low
         self.assertEqual(keys['198.51.100.20'][0], 'hbc')       # two votes: high
         self.assertEqual(keys['198.51.100.30'][0], 'lt')        # Tor exit: never high alone
         self.assertEqual(keys['203.0.113.'][0], 'hs')           # curated network as a /24 prefix key
@@ -294,7 +295,7 @@ class TestModes(Base):
 
     def test_dry_run_writes_and_emits_nothing(self):
         self.conf('research_scanners = no\nblocklist_de = no\ncins = no\nnet_ua = no\net_compromised = no\n'
-                  'spamhaus_drop = no\ntor_exit = no\n')
+                  'spamhaus_drop = no\ntor_exit = no\nipsum = no\n')
         self.assertEqual(self.run_v5(dry_run=True), 1)
         self.assertEqual(self.emitted, [])
         self.setUp()
@@ -321,7 +322,7 @@ class TestHealth(Base):
 
     def test_no_feed_reaches_the_engine_as_906090(self):
         self.conf('research_scanners = no\nblocklist_de = no\ncins = no\nnet_ua = no\net_compromised = no\n'
-                  'spamhaus_drop = no\ntor_exit = no\n')
+                  'spamhaus_drop = no\ntor_exit = no\nipsum = no\n')
         self.assertEqual(self.run_v5(), 1)
         self.assertEqual(self.emitted, [('jt-ioc', 'jt-ioc: ERROR failed: no feed has a usable copy; '
                                                    'the KVDB files are unchanged')])

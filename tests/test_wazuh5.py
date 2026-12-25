@@ -129,6 +129,16 @@ class TestReloadAndScan(FiveCase):
         self.assertEqual(self.client.post('/api/agents/reload', json={'group': '../x'}).status_code, 400)
         self.assertEqual(self.client.post('/api/agents/reload', json={'agent_ids': '001'}).status_code, 400)
 
+    def test_part_of_the_agents_refused(self):
+        self.reply = lambda *a: {'message': 'x', 'error': 2, 'data': {'affected_items': ['001'], 'failed_items': [
+            {'error': {'code': 1707, 'message': 'agent is not active'}, 'id': ['002']}]}}
+        for path in ('/api/agents/reload', '/api/agents/scan-vulnerability'):
+            with self.subTest(path=path):
+                r = self.client.post(path, json={'agent_ids': ['001', '002']})
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(r.get_json()['failed'], [{'id': '002', 'error': 'agent is not active'}])
+                self.assertIn('1/2', r.get_json()['message'])
+
     def test_scan_and_cluster_reload(self):
         self.client.post('/api/agents/scan-vulnerability', json={'agent_ids': ['003']})
         self.assertEqual(self.calls[-1][:2], ('PUT', '/agents/scan/vulnerability'))

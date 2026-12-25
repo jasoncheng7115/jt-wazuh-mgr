@@ -22,6 +22,7 @@ import sys
 import textwrap
 import time
 import unittest
+from unittest import mock
 from contextlib import contextmanager, redirect_stdout as _redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -699,8 +700,9 @@ class TestCustomWpkUpgrade(WebUITestCase):
         self.assertEqual(resp.get_json()['success_count'], 1)
         method, endpoint, params = self.api_calls[0]
         self.assertEqual((method, endpoint), ('PUT', '/agents/upgrade_custom'))
+        # 4.14.10 refuses 'var/upgrade/x.wpk' ("is not a 'wpk_path'"): it takes a full path only
         self.assertEqual(params['file_path'],
-                         'var/upgrade/wazuh_agent_v4.14.7_linux_amd64.deb.wpk')
+                         '/var/ossec/var/upgrade/wazuh_agent_v4.14.7_linux_amd64.deb.wpk')
 
     def test_rejects_anything_that_is_not_a_wpk_name(self):
         for bad in ['', 'x.sh', '/var/ossec/etc/ossec.conf', 'a b.wpk', '.wpk']:
@@ -710,7 +712,7 @@ class TestCustomWpkUpgrade(WebUITestCase):
     def test_path_is_rebuilt_so_traversal_cannot_escape(self):
         resp = self.upgrade(agent_ids=['001'], file_path='../../../../etc/evil.wpk')
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(self.api_calls[0][2]['file_path'], 'var/upgrade/evil.wpk')
+        self.assertEqual(self.api_calls[0][2]['file_path'], '/var/ossec/var/upgrade/evil.wpk')
 
     def test_still_validates_agent_ids(self):
         self.assertEqual(self.upgrade(file_path='a.wpk').status_code, 400)
@@ -733,6 +735,23 @@ class TestAgentRuntimeConfig(WebUITestCase):
             with self.subTest(query=query):
                 self.assertEqual(
                     self.client.get('/api/agents/001/runtime-config?' + query).status_code, 400)
+
+    def test_a_refusal_shows_its_reason_not_its_number(self):
+        web_ui.WazuhAPISession.request = lambda *a, **k: {
+            'title': 'Bad Request', 'detail': 'Action only available for active agents', 'error': 1740}
+        for path in ('/api/agents/001/runtime-config', '/api/agents/001/key', '/api/agents/001', '/api/agents/upgrade-result'):
+            with self.subTest(path=path):
+                resp = self.client.get(path)
+                self.assertGreaterEqual(resp.status_code, 400)
+                self.assertEqual(resp.get_json()['error'], 'Action only available for active agents')
+
+    def test_upgrade_results_of_some_agents_are_kept(self):
+        # the agents without a task are refused one by one, and "error" is 2
+        web_ui.WazuhAPISession.request = lambda *a, **k: {'error': 2, 'data': {
+            'affected_items': [{'agent': '001', 'task_id': 3, 'status': 'Updated'}],
+            'failed_items': [{'error': {'code': 1813, 'message': 'No task in DB'}, 'id': ['002']}]}}
+        data = self.client.get('/api/agents/upgrade-result?agent_ids=001,002').get_json()
+        self.assertEqual([(r['agent_id'], r['status']) for r in data['results']], [('001', 'Updated')])
 
     def test_agent_key_requires_a_valid_id(self):
         self.assertEqual(self.client.get('/api/agents/abc/key').status_code, 400)
@@ -960,6 +979,28 @@ class TestInventorySearch(WebUITestCase):
 # Daemon health, group files, active response, pre-registration
 # --------------------------------------------------------------------------
 
+class TestClientAddress(WebUITestCase):
+    """The login lockout counts by address: a client must not choose the one it is counted under."""
+
+    def _tries(self, peer, forwarded):
+        """Four wrong logins; -> how many of them reached the Wazuh API (three, then the lockout)."""
+        client = web_ui.create_app().test_client()
+        with mock.patch.object(web_ui.WazuhAPISession, 'authenticate', return_value=False) as asked:
+            for n in range(4):
+                page = client.get('/login', environ_overrides={'REMOTE_ADDR': peer}).get_data(as_text=True)
+                token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+                client.post('/login', data={'username': 'u', 'password': 'p', 'host': 'localhost', 'port': '55000', 'csrf_token': token},
+                            headers={'X-Forwarded-For': forwarded % n}, environ_overrides={'REMOTE_ADDR': peer})
+        return asked.call_count
+
+    def test_a_forged_header_does_not_avoid_the_lockout(self):
+        self.assertEqual(self._tries('198.51.100.7', '203.0.113.%d'), 3)
+
+    def test_a_proxy_on_this_host_reports_the_address_it_saw(self):
+        self.assertEqual(self._tries('127.0.0.1', '203.0.113.%d, 198.51.100.8'), 3)
+        self.assertEqual(self._tries('127.0.0.1', '198.51.100.%d'), 4)
+
+
 class TestBatchDEndpoints(WebUITestCase):
 
     api_reply = {'error': 0, 'data': {'affected_items': [], 'failed_items': []}}
@@ -1002,6 +1043,7 @@ class TestBatchDEndpoints(WebUITestCase):
         self.assertEqual(resp.status_code, 400)
 
     def test_active_response_sends_command_and_agents(self):
+        self.api_reply = {'error': 0, 'data': {'affected_items': ['001', '002'], 'failed_items': []}}
         resp = self.client.post('/api/active-response',
                                 json={'agent_ids': ['001', '002'], 'command': 'firewall-drop',
                                       'arguments': ['1.2.3.4']})
@@ -1027,8 +1069,7 @@ class TestBatchDEndpoints(WebUITestCase):
     def test_registration_returns_ids_and_keys(self):
         def fake(_self, method, endpoint, data=None, params=None):
             self.api_calls.append((method, endpoint, params))
-            return {'error': 0, 'data': {'affected_items': [
-                {'id': '099', 'key': 'KEYDATA', 'name': params['agent_name']}]}}
+            return {'error': 0, 'data': {'id': '099', 'key': 'KEYDATA'}}      # as 4.14.10 answers: no affected_items
         web_ui.WazuhAPISession.request = fake
         data = self.client.post('/api/agents/register', json={'names': ['web-01']}).get_json()
         self.assertEqual(data['created'][0]['id'], '099')
@@ -4298,7 +4339,9 @@ class TestAgentListOn5x(unittest.TestCase):
 
     def test_other_errors_are_not_retried(self):
         s, calls = self.session([{'error': 'Connection refused'}])
-        self.assertEqual(s.get_agents(), [])
+        # an unreachable API is an error, not a manager without agents
+        with self.assertRaisesRegex(web_ui.WazuhAPIError, 'Connection refused'):
+            s.get_agents()
         self.assertEqual(len(calls), 1)
 
 

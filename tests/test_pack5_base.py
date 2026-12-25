@@ -55,6 +55,29 @@ class TestUpdateBase(unittest.TestCase):
                          sorted(['decoder/jt-core/0', 'decoder/jt-syslog/0']))
 
 
+class TestStalePreview(unittest.TestCase):
+    """Right after a deletion the promotion preview can still list what is gone (5.0.0, 2026-12-25)."""
+
+    class Ix:
+        def __init__(self, refuse):
+            self.refuse, self.posts = refuse, 0
+
+        def call(self, method, path, body=None, ok=(200, 201)):
+            if method == 'GET':
+                return {'changes': {'rules': [{'id': 'a'}], 'policy': []}}
+            self.posts += 1
+            if self.posts <= self.refuse:
+                raise pack5.Pack5Error('POST promote: HTTP 400 The promotion does not match the content of the spaces: x')
+
+    def test_the_preview_is_read_again(self):
+        with mock.patch.object(pack5.time, 'sleep'):
+            ix, log = self.Ix(2), []
+            pack5._promote(ix, 'draft', {'a'}, log)
+            self.assertEqual((ix.posts, len(log)), (3, 1))
+            with self.assertRaises(pack5.Pack5Error):
+                pack5._promote(self.Ix(3), 'draft', {'a'}, [])
+
+
 class FakeSpaces:
     """The Content Manager as far as an installation needs it: spaces with resources, promotion, detectors."""
 
@@ -181,6 +204,35 @@ class TestFailedInstallation(unittest.TestCase):
         self.install(ix, 'jt-php')
         self.assertEqual(self.titles(ix, 'custom'), ['jt-base', 'jt-php'])
         self.assertEqual(list(ix.detectors.values()), ['jt-php'])
+
+    def test_a_removal_cut_off_half_way_is_finished_by_the_next_one(self):
+        ix = FakeSpaces()
+        for pack in ('jt-php', 'jt-docker'):
+            self.install(ix, pack)
+        for space in ('draft', 'test'):             # cut off before this space was promoted
+            with self.subTest(space=space):
+                real = ix.call
+
+                def cut(method, path, *a, **k):
+                    if path.endswith('promote?space=' + space):
+                        raise OSError('cut off')
+                    return real(method, path, *a, **k)
+                with mock.patch.object(ix, 'call', cut), self.assertRaises(OSError):
+                    pack5.remove(ix, os.path.join(ROOT, 'packs'), 'jt-php')
+                self.assertIn('jt-php', self.titles(ix, 'custom'))
+                pack5.remove(ix, os.path.join(ROOT, 'packs'), 'jt-php')
+                for s in ('draft', 'test', 'custom'):
+                    self.assertEqual(self.titles(ix, s), ['jt-base', 'jt-docker'])
+                self.install(ix, 'jt-php')
+
+    def test_a_reset_draft_never_empties_custom(self):
+        ix = FakeSpaces()
+        for pack in ('jt-php', 'jt-docker'):
+            self.install(ix, pack)
+        ix.spaces['draft'] = FakeSpaces().spaces['draft']
+        with self.assertRaisesRegex(pack5.Pack5Error, 'looks reset'):
+            pack5.remove(ix, os.path.join(ROOT, 'packs'), 'jt-php')
+        self.assertEqual(self.titles(ix, 'custom'), ['jt-base', 'jt-docker', 'jt-php'])
 
     def test_repeated_rule_titles_are_refused_before_anything_changes(self):
         real = pack5.load

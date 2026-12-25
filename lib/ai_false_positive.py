@@ -64,16 +64,21 @@ def names(text: str, entity: str) -> bool:
     return re.search(rf"(?<!{_EDGE}){re.escape(e)}(?!{_EDGE})", text, re.I) is not None
 
 
+def plain(entity) -> str:
+    """The value of a case entity: a case stores it with its kind ("source:192.0.2.1", "account:x", "hash:...")."""
+    return re.sub(r"^(?:source|account|hash):", "", str(entity or ""))
+
+
 def candidates(message: dict, cases: list[dict]) -> dict:
     """{cases: the open cases one of whose entities the answer names (as given, with `matched` = those
     entities), addresses: the other addresses it names}."""
     text = answer_text(message)
     hit = []
     for c in cases:
-        matched = [e for e in c.get("entities") or [] if names(text, e)]
+        matched = [e for e in map(plain, c.get("entities") or []) if names(text, e)]
         if c.get("status") != "closed" and matched:
             hit.append(dict(c, matched=matched))
     hit = hit[:MAX_CASES]
-    taken = {str(e).lower() for c in hit for e in c["matched"]}
+    taken = {e.lower() for c in hit for e in c["matched"]}
     rest = [a for a in addresses(text) if a.lower() not in taken][:MAX_ADDRESSES]
     return {"cases": hit, "addresses": rest}

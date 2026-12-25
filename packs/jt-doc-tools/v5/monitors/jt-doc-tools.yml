@@ -96,3 +96,53 @@
   window: 10m
   group_by: [host.hostname]
   count: 10
+
+# 4.x 134497 (L7). The single event gives no finding, so the events are counted.
+- id: '134497'
+  title: "jt-doc-tools: 10 background jobs failed within 10 minutes on one server"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.job-failed}
+  window: 10m
+  group_by: [host.hostname]
+  count: 10
+
+# 4.x 134485 (L10). The single event gives no finding, so the events are counted.
+- id: '134485'
+  title: "jt-doc-tools: 10 API requests without a valid token within 5 minutes from one address"
+  level: high
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.api-token-refused}
+  window: 5m
+  group_by: [source.address]
+  count: 10
+
+# 4.x 134487 (L8). The single event gives no finding, so the events are counted.
+- id: '134487'
+  title: "jt-doc-tools: 10 requests for files of other accounts within 5 minutes from one address"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.not-owner}
+  window: 5m
+  group_by: [source.address]
+  count: 10
+
+# 4.x 134489 (L8). The single event gives no finding, so the events are counted.
+- id: '134489'
+  title: "jt-doc-tools: 10 requests for administration pages without permission within 5 minutes from one address"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.admin-required}
+  window: 5m
+  group_by: [source.address]
+  count: 10
+
+# 4.x 134490 (L7). The single event gives no finding, so the events are counted.
+- id: '134490'
+  title: "jt-doc-tools: 20 refused requests within 5 minutes from one address"
+  level: medium
+  source: events
+  match: {wazuh.integration.name: jt-doc-tools, tags: jt-doc-tools.access-denied}
+  window: 5m
+  group_by: [source.address]
+  count: 20

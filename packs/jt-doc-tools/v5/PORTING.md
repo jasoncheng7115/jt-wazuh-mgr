@@ -1,13 +1,13 @@
 # jt-doc-tools on Wazuh 5.x (beta): porting notes
 
-Written together with the 4.x pack jt-doc-tools 1.0 (rules 134400-134499) and tested on the shared Wazuh 5.0.0
-test machine with `tools/pack5_dev.py all jt-doc-tools` (logtest, test space): **188 of 188 cases pass**. They are
-the 133 single-line and 15 file integrity cases of `tests/pack_cases/jt-doc-tools.json` (each file integrity
-case in the shape of a 4.x and of a 5.x agent), its 21 sequences, tested on their last line (the count
-itself is a monitor), and 4 cases added for 5.x. 5.x support is beta.
+Written together with the 4.x pack jt-doc-tools 1.1 (rules 134400-134499) and tested on the shared Wazuh 5.0.0
+test machine with `tools/pack5_dev.py all jt-doc-tools` (logtest, test space): **269 of 269 cases pass**. They are
+the single-line, file integrity (each in the shape of a 4.x and of a 5.x agent) and sequence cases of
+`tests/pack_cases/jt-doc-tools.json`; a sequence is tested on its last line (the count itself is a monitor). A few
+cases are added for 5.x. 5.x support is beta.
 
-Count: 62 rules on 4.x; **48 Sigma rules** and **8 monitors**. Not ported: the four level 0 bases
-(134400-134403) and the level 2 rules 134460 and 134462, whose events the monitors count. No list, so no KVDB.
+Count: 86 rules on 4.x; **62 Sigma rules** and **13 monitors**. Not ported: the four level 0 bases
+(134400-134403) and the level 2 rules 134460, 134462, 134480, 134484, 134486, 134488 and 134496, whose events the monitors count. No list, so no KVDB.
 
 ## Decoder (integration `jt-doc-tools`, category applications)
 
@@ -59,6 +59,9 @@ system-activity index. The agent group's agent.conf is the same file on both ver
 - 134452: 5 findings of 134451 per `host.hostname` in 30 minutes.
 - 134461: 15 events with status 403 per `source.address` in 5 minutes.
 - 134463: 10 events with status 5xx per `host.hostname` in 10 minutes.
+- 134485, 134487, 134489: 10 requests without a valid token, for another account's files, or for administration pages
+  per `source.address` in 5 minutes; 134490: 20 other refused requests per `source.address` in 5 minutes.
+- 134497: 10 failed background jobs per `host.hostname` in 10 minutes.
 
 `host.hostname` is the server that runs jt-doc-tools, also when several of them arrive through one relay.
 4.x `ignore=` (134452, 134463) has no equivalent: a monitor repeats while the count stays over the line.

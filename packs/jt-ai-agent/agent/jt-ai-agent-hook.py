@@ -272,34 +272,132 @@ def remote_hosts(command):
 SHELL_SEPARATORS = (';', '&&', '||', '|', '&')
 
 
+HEREDOC = re.compile(r'<<(-?)[ \t]*(?:\'([^\'\n]+)\'|"([^"\n]+)"|\\?([A-Za-z_][\w.-]*))')
+FILE_WRITE = re.compile(r'(?:^|[;&])\s*(?:sudo\s+)?(?:cat\b(?=[^|;&]*[^<]>)|tee\s)[^|;&]*<<')
+
+
+def logical_lines(command):
+    """1.7.3: a command split at the newlines that end a command: not the ones inside quotes, after a
+    backslash, or in a heredoc. Yields (line, [(delimiter, quoted, body, raw), ...])."""
+    out, line, pending, quote = [], [], [], ''
+    i, n = 0, len(command)
+    while i < n:
+        c = command[i]
+        if quote:
+            if c == '\\' and quote == '"' and i + 1 < n:
+                line.append(command[i:i + 2])
+                i += 2
+                continue
+            if c == quote:
+                quote = ''
+        elif c == '\\' and i + 1 < n:
+            line.append(' ' if command[i + 1] == '\n' else command[i:i + 2])
+            i += 2
+            continue
+        elif c in '\'"':
+            quote = c
+        elif c == '#' and (not line or line[-1][-1:].isspace()):
+            while i < n and command[i] != '\n':
+                i += 1
+            continue
+        elif c == '<' and command.startswith('<<<', i):
+            line.append('<<<')
+            i += 3
+            continue
+        elif c == '<' and command.startswith('<<', i):
+            m = HEREDOC.match(command, i)
+            if m:
+                pending.append((m.group(2) or m.group(3) or m.group(4), m.group(1) == '-',
+                                not m.group(4) or '\\' in m.group(0)))
+                line.append(m.group(0))
+                i = m.end()
+                continue
+        elif c == '\n':
+            i += 1
+            docs = []
+            for tag, strip, quoted in pending:
+                start = i
+                body = []
+                while i < n:
+                    end = command.find('\n', i)
+                    end = n if end < 0 else end
+                    text = command[i:end]
+                    i = min(end + 1, n)
+                    if (text.lstrip('\t') if strip else text) == tag:
+                        break
+                    body.append(text)
+                docs.append((tag, quoted, '\n'.join(body), command[start:i]))
+            out.append((''.join(line), docs))
+            line, pending = [], []
+            continue
+        line.append(c)
+        i += 1
+    if line:
+        out.append((''.join(line), []))
+    return out
+
+
+def executed_part(command):
+    """1.7.3: the command without the text it only writes into a file: the body of a heredoc given to
+    cat or tee. Left in when the shell expands something in it, when the line has a pipe, or when
+    the file is named again in the command (it may be run). '' when nothing was taken out."""
+    if '<<' not in command:
+        return ''
+    lines = logical_lines(command)
+    kept, cut = [], False
+    for k, (line, docs) in enumerate(lines):
+        kept.append(line)
+        plain = bool(docs) and '|' not in line and FILE_WRITE.search(line) is not None
+        if plain:
+            rest = '\n'.join(l + '\n' + '\n'.join(d[2] for d in ds) for l, ds in lines[k + 1:])
+            names = [os.path.basename(w) for w in re.findall(r'(?:>\s*|tee\s+(?:-a\s+)?)["\']?([^\s"\'<>;&|]+)', line)]
+            plain = not any(name and (name in rest or line.count(name) > 1) for name in names if name != 'null')
+        for tag, quoted, body, raw in docs:
+            if plain and (quoted or ('$(' not in body and '`' not in body)):
+                kept.append(tag)
+                cut = True
+            else:
+                kept.append(raw.rstrip('\n'))
+    if not cut:
+        return ''
+    text = redact('\n'.join(kept))
+    return text if len(text) <= MAX_CMD else text[:MAX_CMD] + '...'
+
+
 def remote_commands(command):
     """1.6.3: the command lines ssh runs on the other host (best effort), so a rule can tell a
-    destructive command sent there from one run here on the same line (ssh h 'ls'; shred -u f)."""
-    try:
-        words = shlex.split(command, comments=False, posix=True)
-    except ValueError:
-        return ''
+    destructive command sent there from one run here on the same line (ssh h 'ls'; shred -u f).
+    1.7.3: a newline ends the command too, so the next lines are not taken for the remote one."""
     out = []
-    i = 0
-    while i < len(words):
-        if os.path.basename(words[i]) in ('ssh', 'autossh'):
-            i += 1
-            while i < len(words):
-                w = words[i]
-                if w.startswith('$') or (w.startswith('-') and len(w) > 1):
-                    if w.startswith('-') and w[-1] in SSH_ARG_OPTS and len(w) == 2:
+    for line, docs in logical_lines(command):
+        try:
+            words = shlex.split(line, comments=False, posix=True)
+        except ValueError:
+            continue
+        i = 0
+        while i < len(words):
+            if os.path.basename(words[i]) in ('ssh', 'autossh'):
+                i += 1
+                while i < len(words):
+                    w = words[i]
+                    if w.startswith('$') or (w.startswith('-') and len(w) > 1):
+                        if w.startswith('-') and w[-1] in SSH_ARG_OPTS and len(w) == 2:
+                            i += 1
                         i += 1
-                    i += 1
-                    continue
-                if HOST.match(w):
-                    j = i + 1
-                    while j < len(words) and words[j] not in SHELL_SEPARATORS:
-                        j += 1
-                    if j > i + 1:
-                        out.append(' '.join(words[i + 1:j]))
-                    i = j
-                break
-        i += 1
+                        continue
+                    if HOST.match(w):
+                        j = i + 1
+                        while j < len(words) and words[j] not in SHELL_SEPARATORS:
+                            j += 1
+                        if j > i + 1:
+                            sent = words[i + 1:j]
+                            for tag, _, body, _ in docs:
+                                if any(x.lstrip('-') == tag or x.startswith('<<') and x.endswith(tag) for x in sent):
+                                    sent = sent + body.split() + [tag]
+                            out.append(' '.join(sent))
+                        i = j
+                    break
+            i += 1
     text = redact(' ; '.join(out))
     return text if len(text) <= MAX_CMD else text[:MAX_CMD] + '...'
 
@@ -909,6 +1007,9 @@ def record(event, agent='claude-code'):
             rec['redacted'] = True
         if ti.get('run_in_background'):
             rec['background'] = True
+        run = executed_part(command)
+        if run:
+            rec['run'] = run
         hosts = remote_hosts(command)
         if hosts:
             rec['remote'] = hosts

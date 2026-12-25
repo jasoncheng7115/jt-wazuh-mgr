@@ -302,7 +302,7 @@ STATE = {
 # The version this mock claims to be. The journeys start a second instance
 # pretending to be 5.x, which is the only way to exercise the capability layer
 # without a 5.x server to point at.
-SERVER_VERSION = os.environ.get('E2E_SERVER_VERSION', '4.14.8')
+SERVER_VERSION = os.environ.get('E2E_SERVER_VERSION') or '4.14.8'
 
 NODES = [
     {'name': 'node-01', 'type': 'master', 'version': SERVER_VERSION, 'ip': '10.0.1.10'},
@@ -674,5 +674,14 @@ if __name__ == '__main__':
     # one that ships. Found by an E2E check that read the header.
     if hasattr(web_ui, 'harden_wsgi_server'):
         web_ui.harden_wsgi_server()
+    # The control tests (tests/e2e/controls) add what one area needs on top of this: mock_ext/<name>.py
+    # with install(mock, web_ui). An extension may answer calls itself and pass the rest on.
+    for _name in filter(None, os.environ.get('E2E_MOCK_EXT', '').split(',')):
+        import importlib.util
+        _spec = importlib.util.spec_from_file_location(
+            'mock_ext_' + _name, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mock_ext', _name + '.py'))
+        _ext = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_ext)
+        _ext.install(sys.modules[__name__], web_ui)
     app = web_ui.create_app()
     app.run(host='127.0.0.1', port=PORT, debug=False, threaded=True)

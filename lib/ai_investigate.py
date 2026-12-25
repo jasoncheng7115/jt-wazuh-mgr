@@ -158,6 +158,10 @@ def _run(iid, settings, server, api, user, case, lang) -> None:
                     and result.get('confidence') == 'high':
                 result['confidence'] = 'medium'     # a report with unchecked numbers or failed queries is not high
             row.update(verdict=result['verdict'], confidence=result['confidence'], result=result)
+        # run_chat takes the suggested questions off the answer; the page reads them at the end of the report
+        ask = [' '.join(str(q).split()) for q in (res.get('followups') or [])][:3]
+        if ask:
+            row['report'] = row['report'].rstrip()[:95000] + '\n\n' + ai_chat.FOLLOWUP_TAG + '\n' + '\n'.join('- ' + q for q in ask)
     except Exception as e:     # any failure leaves a row saying why
         row['status'] = 'error'
         row['error'] = str(e)[:500] or type(e).__name__

@@ -92,7 +92,8 @@ _MERMAID_STYLE = ('<style>.mermaid-bad{border:1px solid #e5484d55;border-left:4p
 
 def mermaid_script(theme: str, lang: str = 'en') -> str:
     words = json.dumps(MERMAID_FAIL.get(lang) or MERMAID_FAIL['en'], ensure_ascii=False)
-    return (_MERMAID_STYLE + _script('window.JT_MERMAID=' + words + ';') + _script(asset('mermaid.min.js'))
+    style = _MERMAID_STYLE.replace('color:#c4282d', 'color:#ff8a8a') if theme == 'dark' else _MERMAID_STYLE
+    return (style + _script('window.JT_MERMAID=' + words + ';') + _script(asset('mermaid.min.js'))
             + _script("mermaid.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:'"
                       + ('dark' if theme == 'dark' else 'default') + "'});")
             + _script(asset('mermaid_run.js')))
@@ -306,8 +307,8 @@ def document(kind: str, src: str, theme: str = 'light', lang: str = 'en') -> str
         return ('<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;background:#fff}'
                 'svg{max-width:100%;height:auto}</style></head><body>' + src + '</body></html>')
     esc = src.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-    bg = '#171c2d' if theme == 'dark' else '#f7f9fb'
-    return ('<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;background:' + bg + ';'
+    bg, fg = ('#171c2d', '#e6e9f0') if theme == 'dark' else ('#f7f9fb', '#1c2333')     # fg: the notice of a failed diagram
+    return ('<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;background:' + bg + ';color:' + fg + ';'
             'font-family:sans-serif}pre.err{color:#e5484d;white-space:pre-wrap}</style></head><body>'
             '<pre class="mermaid">' + esc + '</pre>' + mermaid_script(theme, lang) + '</body></html>')
 

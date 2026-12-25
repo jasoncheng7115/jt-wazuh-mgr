@@ -60,6 +60,7 @@ UA = 'jt-wazuh-mgr/ioc-updater (+https://github.com/jasoncheng7115/jt-wazuh-mgr)
 # kind: "vote"    an abuse or attack feed; two different providers make an entry high
 #       "curated" one listing is enough for high (criminal networks, confirmed C2)
 #       "anon"    an anonymiser (Tor exits): listed, never high on its own
+#       "aggregate"  built from other lists, some of them above: listed, not a vote
 # default: whether it runs without a setting in jt-ioc.conf ("<id> = yes|no").
 # Terms checked 2026-10-11; the pack ships no feed data, each site downloads.
 FEEDS = {
@@ -94,6 +95,13 @@ FEEDS = {
         # exits); a relay that is not an exit never originates your traffic.
         'urls': ['https://torstatus.rueckgr.at/ip_list_exit.php/Tor_ip_list_EXIT.csv',
                  'https://check.torproject.org/torbulkexitlist']},
+    'ipsum': {
+        'kind': 'aggregate', 'default': True, 'interval': 24 * 3600, 'parser': 'plain',
+        # Addresses on three or more of some 30 public blacklists, rebuilt every
+        # 24 hours; Unlicense. On 2026-12-25: 20,013 addresses, half of them in
+        # no other feed here. CINS and blocklist.de are among its sources, so an
+        # address on both would be counted twice as a vote.
+        'urls': ['https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt']},
     'threatfox': {
         'kind': 'curated', 'default': False, 'interval': 6 * 3600, 'parser': 'threatfox',
         'abuse_ch': True, 'may_be_empty': True,
@@ -1045,10 +1053,10 @@ V5_MARK = 'jt-ioc-shard'
 V5_KVDB_INDEX = 'wazuh-threatintel-kvdbs-a'
 FEED_CODES = {
     'blocklist_de': 'b', 'cins': 'c', 'net_ua': 'n', 'et_compromised': 'e', 'spamhaus_drop': 's',
-    'tor_exit': 't', 'threatfox': 'f', 'feodo': 'o', 'dshield': 'd', 'matthewroberts': 'm',
+    'tor_exit': 't', 'threatfox': 'f', 'feodo': 'o', 'dshield': 'd', 'matthewroberts': 'm', 'ipsum': 'i',
 }
 # Listed-only keys, most useful first (a curated feed always makes a key high).
-V5_LISTED_ORDER = ('tor_exit', 'et_compromised', 'blocklist_de', 'cins', 'dshield', 'matthewroberts', 'net_ua')
+V5_LISTED_ORDER = ('tor_exit', 'et_compromised', 'blocklist_de', 'cins', 'dshield', 'matthewroberts', 'ipsum', 'net_ua')
 
 
 def is_5x(wazuh):

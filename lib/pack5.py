@@ -299,12 +299,19 @@ def _promote(ix, space, ids, log):
     The test space is the staging copy of the draft. Promoting only part of it leaves test with older
     copies (other UUIDs, same names) and the 5.0 engine then refuses the import ("already exists",
     "does not exist"), so draft goes to test whole. Nothing reaches custom unasked."""
-    preview = ix.call('GET', CM + '/promote?space=' + space)
-    changes = preview.get('changes') or (preview.get('message') or {}).get('changes') or {}
-    mine = {k: [c for c in v if k == 'policy' or space == 'draft' or c.get('id') in ids] for k, v in changes.items()}
-    if not any(mine[k] for k in mine if k != 'policy'):
-        return
-    ix.call('POST', CM + '/promote', {'space': space, 'changes': mine})
+    for wait in (1, 3, None):
+        preview = ix.call('GET', CM + '/promote?space=' + space)
+        changes = preview.get('changes') or (preview.get('message') or {}).get('changes') or {}
+        mine = {k: [c for c in v if k == 'policy' or space == 'draft' or c.get('id') in ids] for k, v in changes.items()}
+        if not any(mine[k] for k in mine if k != 'policy'):
+            return
+        try:
+            ix.call('POST', CM + '/promote', {'space': space, 'changes': mine})
+            break
+        except Pack5Error as e:      # the preview can still list what was deleted a moment ago
+            if wait is None or 'does not match the content of the spaces' not in str(e):
+                raise
+            time.sleep(wait)
     log.append('promoted %s -> %s (%d changes)' % (space, 'test' if space == 'draft' else 'custom',
                                                     sum(len(v) for k, v in mine.items() if k != 'policy')))
 
@@ -510,6 +517,15 @@ def _undo(ix, title, pack_id, content, in_use, log):
     return ' Nothing of the pack was left behind.'
 
 
+DRAFT_RESET = ('the draft space no longer has the jt-wazuh-mgr content that is in use (custom); it looks reset. '
+               'Bring the draft back in step with custom first, or remove the jt- integrations from custom, then ')
+
+
+def _resources(integ):
+    """The ids of an integration and of everything under it."""
+    return {integ['id']}.union(*(integ.get(k) or [] for k in ('rules', 'decoders', 'kvdbs'))) if integ else set()
+
+
 def install(ix, packs_dir, base_dir, pack_id, version):
     """Install or update one pack. Returns the list of steps taken; raises Pack5Error on the first failure."""
     v5 = os.path.join(packs_dir, pack_id, 'v5')
@@ -528,9 +544,7 @@ def install(ix, packs_dir, base_dir, pack_id, version):
     if not base_integ and integration(ix, BASE_TITLE, 'custom'):
         # the draft was reset (it comes back empty) while custom still has the packs: new copies would
         # collide with them by name when promoted, and the engine's error does not say why
-        raise Pack5Error('the draft space no longer has the jt-wazuh-mgr content that is in use (custom); '
-                         'it looks reset. Bring the draft back in step with custom first, or remove the '
-                         'jt- integrations from custom, then install again')
+        raise Pack5Error(DRAFT_RESET + 'install again')
     if not base_integ:
         bid, bids, bnames = _create(ix, base, version, BASE_TITLE, log)
         touched |= bids
@@ -552,10 +566,7 @@ def install(ix, packs_dir, base_dir, pack_id, version):
     # the copy in use (custom) goes too, even when the draft no longer has it: its removal must be
     # promoted with the new copy, or custom ends up with two integrations of the same name
     old = integration(ix, title, 'custom')
-    if old:
-        touched.add(old['id'])
-        for key in ('rules', 'decoders', 'kvdbs'):
-            touched |= set(old.get(key) or [])
+    touched |= _resources(old)
     try:
         iid, ids, _ = _create(ix, content, version, pack_id, log)
         touched |= ids
@@ -575,7 +586,8 @@ def install(ix, packs_dir, base_dir, pack_id, version):
         _promote(ix, 'draft', touched, log)
         _promote(ix, 'test', touched, log)
     except (Pack5Error, OSError) as e:
-        raise Pack5Error(str(e) + _undo(ix, title, pack_id, content, old, log))
+        said = str(e) if isinstance(e, Pack5Error) else 'Could not reach the indexer: %s.' % type(e).__name__
+        raise Pack5Error(said + _undo(ix, title, pack_id, content, old, log))
     _detector(ix, pack_id, content, log)
     _monitors(ix, pack_id, content, log)
     return log
@@ -589,6 +601,11 @@ def remove(ix, packs_dir, pack_id):
     _monitors(ix, pack_id, content, log, remove_only=True)
     _delete_detector(ix, title)
     gone = _delete_integration_draft(ix, title, log)
+    # a removal cut off half way has taken it out of the draft only: what custom still has goes now
+    left = _resources(integration(ix, title, 'custom'))
+    if left and not gone and not integration(ix, BASE_TITLE, 'draft'):
+        raise Pack5Error(DRAFT_RESET + 'remove again')
+    gone |= left
     if gone:
         _promote(ix, 'draft', gone, log)
         _promote(ix, 'test', gone, log)

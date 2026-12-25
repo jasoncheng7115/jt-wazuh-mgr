@@ -410,6 +410,26 @@
   </rule>
 
   <!--
+    1.1: jt-waf-mgr 0.5.61 also writes tokens it does not accept. One record in ten minutes for the same
+    address, token and reason (not_logged_before holds the number left out), so records are not attempts
+    and nothing counts them. A wrong secret for an existing token stays at 134738.
+  -->
+  <rule id="134758" level="5">
+    <if_sid>134738</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^token\.denied$</field>
+    <field name="jt_waf_mgr.reason" type="pcre2">^(?:unknown|malformed|expired)$</field>
+    <description>jt-waf-mgr: API request from $(srcip) refused, token $(jt_waf_mgr.reason) $(dstuser)</description>
+  </rule>
+
+  <rule id="134759" level="10">
+    <if_sid>134738</if_sid>
+    <field name="jt_waf_mgr.action" type="pcre2">^token\.denied$</field>
+    <field name="jt_waf_mgr.reason" type="pcre2">^revoked$</field>
+    <description>jt-waf-mgr: revoked API token $(dstuser) used from $(srcip)</description>
+    <mitre><id>T1528</id></mitre>
+  </rule>
+
+  <!--
     WAF changes: approved, applied, rolled back.
   -->
 
@@ -588,6 +608,12 @@
     <if_sid>134775,134776</if_sid>
     <field name="jt_waf_mgr.kind" type="pcre2">^config_outside$</field>
     <description>jt-waf-mgr: alert opened for a configuration change outside the workflow (see rule 134717)</description>
+  </rule>
+
+  <rule id="134773" level="7">
+    <if_sid>134775</if_sid>
+    <field name="jt_waf_mgr.kind" type="pcre2">^service_failing$</field>
+    <description>jt-waf-mgr: a background job cannot start or keeps failing on $(jt_waf_mgr.node_id)</description>
   </rule>
 
   <rule id="134778" level="3">

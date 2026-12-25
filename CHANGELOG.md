@@ -4,6 +4,57 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.67.0 (2026-12-26)
+
+**Every page, button and field was operated in a real browser on Wazuh 4.x and 5.x, and what did not work was repaired.** Four packs are updated.
+
+**Before you update**
+
+- **`web.trusted_proxies` (new setting).** The client address in `X-Forwarded-For` is now believed only when the request comes from this host or from an address listed there. If a reverse proxy on another host stands in front of jt-wazuh-mgr, add its address to `config.yaml`; until then all its users appear under the address of the proxy, in the log and for the login limit.
+
+**Changed**
+
+- **agent.conf is checked before it is saved.** The Wazuh manager's own `verify-agent-conf` reads the text first. What Wazuh refuses is not saved, and the reason is shown. Where the tool is missing, the check is skipped.
+- **Dry Run also covers the group configuration and the node configuration.** Both were really saved before, although Dry Run was on.
+- **Installing a pack when a cluster node cannot be reached** asks whether to install on this node only. Before, the message named a request parameter the page could not send.
+
+**Fixed: pages that showed something wrong**
+
+- A late answer from the server was written into another dialog, conversation or table that had been opened in the meantime (packs, relays, AI chat, groups, agents, inventory, rules).
+- A lost connection left an endless "Loading", an empty list or a success message. It is now named, and typed values stay.
+- Names, file names and error texts from the server were in places inserted as HTML instead of text. They are now always shown as text.
+- Closing a question also closed the dialog behind it, or lost what had been typed there.
+- One click too many started an installation, an update or a dashboard import twice.
+- When the Wazuh API no longer accepted a session, the page could reload in a circle. It now asks for a new login and says why.
+- Agents: installing a WPK file, registering agents, the results of an upgrade and the action bar. On Wazuh 5.x, buttons for functions 5.x does not have are no longer offered, not even briefly while the page loads.
+- Inventory: more than 300 agents, and versions sorted by number (1.9 before 1.10).
+- Many messages of the server had no zh-TW and ja text.
+
+**Fixed: AI chat and AI response**
+
+- When the connection broke before the server took a question, the question was gone. It goes back into the box.
+- Follow-up questions of an investigation were missing from its report; an exported case contained buttons that do nothing in a file.
+- Small pieces of a streamed answer were held back with servers that do not send the answer in chunks.
+- A known benign rule with an empty rule or agent field was stored as "any". `*` has to be typed for that.
+- A changed mail server no longer receives the password saved for the old one.
+- Field names such as `agent.name` were offered as domains for a block list.
+
+**Fixed: Wazuh 5.x (beta)**
+
+- **Removing a pack that was cut off half way** answered "Removed" the next time, while the rules of the pack stayed active. The next attempt now finishes the removal. Tried on a real 5.0 server.
+- A promotion is tried again when the 5.0 server still lists what was deleted a moment ago.
+
+**Packs**
+
+- **jt-doc-tools 1.1**: the events jt-doc-tools writes from version 1.17.88: refused access to pages, files and the API, a changed login method, export and import of settings, changed stamp images, failed jobs and backups, product updates.
+- **jt-waf-mgr 1.1**: all audit actions of jt-waf-mgr 0.5.61, among them refused, revoked and wrongly used API tokens and background jobs that cannot start.
+- **jt-ai-agent 1.7.3**: fewer false alerts. Text that a command only writes to a file is no longer read as a command, and a local command on the line after `ssh` is not taken for one sent to the other host. Update the hook on the hosts for this.
+- **jt-ioc 1.6**: IPsum level 3 (addresses on at least three of about 30 public blacklists) is a new source, on by default. It adds to the general list only; `ipsum = no` switches it off.
+
+**Tests**
+
+- The new control tests (`tests/e2e/controls.sh`) find every button, field and link in the source, operate it with real mouse and keyboard events against a simulated Wazuh 4.x and 5.x server, and report what no test has reached.
+
 ## v1.66.0 (2026-12-23)
 
 **Six new packs (46 in total), AI chat answers that can be worked with, and the Claude API as an AI service.** All new packs have content for Wazuh 4.x and 5.x (beta).

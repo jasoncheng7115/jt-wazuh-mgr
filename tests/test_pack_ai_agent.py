@@ -1067,9 +1067,38 @@ class TestRemoteCommands163(unittest.TestCase):
             ('ssh host', ''),
             ("scp a host:/tmp/ && ssh host 'ls' | grep x", 'ls'),
             ('ls; rm -rf /tmp/x', ''),
+            ("ssh host 'ls'\ncat > notes.md <<'E'\npct destroy 162\nE", 'ls'),          # 1.7.3: a newline ends it
+            ("ssh host 'ls' # it's fine\nssh host2 'df'", 'ls ; df'),
         ]
         for cmd, want in cases:
             self.assertEqual(hook.remote_commands(cmd), want, cmd)
+
+    def test_executed_part_leaves_out_text_written_to_a_file(self):
+        note = "cat > notes.md <<'E'\npct destroy 162\nE"
+        self.assertEqual(hook.executed_part(note + '\necho ok'), "cat > notes.md <<'E'\nE\necho ok")
+        self.assertEqual(hook.executed_part("cat > /etc/cron.d/x <<'E'\n* * * * * root x\nE"),
+                         "cat > /etc/cron.d/x <<'E'\nE")                             # the target stays visible
+        for kept in ("cat > a.sh <<'E'\nrm -rf /srv\nE\nbash a.sh",                  # run afterwards
+                     "cat > a.sh <<'E' && bash a.sh\nrm -rf /srv\nE",
+                     "cat <<E > f\n$(rm -rf /srv)\nE",                               # expanded by the shell
+                     "cat <<'E' | bash\nrm -rf /srv\nE",
+                     "bash <<'E'\nrm -rf /srv\nE",
+                     "cat a > b; python3 - <<'E'\nos.system('rm -rf /srv')\nE",
+                     "ssh host bash -s <<'E'\nrm -rf /srv\nE", 'ls'):
+            self.assertEqual(hook.executed_part(kept), '', kept)
+        rec = hook.record({'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',
+                           'tool_input': {'command': note + '\nmysql -pS3cretPw -e x'}})
+        self.assertIn('pct destroy', rec['cmd'])
+        self.assertNotIn('pct destroy', rec['run'])
+        self.assertNotIn('S3cretPw', rec['run'])
+
+    def test_rule_133788_uses_the_patterns_of_its_parents(self):
+        xml = open(os.path.join(ROOT, 'packs', 'jt-ai-agent', 'rules', 'zz-133700-jt_ai_agent_rules.xml'),
+                   encoding='utf-8').read()
+        run = re.search(r'<rule id="133788".*?<field name="jt_ai.run" type="pcre2">(.*?)</field>', xml, re.S).group(1)
+        for rid in ('133712', '133730', '133732', '133733'):
+            p = re.search(r'<rule id="%s".*?<field name="jt_ai.cmd" type="pcre2">(.*?)</field>' % rid, xml, re.S).group(1)
+            self.assertIn(p[4:], run, 'change %s and 133788 together' % rid)
 
     def test_remote_command_is_redacted_and_recorded(self):
         rec = hook.record({'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',

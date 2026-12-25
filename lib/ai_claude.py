@@ -235,7 +235,7 @@ def chat(server, messages: list, tools=None, max_tokens: int = 2048, on_text=Non
             on_reasoning(now)
 
     try:
-        for line in r.iter_lines():
+        for line in ai_llm.stream_lines(r):
             if should_stop and should_stop():
                 raise ai_llm.LLMStopped('Stopped')
             if on_silent and not state['got'] and not state['fired'] and time.monotonic() - started > ai_llm.SILENT_SEC:
