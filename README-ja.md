@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.67.0
+# jt-wazuh-mgr v1.68.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.67.0-blue)
+![Version](https://img.shields.io/badge/version-1.68.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -110,6 +110,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - 同じ画面の**デコーダー階層**：ルートデコーダーとその下のデコーダーを表示し、デコーダー名またはファイル名で検索
 - **大きさを問わない CDB リスト**：ページごとに表示し、キーと値を検索、1 件ずつ追加・変更・削除
 
+### リスク、監視の空白、ケース
+- **すべてのホストとアカウントにリスクスコア（0～100）**が付き、先に確認すべきものが分かります。スコアは言語モデルではなく、プログラムがここ数日のアラートから固定の規則で計算します。レベル、経過時間、そのルールがそのホストで通常かどうか、過去の分析、インターネットへの公開、CISA KEV の脆弱性、設定した重要度を使います。各スコアには元になったルールと変化が表示されます
+- **監視の空白**：過去数日の同じ時間帯と比べて止まった、または大きく減ったログ、キューが満杯で失われたイベント、届いているのにアラートが出なくなったログ、不在のエージェント、書き込みが止まったマネージャーノード、古くなった脅威リスト、届かなかったアラートメール。1 時間ごとに確認します
+- **ケースの対応**：担当者、優先度、段階、担当と完了の期限、タスク（完了前に必須にできます）、メモ、完了時の結果、かかった時間。ケースはプログラムがまとめるほか、手動でも開けます
+
 ### AI チャット
 - **AI チャット**：アラート、脆弱性、インベントリ、Wazuh 自体の状態を普通の言葉で質問できます。ツールはすべて読み取り専用で、実行したクエリはすべて表示します。回答からダッシュボード、アラートの監視、以前の期間との比較、ブロックリスト、ケース、印刷用レポート、定期質問を作れます。OpenAI API 互換のサーバーと Claude API に対応（実際のサービスではまだ検証していません）
 
@@ -157,6 +162,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | エージェントの詳細 | ![Agent Detail](screenshots/13_agent_detail.png) |
 | インベントリ（全エージェント横断検索） | ![Inventory](screenshots/14_inventory.png) |
 | syslog 中継（エージェントを導入できない機器） | ![Syslog relay](screenshots/22_syslog_relay.png) |
+| ホストとアカウントのリスク | ![リスク](screenshots/23_risk.png) |
+| 監視の空白 | ![監視の空白](screenshots/24_monitoring_gaps.png) |
+| ケースの対応 | ![ケース](screenshots/25_case.png) |
 | ルールパック | ![Rule Packs](screenshots/15_rule_packs.png) |
 | ルールパックの詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | ファイル名別のルール | ![Rules by file](screenshots/17_rules_by_file.png) |

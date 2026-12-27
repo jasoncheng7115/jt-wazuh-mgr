@@ -774,6 +774,105 @@ def t_vulns(args, ctx, notes):
     return out
 
 
+def _clock(t) -> str:
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(t)) if t else ''
+
+
+def t_risk(args, ctx, notes):
+    """The stored risk scores (ai_risk): a program computed them, the model only reads and explains."""
+    from . import ai_risk
+    settings = getattr(ctx, 'settings', None) or {}
+    if ai_risk.stale(3600):
+        try:
+            ai_risk.refresh(settings)
+        except (ai_risk.RiskError, ai_indexer.IndexerError) as e:
+            if not ai_risk.refreshed():
+                raise ToolError(str(e)[:300])
+            notes.append('could not compute them again, showing the earlier scores: %s' % str(e)[:160])
+    v = ai_risk.view(settings)
+    rows, name, kind = v['rows'], str(args.get('name') or '').strip().lower(), str(args.get('kind') or '')
+    if kind in ('agent', 'account'):
+        rows = [r for r in rows if r['kind'] == kind]
+    if name:
+        rows = [r for r in rows if name in (r['name'].lower(), r['agent_id'])]
+        if not rows:
+            notes.append('no score for %s: nothing counted in the last three days' % name[:60])
+    limit = _int(args.get('limit'), 1, 50, 10, 'limit', notes)
+    if v['learning']:
+        notes.append('fewer than 5 days of alerts: what is usual is not known yet, the scores are higher than they will be')
+    return {'computed': _clock(v['refreshed']), 'counts': v['counts'], 'matching': len(rows),
+            'rows': [{'kind': r['kind'], 'name': r['name'], 'agent_id': r['agent_id'], 'score': r['score'], 'band': r['band'],
+                      'score_24h_ago': r['before'], 'importance': r['importance'], 'context': r['context'],
+                      'reasons': [{'share_percent': i['share'], 'rule_id': i['rule_id'], 'level': i['level'],
+                                   'description': i['description'], 'alerts_that_day': i['count'], 'habit': i['habit'],
+                                   'analysis': i['verdict'], 'last': _clock(i['last'])} for i in r['inputs'][:12 if name else 3]]}
+                     for r in rows[:limit]],
+            'about': ('0-100, computed by fixed rules from the alerts of the last three days: level, age (half every 24 hours), '
+                      'habit (usual = fires there most days in this amount; new = first time in 14 days), analysis verdicts, '
+                      'importance. Critical from 80, high from 60, medium from 35. A high score means "look here first", '
+                      'not that the host was broken into.')}
+
+
+def t_gaps(args, ctx, notes):
+    """The stored monitoring gaps (ai_health)."""
+    from . import ai_health
+    if not ai_health.refreshed():
+        raise ToolError('The monitoring gaps were not checked yet: they are checked once an hour, or with "Check again" on the page')
+    v = ai_health.view()
+    rows = [r for r in v['rows'] if not r['expected'] or args.get('expected') in (True, 'true')]
+    agent = str(args.get('agent') or '').strip()
+    if agent:
+        rows = [r for r in rows if agent in (r['agent'], r['agent_id'])]
+    for s in v['skipped']:
+        notes.append('not everything could be checked: %s' % json.dumps(s, ensure_ascii=False)[:300])
+    if v['history_days'] is not None and v['history_days'] < v['min_days']:
+        notes.append('logs that stopped are recognised after %d days of readings; so far %s' % (v['min_days'], v['history_days']))
+    limit = _int(args.get('limit'), 1, 100, 30, 'limit', notes)
+    return {'checked': _clock(v['refreshed']), 'counts': v['counts'], 'matching': len(rows),
+            'rows': [{'finding': r['code'], 'severity': r['severity'], 'agent': r['agent'], 'agent_id': r['agent_id'],
+                      'source': r['source'], 'seen_in': r['evidence'], 'found': _clock(r['first']),
+                      'data': dict(r['data'], last=_clock(r['data'].get('last')))} for r in rows[:limit]],
+            'about': ('log_silent: no events in 6 hours that had some on the previous days; log_low: under 5% of usual; log_drops / '
+                      'queue_full: events were lost; no_alerts: still collected but no rule matches any more; agent_offline, '
+                      'agent_never, node_silent, mail_failed, list_old, ai_failing, response_failed as named. An empty list means '
+                      'that these checks found nothing, not that everything is monitored.')}
+
+
+def t_cases(args, ctx, notes):
+    """The cases people work on, with owner, deadlines and open tasks."""
+    from . import ai_cases, ai_casework
+    status = str(args.get('status') or 'open')
+    if status not in ('open', 'closed', 'all'):
+        status = 'open'
+    if str(args.get('id') or '').strip().lstrip('#').isdigit():
+        c = ai_cases.get_case(int(str(args['id']).strip().lstrip('#')))
+        if not c:
+            raise ToolError('No case with this number')
+        rows = [c]
+    else:
+        rows = ai_cases.list_cases(status, 200)
+    limits = ai_casework.sla(getattr(ctx, 'settings', None) or None)
+    rows = [ai_casework.decorate(c, limits) for c in rows]
+    if args.get('overdue_only') in (True, 'true'):
+        rows = [c for c in rows if c['ack_overdue'] or c['close_overdue']]
+    limit = _int(args.get('limit'), 1, 50, 15, 'limit', notes)
+    out = []
+    for c in rows[:limit]:
+        w = ai_casework.items(c['id'])
+        one = {'id': c['id'], 'title': c['title'], 'status': c['status'], 'priority': c['priority'], 'owner': c['owner'],
+               'stage': c['stage'], 'level': c['level'], 'opened': _clock(c.get('opened')), 'taken': _clock(c.get('acked')),
+               'take_by': _clock(c['ack_due']), 'close_by': _clock(c['close_due']), 'overdue': c['ack_overdue'] or c['close_overdue'],
+               'result': c.get('resolution') or '', 'open_tasks': [t['text'][:200] for t in w['tasks'] if not t['done']][:10]}
+        if len(rows) == 1:
+            one.update(notes=[{'by': n['by'], 'at': _clock(n['ts']), 'text': n['text'][:1000]} for n in w['notes'][-20:]],
+                       reason=c.get('reason') or '', incidents=(c.get('members') or [])[:20])
+        out.append(one)
+    s = ai_casework.stats()
+    return {'summary': dict(s, median_minutes_to_take=round(s['take'] / 60) if s['take'] is not None else None,
+                            median_minutes_to_close=round(s['close'] / 60) if s['close'] is not None else None),
+            'matching': len(rows), 'rows': out}
+
+
 def t_patch(args, ctx, notes):
     """The patch plan (ai_patch): fixable vulnerable packages per agent, in priority order, with what to run."""
     from . import ai_patch
@@ -1201,6 +1300,22 @@ TOOLS = [
           'severity': {'type': 'string', 'description': 'Critical, High, Medium, Low (comma separated for several)'},
           'query': {'type': 'string', 'description': 'Optional Lucene query on the vulnerability fields'},
           'group_by': {'type': 'string'}, 'limit': LIM}),
+    Tool('risk_ranking', t_risk, 'Risk scores (0-100) of hosts and accounts, computed by a program from the alerts, with the '
+         'rules behind each score. Use it for "what should I look at first", "which host is most at risk" or "why does this '
+         'host score high". Explain the score, never compute your own.',
+         {'kind': {'type': 'string', 'enum': ['agent', 'account']},
+          'name': {'type': 'string', 'description': 'One agent (name or ID) or account, with all its reasons'},
+          'limit': dict(LIM, description='1-50, default 10')}, core=True),
+    Tool('monitoring_gaps', t_gaps, 'What is NOT monitored now: logs that stopped or shrank, events lost by full queues, '
+         'disconnected agents, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Use it for '
+         '"is anything not being monitored", "why are there no alerts from X" and before concluding that a host is quiet.',
+         {'agent': {'type': 'string', 'description': 'Agent name or ID'},
+          'expected': {'type': 'boolean', 'description': 'Also the ones a person marked as expected'},
+          'limit': dict(LIM, description='1-100, default 30')}, core=True),
+    Tool('cases', t_cases, 'Cases (grouped incidents people work on): owner, priority, stage, deadlines, open tasks, result, and '
+         'how long taking and closing took. With id: one case with its notes.',
+         {'status': {'type': 'string', 'enum': ['open', 'closed', 'all']}, 'id': {'type': 'string', 'description': 'Case number'},
+          'overdue_only': {'type': 'boolean'}, 'limit': dict(LIM, description='1-50, default 15')}, core=True),
     Tool('patch_plan', t_patch, 'The patch plan: which agents have vulnerable packages that already have a fixed '
          'version, in priority order (CISA KEV, Critical, internet-facing agents first) with the due date, the '
          'version to reach and the command to update. Use it for "what should we patch", "software risk", '

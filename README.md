@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.67.0
+# jt-wazuh-mgr v1.68.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.67.0-blue)
+![Version](https://img.shields.io/badge/version-1.68.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -108,6 +108,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Decoder hierarchy** in the same view: root decoders with the decoders below them, searchable by decoder or file name
 - **CDB lists of any size**: entries are shown by page, searched in keys and values, and added, changed or deleted one at a time
 
+### Risk, Monitoring Gaps and Cases
+- **Risk score (0-100) for every host and account**, so it is clear what to look at first. A program computes it from the alerts of the last days by fixed rules, not a language model: level, age, whether the rule is usual on that host, earlier analyses, internet exposure, CISA KEV vulnerabilities and the importance you set. Each score lists the rules behind it and how it changed
+- **Monitoring gaps**: logs that stopped or shrank compared with the same hours of the previous days, events lost by full queues, logs that still arrive but no longer alert, agents that are away, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Checked every hour
+- **Case handling**: owner, priority, stage, deadlines to take and to close a case, tasks (some required before closing), notes, a result when closing, and how long it all took. Cases are grouped by a program or opened by hand
+
 ### AI Chat
 - **AI chat**: ask about alerts, vulnerabilities, inventory and Wazuh's own state in plain language; the tools are read-only and every query is listed. An answer can become a dashboard, an alert, a comparison with an earlier period, a block list, a case, a printable report or a scheduled question. Works with OpenAI-compatible servers and the Claude API (not yet tested against the real service)
 
@@ -155,6 +160,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Agent Detail | ![Agent Detail](screenshots/13_agent_detail.png) |
 | Inventory (search across every agent) | ![Inventory](screenshots/14_inventory.png) |
 | Syslog relay (devices that cannot run an agent) | ![Syslog relay](screenshots/22_syslog_relay.png) |
+| Risk of hosts and accounts | ![Risk](screenshots/23_risk.png) |
+| Monitoring gaps | ![Monitoring gaps](screenshots/24_monitoring_gaps.png) |
+| Handling a case | ![Case](screenshots/25_case.png) |
 | Rule Packs | ![Rule Packs](screenshots/15_rule_packs.png) |
 | Rule Pack Detail | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | Rules by File Name | ![Rules by file](screenshots/17_rules_by_file.png) |

@@ -710,7 +710,7 @@ def security(method, endpoint, data, params):
 
 
 def install(mock, web_ui):
-    from lib import ai_actions, ai_cases, ai_cve, ai_indexer, ai_notify, ai_patch, ai_store
+    from lib import ai_actions, ai_cases, ai_cve, ai_health, ai_indexer, ai_notify, ai_patch, ai_store
     five = bool(mock.FIVE)
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True
@@ -786,6 +786,7 @@ def install(mock, web_ui):
     # the hourly plan of the background service would come in between; the tests ask for it themselves
     from lib import ai_auto
     ai_auto.patch_refresh = lambda *a, **kw: None
+    ai_auto.soc_refresh = lambda *a, **kw: []
     from lib import ai_actions
     ai_actions.local_is_wazuh5 = lambda: five       # not a question of the machine the tests run on
 
@@ -799,6 +800,14 @@ def install(mock, web_ui):
                                                 dict(plan['items'][0], key='099|bash', agent_id='099', agent='old-host', package='bash')])
         ai_patch.store(old, time.time() - v['days'] * 86400, 'jt-kev')
         return len(old['items'])
+
+    def gap(v):
+        """One stored finding of the monitoring gaps."""
+        ai_health._tables()
+        f = dict({'severity': 'high', 'agent_id': '001', 'agent': 'web-01', 'source': '', 'evidence': 'events', 'data': {}}, **v)
+        ai_store._write('INSERT OR REPLACE INTO cov_finding VALUES (?,?,?,?,?)', (f['code'], f['agent_id'], f['source'], time.time() - 7200, json.dumps(f)))
+        ai_health._set_meta('refreshed', time.time() - 60)
+        ai_health._set_meta('skipped', v.get('skipped', []))
 
     def add_alerts(v):
         rows = [alert(v['rule'], v.get('level', 10), v.get('description', 'A new alert'), (v['agent'], v.get('name', 'web-01')), i * 0.01,
@@ -830,7 +839,8 @@ def install(mock, web_ui):
             path = os.path.join(ai_store.ai_dir(), name)
             if os.path.exists(path):
                 os.unlink(path)
-        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis'):
+        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
+                      'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta'):
             try:
                 ai_store._write('DELETE FROM ' + table, ())
             except Exception:       # a table that is made on first use
@@ -841,7 +851,7 @@ def install(mock, web_ui):
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
-        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'seen': seen,
+        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'seen': seen,
         'proposal': proposal, 'usage': usage, 'state': lambda v: S.update(v), 'alerts': lambda _v: seed_alerts(five),
         'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),

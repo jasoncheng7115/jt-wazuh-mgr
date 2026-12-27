@@ -57,7 +57,7 @@ CHANNELS = {
 URL_FIELDS = ('webhook_url', 'server_url', 'url')
 SECURITY = ('starttls', 'ssl', 'none')
 DEFAULT_NOTIFY = {'language': 'zh-TW', 'link_base': '', 'on_proposal': True, 'on_verdicts': ['malicious'],
-                  'on_cases': True, 'case_min_level': 10, 'on_response_problem': True, 'digest_time': '08:30',
+                  'on_cases': True, 'case_min_level': 10, 'on_response_problem': True, 'on_overdue': False, 'digest_time': '08:30',
                   'channels': {}}
 
 TEXT = {
@@ -73,7 +73,9 @@ TEXT = {
            'digest': 'AI daily summary', 'd_analyses': 'Analyses in 24 h: {n} ({detail})',
            'd_cases': 'Open cases: {open} (new in 24 h: {new})', 'd_props': 'Responses waiting for approval: {n}',
            'd_resp': 'Responses sent in 24 h: {n} (problems: {bad})', 'd_inv': 'Investigations in 24 h: {n}',
-           'd_top': 'Open cases with the highest level:'},
+           'd_top': 'Open cases with the highest level:',
+           'overdue': 'Cases past their deadline: {n}', 'late_take': 'nobody took it in time', 'late_close': 'not closed in time',
+           'no_owner': 'no owner'},
     'zh-TW': {'auto_block': '已自動封鎖', 'auto_block_line': '在代理程式 {agent} 封鎖 {ip}，{minutes} 分鐘後自動解除', 'proposal': '有處置等待核准', 'verdict': 'AI 分析：{verdict}',
               'block_ip': '在代理程式 {agent} 封鎖 {ip}', 'quarantine_file': '在代理程式 {agent} 隔離 {file}（{rule}）',
               'rule': '規則', 'agent': '代理程式', 'summary': '摘要', 'open': '開啟', 'test': '測試訊息',
@@ -86,7 +88,8 @@ TEXT = {
               'digest': 'AI 每日摘要', 'd_analyses': '24 小時內的分析：{n} 件（{detail}）',
               'd_cases': '未結案件：{open} 件（24 小時內新增 {new} 件）', 'd_props': '等待核准的處置：{n} 件',
               'd_resp': '24 小時內送出的處置：{n} 件（有問題：{bad} 件）', 'd_inv': '24 小時內的調查：{n} 件',
-              'd_top': '等級最高的未結案件：'},
+              'd_top': '等級最高的未結案件：',
+              'overdue': '有 {n} 件案件逾期', 'late_take': '逾時無人接手', 'late_close': '逾時未結案', 'no_owner': '尚無負責人'},
     'ja': {'auto_block': '自動でブロックしました', 'auto_block_line': 'エージェント {agent} で {ip} をブロック（{minutes} 分後に自動解除）', 'proposal': '承認待ちの対応があります', 'verdict': 'AI 分析：{verdict}',
            'block_ip': 'エージェント {agent} で {ip} をブロック', 'quarantine_file': 'エージェント {agent} で {file}（{rule}）を隔離',
            'rule': 'ルール', 'agent': 'エージェント', 'summary': '概要', 'open': '開く', 'test': 'テストメッセージ',
@@ -99,7 +102,9 @@ TEXT = {
            'digest': 'AI デイリーサマリー', 'd_analyses': '24 時間の分析：{n} 件（{detail}）',
            'd_cases': '未完了のケース：{open} 件（24 時間の新規 {new} 件）', 'd_props': '承認待ちの対応：{n} 件',
            'd_resp': '24 時間に送信した対応：{n} 件（問題あり：{bad} 件）', 'd_inv': '24 時間の調査：{n} 件',
-           'd_top': 'レベルが最も高い未完了のケース：'},
+           'd_top': 'レベルが最も高い未完了のケース：',
+           'overdue': '期限を過ぎたケース：{n} 件', 'late_take': '期限内に担当者が決まっていません', 'late_close': '期限内に完了していません',
+           'no_owner': '担当者なし'},
 }
 
 
@@ -133,7 +138,7 @@ def clean_notify(new, old) -> tuple:
         out['link_base'] = lb
     if 'on_proposal' in new:
         out['on_proposal'] = bool(new['on_proposal'])
-    for k in ('on_cases', 'on_response_problem'):
+    for k in ('on_cases', 'on_response_problem', 'on_overdue'):
         if k in new:
             out[k] = bool(new[k])
     if 'case_min_level' in new:
@@ -485,6 +490,23 @@ def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
     if link:
         lines.append('%s: %s' % (t(lang, 'open'), link))
     _background(n, title, lines, 'case')
+
+
+def notify_overdue(settings: dict, cases: list) -> None:
+    """Cases that passed a deadline since the last look, in one message."""
+    n = _settings_of(settings)
+    if not cases or not _has_channel(n) or not n.get('on_overdue'):
+        return
+    lang = n.get('language') or 'en'
+    lines = ['- P%s #%s %s: %s (%s)' % (c['priority'], c['id'], _cap(c.get('title') or '', 120),
+                                       ', '.join(t(lang, 'late_' + k) for k in c['late']), c.get('owner') or t(lang, 'no_owner'))
+             for c in sorted(cases, key=lambda c: c['priority'])[:15]]
+    if len(cases) > 15:
+        lines.append('+%d' % (len(cases) - 15))
+    link = _link(n, '')
+    if link:
+        lines.append('%s: %s' % (t(lang, 'open'), link))
+    _background(n, t(lang, 'overdue', n=len(cases)), lines, 'overdue')
 
 
 def notify_response_problem(settings: dict, p: dict, state: str) -> None:

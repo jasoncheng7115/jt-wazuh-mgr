@@ -34,6 +34,8 @@ directories are synthetic.
 
 `tests/test_web_ui.py` covers the read paths and the security properties.
 `tests/test_ui_operations.py` covers the routes that change something.
+`tests/test_soc.py` covers risk scores, monitoring gaps and case work; its queries run against a small
+search engine, once as 4.x alerts and once as 5.x findings.
 
 | Area | What is asserted |
 |---|---|

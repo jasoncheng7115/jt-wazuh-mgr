@@ -133,6 +133,7 @@ class Harness {
   /** A real mouse click in the middle of the element (scrolled into view); fails when something covers it. */
   async click(target, opts) {
     const o = opts || {};
+    let missed = 0;      // counted apart from the waiting for a notice to go away
     for (let i = 0; ; i++) {
       const el = await this.find(target, o.timeout);
       const state = await el.evaluate(e => {
@@ -143,7 +144,7 @@ class Harness {
         if (!top) return 'outside the window';
         return e === top || e.contains(top) || top.contains(e) ? 'ok' : (top.closest('.toast-container') ? 'covered by a notice: ' : 'covered by ') + top.tagName + '.' + top.className;
       });
-      if (state === 'ok') { try { await el.click(o); await wait(o.settle === undefined ? 60 : o.settle); return; } catch (e) { if (i > 8) throw e; } }
+      if (state === 'ok') { try { await el.click(o); await wait(o.settle === undefined ? 60 : o.settle); return; } catch (e) { if (++missed > 8) throw e; } }
       else if (i > (/a notice/.test(state) ? 80 : 20)) throw new Error(`cannot click ${JSON.stringify(target)}: ${state}`);
       await wait(100);
     }

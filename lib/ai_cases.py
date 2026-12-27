@@ -187,7 +187,7 @@ def _title(g: dict) -> str:
 
 def _row(r) -> dict:
     keys = ('id', 'ts', 'updated', 'status', 'title', 'members', 'entities', 'first', 'last', 'level', 'by', 'reason',
-            'note', 'source')
+            'note', 'source', 'owner', 'priority', 'stage', 'opened', 'acked', 'closed', 'resolution')
     d = dict(zip(keys, r))
     for k in ('members', 'entities'):
         try:
@@ -197,7 +197,8 @@ def _row(r) -> dict:
     return d
 
 
-_COLS = 'id, ts, updated, status, title, members, entities, first, last, level, by, reason, note, source'
+_COLS = 'id, ts, updated, status, title, members, entities, first, last, level, by, reason, note, source, '\
+        'owner, priority, stage, opened, acked, closed, resolution'
 
 
 def list_cases(status: str = 'open', limit: int = 100) -> list:
@@ -215,9 +216,9 @@ def create(title: str, level: int, user: str, note: str, source: str) -> int:
     """A case a person made (from an AI chat): no incidents, the note is what it holds."""
     now = time.time()
     iso = datetime.fromtimestamp(now, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
-    return ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason, note, source) '
-                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                           (now, now, 'open', title, '[]', '[]', iso, iso, int(level), user, '', note, source))
+    return ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason, note, source, opened) '
+                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                           (now, now, 'open', title, '[]', '[]', iso, iso, int(level), user, '', note, source, now))
 
 
 def from_chat(conv_id) -> int | None:
@@ -252,8 +253,11 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
                     newer = _ts(last)
                     if not newer or newer <= closed_at:
                         continue
-                    ai_store._write('UPDATE ai_case SET status=?, by=?, reason=? WHERE id=?',
-                                    ('open', 'auto', 'new alerts after it was closed', shut['id']))
+                    ai_store._write('UPDATE ai_case SET status=?, by=?, reason=?, opened=?, acked=NULL, closed=NULL, '
+                                    'resolution=NULL, stage=NULL, warned=NULL WHERE id=?',
+                                    ('open', 'auto', 'new alerts after it was closed', now, shut['id']))
+                    from . import ai_casework
+                    ai_casework.log(shut['id'], 'auto', 'reopened')
                     ai_store.audit('auto', 'case_reopen', {'case': shut['id'], 'last_alert': last})
                     match = dict(shut, status='open')
                     reopened += 1
@@ -270,21 +274,27 @@ def refresh(hours: int = 24, min_level: int = 7) -> dict:
                                  max(last, match['last'] or last), max(level, match['level'] or 0), match['id']))
                 updated += 1
             else:
-                cid = ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason) '
-                                      'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                cid = ai_store._write('INSERT INTO ai_case (ts, updated, status, title, members, entities, first, last, level, by, reason, opened) '
+                                      'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                                       (now, now, 'open', _title(g), json.dumps(members, ensure_ascii=False),
-                                       json.dumps(g['entities'], ensure_ascii=False), first, last, level, '', ''))
+                                       json.dumps(g['entities'], ensure_ascii=False), first, last, level, '', '', now))
                 new += 1
                 new_ids.append(int(cid))
         return {'new': new, 'updated': updated, 'reopened': reopened, 'new_ids': new_ids, 'reopened_ids': reopened_ids,
                 'cases': list_cases('open', 100)}
 
 
-def set_state(cid: int, status: str, user: str, reason: str = '') -> bool:
+def set_state(cid: int, status: str, user: str, reason: str = '', resolution: str = '') -> bool:
     if status not in ('open', 'closed'):
         return False
-    return bool(ai_store._write('UPDATE ai_case SET status=?, by=?, reason=?, updated=? WHERE id=?',
-                                (status, str(user)[:64], str(reason or '')[:500], time.time(), int(cid))))
+    now = time.time()
+    if status == 'closed':
+        return bool(ai_store._write('UPDATE ai_case SET status=?, by=?, reason=?, updated=?, closed=?, resolution=?, '
+                                    'acked=COALESCE(acked, ?) WHERE id=?',
+                                    (status, str(user)[:64], str(reason or '')[:500], now, now, str(resolution or ''), now, int(cid))))
+    return bool(ai_store._write('UPDATE ai_case SET status=?, by=?, reason=?, updated=?, opened=?, acked=NULL, closed=NULL, '
+                                'resolution=NULL, stage=NULL, warned=NULL WHERE id=?',
+                                (status, str(user)[:64], str(reason or '')[:500], now, now, int(cid))))
 
 
 def hash_names(case: dict) -> dict:

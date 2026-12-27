@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.67.0
+# jt-wazuh-mgr v1.68.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.67.0-blue)
+![Version](https://img.shields.io/badge/version-1.68.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -108,6 +108,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **解碼器階層**在同一個檢視中：根解碼器與其下的解碼器，可用解碼器名稱或檔名搜尋
 - **任何大小的 CDB 清單**：分頁顯示，可搜尋鍵與值，並可逐筆新增、修改、刪除
 
+### 風險、監控盲點與案件
+- **每台主機與帳號都有風險分數（0 到 100）**，一眼看出該先處理哪一個。分數由程式依固定規則從最近幾天的告警算出，不是語言模型：等級、多久以前、該規則在那台主機是否常見、先前的分析、是否對外開放、CISA KEV 弱點，以及你設定的重要性。每個分數都列出來自哪些規則與變化
+- **監控盲點**：與前幾天同一時段相比中斷或大減的記錄、因佇列已滿而遺失的事件、仍有收集卻不再告警的記錄、離線的代理程式、停止寫入的 Manager 節點、過期的威脅清單、沒有送達的告警郵件。每小時檢查一次
+- **案件處理**：負責人、優先度、階段、接手與結案期限、待辦（可設為結案前必須完成）、筆記、結案時的結果，以及各花了多少時間。案件由程式歸納，也可以手動開立
+
 ### AI 問答
 - **AI 問答**：用一般的話詢問告警、弱點、資產與 Wazuh 本身的狀態；工具全部唯讀，每次查詢都會列出。回答可以做成看板、告警監控、與先前時段的比較、封鎖清單、案件、適合列印的報告或定期問答。可用相容 OpenAI API 的伺服器，也支援 Claude API（尚未以真正的服務驗證）
 
@@ -155,6 +160,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Agent 詳細資訊 | ![Agent Detail](screenshots/13_agent_detail.png) |
 | 資產清單（跨所有 agent 搜尋） | ![Inventory](screenshots/14_inventory.png) |
 | syslog 中繼（不能安裝 agent 的設備） | ![Syslog relay](screenshots/22_syslog_relay.png) |
+| 主機與帳號的風險 | ![風險](screenshots/23_risk.png) |
+| 監控盲點 | ![監控盲點](screenshots/24_monitoring_gaps.png) |
+| 處理案件 | ![案件](screenshots/25_case.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |
 | 規則套件詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | 依檔名檢視規則 | ![Rules by file](screenshots/17_rules_by_file.png) |

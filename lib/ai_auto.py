@@ -25,7 +25,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import ai_actions, ai_analysis, ai_cases, ai_notify, ai_service, ai_store, ai_verify
+from . import ai_actions, ai_analysis, ai_cases, ai_casework, ai_notify, ai_service, ai_store, ai_verify
 
 log = logging.getLogger('jtwm.ai.auto')
 INTERVAL = 300
@@ -58,6 +58,9 @@ def _loop(session_class) -> None:
                 for cid in r.get('reopened_ids') or []:
                     ai_notify.notify_case(st, ai_cases.get_case(cid) or {}, reopened=True)
             if st.get('enabled'):
+                late = ai_casework.newly_overdue()
+                if late:
+                    ai_notify.notify_overdue(st, late)
                 ai_notify.maybe_digest(st)   # the daily summary, once a day
         except Exception:
             log.exception('AI response verification failed')
@@ -65,6 +68,10 @@ def _loop(session_class) -> None:
             patch_refresh(session_class)
         except Exception:
             log.exception('Patch plan refresh failed')
+        try:
+            soc_refresh(session_class)
+        except Exception:
+            log.exception('Risk scores or monitoring gaps failed')
         try:
             tick(session_class)
         except Exception:
@@ -85,6 +92,29 @@ def patch_refresh(session_class, max_age: float = 3600) -> dict | None:
         return {a.get('name'): [g for g in (a.get('group') or '').split(',') if g]
                 for a in api.get_agents(limit=100000) if a.get('name')}
     return ai_patch.refresh(st, groups_of=groups if ai_patch.exposure(st) else None, source='auto')
+
+
+def soc_refresh(session_class, risk_age: float = 1500, gap_age: float = 3300) -> list:
+    """The risk scores every half hour and the monitoring gaps once an hour, when the indexer connection is
+    set up (no model involved). The collectors and the agent list are read with the AI service account."""
+    from . import ai_health, ai_indexer, ai_risk
+    if not ai_indexer.load_conn():
+        return []
+    done = []
+    if ai_health.stale(gap_age):
+        try:
+            api = ai_service.session(session_class)
+        except ai_service.ServiceError:
+            api = None
+        try:
+            ai_health.refresh(api)
+            done.append('gaps')
+        except Exception as e:      # the scores do not wait for it
+            log.warning('MONITORING GAPS: %s', str(e)[:300])
+    if ai_risk.stale(risk_age):
+        ai_risk.refresh()
+        done.append('risk')
+    return done
 
 
 def _recent(trigger: str, hours: float = 1.0) -> list:

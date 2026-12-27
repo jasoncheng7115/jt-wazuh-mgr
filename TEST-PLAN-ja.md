@@ -34,6 +34,7 @@ PYTHONPATH=/tmp/vendor python3 -m unittest discover -s tests
 
 `tests/test_web_ui.py` が読み取り系の経路とセキュリティ特性を、
 `tests/test_ui_operations.py` が状態を変更する経路を担当します。
+`tests/test_soc.py` はリスクスコア、監視の空白、ケースの対応を担当します。クエリは小さな検索エンジン上で、4.x のアラートと 5.x の findings としてそれぞれ実行されます。
 
 | 領域 | 検証内容 |
 |---|---|

@@ -23,7 +23,7 @@ module.exports = async function (h) {
     const c = document.getElementById('aiContent');
     if (!document.getElementById('aiView' + v).classList.contains('active')) return false;
     if (v === 'Settings') return !!document.getElementById('aiEnabled') && !/Loading/.test(document.getElementById('aiIndexerBox').textContent + document.getElementById('aiAuditBox').textContent + document.getElementById('aiServiceBox').textContent);
-    if (v === 'Patch') return !!c.children.length && !c.querySelector('.spinner');
+    if (v === 'Patch' || v === 'Risk' || v === 'Gaps') return !!c.children.length && !c.querySelector('.spinner');
     return !!c.children.length && !/Loading/.test(c.textContent) && !c.querySelector('.spinner');
   }, view);
   const show = async view => { await h.click('#aiView' + view); await ready(view); };
@@ -37,7 +37,7 @@ module.exports = async function (h) {
       const r = await h.eval(c => api('/ai/settings', 'POST', c), settings);
       if (!r.success) throw new Error('preparation refused: ' + JSON.stringify(r).slice(0, 300));
     }
-    await h.eval(() => { aiView = 'incidents'; aiPatch = null; localStorage.removeItem('jtwz_ai_fold'); });
+    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; localStorage.removeItem('jtwz_ai_fold'); });
     await h.tab('ai');
     await show(view || 'Settings');
   };
@@ -650,8 +650,9 @@ module.exports = async function (h) {
     await h.tick('.aiNotifyVerdict[value="suspicious"]', true);
     await h.tick('#aiNotifyCases', false);
     await h.tick('#aiNotifyResp', false);
+    await h.tick('#aiNotifyOverdue', true);
     await h.fill('#aiNotifyCaseLevel', '12');
-    h.equal('what is sent', (await saved(save)).notify, {language: 'en', link_base: 'https://manager.example.com:5000/', on_proposal: false, on_verdicts: ['suspicious'], on_cases: false, on_response_problem: false, case_min_level: 12, digest_time: ''});
+    h.equal('what is sent', (await saved(save)).notify, {language: 'en', link_base: 'https://manager.example.com:5000/', on_proposal: false, on_verdicts: ['suspicious'], on_cases: false, on_overdue: true, on_response_problem: false, case_min_level: 12, digest_time: ''});
     h.equal('what is shown', await vals('aiNotifyLang', 'aiNotifyLink', 'aiNotifyProposal', 'aiNotifyCases', 'aiNotifyResp', 'aiNotifyCaseLevel', 'aiNotifyDigest'), ['en', 'https://manager.example.com:5000', false, false, false, '12', '']);
     h.equal('the verdicts', await h.eval(() => [...document.querySelectorAll('.aiNotifyVerdict')].filter(x => x.checked).map(x => x.value)), ['suspicious']);
     await h.fill('#aiNotifyCaseLevel', '99');
@@ -1389,6 +1390,7 @@ module.exports = async function (h) {
   await h.test('the list of cases', async () => {
     await begin(ON, 'Incidents');
     h.check('none yet', /No case: no incidents shared/.test(await h.text('#aiCaseBox')));
+    await h.until(() => /Open cases/.test(document.getElementById('caseStats').textContent));
     const at = h.mark();
     await h.click({in: '#ai-panel', text: 'Group again now'});
     await h.api(/ai\/cases\?status=open&refresh=1$/, at);
@@ -1398,7 +1400,7 @@ module.exports = async function (h) {
     await h.select('#aiCaseStatus', 'all');
     await h.until(() => document.querySelectorAll('#aiCaseTable tbody button').length === 3);
     h.check('hostile titles are text', (await h.text('#aiCaseBox')).includes('From a chat ' + B.nasty));
-    await sorts('aiCaseTable', ['ID', 'Highest level', 'Case', 'Incident count', 'First alert', 'Last alert']);
+    await sorts('aiCaseTable', ['ID', 'Priority', 'Highest level', 'Case', 'Incident count', 'First alert', 'Last alert', 'Owner', 'Deadline']);
     await sorts('aiCaseTable', ['Status'], x => x.split(' (')[0]);
     await h.select('#aiCaseStatus', 'closed');
     await h.until(() => /No case/.test(document.getElementById('aiCaseBox').textContent));
@@ -1445,25 +1447,30 @@ module.exports = async function (h) {
     await h.until(() => /Not public/.test(document.getElementById('aiIntelOut').textContent));
     await xss('a lookup');
     // state
+    const closing = async () => { await h.click({in: F, text: 'Close the case'}); await h.modalOpen(/^Close the case$/); };
+    await closing();
+    await h.click('.modal-close');
+    await h.modalClosed();
+    await openCase(id);
+    await closing();
     await h.click({in: F, text: 'Close the case'});
-    h.check('it asks', /Close this case\?/.test(await h.confirm(false)));
+    await h.toast(/Choose a result first/);
+    await h.click({in: F, text: 'Cancel'});
     await h.modalOpen(/^Case #/);
     await h.until(() => /Investigation/.test(document.getElementById('modalBody').textContent));
+    await closing();
     await fault('POST /api/ai/cases/\\d+/state', 500, 'Disk full ' + ODD);
     allow(/cases\/\d+\/state/, 500, 'POST');
+    await h.select('#caseResult', 'false_positive');
+    await h.fill('#caseReason', 'a scanner ' + ODD);
     await h.click({in: F, text: 'Close the case'});
-    await h.confirm(true);
     await h.toast(/Disk full/);
+    h.equal('what was typed stays', await vals('caseResult', 'caseReason'), ['false_positive', 'a scanner ' + ODD]);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Close the case'}, CASE_STATE)).json, {action: 'close', resolution: 'false_positive', reason: 'a scanner ' + ODD});
     await h.modalOpen(/^Case #/);
-    await h.until(() => /Investigation/.test(document.getElementById('modalBody').textContent));
-    h.check('still open', /Status Open/.test(await h.text(M)));
-    let at = h.mark();
-    await h.click({in: F, text: 'Close the case'});
-    await h.confirm(true);
-    h.equal('what is sent', (await h.api(CASE_STATE, at)).json, {action: 'close', reason: ''});
     await h.until(() => /Status\s*Closed/.test(document.getElementById('modalBody').innerText));
     await h.until(() => /No case/.test(document.getElementById('aiCaseBox').textContent));
-    h.equal('what is sent', (await h.clickApi({in: F, text: 'Reopen'}, CASE_STATE)).json, {action: 'reopen', reason: ''});
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Reopen'}, CASE_STATE)).json, {action: 'reopen'});
     await h.until(() => /Status\s*Open/.test(document.getElementById('modalBody').innerText));
     await h.click({in: F, text: 'Close', nth: 1}).catch(() => h.click('.modal-close'));
     await h.modalClosed();
@@ -1546,6 +1553,243 @@ module.exports = async function (h) {
   const PS = /POST \/api\/ai\/patch\/settings$/;
   const pk = () => h.eval(() => [...document.querySelectorAll('#aiPatchGrid tbody tr')].filter(r => r.children.length > 3).map(r => r.children[3].innerText.split('\n')[0].trim()));
   const packs = async want => h.until(n => [...document.querySelectorAll('#aiPatchGrid tbody button')].length === n, want);
+
+  await h.test('working a case', async () => {
+    await begin(ON, 'Incidents');
+    // a new one by hand
+    const dialog = async () => { await h.click({in: '#ai-panel', text: 'New case'}); await h.modalOpen(/^New case$/); };
+    await dialog();
+    allow(/ai\/cases$/, 400, 'POST');
+    await h.click({in: F, text: 'Open the case'});
+    await h.toast(/title of 1 to 300/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await dialog();
+    await h.fill('#caseTitle', 'Odd login ' + B.nasty);
+    await h.select('#casePrio', '2');
+    await h.fill('#caseNote', 'seen by ' + ODD);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Open the case'}, /POST \/api\/ai\/cases$/)).json, {title: 'Odd login ' + B.nasty, priority: 2, note: 'seen by ' + ODD});
+    await h.modalOpen(/^Case #/);
+    await h.until(() => /Handling/.test(document.getElementById('modalBody').textContent));
+    h.check('the first note, as text', (await h.text(M)).includes('seen by ' + ODD));
+    await xss('a new case');
+    // owner, priority, stage
+    await h.fill('#caseOwner', 'somebody ' + ODD);
+    await h.select('#casePriority', '1');
+    await h.select('#caseStage', 'containing');
+    h.equal('what is sent', (await h.clickApi({in: M, text: 'Save'}, /PATCH \/api\/ai\/cases\/\d+$/)).json, {owner: 'somebody ' + ODD, priority: 1, stage: 'containing'});
+    await h.until(() => /owner: somebody/.test(document.getElementById('modalBody').textContent));
+    h.equal('what is shown', await vals('caseOwner', 'casePriority', 'caseStage'), ['somebody ' + ODD, '1', 'containing']);
+    const mine = await h.clickApi({in: M, text: 'Take it'}, /PATCH \/api\/ai\/cases\/\d+$/);
+    await h.until(() => ![...document.querySelectorAll('#modalBody button')].some(b => /Take it/.test(b.textContent)));
+    h.check('it is mine', !!mine.json.owner && (await h.value('#caseOwner')) === mine.json.owner);
+    // tasks; what is typed stays while the dialog is drawn again
+    await h.fill('#caseNoteText', 'half a sentence');
+    allow(/cases\/\d+\/tasks$/, 400, 'POST');
+    await h.click({in: M, text: 'Add a task'});
+    await h.toast(/write something first/);
+    await h.fill('#caseTaskText', 'Change the password ' + B.nasty);
+    await h.fill('#caseTaskOwner', 'helpdesk');
+    await h.tick('#caseTaskReq', true);
+    h.equal('what is sent', (await h.clickApi({in: M, text: 'Add a task'}, /\/tasks$/)).json, {text: 'Change the password ' + B.nasty, owner: 'helpdesk', required: true});
+    await h.until(() => document.querySelectorAll('.soc-tasks li').length === 1);
+    h.equal('the task is cleared, the note is not', await vals('caseTaskText', 'caseTaskOwner', 'caseTaskReq', 'caseNoteText'), ['', '', false, 'half a sentence']);
+    await xss('a task');
+    // it has to be done first
+    await h.click({in: F, text: 'Close the case'});
+    await h.modalOpen(/^Close the case$/);
+    await h.select('#caseResult', 'true_positive');
+    allow(/cases\/\d+\/state/, 409, 'POST');
+    await h.click({in: F, text: 'Close the case'});
+    await h.toast(/Required tasks are not done: Change the password/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalOpen(/^Case #/);
+    await h.until(() => document.querySelectorAll('.soc-tasks li').length === 1);
+    h.equal('done', (await h.clickApi('.soc-tasks input[type="checkbox"]', /\/tasks\/\d+$/)).json, {done: true});
+    await h.until(() => !!document.querySelector('.soc-tasks li.done'));
+    // notes
+    allow(/cases\/\d+\/notes$/, 400, 'POST');
+    await h.fill('#caseNoteText', ' ');
+    await h.click({in: M, text: 'Add a note'});
+    await h.toast(/write something first/);
+    await h.fill('#caseNoteText', 'line one\nline two');
+    h.equal('what is sent', (await h.clickApi({in: M, text: 'Add a note'}, /\/notes$/)).json, {text: 'line one\nline two'});
+    await h.until(() => document.querySelectorAll('.soc-note').length === 2);
+    await h.click({in: M, sel: '.soc-note button[title="Delete"]', nth: 1});
+    await h.confirm(false);
+    await h.modalOpen(/^Case #/);
+    await h.until(() => document.querySelectorAll('.soc-note').length === 2);
+    await h.click('.soc-tasks button[title="Delete"]');
+    const at = h.mark();
+    await h.confirm(true);
+    await h.api(/DELETE \/api\/ai\/cases\/\d+\/items\/\d+$/, at);
+    await h.modalOpen(/^Case #/);
+    await h.until(() => /Nothing to do yet/.test(document.getElementById('modalBody').textContent));
+    await h.click('.soc-history summary');
+    h.check('the history has it', /task deleted: Change the password/.test(await h.text('.soc-history')));
+    await h.click('.modal-close');
+    await h.modalClosed();
+    h.check('the list', /Overdue|Close by/.test(await h.text('#aiCaseTable')) && (await h.text('#aiCaseTable')).includes('P1'));
+
+    // deadlines
+    const slaIds = ['slaTake1', 'slaClose1', 'slaTake2', 'slaClose2', 'slaTake3', 'slaClose3', 'slaTake4', 'slaClose4'];
+    const openSla = async () => { await h.click({in: '#ai-panel', text: 'Deadlines'}); await h.modalOpen(/^Deadlines of cases$/); };
+    await openSla();
+    h.equal('the defaults', await vals(...slaIds), ['30', '8', '120', '24', '480', '72', '1440', '168']);
+    const values = ['5', '1.5', '10', '2', '15', '3', '20', '4'];
+    for (let i = 0; i < 8; i++) await h.fill('#' + slaIds[i], values[i]);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Save'}, /cases\/sla$/)).json, {sla: {1: [5, 90], 2: [10, 120], 3: [15, 180], 4: [20, 240]}});
+    await h.modalClosed();
+    await h.eval(() => new Promise(r => setTimeout(r, 500)));
+    await openSla();
+    h.equal('stored', await vals(...slaIds), values);
+    await h.fill('#slaTake1', '600');
+    allow(/cases\/sla$/, 400, 'POST');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/not longer than the time to close/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    // numbers
+    await fault('GET /api/ai/cases/stats', 500, 'Broken ' + ODD);
+    allow(/cases\/stats/, 500, 'GET');
+    await h.click({in: '#ai-panel', text: 'Group again now'});
+    await h.until(() => /Broken/.test(document.getElementById('caseStats').textContent));
+    await xss('the numbers');
+  });
+
+  await h.test('risk', async () => {
+    await begin(null);
+    await set('indexer', null);
+    await show('Risk');
+    h.check('says what is missing', /set up the read-only indexer connection/.test(await h.text('#aiContent')));
+    await h.click({in: '#aiContent', text: 'Settings'});
+    await ready('Settings');
+    await begin(Object.assign({}, ON, {chat_enabled: true}), 'Risk');
+    const names = () => h.eval(() => [...document.querySelectorAll('#aiRiskGrid tbody tr')].filter(r => r.querySelector('button')).map(r => r.children[2].innerText.trim()));
+    const all = await names();
+    h.check('hosts and accounts', all.includes('web-01') && all.includes('db-01') && all.includes('root'), all.join());
+    h.check('hostile text is text', (await h.text('#aiRiskGrid')).includes(B.nasty));
+    await xss('the risk list');
+    await sorts('aiRiskGrid', ['Host or account', 'Change in 24 h', 'Importance']);
+    await sorts('aiRiskGrid', ['Main reasons'], x => x.split('\n')[0].replace(/^\d+\s*/, ''));
+    await sorts('aiRiskGrid', ['Score'], x => Number(x.split(' ')[0]));
+    // filters
+    await h.select('#riskKind', 'account');
+    h.check('accounts', (await names()).every(n => !/-01$/.test(n)) && (await names()).includes('root'));
+    await h.select('#riskKind', 'agent');
+    h.check('hosts', !(await names()).includes('root'));
+    await h.select('#riskKind', '');
+    let sum = 0;
+    for (const b of ['critical', 'high', 'medium', 'low']) { await h.select('#riskBand', b); sum += (await names()).length; }
+    h.equal('every row has one band', sum, all.length);
+    await h.select('#riskBand', '');
+    await h.fill('#riskSearch', 'WEB-01');
+    h.equal('search', await names(), ['web-01']);
+    await h.fill('#riskSearch', 'nothing ' + ODD);
+    h.check('nothing found is said', /Nothing matches the filter/.test(await h.text('#riskGrid')));
+    await h.fill('#riskSearch', 'web-01');
+    // again, and a failure that keeps the list
+    await h.clickApi({in: '#aiContent', text: 'Compute again'}, /soc\/risk\/refresh$/);
+    await ready('Risk');
+    h.equal('the search stays', await h.value('#riskSearch'), 'web-01');
+    await fault('POST /api/soc/risk/refresh', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/risk\/refresh/, 502, 'POST');
+    await h.click({in: '#aiContent', text: 'Compute again'});
+    h.check('told as text', (await h.toast(/Indexer gone/)).includes(ODD));
+    await h.until(() => !!document.getElementById('aiRiskGrid') || !!document.querySelector('#riskGrid table'));
+    // one host
+    const details = async () => { await h.click({in: '#riskGrid', text: 'Details'}); await h.modalOpen(/^web-01$/); await h.until(() => !document.querySelector('#riskHistory .spinner')); };
+    await details();
+    h.check('its rules', /5763/.test(await h.text(M)) && /31151/.test(await h.text(M)));
+    await sorts('aiRiskInputs', ['Rule', 'Description', 'Compared with before', 'Last alert']);
+    h.check('the curve', !!(await h.count('#riskHistory polyline')) || /second computation/.test(await h.text('#riskHistory')));
+    await h.select('#riskImp', 'critical');
+    h.equal('what is sent', (await h.clickApi({in: M, text: 'Save'}, /risk\/importance$/)).json, {kind: 'agent', name: 'web-01', importance: 'critical'});
+    await h.modalClosed();
+    await h.until(() => /Most important/.test(document.querySelector('#riskGrid tbody tr').children[4].innerText));
+    await details();
+    h.check('the reason is named', /Marked as most important/.test(await h.text(M)));
+    await fault('POST /api/soc/risk/importance', 400, 'No ' + ODD);
+    allow(/risk\/importance/, 400, 'POST');
+    await h.click({in: M, text: 'Save'});
+    await h.toast(/No <b>/);
+    await h.click({in: F, text: 'Open a case'});
+    await h.modalOpen(/^New case$/);
+    h.check('the title is prepared', /^web-01: /.test(await h.value('#caseTitle')));
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await fault('GET /api/soc/risk/history', 500, 'Broken ' + ODD);
+    allow(/risk\/history/, 500, 'GET');
+    await details();
+    h.check('a failed curve is said', /Broken/.test(await h.text('#riskHistory')));
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    await details();
+    await h.click({in: F, text: 'Ask the AI chat'});
+    await h.modalClosed();
+    await h.until(() => [...document.querySelectorAll('textarea, .ai-user, .aic')].some(x => /risk score of|風險分數/.test(x.value || x.textContent)));
+  });
+
+  await h.test('monitoring gaps', async () => {
+    await begin(ON);
+    await set('indexer', null);
+    await show('Gaps');
+    h.check('says what is missing', /set up the read-only indexer connection/.test(await h.text('#aiContent')));
+    await begin(ON);
+    await show('Gaps');
+    h.check('it says that nobody reads it by the hour', /no AI service account/.test(await h.text('#aiContent')));
+    const rows = () => h.eval(() => [...document.querySelectorAll('#aiGapGrid tbody tr')].filter(r => r.querySelector('button')).length);
+    h.check('the agents that are away', /build-01/.test(await h.text('#gapGrid')) && /kiosk-02/.test(await h.text('#gapGrid')), await h.text('#gapGrid'));
+    const now = Date.now() / 1000;
+    for (const [code, more] of [['log_silent', {source: '/var/log/a ' + B.nasty, data: {last: now - 40000, now: 0, usual: 500}}], ['log_low', {severity: 'medium', source: '/b', data: {now: 3, usual: 500}}],
+      ['log_drops', {severity: 'medium', source: '/c', data: {count: 9}}], ['no_alerts', {severity: 'medium', evidence: 'both', source: '/d', data: {now: 40, usual: 8}}], ['agent_never', {severity: 'medium', evidence: 'agents'}],
+      ['queue_full', {evidence: 'alerts', data: {count: 40}}], ['node_silent', {agent: '', evidence: 'alerts', source: 'node-02', data: {last: now - 9000}}], ['mail_failed', {agent: '', evidence: 'alerts', data: {count: 2}}],
+      ['list_old', {severity: 'medium', agent: '', evidence: 'files', source: 'malware_hash', data: {last: 1}}], ['ai_failing', {severity: 'medium', agent: '', evidence: 'records', data: {count: 5, of: 6}}],
+      ['response_failed', {agent: '', evidence: 'records', data: {count: 1}, skipped: [{check: 'collectors', why: 'no_answer', count: 2, of: 9, agents: ['slow-1 ' + B.nasty, 'slow-2']}, {check: 'logs', why: 'error', error: 'shard ' + ODD}]}]]) await set('gap', Object.assign({code}, more));
+    await h.click({in: '#ai-panel', text: 'Refresh'});
+    await h.until(() => document.querySelectorAll('#aiGapGrid tbody tr').length >= 11);
+    const total = await rows(), t = await h.text('#aiContent');
+    h.check('every finding has words', !/log_silent|node_silent|undefined|null/.test(t) && /No events from this log/.test(t) && /Manager node writes no alerts/.test(t), t.slice(0, 1500));
+    h.check('what could not be checked', /did not answer in time/.test(t) && t.includes('slow-1 ' + B.nasty) && /may be incomplete/.test(t));
+    await xss('the gaps');
+    await sorts('aiGapGrid', ['Agent', 'Log or source', 'Seen in', 'Found on']);
+    let sum = 0;
+    for (const s of ['high', 'medium', 'low']) { await h.select('#gapSev', s); sum += await rows(); }
+    h.equal('every row has one severity', sum, total);
+    await h.select('#gapSev', '');
+    await h.fill('#gapSearch', 'NODE-02');
+    h.equal('search', await rows(), 1);
+    // expected
+    const open = async () => { await h.click({in: '#gapGrid', text: 'Expected'}); await h.modalOpen(/^This gap is expected$/); };
+    await open();
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await open();
+    for (const bad of ['0', '366', '']) { await h.fill('#gapDays', bad); await h.click({in: F, text: 'Save'}); await h.toast(/whole number from 1 to 365/); }
+    await h.fill('#gapDays', '7');
+    await h.fill('#gapReason', 'maintenance ' + ODD);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Save'}, /health\/expected$/)).json, {code: 'node_silent', agent_id: '001', source: 'node-02', days: 7, reason: 'maintenance ' + ODD});
+    await h.modalClosed();
+    h.equal('hidden', await rows(), 0);
+    await h.tick('#gapAll', true);
+    h.check('shown on request', /Expected until/.test(await h.text('#gapGrid')));
+    await fault('POST /api/soc/health/expected', 404, 'Gone ' + ODD);
+    allow(/health\/expected/, 404, 'POST');
+    await h.click({in: '#gapGrid', text: 'Show again'});
+    await h.toast(/Gone/);
+    h.equal('back', (await h.clickApi({in: '#gapGrid', text: 'Show again'}, /health\/expected$/)).json.days, 0);
+    await h.until(() => !/Expected until/.test(document.getElementById('gapGrid').textContent));
+    // checked again: what is not there any more goes
+    await fault('POST /api/soc/health/refresh', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/health\/refresh/, 502, 'POST');
+    await h.click({in: '#aiContent', text: 'Check again'});
+    await h.toast(/Indexer gone/);
+    await h.until(() => !!document.getElementById('gapGrid'));
+    h.equal('the search stays', await h.value('#gapSearch'), 'NODE-02');
+    await h.clickApi({in: '#aiContent', text: 'Check again'}, /soc\/health\/refresh$/);
+    await ready('Gaps');
+    h.equal('gone', await rows(), 0);
+  });
 
   await h.test('the patch plan', async () => {
     await begin(ON);

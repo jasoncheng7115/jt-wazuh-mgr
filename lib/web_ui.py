@@ -1441,7 +1441,7 @@ HTML_TEMPLATE = '''
         .pp-exp { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
         .pp-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
         .pp-tools input[type=text] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 240px; }
-        .pp-tools select { height: 32px; }
+        .pp-tools select { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background-color: var(--bg); color: var(--text); border-radius: 4px; }
         .pp-form textarea, .pp-form input[type=number] { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; font: inherit; }
         .pp-form label span { display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 4px; }
         .pp-cmd { white-space: pre-wrap; word-break: break-all; background: var(--sunken); padding: 10px 12px; border-radius: 6px; font-size: 12.5px; margin: 0; }
@@ -1451,6 +1451,31 @@ HTML_TEMPLATE = '''
         .pp-sla { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 10px; }
         /* Active response tab (v1.59.0) */
         .arx-alert { margin-bottom: 10px; }
+        .soc-score { font-size: 16px; font-variant-numeric: tabular-nums; display: inline-block; min-width: 28px; text-align: right; }
+        .soc-up { color: var(--danger); font-weight: 600; } .soc-down { color: var(--success); font-weight: 600; }
+        .soc-why { margin: 2px 0; } .soc-src { font-family: monospace; word-break: break-all; }
+        .soc-list { margin: 4px 0 0 18px; line-height: 1.7; }
+        .soc-spark { width: 100%; height: 90px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; }
+        .soc-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+        .soc-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+        .soc-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+        .soc-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
+        .soc-stat b { color: var(--text); font-variant-numeric: tabular-nums; } .soc-stat b.pp-late { color: var(--danger); }
+        .soc-form, .soc-work { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; }
+        .soc-form input, .soc-form select, .soc-form textarea, .soc-work input, .soc-work select, .soc-sla input, .soc-add input[type=text], .soc-add textarea, #riskImp {
+            background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px; font: inherit; font-size: 13px; box-sizing: border-box; }
+        .soc-form input, .soc-form select, .soc-form textarea { width: 100%; } .soc-work input, .soc-work select { width: 220px; max-width: 100%; }
+        .soc-work .btn { justify-self: start; }
+        .soc-form label, .soc-work label { color: var(--text-muted); font-size: 13px; }
+        .soc-sla { display: grid; grid-template-columns: max-content 1fr 1fr; gap: 10px 14px; align-items: center; font-size: 13px; } .soc-sla input { width: 100%; }
+        .soc-due { margin-bottom: 10px; }
+        .soc-work .btn-secondary, .soc-tasks .btn-secondary, .soc-note .btn-secondary, .soc-add .btn-secondary, #riskDetail .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+        .soc-tasks li, .soc-tasks label, .soc-note > div:first-child { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+        .soc-tasks { list-style: none; margin: 0 0 8px; padding: 0; } .soc-tasks li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+        .soc-tasks li.done label { text-decoration: line-through; color: var(--text-muted); }
+        .soc-add { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; } .soc-add input[type=text] { flex: 1 1 180px; } .soc-add textarea { flex: 1 1 100%; }
+        .soc-note { border-left: 3px solid var(--border); padding: 4px 0 4px 12px; margin: 8px 0; } .soc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .soc-history { margin-top: 12px; font-size: 13px; } .soc-history summary { cursor: pointer; color: var(--text-muted); } .soc-history div { padding: 3px 0; }
         .arx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
         .arx-kpi { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 8px; padding: 12px 14px; min-width: 0; }
         .arx-kpi.k-on { border-top-color: var(--success); } .arx-kpi.k-now { border-top-color: var(--danger); }
@@ -2484,6 +2509,8 @@ HTML_TEMPLATE = '''
                 <button class="btn btn-primary" onclick="refreshAI()" title="Refresh"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
                 <div class="rules-mode-toggle ai-views">
                     <button id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
+                    <button id="aiViewRisk" onclick="setAIView('risk')"><svg class="icon"><use href="#icon-stats"/></svg><span>Risk</span></button>
+                    <button id="aiViewGaps" onclick="setAIView('gaps')"><svg class="icon"><use href="#icon-eye"/></svg><span>Monitoring gaps</span></button>
                     <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
                 </div>
@@ -10231,7 +10258,7 @@ HTML_TEMPLATE = '''
             } catch (e) { /* localStorage unavailable */ }
             if (!packNotes.length) packNotes = m.notes_zh || [];
             if (packNotes.length) {
-                html += '<h4 class="pack-h">Notes</h4><ul class="pack-notes">' +
+                html += '<h4 class="pack-h">Case notes</h4><ul class="pack-notes">' +
                     packNotes.map(n => '<li>' + escapeHtml(n) + '</li>').join('') + '</ul>';
             }
 
@@ -10854,12 +10881,14 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', patch: 'aiViewPatch', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
             });
             if (aiView === 'patch') { renderAIPatch(); return; }
+            if (aiView === 'risk') { renderAIRisk(); return; }
+            if (aiView === 'gaps') { renderAIGaps(); return; }
             if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
@@ -11121,7 +11150,10 @@ HTML_TEMPLATE = '''
                 '<p class="pack-lead">Incidents that belong together, grouped by a program: within two hours they share two or more entities (source address, account) or a file hash. One shared address alone is not enough. Open a case for its time line and to run an investigation, in which the AI chooses what to look up next with read-only tools.</p>' +
                 '<div class="ai-filter"><span class="ai-fpair"><label for="aiCaseStatus">Status</label><select id="aiCaseStatus" onchange="loadAICases()">' +
                 '<option value="open" selected>Open cases</option><option value="closed">Closed cases</option><option value="all">All cases</option></select></span>' +
-                '<button class="btn btn-secondary btn-sm" onclick="loadAICases(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Group again now</span></button></div>' +
+                '<button class="btn btn-secondary btn-sm" onclick="loadAICases(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Group again now</span></button>' +
+                '<button class="btn btn-secondary btn-sm" onclick="newCaseDialog()"><svg class="icon"><use href="#icon-plus"/></svg><span>New case</span></button>' +
+                '<button class="btn btn-secondary btn-sm" onclick="caseSlaDialog()"><svg class="icon"><use href="#icon-clock"/></svg><span>Deadlines</span></button></div>' +
+                '<div id="caseStats" class="soc-stats"></div>' +
                 '<div id="aiCaseBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'folder') + aiCard('Incidents',
                 '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
                 '<div class="ai-filter"><span class="ai-fpair"><label for="aiHours">Period</label><select id="aiHours" onchange="loadAIIncidents()">' +
@@ -11242,6 +11274,7 @@ HTML_TEMPLATE = '''
             const box = document.getElementById('aiCaseBox');
             if (!box) return;
             const st = (document.getElementById('aiCaseStatus') || {}).value || 'open';
+            loadCaseStats();
             const seq = ++aiCaseSeq;
             const d = await api('/ai/cases?status=' + encodeURIComponent(st) + (refresh ? '&refresh=1' : ''));
             if (seq !== aiCaseSeq || !document.getElementById('aiCaseBox')) return;
@@ -11249,11 +11282,14 @@ HTML_TEMPLATE = '''
             const cases = d.cases || [];
             box.innerHTML = (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') + aiGrid('aiCaseTable', [
                 { key: 'id', label: 'ID', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '#' + Number(c.id) },
+                { key: 'prio', label: 'Priority', cls: 'ai-nowrap', sort: c => c.priority, cell: c => ppPri(c.priority) },
                 { key: 'level', label: 'Highest level', cls: 'ai-nowrap', sort: c => Number(c.level), cell: c => c.level ? aiLevelPill(c.level) : '' },
                 { key: 'title', label: 'Case', sort: c => c.title, cell: c => escapeHtml(c.title || '') },
                 { key: 'members', label: 'Incident count', cls: 'ai-nowrap', sort: c => (c.members || []).length, cell: c => escapeHtml(String((c.members || []).length)) },
                 { key: 'first', label: 'First alert', cls: 'ai-nowrap', sort: c => c.first, cell: c => escapeHtml(aiTime(c.first)) },
                 { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: c => c.last, cell: c => escapeHtml(aiTime(c.last)) },
+                { key: 'owner', label: 'Owner', sort: c => c.owner, cell: c => c.owner ? '<span data-noi18n>' + escapeHtml(c.owner) + '</span>' : '<span class="arx-muted">Nobody</span>' },
+                { key: 'due', label: 'Deadline', cls: 'ai-nowrap', sort: c => c.status === 'open' ? (c.acked ? c.close_due : c.ack_due) : c.closed || 0, cell: caseDue },
                 { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: c => c.status, cell: c => escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(c.by) + ')</span>' : '') },
                 // the same Details button as the rest of the tool, not a link on the number
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: c => '<button class="btn btn-sm btn-secondary" onclick="showAICase(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
@@ -11265,6 +11301,7 @@ HTML_TEMPLATE = '''
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
             const body = document.getElementById('modalBody');
             if (body) body.setAttribute('data-ai-case', String(id));
+            aiCaseTyped = {};
             await drawAICase(id);
         }
 
@@ -11277,6 +11314,7 @@ HTML_TEMPLATE = '''
             aiCaseMisses = 0;
             if (!d || !d.case) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             const c = d.case;
+            aiCaseMe = d.user || '';
             const inv = (d.investigations || [])[0];
             const running = inv && inv.status === 'running';
             const kindLabel = { alert: 'Alert', analysis: 'AI analysis', response: 'Response', note: '' };
@@ -11314,12 +11352,13 @@ HTML_TEMPLATE = '''
                     checks.map(x => '<div class="alert alert-warning" style="margin-bottom:8px;">' + escapeHtml(x) + '</div>').join('') +
                     aiReportHtml(inv.report || '');
             }
-            body.innerHTML = '<div class="pack-detail">' +
+            caseKeepTyped(() => { body.innerHTML = '<div class="pack-detail">' +
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
                 '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
+                caseWorkHtml(c, d.work, aiCaseMe) +
                 (c.note ? '<h4 class="pack-h">Notes from the AI chat</h4><div class="aic"><div class="ai-bubble ai-bot" style="max-width:none;">' + (window.aicMarkdown || aiMarkdown)(c.note) + '</div></div>' : '') +
-                ((c.members || []).length || !c.note ? '<h4 class="pack-h">What these incidents have in common</h4>' +
+                ((c.members || []).length ? '<h4 class="pack-h">What these incidents have in common</h4>' +
                 '<p class="pack-lead">Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.</p>' +
                 '<div>' + (c.entities || []).map(e => aiEntity(e, d.hash_names || {})).join(' ') + '</div><div id="aiIntelOut"></div>' +
                 '<h4 class="pack-h">Incidents</h4>' + aiGrid('aiCaseMembers', [
@@ -11331,7 +11370,7 @@ HTML_TEMPLATE = '''
                 '<h4 class="pack-h">Time line</h4>' + (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') +
                 tl : '') +
                 '<h4 class="pack-h">Investigation</h4>' + (invHtml || '<p class="pack-lead">Not investigated yet. The AI follows the trail with read-only tools (alert searches, inventory, vulnerabilities, the Wazuh API with your account, MISP and Cortex when they are on), within the round and token limits, and the playbooks of the packs involved. It changes nothing.</p>') +
-                '</div>';
+                '</div>'; });
             aiCaseLast = { id: Number(c.id), title: c.title || '', report: inv && !running ? aiSplitReport(inv.report || '').body : '' };
             const foot = document.getElementById('modalFooter');
             if (foot) foot.innerHTML =
@@ -11428,16 +11467,408 @@ HTML_TEMPLATE = '''
             drawAICase(id);
         }
 
-        async function setAICaseState(id, action) {
-            let reason = '';
-            if (action === 'close') {
-                const ok = await showConfirm('Close this case? It stays in the closed list with your name.', true);
-                if (!ok) { showAICase(id); return; }  // the question took the place of the case
+        // ---- Risk (v1.68.0): scores of hosts and accounts, computed by the server from the alerts ----
+        let aiRisk = null, aiGaps = null;
+        const aiRiskFilter = { kind: '', band: '', q: '' }, aiGapFilter = { sev: '', q: '', all: false };
+        const RISK_BAND = { critical: ['Critical', 'pp-p1'], high: ['High', 'pp-p2'], medium: ['Medium', 'pp-p3'], low: ['Low', 'pp-p4'] };
+        const RISK_IMP = { low: 'Less important', normal: 'Normal', high: 'Important', critical: 'Most important' };
+        const RISK_HABIT = { 'new': 'First time in 14 days', more: 'Far more than usual', usual: 'Usual here', some: 'Now and then', learning: 'Not enough days to compare' };
+        const RISK_VERDICT = { malicious: 'AI: malicious', benign: 'AI: benign' };
+        const RISK_WHY = { importance_low: 'Marked as less important', importance_high: 'Marked as important', importance_critical: 'Marked as most important',
+                           exposed: 'Faces the internet', kev: 'Has a vulnerability on CISA KEV that can be patched', tactics: 'Several ATT&CK tactics in one day',
+                           hosts: 'Seen on several hosts in one day' };
+
+        async function socLoad(view, path, force, wait) {
+            const box = document.getElementById('aiContent');
+            if (!box) return null;
+            const st = document.getElementById('aiStatus');
+            if (st) st.innerHTML = '';
+            const old = view === 'risk' ? aiRisk : aiGaps;
+            if (!old || force) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>' + (force ? wait : 'Loading...') + '</span></div>';
+            const d = await api(path + (force ? '/refresh' : ''), force ? 'POST' : 'GET', force ? {} : undefined);
+            if (!box.isConnected || aiView !== view) return null;
+            if (d && !d.error) return d;
+            if (old) { showToast((d && d.error) || 'Failed to load', 'error', 8000); return old; }     // what was read before is still good
+            box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>' + socSettingsBtn();
+            return null;
+        }
+
+        function socSettingsBtn() {
+            return '<button class="btn btn-secondary btn-sm" onclick="setAIView(' + "'settings'" + ')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>';
+        }
+
+        function socPill(band) {
+            const b = RISK_BAND[band] || RISK_BAND.low;
+            return '<span class="pp-pri ' + b[1] + '"><span>' + b[0] + '</span></span>';
+        }
+
+        async function renderAIRisk(force) {
+            const d = await socLoad('risk', '/soc/risk', force, 'Computing the scores...');
+            if (d) { aiRisk = d; drawAIRisk(); }
+        }
+
+        function drawAIRisk() {
+            const box = document.getElementById('aiContent'), d = aiRisk;
+            const lead = '<div class="alert alert-info"><b>Risk.</b> <span>Which host or account needs attention first, from 0 to 100. A program computes the score from the alerts of the last days by fixed rules, not a language model: level, how recent, whether the rule is usual there, what an analysis said, and the importance you set. Closed incidents and known benign activity do not count.</span></div>';
+            if (!d.refreshed) {
+                box.innerHTML = lead + '<div class="alert alert-warning">The scores are computed from the alerts in the indexer: set up the read-only indexer connection under Settings first.</div>' + socSettingsBtn();
+                return;
             }
-            const r = await api('/ai/cases/' + id + '/state', 'POST', { action: action, reason: reason });
+            const a = d.counts.agent, u = d.counts.account;
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', a.critical, 'Hosts: critical', '<span>score 80 or more</span>', 'server') +
+                arxKpi('k-quar', a.high, 'Hosts: high', '<span>score 60 to 79</span>', 'server') +
+                arxKpi('k-blk', a.medium, 'Hosts: medium', '<span>score 35 to 59</span>', 'server') +
+                arxKpi('k-ai', u.critical + u.high + u.medium, 'Accounts: medium or higher', '<span>score 35 or more</span>', 'users') + '</div>';
+            const f = aiRiskFilter, opt = (cur, v, t) => '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="riskKind" aria-label="Hosts and accounts" onchange="aiRiskFilter.kind=this.value;riskGrid()">' + opt(f.kind, '', 'Hosts and accounts') + opt(f.kind, 'agent', 'Hosts') + opt(f.kind, 'account', 'Accounts') + '</select>' +
+                '<select id="riskBand" aria-label="Risk" onchange="aiRiskFilter.band=this.value;riskGrid()">' + opt(f.band, '', 'Every score') + opt(f.band, 'critical', 'Critical') + opt(f.band, 'high', 'High') + opt(f.band, 'medium', 'Medium') + opt(f.band, 'low', 'Low') + '</select>' +
+                '<input type="text" id="riskSearch" placeholder="Host, account or rule" value="' + escapeHtml(f.q) + '" oninput="aiRiskFilter.q=this.value;riskGrid()">' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIRisk(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            box.innerHTML = lead + (d.learning ? '<div class="alert alert-warning">The indexer holds alerts of fewer than 5 days: what is usual on a host is not known yet, so the scores are higher than they will be.</div>' : '') +
+                kpis + aiCard('Hosts and accounts', tools + '<div id="riskGrid"></div><div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Every half hour in the background.</span></div>', 'stats');
+            riskGrid();
+        }
+
+        function riskGrid() {
+            const el = document.getElementById('riskGrid');
+            if (!el) return;
+            const f = aiRiskFilter, q = f.q.trim().toLowerCase();
+            const rows = aiRisk.rows.filter(r => (!f.kind || r.kind === f.kind) && (!f.band || r.band === f.band) &&
+                (!q || (r.name + ' ' + r.inputs.map(i => i.rule_id + ' ' + i.description).join(' ')).toLowerCase().indexOf(q) >= 0));
+            el.innerHTML = aiGrid('aiRiskGrid', [
+                { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
+                { key: 'delta', label: 'Change in 24 h', cls: 'ai-nowrap', sort: r => r.score - r.before, cell: r => socDelta(r) },
+                { key: 'name', label: 'Host or account', sort: r => r.name.toLowerCase(), cell: r => '<svg class="icon"><use href="#icon-' + (r.kind === 'agent' ? 'server' : 'users') + '"/></svg> <span data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                { key: 'why', label: 'Main reasons', sort: r => (r.inputs[0] || {}).description || '', cell: r => r.inputs.slice(0, 2).map(i => '<div class="soc-why">' + aiLevelPill(i.level) + ' <span data-noi18n>' + escapeHtml(i.description || i.rule_id) + '</span></div>').join('') },
+                { key: 'imp', label: 'Importance', cls: 'ai-nowrap', sort: r => ['low', 'normal', 'high', 'critical'].indexOf(r.importance), cell: r => '<span>' + RISK_IMP[r.importance] + '</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showRisk(' + aiRisk.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, aiRisk.rows.length ? 'Nothing matches the filter.' : 'No host or account has a score: no alerts that count in the last days.');
+        }
+
+        function socDelta(r) {
+            const n = Math.round(r.score) - Math.round(r.before);
+            return n > 0 ? '<span class="soc-up">+' + n + '</span>' : n < 0 ? '<span class="soc-down">' + n + '</span>' : '<span class="arx-muted">0</span>';
+        }
+
+        function socSpark(points) {
+            if (points.length < 2) return '<p class="arx-muted">The curve appears after the second computation.</p>';
+            const w = 640, h = 90, t0 = points[0][0], t1 = points[points.length - 1][0] || t0 + 1;
+            const xy = points.map(p => ((p[0] - t0) / Math.max(1, t1 - t0) * w).toFixed(1) + ',' + (h - 4 - p[1] / 100 * (h - 8)).toFixed(1)).join(' ');
+            return '<svg class="soc-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="Score over time"><polyline points="' + xy + '"/></svg>' +
+                '<div class="soc-axis"><span>' + escapeHtml(aiTime(t0).slice(0, 16)) + '</span><span>' + escapeHtml(aiTime(t1).slice(0, 16)) + '</span></div>';
+        }
+
+        async function showRisk(i) {
+            const r = aiRisk.rows[i];
+            if (!r) return;
+            const opt = v => '<option value="' + v + '"' + (r.importance === v ? ' selected' : '') + '>' + RISK_IMP[v] + '</option>';
+            const ctx = r.context.map(c => '<li><span>' + (RISK_WHY[c.code] || c.code) + '</span>' + (c.value ? ' <span class="arx-muted" data-noi18n>' + escapeHtml(c.value) + '</span>' : '') + '</li>').join('');
+            showModal(r.name, '<div class="pack-detail" id="riskDetail">' +
+                '<div class="ai-kv"><span>Score</span><span><b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) + ' ' + socDelta(r) + ' <span class="arx-muted">in 24 hours</span></span>' +
+                '<span>Importance</span><span><select id="riskImp" aria-label="Importance">' + opt('low') + opt('normal') + opt('high') + opt('critical') + '</select> ' +
+                '<button class="btn btn-secondary btn-sm" onclick="saveRiskImportance(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></span></div>' +
+                (ctx ? '<h4 class="pack-h">What raises or lowers it</h4><ul class="soc-list">' + ctx + '</ul>' : '') +
+                '<h4 class="pack-h">Rules behind the score</h4>' + aiGrid('aiRiskInputs', [
+                    { key: 'share', label: 'Part of score', cls: 'ai-num', sort: x => x.share, cell: x => x.share + '%' },
+                    { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: x => Number(x.rule_id) || 0, cell: x => '<span style="font-family:monospace;">' + escapeHtml(x.rule_id) + '</span> ' + aiLevelPill(x.level) },
+                    { key: 'desc', label: 'Description', sort: x => x.description, cell: x => '<span data-noi18n>' + escapeHtml(x.description) + '</span>' },
+                    { key: 'count', label: 'Alerts that day', cls: 'ai-num', sort: x => x.count, cell: x => String(x.count) },
+                    { key: 'habit', label: 'Compared with before', cls: 'ai-nowrap', sort: x => x.habit, cell: x => '<span>' + (RISK_HABIT[x.habit] || x.habit) + '</span>' + (RISK_VERDICT[x.verdict] ? '<br><span class="arx-muted">' + RISK_VERDICT[x.verdict] + '</span>' : '') },
+                    { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: x => x.last, cell: x => escapeHtml(aiTime(x.last)) },
+                ], r.inputs, 'Nothing in the last days.') +
+                '<h4 class="pack-h">The last 30 days</h4><div id="riskHistory"><div class="loading"><div class="spinner"></div>Loading...</div></div></div>',
+                (aiData && aiData.settings.enabled ? '<button class="btn btn-secondary" onclick="newCaseFromRisk(' + i + ')"><svg class="icon"><use href="#icon-folder"/></svg><span>Open a case</span></button>' : '') +
+                (aiData && aiData.settings.enabled && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutRisk(' + i + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const el = document.getElementById('riskHistory');
+            const h = await api('/soc/risk/history?kind=' + encodeURIComponent(r.kind) + '&name=' + encodeURIComponent(r.name));
+            if (el && el.isConnected) el.innerHTML = h && h.points ? socSpark(h.points) : '<div class="alert alert-error">' + escapeHtml((h && h.error) || 'Failed to load') + '</div>';
+        }
+
+        async function saveRiskImportance(i) {
+            const r = aiRisk.rows[i], v = document.getElementById('riskImp').value;
+            const d = await api('/soc/risk/importance', 'POST', { kind: r.kind, name: r.name, importance: v });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            aiRisk = d;
+            showToast('Saved', 'success');
+            if (aiView === 'risk') drawAIRisk();
+        }
+
+        function askAboutRisk(i) {
+            const r = aiRisk.rows[i], host = r.kind === 'agent';
+            const q = { 'zh-TW': (host ? '主機 ' : '帳號 ') + r.name + ' 的風險分數為什麼是 ' + Math.round(r.score) + ' 分？請查相關告警，說明最該先確認什麼。',
+                        ja: (host ? 'ホスト ' : 'アカウント ') + r.name + ' のリスクスコアが ' + Math.round(r.score) + ' なのはなぜですか。関連するアラートを調べ、最初に確認すべきことを説明してください。' }[aiLang()] ||
+                'Why does the ' + (host ? 'host ' : 'account ') + r.name + ' have a risk score of ' + Math.round(r.score) + '? Look at the alerts behind it and say what to check first.';
+            aiCaseFollowups = [q];
+            aiAskInChat(0);
+        }
+
+        // ---- Monitoring gaps (v1.68.0): logs that stopped, agents that are away, checks that do not run ----
+        const GAP_SEV = { high: ['High', 'pp-p1'], medium: ['Medium', 'pp-p3'], low: ['Low', 'pp-p4'] };
+        const GAP_WHAT = {
+            log_silent: ['No events from this log', 'It had events in the same hours of the previous days. Check that the program still writes it, that the path is right, and that the agent may read it.'],
+            log_low: ['Far fewer events than usual', 'Less than 5% of the same hours of the previous days.'],
+            log_drops: ['Events could not be sent', 'The agent read them but could not pass them on: its queue was full. Collect less, or raise the queue size.'],
+            no_alerts: ['Still collected, but no longer alerts', 'Events arrive, yet no rule matches any more as it did at these hours. An update may have changed the log format: test a line in the Rules tab.'],
+            agent_offline: ['Agent is disconnected', 'Nothing on this host is monitored now.'],
+            agent_never: ['Agent never connected', 'It was registered, but never reported. Check its address, key and version, or remove it.'],
+            queue_full: ['Agent queue was full', 'Events may have been lost in the last 24 hours.'],
+            node_silent: ['Manager node writes no alerts', 'No alert of this node reached the indexer for more than 30 minutes. Check its analysisd, Filebeat and disk.'],
+            mail_failed: ['Alert mails were not delivered', 'jt-alert-digest reported failures in the last 24 hours.'],
+            list_old: ['Threat list is out of date', 'The update job of the pack has not changed it for days.'],
+            ai_failing: ['AI analyses fail', 'More than half of the analyses of the last 24 hours ended in an error.'],
+            response_failed: ['Responses were not carried out', 'An agent refused, did not report, or did not lift a response in the last 24 hours.'] };
+        const GAP_PROOF = { events: 'Collected events', both: 'Collected events and alerts', alerts: 'Alerts', agents: 'Agent list', files: 'Files on this manager', records: 'Records of this tool' };
+
+        async function renderAIGaps(force) {
+            const d = await socLoad('gaps', '/soc/health', force, 'Reading what every agent collects; this can take half a minute...');
+            if (d) { aiGaps = d; drawAIGaps(); }
+        }
+
+        function drawAIGaps() {
+            const box = document.getElementById('aiContent'), d = aiGaps;
+            const lead = '<div class="alert alert-info"><b>Monitoring gaps.</b> <span>No alerts can mean that nothing happened, or that a log no longer arrives. This compares what every agent collects now with the same hours of the previous days, and checks agents, queues, threat lists and responses.</span></div>';
+            if (!d.refreshed) {
+                box.innerHTML = lead + '<div class="alert alert-warning">This reads the indexer: set up the read-only indexer connection under Settings first.</div>' + socSettingsBtn();
+                return;
+            }
+            const warn = [];
+            if (!d.account) warn.push('<span>There is no AI service account, so the logs are only read when someone presses Check again. Create the account under Settings to have them read every hour.</span>');
+            if (d.history_days !== null && d.history_days < d.min_days) warn.push('<span>Logs that stopped are recognised after 3 days of readings. Days read so far:</span> ' + d.history_days);
+            d.skipped.forEach(s => warn.push(s.why === 'no_answer'
+                ? '<span>These agents did not answer in time, so their logs were not read this time:</span> <span data-noi18n>' + escapeHtml((s.agents || []).join(', ') + (s.count > (s.agents || []).length ? ' +' + (s.count - s.agents.length) : '')) + '</span>'
+                : s.why === 'no_account' ? '<span>The agent list and the logs were not read: no account for it.</span>'
+                : '<span>One check could not run, so the list may be incomplete:</span> <span data-noi18n>' + escapeHtml(s.error || '') + '</span>'));
+            const n = d.rows.filter(r => r.expected).length;
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', d.counts.high, 'High', '<span>something is not monitored now</span>', 'eye') +
+                arxKpi('k-quar', d.counts.medium, 'Medium', '<span>partly lost, or a check that fails</span>', 'eye') +
+                arxKpi('k-blk', d.counts.low, 'Low', '<span>away for more than 30 days</span>', 'eye') +
+                arxKpi('k-on', n, 'Expected', '<span>marked by a person, for some days</span>', 'check') + '</div>';
+            const f = aiGapFilter, opt = (v, t) => '<option value="' + v + '"' + (f.sev === v ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="gapSev" aria-label="Severity" onchange="aiGapFilter.sev=this.value;gapGrid()">' + opt('', 'Every severity') + opt('high', 'High') + opt('medium', 'Medium') + opt('low', 'Low') + '</select>' +
+                '<input type="text" id="gapSearch" placeholder="Agent or log" value="' + escapeHtml(f.q) + '" oninput="aiGapFilter.q=this.value;gapGrid()">' +
+                '<label class="soc-check"><input type="checkbox" id="gapAll"' + (f.all ? ' checked' : '') + ' onchange="aiGapFilter.all=this.checked;gapGrid()"> <span>Show expected ones too</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIGaps(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Check again</span></button></div>';
+            box.innerHTML = lead + warn.map(w => '<div class="alert alert-warning">' + w + '</div>').join('') + kpis +
+                aiCard('What is not seen', tools + '<div id="gapGrid"></div><div class="pp-note"><span>Checked</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Every hour in the background.</span></div>', 'eye');
+            gapGrid();
+        }
+
+        function gapDetail(r) {
+            const x = r.data || {}, out = [];
+            if (x.last) out.push('<span>Last:</span> ' + escapeHtml(aiTime(x.last)));
+            if (x.usual !== undefined && x.usual !== null) out.push('<span>In 6 hours:</span> ' + Number(x.now || 0) + ' · <span>usually:</span> ' + Number(x.usual));
+            if (x.count) out.push('<span>How often:</span> ' + Number(x.count) + (x.of ? ' / ' + Number(x.of) : ''));
+            return out.map(o => '<div>' + o + '</div>').join('');
+        }
+
+        function gapGrid() {
+            const el = document.getElementById('gapGrid');
+            if (!el) return;
+            const f = aiGapFilter, q = f.q.trim().toLowerCase();
+            const rows = aiGaps.rows.filter(r => (f.all || !r.expected) && (!f.sev || r.severity === f.sev) && (!q || (r.agent + ' ' + r.source).toLowerCase().indexOf(q) >= 0));
+            el.innerHTML = aiGrid('aiGapGrid', [
+                { key: 'sev', label: 'Severity', cls: 'ai-nowrap', sort: r => ['high', 'medium', 'low'].indexOf(r.severity), cell: r => '<span class="pp-pri ' + GAP_SEV[r.severity][1] + '"><span>' + GAP_SEV[r.severity][0] + '</span></span>' },
+                { key: 'what', label: 'Finding', sort: r => r.code, cell: r => '<b>' + (GAP_WHAT[r.code] || [r.code])[0] + '</b><div class="arx-muted">' + ((GAP_WHAT[r.code] || [])[1] || '') + '</div>' },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => r.agent.toLowerCase(), cell: r => '<span data-noi18n>' + escapeHtml(r.agent) + '</span>' },
+                { key: 'src', label: 'Log or source', sort: r => r.source, cell: r => '<span class="soc-src" data-noi18n>' + escapeHtml(r.source) + '</span>' },
+                { key: 'num', label: 'Numbers', cls: 'ai-nowrap', sort: r => (r.data || {}).last || 0, cell: gapDetail },
+                { key: 'ev', label: 'Seen in', sort: r => r.evidence, cell: r => '<span>' + (GAP_PROOF[r.evidence] || r.evidence) + '</span>' },
+                { key: 'first', label: 'Found on', cls: 'ai-nowrap', sort: r => r.first, cell: r => escapeHtml(aiTime(r.first)) },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => {
+                    const i = aiGaps.rows.indexOf(r);
+                    return r.expected ? '<span title="' + escapeHtml(r.expected.reason || '') + '"><span>Expected until</span> ' + escapeHtml(aiTime(r.expected.until).slice(0, 10)) + ' (' + escapeHtml(r.expected.by || '') + ')</span> ' +
+                        '<button class="btn btn-secondary btn-sm" onclick="saveGapExpected(' + i + ', 0)"><svg class="icon"><use href="#icon-undo"/></svg><span>Show again</span></button>'
+                        : '<button class="btn btn-secondary btn-sm" onclick="gapExpected(' + i + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Expected</span></button>';
+                } },
+            ], rows, aiGaps.rows.length ? 'Nothing matches the filter.' : 'No gaps found by the checks that ran.');
+        }
+
+        function gapExpected(i) {
+            const r = aiGaps.rows[i];
+            showModal('This gap is expected', '<div class="pp-form"><p><b>' + (GAP_WHAT[r.code] || [r.code])[0] + '</b> <span data-noi18n>' + escapeHtml(r.agent + ' ' + r.source) + '</span></p>' +
+                '<p class="pack-lead">It is hidden and not counted until the days are over, for example while a host is switched off on purpose.</p>' +
+                '<div class="soc-form"><label for="gapDays">Days</label><input type="number" id="gapDays" min="1" max="365" value="30">' +
+                '<label for="gapReason">Reason</label><input type="text" id="gapReason" maxlength="300"></div></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveGapExpected(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function saveGapExpected(i, days) {
+            const r = aiGaps.rows[i];
+            const n = days === 0 ? 0 : Number(document.getElementById('gapDays').value);
+            if (days !== 0 && !(Number.isInteger(n) && n >= 1 && n <= 365)) { showToast('Days: a whole number from 1 to 365', 'error'); return; }
+            const d = await api('/soc/health/expected', 'POST', { code: r.code, agent_id: r.agent_id, source: r.source, days: n, reason: days === 0 ? '' : document.getElementById('gapReason').value });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            if (days !== 0) closeModal();
+            aiGaps = d;
+            showToast('Saved', 'success');
+            if (aiView === 'gaps') drawAIGaps();
+        }
+
+        // ---- Case work (v1.68.0): owner, priority, deadlines, tasks, notes, result ----
+        const CASE_STAGE = { 'new': 'Not started', investigating: 'Investigating', containing: 'Containing', recovering: 'Recovering', watching: 'Watching' };
+        const CASE_RESULT = { true_positive: 'Real incident', false_positive: 'False alarm', authorised: 'Authorised activity', duplicate: 'Duplicate', inconclusive: 'Could not be determined' };
+
+        function caseSpan(sec) {
+            if (sec === null || sec === undefined) return '-';
+            const m = Math.round(sec / 60);
+            return m < 120 ? m + ' min' : m < 2880 ? (m / 60).toFixed(1) + ' h' : (m / 1440).toFixed(1) + ' d';
+        }
+
+        function caseDue(c) {
+            if (c.status !== 'open') return c.closed ? '<span class="arx-muted">' + escapeHtml(aiTime(c.closed)) + '</span>' : '';
+            const take = !c.acked, t = take ? c.ack_due : c.close_due, late = take ? c.ack_overdue : c.close_overdue;
+            return '<span class="' + (late || c.close_overdue ? 'pp-late' : '') + '"><span>' + (take ? 'Take by' : 'Close by') + '</span> ' + escapeHtml(aiTime(t).slice(0, 16)) + (late || c.close_overdue ? ' · <span>Overdue</span>' : '') + '</span>';
+        }
+
+        async function loadCaseStats() {
+            const el = document.getElementById('caseStats');
+            if (!el) return;
+            const s = await api('/ai/cases/stats');
+            if (!el.isConnected) return;
+            if (!s || s.error) { el.innerHTML = '<div class="alert alert-error">' + escapeHtml((s && s.error) || 'Failed to load') + '</div>'; return; }
+            aiCaseSla = s.sla;
+            const one = (label, v, cls) => '<span class="soc-stat"><span>' + label + '</span> <b class="' + (cls || '') + '">' + escapeHtml(String(v)) + '</b></span>';
+            el.innerHTML = one('Open cases', s.open) + one('Without an owner', s.no_owner) + one('Past a deadline', s.overdue, s.overdue ? 'pp-late' : '') +
+                one('Closed in 30 days', s.closed) + one('Typical time to take', caseSpan(s.take)) + one('Typical time to close', caseSpan(s.close));
+        }
+        let aiCaseSla = null;
+
+        function caseSlaDialog() {
+            const s = aiCaseSla || {};
+            const row = p => '<label>' + ppPri(p) + '</label><input type="number" id="slaTake' + p + '" aria-label="Minutes to take, priority ' + p + '" min="1" value="' + escapeHtml(String((s[p] || [])[0] || '')) + '">' +
+                '<input type="number" id="slaClose' + p + '" aria-label="Hours to close, priority ' + p + '" min="1" value="' + escapeHtml(String(Math.round(((s[p] || [])[1] || 0) / 6) / 10 || '')) + '" step="0.5">';
+            showModal('Deadlines of cases', '<div class="pp-form"><p class="pack-lead">Counted from when a case was opened. The priority follows the highest alert level (14 and up is P1, 12 is P2, 10 is P3) until someone sets it.</p>' +
+                '<div class="soc-sla"><span></span><b>Minutes to take it</b><b>Hours to close it</b>' + [1, 2, 3, 4].map(row).join('') + '</div></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveCaseSla()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function saveCaseSla() {
+            const v = id => Number(document.getElementById(id).value), sla = {};
+            [1, 2, 3, 4].forEach(p => { sla[p] = [v('slaTake' + p), Math.round(v('slaClose' + p) * 60)]; });
+            const r = await api('/ai/cases/sla', 'POST', { sla: sla });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            showToast('Saved', 'success');
+            loadCaseStats();
+            loadAICases();
+        }
+
+        function newCaseDialog(title, priority) {
+            showModal('New case', '<div class="soc-form"><label for="caseTitle">Title</label><input type="text" id="caseTitle" maxlength="300" value="' + escapeHtml(title || '') + '">' +
+                '<label for="casePrio">Priority</label><select id="casePrio">' + [1, 2, 3, 4].map(p => '<option value="' + p + '"' + (p === (priority || 3) ? ' selected' : '') + '>P' + p + '</option>').join('') + '</select>' +
+                '<label for="caseNote">First note</label><textarea id="caseNote" rows="5" maxlength="4000"></textarea></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveNewCase()"><svg class="icon"><use href="#icon-save"/></svg><span>Open the case</span></button>');
+        }
+
+        function newCaseFromRisk(i) {
+            const r = aiRisk.rows[i];
+            newCaseDialog(r.name + ': ' + ((r.inputs[0] || {}).description || ''), { critical: 1, high: 2, medium: 3, low: 4 }[r.band]);
+        }
+
+        async function saveNewCase() {
+            const r = await api('/ai/cases', 'POST', { title: document.getElementById('caseTitle').value, priority: Number(document.getElementById('casePrio').value), note: document.getElementById('caseNote').value });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            showAICase(r.id);
+            loadAICases();
+        }
+
+        function caseWorkHtml(c, w, me) {
+            const open = c.status === 'open', id = Number(c.id), opt = (v, t, cur) => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>';
+            const who = t => '<span class="arx-muted">' + escapeHtml(t.by || '') + ' · ' + escapeHtml(aiTime(t.ts)) + '</span>';
+            const del = t => '<button class="btn btn-sm btn-secondary" title="Delete" aria-label="Delete" onclick="caseDelete(' + id + ',' + Number(t.id) + ')"><svg class="icon"><use href="#icon-trash"/></svg></button>';
+            const form = open ? '<div class="soc-work"><label for="caseOwner">Owner</label><span><input type="text" id="caseOwner" maxlength="64" value="' + escapeHtml(c.owner) + '"> ' +
+                (c.owner !== me ? '<button class="btn btn-sm btn-secondary" onclick="caseChange(' + id + ', { owner: aiCaseMe })"><svg class="icon"><use href="#icon-users"/></svg><span>Take it</span></button>' : '') + '</span>' +
+                '<label for="casePriority">Priority</label><select id="casePriority">' + opt(0, 'By alert level', c.priority_set ? '' : 0) + [1, 2, 3, 4].map(p => opt(p, 'P' + p, c.priority_set ? c.priority : '')).join('') + '</select>' +
+                '<label for="caseStage">Stage</label><select id="caseStage">' + Object.keys(CASE_STAGE).map(k => opt(k, CASE_STAGE[k], c.stage)).join('') + '</select>' +
+                '<span></span><button class="btn btn-sm btn-primary" onclick="caseSaveWork(' + id + ')"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button></div>'
+                : '<div class="ai-kv"><span>Owner</span><span>' + escapeHtml(c.owner || '-') + '</span><span>Result</span><span>' + (CASE_RESULT[c.resolution] || '-') + '</span></div>';
+            return '<h4 class="pack-h">Handling</h4><div class="soc-due">' + ppPri(c.priority) + ' ' + caseDue(c) + '</div>' + form +
+                '<h4 class="pack-h">To do</h4>' + (w.tasks.length ? '<ul class="soc-tasks">' + w.tasks.map(t => '<li class="' + (t.done ? 'done' : '') + '"><label><input type="checkbox"' + (t.done ? ' checked' : '') + (open ? '' : ' disabled') +
+                    ' onchange="caseTask(' + id + ',' + Number(t.id) + ', this.checked)"> <span data-noi18n>' + escapeHtml(t.text) + '</span></label>' + (t.required ? ' <span class="pp-exp">Required</span>' : '') +
+                    (t.owner ? ' <span class="ai-chip" data-noi18n>' + escapeHtml(t.owner) + '</span>' : '') + ' ' + (t.done ? '<span class="arx-muted">' + escapeHtml(t.done_by || '') + ' · ' + escapeHtml(aiTime(t.done)) + '</span>' : who(t)) + (open ? ' ' + del(t) : '') + '</li>').join('') + '</ul>' : '<p class="pack-lead">Nothing to do yet.</p>') +
+                (open ? '<div class="soc-add"><input type="text" id="caseTaskText" maxlength="4000" placeholder="What has to be done"><input type="text" id="caseTaskOwner" maxlength="64" placeholder="Who (optional)">' +
+                    '<label class="soc-check"><input type="checkbox" id="caseTaskReq"> <span>Required before closing</span></label><button class="btn btn-sm btn-secondary" onclick="caseAddTask(' + id + ')"><svg class="icon"><use href="#icon-plus"/></svg><span>Add a task</span></button></div>' : '') +
+                '<h4 class="pack-h">Case notes</h4>' + w.notes.map(n => '<div class="soc-note"><div>' + who(n) + (n.by === me ? ' ' + del(n) : '') + '</div><div class="soc-text" data-noi18n>' + escapeHtml(n.text) + '</div></div>').join('') +
+                '<div class="soc-add"><textarea id="caseNoteText" rows="2" maxlength="4000" placeholder="What was found, decided or done"></textarea><button class="btn btn-sm btn-secondary" onclick="caseAddNote(' + id + ')"><svg class="icon"><use href="#icon-plus"/></svg><span>Add a note</span></button></div>' +
+                (w.history.length ? '<details class="soc-history"><summary>History of this case</summary>' + w.history.map(x => '<div>' + who(x) + ' <span data-noi18n>' + escapeHtml(x.text) + '</span></div>').join('') + '</details>' : '');
+        }
+        let aiCaseMe = '';
+
+        // The dialog is drawn again every two seconds while an investigation runs: what is being typed stays.
+        const CASE_FIELDS = ['caseOwner', 'casePriority', 'caseStage', 'caseTaskText', 'caseTaskOwner', 'caseTaskReq', 'caseNoteText'];
+        let aiCaseTyped = {};
+        document.addEventListener('input', e => { if (e.target && CASE_FIELDS.indexOf(e.target.id) >= 0) aiCaseTyped[e.target.id] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
+        function caseKeepTyped(draw) {
+            const at = document.activeElement, id = at && at.id, pos = id === 'caseNoteText' || id === 'caseTaskText' || id === 'caseOwner' || id === 'caseTaskOwner' ? at.selectionStart : null;
+            const wasOpen = !!document.querySelector('.soc-history[open]');
+            draw();
+            Object.keys(aiCaseTyped).forEach(k => { const el = document.getElementById(k); if (el) { if (el.type === 'checkbox') el.checked = aiCaseTyped[k]; else el.value = aiCaseTyped[k]; } });
+            const h = document.querySelector('.soc-history');
+            if (h && wasOpen) h.open = true;
+            const back = id && CASE_FIELDS.indexOf(id) >= 0 && document.getElementById(id);
+            if (back) { back.focus(); if (pos !== null) back.setSelectionRange(pos, pos); }
+        }
+
+        async function caseSend(id, path, method, body, fields) {
+            const r = await api('/ai/cases/' + id + path, method, body);
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); if (path.indexOf('/tasks/') === 0) drawAICase(id); return; }
+            (fields || []).forEach(f => { delete aiCaseTyped[f]; });
+            await drawAICase(id);
+            loadAICases();
+        }
+        function caseChange(id, change) { caseSend(id, '', 'PATCH', change, ['caseOwner']); }
+        function caseSaveWork(id) {
+            const v = k => document.getElementById(k).value;
+            caseSend(id, '', 'PATCH', { owner: v('caseOwner'), priority: Number(v('casePriority')), stage: v('caseStage') }, ['caseOwner', 'casePriority', 'caseStage']);
+        }
+        function caseAddTask(id) {
+            caseSend(id, '/tasks', 'POST', { text: document.getElementById('caseTaskText').value, owner: document.getElementById('caseTaskOwner').value, required: document.getElementById('caseTaskReq').checked },
+                ['caseTaskText', 'caseTaskOwner', 'caseTaskReq']);
+        }
+        function caseTask(id, item, done) { caseSend(id, '/tasks/' + item, 'POST', { done: done }); }
+        function caseAddNote(id) { caseSend(id, '/notes', 'POST', { text: document.getElementById('caseNoteText').value }, ['caseNoteText']); }
+        async function caseDelete(id, item) {
+            const ok = await showConfirm('Delete this entry? The history keeps that it was there.', true);
+            if (ok) {
+                const r = await api('/ai/cases/' + id + '/items/' + item, 'DELETE');
+                if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
+            }
+            showAICase(id);
+        }
+
+        function closeCaseDialog(id) {
+            showModal('Close the case', '<div class="soc-form"><label for="caseResult">Result</label><select id="caseResult"><option value="">Choose...</option>' +
+                Object.keys(CASE_RESULT).map(k => '<option value="' + k + '">' + CASE_RESULT[k] + '</option>').join('') + '</select>' +
+                '<label for="caseReason">What was found and done</label><textarea id="caseReason" rows="4" maxlength="500"></textarea></div>' +
+                '<p class="pack-lead">It stays in the closed list with your name. New alerts of the same incidents open it again.</p>',
+                '<button class="btn btn-secondary" onclick="showAICase(' + Number(id) + ')"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveCloseCase(' + Number(id) + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Close the case</span></button>');
+        }
+
+        async function saveCloseCase(id) {
+            const result = document.getElementById('caseResult').value;
+            if (!result) { showToast('Choose a result first', 'error'); return; }
+            const r = await api('/ai/cases/' + id + '/state', 'POST', { action: 'close', resolution: result, reason: document.getElementById('caseReason').value });
+            if (!r || r.error) { showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
+            showAICase(id);
+            loadAICases();
+        }
+
+        async function setAICaseState(id, action) {
+            if (action === 'close') { closeCaseDialog(id); return; }
+            const r = await api('/ai/cases/' + id + '/state', 'POST', { action: action });
             const failed = !r || r.error;
             if (failed) showToast((r && r.error) || 'Request failed', 'error', 8000);
-            if (action === 'close') showAICase(id); else drawAICase(id);
+            drawAICase(id);
             if (!failed) loadAICases();
         }
 
@@ -12109,6 +12540,7 @@ HTML_TEMPLATE = '''
                 ['malicious', 'suspicious'].map(v => '<div class="ai-check"><label class="pack-choice"><input type="checkbox" class="aiNotifyVerdict" value="' + v + '"' + (verdicts.indexOf(v) >= 0 ? ' checked' : '') + '><span>' +
                     (v === 'malicious' ? 'An analysis says malicious' : 'An analysis says suspicious') + '</span></label></div>').join('') +
                 aiCheck('aiNotifyCases', n.on_cases !== false, 'A new case, or a closed case that new alerts opened again') +
+                aiCheck('aiNotifyOverdue', !!n.on_overdue, 'A case nobody took, or that is not closed, by its deadline') +
                 aiCheck('aiNotifyResp', n.on_response_problem !== false, 'A response the agent did not report, refused, or did not lift') +
                 '</div><div class="ai-fields">' +
                 aiField('aiNotifyCaseLevel', 'Cases at level at least', '<input type="number" id="aiNotifyCaseLevel" min="0" max="16" value="' + escapeHtml(String(n.case_min_level == null ? 10 : n.case_min_level)) + '">') +
@@ -12142,6 +12574,7 @@ HTML_TEMPLATE = '''
                                        link_base: (document.getElementById('aiNotifyLink') || {}).value || '',
                                        on_proposal: !!(document.getElementById('aiNotifyProposal') || {}).checked, on_verdicts: v,
                                        on_cases: !!(document.getElementById('aiNotifyCases') || {}).checked,
+                                       on_overdue: !!(document.getElementById('aiNotifyOverdue') || {}).checked,
                                        on_response_problem: !!(document.getElementById('aiNotifyResp') || {}).checked,
                                        case_min_level: parseInt((document.getElementById('aiNotifyCaseLevel') || {}).value || '10', 10),
                                        digest_time: ((document.getElementById('aiNotifyDigest') || {}).value || '').trim() } });
@@ -14906,6 +15339,186 @@ _I18N_SCRIPT = r"""
       'KEV': 'KEV',
       'Ubuntu Pro': 'Ubuntu Pro',
       'Patch plan': '修補計畫',
+      'usually:': '平常：',
+      'AI analyses fail': 'AI 分析失敗',
+      'AI: benign': 'AI：無害',
+      'AI: malicious': 'AI：惡意',
+      'Accounts': '帳號',
+      'Accounts: medium or higher': '帳號：中以上',
+      'Add a note': '新增筆記',
+      'Add a task': '新增待辦',
+      'Agent is disconnected': '代理程式已斷線',
+      'Agent list': '代理程式清單',
+      'Agent never connected': '代理程式從未連線',
+      'Agent or log': '代理程式或記錄檔',
+      'Agent queue was full': '代理程式的佇列曾滿',
+      'Alert mails were not delivered': '告警郵件沒有送達',
+      'Alerts that day': '當天告警數',
+      'An agent refused, did not report, or did not lift a response in the last 24 hours.': '過去 24 小時內，有代理程式拒絕執行、沒有回報，或沒有解除回應動作。',
+      'Ask the AI chat': '在 AI 問答提問',
+      'Authorised activity': '經授權的活動',
+      'By alert level': '依告警等級',
+      'Change in 24 h': '24 小時變化',
+      'Checked': '檢查時間',
+      'Choose a result first': '請先選擇結果',
+      'Choose...': '請選擇…',
+      'Close by': '結案期限',
+      'Close the case': '將案件結案',
+      'Closed in 30 days': '30 天內結案',
+      'Collected events': '收集到的事件',
+      'Collected events and alerts': '收集到的事件與告警',
+      'Compared with before': '與過去相比',
+      'Compute again': '重新計算',
+      'Computed': '計算時間',
+      'Computing the scores...': '正在計算分數…',
+      'Containing': '控制中',
+      'Could not be determined': '無法判定',
+      'Counted from when a case was opened. The priority follows the highest alert level (14 and up is P1, 12 is P2, 10 is P3) until someone sets it.': '從案件開立時起算。優先度依最高告警等級決定（14 以上為 P1、12 為 P2、10 為 P3），直到有人自行設定。',
+      'Days': '天數',
+      'Days: a whole number from 1 to 365': '天數：1 到 365 的整數',
+      'Deadline': '期限',
+      'Deadlines': '期限設定',
+      'Deadlines of cases': '案件期限',
+      'Delete this entry? The history keeps that it was there.': '要刪除這一筆嗎？歷程會保留它曾經存在的記錄。',
+      'Duplicate': '重複',
+      'Events arrive, yet no rule matches any more as it did at these hours. An update may have changed the log format: test a line in the Rules tab.': '事件有進來，但不再像這個時段以往那樣命中規則。可能是更新改變了記錄格式：請在「規則」分頁測試一行。',
+      'Events could not be sent': '有事件無法送出',
+      'Events may have been lost in the last 24 hours.': '過去 24 小時內可能遺失了事件。',
+      'Every half hour in the background.': '每半小時在背景更新。',
+      'Every hour in the background.': '每小時在背景更新。',
+      'Every score': '所有分數',
+      'Every severity': '所有嚴重度',
+      'Expected': '預期內',
+      'Expected until': '預期內，直到',
+      'Faces the internet': '對外開放',
+      'False alarm': '誤報',
+      'Far fewer events than usual': '事件遠少於平常',
+      'Far more than usual': '遠多於平常',
+      'Files on this manager': '這台 Manager 上的檔案',
+      'Finding': '發現',
+      'First note': '第一則筆記',
+      'First time in 14 days': '14 天內首次出現',
+      'Found on': '發現時間',
+      'Handling': '處理',
+      'Has a vulnerability on CISA KEV that can be patched': '有 CISA KEV 清單上、可以修補的弱點',
+      'History of this case': '此案件的歷程',
+      'Host or account': '主機或帳號',
+      'Host, account or rule': '主機、帳號或規則',
+      'Hosts': '主機',
+      'Hosts and accounts': '主機與帳號',
+      'Hosts: critical': '主機：嚴重',
+      'Hosts: high': '主機：高',
+      'Hosts: medium': '主機：中',
+      'Hours to close it': '結案時限（小時）',
+      'Importance': '重要性',
+      'In 6 hours:': '6 小時內：',
+      'Investigating': '調查中',
+      'It had events in the same hours of the previous days. Check that the program still writes it, that the path is right, and that the agent may read it.': '前幾天的同一時段都有事件。請確認程式仍在寫入、路徑正確，且代理程式有權限讀取。',
+      'It is hidden and not counted until the days are over, for example while a host is switched off on purpose.': '在天數到期前會隱藏且不計入，例如主機刻意關機期間。',
+      'It stays in the closed list with your name. New alerts of the same incidents open it again.': '案件會連同你的名字留在已結案清單。同一批事件若有新告警，案件會重新開啟。',
+      'It was registered, but never reported. Check its address, key and version, or remove it.': '已註冊但從未回報。請檢查位址、金鑰與版本，或將它移除。',
+      'Last:': '最後：',
+      'Less than 5% of the same hours of the previous days.': '不到前幾天同一時段的 5%。',
+      'Log or source': '記錄檔或來源',
+      'Logs that stopped are recognised after 3 days of readings. Days read so far:': '讀取滿 3 天後才能判斷哪些記錄中斷。目前已讀取天數：',
+      'Main reasons': '主要原因',
+      'Manager node writes no alerts': 'Manager 節點沒有寫入告警',
+      'Marked as most important': '標示為最重要',
+      'Case notes': '案件筆記',
+      'Less important': '較不重要',
+      'Most important': '最重要',
+      'Marked as important': '標示為重要',
+      'Marked as less important': '標示為較不重要',
+      'Minutes to take it': '接手時限（分鐘）',
+      'Monitoring gaps': '監控盲點',
+      'Monitoring gaps.': '監控盲點。',
+      'More than half of the analyses of the last 24 hours ended in an error.': '過去 24 小時的分析有超過一半以錯誤結束。',
+      'New case': '新案件',
+      'No alert of this node reached the indexer for more than 30 minutes. Check its analysisd, Filebeat and disk.': '超過 30 分鐘沒有這個節點的告警送達 indexer。請檢查它的 analysisd、Filebeat 與磁碟。',
+      'No alerts can mean that nothing happened, or that a log no longer arrives. This compares what every agent collects now with the same hours of the previous days, and checks agents, queues, threat lists and responses.': '沒有告警可能代表平安無事，也可能是記錄已經收不到。這裡比較每台代理程式現在與前幾天同一時段收集到的量，並檢查代理程式、佇列、威脅清單與回應動作。',
+      'No events from this log': '這份記錄沒有事件',
+      'No gaps found by the checks that ran.': '已執行的檢查沒有發現盲點。',
+      'No host or account has a score: no alerts that count in the last days.': '沒有主機或帳號有分數：最近幾天沒有列入計算的告警。',
+      'Nobody': '無人',
+      'Normal': '一般',
+      'Not enough days to compare': '天數不足，無法比較',
+      'Not started': '尚未開始',
+      'Nothing in the last days.': '最近幾天沒有資料。',
+      'Nothing on this host is monitored now.': '這台主機目前完全沒有受到監控。',
+      'Nothing to do yet.': '尚無待辦。',
+      'Now and then': '偶爾出現',
+      'Numbers': '數據',
+      'One check could not run, so the list may be incomplete:': '有一項檢查無法執行，清單可能不完整：',
+      'Open a case': '開立案件',
+      'Open the case': '開立案件',
+      'Owner': '負責人',
+      'Part of score': '占分數比例',
+      'Past a deadline': '已逾期',
+      'Reading what every agent collects; this can take half a minute...': '正在讀取每台代理程式的收集狀況，可能需要半分鐘…',
+      'Real incident': '真實事件',
+      'Records of this tool': '本工具的記錄',
+      'Recovering': '復原中',
+      'Required before closing': '結案前必須完成',
+      'Responses were not carried out': '回應動作沒有執行',
+      'Risk': '風險',
+      'Risk.': '風險。',
+      'Rules behind the score': '分數來自哪些規則',
+      'Score': '分數',
+      'Score over time': '分數變化',
+      'Seen in': '依據',
+      'Seen on several hosts in one day': '一天內出現在多台主機',
+      'Several ATT&CK tactics in one day': '一天內出現多種 ATT&CK 戰術',
+      'Show again': '重新顯示',
+      'Show expected ones too': '也顯示預期內的項目',
+      'Stage': '階段',
+      'Still collected, but no longer alerts': '仍有收集，但不再產生告警',
+      'Take by': '接手期限',
+      'Take it': '由我接手',
+      'The agent list and the logs were not read: no account for it.': '沒有可用的帳號，因此未讀取代理程式清單與記錄。',
+      'The agent read them but could not pass them on: its queue was full. Collect less, or raise the queue size.': '代理程式讀到了事件但送不出去，因為佇列已滿。請減少收集量，或提高佇列大小。',
+      'The curve appears after the second computation.': '第二次計算後才會出現曲線。',
+      'The indexer holds alerts of fewer than 5 days: what is usual on a host is not known yet, so the scores are higher than they will be.': 'indexer 內的告警不到 5 天，還不知道各主機的常態，所以分數會比日後偏高。',
+      'The last 30 days': '最近 30 天',
+      'The scores are computed from the alerts in the indexer: set up the read-only indexer connection under Settings first.': '分數由 indexer 內的告警計算：請先在「設定」建立唯讀的 indexer 連線。',
+      'The update job of the pack has not changed it for days.': '套件的更新排程已經好幾天沒有更新它。',
+      'There is no AI service account, so the logs are only read when someone presses Check again. Create the account under Settings to have them read every hour.': '沒有 AI 服務帳號，所以只有在有人按「重新檢查」時才會讀取。請在「設定」建立帳號，即可每小時自動讀取。',
+      'These agents did not answer in time, so their logs were not read this time:': '這些代理程式沒有及時回應，這次沒有讀到它們的記錄：',
+      'This gap is expected': '此盲點在預期內',
+      'This reads the indexer: set up the read-only indexer connection under Settings first.': '這裡需要讀取 indexer：請先在「設定」建立唯讀的 indexer 連線。',
+      'Threat list is out of date': '威脅清單過期',
+      'How often:': '次數：',
+      'To do': '待辦',
+      'Typical time to close': '一般結案時間',
+      'Typical time to take': '一般接手時間',
+      'Usual here': '此處常見',
+      'Watching': '觀察中',
+      'What has to be done': '需要做什麼',
+      'What is not seen': '看不到的部分',
+      'What raises or lowers it': '影響分數的因素',
+      'What was found and done': '查到什麼、做了什麼',
+      'What was found, decided or done': '查到、決定或完成的事',
+      'Which host or account needs attention first, from 0 to 100. A program computes the score from the alerts of the last days by fixed rules, not a language model: level, how recent, whether the rule is usual there, what an analysis said, and the importance you set. Closed incidents and known benign activity do not count.': '哪台主機或哪個帳號最需要先處理，以 0 到 100 分表示。分數由程式依固定規則從最近幾天的告警算出，不是語言模型：等級、多久以前、該規則在那裡是否常見、分析的判斷，以及你設定的重要性。已結案的事件與已知無害的活動不計入。',
+      'Who (optional)': '由誰處理（選填）',
+      'Without an owner': '無負責人',
+      'away for more than 30 days': '離線超過 30 天',
+      'in 24 hours': '24 小時內',
+      'marked by a person, for some days': '由人員標示，持續數天',
+      'partly lost, or a check that fails': '部分遺失，或檢查失敗',
+      'score 35 or more': '35 分以上',
+      'score 35 to 59': '35 到 59 分',
+      'score 60 to 79': '60 到 79 分',
+      'score 80 or more': '80 分以上',
+      'something is not monitored now': '目前有東西沒受到監控',
+      'A case nobody took, or that is not closed, by its deadline': '案件逾時無人接手或未結案',
+      'A title of 1 to 300 characters': '標題需為 1 到 300 個字元',
+      'Note: write something first': '請先輸入筆記內容',
+      'Task: write something first': '請先輸入待辦內容',
+      'The case is closed: open it again first': '案件已結案，請先重新開啟',
+      'The case is closed already': '案件已經結案',
+      'The case is open already': '案件已經是開啟狀態',
+      'Deadlines must be whole numbers of minutes': '期限必須是整數分鐘',
+      'Deadlines: 1 minute to 1 year, and the time to take a case not longer than the time to close it': '期限需在 1 分鐘到 1 年之間，且接手時限不得長於結案時限',
+      'This finding is no longer there': '這項發現已不存在',
       'Reading the vulnerability state...': '讀取弱點狀態中…',
       'Patch plan.': '修補計畫。',
       'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh 找到有弱點、而且已經有修正版的套件，每台主機每個套件一列，依該更新的順序排列：在 CISA「已知被利用弱點」清單上的 CVE，或對外主機上的嚴重弱點優先。每一列都有要升到的版本與要執行的指令；這裡不會安裝任何東西。更新後，該列會在下一次重新整理（每小時，代理程式送出新的套件清單後）移到「已更新」。',
@@ -16800,6 +17413,186 @@ _I18N_SCRIPT = r"""
       'KEV': 'KEV',
       'Ubuntu Pro': 'Ubuntu Pro',
       'Patch plan': 'パッチ計画',
+      'usually:': '通常：',
+      'AI analyses fail': 'AI 分析が失敗しています',
+      'AI: benign': 'AI：無害',
+      'AI: malicious': 'AI：悪意あり',
+      'Accounts': 'アカウント',
+      'Accounts: medium or higher': 'アカウント：中以上',
+      'Add a note': 'メモを追加',
+      'Add a task': 'タスクを追加',
+      'Agent is disconnected': 'エージェントが切断されています',
+      'Agent list': 'エージェント一覧',
+      'Agent never connected': 'エージェントが一度も接続していません',
+      'Agent or log': 'エージェントまたはログ',
+      'Agent queue was full': 'エージェントのキューが満杯になりました',
+      'Alert mails were not delivered': 'アラートメールが届いていません',
+      'Alerts that day': 'その日のアラート数',
+      'An agent refused, did not report, or did not lift a response in the last 24 hours.': '過去 24 時間に、エージェントが対応を拒否した、報告しなかった、または解除しなかったものがあります。',
+      'Ask the AI chat': 'AI チャットに質問',
+      'Authorised activity': '許可された活動',
+      'By alert level': 'アラートレベルに従う',
+      'Change in 24 h': '24 時間の変化',
+      'Checked': '確認日時',
+      'Choose a result first': '先に結果を選んでください',
+      'Choose...': '選択してください…',
+      'Close by': '完了期限',
+      'Close the case': 'ケースを完了する',
+      'Closed in 30 days': '30 日間の完了数',
+      'Collected events': '収集したイベント',
+      'Collected events and alerts': '収集したイベントとアラート',
+      'Compared with before': '以前との比較',
+      'Compute again': '再計算',
+      'Computed': '計算日時',
+      'Computing the scores...': 'スコアを計算しています…',
+      'Containing': '封じ込め中',
+      'Could not be determined': '判定できず',
+      'Counted from when a case was opened. The priority follows the highest alert level (14 and up is P1, 12 is P2, 10 is P3) until someone sets it.': 'ケースを開いた時点から数えます。優先度は誰かが設定するまで、最も高いアラートレベルに従います（14 以上は P1、12 は P2、10 は P3）。',
+      'Days': '日数',
+      'Days: a whole number from 1 to 365': '日数：1 から 365 の整数',
+      'Deadline': '期限',
+      'Deadlines': '期限の設定',
+      'Deadlines of cases': 'ケースの期限',
+      'Delete this entry? The history keeps that it was there.': 'この項目を削除しますか。履歴には存在した記録が残ります。',
+      'Duplicate': '重複',
+      'Events arrive, yet no rule matches any more as it did at these hours. An update may have changed the log format: test a line in the Rules tab.': 'イベントは届いていますが、この時間帯に以前のようにルールに一致しなくなりました。更新でログ形式が変わった可能性があります。「ルール」タブで 1 行試してください。',
+      'Events could not be sent': '送信できなかったイベントがあります',
+      'Events may have been lost in the last 24 hours.': '過去 24 時間にイベントが失われた可能性があります。',
+      'Every half hour in the background.': '30 分ごとにバックグラウンドで更新します。',
+      'Every hour in the background.': '1 時間ごとにバックグラウンドで更新します。',
+      'Every score': 'すべてのスコア',
+      'Every severity': 'すべての重大度',
+      'Expected': '想定内',
+      'Expected until': '想定内の期限',
+      'Faces the internet': 'インターネットに公開',
+      'False alarm': '誤検知',
+      'Far fewer events than usual': 'イベントが通常より大幅に少ない',
+      'Far more than usual': '通常より大幅に多い',
+      'Files on this manager': 'このマネージャー上のファイル',
+      'Finding': '検出内容',
+      'First note': '最初のメモ',
+      'First time in 14 days': '14 日間で初めて',
+      'Found on': '検出日時',
+      'Handling': '対応',
+      'Has a vulnerability on CISA KEV that can be patched': 'CISA KEV に掲載され、修正可能な脆弱性がある',
+      'History of this case': 'このケースの履歴',
+      'Host or account': 'ホストまたはアカウント',
+      'Host, account or rule': 'ホスト、アカウント、ルール',
+      'Hosts': 'ホスト',
+      'Hosts and accounts': 'ホストとアカウント',
+      'Hosts: critical': 'ホスト：重大',
+      'Hosts: high': 'ホスト：高',
+      'Hosts: medium': 'ホスト：中',
+      'Hours to close it': '完了までの時間',
+      'Importance': '重要度',
+      'In 6 hours:': '6 時間で：',
+      'Investigating': '調査中',
+      'It had events in the same hours of the previous days. Check that the program still writes it, that the path is right, and that the agent may read it.': '過去数日の同じ時間帯にはイベントがありました。プログラムが書き込みを続けているか、パスが正しいか、エージェントに読み取り権限があるかを確認してください。',
+      'It is hidden and not counted until the days are over, for example while a host is switched off on purpose.': '日数が過ぎるまで非表示になり、件数にも含まれません。たとえばホストを意図的に停止している間に使います。',
+      'It stays in the closed list with your name. New alerts of the same incidents open it again.': 'あなたの名前とともに完了一覧に残ります。同じインシデントに新しいアラートがあると再び開きます。',
+      'It was registered, but never reported. Check its address, key and version, or remove it.': '登録されていますが、一度も報告がありません。アドレス、キー、バージョンを確認するか、削除してください。',
+      'Last:': '最終：',
+      'Less than 5% of the same hours of the previous days.': '過去数日の同じ時間帯の 5% 未満です。',
+      'Log or source': 'ログまたは発生元',
+      'Logs that stopped are recognised after 3 days of readings. Days read so far:': '止まったログは 3 日分の読み取り後に判定できます。これまでの日数：',
+      'Main reasons': '主な理由',
+      'Manager node writes no alerts': 'マネージャーノードがアラートを書き込んでいません',
+      'Marked as most important': '最重要に設定',
+      'Case notes': 'ケースのメモ',
+      'Less important': '重要度低',
+      'Most important': '最重要',
+      'Marked as important': '重要に設定',
+      'Marked as less important': '重要度を低く設定',
+      'Minutes to take it': '担当までの分数',
+      'Monitoring gaps': '監視の空白',
+      'Monitoring gaps.': '監視の空白。',
+      'More than half of the analyses of the last 24 hours ended in an error.': '過去 24 時間の分析の半数以上がエラーで終わりました。',
+      'New case': '新しいケース',
+      'No alert of this node reached the indexer for more than 30 minutes. Check its analysisd, Filebeat and disk.': '30 分以上、このノードのアラートがインデクサーに届いていません。analysisd、Filebeat、ディスクを確認してください。',
+      'No alerts can mean that nothing happened, or that a log no longer arrives. This compares what every agent collects now with the same hours of the previous days, and checks agents, queues, threat lists and responses.': 'アラートがないのは、何も起きていないからとも、ログが届いていないからとも考えられます。各エージェントの現在の収集量を過去数日の同じ時間帯と比べ、エージェント、キュー、脅威リスト、対応も確認します。',
+      'No events from this log': 'このログからイベントが来ていません',
+      'No gaps found by the checks that ran.': '実行した確認では空白は見つかりませんでした。',
+      'No host or account has a score: no alerts that count in the last days.': 'スコアのあるホストやアカウントはありません。ここ数日に対象となるアラートがありません。',
+      'Nobody': 'なし',
+      'Normal': '通常',
+      'Not enough days to compare': '比較に必要な日数がありません',
+      'Not started': '未着手',
+      'Nothing in the last days.': 'ここ数日のデータはありません。',
+      'Nothing on this host is monitored now.': 'このホストは現在まったく監視されていません。',
+      'Nothing to do yet.': 'タスクはまだありません。',
+      'Now and then': 'ときどき',
+      'Numbers': '数値',
+      'One check could not run, so the list may be incomplete:': '実行できなかった確認があり、一覧が不完全な可能性があります：',
+      'Open a case': 'ケースを開く',
+      'Open the case': 'ケースを開く',
+      'Owner': '担当者',
+      'Part of score': 'スコアに占める割合',
+      'Past a deadline': '期限超過',
+      'Reading what every agent collects; this can take half a minute...': '各エージェントの収集状況を読み取っています。30 秒ほどかかることがあります…',
+      'Real incident': '実際のインシデント',
+      'Records of this tool': 'このツールの記録',
+      'Recovering': '復旧中',
+      'Required before closing': '完了前に必須',
+      'Responses were not carried out': '対応が実行されていません',
+      'Risk': 'リスク',
+      'Risk.': 'リスク。',
+      'Rules behind the score': 'スコアの元になったルール',
+      'Score': 'スコア',
+      'Score over time': 'スコアの推移',
+      'Seen in': '根拠',
+      'Seen on several hosts in one day': '1 日に複数のホストで確認',
+      'Several ATT&CK tactics in one day': '1 日に複数の ATT&CK 戦術',
+      'Show again': '再表示',
+      'Show expected ones too': '想定内のものも表示',
+      'Stage': '段階',
+      'Still collected, but no longer alerts': '収集は続いているがアラートが出ない',
+      'Take by': '担当期限',
+      'Take it': '自分が担当',
+      'The agent list and the logs were not read: no account for it.': '使えるアカウントがないため、エージェント一覧とログを読み取っていません。',
+      'The agent read them but could not pass them on: its queue was full. Collect less, or raise the queue size.': 'エージェントは読み取りましたが、キューが満杯で送れませんでした。収集量を減らすか、キューのサイズを上げてください。',
+      'The curve appears after the second computation.': '2 回目の計算後に曲線が表示されます。',
+      'The indexer holds alerts of fewer than 5 days: what is usual on a host is not known yet, so the scores are higher than they will be.': 'インデクサーのアラートが 5 日分に満たず、各ホストの通常の状態がまだ分からないため、スコアは今後より高めに出ます。',
+      'The last 30 days': '過去 30 日間',
+      'The scores are computed from the alerts in the indexer: set up the read-only indexer connection under Settings first.': 'スコアはインデクサーのアラートから計算します。先に「設定」で読み取り専用のインデクサー接続を設定してください。',
+      'The update job of the pack has not changed it for days.': 'パックの更新ジョブが数日間これを更新していません。',
+      'There is no AI service account, so the logs are only read when someone presses Check again. Create the account under Settings to have them read every hour.': 'AI サービスアカウントがないため、「再確認」を押したときだけログを読み取ります。「設定」でアカウントを作成すると、1 時間ごとに読み取ります。',
+      'These agents did not answer in time, so their logs were not read this time:': '次のエージェントは時間内に応答せず、今回はログを読み取れませんでした：',
+      'This gap is expected': 'この空白は想定内',
+      'This reads the indexer: set up the read-only indexer connection under Settings first.': 'インデクサーを読み取ります。先に「設定」で読み取り専用のインデクサー接続を設定してください。',
+      'Threat list is out of date': '脅威リストが古くなっています',
+      'How often:': '回数：',
+      'To do': 'タスク',
+      'Typical time to close': '完了までの標準時間',
+      'Typical time to take': '担当までの標準時間',
+      'Usual here': 'ここでは通常',
+      'Watching': '経過観察中',
+      'What has to be done': '必要な作業',
+      'What is not seen': '見えていないもの',
+      'What raises or lowers it': 'スコアを上下させる要因',
+      'What was found and done': '分かったことと行ったこと',
+      'What was found, decided or done': '分かったこと、決めたこと、行ったこと',
+      'Which host or account needs attention first, from 0 to 100. A program computes the score from the alerts of the last days by fixed rules, not a language model: level, how recent, whether the rule is usual there, what an analysis said, and the importance you set. Closed incidents and known benign activity do not count.': 'どのホストやアカウントを先に確認すべきかを 0 から 100 で示します。スコアは言語モデルではなく、プログラムがここ数日のアラートから固定の規則で計算します。レベル、経過時間、そのルールがそこで通常かどうか、分析の判断、設定した重要度を使います。完了したインシデントと既知の無害な活動は含みません。',
+      'Who (optional)': '担当（任意）',
+      'Without an owner': '担当者なし',
+      'away for more than 30 days': '30 日を超えて不在',
+      'in 24 hours': '24 時間で',
+      'marked by a person, for some days': '担当者が数日間に設定',
+      'partly lost, or a check that fails': '一部が失われた、または確認が失敗',
+      'score 35 or more': '35 点以上',
+      'score 35 to 59': '35～59 点',
+      'score 60 to 79': '60～79 点',
+      'score 80 or more': '80 点以上',
+      'something is not monitored now': '現在監視されていないものがある',
+      'A case nobody took, or that is not closed, by its deadline': '期限までに担当が決まらない、または完了していないケース',
+      'A title of 1 to 300 characters': 'タイトルは 1～300 文字です',
+      'Note: write something first': '先にメモを入力してください',
+      'Task: write something first': '先にタスクを入力してください',
+      'The case is closed: open it again first': 'ケースは完了しています。先に再び開いてください',
+      'The case is closed already': 'ケースはすでに完了しています',
+      'The case is open already': 'ケースはすでに開いています',
+      'Deadlines must be whole numbers of minutes': '期限は分単位の整数で指定してください',
+      'Deadlines: 1 minute to 1 year, and the time to take a case not longer than the time to close it': '期限は 1 分から 1 年の範囲で、担当までの時間は完了までの時間以下にしてください',
+      'This finding is no longer there': 'この検出はすでにありません',
       'Reading the vulnerability state...': '脆弱性の状態を読み込み中…',
       'Patch plan.': 'パッチ計画。',
       'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh が脆弱性を検出し、修正版がすでにあるパッケージを、エージェントとパッケージごとに 1 行で、更新すべき順に並べます。CISA の「悪用が確認された脆弱性」リストにある CVE や、インターネットに面したホストの Critical が先です。各行に到達すべきバージョンと実行するコマンドがあります。ここから何かをインストールすることはありません。更新後、次回の更新時（1 時間ごと、エージェントが新しいパッケージ一覧を送った後）にその行は「更新済み」に移ります。',
@@ -17510,6 +18303,10 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Required tasks are not done: (.*)$/, '必要待辦尚未完成：$1'],
+      [/^Only (.+) can delete this note$/, '只有 $1 可以刪除這則筆記'],
+      [/^Minutes to take, priority (\d)$/, '接手時限（分鐘），優先度 $1'],
+      [/^Hours to close, priority (\d)$/, '結案時限（小時），優先度 $1'],
       [/^Restart failed:\s*([\s\S]+)$/, '重新啟動失敗：$1'],
       [/^Reconnect failed:\s*([\s\S]+)$/, '重新連線失敗：$1'],
       [/^Add to group failed:\s*([\s\S]+)$/, '加入群組失敗：$1'],
@@ -17940,6 +18737,10 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Required tasks are not done: (.*)$/, '必須タスクが完了していません：$1'],
+      [/^Only (.+) can delete this note$/, 'このメモを削除できるのは $1 だけです'],
+      [/^Minutes to take, priority (\d)$/, '担当までの分数、優先度 $1'],
+      [/^Hours to close, priority (\d)$/, '完了までの時間、優先度 $1'],
       [/^Restart failed:\s*([\s\S]+)$/, '再起動に失敗しました：$1'],
       [/^Reconnect failed:\s*([\s\S]+)$/, '再接続に失敗しました：$1'],
       [/^Add to group failed:\s*([\s\S]+)$/, 'グループへの追加に失敗しました：$1'],
@@ -18868,7 +19669,7 @@ class WazuhAPISession:
                 json=data,
                 params=params,
                 verify=self._verify,
-                timeout=60
+                timeout=getattr(self, 'timeout', None) or 60
             )
 
             # Token expired - raise exception so it propagates up
@@ -24997,7 +25798,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 _cases_refreshed['ts'] = time.time()
             except ai_indexer.IndexerError as e:
                 err = str(e)[:300]
-        return jsonify({'cases': ai_cases.list_cases(status, 200), 'error': err})
+        from . import ai_casework
+        limits = ai_casework.sla(settings)
+        return jsonify({'cases': [ai_casework.decorate(c, limits) for c in ai_cases.list_cases(status, 200)], 'error': err})
 
     @app.route('/api/ai/cases/<cid>', methods=['GET'])
     @login_required
@@ -25020,13 +25823,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         for i in inv:
             if i['status'] == 'running':
                 i['live'] = ai_investigate.live(i['id'])
-        return jsonify({'case': case, 'timeline': tl, 'investigations': inv, 'error': err,
-                        'hash_names': ai_cases.hash_names(case)})
+        from . import ai_casework
+        return jsonify({'case': ai_casework.decorate(case), 'timeline': tl, 'investigations': inv, 'error': err,
+                        'hash_names': ai_cases.hash_names(case), 'work': ai_casework.items(case['id']), 'user': get_current_user()})
 
     @app.route('/api/ai/cases/<cid>/state', methods=['POST'])
     @login_required
     def ai_case_state(cid):
-        from . import ai_cases, ai_store
+        from . import ai_casework, ai_store
         _settings, fail = _ai_on()
         if fail:
             return fail
@@ -25035,9 +25839,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         if not str(cid).isdigit() or action not in ('close', 'reopen'):
             return jsonify({'error': 'Bad request'}), 400
         user = get_current_user()
-        if not ai_cases.set_state(int(cid), 'closed' if action == 'close' else 'open', user, str(data.get('reason') or '')):
-            return jsonify({'error': 'Not found'}), 404
-        ai_store.audit(user, 'case_' + action, {'case': int(cid), 'reason': str(data.get('reason') or '')[:200]})
+        reason, result = str(data.get('reason') or '')[:500], str(data.get('resolution') or '')
+        try:
+            if action == 'close':
+                ai_casework.close(int(cid), user, result, reason)
+            else:
+                ai_casework.reopen(int(cid), user)
+        except ai_casework.CaseError as e:
+            return jsonify({'error': str(e)}), 404 if str(e) == 'Not found' else 409
+        ai_store.audit(user, 'case_' + action, {'case': int(cid), 'reason': reason[:200], 'resolution': result})
         return jsonify({'success': True})
 
     @app.route('/api/ai/cases/<cid>/investigate', methods=['POST'])
@@ -30308,6 +31118,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ai_store.audit(get_current_user(), action, detail)
 
     from types import SimpleNamespace
+    from . import ai_service, soc_routes
+    soc_routes.register(app, SimpleNamespace(
+        login_required=login_required, user=lambda: get_current_user(), api=lambda: get_api_session(), logger=logger,
+        ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load())))
     from . import ai_followup
     ai_followup.register(app, SimpleNamespace(
         login_required=login_required, chat_on=_ai_chat_on, own_conv=_own_conv, user=get_current_user,

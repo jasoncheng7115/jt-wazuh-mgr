@@ -4,6 +4,39 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.68.0 (2026-12-27)
+
+**Which host needs attention first, what is not being monitored, and who is working on what.** Three additions to the AI response tab. The scores and checks are computed by a program with fixed rules; none of them needs a language model.
+
+**Please note before updating**
+
+- Risk scores and monitoring gaps need the read-only indexer connection (AI settings).
+- Logs that stopped are recognised after 3 days of readings. To have the logs read every hour, create the AI service account under Settings; without it they are read only when someone presses "Check again".
+- Open cases from an earlier version get their deadlines counted from the update, so none is overdue at once.
+
+**New: Risk**
+
+- A score from 0 to 100 for every host and account, with the change over 24 hours and a 30-day curve.
+- What counts: the alert level, how long ago, whether the rule is usual on that host, earlier AI analyses, internet-facing hosts, vulnerabilities on CISA KEV that can be patched, several ATT&CK tactics in one day, and an account seen on several hosts. Closed incidents and known benign activity do not count.
+- Every score lists the rules behind it and their share. You can set how important a host or account is, open a case from it, or ask the AI chat about it.
+
+**New: Monitoring gaps**
+
+- On 4.x the agents' own collector statistics are read every hour; on 5.x (beta) the events in the indexer. Each log is compared with the same hours of the previous days, so a host that sleeps at night is not reported.
+- Also found: events an agent could not send, full agent queues, logs that still arrive but no longer alert, disconnected and never connected agents, manager nodes that write no alerts, outdated threat lists, undelivered alert mails, failing AI analyses, and responses that were not carried out.
+- A finding can be marked as expected for some days. A check that could not run is named, so an incomplete list is not read as "no gaps".
+
+**New: handling cases**
+
+- Owner, priority (from the alert level until someone sets it), stage, tasks, notes and the history of a case. A task can be required before closing.
+- Deadlines to take and to close a case per priority, with an optional notification when one passes (off by default).
+- Closing asks for a result: real incident, false alarm, authorised activity, duplicate, or could not be determined.
+- Cases can be opened by hand. The page shows how many are open, without an owner or past a deadline, and how long taking and closing usually take.
+
+**AI chat**
+
+- Three new read-only tools: `risk_ranking`, `monitoring_gaps` and `cases`. The model explains the computed results; it does not compute scores of its own.
+
 ## v1.67.0 (2026-12-26)
 
 **Every page, button and field was operated in a real browser on Wazuh 4.x and 5.x, and what did not work was repaired.** Four packs are updated.

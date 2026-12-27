@@ -32,6 +32,7 @@ PYTHONPATH=/tmp/vendor python3 -m unittest discover -s tests
 
 `tests/test_web_ui.py` 涵蓋讀取路徑與資安性質；
 `tests/test_ui_operations.py` 涵蓋**會改動東西**的路由。
+`tests/test_soc.py` 涵蓋風險分數、監控盲點與案件處理；查詢會在一個小型搜尋引擎上實際執行，4.x 告警與 5.x findings 各一次。
 
 | 範圍 | 驗證內容 |
 |---|---|

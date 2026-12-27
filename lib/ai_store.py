@@ -67,6 +67,8 @@ DEFAULTS = {
     'own_addresses': [],          # the site's own public networks, treated as internal (ai_known)
     'patch_exposed': [],          # agent names or groups facing the internet: their patches come first (ai_patch)
     'patch_sla': {},              # days to patch per priority 1-4 (ai_patch.DEFAULT_SLA when empty)
+    'risk_importance': {},        # "agent:name" / "account:name" -> low, high or critical (ai_risk)
+    'case_sla': {},               # minutes to take and to close a case per priority 1-4 (ai_casework.DEFAULT_SLA when empty)
 }
 MAX_NEVER_BLOCK = 200
 MAX_SITE_CONTEXT = 4000
@@ -309,11 +311,14 @@ def _db():
     con.execute('CREATE TABLE IF NOT EXISTS chat_schedule (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, username TEXT, '
                 'llm TEXT, lang TEXT, question TEXT, cron TEXT, recipients TEXT, notify INTEGER, enabled INTEGER, '
                 'created REAL, last_status TEXT, last_error TEXT, last_conversation_id INTEGER, last_run REAL)')
+    con.execute('CREATE TABLE IF NOT EXISTS case_item (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER, kind TEXT, '
+                'ts REAL, by TEXT, text TEXT, owner TEXT, required INTEGER, done REAL, done_by TEXT)')
+    con.execute('CREATE INDEX IF NOT EXISTS case_item_case ON case_item(case_id)')
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
-    _migrate(con)
+    _migrate(con, path)
     return con
 
 
@@ -555,19 +560,28 @@ _MSG_EXTRA = (('calls', 'TEXT'), ('chart_ideas', 'TEXT'), ('truncated', 'INTEGER
               ('llm', 'TEXT'), ('notes', 'TEXT'))
 _STATE_EXTRA = (('basis', 'TEXT'),)
 _PROP_EXTRA = (('verify', 'TEXT'),)
-_CASE_EXTRA = (('note', 'TEXT'), ('source', 'TEXT'))        # a case made from a conversation
+_CASE_EXTRA = (('note', 'TEXT'), ('source', 'TEXT'),        # a case made from a conversation
+               # case work (ai_casework): who, how urgent, since when, how it ended
+               ('owner', 'TEXT'), ('priority', 'INTEGER'), ('stage', 'TEXT'), ('opened', 'REAL'), ('acked', 'REAL'),
+               ('closed', 'REAL'), ('resolution', 'TEXT'), ('warned', 'TEXT'))
 _migrated = set()
 _migrate_lock = threading.Lock()
 
 
-def _migrate(con) -> None:
-    path = os.path.join(data_dir(), 'ai.db')
-    if path in _migrated:
+def _migrate(con, path: str) -> None:
+    """Once per database file: `path` is the file that `con` opened, and a file made anew counts as another."""
+    try:
+        st = os.stat(path)
+        key = (path, st.st_dev, st.st_ino)
+    except OSError:
+        key = None
+    if key in _migrated:
         return
     with _migrate_lock:         # the scheduler and the first request may both be first
-        if path not in _migrated:
+        if key not in _migrated:
             _add_columns(con)
-            _migrated.add(path)
+            if key:
+                _migrated.add(key)
 
 
 def _add_columns(con) -> None:
@@ -577,6 +591,8 @@ def _add_columns(con) -> None:
         for name, typ in cols:
             if name not in have:
                 con.execute('ALTER TABLE %s ADD COLUMN %s %s' % (table, name, typ))
+                if (table, name) == ('ai_case', 'opened'):      # cases from before deadlines: they start counting now
+                    con.execute("UPDATE ai_case SET opened=? WHERE status='open'", (time.time(),))
     con.commit()
 
 
@@ -590,7 +606,6 @@ def _write(sql: str, args: tuple):
     with _lock:
         con = _db()
         try:
-            _migrate(con)
             cur = con.execute(sql, args)
             con.commit()
             return cur.lastrowid if cur.lastrowid else cur.rowcount
@@ -598,11 +613,21 @@ def _write(sql: str, args: tuple):
             con.close()
 
 
+def ensure(*statements) -> None:
+    """CREATE ... IF NOT EXISTS statements of a module that keeps its own tables."""
+    with _lock:
+        con = _db()
+        try:
+            for sql in statements:
+                con.execute(sql)
+            con.commit()
+        finally:
+            con.close()
+
+
 def _read(sql: str, args: tuple) -> list:
     con = _db()
     try:
-        with _lock:
-            _migrate(con)
         return con.execute(sql, args).fetchall()
     finally:
         con.close()
@@ -746,7 +771,6 @@ def chat_prune(days: int) -> int:
     with _lock:
         con = _db()
         try:
-            _migrate(con)
             ids = [r[0] for r in con.execute('SELECT id FROM chat_conv WHERE updated < ? AND pinned_at IS NULL', (cut,))]
             for cid in ids:
                 con.execute('DELETE FROM chat_msg WHERE conv_id=?', (cid,))

@@ -403,7 +403,7 @@ class TestAnalysisRun(AIDirs):
             aid, err = ai_analysis.start(ai_store.load_settings(), srv, 'alice', '5710', '001', 'zh-TW')
             self.assertIsNone(err)
             for _ in range(100):
-                if ai_store.get_analysis(aid)['status'] != 'running':
+                if ai_store.get_analysis(aid)['status'] != 'running' and ai_analysis.live(aid) is None:      # stored first, then the live view goes
                     break
                 time.sleep(0.05)
         a = ai_store.get_analysis(aid)

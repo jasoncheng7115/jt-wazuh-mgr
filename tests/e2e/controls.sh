@@ -26,7 +26,7 @@ run_one() {   # area, major, port
   local server=$!
   for _ in $(seq 180); do
     curl -sf -o /dev/null "http://127.0.0.1:$port/login" && break
-    kill -0 $server 2>/dev/null || break
+    kill -0 $server 2>/dev/null || { echo "FAIL [$name] the mock server did not start (port $port)"; return 1; }
     sleep 1
   done
   docker run --rm --network host -v "$ROOT/tests/e2e:/e2e:ro" -v "$OUT:/out" -e NODE_PATH=/usr/src/app/node_modules \
@@ -46,6 +46,8 @@ pids=()
 for area in $AREAS; do
   for major in $MAJORS; do
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
+    # another program may use a port (dev machines are shared): its page must not be tested instead of ours
+    while (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; do PORT=$((PORT + 1)); done
     run_one "$area" "$major" "$PORT" & pids+=($!)
     PORT=$((PORT + 1))
   done
