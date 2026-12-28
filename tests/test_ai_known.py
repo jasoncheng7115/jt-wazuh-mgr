@@ -240,12 +240,22 @@ class TestRedact(unittest.TestCase):
         for raw, gone in (('GET /api?token=abc123&x=1', 'abc123'), ('zulip_api_key=AbCdEf123 user=bob', 'AbCdEf123'),
                           ('curl --password hunter2 -u bob', 'hunter2'), ('Authorization: Bearer abc.def.ghi', 'abc.def'),
                           ('https://bob:s3cret@host/p', 's3cret'), ('db_password="p w"', 'p w'),
-                          ('X-Api-Key: zzz999', 'zzz999'), ('ghp_' + 'a' * 30, 'a' * 30)):
+                          ('X-Api-Key: zzz999', 'zzz999'), ('ghp_' + 'a' * 30, 'a' * 30),
+                          ('X-Acme-Ticket: q7Hd81kd', 'q7Hd81kd'), ('T=1abc2def3ghi4jkl5mno6pqr7stu; curl -u $T:token', '1abc2def3'),
+                          ('curl -u 1abc2def3ghi4jkl5mno6pqr7stu:token x', '1abc2def3'), ("sed 's/Hunter2!x/***/g'", 'Hunter2!x')):
             self.assertNotIn(gone, r(raw), raw)
             self.assertIn('***', r(raw), raw)
         for keep in ('audit key="wazuh_fim" exe="/usr/bin/x"', 'srcip=1.2.3.4 dstport=51820', '"passwordLastSet":"%%1794"',
-                     'TokenElevationType=%%1936', 'PasswordAuthentication=yes', 'cat /etc/passwd: No such file'):
+                     'TokenElevationType=%%1936', 'PasswordAuthentication=yes', 'cat /etc/passwd: No such file',
+                     'commit=0123456789abcdef0123456789abcdef01234567', "sed 's/a.conf/b.conf/'"):
             self.assertEqual(r(keep), keep)
+
+    def test_long_text_is_read_quickly(self):
+        import time
+        t0 = time.time()
+        for t in ('s/a' * 30000, 'A=' + 'a' * 60000, 'x=a1 ' * 20000, '-u a1' * 15000, 'a1-' * 20000, 'a1_' * 20000, 'a1.' * 20000, 'x-a' * 20000):
+            ai_redact.redact(t)
+        self.assertLess(time.time() - t0, 20)
 
     def test_json_stays_json(self):
         d = json.dumps({'full_log': 'POST /login password=hunter2 {"secret":"s1"}', 'data': {'api_key': 'ZZZ', 'token': '%%1936'}})

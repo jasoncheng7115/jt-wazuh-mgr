@@ -1,0 +1,47 @@
+# Logins other packs and the standard integrations decoded. A 5.x event is decoded by one branch only,
+# so packs5-base/scripts/jt-first-seen.py reads the successful logins from public addresses out of the
+# indexer (definition packs/jt-ioc/v5/first-seen.json; each account and address once a day) and hands
+# them back to the engine with location jt-first-seen. The lookup in decoder/jt-ioc-lookup/0 follows; an
+# address on no list ends in discard_event(), so nothing is stored for ordinary logins. The class is
+# "login", so rules 906050 / 906052 report it like an SSH login.
+#   service.name      the integration that decoded the login (jt-nextcloud, jt-zimbra, ...)
+#   log.file.path     where the login was read
+name: decoder/jt-ioc-logins/0
+enabled: true
+metadata:
+  title: jt-ioc logins of other packs
+  author: Jason Tools
+  description: Successful logins from public addresses that other integrations decoded, for the threat list lookup of the client address.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-first-seen' AND $_tmp_json.jt_first_seen.pack == 'jt-ioc' AND is_string($_tmp_json.jt_first_seen.source_ip)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: jt-ioc
+      - event.provider: jt-first-seen
+      - event.dataset: jt-ioc.logins
+      - event.type: array_append(start)
+      - event.action: logged-in
+      - source.address: $_tmp_json.jt_first_seen.source_ip
+      - _tmp.ioc_shape: login
+  - check: "is_string($_tmp_json.jt_first_seen.user_name)"
+    map:
+      - user.name: $_tmp_json.jt_first_seen.user_name
+      - related.user: array_append($_tmp_json.jt_first_seen.user_name)
+  - check: "is_string($_tmp_json.jt_first_seen.host_hostname)"
+    map:
+      - host.hostname: $_tmp_json.jt_first_seen.host_hostname
+  - check: "is_string($_tmp_json.jt_first_seen.wazuh_integration_name)"
+    map:
+      - service.name: $_tmp_json.jt_first_seen.wazuh_integration_name
+  - check: "is_string($_tmp_json.jt_first_seen.wazuh_protocol_location)"
+    map:
+      - log.file.path: $_tmp_json.jt_first_seen.wazuh_protocol_location
+  - check: "regex_match($source.address, '^(::ffff:)?[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$')"
+    map:
+      - source.ip: "regex_extract($source.address, '^(?:::ffff:)?(.*)$')"
+      - _tmp.ioc_src: $source.ip
+      - _tmp.ioc_srcf: srcip

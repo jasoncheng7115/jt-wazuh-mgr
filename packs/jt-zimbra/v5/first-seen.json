@@ -1,0 +1,44 @@
+{
+ "pack": "jt-zimbra",
+ "index": "wazuh-events-v5-applications",
+ "rules": [
+  {
+   "id": "100838",
+   "match": {
+    "event.module": "zimbra",
+    "tags": "zimbra.login",
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "tags": [
+     "zimbra.admin-class",
+     "zimbra.service-account"
+    ],
+    "event.action": "AdminAuth"
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "network.protocol"
+   ]
+  },
+  {
+   "id": "100897",
+   "match": {
+    "event.module": "zimbra",
+    "tags": "zimbra.delegated-read",
+    "network.direction": "internal"
+   },
+   "key": [
+    "source.user.name",
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "event.action"
+   ]
+  }
+ ]
+}

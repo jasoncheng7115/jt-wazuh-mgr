@@ -1,0 +1,57 @@
+{
+ "pack": "jt-opnsense",
+ "index": "wazuh-events-v5-network-activity",
+ "rules": [
+  {
+   "id": "131536",
+   "match": {
+    "event.dataset": "opnsense.audit",
+    "event.action": "gui-login",
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "user.name": "root"
+   },
+   "key": [
+    "user.name",
+    "source.ip",
+    "host.hostname"
+   ]
+  },
+  {
+   "id": "131529",
+   "match": {
+    "event.dataset": "opnsense.audit",
+    "event.action": "auth-success"
+   },
+   "exclude": {
+    "user.name": "root",
+    "tags": [
+     "opnsense.webgui-service",
+     "opnsense.listed-account"
+    ]
+   },
+   "key": [
+    "user.name",
+    "host.hostname"
+   ],
+   "keep": [
+    "service.name"
+   ]
+  },
+  {
+   "id": "131589",
+   "match": {
+    "event.dataset": "opnsense.ipsec",
+    "event.action": "ipsec-user-login"
+   },
+   "key": [
+    "user.name",
+    "host.hostname"
+   ],
+   "keep": [
+    "network.name"
+   ]
+  }
+ ]
+}

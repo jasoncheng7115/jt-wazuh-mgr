@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.68.0
+# jt-wazuh-mgr v1.69.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.68.0-blue)
+![Version](https://img.shields.io/badge/version-1.69.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -113,6 +113,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **監控盲點**：與前幾天同一時段相比中斷或大減的記錄、因佇列已滿而遺失的事件、仍有收集卻不再告警的記錄、離線的代理程式、停止寫入的 Manager 節點、過期的威脅清單、沒有送達的告警郵件。每小時檢查一次
 - **案件處理**：負責人、優先度、階段、接手與結案期限、待辦（可設為結案前必須完成）、筆記、結案時的結果，以及各花了多少時間。案件由程式歸納，也可以手動開立
 
+### 異常行為、攻擊過程與威脅狩獵
+- **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
+- **攻擊過程**：多台主機上的異常告警，由登入或相同來源連起來時，依時間排成一條過程並標出 ATT&CK 階段。也可以自行追查某個位址、帳號或主機
+- **威脅狩獵**：17 項狩獵每天執行一次，也可隨時執行（憑證遭竊、資安工具被關閉、記錄被清除等）。可以請模型提出狩獵想法，或依您的想法查證；模型只能讀取
+
 ### AI 問答
 - **AI 問答**：用一般的話詢問告警、弱點、資產與 Wazuh 本身的狀態；工具全部唯讀，每次查詢都會列出。回答可以做成看板、告警監控、與先前時段的比較、封鎖清單、案件、適合列印的報告或定期問答。可用相容 OpenAI API 的伺服器，也支援 Claude API（尚未以真正的服務驗證）
 
@@ -162,6 +167,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | syslog 中繼（不能安裝 agent 的設備） | ![Syslog relay](screenshots/22_syslog_relay.png) |
 | 主機與帳號的風險 | ![風險](screenshots/23_risk.png) |
 | 監控盲點 | ![監控盲點](screenshots/24_monitoring_gaps.png) |
+| 異常行為 | ![異常行為](screenshots/26_unusual_behaviour.png) |
+| 攻擊過程 | ![攻擊過程](screenshots/27_attack_paths.png) |
+| 威脅狩獵 | ![威脅狩獵](screenshots/28_threat_hunting.png) |
 | 處理案件 | ![案件](screenshots/25_case.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |
 | 規則套件詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
@@ -180,7 +188,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 可以連線 Wazuh 5.0 的 Manager，在 5.0 使用一段時間之前標示為 **beta**。登入時讀取伺服器版本，介面依版本調整：
 - **5.0 可用：** 代理程式、群組、節點（服務狀態、記錄、`/etc/wazuh-manager/wazuh-manager.conf` 設定）、API 使用者、統計；5.0 新增：**註冊權杖**（建立、列出、撤銷）、**重新載入**代理程式或 Manager、**立即弱點掃描**。
 - **資產清單：** 5.0 只存在 Wazuh indexer；資產清單分頁透過唯讀的 indexer 連線（`/etc/jt-wazuh-mgr/indexer-ai.json`）讀 `wazuh-states-inventory-*`。4.x 照舊使用 API。
-- **5.0 的規則在 indexer 裡：** 規則分頁列出那裡的 Sigma 規則與解碼器，記錄測試可以選擇要測哪個空間。全部規則套件都有 5.x 內容（beta），在規則套件分頁安裝、更新與移除；每次都要輸入 indexer 管理者帳密，只用這一次、不會儲存。少數沒有移植的規則列在各套件的 `v5/PORTING.md`。
+- **5.0 的規則在 indexer 裡：** 規則分頁列出那裡的 Sigma 規則與解碼器，記錄測試可以選擇要測哪個空間。全部規則套件都有 5.x 內容（beta），在規則套件分頁安裝、更新與移除；每次都要輸入 indexer 管理者帳密，只用這一次、不會儲存。少數沒有移植的規則列在各套件的 `v5/PORTING.md`。Wazuh 5.0 無法判斷某件事是否第一次出現，需要的套件由 master 節點上的小程式補上。
 - **AI 應變與 AI 問答**可以在 5.0 使用：讀取 findings（`wazuh-findings-v5-*`）與事件（`wazuh-events-v5-*`）。
 - **5.0 不可用：** CDB 清單、電子郵件告警、代理程式重新連線（Wazuh 5.0 已移除），以及由本工具封鎖位址。5.0 的主動回應要在 Wazuh Dashboard 設定，這裡只能檢視。
 - 以 5.0.0 的 API 規格與一台以權杖註冊代理程式的 5.0.0 單機 Manager 驗證。

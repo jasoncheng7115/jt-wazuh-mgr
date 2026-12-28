@@ -71,7 +71,7 @@ def alerts():
                 'rule': {'id': trigger, 'description': desc}, 'data': {'srcip': ip}}}}}
     web, db = {'id': '001', 'name': 'web-01'}, {'id': '002', 'name': 'db-01'}
     return [
-        ar(3000, '203.0.113.50', db, '906052', 'two days ago'),
+        ar(2860, '203.0.113.50', db, '906052', 'two days ago'),     # inside 48 hours at any time of day
         ar(1800, '203.0.113.30', web, '906052', 'yesterday'),
         ar(180, '192.0.2.11', db, '906039', 'A listed address was served'),
         ar(120, '192.0.2.11', db, '906039', 'A listed address was served', 'delete', rule='652'),

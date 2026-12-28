@@ -1,0 +1,46 @@
+{
+ "pack": "jt-odoo",
+ "index": "wazuh-events-v5-applications",
+ "rules": [
+  {
+   "id": "132306",
+   "match": {
+    "event.dataset": "odoo.log",
+    "event.action": "logged-in",
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "tags": [
+     "odoo.service-account",
+     "odoo.admin",
+     "odoo.builtin-account",
+     "odoo.listed-admin"
+    ]
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "service.target.name"
+   ]
+  },
+  {
+   "id": "132354",
+   "match": {
+    "event.dataset": "odoo.log",
+    "event.action": "http-request",
+    "http.request.method": "POST",
+    "url.path": "/web/database/backup",
+    "network.direction": "internal"
+   },
+   "key": [
+    "source.ip"
+   ],
+   "keep": [
+    "service.target.name",
+    "url.path"
+   ]
+  }
+ ]
+}

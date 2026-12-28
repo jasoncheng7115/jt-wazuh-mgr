@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jason Cheng (Jason Tools)
-"""Routes of the risk centre (ai_risk), the monitoring gaps (ai_health) and case work (ai_casework).
+"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), threat hunting
+(ai_hunt), the monitoring gaps (ai_health) and case work (ai_casework).
 
 `h` gives what the web application has: login_required, user(), api() (the signed-in person's Wazuh API
-session), ai_on() and the logger. Risk and gaps need the indexer connection, not a model; they work with
-the AI switched off."""
+session), ai_on() and the logger. All but the cases and the hunts from a hypothesis need the indexer
+connection, not a model, and work with the AI switched off."""
 from __future__ import annotations
 
 import re
 
 from flask import jsonify, request
 
-from . import ai_cases, ai_casework, ai_health, ai_indexer, ai_risk, ai_store
+from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_logins, ai_risk, ai_store
 
 
 def register(app, h):
@@ -73,6 +74,247 @@ def register(app, h):
         except Exception:       # stored; the next refresh applies it
             pass
         return jsonify(dict(ai_risk.view(), indexer=ready()))
+
+    # ---- unusual behaviour ----
+
+    def links(rows, key, native=True):
+        """A dashboard address for every query, with an hour of room on both sides."""
+        for r in rows:
+            for x in r[key]:
+                x['url'] = h.discover(x['query'], x['first'] - 3600, x['last'] + 3600, native)
+        return rows
+
+    def behavior_view(days=1):
+        v = ai_behavior.view(days)
+        links(v['rows'], 'findings')
+        return jsonify(dict(v, indexer=ready()))
+
+    def days_arg() -> int:
+        d = request.args.get('days', '1')
+        return min(30, max(1, int(d))) if d.isdigit() and len(d) < 4 else 1
+
+    @app.route('/api/soc/behavior', methods=['GET'])
+    @h.login_required
+    def soc_behavior():
+        try:
+            if ready() and not ai_behavior.refreshed():
+                ai_behavior.refresh()
+            return behavior_view(days_arg())
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/behavior/refresh', methods=['POST'])
+    @h.login_required
+    def soc_behavior_refresh():
+        try:
+            ai_behavior.refresh()
+            return behavior_view(days_arg())
+        except ai_behavior.BehaviorError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('BEHAVIOUR refresh failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/behavior/normal', methods=['POST'])
+    @h.login_required
+    def soc_behavior_normal():
+        b = body_of()
+        days = b.get('days')
+        if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= 365:
+            return jsonify({'error': 'Days: a whole number from 0 to 365'}), 400
+        key = [str(b.get(k) or '') for k in ('kind', 'name', 'code', 'value')]
+        try:
+            ai_behavior.set_normal(*key, days, h.user(), str(b.get('reason') or '')[:300])
+        except ai_behavior.BehaviorError as e:
+            return jsonify({'error': oops(e)}), 400
+        ai_store.audit(h.user(), 'behavior_normal', {'kind': key[0], 'name': key[1], 'code': key[2], 'value': key[3], 'days': days})
+        try:
+            ai_behavior.refresh()
+        except Exception:       # stored; the next refresh applies it
+            pass
+        return behavior_view()
+
+    # ---- attack paths ----
+
+    def chain_view():
+        v = ai_chain.view()
+        for r in v['rows']:
+            chain_links(r)
+        return jsonify(dict(v, indexer=ready()))
+
+    def chain_links(p):
+        for s in p['steps']:
+            q = ('agent.name:%s AND rule.id:%s' % (ai_logins.quoted(s['host']), s['rule_id'])) if s.get('rule_id') else ''
+            s['url'] = h.discover(q, s['ts'] - 900, s['last'] + 900, False) if q else ''
+
+    @app.route('/api/soc/paths', methods=['GET'])
+    @h.login_required
+    def soc_paths():
+        try:
+            if ready() and not ai_chain.refreshed():
+                ai_chain.refresh()
+            return chain_view()
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/paths/refresh', methods=['POST'])
+    @h.login_required
+    def soc_paths_refresh():
+        try:
+            ai_chain.refresh()
+            return chain_view()
+        except ai_chain.ChainError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('ATTACK PATHS refresh failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/paths/trace', methods=['POST'])
+    @h.login_required
+    def soc_paths_trace():
+        b = body_of()
+        if not ready():
+            return jsonify({'error': 'No indexer connection: set it up in the AI settings'}), 400
+        try:
+            hours = b.get('hours')
+            t = ai_chain.trace(str(b.get('kind') or ''), str(b.get('value') or ''), hours if isinstance(hours, int) else 48)
+        except ai_chain.ChainError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+        for p in t['paths']:
+            chain_links(p)
+        return jsonify(t)
+
+    @app.route('/api/soc/paths/<cid>/dismiss', methods=['POST'])
+    @h.login_required
+    def soc_path_dismiss(cid):
+        b = body_of()
+        try:
+            if not cid.isdigit() or len(cid) > 12:
+                raise ai_chain.ChainError('Not found')
+            ai_chain.dismiss(int(cid), b.get('on') is not False, h.user(), str(b.get('reason') or ''))
+        except ai_chain.ChainError as e:
+            return jsonify({'error': oops(e)}), 404
+        ai_store.audit(h.user(), 'path_dismiss', {'path': int(cid), 'on': b.get('on') is not False, 'reason': str(b.get('reason') or '')[:200]})
+        return chain_view()
+
+    @app.route('/api/soc/paths/<cid>/case', methods=['POST'])
+    @h.login_required
+    def soc_path_case(cid):
+        """Opens a case with the path as its first note."""
+        _s, fail = h.ai_on()
+        if fail:
+            return fail
+        p = ai_chain.get(int(cid)) if cid.isdigit() and len(cid) <= 12 else None
+        if not p:
+            return jsonify({'error': 'Not found'}), 404
+        user = h.user()
+        title = 'Possible attack path: %s' % ' -> '.join(x['name'] for x in p['hosts'])
+        case = ai_cases.create(title[:300], p['level'], user, '', 'hand')
+        ai_casework.update(case, user, {'priority': {'critical': 1, 'high': 2, 'medium': 3}.get(p['band'], 4), 'owner': user})
+        ai_casework.add_note(case, user, ai_chain.text_of(p)[:ai_casework.MAX_TEXT])
+        ai_store.audit(user, 'case_new', {'case': case, 'path': p['id']})
+        return jsonify({'id': case})
+
+    # ---- threat hunting ----
+
+    def hunt_view():
+        v = ai_hunt.view()
+        field = {x['id']: x['value'] for x in v['hunts']}
+        for x in v['hunts']:
+            for r in x['hits']:
+                q = 'agent.name:%s AND (%s) AND %s:%s' % (ai_logins.quoted(r['host']), x['query'], field[x['id']], ai_logins.quoted(r['value']))
+                r['url'] = h.discover(q, r['first'] - 3600, r['last'] + 3600, False)
+        lang = request.args.get('lang', 'en')
+        return jsonify(dict(v, indexer=ready(), own=ai_investigate.hunts(), ideas=ai_hunt.ideas(lang if lang in ('zh-TW', 'ja') else 'en')))
+
+    @app.route('/api/soc/hunts', methods=['GET'])
+    @h.login_required
+    def soc_hunts():
+        try:
+            return hunt_view()
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/hunts/run', methods=['POST'])
+    @h.login_required
+    def soc_hunts_run():
+        try:
+            ai_hunt.run(str(body_of().get('hunt') or ''))
+        except ai_hunt.HuntError as e:
+            return jsonify({'error': oops(e)}), 409
+        except Exception as e:
+            h.logger.warning('HUNTS failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+        ai_store.audit(h.user(), 'hunt_run', {'hunt': str(body_of().get('hunt') or 'all')[:40]})
+        return hunt_view()
+
+    @app.route('/api/soc/hunts/check', methods=['POST'])
+    @h.login_required
+    def soc_hunts_check():
+        b = body_of()
+        key = [str(b.get(k) or '') for k in ('hunt', 'host', 'value')]
+        try:
+            ai_hunt.check(*key, b.get('on') is not False, h.user(), str(b.get('reason') or ''))
+        except ai_hunt.HuntError as e:
+            return jsonify({'error': oops(e)}), 404
+        ai_store.audit(h.user(), 'hunt_checked', {'hunt': key[0], 'host': key[1], 'value': key[2][:200], 'on': b.get('on') is not False})
+        return hunt_view()
+
+    def with_model(fn):
+        """AI on, chat tools on, a known server and budget left: (settings, server) for fn."""
+        from functools import wraps
+
+        @wraps(fn)
+        def inner(*a, **k):
+            s, fail = h.ai_on()
+            if fail:
+                return fail
+            if not s.get('chat_enabled'):
+                return jsonify({'error': 'Hunts from a hypothesis use the AI chat tools: turn the AI chat on in the AI settings'}), 409
+            server = ai_store.server_by_name(str(body_of().get('server') or ''), s)
+            if not server:
+                return jsonify({'error': 'Unknown LLM server'}), 404
+            why = ai_store.budget_left(s, server, h.user())
+            if why:
+                return jsonify({'error': why}), 429
+            return fn(s, server, *a, **k)
+        return h.login_required(inner)
+
+    @app.route('/api/soc/hunts/ideas', methods=['POST'])
+    @with_model
+    def soc_hunt_ideas(settings, server):
+        lang = str(body_of().get('lang') or 'en')
+        try:
+            ai_hunt.propose(settings, server, h.user(), lang if lang in ('en', 'zh-TW', 'ja') else 'en')
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+        return jsonify({'ideas': ai_hunt.ideas(lang if lang in ('en', 'zh-TW', 'ja') else 'en')})
+
+    @app.route('/api/soc/hunts/own', methods=['POST'])
+    @with_model
+    def soc_hunt_own(settings, server):
+        """A hunt from a person's hypothesis; runs in the background."""
+        b = body_of()
+        text = ' '.join(str(b.get('hypothesis') or '').split())
+        if not 10 <= len(text) <= 2000:
+            return jsonify({'error': 'A hypothesis of 10 to 2000 characters'}), 400
+        iid, err = ai_investigate.start_hunt(settings, server, h.api(), h.user(), text, str(b.get('lang') or 'en'))
+        if err:
+            return jsonify({'error': err}), 409
+        return jsonify({'id': iid})
+
+    @app.route('/api/soc/hunts/own/<iid>', methods=['GET'])
+    @h.login_required
+    def soc_hunt_own_get(iid):
+        inv = ai_investigate.get(int(iid)) if iid.isdigit() and len(iid) <= 12 else None
+        if not inv or inv['rule_id'] != 'hunt':
+            return jsonify({'error': 'Not found'}), 404
+        inv['question'] = ai_investigate.question_of(inv['id'])
+        if inv['status'] == 'running':
+            inv['live'] = ai_investigate.live(inv['id'])
+        return jsonify({'investigation': inv})
 
     # ---- monitoring gaps ----
 

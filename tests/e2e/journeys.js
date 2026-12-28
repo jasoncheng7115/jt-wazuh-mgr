@@ -902,10 +902,11 @@ async function run() {
     await search('e2e-key', 'both');
     check('an entry is added', /e2e-key/.test(await get('#cvRows')), await get('#cvRows'));
     await page.evaluate(() => { cvEdit(0); document.getElementById('cvValue').value = 'second'; cvSave(); });
-    await wait(1500);
+    // writing 300,000 entries takes longer on a busy machine
+    await page.waitForFunction(() => /second/.test(document.getElementById('cvRows').innerText), { timeout: 20000 }).catch(() => {});
     check('an entry is changed', /second/.test(await get('#cvRows')), await get('#cvRows'));
     await page.evaluate(() => { cvAskDelete(0); cvDelete(0); });
-    await wait(1500);
+    await page.waitForFunction(() => !/e2e-key/.test(document.getElementById('cvRows').innerText), { timeout: 20000 }).catch(() => {});
     check('an entry is deleted', !/e2e-key/.test(await get('#cvRows')), await get('#cvRows'));
     await page.evaluate(() => { cvClear(); closeModal(); });
     check('the dialog closes while a page is still loading', await page.evaluate(() => !document.getElementById('modal').classList.contains('show')));
@@ -1017,9 +1018,12 @@ async function run() {
       check(`the ${tab} tab is offered on 5.x`, await tabShown(tab));
     }
     // the "this server does not provide" toast lies over the tab bar at this width
-    await p5.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
-    await p5.click('.tab[data-tab="rules"]');
-    await p5.waitForFunction(() => /beta/.test((document.getElementById('rules5View') || {}).innerText || ''), { timeout: 10000 }).catch(() => {});
+    // (on a busy machine it can appear between the two calls: once more then)
+    for (let i = 0; i < 2; i++) {
+      await p5.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await p5.click('.tab[data-tab="rules"]');
+      if (await p5.waitForFunction(() => /beta/.test((document.getElementById('rules5View') || {}).innerText || ''), { timeout: 15000 }).then(() => true, () => false)) break;
+    }
     const r5 = await p5.evaluate(() => {
       const b = document.getElementById('rules5View');
       return { shown: !!b && b.style.display !== 'none', text: b ? b.innerText : '', form: !!document.getElementById('r5User') || !!document.querySelector('#rules5View input[type="password"]') };

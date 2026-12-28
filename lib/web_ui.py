@@ -1458,11 +1458,21 @@ HTML_TEMPLATE = '''
         .soc-spark { width: 100%; height: 90px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; }
         .soc-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
         .soc-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+        .path-wrap { overflow-x: auto; margin: 12px 0 4px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; }
+        .path-svg { display: block; width: 100%; min-width: 760px; height: auto; } .path-lane { stroke: var(--border); stroke-width: 1; }
+        .path-host { fill: var(--text); font-size: 13px; font-weight: 600; } .path-time { fill: var(--text-muted); font-size: 12px; }
+        .path-move { stroke: var(--accent); stroke-width: 2; } .path-move.usual { stroke: var(--text-muted); stroke-dasharray: 4 4; } .path-head { fill: var(--accent); }
+        .path-dot { stroke: var(--sunken); stroke-width: 1.5; } .path-dot.crit { fill: #c92a2a; } .path-dot.high { fill: #e8590c; } .path-dot.med { fill: #f2b134; }
+        .path-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; } .path-key > span { display: inline-flex; align-items: center; gap: 6px; }
+        .path-k { display: inline-block; width: 11px; height: 11px; border-radius: 50%; } .path-k.crit { background: #c92a2a; } .path-k.high { background: #e8590c; } .path-k.med { background: #f2b134; }
+        .path-k.move { border-radius: 0; width: 16px; height: 2px; background: var(--accent); }
+        .hunt-idea { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); } .hunt-idea .btn { flex: none; }
+        #huntText { width: 100%; box-sizing: border-box; }
         .soc-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
         .soc-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
         .soc-stat b { color: var(--text); font-variant-numeric: tabular-nums; } .soc-stat b.pp-late { color: var(--danger); }
         .soc-form, .soc-work { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; }
-        .soc-form input, .soc-form select, .soc-form textarea, .soc-work input, .soc-work select, .soc-sla input, .soc-add input[type=text], .soc-add textarea, #riskImp {
+        .soc-form input, .soc-form select, .soc-form textarea, .soc-work input, .soc-work select, .soc-sla input, .soc-add input[type=text], .soc-add textarea, #riskImp, #huntText {
             background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px; font: inherit; font-size: 13px; box-sizing: border-box; }
         .soc-form input, .soc-form select, .soc-form textarea { width: 100%; } .soc-work input, .soc-work select { width: 220px; max-width: 100%; }
         .soc-work .btn { justify-self: start; }
@@ -2510,6 +2520,9 @@ HTML_TEMPLATE = '''
                 <div class="rules-mode-toggle ai-views">
                     <button id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
                     <button id="aiViewRisk" onclick="setAIView('risk')"><svg class="icon"><use href="#icon-stats"/></svg><span>Risk</span></button>
+                    <button id="aiViewBehavior" onclick="setAIView('behavior')"><svg class="icon"><use href="#icon-users"/></svg><span>Unusual behaviour</span></button>
+                    <button id="aiViewPaths" onclick="setAIView('paths')"><svg class="icon"><use href="#icon-tree"/></svg><span>Attack paths</span></button>
+                    <button id="aiViewHunts" onclick="setAIView('hunts')"><svg class="icon"><use href="#icon-search"/></svg><span>Threat hunting</span></button>
                     <button id="aiViewGaps" onclick="setAIView('gaps')"><svg class="icon"><use href="#icon-eye"/></svg><span>Monitoring gaps</span></button>
                     <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
@@ -10881,7 +10894,7 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
@@ -10889,6 +10902,9 @@ HTML_TEMPLATE = '''
             if (aiView === 'patch') { renderAIPatch(); return; }
             if (aiView === 'risk') { renderAIRisk(); return; }
             if (aiView === 'gaps') { renderAIGaps(); return; }
+            if (aiView === 'behavior') { renderAIBehavior(); return; }
+            if (aiView === 'paths') { renderAIPaths(); return; }
+            if (aiView === 'hunts') { renderAIHunts(); return; }
             if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
@@ -11196,6 +11212,7 @@ HTML_TEMPLATE = '''
             find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
             manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
             summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
+            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
             cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
             // mcp_wazuh (lib/vendor)
             alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
@@ -11305,6 +11322,28 @@ HTML_TEMPLATE = '''
             await drawAICase(id);
         }
 
+        // The report of an investigation, or what a running one has done so far.
+        function aiInvestigationHtml(inv, badge) {
+            if (inv.status === 'running') {
+            const lv = inv.live || {};
+            return '<div class="alert alert-info">Investigating... ' + escapeHtml(String((lv.steps || []).length)) + ' tool calls so far.</div>' +
+                (lv.steps && lv.steps.length ? '<ol class="ai-steps">' + lv.steps.map(x => '<li>' + aiStepHtml(x) + '</li>').join('') + '</ol>' : '') +
+                (lv.text ? '<div class="ai-report">' + aiMarkdown(aiSplitReport(lv.text).body) + '</div>' : '');
+            }
+            if (inv.status === 'error') return '<div class="alert alert-error">' + escapeHtml(inv.error || 'Failed') + '</div>';
+            const r = inv.result || {};
+            const checks = (inv.checks || []).map(x => {
+                const [k, ...v] = String(x).split(':');
+                return { no_data: 'The report gives numbers but no data was queried for them.', all_failed: 'The report gives numbers, but every query for them failed.', tool_failed: v.join(':') + ' queries failed: the report may be missing data.',
+                         unchecked_numbers: 'Numbers or addresses that are in no query result: ' + v.join(':') }[k] || '';
+            }).filter(Boolean);
+            return '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' + (badge || aiVerdictBadge(inv)) + '<span>Confidence: ' + escapeHtml(aiConfidence(inv.confidence)) + '</span>' +
+                '<span style="color:var(--text-muted);">' + escapeHtml(aiTime(inv.ts)) + ' · ' + escapeHtml(inv.model || '') + ' · ' + escapeHtml(String((inv.calls || []).length)) + ' tool calls · ' + escapeHtml(String(inv.tokens || 0)) + ' tokens</span></div>' +
+                '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
+                checks.map(x => '<div class="alert alert-warning" style="margin-bottom:8px;">' + escapeHtml(x) + '</div>').join('') +
+                aiReportHtml(inv.report || '');
+        }
+
         async function drawAICase(id) {
             const d = await api('/ai/cases/' + id).catch(() => null);
             const body = document.getElementById('modalBody');
@@ -11331,27 +11370,7 @@ HTML_TEMPLATE = '''
                     (e.source ? ' <span class="ai-chip">' + escapeHtml(e.source) + '</span>' : '') + (e.account ? ' <span class="ai-chip">' + escapeHtml(e.account) + '</span>' : '') +
                     (e.path ? ' <span style="font-family:monospace;word-break:break-all;">' + escapeHtml(e.path) + '</span>' : '') },
             ], tlRows, 'Nothing yet.') + tlNote;
-            let invHtml = '';
-            if (inv && running) {
-                const lv = inv.live || {};
-                invHtml = '<div class="alert alert-info">Investigating... ' + escapeHtml(String((lv.steps || []).length)) + ' tool calls so far.</div>' +
-                    (lv.steps && lv.steps.length ? '<ol class="ai-steps">' + lv.steps.map(x => '<li>' + aiStepHtml(x) + '</li>').join('') + '</ol>' : '') +
-                    (lv.text ? '<div class="ai-report">' + aiMarkdown(aiSplitReport(lv.text).body) + '</div>' : '');
-            } else if (inv && inv.status === 'error') {
-                invHtml = '<div class="alert alert-error">' + escapeHtml(inv.error || 'Failed') + '</div>';
-            } else if (inv) {
-                const r = inv.result || {};
-                const checks = (inv.checks || []).map(x => {
-                    const [k, ...v] = String(x).split(':');
-                    return { no_data: 'The report gives numbers but no data was queried for them.', all_failed: 'The report gives numbers, but every query for them failed.', tool_failed: v.join(':') + ' queries failed: the report may be missing data.',
-                             unchecked_numbers: 'Numbers or addresses that are in no query result: ' + v.join(':') }[k] || '';
-                }).filter(Boolean);
-                invHtml = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' + aiVerdictBadge(inv) + '<span>Confidence: ' + escapeHtml(aiConfidence(inv.confidence)) + '</span>' +
-                    '<span style="color:var(--text-muted);">' + escapeHtml(aiTime(inv.ts)) + ' · ' + escapeHtml(inv.model || '') + ' · ' + escapeHtml(String((inv.calls || []).length)) + ' tool calls · ' + escapeHtml(String(inv.tokens || 0)) + ' tokens</span></div>' +
-                    '<div class="alert alert-info" style="margin-bottom:10px;">AI opinion, not a verified fact: check before acting.</div>' +
-                    checks.map(x => '<div class="alert alert-warning" style="margin-bottom:8px;">' + escapeHtml(x) + '</div>').join('') +
-                    aiReportHtml(inv.report || '');
-            }
+            const invHtml = inv ? aiInvestigationHtml(inv) : '';
             caseKeepTyped(() => { body.innerHTML = '<div class="pack-detail">' +
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
@@ -11476,16 +11495,16 @@ HTML_TEMPLATE = '''
         const RISK_VERDICT = { malicious: 'AI: malicious', benign: 'AI: benign' };
         const RISK_WHY = { importance_low: 'Marked as less important', importance_high: 'Marked as important', importance_critical: 'Marked as most important',
                            exposed: 'Faces the internet', kev: 'Has a vulnerability on CISA KEV that can be patched', tactics: 'Several ATT&CK tactics in one day',
-                           hosts: 'Seen on several hosts in one day' };
+                           hosts: 'Seen on several hosts in one day', unusual: 'Unusual behaviour in the last 24 hours, score' };
 
-        async function socLoad(view, path, force, wait) {
+        async function socLoad(view, path, force, wait, args) {
             const box = document.getElementById('aiContent');
             if (!box) return null;
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = '';
-            const old = view === 'risk' ? aiRisk : aiGaps;
+            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts }[view];
             if (!old || force) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>' + (force ? wait : 'Loading...') + '</span></div>';
-            const d = await api(path + (force ? '/refresh' : ''), force ? 'POST' : 'GET', force ? {} : undefined);
+            const d = await api(path + (force ? '/refresh' : '') + (args || ''), force ? 'POST' : 'GET', force ? {} : undefined);
             if (!box.isConnected || aiView !== view) return null;
             if (d && !d.error) return d;
             if (old) { showToast((d && d.error) || 'Failed to load', 'error', 8000); return old; }     // what was read before is still good
@@ -11606,6 +11625,425 @@ HTML_TEMPLATE = '''
             aiAskInChat(0);
         }
 
+        // ---- Unusual behaviour (v1.69.0): the last 24 hours of accounts and addresses against their 14 days before ----
+        let aiBehavior = null, aiPaths = null, aiHunts = null, aiTrace = null, huntTimer = null;
+        const aiBehFilter = { kind: '', q: '', days: 1 }, aiPathFilter = { all: false }, aiHuntFilter = { q: '', all: false };
+        const BEH_WHAT = {
+            new_country: 'Login from a country never seen for this account', many_hosts: 'Logins on far more hosts than on any day before',
+            many_failures: 'Far more failed logins than on any day before', returned: 'First login after two weeks without one',
+            odd_hour: 'Login at an hour this account never used', new_source: 'Login from an internal address it never used',
+            new_account: 'An account never used from this address', new_host: 'Login on a host it never used',
+            new_network: 'Login from an outside network it never used', new_program: 'Ran a program with sudo for the first time' };
+
+        function socNoIndexer(lead) {
+            return lead + '<div class="alert alert-warning">This reads the indexer: set up the read-only indexer connection under Settings first.</div>' + socSettingsBtn();
+        }
+
+        function socOpenBtn(url) {
+            return url ? '<a class="btn btn-secondary btn-sm" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" title="Open these records in the Wazuh dashboard"><svg class="icon"><use href="#icon-search"/></svg><span>Records</span></a>' : '';
+        }
+
+        async function renderAIBehavior(force) {
+            const d = await socLoad('behavior', '/soc/behavior', force, 'Comparing with the last two weeks...', '?days=' + aiBehFilter.days);
+            if (d) { aiBehavior = d; drawAIBehavior(); }
+        }
+
+        function drawAIBehavior() {
+            const box = document.getElementById('aiContent'), d = aiBehavior;
+            const lead = '<div class="alert alert-info"><b>Unusual behaviour.</b> <span>Accounts and internal addresses that did something in the last 24 hours they had not done in the 14 days before. A program compares them by fixed rules, not a language model. Unusual does not mean malicious: a new colleague or a new server looks the same.</span></div>';
+            if (!d.refreshed) { box.innerHTML = socNoIndexer(lead); return; }
+            const cur = d.rows.filter(r => r.current), has = c => cur.filter(r => r.findings.some(f => c.indexOf(f.code) >= 0)).length;
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', cur.filter(r => r.kind === 'account').length, 'Accounts', '<span>with something unusual</span>', 'users') +
+                arxKpi('k-quar', cur.filter(r => r.kind === 'address').length, 'Internal addresses', '<span>with something unusual</span>', 'server') +
+                arxKpi('k-blk', has(['new_country', 'new_network']), 'New places outside', '<span>a new country or network</span>', 'eye') +
+                arxKpi('k-ai', has(['new_host', 'many_hosts']), 'New hosts', '<span>hosts not used before, or far more of them</span>', 'server') + '</div>';
+            const f = aiBehFilter, opt = (cur, v, t) => '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="behKind" aria-label="Accounts and addresses" onchange="aiBehFilter.kind=this.value;behGrid()">' + opt(f.kind, '', 'Accounts and addresses') + opt(f.kind, 'account', 'Accounts') + opt(f.kind, 'address', 'Internal addresses') + '</select>' +
+                '<select id="behDays" aria-label="Period" onchange="aiBehFilter.days=Number(this.value);renderAIBehavior()">' + opt(f.days, 1, 'The last 24 hours') + opt(f.days, 7, 'The last 7 days') + opt(f.days, 30, 'The last 30 days') + '</select>' +
+                '<input type="text" id="behSearch" placeholder="Account, address or host" value="' + escapeHtml(f.q) + '" oninput="aiBehFilter.q=this.value;behGrid()">' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIBehavior(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            const normal = d.normal.length ? aiCard('Marked as normal', aiGrid('aiBehNormal', [
+                { key: 'name', label: 'Account or address', sort: r => r.name, cell: r => '<span data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                { key: 'what', label: 'Finding', sort: r => r.code, cell: r => '<span>' + (BEH_WHAT[r.code] || r.code) + '</span>' + (r.value ? ' <span class="soc-src" data-noi18n>' + escapeHtml(r.value) + '</span>' : '') },
+                { key: 'until', label: 'Until', cls: 'ai-nowrap', sort: r => r.until, cell: r => escapeHtml(aiTime(r.until).slice(0, 10)) },
+                { key: 'by', label: 'By', sort: r => r.by, cell: r => '<span data-noi18n>' + escapeHtml(r.by + (r.reason ? ': ' + r.reason : '')) + '</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="saveBehNormal(' + d.normal.indexOf(r) + ', 0, true)"><svg class="icon"><use href="#icon-undo"/></svg><span>Compare again</span></button>' },
+            ], d.normal, ''), 'check') : '';
+            box.innerHTML = lead + (d.learning ? '<div class="alert alert-warning">The indexer holds alerts of fewer than 5 days: what is usual is not known yet, so nothing is compared.</div>' : '') +
+                kpis + aiCard('Accounts and addresses', tools + '<div id="behGrid"></div><div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Every hour in the background.</span></div>', 'users') + normal;
+            behGrid();
+        }
+
+        function behGrid() {
+            const el = document.getElementById('behGrid');
+            if (!el) return;
+            const f = aiBehFilter, q = f.q.trim().toLowerCase();
+            const rows = aiBehavior.rows.filter(r => (!f.kind || r.kind === f.kind) &&
+                (!q || (r.name + ' ' + r.findings.map(x => x.values.join(' ')).join(' ')).toLowerCase().indexOf(q) >= 0));
+            el.innerHTML = aiGrid('aiBehGrid', [
+                { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
+                { key: 'name', label: 'Account or address', sort: r => r.name.toLowerCase(), cell: r => '<svg class="icon"><use href="#icon-' + (r.kind === 'address' ? 'server' : 'users') + '"/></svg> <span class="soc-src" data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                { key: 'what', label: 'What is unusual', sort: r => r.findings[0].code, cell: r => r.findings.map(behLine).join('') },
+                { key: 'last', label: 'Last time', cls: 'ai-nowrap', sort: r => r.last, cell: r => escapeHtml(aiTime(r.last)) },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showBehavior(' + aiBehavior.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, aiBehavior.rows.length ? 'Nothing matches the filter.' : 'Nothing unusual in the last 24 hours.');
+        }
+
+        function behLine(f) {
+            const more = f.count - Math.min(4, f.values.length);
+            return '<div class="soc-why"><span>' + (BEH_WHAT[f.code] || f.code) + '</span>: <span class="soc-src" data-noi18n>' + escapeHtml(f.values.slice(0, 4).join(', ')) + (more > 0 ? ' +' + more : '') + '</span></div>';
+        }
+
+        function showBehavior(i) {
+            const r = aiBehavior.rows[i];
+            if (!r) return;
+            const ai = aiData && aiData.settings.enabled;
+            showModal(r.name, '<div class="pack-detail" id="behDetail">' +
+                '<div class="ai-kv"><span>Score</span><span><b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) + '</span></div>' +
+                '<h4 class="pack-h">What is unusual</h4>' + aiGrid('aiBehFindings', [
+                    { key: 'what', label: 'Finding', sort: f => f.code, cell: f => '<span>' + (BEH_WHAT[f.code] || f.code) + '</span>' },
+                    { key: 'now', label: 'Now', cell: f => '<span class="soc-src" data-noi18n>' + escapeHtml(f.values.join(', ') + (f.count > f.values.length ? ' +' + (f.count - f.values.length) : '')) + '</span>' },
+                    { key: 'usual', label: 'In the 14 days before', cell: f => f.usual ? '<span class="soc-src" data-noi18n>' + escapeHtml(f.usual) + '</span>' : '<span class="arx-muted">Nothing</span>' },
+                    { key: 'time', label: 'Time', cls: 'ai-nowrap', sort: f => f.first, cell: f => escapeHtml(aiTime(f.first)) + (f.last - f.first > 60 ? '<br>' + escapeHtml(aiTime(f.last)) : '') },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: f => socOpenBtn(f.url) + ' <button class="btn btn-secondary btn-sm" onclick="behNormal(' + i + ', ' + r.findings.indexOf(f) + ')"><svg class="icon"><use href="#icon-check"/></svg><span>This is normal</span></button>' },
+                ], r.findings, '') + '</div>',
+                '<button class="btn btn-secondary" onclick="tracePath(' + "'" + (r.kind === 'address' ? 'address' : 'account') + "'" + ', aiBehavior.rows[' + i + '].name)"><svg class="icon"><use href="#icon-tree"/></svg><span>Follow it</span></button>' +
+                (ai ? '<button class="btn btn-secondary" onclick="newCaseFromBehavior(' + i + ')"><svg class="icon"><use href="#icon-folder"/></svg><span>Open a case</span></button>' : '') +
+                (ai && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutBehavior(' + i + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        function behNormal(i, k) {
+            const r = aiBehavior.rows[i], f = r.findings[k], one = ['many_hosts', 'many_failures', 'odd_hour', 'returned'].indexOf(f.code) >= 0;
+            showModal('This is normal', '<div class="pp-form"><p><b>' + (BEH_WHAT[f.code] || f.code) + '</b> <span data-noi18n>' + escapeHtml(r.name) + '</span></p>' +
+                '<p class="pack-lead">It is not shown and not counted in the scores until the days are over.</p><div class="soc-form">' +
+                (one ? '' : '<label for="behValue">What</label><select id="behValue"><option value="">All values of this kind</option>' + f.values.map((v, n) => '<option value="' + escapeHtml(v) + '"' + (n === 0 ? ' selected' : '') + ' data-noi18n>' + escapeHtml(v) + '</option>').join('') + '</select>') +
+                '<label for="behDaysN">Days</label><input type="number" id="behDaysN" min="1" max="365" value="90">' +
+                '<label for="behReason">Reason</label><input type="text" id="behReason" maxlength="300"></div></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveBehNormal(' + i + ', ' + k + ')"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function saveBehNormal(i, k, undo) {
+            const r = undo ? aiBehavior.normal[i] : aiBehavior.rows[i], n = undo ? 0 : Number(document.getElementById('behDaysN').value);
+            if (!undo && !(Number.isInteger(n) && n >= 1 && n <= 365)) { showToast('Days: a whole number from 1 to 365', 'error'); return; }
+            const sel = document.getElementById('behValue');
+            const d = await api('/soc/behavior/normal', 'POST', { kind: r.kind, name: r.name, code: undo ? r.code : r.findings[k].code,
+                value: undo ? r.value : sel ? sel.value : '', days: n, reason: undo ? '' : document.getElementById('behReason').value });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            if (!undo) closeModal();
+            aiBehavior = d;
+            aiBehFilter.days = 1;
+            showToast('Saved', 'success');
+            if (aiView === 'behavior') drawAIBehavior();
+        }
+
+        function newCaseFromBehavior(i) {
+            const r = aiBehavior.rows[i];
+            newCaseDialog(r.name + ': ' + (BEH_WHAT[r.findings[0].code] || r.findings[0].code) + ' (' + r.findings[0].values.slice(0, 3).join(', ') + ')', { critical: 1, high: 2, medium: 3, low: 4 }[r.band]);
+        }
+
+        function askAboutBehavior(i) {
+            const r = aiBehavior.rows[i], codes = r.findings.map(f => f.code + ' (' + f.values.slice(0, 3).join(', ') + ')').join('; ');
+            aiCaseFollowups = [{ 'zh-TW': (r.kind === 'address' ? '位址 ' : '帳號 ') + r.name + ' 最近的行為和平常不同：' + codes + '。請查相關告警，說明它做了什麼、有沒有合理的解釋、最該先確認什麼。',
+                ja: (r.kind === 'address' ? 'アドレス ' : 'アカウント ') + r.name + ' の最近の動作が普段と異なります: ' + codes + '。関連するアラートを調べ、何をしたのか、正当な説明がつくか、最初に確認すべきことを説明してください。' }[aiLang()] ||
+                'The ' + r.kind + ' ' + r.name + ' behaved unusually: ' + codes + '. Look at the alerts, say what it did, whether there is an ordinary explanation, and what to check first.'];
+            aiAskInChat(0);
+        }
+
+        // ---- Attack paths (v1.69.0): unusual alerts of several hosts, connected by unusual logins ----
+        async function renderAIPaths(force) {
+            const d = await socLoad('paths', '/soc/paths', force, 'Connecting alerts and logins...');
+            if (d) { aiPaths = d; drawAIPaths(); }
+        }
+
+        function drawAIPaths() {
+            const box = document.getElementById('aiContent'), d = aiPaths;
+            const lead = '<div class="alert alert-info"><b>Attack paths.</b> <span>Unusual alerts that follow one another in time and are connected by an unusual login or the same outside source, over one or several hosts. A program puts them in order by fixed rules. It shows a possible path, not a proven attack: administrators at work look like this too.</span></div>';
+            if (!d.refreshed) { box.innerHTML = socNoIndexer(lead); return; }
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', d.counts.now, 'Possible paths', '<span>in the last 48 hours</span>', 'tree') +
+                arxKpi('k-quar', d.counts.high, 'High or critical', '<span>score 60 or more</span>', 'tree') +
+                arxKpi('k-blk', d.counts.hosts, 'Hosts in them', '<span>each counted once</span>', 'server') +
+                arxKpi('k-ai', d.counts.outside, 'Start outside', '<span>an unusual login from the internet</span>', 'eye') + '</div>';
+            const tools = '<div class="pp-tools"><label class="soc-check"><input type="checkbox" id="pathAll"' + (aiPathFilter.all ? ' checked' : '') + ' onchange="aiPathFilter.all=this.checked;pathGrid()"> <span>Show earlier ones and those set aside too</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIPaths(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            const opt = (v, t, s) => '<option value="' + v + '"' + (s ? ' selected' : '') + '>' + t + '</option>';
+            const trace = '<p class="pack-lead">Where did it go next? Every login from there on, usual or not, and the unusual alerts on the hosts it reached.</p><div class="pp-tools">' +
+                '<select id="traceKind" aria-label="Follow">' + opt('address', 'Address', true) + opt('account', 'Account') + opt('host', 'Host') + '</select>' +
+                '<input type="text" id="traceValue" maxlength="200" placeholder="Address, account or host name" onkeydown="if(event.key===' + "'Enter'" + ')runTrace()">' +
+                '<select id="traceHours" aria-label="Period">' + opt(24, 'The last 24 hours') + opt(48, 'The last 48 hours', true) + opt(72, 'The last 3 days') + opt(168, 'The last 7 days') + '</select>' +
+                '<button class="btn btn-secondary btn-sm" onclick="runTrace()"><svg class="icon"><use href="#icon-tree"/></svg><span>Follow it</span></button></div>';
+            box.innerHTML = lead + (d.learning ? '<div class="alert alert-warning">The indexer holds alerts of fewer than 5 days: which logins are usual is not known yet, so hosts are not connected.</div>' : '') +
+                kpis + aiCard('Possible paths', tools + '<div id="pathGrid"></div><div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Every hour in the background.</span></div>', 'tree') +
+                aiCard('Follow an address, account or host', trace, 'search');
+            pathGrid();
+        }
+
+        function pathGrid() {
+            const el = document.getElementById('pathGrid');
+            if (!el) return;
+            const rows = aiPaths.rows.filter(r => aiPathFilter.all || (r.current && !r.dismissed));
+            el.innerHTML = aiGrid('aiPathGrid', [
+                { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
+                { key: 'hosts', label: 'Hosts, in the order reached', sort: r => r.hosts.length, cell: r => pathHosts(r) },
+                { key: 'stages', label: 'ATT&CK tactics', sort: r => r.stages.length, cell: r => r.stages.map(s => '<span class="ai-chip" data-noi18n>' + escapeHtml(s) + '</span>').join(' ') },
+                { key: 'first', label: 'First step', cls: 'ai-nowrap', sort: r => r.first, cell: r => escapeHtml(aiTime(r.first)) },
+                { key: 'last', label: 'Last step', cls: 'ai-nowrap', sort: r => r.last, cell: r => escapeHtml(aiTime(r.last)) },
+                { key: 'state', label: 'Status', cls: 'ai-nowrap', sort: r => r.dismissed ? 2 : r.current ? 0 : 1, cell: r => r.dismissed ? '<span title="' + escapeHtml((r.by || '') + ' ' + (r.reason || '')) + '">Set aside</span>' : r.current ? '<span>Now</span>' : '<span>Earlier</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showPath(' + r.id + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, aiPaths.rows.length ? 'No current path. Earlier ones are hidden.' : 'No possible path found in the last 48 hours.');
+        }
+
+        function pathHosts(p) {
+            return (p.outside ? '<span class="ai-chip">Outside</span> → ' : '') + p.hosts.map(h => '<span data-noi18n><b>' + escapeHtml(h.name) + '</b></span>').join(' → ');
+        }
+
+        // Lanes: one line per host in the order reached, time from left to right, a mark per step, an arrow per login.
+        function pathDiagram(p) {
+            const L = 170, W = 980, R = 24, row = 46, top = 30, hosts = p.hosts.map(h => h.name), out = p.steps.some(s => s.kind === 'entry');
+            const lanes = (out ? [null] : []).concat(hosts), H = top + lanes.length * row + 22, t0 = p.first, t1 = Math.max(p.last, p.first + 60);
+            const end = Math.max.apply(null, p.steps.map(s => s.ts).concat([t0 + 60])), x = t => L + 14 + (Math.min(t, end) - t0) / Math.max(1, end - t0) * (W - L - R - 14);
+            const y = h => top + lanes.indexOf(h) * row + row / 2, tip = s => escapeHtml(aiTime(s.ts) + ' ' + s.host + ' ' + (s.kind === 'alert' ? s.rule_id + ' L' + s.level + ' ' + s.description : (s.from || s.source || '') + ' ' + (s.account || '')));
+            let g = '<defs><marker id="pathArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="path-head"/></marker></defs>';
+            lanes.forEach(h => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(h) + '" y2="' + y(h) + '" class="path-lane"/><text x="' + (L - 10) + '" y="' + (y(h) + 5) + '" text-anchor="end" class="path-host"' + (h === null ? ' data-noi18n>' + ({ 'zh-TW': '外部', ja: '外部' }[aiLang()] || 'Outside') : ' data-noi18n>' + escapeHtml(h.length > 20 ? h.slice(0, 19) + '…' : h)) + '</text>'; });
+            for (let k = 0; k <= 4; k++) { const t = t0 + (end - t0) * k / 4; g += '<text x="' + x(t) + '" y="16" text-anchor="' + (k === 0 ? 'start' : k === 4 ? 'end' : 'middle') + '" class="path-time" data-noi18n>' + escapeHtml(aiTime(t).slice(5, 16)) + '</text>'; }
+            p.steps.filter(s => s.kind !== 'alert').forEach(s => {
+                const from = s.kind === 'entry' ? null : s.from, a = y(from), b = y(s.host), X = x(s.ts);
+                if (lanes.indexOf(from) < 0 || lanes.indexOf(s.host) < 0) return;
+                g += '<line x1="' + X + '" x2="' + X + '" y1="' + a + '" y2="' + (b + (b > a ? -8 : 8)) + '" class="path-move' + (s.routine ? ' usual' : '') + '" marker-end="url(#pathArrow)"><title>' + tip(s) + '</title></line>';
+            });
+            p.steps.filter(s => s.kind === 'alert').forEach(s => { g += '<circle cx="' + x(s.ts) + '" cy="' + y(s.host) + '" r="' + (s.level >= 12 ? 8 : s.level >= 10 ? 7 : 5) + '" class="path-dot ' + (s.level >= 12 ? 'crit' : s.level >= 10 ? 'high' : 'med') + '"><title>' + tip(s) + '</title></circle>'; });
+            return '<div class="path-wrap"><svg class="path-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Hosts and steps over time">' + g + '</svg></div>' +
+                '<div class="path-key"><span><i class="path-k crit"></i><span>Level 12 or higher</span></span><span><i class="path-k high"></i><span>Level 10 and 11</span></span><span><i class="path-k med"></i><span>Lower levels</span></span><span><i class="path-k move"></i><span>Login or connection</span></span></div>';
+        }
+
+        function pathSteps(p, id) {
+            return aiGrid(id, [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: s => s.ts, cell: s => escapeHtml(aiTime(s.ts)) },
+                { key: 'host', label: 'Host', cls: 'ai-nowrap', sort: s => s.host, cell: s => '<span data-noi18n>' + escapeHtml((s.from ? s.from + ' → ' : '') + s.host) + '</span>' },
+                { key: 'stage', label: 'ATT&CK tactic', cls: 'ai-nowrap', sort: s => s.stage || '', cell: s => '<span data-noi18n>' + escapeHtml(s.stage || '') + '</span>' },
+                { key: 'what', label: 'Step', sort: s => s.kind, cell: s => s.kind === 'alert'
+                    ? '<span style="font-family:monospace;">' + escapeHtml(s.rule_id) + '</span> ' + aiLevelPill(s.level) + ' <span data-noi18n>' + escapeHtml(s.description) + '</span>' + (s.count > 1 ? ' <span class="arx-muted">×' + s.count + '</span>' : '')
+                    : '<b>' + (s.kind === 'entry' ? 'Login from outside' : { login: 'Login from another host', alert: 'Alert caused from another host', source: 'The same outside source' }[s.how]) + '</b> <span class="soc-src" data-noi18n>' + escapeHtml([s.account, s.source].filter(Boolean).join(' · ')) + '</span>' + (s.routine ? ' <span class="arx-muted">Usual way</span>' : '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: s => socOpenBtn(s.url) },
+            ], p.steps, '');
+        }
+
+        function showPath(id) {
+            const p = aiPaths.rows.find(r => r.id === id);
+            if (!p) return;
+            const ai = aiData && aiData.settings.enabled;
+            showModal('Possible attack path #' + p.id, '<div class="pack-detail" id="pathDetail">' +
+                '<div class="ai-kv"><span>Score</span><span><b class="soc-score">' + Math.round(p.score) + '</b> ' + socPill(p.band) + '</span><span>Hosts</span><span>' + pathHosts(p) + '</span>' +
+                (p.accounts.length ? '<span>Accounts</span><span data-noi18n>' + escapeHtml(p.accounts.join(', ')) + '</span>' : '') + '</div>' +
+                pathDiagram(p) + '<h4 class="pack-h">Steps</h4>' + pathSteps(p, 'aiPathSteps') + (p.more ? '<p class="arx-muted"><span>More steps not shown:</span> ' + p.more + '</p>' : '') + '</div>',
+                (ai ? '<button class="btn btn-secondary" onclick="caseFromPath(' + p.id + ')"><svg class="icon"><use href="#icon-folder"/></svg><span>Open a case</span></button>' : '') +
+                (ai && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutPath(' + p.id + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                (p.dismissed ? '<button class="btn btn-secondary" onclick="savePathAside(' + p.id + ', false)"><svg class="icon"><use href="#icon-undo"/></svg><span>Show again</span></button>'
+                    : '<button class="btn btn-secondary" onclick="pathAside(' + p.id + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Set aside</span></button>') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        function pathAside(id) {
+            showModal('Set aside', '<p class="pack-lead">For a path that is explained, for example planned work. It comes back when it reaches another host or another tactic.</p><div class="soc-form"><label for="pathReason">Reason</label><input type="text" id="pathReason" maxlength="300"></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button><button class="btn btn-primary" onclick="savePathAside(' + id + ', true)"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function savePathAside(id, on) {
+            const el = document.getElementById('pathReason');
+            const d = await api('/soc/paths/' + id + '/dismiss', 'POST', { on: on, reason: on && el ? el.value : '' });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            aiPaths = d;
+            showToast('Saved', 'success');
+            if (aiView === 'paths') drawAIPaths();
+        }
+
+        async function caseFromPath(id) {
+            const r = await api('/soc/paths/' + id + '/case', 'POST', {});
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            showAICase(r.id);
+        }
+
+        function askAboutPath(id) {
+            const p = aiPaths.rows.find(r => r.id === id), hosts = p.hosts.map(h => h.name).join(' → ');
+            aiCaseFollowups = [{ 'zh-TW': '程式找到一條可能的攻擊過程（#' + p.id + '）：' + hosts + '。請用 attack_paths 工具讀取它的步驟，再查相關告警，判斷這些步驟是不是同一件事、有沒有合理的解釋（例如計畫中的工作），以及最該先確認什麼。',
+                ja: 'プログラムが攻撃経路の可能性（#' + p.id + '）を見つけました: ' + hosts + '。attack_paths ツールで手順を読み、関連するアラートを調べ、同じ出来事なのか、正当な説明がつくか（計画作業など）、最初に確認すべきことを説明してください。' }[aiLang()] ||
+                'A program found a possible attack path (#' + p.id + '): ' + hosts + '. Read its steps with the attack_paths tool, look at the alerts, and say whether the steps belong together, whether there is an ordinary explanation (planned work, for example), and what to check first.'];
+            aiAskInChat(0);
+        }
+
+        function tracePath(kind, value) {
+            closeModal();
+            setAIView('paths');
+            showTrace(kind, value, 48);
+        }
+
+        function runTrace() {
+            const v = document.getElementById('traceValue').value.trim();
+            if (!v) { showToast('Give an address, an account or a host', 'error'); return; }
+            showTrace(document.getElementById('traceKind').value, v, Number(document.getElementById('traceHours').value));
+        }
+
+        async function showTrace(kind, value, hours) {
+            const close = '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>';
+            showModal(value, '<div id="traceBody"><div class="loading"><div class="spinner"></div><span>Following the logins...</span></div></div>', close, true);
+            const d = await api('/soc/paths/trace', 'POST', { kind: kind, value: value, hours: hours });
+            const el = document.getElementById('traceBody');
+            if (!el) return;
+            if (!d || d.error) { el.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            aiTrace = d;
+            el.innerHTML = '<div class="pack-detail">' + (d.paths.length ? '<div class="alert alert-info">Every login from there on, usual or not. It shows where it could have gone, not that one person did all of it.</div>' +
+                d.paths.map((p, i) => '<h4 class="pack-h">' + pathHosts(p) + '</h4>' + pathDiagram(p) + pathSteps(p, 'aiTraceSteps' + i)).join('') : '<div class="alert alert-success">No login and no unusual alert of it in this time.</div>') + '</div>';
+        }
+
+        // ---- Threat hunting (v1.69.0): a library a program runs every day, and hunts from an idea ----
+        const HUNT_STATE = { found: 'Hits', nothing: 'Nothing found', no_data: 'Cannot be hunted here', error: 'Failed', never: 'Not run yet' };
+        const HUNT_MODE = { any: 'Every hit of the last 24 hours', 'new': 'Only what the host did not have in the 14 days before', rare: 'Only what no host had in the 14 days before' };
+
+        async function renderAIHunts(force) {
+            const box = document.getElementById('aiContent');
+            if (force && box) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>Running the hunts...</span></div>';
+            const d = force ? await api('/soc/hunts/run?lang=' + aiLang(), 'POST', {}) : await socLoad('hunts', '/soc/hunts', false, '', '?lang=' + aiLang());
+            if (aiView !== 'hunts' || !d) return;
+            if (d.error) { showToast(d.error, 'error', 8000); if (aiHunts) drawAIHunts(); else renderAIHunts(); return; }
+            aiHunts = d;
+            drawAIHunts();
+        }
+
+        function drawAIHunts() {
+            const box = document.getElementById('aiContent'), d = aiHunts, ai = aiData && aiData.settings.enabled && aiData.settings.chat_enabled;
+            const lead = '<div class="alert alert-info"><b>Threat hunting.</b> <span>Looking for an intruder nobody has noticed, whether or not an alert looked important. A program runs the library once a day; your own ideas are tested by the AI with read-only searches. The hunts read alerts: what no rule raised is not in them.</span></div>';
+            if (!d.indexer) { box.innerHTML = socNoIndexer(lead); return; }
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', d.counts.new, 'New hits', '<span>first found by the last run</span>', 'search') +
+                arxKpi('k-quar', d.counts.open, 'To look at', '<span>found in the last 7 days, not checked</span>', 'search') +
+                arxKpi('k-on', d.counts.hunts, 'Hunts in the library', '<span>run once a day</span>', 'check') +
+                arxKpi('k-blk', d.counts.no_data, 'Cannot be hunted', '<span>the records are not collected</span>', 'eye') + '</div>';
+            const ideas = d.ideas.ideas.map((x, i) => '<div class="hunt-idea"><div data-noi18n><b>' + escapeHtml(x.hypothesis) + '</b>' + (x.technique ? ' <span class="ai-chip">' + escapeHtml(x.technique) + '</span>' : '') + '<div class="arx-muted">' + escapeHtml(x.why) + '</div></div>' +
+                '<button class="btn btn-secondary btn-sm" onclick="useHuntIdea(' + i + ')"><svg class="icon"><use href="#icon-edit"/></svg><span>Use this</span></button></div>').join('');
+            const own = ai ? '<p class="pack-lead">Write what an intruder may have done, for example: somebody uses a service account to log in from workstations. The AI plans the searches, looks for evidence for and against it, and writes a report.</p>' +
+                '<textarea id="huntText" rows="3" maxlength="2000" aria-label="Hypothesis" placeholder="What may have happened here without anybody noticing?"></textarea>' +
+                '<div class="pp-tools" style="margin-top:8px;"><button class="btn btn-primary btn-sm" id="huntStart" onclick="startHunt()"><svg class="icon"><use href="#icon-search"/></svg><span>Hunt for it</span></button>' +
+                '<button class="btn btn-secondary btn-sm" id="huntIdeas" onclick="askHuntIdeas()"><svg class="icon"><use href="#icon-ai"/></svg><span>Suggest ideas for this site</span></button></div>' +
+                (ideas ? '<h4 class="pack-h">Suggested by the AI</h4>' + ideas + '<div class="pp-note">' + escapeHtml(aiTime(d.ideas.ts)) + '. <span>Suggestions, not findings.</span></div>' : '')
+                : '<div class="alert alert-warning">Hunts from your own idea need the AI and the AI chat to be on.</div>' + socSettingsBtn();
+            const mine = d.own.length ? '<h4 class="pack-h">Hunts from an idea</h4>' + aiGrid('aiHuntOwn', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => r.ts, cell: r => escapeHtml(aiTime(r.ts)) },
+                { key: 'q', label: 'Hypothesis', sort: r => r.question, cell: r => '<span data-noi18n>' + escapeHtml(r.question) + '</span>' },
+                { key: 'v', label: 'Result', cls: 'ai-nowrap', sort: r => r.verdict || r.status, cell: r => huntVerdict(r) },
+                { key: 'u', label: 'By', cls: 'ai-nowrap', sort: r => r.user, cell: r => '<span data-noi18n>' + escapeHtml(r.user) + '</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showOwnHunt(' + r.id + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], d.own, '') : '';
+            const f = aiHuntFilter;
+            const tools = '<div class="pp-tools"><input type="text" id="huntSearch" placeholder="Hunt, host or technique" value="' + escapeHtml(f.q) + '" oninput="aiHuntFilter.q=this.value;huntGrid()">' +
+                '<label class="soc-check"><input type="checkbox" id="huntHits"' + (f.all ? ' checked' : '') + ' onchange="aiHuntFilter.all=this.checked;huntGrid()"> <span>Only with hits to look at</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIHunts(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Run all</span></button></div>';
+            box.innerHTML = lead + kpis + aiCard('Library', tools + '<div id="huntGrid"></div><div class="pp-note">' + (d.ran ? '<span>Last run</span> ' + escapeHtml(aiTime(d.ran)) + '. ' : '') + '<span>Once a day in the background.</span></div>', 'search') +
+                aiCard('Hunt from your own idea', own + mine, 'ai');
+            huntGrid();
+        }
+
+        function huntVerdict(r) {
+            if (r.status === 'running') return '<span>Running...</span>';
+            if (r.status === 'error') return '<span title="' + escapeHtml(r.error || '') + '">Failed</span>';
+            return { malicious: '<span class="soc-up">Evidence found</span>', suspicious: '<span class="soc-up">Signs found</span>', benign: '<span>Nothing found</span>' }[r.verdict] || '<span>Could not be determined</span>';
+        }
+
+        function huntGrid() {
+            const el = document.getElementById('huntGrid');
+            if (!el) return;
+            const f = aiHuntFilter, q = f.q.trim().toLowerCase();
+            const rows = aiHunts.hunts.filter(h => (!f.all || h.open) && (!q || (h.title + ' ' + h.techniques.join(' ') + ' ' + h.hits.map(x => x.host + ' ' + x.value).join(' ')).toLowerCase().indexOf(q) >= 0));
+            el.innerHTML = aiGrid('aiHuntGrid', [
+                { key: 'title', label: 'Hunt', sort: h => h.title, cell: h => '<b>' + h.title + '</b><div class="arx-muted">' + h.about + '</div>' },
+                { key: 't', label: 'ATT&CK', sort: h => h.techniques[0] || '', cell: h => h.techniques.map(t => '<span class="ai-chip" data-noi18n>' + escapeHtml(t) + '</span>').join(' ') },
+                { key: 'open', label: 'To look at', cls: 'ai-num', sort: h => h.open, cell: h => h.open ? '<b class="soc-score">' + h.open + '</b>' + (h.new ? ' <span class="soc-up"><span>new</span> ' + h.new + '</span>' : '') : '0' },
+                { key: 'state', label: 'Last run', sort: h => h.state, cell: h => '<span>' + (h.state === 'found' && !h.open ? 'All checked' : HUNT_STATE[h.state] || h.state) + '</span>' + (h.state === 'no_data' ? '<div class="arx-muted"><span>Missing:</span> <span>' + h.needs_name + '</span></div>' : h.error ? '<div class="arx-muted" data-noi18n>' + escapeHtml(h.error) + '</div>' : '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: h => '<button class="btn btn-secondary btn-sm" onclick="showHunt(' + "'" + h.id + "'" + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, 'Nothing matches the filter.');
+        }
+
+        function showHunt(id) {
+            const h = aiHunts.hunts.find(x => x.id === id);
+            if (!h) return;
+            showModal(h.title, '<div class="pack-detail" id="huntDetail"><p class="pack-lead">' + h.about + '</p><div class="ai-kv"><span>What counts</span><span>' + HUNT_MODE[h.mode] + '</span>' +
+                (h.needs_name ? '<span>Needs</span><span>' + h.needs_name + '</span>' : '') + '<span>Query</span><span><code class="ai-step-q" data-noi18n>' + escapeHtml(h.query) + '</code></span></div>' +
+                '<h4 class="pack-h">Hits of the last 7 days</h4>' + aiGrid('aiHuntHits', [
+                    { key: 'host', label: 'Host', cls: 'ai-nowrap', sort: x => x.host, cell: x => '<span data-noi18n>' + escapeHtml(x.host) + '</span>' + (x.new ? ' <span class="soc-up">new</span>' : '') },
+                    { key: 'what', label: 'What', sort: x => x.level, cell: x => aiLevelPill(x.level) + ' <span data-noi18n>' + escapeHtml(x.description) + '</span>' + (x.value !== x.rule_id ? '<div class="soc-src" data-noi18n>' + escapeHtml(x.value) + '</div>' : ' <span class="arx-muted" data-noi18n>(' + escapeHtml(x.rule_id) + ')</span>') },
+                    { key: 'n', label: 'Alerts', cls: 'ai-num', sort: x => x.count, cell: x => String(x.count) },
+                    { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: x => x.last, cell: x => escapeHtml(aiTime(x.last)) },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: x => socOpenBtn(x.url) + ' <button class="btn btn-secondary btn-sm" onclick="checkHunt(' + "'" + h.id + "', " + h.hits.indexOf(x) + ', ' + !x.checked + ')"><svg class="icon"><use href="#icon-' + (x.checked ? 'undo' : 'check') + '"/></svg><span>' + (x.checked ? 'Not checked' : 'Mark as checked') + '</span></button>' +
+                        (x.checked ? '<div class="arx-muted" data-noi18n>' + escapeHtml(x.by) + '</div>' : '') },
+                ], h.hits, 'No hits in the last 7 days.') + '</div>',
+                '<button class="btn btn-secondary" onclick="runHunt(' + "'" + h.id + "'" + ')"><svg class="icon"><use href="#icon-refresh"/></svg><span>Run this one now</span></button>' +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        async function huntCall(path, body, id) {
+            const d = await api(path + '?lang=' + aiLang(), 'POST', body);
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            aiHunts = d;
+            if (aiView === 'hunts') drawAIHunts();
+            if (document.getElementById('huntDetail')) showHunt(id);
+        }
+
+        function runHunt(id) { huntCall('/soc/hunts/run', { hunt: id }, id); }
+
+        function checkHunt(id, i, on) {
+            const x = aiHunts.hunts.find(h => h.id === id).hits[i];
+            huntCall('/soc/hunts/check', { hunt: id, host: x.host, value: x.value, on: on }, id);
+        }
+
+        function useHuntIdea(i) {
+            const x = aiHunts.ideas.ideas[i], el = document.getElementById('huntText');
+            el.value = x.hypothesis + (x.look_for ? ' ' + x.look_for : '');
+            el.focus();
+        }
+
+        async function askHuntIdeas() {
+            const b = document.getElementById('huntIdeas');
+            if (b) { b.disabled = true; b.innerHTML = '<div class="spinner" style="width:14px;height:14px;"></div><span>Thinking...</span>'; }
+            const typed = (document.getElementById('huntText') || {}).value || '';
+            const d = await api('/soc/hunts/ideas', 'POST', { lang: aiLang() });
+            if (d && !d.error) aiHunts.ideas = d.ideas; else showToast((d && d.error) || 'Failed', 'error', 8000);
+            if (aiView !== 'hunts') return;
+            drawAIHunts();
+            const el = document.getElementById('huntText');
+            if (el) el.value = typed;
+        }
+
+        async function startHunt() {
+            const text = document.getElementById('huntText').value.trim();
+            if (text.length < 10) { showToast('A hypothesis of 10 to 2000 characters', 'error'); return; }
+            const r = await api('/soc/hunts/own', 'POST', { hypothesis: text, lang: aiLang() });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            await showOwnHunt(r.id);
+            renderAIHunts();
+        }
+
+        async function showOwnHunt(id) {
+            showModal('Threat hunt #' + id, '<div class="loading"><div class="spinner"></div>Loading...</div>', '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const body = document.getElementById('modalBody');
+            if (body) body.setAttribute('data-ai-hunt', String(id));
+            await drawOwnHunt(id);
+        }
+
+        async function drawOwnHunt(id) {
+            const d = await api('/soc/hunts/own/' + id).catch(() => null), body = document.getElementById('modalBody');
+            if (!body || body.getAttribute('data-ai-hunt') !== String(id) || !document.getElementById('modalTitle').textContent.endsWith('#' + id)) return;
+            if (huntTimer) { clearTimeout(huntTimer); huntTimer = null; }
+            if (!d || !d.investigation) { body.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const inv = d.investigation;
+            body.innerHTML = '<div class="pack-detail"><h4 class="pack-h">Hypothesis</h4><p data-noi18n>' + escapeHtml(inv.question) + '</p><h4 class="pack-h">Report</h4>' + aiInvestigationHtml(inv, huntVerdict(inv)) + '</div>';
+            if (inv.status === 'running') huntTimer = setTimeout(() => drawOwnHunt(id), 2000);
+            else if (aiView === 'hunts') { const row = aiHunts && aiHunts.own.find(x => x.id === id); if (row && row.status === 'running') renderAIHunts(); }
+        }
+
         // ---- Monitoring gaps (v1.68.0): logs that stopped, agents that are away, checks that do not run ----
         const GAP_SEV = { high: ['High', 'pp-p1'], medium: ['Medium', 'pp-p3'], low: ['Low', 'pp-p4'] };
         const GAP_WHAT = {
@@ -11619,6 +12057,7 @@ HTML_TEMPLATE = '''
             node_silent: ['Manager node writes no alerts', 'No alert of this node reached the indexer for more than 30 minutes. Check its analysisd, Filebeat and disk.'],
             mail_failed: ['Alert mails were not delivered', 'jt-alert-digest reported failures in the last 24 hours.'],
             list_old: ['Threat list is out of date', 'The update job of the pack has not changed it for days.'],
+            first_seen_late: ['The first-time-seen rules stand still', 'The job that finds new accounts and addresses (jt-first-seen.py) has not finished for over an hour. See logs/jt-first-seen.log on the master node.'],
             ai_failing: ['AI analyses fail', 'More than half of the analyses of the last 24 hours ended in an error.'],
             response_failed: ['Responses were not carried out', 'An agent refused, did not report, or did not lift a response in the last 24 hours.'] };
         const GAP_PROOF = { events: 'Collected events', both: 'Collected events and alerts', alerts: 'Alerts', agents: 'Agent list', files: 'Files on this manager', records: 'Records of this tool' };
@@ -12836,7 +13275,10 @@ HTML_TEMPLATE = '''
             incident_close_skipped: 'Incident not closed', case_reopen: 'Case reopened', case_close: 'Case closed', intel_lookup: 'Threat intelligence lookup',
             settings: 'Settings changed', notify: 'Notification', notify_digest: 'Daily digest', notify_test: 'Notification test', llm_test: 'LLM test',
             intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
-            service_account_create: 'Service account created', service_account_remove: 'Service account removed' };
+            service_account_create: 'Service account created', service_account_remove: 'Service account removed',
+            hunt_start: 'Threat hunt started', hunt: 'Threat hunt', hunt_run: 'Threat hunts run', hunt_checked: 'Hunt hit checked', hunt_ideas: 'Hunt ideas asked for',
+            behavior_normal: 'Behaviour marked as normal', path_dismiss: 'Attack path set aside', risk_importance: 'Importance set', gap_expected: 'Gap marked as expected',
+            case_new: 'Case opened', case_update: 'Case changed', case_item_delete: 'Case entry deleted', case_sla: 'Case deadlines changed' };
         const AI_AUDIT_KEYS = { id: 'ID', rule_id: 'Rule', agent_id: 'Agent', status: 'Status', verdict: 'Verdict', error: 'Error', case: 'Case',
             conversation: 'Conversation', incomplete: 'Incomplete', server: 'Server', channel: 'Channel', trigger: 'Trigger', user: 'User' };
 
@@ -15368,6 +15810,206 @@ _I18N_SCRIPT = r"""
       'Collected events': '收集到的事件',
       'Collected events and alerts': '收集到的事件與告警',
       'Compared with before': '與過去相比',
+      'Unusual behaviour': '異常行為',
+      'Unusual behaviour.': '異常行為。',
+      'Attack paths': '攻擊過程',
+      'Attack paths.': '攻擊過程。',
+      'Threat hunting': '威脅狩獵',
+      'Threat hunting.': '威脅狩獵。',
+      'Threat hunt': '威脅狩獵',
+      'Unusual behaviour in the last 24 hours, score': '過去 24 小時有異常行為，分數',
+      'A hypothesis of 10 to 2000 characters': '假設要 10 到 2000 個字元',
+      'A login that worked after guessing': '猜密碼之後登入成功',
+      'ATT&CK tactic': 'ATT&CK 戰術',
+      'ATT&CK tactics': 'ATT&CK 戰術',
+      'Account or address': '帳號或位址',
+      'Account, address or host': '帳號、位址或主機',
+      'Accounts and addresses': '帳號與位址',
+      'Accounts and internal addresses that did something in the last 24 hours they had not done in the 14 days before. A program compares them by fixed rules, not a language model. Unusual does not mean malicious: a new colleague or a new server looks the same.': '過去 24 小時做了前 14 天沒做過的事的帳號與內部位址。由程式依固定規則比對，不是語言模型。異常不代表惡意：新同事或新伺服器看起來也是這樣。',
+      'Accounts created, or added to groups with more rights, or given other ways to log in.': '建立帳號、把帳號加入權限較高的群組，或替帳號加上其他登入方式。',
+      'Address, account or host name': '位址、帳號或主機名稱',
+      'Agents, antivirus, firewalls or audit rules stopped or changed, where that is not usual.': '代理程式、防毒、防火牆或稽核規則被停用或變更，而且那台主機平常不會這樣。',
+      'Alert caused from another host': '由另一台主機引起的告警',
+      'Alerts nobody has seen before': '從沒出現過的告警',
+      'All values of this kind': '這一類的所有值',
+      'An account never used from this address': '從這個位址沒用過的帳號',
+      'Attack path set aside': '攻擊過程已擱置',
+      'Backups and restore points removed': '備份與還原點被刪除',
+      'Beacons, proxies, tunnels and known bad addresses, seen on that host for the first time.': '定時回報、代理、通道與已知惡意位址，在那台主機第一次出現。',
+      'Behaviour marked as normal': '行為已標示為正常',
+      'Calls to a control server': '連往控制伺服器',
+      'Case changed': '案件已變更',
+      'Case deadlines changed': '案件期限已變更',
+      'Case entry deleted': '案件項目已刪除',
+      'Case opened': '案件已建立',
+      'Commands hidden in Base64, on a host and from a program that never did it before.': '以 Base64 隱藏的指令，而且那台主機、那個程式以前沒這樣做過。',
+      'Compare again': '恢復比對',
+      'Comparing with the last two weeks...': '正在和過去兩週比對…',
+      'Connecting alerts and logins...': '正在把告警與登入連起來…',
+      'Data leaving': '資料外流',
+      'Days: a whole number from 0 to 365': '天數：0 到 365 的整數',
+      'Documents that start programs': '文件啟動了程式',
+      'Earlier': '較早',
+      'Encoded PowerShell': '編碼過的 PowerShell',
+      'Event logs, shell history or audit records removed. Ordinary deleted files are left out.': '事件記錄、指令歷史或稽核記錄被清除。一般的檔案刪除不算。',
+      'Every login from there on, usual or not. It shows where it could have gone, not that one person did all of it.': '從那裡開始的每一次登入，不論平常與否。這表示它可能去過哪裡，不代表全是同一個人做的。',
+      'Far more failed logins than on any day before': '登入失敗次數遠多於之前任何一天',
+      'First login after two weeks without one': '兩週沒登入後第一次登入',
+      'Follow': '追蹤',
+      'Follow an address, account or host': '追蹤位址、帳號或主機',
+      'Follow it': '追蹤去向',
+      'Following the logins...': '正在追蹤登入…',
+      'For a path that is explained, for example planned work. It comes back when it reaches another host or another tactic.': '適用於已有合理解釋的過程，例如計畫中的工作。若它延伸到其他主機或其他戰術，會再顯示。',
+      'Gap marked as expected': '盲點已標示為預期',
+      'Give an address, an account or a host': '請輸入位址、帳號或主機',
+      'High or critical': '高或嚴重',
+      'Hosts and steps over time': '各主機隨時間的步驟',
+      'Hosts in them': '涉及的主機',
+      'Hosts, in the order reached': '主機（依到達順序）',
+      'Hours: 24, 48, 72 or 168': '時數：24、48、72 或 168',
+      'Hunt hit checked': '狩獵結果已確認',
+      'Hunt ideas asked for': '已請 AI 提出狩獵想法',
+      'Hunts from a hypothesis use the AI chat tools: turn the AI chat on in the AI settings': '以假設進行的狩獵會用到 AI 問答的工具：請在 AI 設定開啟 AI 問答',
+      'Importance set': '重要性已設定',
+      'In the 14 days before': '前 14 天',
+      'Internal addresses': '內部位址',
+      'It is not shown and not counted in the scores until the days are over.': '在天數到期之前，不顯示也不計入分數。',
+      'Last time': '最近一次',
+      'Level 10 and 11': '等級 10 與 11',
+      'Level 12 or higher': '等級 12 以上',
+      'Login at an hour this account never used': '在這個帳號沒用過的時段登入',
+      'Login from a country never seen for this account': '從這個帳號沒出現過的國家登入',
+      'Login from an internal address it never used': '從沒用過的內部位址登入',
+      'Login from an outside network it never used': '從沒用過的外部網段登入',
+      'Login from another host': '從另一台主機登入',
+      'Login from outside': '從外部登入',
+      'Login on a host it never used': '登入沒用過的主機',
+      'Login or connection': '登入或連線',
+      'Logins on far more hosts than on any day before': '登入的主機數遠多於之前任何一天',
+      'Logs cleared': '記錄被清除',
+      'Lower levels': '較低等級',
+      'Marked as normal': '標示為正常',
+      'More steps not shown:': '未顯示的步驟：',
+      'Moving between hosts': '在主機之間移動',
+      'New hosts': '新主機',
+      'New or stronger accounts': '新增或權限變高的帳號',
+      'New places outside': '新的外部來源',
+      'New scripts in web folders': '網站資料夾出現新的程式檔',
+      'New ways to come back': '新的常駐方式',
+      'No agent of that name had a login or an alert in this time': '這段時間沒有這個名稱的代理程式有登入或告警',
+      'No current path. Earlier ones are hidden.': '目前沒有。較早的已隱藏。',
+      'No indexer connection: set it up in the AI settings': '沒有索引器連線：請在 AI 設定中設定',
+      'No login and no unusual alert of it in this time.': '這段時間沒有它的登入，也沒有異常告警。',
+      'No possible path found in the last 48 hours.': '過去 48 小時沒有找到可能的攻擊過程。',
+      'No such hunt': '沒有這個狩獵項目',
+      'Not a finding': '不是有效的項目',
+      'Nothing': '沒有',
+      'Nothing unusual in the last 24 hours.': '過去 24 小時沒有異常行為。',
+      'Now': '目前',
+      'Open these records in the Wazuh dashboard': '在 Wazuh Dashboard 開啟這些記錄',
+      'Outside': '外部',
+      'PHP, JSP and ASP files added where a web server may run them.': '在網站伺服器可能執行的位置新增了 PHP、JSP 或 ASP 檔案。',
+      'Password guessing with a success at the end.': '猜測密碼，最後成功登入。',
+      'Possible paths': '可能的攻擊過程',
+      'Programs for remote support, on a host that never ran them: useful to a help desk and to an intruder.': '遠端支援程式出現在從沒執行過它的主機：客服用得到，入侵者也用得到。',
+      'Programs in places anybody can write': '從任何人都能寫入的位置執行程式',
+      'Programs started from temporary, public or download folders, for the first time on that host.': '從暫存、公用或下載資料夾執行的程式，而且在那台主機是第一次。',
+      'Ran a program with sudo for the first time': '第一次以 sudo 執行這個程式',
+      'Reading password stores, memory of the logon service, tickets or private keys on a host where that never raised an alert before.': '讀取密碼庫、登入服務的記憶體、票證或私密金鑰，而且那台主機以前沒出現過這種告警。',
+      'Records': '查看記錄',
+      'Remote control software': '遠端控制軟體',
+      'Remote services used in a way that host never raised before: remote desktop, shares, remote commands.': '以那台主機從沒出現過的方式使用遠端服務：遠端桌面、共用資料夾、遠端指令。',
+      'Rules of level 5 and up that no host raised in the weeks before, now on one or two hosts.': '等級 5 以上、前幾週沒有任何主機觸發過的規則，現在出現在一、兩台主機。',
+      'Security tools switched off': '資安工具被關閉',
+      'Services, scheduled tasks, start-up entries and systemd units of a kind that host never raised before.': '服務、排程工作、開機啟動項目與 systemd 單元，而且是那台主機從沒出現過的類型。',
+      'Set aside': '擱置',
+      'Show earlier ones and those set aside too': '也顯示較早的與已擱置的',
+      'Start outside': '從外部開始',
+      'Step': '步驟',
+      'Steps': '步驟',
+      'Stolen credentials': '憑證遭竊',
+      'The hunts are running already': '狩獵已在執行中',
+      'The indexer holds alerts of fewer than 5 days: what is usual is not known yet, so nothing is compared.': '索引器中的告警不到 5 天：還不知道平常的樣子，所以不比對。',
+      'The indexer holds alerts of fewer than 5 days: which logins are usual is not known yet, so hosts are not connected.': '索引器中的告警不到 5 天：還不知道哪些登入是平常的，所以不把主機連起來。',
+      'The last 24 hours': '過去 24 小時',
+      'The last 48 hours': '過去 48 小時',
+      'The last 3 days': '過去 3 天',
+      'The last 7 days': '過去 7 天',
+      'The model gave no usable ideas; try again': '模型沒有提出可用的想法，請再試一次',
+      'The same outside source': '同一個外部來源',
+      'This is normal': '這是正常的',
+      'Threat hunt started': '威脅狩獵已開始',
+      'Threat hunts run': '已執行威脅狩獵',
+      'Unusual alerts that follow one another in time and are connected by an unusual login or the same outside source, over one or several hosts. A program puts them in order by fixed rules. It shows a possible path, not a proven attack: administrators at work look like this too.': '時間上先後發生、由異常登入或同一個外部來源連起來的異常告警，可能跨一台或多台主機。由程式依固定規則排出順序。這是可能的過程，不是已證實的攻擊：管理者工作時看起來也會是這樣。',
+      'Uploads to file sharing, transfers over unusual channels, tunnels.': '上傳到檔案分享網站、以不尋常的管道傳輸、通道。',
+      'Usual way': '平常的路徑',
+      'What': '內容',
+      'What is unusual': '異常之處',
+      'What ransomware does first: snapshots, shadow copies and backups deleted, encryption at scale.': '勒索軟體會先做的事：刪除快照、陰影複製與備份，大量加密。',
+      'Where did it go next? Every login from there on, usual or not, and the unusual alerts on the hosts it reached.': '它接下來去了哪裡？列出從那裡開始的每一次登入（不論平常與否），以及到達的主機上的異常告警。',
+      'Windows tools used to download': '用 Windows 內建工具下載',
+      'Word, Excel, Outlook or a PDF reader starting a shell or a script host.': 'Word、Excel、Outlook 或 PDF 閱讀器啟動了命令列或指令碼程式。',
+      'a new country or network': '新的國家或網段',
+      'an unusual login from the internet': '來自網際網路的異常登入',
+      'certutil, bitsadmin, mshta, rundll32, regsvr32 or msiexec with an address on the command line.': 'certutil、bitsadmin、mshta、rundll32、regsvr32 或 msiexec 的命令列中有網址。',
+      'each counted once': '每台只算一次',
+      'file integrity monitoring': '檔案完整性監控',
+      'hosts not used before, or far more of them': '沒用過的主機，或數量遠多於平常',
+      'in the last 48 hours': '過去 48 小時',
+      'process creation on Windows (Sysmon event 1 or Security 4688)': 'Windows 的程序建立記錄（Sysmon 事件 1 或安全性 4688）',
+      'score 60 or more': '分數 60 以上',
+      'with something unusual': '有異常行為',
+      'Cannot be hunted': '無法狩獵',
+      'Cannot be hunted here': '這裡無法狩獵',
+      'Every hit of the last 24 hours': '過去 24 小時的每一筆',
+      'Evidence found': '找到證據',
+      'Signs found': '有跡象',
+      'Hits': '有結果',
+      'Hits of the last 7 days': '過去 7 天的結果',
+      'Hunt': '狩獵項目',
+      'Hunt for it': '開始狩獵',
+      'Hunt from your own idea': '以自己的想法狩獵',
+      'Hunt, host or technique': '狩獵項目、主機或技術',
+      'Hunts from an idea': '以想法進行的狩獵',
+      'Hunts from your own idea need the AI and the AI chat to be on.': '以自己的想法狩獵需要開啟 AI 與 AI 問答。',
+      'Hunts in the library': '狩獵項目數',
+      'Hypothesis': '假設',
+      'Last run': '上次執行',
+      'Library': '狩獵項目',
+      'Looking for an intruder nobody has noticed, whether or not an alert looked important. A program runs the library once a day; your own ideas are tested by the AI with read-only searches. The hunts read alerts: what no rule raised is not in them.': '主動尋找沒有人注意到的入侵者，不管告警看起來重不重要。程式每天執行一次所有狩獵項目；你自己的想法由 AI 以唯讀查詢驗證。狩獵讀取的是告警：沒有規則觸發的事不在其中。',
+      'Needs': '需要',
+      'New hits': '新結果',
+      'No hits in the last 7 days.': '過去 7 天沒有結果。',
+      'Not checked': '取消確認',
+      'Not run yet': '尚未執行',
+      'Nothing found': '沒有發現',
+      'Once a day in the background.': '每天在背景執行一次。',
+      'Only what no host had in the 14 days before': '只列前 14 天沒有任何主機出現過的',
+      'Only what the host did not have in the 14 days before': '只列那台主機前 14 天沒出現過的',
+      'Only with hits to look at': '只看有待確認結果的',
+      'Run all': '全部執行',
+      'Run this one now': '立即執行這一項',
+      'Running the hunts...': '正在執行狩獵…',
+      'Suggest ideas for this site': '請 AI 提出適合這裡的想法',
+      'Suggested by the AI': 'AI 的建議',
+      'Suggestions, not findings.': '這是建議，不是發現。',
+      'Thinking...': '思考中…',
+      'To look at': '待確認',
+      'What counts': '計入條件',
+      'What may have happened here without anybody noticing?': '這裡可能發生了什麼沒有人注意到的事？',
+      'Write what an intruder may have done, for example: somebody uses a service account to log in from workstations. The AI plans the searches, looks for evidence for and against it, and writes a report.': '寫下入侵者可能做了什麼，例如：有人用服務帳號從工作站登入。AI 會規劃查詢、找出支持與反對的證據，並寫成報告。',
+      'first found by the last run': '上次執行才第一次發現',
+      'found in the last 7 days, not checked': '過去 7 天發現、尚未確認',
+      'run once a day': '每天執行一次',
+      'the records are not collected': '沒有收集需要的記錄',
+      'new': '新',
+      'Missing:': '缺少：',
+      'Query': '查詢',
+      'Use this': '採用這個想法',
+      'First step': '第一步',
+      'Last step': '最後一步',
+      'Mark as checked': '標示為已確認',
+      'All checked': '全部已確認',
       'Compute again': '重新計算',
       'Computed': '計算時間',
       'Computing the scores...': '正在計算分數…',
@@ -15486,6 +16128,8 @@ _I18N_SCRIPT = r"""
       'This gap is expected': '此盲點在預期內',
       'This reads the indexer: set up the read-only indexer connection under Settings first.': '這裡需要讀取 indexer：請先在「設定」建立唯讀的 indexer 連線。',
       'Threat list is out of date': '威脅清單過期',
+      'The first-time-seen rules stand still': '首次出現規則停擺',
+      'The job that finds new accounts and addresses (jt-first-seen.py) has not finished for over an hour. See logs/jt-first-seen.log on the master node.': '找出新帳號與位址的工作（jt-first-seen.py）已超過一小時沒有完成。請查看 master 節點的 logs/jt-first-seen.log。',
       'How often:': '次數：',
       'To do': '待辦',
       'Typical time to close': '一般結案時間',
@@ -17442,6 +18086,206 @@ _I18N_SCRIPT = r"""
       'Collected events': '収集したイベント',
       'Collected events and alerts': '収集したイベントとアラート',
       'Compared with before': '以前との比較',
+      'Unusual behaviour': '普段と異なる動作',
+      'Unusual behaviour.': '普段と異なる動作。',
+      'Attack paths': '攻撃経路',
+      'Attack paths.': '攻撃経路。',
+      'Threat hunting': '脅威ハンティング',
+      'Threat hunting.': '脅威ハンティング。',
+      'Threat hunt': '脅威ハンティング',
+      'Unusual behaviour in the last 24 hours, score': '過去 24 時間に普段と異なる動作、スコア',
+      'A hypothesis of 10 to 2000 characters': '仮説は 10〜2000 文字です',
+      'A login that worked after guessing': '推測のあとに成功したログイン',
+      'ATT&CK tactic': 'ATT&CK 戦術',
+      'ATT&CK tactics': 'ATT&CK 戦術',
+      'Account or address': 'アカウントまたはアドレス',
+      'Account, address or host': 'アカウント、アドレス、ホスト',
+      'Accounts and addresses': 'アカウントとアドレス',
+      'Accounts and internal addresses that did something in the last 24 hours they had not done in the 14 days before. A program compares them by fixed rules, not a language model. Unusual does not mean malicious: a new colleague or a new server looks the same.': '過去 24 時間に、それ以前の 14 日間にはなかったことをしたアカウントと内部アドレスです。言語モデルではなく、プログラムが固定ルールで比較します。普段と異なることは悪意を意味しません。新しい同僚や新しいサーバーも同じように見えます。',
+      'Accounts created, or added to groups with more rights, or given other ways to log in.': 'アカウントの作成、より強い権限のグループへの追加、別のログイン方法の追加。',
+      'Address, account or host name': 'アドレス、アカウント、ホスト名',
+      'Agents, antivirus, firewalls or audit rules stopped or changed, where that is not usual.': 'エージェント、ウイルス対策、ファイアウォール、監査ルールの停止や変更で、そのホストでは普段ないもの。',
+      'Alert caused from another host': '別のホストが原因のアラート',
+      'Alerts nobody has seen before': 'これまでになかったアラート',
+      'All values of this kind': 'この種類のすべての値',
+      'An account never used from this address': 'このアドレスから使われたことのないアカウント',
+      'Attack path set aside': '攻撃経路を保留',
+      'Backups and restore points removed': 'バックアップと復元ポイントの削除',
+      'Beacons, proxies, tunnels and known bad addresses, seen on that host for the first time.': 'ビーコン、プロキシ、トンネル、既知の悪性アドレスで、そのホストでは初めてのもの。',
+      'Behaviour marked as normal': '動作を正常に設定',
+      'Calls to a control server': '制御サーバーへの通信',
+      'Case changed': 'ケースを変更',
+      'Case deadlines changed': 'ケースの期限を変更',
+      'Case entry deleted': 'ケースの項目を削除',
+      'Case opened': 'ケースを作成',
+      'Commands hidden in Base64, on a host and from a program that never did it before.': 'Base64 で隠されたコマンドで、そのホストとプログラムでは初めてのもの。',
+      'Compare again': '再び比較する',
+      'Comparing with the last two weeks...': '過去 2 週間と比較しています...',
+      'Connecting alerts and logins...': 'アラートとログインを結び付けています...',
+      'Data leaving': 'データの持ち出し',
+      'Days: a whole number from 0 to 365': '日数: 0〜365 の整数',
+      'Documents that start programs': 'プログラムを起動する文書',
+      'Earlier': '以前',
+      'Encoded PowerShell': 'エンコードされた PowerShell',
+      'Event logs, shell history or audit records removed. Ordinary deleted files are left out.': 'イベントログ、シェル履歴、監査記録の消去。通常のファイル削除は含みません。',
+      'Every login from there on, usual or not. It shows where it could have gone, not that one person did all of it.': 'そこからのすべてのログインです（普段どおりかどうかを問いません）。どこへ行けたかを示すもので、すべてが同一人物の行動という意味ではありません。',
+      'Far more failed logins than on any day before': 'ログイン失敗がこれまでのどの日よりはるかに多い',
+      'First login after two weeks without one': '2 週間ぶりのログイン',
+      'Follow': '追跡',
+      'Follow an address, account or host': 'アドレス、アカウント、ホストを追跡',
+      'Follow it': '行き先を追跡',
+      'Following the logins...': 'ログインを追跡しています...',
+      'For a path that is explained, for example planned work. It comes back when it reaches another host or another tactic.': '計画作業など、説明のつく経路に使います。別のホストや別の戦術に広がると、再び表示されます。',
+      'Gap marked as expected': '空白を想定内に設定',
+      'Give an address, an account or a host': 'アドレス、アカウント、ホストを入力してください',
+      'High or critical': '高または重大',
+      'Hosts and steps over time': '時間に沿ったホストと手順',
+      'Hosts in them': '含まれるホスト',
+      'Hosts, in the order reached': 'ホスト（到達順）',
+      'Hours: 24, 48, 72 or 168': '時間: 24、48、72、168',
+      'Hunt hit checked': 'ハントの結果を確認済みに',
+      'Hunt ideas asked for': 'ハントの案を依頼',
+      'Hunts from a hypothesis use the AI chat tools: turn the AI chat on in the AI settings': '仮説からのハントは AI チャットのツールを使います。AI 設定で AI チャットを有効にしてください',
+      'Importance set': '重要度を設定',
+      'In the 14 days before': 'それ以前の 14 日間',
+      'Internal addresses': '内部アドレス',
+      'It is not shown and not counted in the scores until the days are over.': '日数が過ぎるまで、表示もスコアへの加算もされません。',
+      'Last time': '最後の時刻',
+      'Level 10 and 11': 'レベル 10 と 11',
+      'Level 12 or higher': 'レベル 12 以上',
+      'Login at an hour this account never used': 'このアカウントが使ったことのない時間帯のログイン',
+      'Login from a country never seen for this account': 'このアカウントで見たことのない国からのログイン',
+      'Login from an internal address it never used': '使ったことのない内部アドレスからのログイン',
+      'Login from an outside network it never used': '使ったことのない外部ネットワークからのログイン',
+      'Login from another host': '別のホストからのログイン',
+      'Login from outside': '外部からのログイン',
+      'Login on a host it never used': '使ったことのないホストへのログイン',
+      'Login or connection': 'ログインまたは接続',
+      'Logins on far more hosts than on any day before': 'ログインしたホストがこれまでのどの日よりはるかに多い',
+      'Logs cleared': 'ログの消去',
+      'Lower levels': 'より低いレベル',
+      'Marked as normal': '正常に設定',
+      'More steps not shown:': '表示されていない手順:',
+      'Moving between hosts': 'ホスト間の移動',
+      'New hosts': '新しいホスト',
+      'New or stronger accounts': '新しい、または権限の強くなったアカウント',
+      'New places outside': '新しい外部の場所',
+      'New scripts in web folders': 'Web フォルダーの新しいスクリプト',
+      'New ways to come back': '新しい常駐手段',
+      'No agent of that name had a login or an alert in this time': 'この期間に、その名前のエージェントのログインやアラートはありません',
+      'No current path. Earlier ones are hidden.': '現在の経路はありません。以前のものは非表示です。',
+      'No indexer connection: set it up in the AI settings': 'インデクサー接続がありません。AI 設定で設定してください',
+      'No login and no unusual alert of it in this time.': 'この期間に、ログインも普段と異なるアラートもありません。',
+      'No possible path found in the last 48 hours.': '過去 48 時間に、可能性のある経路は見つかりませんでした。',
+      'No such hunt': 'そのハントはありません',
+      'Not a finding': '有効な項目ではありません',
+      'Nothing': 'なし',
+      'Nothing unusual in the last 24 hours.': '過去 24 時間に普段と異なる動作はありません。',
+      'Now': '現在',
+      'Open these records in the Wazuh dashboard': 'Wazuh ダッシュボードでこれらの記録を開く',
+      'Outside': '外部',
+      'PHP, JSP and ASP files added where a web server may run them.': 'Web サーバーが実行できる場所に追加された PHP、JSP、ASP ファイル。',
+      'Password guessing with a success at the end.': 'パスワード推測のあと、最後に成功したもの。',
+      'Possible paths': '可能性のある経路',
+      'Programs for remote support, on a host that never ran them: useful to a help desk and to an intruder.': 'リモートサポート用プログラムが、実行したことのないホストに出現。ヘルプデスクにも侵入者にも便利なものです。',
+      'Programs in places anybody can write': '誰でも書き込める場所のプログラム',
+      'Programs started from temporary, public or download folders, for the first time on that host.': '一時、共有、ダウンロードの各フォルダーから起動したプログラムで、そのホストでは初めてのもの。',
+      'Ran a program with sudo for the first time': '初めて sudo で実行したプログラム',
+      'Reading password stores, memory of the logon service, tickets or private keys on a host where that never raised an alert before.': 'パスワード保管庫、ログオンサービスのメモリ、チケット、秘密鍵の読み取りで、そのホストではこれまでアラートのなかったもの。',
+      'Records': '記録',
+      'Remote control software': 'リモート操作ソフトウェア',
+      'Remote services used in a way that host never raised before: remote desktop, shares, remote commands.': 'そのホストではこれまでなかった形でのリモートサービスの利用: リモートデスクトップ、共有、リモートコマンド。',
+      'Rules of level 5 and up that no host raised in the weeks before, now on one or two hosts.': 'レベル 5 以上で、過去数週間どのホストでも発生せず、今 1〜2 台で発生したルール。',
+      'Security tools switched off': 'セキュリティツールの無効化',
+      'Services, scheduled tasks, start-up entries and systemd units of a kind that host never raised before.': 'サービス、スケジュールタスク、起動項目、systemd ユニットで、そのホストではこれまでなかった種類のもの。',
+      'Set aside': '保留',
+      'Show earlier ones and those set aside too': '以前のものと保留したものも表示',
+      'Start outside': '外部から開始',
+      'Step': '手順',
+      'Steps': '手順',
+      'Stolen credentials': '認証情報の窃取',
+      'The hunts are running already': 'ハントはすでに実行中です',
+      'The indexer holds alerts of fewer than 5 days: what is usual is not known yet, so nothing is compared.': 'インデクサーのアラートは 5 日分未満です。普段の状態がまだ分からないため、比較しません。',
+      'The indexer holds alerts of fewer than 5 days: which logins are usual is not known yet, so hosts are not connected.': 'インデクサーのアラートは 5 日分未満です。どのログインが普段どおりかまだ分からないため、ホストを結び付けません。',
+      'The last 24 hours': '過去 24 時間',
+      'The last 48 hours': '過去 48 時間',
+      'The last 3 days': '過去 3 日間',
+      'The last 7 days': '過去 7 日間',
+      'The model gave no usable ideas; try again': 'モデルから使える案が得られませんでした。もう一度お試しください',
+      'The same outside source': '同じ外部の送信元',
+      'This is normal': 'これは正常です',
+      'Threat hunt started': '脅威ハンティングを開始',
+      'Threat hunts run': '脅威ハンティングを実行',
+      'Unusual alerts that follow one another in time and are connected by an unusual login or the same outside source, over one or several hosts. A program puts them in order by fixed rules. It shows a possible path, not a proven attack: administrators at work look like this too.': '時間的に前後し、普段と異なるログインまたは同じ外部の送信元で結び付いた、普段と異なるアラートです（1 台または複数のホスト）。プログラムが固定ルールで順に並べます。可能性のある経路であり、証明された攻撃ではありません。管理者の作業も同じように見えます。',
+      'Uploads to file sharing, transfers over unusual channels, tunnels.': 'ファイル共有へのアップロード、通常と異なる経路での転送、トンネル。',
+      'Usual way': '普段の経路',
+      'What': '内容',
+      'What is unusual': '普段と異なる点',
+      'What ransomware does first: snapshots, shadow copies and backups deleted, encryption at scale.': 'ランサムウェアが最初に行うこと: スナップショット、シャドウコピー、バックアップの削除、大量の暗号化。',
+      'Where did it go next? Every login from there on, usual or not, and the unusual alerts on the hosts it reached.': '次にどこへ行ったのか。そこからのすべてのログイン（普段どおりかどうかを問わず）と、到達したホストの普段と異なるアラートを示します。',
+      'Windows tools used to download': 'ダウンロードに使われた Windows 標準ツール',
+      'Word, Excel, Outlook or a PDF reader starting a shell or a script host.': 'Word、Excel、Outlook、PDF リーダーによるシェルやスクリプトホストの起動。',
+      'a new country or network': '新しい国またはネットワーク',
+      'an unusual login from the internet': 'インターネットからの普段と異なるログイン',
+      'certutil, bitsadmin, mshta, rundll32, regsvr32 or msiexec with an address on the command line.': 'コマンドラインにアドレスを含む certutil、bitsadmin、mshta、rundll32、regsvr32、msiexec。',
+      'each counted once': 'それぞれ 1 回だけ数えます',
+      'file integrity monitoring': 'ファイル整合性監視',
+      'hosts not used before, or far more of them': '使ったことのないホスト、またははるかに多い数',
+      'in the last 48 hours': '過去 48 時間',
+      'process creation on Windows (Sysmon event 1 or Security 4688)': 'Windows のプロセス作成（Sysmon イベント 1 またはセキュリティ 4688）',
+      'score 60 or more': 'スコア 60 以上',
+      'with something unusual': '普段と異なる動作あり',
+      'Cannot be hunted': 'ハント不可',
+      'Cannot be hunted here': 'ここではハント不可',
+      'Every hit of the last 24 hours': '過去 24 時間のすべての該当',
+      'Evidence found': '証拠あり',
+      'Signs found': '兆候あり',
+      'Hits': '該当あり',
+      'Hits of the last 7 days': '過去 7 日間の該当',
+      'Hunt': 'ハント',
+      'Hunt for it': 'ハントする',
+      'Hunt from your own idea': '自分の案でハント',
+      'Hunt, host or technique': 'ハント、ホスト、技術',
+      'Hunts from an idea': '案からのハント',
+      'Hunts from your own idea need the AI and the AI chat to be on.': '自分の案でのハントには、AI と AI チャットを有効にする必要があります。',
+      'Hunts in the library': 'ライブラリのハント数',
+      'Hypothesis': '仮説',
+      'Last run': '前回の実行',
+      'Library': 'ハントのライブラリ',
+      'Looking for an intruder nobody has noticed, whether or not an alert looked important. A program runs the library once a day; your own ideas are tested by the AI with read-only searches. The hunts read alerts: what no rule raised is not in them.': 'アラートが重要に見えたかどうかに関係なく、誰も気付いていない侵入者を探します。ライブラリはプログラムが 1 日 1 回実行し、自分の案は AI が読み取り専用の検索で検証します。ハントが読むのはアラートで、どのルールも発生させなかったものは含まれません。',
+      'Needs': '必要なもの',
+      'New hits': '新しい該当',
+      'No hits in the last 7 days.': '過去 7 日間に該当はありません。',
+      'Not checked': '未確認に戻す',
+      'Not run yet': '未実行',
+      'Nothing found': '該当なし',
+      'Once a day in the background.': 'バックグラウンドで 1 日 1 回。',
+      'Only what no host had in the 14 days before': 'それ以前の 14 日間にどのホストにもなかったものだけ',
+      'Only what the host did not have in the 14 days before': 'それ以前の 14 日間にそのホストになかったものだけ',
+      'Only with hits to look at': '確認すべき該当があるものだけ',
+      'Run all': 'すべて実行',
+      'Run this one now': 'これを今すぐ実行',
+      'Running the hunts...': 'ハントを実行しています...',
+      'Suggest ideas for this site': 'この環境向けの案を提案',
+      'Suggested by the AI': 'AI の提案',
+      'Suggestions, not findings.': '提案であり、検出結果ではありません。',
+      'Thinking...': '考えています...',
+      'To look at': '要確認',
+      'What counts': '対象',
+      'What may have happened here without anybody noticing?': '誰も気付かないうちに、ここで何が起きた可能性がありますか',
+      'Write what an intruder may have done, for example: somebody uses a service account to log in from workstations. The AI plans the searches, looks for evidence for and against it, and writes a report.': '侵入者が行った可能性のあることを書いてください。例: 誰かがサービスアカウントでワークステーションからログインしている。AI が検索を計画し、裏付けと反証を探して、報告書を書きます。',
+      'first found by the last run': '前回の実行で初めて発見',
+      'found in the last 7 days, not checked': '過去 7 日間に発見、未確認',
+      'run once a day': '1 日 1 回実行',
+      'the records are not collected': '記録が収集されていません',
+      'new': '新規',
+      'Missing:': '不足:',
+      'Query': 'クエリ',
+      'Use this': 'この案を使う',
+      'First step': '最初の手順',
+      'Last step': '最後の手順',
+      'Mark as checked': '確認済みにする',
+      'All checked': 'すべて確認済み',
       'Compute again': '再計算',
       'Computed': '計算日時',
       'Computing the scores...': 'スコアを計算しています…',
@@ -17560,6 +18404,8 @@ _I18N_SCRIPT = r"""
       'This gap is expected': 'この空白は想定内',
       'This reads the indexer: set up the read-only indexer connection under Settings first.': 'インデクサーを読み取ります。先に「設定」で読み取り専用のインデクサー接続を設定してください。',
       'Threat list is out of date': '脅威リストが古くなっています',
+      'The first-time-seen rules stand still': '初回検出のルールが止まっています',
+      'The job that finds new accounts and addresses (jt-first-seen.py) has not finished for over an hour. See logs/jt-first-seen.log on the master node.': '新しいアカウントとアドレスを見つけるジョブ（jt-first-seen.py）が 1 時間以上完了していません。master ノードの logs/jt-first-seen.log を確認してください。',
       'How often:': '回数：',
       'To do': 'タスク',
       'Typical time to close': '完了までの標準時間',
@@ -18494,6 +19340,8 @@ _I18N_SCRIPT = r"""
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '回答中出現、但證據裡沒有的位址（可能是模型自己編的）：' + m[1]; }],
       [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調查中... 目前呼叫了 ' + m[1] + ' 次工具。'; }],
       [/^Case #(\d+)$/, function (m) { return '案件 #' + m[1]; }],
+      [/^Threat hunt #(\d+)$/, function (m) { return '威脅狩獵 #' + m[1]; }],
+      [/^Possible attack path #(\d+)$/, function (m) { return '可能的攻擊過程 #' + m[1]; }],
       [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return '有 ' + m[1] + ' 個查詢失敗：報告可能少了資料。'; }],
       [/^Numbers or addresses that are in no query result: (.+)$/, function (m) { return '不在任何查詢結果裡的數字或位址：' + m[1]; }],
       [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return '只顯示前 ' + m[1] + ' 筆，共 ' + m[2] + ' 筆告警'; }],
@@ -18928,6 +19776,8 @@ _I18N_SCRIPT = r"""
       [/^Addresses in this answer that the evidence does not contain \(the model may have made them up\): (.+)$/, function (m) { return '証拠にないのに回答に出てきたアドレス（モデルの作り話の可能性があります）：' + m[1]; }],
       [/^Investigating\.\.\. (\d+) tool calls so far\.$/, function (m) { return '調査中... これまでにツールを ' + m[1] + ' 回呼び出しました。'; }],
       [/^Case #(\d+)$/, function (m) { return 'ケース #' + m[1]; }],
+      [/^Threat hunt #(\d+)$/, function (m) { return '脅威ハンティング #' + m[1]; }],
+      [/^Possible attack path #(\d+)$/, function (m) { return '可能性のある攻撃経路 #' + m[1]; }],
       [/^(\d+) queries failed: the report may be missing data\.$/, function (m) { return m[1] + ' 件のクエリが失敗しました：レポートにデータが欠けている可能性があります。'; }],
       [/^Numbers or addresses that are in no query result: (.+)$/, function (m) { return 'どのクエリ結果にもない数値やアドレス：' + m[1]; }],
       [/^Only the first (\d+) of (\d+) alerts are shown$/, function (m) { return m[2] + ' 件中、最初の ' + m[1] + ' 件のアラートだけを表示しています'; }],
@@ -25192,6 +26042,54 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
     app.jtwm__pack5_scripts = _pack5_scripts        # for tests/test_jt5.py
 
+    def _pack5_first_seen(pack_id, remove=False):
+        """Give jt-first-seen.py (packs5-base/scripts, one job for every pack) this pack's "first time
+        seen" definitions, or take them away. The script and its schedule go with the last definition."""
+        import shutil
+        src = os.path.join(PACKS_DIR, pack_id, 'v5', 'first-seen.json')
+        home = WAZUH_LAYOUTS[5]['home']
+        base = os.path.join(home, 'etc', 'jt-packs')
+        defs, script = os.path.join(base, 'first-seen'), os.path.join(base, 'bin', 'jt-first-seen.py')
+        dest = os.path.join(defs, pack_id + '.json')
+        cron = os.path.join(PACK_CRON_DIR, 'jt-first-seen')
+        line = '*/5 * * * * root %s %s --wazuh-path %s >> %s 2>&1' % (
+            _pack_python(), script, home, os.path.join(home, 'logs', 'jt-first-seen.log'))
+        if remove or not os.path.isfile(src):
+            if not os.path.isfile(dest):
+                return []
+            os.remove(dest)
+            steps = ['first-time-seen definitions removed: %s' % dest]
+            if not [f for f in os.listdir(defs) if f.endswith('.json')]:
+                for path in (cron, script):
+                    if os.path.isfile(path):
+                        os.remove(path)
+                        steps.append('removed: %s (no pack uses it any more)' % path)
+            return steps
+        if not os.path.isdir(home):
+            return ['first-time-seen rules: this tool is not running on the 5.x manager, so on the master node copy '
+                    'packs5-base/scripts/jt-first-seen.py and jt5.py to %s/, packs/%s/v5/first-seen.json to %s, '
+                    'and add to /etc/cron.d/jt-first-seen: %s' % (os.path.dirname(script), pack_id, dest, line)]
+        os.makedirs(defs, exist_ok=True)
+        os.makedirs(os.path.dirname(script), exist_ok=True)
+        for name in ('jt5.py', 'jt-first-seen.py'):
+            target = os.path.join(os.path.dirname(script), name)
+            shutil.copy2(os.path.join(PACKS5_BASE_DIR, 'scripts', name), target)
+            os.chmod(target, 0o750)
+        shutil.copy2(src, dest)
+        os.chmod(dest, 0o640)
+        steps = ['first-time-seen rules: definitions in %s, read by %s (master node only)' % (dest, script)]
+        if os.path.isdir(PACK_CRON_DIR):
+            with open(cron, 'w', encoding='utf-8') as fh:
+                fh.write('# written by jt-wazuh-mgr: "first time seen" rules of the 5.x packs\n' + line + '\n')
+            os.chmod(cron, 0o644)
+            steps.append('scheduled jt-first-seen.py */5 * * * *; the first run learns the known accounts and '
+                         'addresses from the last 30 days of events without reporting them')
+        else:
+            steps.append('jt-first-seen.py not scheduled: no %s; add: %s' % (PACK_CRON_DIR, line))
+        return steps
+
+    app.jtwm__pack5_first_seen = _pack5_first_seen  # for tests/test_first_seen.py
+
     def _pack5_kvdb_files(pack_id):
         """Refreshed KVDB files a pack's updater left on this 5.x manager, with whether each is newer
         than its last upload (recorded in .uploaded next to them)."""
@@ -25269,6 +26167,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             steps = pack5.install(ix, PACKS_DIR, PACKS5_BASE_DIR, pack_id, version)
             steps += _pack5_agent_group(pack_id)
             steps += _pack5_scripts(pack_id)
+            steps += _pack5_first_seen(pack_id)
         except pack5.Pack5Error as e:
             logger.warning("5.x pack %s install failed for '%s': %s", pack_id, user, e)
             return jsonify({'error': str(e)}), 400
@@ -25295,6 +26194,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             steps = pack5.remove(_indexer_from_body(request.get_json(silent=True) or {}), PACKS_DIR, pack_id)
             steps += _pack5_scripts(pack_id, remove=True)
+            steps += _pack5_first_seen(pack_id, remove=True)
         except pack5.Pack5Error as e:
             return jsonify({'error': str(e)}), 400
         except http_requests.exceptions.RequestException as e:
@@ -26132,6 +27032,24 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     def _rison(s):
         return "'" + str(s).replace('!', '!!').replace("'", "!'") + "'"
 
+    def _discover_link(base, pattern, q, t_from, t_to):
+        return (base + '/app/data-explorer/discover#?_a=(discover:(columns:!(_source),isDirty:!f,sort:!()),'
+                "metadata:(indexPattern:%s,view:discover))&_g=(filters:!(),refreshInterval:"
+                '(pause:!t,value:0),time:(from:%s,to:%s))&_q=(filters:!(),query:(language:lucene,query:%s))'
+                % (_rison(pattern), _rison(t_from), _rison(t_to), _rison(q)))
+
+    def _discover_query(q, first, last, native=False):
+        """The dashboard address that shows what a program counted. `native`: written with the fields of the
+        index the logins are read from (ai_logins), else a query on 4.x alert fields."""
+        from . import ai_store, ai_dashboard, ai_logins, ai_risk, ai_v5
+        base = _dashboard_base(ai_store.load_settings())
+        if not base or not q:
+            return ''
+        major = server_major(current_server_version())
+        if not native and major >= 5:
+            q = ai_v5.translate_query_string(q)
+        return _discover_link(base, ai_logins.layout().pattern if native else ai_dashboard.pattern(major), q, ai_risk._iso(first), ai_risk._iso(last))
+
     def _link_calls(settings, calls):
         """Each recorded alert search gets a link to the same search in the Wazuh dashboard (Discover on
         wazuh-alerts-*, the query and the absolute range the tool ran with)."""
@@ -26164,10 +27082,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 q = '' if q in (None, '*') else q
                 if q and major >= 5 and not drawn:   # the fields of the findings, not of the 4.x alerts
                     q = ai_v5.translate_query_string(q)
-                return (base + '/app/data-explorer/discover#?_a=(discover:(columns:!(_source),isDirty:!f,sort:!()),'
-                        "metadata:(indexPattern:%s,view:discover))&_g=(filters:!(),refreshInterval:"
-                        '(pause:!t,value:0),time:(from:%s,to:%s))&_q=(filters:!(),query:(language:lucene,query:%s))'
-                        % (_rison(pattern), _rison(rng['from']), _rison(rng['to']), _rison(q)))
+                return _discover_link(base, pattern, q, rng['from'], rng['to'])
             c['dashboard_url'] = url(c.get('query'))
             for x in c.get('located') or []:
                 if isinstance(x, dict) and isinstance(x.get('query'), str):
@@ -31121,7 +32036,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     from . import ai_service, soc_routes
     soc_routes.register(app, SimpleNamespace(
         login_required=login_required, user=lambda: get_current_user(), api=lambda: get_api_session(), logger=logger,
-        ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load())))
+        ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load()), discover=_discover_query))
     from . import ai_followup
     ai_followup.register(app, SimpleNamespace(
         login_required=login_required, chat_on=_ai_chat_on, own_conv=_own_conv, user=get_current_user,

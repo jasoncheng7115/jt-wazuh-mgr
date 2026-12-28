@@ -30,7 +30,7 @@ INDEXER_USER, INDEXER_PASSWORD = 'jtwm-ai-ro', 'idx-Secret-1'
 LLM_KEY = 'llm-Secret-1'
 
 S = {                               # what the servers answer with, and what they were sent
-    'alerts': [], 'vulns': [], 'got': [], 'mails': [], 'ar': [], 'idx': [], 'llm_seen': [],
+    'alerts': [], 'events': [], 'networks': [], 'vulns': [], 'got': [], 'mails': [], 'ar': [], 'idx': [], 'llm_seen': [],
     'idx_fail': None, 'idx_delay': 0, 'llm': {}, 'mcp_tools': ['web_search'], 'http_fail': {},
     'security': {'users': [], 'roles': [], 'policies': []}, 'login_fail': '',
 }
@@ -329,7 +329,8 @@ def _fields(d, pre=''):
 
 def indexer(path, body):
     index, op = path.strip('/').split('/')
-    docs = S['vulns'] if index.startswith('wazuh-states-vuln') else S['alerts'] if re.match(r'wazuh-(alerts|findings)', index) else []
+    docs = (S['vulns'] if index.startswith('wazuh-states-vuln') else S['alerts'] if re.match(r'wazuh-(alerts|findings)', index)
+            else S['events'] if index.startswith('wazuh-events-v5') else S['networks'] if index.startswith('wazuh-states-inventory-networks') else [])
     if op == '_field_caps':
         return {'fields': {f: {'keyword': {'type': 'keyword', 'searchable': True, 'aggregatable': True}} for d in docs for f in _fields(d)}}
     rows = [d for d in docs if matches(d, body.get('query'))]
@@ -370,6 +371,53 @@ def seed_alerts(five):
         a.append(alert(5712, 10, 'sshd: attempt to login using a non-existent user', files, 50 * 60 + i, ('sshd',), 'Invalid user admin',
                        data={'srcip': '192.0.2.77', 'srcuser': 'admin'}))
     S['alerts'] = [as_finding(x) for x in a] if five else a
+
+
+def login(host, user, ip, minutes, ok=True, country='', **kw):
+    """A login in the 4.x shape."""
+    a = alert(5715 if ok else 5760, 3 if ok else 5, 'sshd: authentication %s.' % ('success' if ok else 'failed'), host, minutes,
+              ('sshd', 'authentication_success' if ok else 'authentication_failed'), 'login of %s' % user, data={'srcip': ip, 'dstuser': user}, **kw)
+    if country:
+        a['GeoLocation'] = {'country_name': country}
+    return a
+
+
+def as_event(a):
+    """The 5.x event of a login or a sudo record in the 4.x shape."""
+    data, groups = a.get('data') or {}, a['rule']['groups']
+    out = {'@timestamp': a['timestamp'], 'wazuh': {'agent': {'id': a['agent']['id'], 'name': a['agent']['name']}}}
+    if 'sudo' in groups:
+        return dict(out, event={'category': ['authentication', 'process'], 'action': 'sudo', 'outcome': 'success'}, user={'name': data['srcuser']},
+                    process={'command_line': data['command']})
+    out.update(event={'category': ['authentication'], 'action': 'logged-in', 'outcome': 'success' if 'authentication_success' in groups else 'failure'},
+               user={'name': data['dstuser']}, source={'ip': data['srcip']})
+    if a.get('GeoLocation'):
+        out['source']['geo'] = {'country_name': a['GeoLocation']['country_name']}
+    return out
+
+
+def network(agent, ip, five):
+    return {'network': {'ip': [ip]}, 'wazuh': {'agent': {'name': agent}}} if five else {'network': {'ip': ip}, 'agent': {'name': agent}}
+
+
+def soc_story():
+    """Two quiet weeks, then: an account from a new country on web-01, and from there to db-01 on a way nobody used."""
+    web, db, files = ('001', 'web-01'), ('002', 'db-01'), ('005', 'file-01')
+    a = []
+    for d in range(2, 15):
+        a += [login(web, 'deploy', '203.0.113.10', d * 1440 + 30, country='Taiwan'), login(files, 'backup', '10.0.1.12', d * 1440 + 90)]
+        a.append(alert(5402, 3, 'Successful sudo to ROOT executed.', web, d * 1440 + 20, ('syslog', 'sudo'), data={'srcuser': 'deploy', 'command': '/usr/bin/apt update'}))
+        a.append(alert(61603, 3, 'Process created', ('004', 'dc-01'), d * 1440 + 10, ('sysmon_event1',), data={'win': {'eventdata': {'image': 'C:\\Windows\\explorer.exe'}}}))
+        a.append(login(web, NASTY, '10.0.9.9', d * 1440 + 200))
+    a += [login(db, NASTY, '10.0.9.9', 200), login(web, 'temp', '10.0.9.9', 190)]
+    a += [login(web, 'deploy', '198.51.100.200', 300, country='Atlantis'), login(db, 'deploy', '10.0.1.11', 280)]
+    a.append(alert(5402, 3, 'Successful sudo to ROOT executed.', web, 290, ('syslog', 'sudo'), data={'srcuser': 'deploy', 'command': '/usr/bin/nmap ' + NASTY}))
+    for rule, agent, minutes, tactic, tech, text in ((132950, web, 285, 'Persistence', 'T1543', 'systemd unit added ' + NASTY), (100300, db, 270, 'Credential Access', 'T1003', 'Password database read'),
+                                                     (100301, db, 260, 'Exfiltration', 'T1048', 'Upload to a file-sharing site')):
+        x = alert(rule, 12, text, agent, minutes, ('local',))
+        x['rule']['mitre'] = {'id': [tech], 'technique': [tactic], 'tactic': [tactic]}
+        a.append(x)
+    return a
 
 
 def as_finding(a):
@@ -432,7 +480,9 @@ def llm_reply(messages, tools):
     last = json.dumps(messages[-1:], ensure_ascii=False)
     if 'connectivity check' in system:
         return 'OK', []
-    if 'You are running an INVESTIGATION' in json.dumps(messages, ensure_ascii=False):
+    if 'You plan threat hunts' in system:
+        return o.get('ideas', json.dumps({'ideas': [{'hypothesis': 'A service account logs in from workstations ' + NASTY, 'why': 'It should not ' + NASTY, 'look_for': 'Logins of backup', 'technique': 'T1078'}]})), []
+    if any(w in json.dumps(messages, ensure_ascii=False) for w in ('You are running an INVESTIGATION', 'You are running a THREAT HUNT')):
         if tools and not any(m['role'] == 'tool' or 'tool_result' in json.dumps(m) for m in messages) and not o.get('no_tools'):
             return '', [('count_alerts', {'query': 'data.srcip:"%s"' % BLOCK_IP, 'range_from': 'now-7d', 'range_to': 'now'}),
                         ('top_values', {'field': 'agent.name', 'query': '*', 'range_from': 'now-7d', 'range_to': 'now'})]
@@ -801,6 +851,14 @@ def install(mock, web_ui):
         ai_patch.store(old, time.time() - v['days'] * 86400, 'jt-kev')
         return len(old['items'])
 
+    def soc(_v=None):
+        ai_indexer._OLDEST.update(ts=0.0)
+        rows = soc_story()
+        S['alerts'] += [as_finding(x) for x in rows] if five else rows
+        S['events'] = [as_event(x) for x in rows if 'command' in x.get('data', {}) or 'dstuser' in x.get('data', {})]
+        S['networks'] = [network(n, ip, five) for n, ip in (('web-01', '10.0.1.11'), ('db-01', '10.0.1.12'), ('file-01', '10.0.1.15'),
+                                                             ('web-01', '172.17.0.1'), ('db-01', '172.17.0.1'), ('web-01', '127.0.0.1'))]  # preflight:allow-example (docker default bridge)
+
     def gap(v):
         """One stored finding of the monitoring gaps."""
         ai_health._tables()
@@ -840,19 +898,22 @@ def install(mock, web_ui):
             if os.path.exists(path):
                 os.unlink(path)
         for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
-                      'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta'):
+                      'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
+                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta'):
             try:
                 ai_store._write('DELETE FROM ' + table, ())
             except Exception:       # a table that is made on first use
                 pass
+        S['events'], S['networks'] = [], []
+        ai_indexer._OLDEST.update(ts=0.0)
         seed_alerts(five)
         seed_vulns()
 
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
-        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'seen': seen,
-        'proposal': proposal, 'usage': usage, 'state': lambda v: S.update(v), 'alerts': lambda _v: seed_alerts(five),
+        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'seen': seen,
+        'proposal': proposal, 'usage': usage, 'state': lambda v: (S.update(v), ai_indexer._OLDEST.update(ts=0.0))[0], 'alerts': lambda _v: seed_alerts(five),
         'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),
         'sql': lambda v: ai_store._write(v[0], tuple(v[1:])),

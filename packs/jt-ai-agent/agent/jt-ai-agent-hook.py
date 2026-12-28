@@ -120,19 +120,30 @@ REDACT = [
      '[private key removed]'),
     (re.compile(r'(?i)\b((?:proxy-)?authorization\s*:\s*)(?:(?:bearer|basic|token|digest|negotiate)\s+)?[^\s\'"]+'),
      r'\1***'),
-    (re.compile(r'(?i)\b((?:cookie|set-cookie|x-api-key|api-key|x-auth-token|x-access-token|private-token|'
-                r'x-vault-token)\s*:\s*)[^\'"\n]+'), r'\1***'),
-    (re.compile(r'(?i)(\b[a-z][a-z0-9+.-]*://[^/\s:@\'"]+:)[^@\s/\'"]+@'), r'\1***@'),
+    # any header of its own that names a secret (1.7.4: X-Something-Ticket and the like)
+    (re.compile(r'(?i)\b((?:x-[a-z0-9-]{0,40}(?:ticket|token|key|secret|auth|session|password|signature)[a-z0-9-]{0,40}|'
+                r'cookie|set-cookie|api-key|private-token)\s*:\s*)[^\'"\n]+'), r'\1***'),
+    (re.compile(r'(?i)(\b[a-z][a-z0-9+.-]{0,30}://[^/\s:@\'"]+:)[^@\s/\'"]+@'), r'\1***@'),
+    # 1.7.4: an access token given as the user name of curl, and one kept in a variable of any name: 20
+    # letters and digits in a row, unless the name says that it is a checksum or an identifier
+    (re.compile(r'(?i)((?:^|\s)(?:-u|--user)\s*[\'"]?)(?=[a-z]{0,40}[0-9])[a-z0-9]{20,}(?=:)'), r'\1***'),
+    (re.compile(r'(?i)((?:^|[\s;&|(])(?!\w{0,40}(?:sha|hash|commit|rev|digest|md5|sum|uuid|build|image|branch)\w*=)[a-z_]\w{0,60}='
+                r'[\'"]?)(?![/.~$])(?=[^\s\'";&|/]{0,60}?(?=[a-z]{0,40}[0-9])(?=[0-9]{0,40}[a-z])[a-z0-9]{20})[^\s\'";&|]+'), r'\1***'),
+    # 1.7.4: what a command replaces by a mask is the secret: sed 's/<it>/***/g', x.replace('<it>', '***')
+    (re.compile(r'(?i)(\bs)([/|#,@!])(?:\\.|(?!\2).){1,200}?\2((?:\*|\\\*){2,}|x{3,}|[\[<(]?(?:redacted|hidden|masked|removed|secret|password|token)[\])>]?)\2'),
+     r'\1\2***\2\3\2'),
+    (re.compile(r'(?i)(\.replace\(\s*)([\'"]).{1,200}?\2(\s*,\s*[\'"](?:\*{2,}|x{3,}|[\[<(]?(?:redacted|hidden|masked|removed|secret|password|token)[\])>]?)[\'"])'),
+     r'\1\2***\2\3'),
     (re.compile(r'(?i)((?:^|\s)(?:-u|--user)\s*[\'"]?[^\s:\'"]+:)[^\s\'"]+'), r'\1***'),
     (re.compile(r'(?i)(\bsshpass\s+-p\s*)("[^"]*"|\'[^\']*\'|\S+)'), r'\1***'),
-    (re.compile(r'(?i)(\b(?:mysql|mariadb|mysqldump|mysqladmin|mariadb-dump)\b[^|;&\n]*?\s-p)(?=\S)'
+    (re.compile(r'(?i)(\b(?:mysql|mariadb|mysqldump|mysqladmin|mariadb-dump)\b[^|;&\n]{0,400}?\s-p)(?=\S)'
                 r'("[^"]*"|\'[^\']*\'|\S+)'), r'\1***'),
-    (re.compile(r'(?i)(\b(?:[a-z0-9_]*(?:pass(?:word|wd|phrase)?|secret|token|api_?key|apikey|credentials?|'
-                r'private_?key|auth_?key)[a-z0-9_]*|(?:[a-z0-9_]*_)?key)\s*=\s*)(?!(?:yes|no|true|false|on|off|none|null|[01])(?=[\s;&|,}"\']|$))("[^"]*"|\'[^\']*\'|[^\s;&|]+)'),
+    (re.compile(r'(?i)(\b(?:[a-z0-9_]{0,60}(?:pass(?:word|wd|phrase)?|secret|token|api_?key|apikey|credentials?|'
+                r'private_?key|auth_?key)[a-z0-9_]*|(?:[a-z0-9_]{0,60}_)?key)\s*=\s*)(?!(?:yes|no|true|false|on|off|none|null|[01])(?=[\s;&|,}"\']|$))("[^"]*"|\'[^\']*\'|[^\s;&|]+)'),
      r'\1***'),
-    (re.compile(r'(?i)((?:^|\s)--?[a-z-]*(?:password|passwd|pass|pwd|passphrase|secret|token|api-?key|auth-?token|'
+    (re.compile(r'(?i)((?:^|\s)--?[a-z-]{0,40}(?:password|passwd|pass|pwd|passphrase|secret|token|api-?key|auth-?token|'
                 r'client-secret|access-key|secret-key|private-key|storepass|keypass|srcstorepass|deststorepass)(?:=|\s+))("[^"]*"|\'[^\']*\'|\S+)'), r'\1***'),
-    (re.compile(r'(?i)(["\']?\b[a-z0-9_]*(?:password|passwd|pwd|passphrase|secret|token|api_?key|'
+    (re.compile(r'(?i)(["\']?\b[a-z0-9_]{0,60}(?:password|passwd|pwd|passphrase|secret|token|api_?key|'
                 r'access_?key)\b["\']?\s*[:=]\s*)(?!(?:yes|no|true|false|on|off|none|null|[01])(?=[\s;&|,}"\']|$))("[^"]*"|\'[^\']*\'|[^\s,;&}]+)'), r'\1***'),
     (re.compile(r'(?i)(\b(?:secret|password|passwd|psk|key)\s+)("[^"]{6,}"|\'[^\']{6,}\')'), r'\1***'),
     (re.compile(r'(?i)(\b(?:aws\s+configure\s+set|git\s+config(?:\s+--\w+)*|npm\s+config\s+set|'

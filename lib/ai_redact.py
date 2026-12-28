@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 _KEEP = r'(?!\\?["\']?(?:yes|no|true|false|on|off|none|null|[01]|%%\d+)(?=[\s;&|,}"\'\\]|$))'
-_NAME = (r'[a-z0-9_.-]*(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|'
+_NAME = (r'[a-z0-9_.-]{0,60}(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|'
          r'private[_-]?key|auth[_-]?key|client[_-]?secret|credentials?)')
 
 
@@ -33,15 +33,21 @@ PATTERNS = [
     # Authorization: Bearer xxx / Basic xxx (also inside JSON-escaped text)
     (re.compile(r'(?i)\b((?:proxy-)?authorization\\?"?\s*[:=]\s*\\?"?)(?:(?:bearer|basic|token|digest|negotiate)\s+)?'
                 r'[^\s\'"\\,}]+'), r'\1***'),
-    (re.compile(r'(?i)\b((?:cookie|set-cookie|x-api-key|api-key|x-auth-token|x-access-token|private-token|'
-                r'x-vault-token)\s*:\s*)[^\'"\n\\]+'), r'\1***'),
+    (re.compile(r'(?i)\b((?:x-[a-z0-9-]{0,40}(?:ticket|token|key|secret|auth|session|password|signature)[a-z0-9-]{0,40}|'
+                r'cookie|set-cookie|api-key|private-token)\s*:\s*)[^\'"\n\\]+'), r'\1***'),
+    # a token as the user name of curl, or in a variable of any name; what a command replaces by a mask
+    (re.compile(r'(?i)((?:^|\s)(?:-u|--user)\s*\\?[\'"]?)(?=[a-z]{0,40}[0-9])[a-z0-9]{20,}(?=:)'), r'\1***'),
+    (re.compile(r'(?i)((?:^|[\s;&|(])(?!\w{0,40}(?:sha|hash|commit|rev|digest|md5|sum|uuid|build|image|branch)\w*=)[a-z_]\w{0,60}='
+                r'\\?[\'"]?)(?![/.~$])(?=[^\s\'";&|/\\]{0,60}?(?=[a-z]{0,40}[0-9])(?=[0-9]{0,40}[a-z])[a-z0-9]{20})[^\s\'";&|\\]+'), r'\1***'),
+    (re.compile(r'(?i)(\bs)([/|#,@!])(?:\\.|(?!\2).){1,200}?\2((?:\*|\\\*){2,}|x{3,}|[\[<(]?(?:redacted|hidden|masked|removed|secret|password|token)[\])>]?)\2'),
+     r'\1\2***\2\3\2'),
     # scheme://user:password@host
-    (re.compile(r'(?i)(\b[a-z][a-z0-9+.-]*://[^/\s:@\'"]+:)[^@\s/\'"]+@'), r'\1***@'),
+    (re.compile(r'(?i)(\b[a-z][a-z0-9+.-]{0,30}://[^/\s:@\'"]+:)[^@\s/\'"]+@'), r'\1***@'),
     # query string parameters
     (re.compile(r'(?i)([?&](?:pass(?:word)?|pwd|token|key|secret|sig|signature|auth|access_token|api_key|'
-                r'apikey|code|session|sid|[a-z0-9_]+_(?:token|key|secret))=)[^&\s\'"#\\]+'), r'\1***'),
+                r'apikey|code|session|sid|[a-z0-9_]{1,60}_(?:token|key|secret))=)[^&\s\'"#\\]+'), r'\1***'),
     # --password value / --api-key=value
-    (re.compile(r'(?i)((?:^|\s)--?[a-z-]*(?:password|passwd|pass|pwd|passphrase|secret|token|api-?key|auth-?token|'
+    (re.compile(r'(?i)((?:^|\s)--?[a-z-]{0,40}(?:password|passwd|pass|pwd|passphrase|secret|token|api-?key|auth-?token|'
                 r'client-secret|access-key|secret-key|private-key|storepass|keypass)(?:=|\s+))'
                 r'("[^"]*"|\'[^\']*\'|[^\s"\\]+)'), r'\1***'),
     # name=value, name: value, "name": "value" (JSON, also escaped inside a JSON string)

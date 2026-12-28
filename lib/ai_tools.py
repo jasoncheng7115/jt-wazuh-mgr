@@ -813,6 +813,81 @@ def t_risk(args, ctx, notes):
                       'not that the host was broken into.')}
 
 
+def t_behavior(args, ctx, notes):
+    """The stored unusual behaviour of accounts and internal addresses (ai_behavior)."""
+    from . import ai_behavior
+    if not ai_behavior.refreshed():
+        raise ToolError('Unusual behaviour was not computed yet: it is computed once an hour, or with "Compute again" on the page')
+    v = ai_behavior.view(_int(args.get('days'), 1, 30, 1, 'days', notes))
+    name = str(args.get('name') or '').strip().lower()
+    rows = [r for r in v['rows'] if not name or name in r['name'].lower()]
+    if v['learning']:
+        notes.append('fewer than %d days of alerts: what is usual is not known yet, so nothing is compared' % v['min_days'])
+    limit = _int(args.get('limit'), 1, 50, 15, 'limit', notes)
+    return {'computed': _clock(v['refreshed']), 'matching': len(rows),
+            'rows': [{'kind': r['kind'], 'name': r['name'], 'score': r['score'], 'day': r['day'],
+                      'findings': [{'what': f['code'], 'values': f['values'], 'count': f['count'], 'usual': f['usual'],
+                                    'first': _clock(f['first']), 'last': _clock(f['last']), 'query': f['query']} for f in r['findings']]} for r in rows[:limit]],
+            'about': ('The last 24 hours compared with the 14 days before, by fixed rules. many_hosts, new_host, new_source, new_network, '
+                      'new_country, new_account, new_program: not seen before; odd_hour: at an hour without logins before; returned: '
+                      'active again after 14 days without a login; many_failures: far more failed logins than on any day before. Unusual does not mean malicious.')}
+
+
+def _path_row(p) -> dict:
+    steps = [dict({'time': _clock(s['ts']), 'kind': s['kind'], 'host': s['host']},
+                  **({'rule_id': s['rule_id'], 'level': s['level'], 'stage': s['stage'], 'alerts': s['count'], 'description': s['description'][:140]}
+                     if s['kind'] == 'alert' else {'from': s.get('from', ''), 'source': s.get('source', ''), 'account': s.get('account', ''), 'usual_way': bool(s.get('routine'))}))
+             for s in p['steps'][:40]]
+    return {'hosts_in_order': [x['name'] for x in p['hosts']], 'stages': p['stages'], 'from_outside': p['outside'], 'score': p['score'],
+            'first': _clock(p['first']), 'last': _clock(p['last']), 'accounts': p['accounts'], 'steps': steps}
+
+
+def t_paths(args, ctx, notes):
+    """The stored attack paths (ai_chain), or one traced now."""
+    from . import ai_chain
+    value = str(args.get('trace') or '').strip()
+    if value:
+        kind = str(args.get('kind') or '')
+        if kind not in ('address', 'account', 'host'):
+            raise ToolError('kind: address, account or host')
+        try:
+            t = ai_chain.trace(kind, value, 168 if _int(args.get('days'), 1, 7, 2, 'days', notes) > 3 else 72 if _int(args.get('days'), 1, 7, 2, 'days', notes) == 3 else 48,
+                               getattr(ctx, 'settings', None) or None)
+        except ai_chain.ChainError as e:
+            raise ToolError(str(e)[:300])
+        return {'traced': value, 'hours': t['hours'], 'paths': [_path_row(p) for p in t['paths'][:5]],
+                'about': 'Every login from there on, usual or not, and the unusual alerts on the hosts reached. A trace shows what was possible, not that one person did it all.'}
+    if not ai_chain.refreshed():
+        raise ToolError('The attack paths were not computed yet: they are computed once an hour, or with "Compute again" on the page')
+    v = ai_chain.view()
+    rows = [r for r in v['rows'] if r['current'] and (not r['dismissed'] or args.get('dismissed') in (True, 'true'))]
+    limit = _int(args.get('limit'), 1, 20, 5, 'limit', notes)
+    return {'computed': _clock(v['refreshed']), 'matching': len(rows), 'paths': [dict(_path_row(p), id=p['id'], dismissed=bool(p['dismissed'])) for p in rows[:limit]],
+            'about': ('Unusual alerts of the last %d hours that follow one another in time and are connected by an unusual login or a shared outside source, '
+                      'put in order by a program. A possible path, not a proven attack: administrators at work look like this too.' % v['hours'])}
+
+
+def t_hunts(args, ctx, notes):
+    """What the daily hunts found (ai_hunt)."""
+    from . import ai_hunt
+    v = ai_hunt.view(_int(args.get('days'), 1, 30, 7, 'days', notes))
+    if not v['ran']:
+        raise ToolError('The hunts have not run yet: they run once a day, or with "Run all" on the page')
+    want = str(args.get('hunt') or '').strip()
+    out = []
+    for x in v['hunts']:
+        if want and want != x['id']:
+            continue
+        hits = [r for r in x['hits'] if not r['checked'] or args.get('checked') in (True, 'true')]
+        out.append({'hunt': x['id'], 'title': x['title'], 'state': x['state'], 'techniques': x['techniques'], 'open_hits': x['open'], 'new': x['new'],
+                    'missing_records': x['needs_name'] if x['state'] == 'no_data' else '',
+                    'hits': [{'host': r['host'], 'value': r['value'], 'level': r['level'], 'alerts': r['count'], 'description': r['description'],
+                              'last': _clock(r['last'])} for r in hits[:30 if want else 5]]})
+    return {'ran': _clock(v['ran']), 'hunts': out,
+            'about': ('A fixed library of searches over the alerts, run once a day. state no_data: the records this hunt needs are not collected here, so '
+                      'nothing can be said. A hit is worth a look, it is not a finding of an attack.')}
+
+
 def t_gaps(args, ctx, notes):
     """The stored monitoring gaps (ai_health)."""
     from . import ai_health
@@ -1306,6 +1381,22 @@ TOOLS = [
          {'kind': {'type': 'string', 'enum': ['agent', 'account']},
           'name': {'type': 'string', 'description': 'One agent (name or ID) or account, with all its reasons'},
           'limit': dict(LIM, description='1-50, default 10')}, core=True),
+    Tool('unusual_behavior', t_behavior, 'Accounts and internal addresses that behaved unusually in the last 24 hours against the 14 days '
+         'before: logins from a new country, network or host, at odd hours, to far more hosts, new sudo programs. Use it for "is any '
+         'account behaving strangely", "was this account used from somewhere new".',
+         {'name': {'type': 'string', 'description': 'Part of an account name or an address'}, 'days': dict(LIM, description='1-30: also earlier days, default 1'),
+          'limit': dict(LIM, description='1-50, default 15')}, core=True),
+    Tool('attack_paths', t_paths, 'Possible attack paths over several hosts, put in order by a program: unusual alerts connected by unusual '
+         'logins. With trace and kind: follow one address, account or host from login to login. Use it for "did the attacker move on", '
+         '"where did this account go next", "are these alerts connected".',
+         {'trace': {'type': 'string', 'description': 'An address, account or host name to follow'},
+          'kind': {'type': 'string', 'enum': ['address', 'account', 'host'], 'description': 'What trace is'},
+          'days': dict(LIM, description='For a trace: 1-7, default 2'), 'dismissed': {'type': 'boolean', 'description': 'Also the ones a person set aside'},
+          'limit': dict(LIM, description='1-20, default 5')}, core=True),
+    Tool('hunt_results', t_hunts, 'What the daily threat hunts found: a fixed library of searches (credential theft, persistence, web shells, '
+         'log clearing, tunnels, rare alerts and more). Use it for "did the hunts find anything", "hunt for persistence".',
+         {'hunt': {'type': 'string', 'description': 'One hunt by its id, with all its hits'}, 'days': dict(LIM, description='1-30, default 7'),
+          'checked': {'type': 'boolean', 'description': 'Also the hits a person checked'}}),
     Tool('monitoring_gaps', t_gaps, 'What is NOT monitored now: logs that stopped or shrank, events lost by full queues, '
          'disconnected agents, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Use it for '
          '"is anything not being monitored", "why are there no alerts from X" and before concluding that a host is quiet.',

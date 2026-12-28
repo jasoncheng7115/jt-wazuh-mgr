@@ -4,6 +4,47 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.69.0 (2026-12-29)
+
+**What behaved differently from before, what may be one intrusion over several hosts, and what nobody has looked at yet.** Three additions to the AI response tab. They are computed by a program with fixed rules; only new hunt ideas and hunts from your own idea need a language model. On Wazuh 5.x (beta), the "first time seen" rules now work.
+
+**Please note before updating**
+
+- The three new views need the read-only indexer connection (AI settings). With fewer than 5 days of alerts in the indexer, nothing is called new.
+- On 5.x, install the packs again (Update) to get the "first time seen" rules. Their script runs on the master node; its first run learns the known accounts and addresses from the last 30 days without reporting them.
+- The jt-ai-agent hook changed. Update it on the hosts where AI agents run.
+
+**New: Unusual behaviour**
+
+- The last 24 hours of every account and internal address are compared with the 14 days before: logins from a new country, network or address, to a new host, to many hosts, at an unusual hour, after a long absence, many failures, or a program run with sudo for the first time.
+- Every finding shows what was seen, what is usual, and the alerts behind it. What is normal here can be marked as such for some days.
+
+**New: Attack paths**
+
+- Unusual alerts on several hosts are put in order when a login or a shared source connects them. Ways that were used before connect nothing, so an administrator's workstation does not link everything.
+- Each path shows its hosts, steps and ATT&CK stages. An address, account or host can also be traced by hand. A path says what may belong together, not that an attack took place.
+
+**New: Threat hunting**
+
+- 17 hunts run once a day and on request, for example stolen credentials, security tools switched off, cleared logs and new ways to come back. A hunt says so when no host sends the records it needs.
+- The model can suggest hunts that fit your site, or you describe an idea and it looks into it. It only reads.
+- Hits can be marked as checked; they return only from another host or with another value.
+
+**Wazuh 5.x (beta)**
+
+- **"First time seen" rules** (21 rules in 10 packs, for example the first login of an account from an address, or the first copy of mail to a new address). Wazuh 5.0 has no such function; a script on the master node finds what is new and hands it back to the engine.
+- **jt-ioc checks the logins of every pack** against its threat lists, not only SSH and Windows logins.
+
+**Changed**
+
+- Risk scores also count unusual behaviour.
+- The AI chat has three new read-only tools: `unusual_behavior`, `attack_paths` and `hunt_results`.
+- Before text goes to a model, and in the jt-ai-agent 1.7.4 hook, more secrets are removed: product headers that name a ticket, token, key or session, tokens in variables of any name, and passwords a command replaces by a mask.
+
+**Fixed**
+
+- A very long line could hold up the removal of secrets for minutes, in the AI functions and in the jt-ai-agent hook.
+
 ## v1.68.0 (2026-12-27)
 
 **Which host needs attention first, what is not being monitored, and who is working on what.** Three additions to the AI response tab. The scores and checks are computed by a program with fixed rules; none of them needs a language model.

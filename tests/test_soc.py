@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import sys
+import tempfile
 import time
 import unittest
 from datetime import datetime, timezone
@@ -360,6 +361,25 @@ class TestHealth(Index):
 class TestHealthOn5x(Index):
     five = True
 
+    def test_first_seen_job_that_stands_still(self):
+        home, old = tempfile.mkdtemp(), ai_health.HOME_5
+        self.addCleanup(setattr, ai_health, 'HOME_5', old)
+        ai_health.HOME_5 = home
+        now = time.time()
+        self.assertEqual(ai_health.check_first_seen(now), [])              # 4.x, or no such rules
+        os.makedirs(os.path.join(home, 'etc', 'jt-packs', 'first-seen'))
+        os.makedirs(os.path.join(home, 'var'))
+        path = os.path.join(home, 'etc', 'jt-packs', 'first-seen', 'jt-odoo.json')
+        with open(path, 'w') as fh:
+            json.dump({'pack': 'jt-odoo', 'rules': [{'id': '132306'}, {'id': '132354'}]}, fh)
+        self.assertEqual(ai_health.check_first_seen(now), [])              # just installed
+        os.utime(path, (now - 9000, now - 9000))
+        self.assertEqual(ai_health.check_first_seen(now)[0]['data']['count'], 2)      # never ran
+        for ages, count in (((60, 60), 0), ((60, 7200), 1)):
+            with open(os.path.join(home, 'var', 'jt-first-seen.json'), 'w') as fh:
+                json.dump({'until': {'jt-odoo/132306': now - ages[0], 'jt-odoo/132354': now - ages[1]}}, fh)
+            self.assertEqual(len(ai_health.check_first_seen(now)), min(count, 1))
+
     def event(self, minutes, agent='web-01', location='/var/log/auth.log'):
         return {'@timestamp': engine.iso(engine.now() - engine.timedelta(minutes=minutes)),
                 'wazuh': {'agent': {'name': agent}, 'protocol': {'location': location}}}
@@ -487,21 +507,21 @@ class TestCaseWork(AIDirs):
 
 
 class TestBackground(Index):
-    def test_both_are_refreshed_when_due_and_only_then(self):
+    def test_all_are_refreshed_when_due_and_only_then(self):
         with mock.patch('lib.ai_service.session', return_value=API()):
-            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'risk'])
             self.assertEqual(ai_auto.soc_refresh(None), [])
 
     def test_without_the_service_account_the_rest_still_runs(self):
         from lib import ai_service
         with mock.patch.object(ai_service, 'session', side_effect=ai_service.ServiceError('none')):
-            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'risk'])
         self.assertEqual(ai_health.view()['skipped'][0]['why'], 'no_account')
 
     def test_a_failed_gap_check_does_not_hold_up_the_scores(self):
         with mock.patch('lib.ai_service.session', return_value=API()), \
                 mock.patch.object(ai_health, 'agents_of', side_effect=ai_health.HealthError('no')):
-            self.assertEqual(ai_auto.soc_refresh(None), ['risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['behavior', 'paths', 'hunts', 'risk'])
 
     def test_nothing_without_an_indexer(self):
         with mock.patch.object(ai_indexer, 'load_conn', return_value=None):

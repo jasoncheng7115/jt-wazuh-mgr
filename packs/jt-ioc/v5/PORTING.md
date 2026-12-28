@@ -228,3 +228,12 @@ The consequence: a line that a product pack decodes is not looked up against the
 jt-ioc covers what no other installed pack takes. 4.x had no such limit (rules, not decoders, did the
 lookup). Doing the lookup inside each product pack's decoder would lift it; not done in this beta.
 The Suricata decoder takes only flow, netflow, http and tls records, so alerts stay for jt-opnsense.
+
+## Logins of other packs (added in 1.69.0 of jt-wazuh-mgr)
+
+The gap described under "Not ported" is closed by the manager script `packs5-base/scripts/jt-first-seen.py`
+(master, every five minutes): it reads the successful logins (`event.category` authentication,
+`event.outcome` success) from public addresses that any integration decoded, and hands each account and
+address once a day to `decoder/jt-ioc-logins/0`, which looks the address up in the same KVDBs. Listed:
+906050 / 906052. Not listed: the event is dropped and nothing is stored. 4.x reported every login; here a
+listed address is reported once a day per account.

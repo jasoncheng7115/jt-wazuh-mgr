@@ -671,10 +671,11 @@ def _cut_off(e: Exception) -> bool:
     return 'finish_reason=length' in msg or 'increase the output' in msg
 
 
-def ask(server, messages: list, on_text=None, on_reasoning=None, on_silent=None):
+def ask(server, messages: list, on_text=None, on_reasoning=None, on_silent=None, schema=None):
     """json_schema -> json_object -> plain, each only when the server refuses the previous
     form with HTTP 400; an answer cut off at the token limit is asked again once with a larger
-    limit."""
+    limit. `schema` = (name, JSON schema) of an answer that is not an incident analysis."""
+    name, form = schema or ('incident_analysis', SCHEMA)
     first = server.max_output_tokens or MAX_TOKENS          # set on the server entry, else ours
     again = server.max_output_tokens or MAX_TOKENS_RETRY
     def call(tokens, rf):
@@ -683,7 +684,7 @@ def ask(server, messages: list, on_text=None, on_reasoning=None, on_silent=None)
         return ai_llm.chat_stream(server, messages, max_tokens=tokens, response_format=rf, on_text=on_text,
                                   on_reasoning=on_reasoning, on_silent=on_silent)
 
-    for rf in ({'type': 'json_schema', 'json_schema': {'name': 'incident_analysis', 'strict': True, 'schema': SCHEMA}},
+    for rf in ({'type': 'json_schema', 'json_schema': {'name': name, 'strict': True, 'schema': form}},
                {'type': 'json_object'}, None):
         try:
             try:

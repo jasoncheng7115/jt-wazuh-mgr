@@ -10,7 +10,7 @@
 - metadata:
     title: "jt-ioc: successful login from {{threat.indicator.ip}}, an address on a threat feed (user {{user.name}})"
     author: Jason Tools
-    description: "An SSH login succeeded from an address listed by one threat feed ({{threat.indicator.provider}}). Failures from listed addresses are the background of any exposed service; a success means the address got in."
+    description: "A login (SSH, or one that another pack decoded: service.name) succeeded from an address listed by one threat feed ({{threat.indicator.provider}}). Failures from listed addresses are the background of any exposed service; a success means the address got in."
     references:
     - Migrated from jt-ioc 4.x rule 906050
   sigma_id: jt-ioc-906050
@@ -44,7 +44,7 @@
 - metadata:
     title: "jt-ioc: successful login from {{threat.indicator.ip}}, an address listed by several threat feeds or a curated list (user {{user.name}})"
     author: Jason Tools
-    description: "An SSH login succeeded from a high-confidence threat address ({{threat.indicator.provider}}): two independent providers or a curated list such as Spamhaus DROP list it."
+    description: "A login (SSH, or one that another pack decoded: service.name) succeeded from a high-confidence threat address ({{threat.indicator.provider}}): two independent providers or a curated list such as Spamhaus DROP list it."
     references:
     - Migrated from jt-ioc 4.x rule 906052
   sigma_id: jt-ioc-906052

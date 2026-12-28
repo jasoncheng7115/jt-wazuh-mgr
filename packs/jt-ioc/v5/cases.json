@@ -714,5 +714,35 @@
   ],
   "from4x": "906092 L4",
   "note": "5.x updater: more high-confidence keys than the sharded KVDBs hold"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-ioc\",\"rule\":\"906050\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"source_ip\":\"198.51.100.10\",\"user_name\":\"alice\",\"wazuh_integration_name\":\"jt-nextcloud\",\"wazuh_protocol_location\":\"/var/log/nextcloud.log\",\"host_hostname\":\"files1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "906050"
+  ],
+  "from4x": "906050 L10",
+  "note": "5.x: another pack's login handed over by jt-first-seen.py, one feed",
+  "fields": {
+   "service.name": "jt-nextcloud",
+   "user.name": "alice",
+   "source.ip": "198.51.100.10",
+   "host.hostname": "files1"
+  }
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-ioc\",\"rule\":\"906050\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"source_ip\":\"198.51.100.20\",\"user_name\":\"alice\",\"wazuh_integration_name\":\"jt-nextcloud\",\"wazuh_protocol_location\":\"/var/log/nextcloud.log\",\"host_hostname\":\"files1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "906052"
+  ],
+  "from4x": "906052 L14",
+  "note": "5.x: another pack's login handed over by jt-first-seen.py, two votes"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-ioc\",\"rule\":\"906050\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"source_ip\":\"192.0.2.55\",\"user_name\":\"alice\",\"wazuh_integration_name\":\"jt-nextcloud\",\"wazuh_protocol_location\":\"/var/log/nextcloud.log\",\"host_hostname\":\"files1\"}}",
+  "location": "jt-first-seen",
+  "rules": [],
+  "note": "5.x: another pack's login from an address on no list (the event is dropped)"
  }
 ]

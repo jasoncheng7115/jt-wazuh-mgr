@@ -94,10 +94,13 @@ def patch_refresh(session_class, max_age: float = 3600) -> dict | None:
     return ai_patch.refresh(st, groups_of=groups if ai_patch.exposure(st) else None, source='auto')
 
 
+HUNT_AGE = 24 * 3600 - 900
+
+
 def soc_refresh(session_class, risk_age: float = 1500, gap_age: float = 3300) -> list:
-    """The risk scores every half hour and the monitoring gaps once an hour, when the indexer connection is
-    set up (no model involved). The collectors and the agent list are read with the AI service account."""
-    from . import ai_health, ai_indexer, ai_risk
+    """The risk scores every half hour, the monitoring gaps, unusual behaviour and attack paths once an hour and
+    the hunts of the library once a day, when the indexer connection is set up (no model involved). The collectors and the agent list are read with the AI service account."""
+    from . import ai_behavior, ai_chain, ai_health, ai_hunt, ai_indexer, ai_risk
     if not ai_indexer.load_conn():
         return []
     done = []
@@ -111,6 +114,15 @@ def soc_refresh(session_class, risk_age: float = 1500, gap_age: float = 3300) ->
             done.append('gaps')
         except Exception as e:      # the scores do not wait for it
             log.warning('MONITORING GAPS: %s', str(e)[:300])
+    # before the scores: what was unusual counts in them
+    for name, mod, age, work in (('behavior', ai_behavior, gap_age, ai_behavior.refresh), ('paths', ai_chain, gap_age, ai_chain.refresh),
+                                 ('hunts', ai_hunt, HUNT_AGE, ai_hunt.run)):
+        if mod.stale(age):
+            try:
+                work()
+                done.append(name)
+            except Exception as e:
+                log.warning('%s: %s', name.upper(), str(e)[:300])
     if ai_risk.stale(risk_age):
         ai_risk.refresh()
         done.append('risk')

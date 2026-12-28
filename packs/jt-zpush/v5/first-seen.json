@@ -1,0 +1,108 @@
+{
+ "pack": "jt-zpush",
+ "index": "wazuh-events-v5-applications",
+ "rules": [
+  {
+   "id": "132261",
+   "set": "account-device",
+   "match": {
+    "event.dataset": "zpush.log",
+    "tags": "zpush.success",
+    "event.action": "logged-in",
+    "network.direction": "external",
+    "device.id": {
+     "like": [
+      "?*"
+     ]
+    }
+   },
+   "exclude": {
+    "device.id": "webservice"
+   },
+   "key": [
+    "user.name",
+    "device.id"
+   ],
+   "keep": [
+    "source.ip",
+    "device.model.name",
+    "http.request.method",
+    "event.code"
+   ]
+  },
+  {
+   "id": "132260",
+   "set": "account-device",
+   "match": {
+    "event.dataset": "zpush.log",
+    "tags": "zpush.success",
+    "event.action": "logged-in",
+    "network.direction": "internal",
+    "device.id": {
+     "like": [
+      "?*"
+     ]
+    }
+   },
+   "exclude": {
+    "device.id": "webservice"
+   },
+   "key": [
+    "user.name",
+    "device.id"
+   ],
+   "keep": [
+    "source.ip",
+    "device.model.name",
+    "http.request.method",
+    "event.code"
+   ]
+  },
+  {
+   "id": "132265",
+   "set": "account-device",
+   "match": {
+    "event.dataset": "zpush.log",
+    "tags": "zpush.success",
+    "event.action": "logged-in",
+    "network.direction": "external"
+   },
+   "exclude": {
+    "tags": "zpush.device"
+   },
+   "key": [
+    "user.name",
+    "device.id"
+   ],
+   "keep": [
+    "source.ip",
+    "device.model.name",
+    "http.request.method",
+    "event.code"
+   ]
+  },
+  {
+   "id": "132264",
+   "set": "account-device",
+   "match": {
+    "event.dataset": "zpush.log",
+    "tags": "zpush.success",
+    "event.action": "logged-in",
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "tags": "zpush.device"
+   },
+   "key": [
+    "user.name",
+    "device.id"
+   ],
+   "keep": [
+    "source.ip",
+    "device.model.name",
+    "http.request.method",
+    "event.code"
+   ]
+  }
+ ]
+}

@@ -1479,5 +1479,29 @@
   "rules": [],
   "from4x": "none",
   "note": "near miss: the text inside another cluster log message"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-proxmox\",\"rule\":\"131288\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"user_name\":\"alice\",\"source_ip\":\"10.0.0.7\",\"http_request_method\":\"PUT\",\"url_path\":\"/x\",\"host_hostname\":\"host1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "131288"
+  ],
+  "from4x": "131288 L3",
+  "note": "5.x: the event of jt-first-seen.py for a key it had not seen"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-proxmox\",\"rule\":\"131289\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"user_name\":\"root@pam\",\"source_ip\":\"10.0.0.7\",\"http_request_method\":\"PUT\",\"url_path\":\"/x\",\"host_hostname\":\"host1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "131289"
+  ],
+  "from4x": "131289 L5",
+  "note": "5.x: the event of jt-first-seen.py for a key it had not seen"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-proxmox\",\"rule\":\"131288\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"user_name\":\"alice\",\"source_ip\":\"10.0.0.7\",\"http_request_method\":\"PUT\",\"url_path\":\"/x\",\"host_hostname\":\"host1\"}}",
+  "location": "/var/log/app.json",
+  "rules": [],
+  "note": "5.x: the same JSON read from a log file is not the script"
  }
 ]

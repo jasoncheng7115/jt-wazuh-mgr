@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class AIDirs(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix='jt-test-ai-')
+        self.tmp = tempfile.mkdtemp(prefix='citest-jt-ai-')
         self._env = mock.patch.dict(os.environ, {'JTWM_AI_DIR': self.tmp, 'JTWM_AI_DATA': self.tmp})
         self._env.start()
 

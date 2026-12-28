@@ -586,7 +586,7 @@ def _migrate(con, path: str) -> None:
 
 def _add_columns(con) -> None:
     for table, cols in (('chat_conv', _CONV_EXTRA), ('chat_msg', _MSG_EXTRA), ('incident_state', _STATE_EXTRA),
-                        ('proposal', _PROP_EXTRA), ('ai_case', _CASE_EXTRA)):
+                        ('proposal', _PROP_EXTRA), ('ai_case', _CASE_EXTRA), ('investigation', (('question', 'TEXT'),))):
         have = {r[1] for r in con.execute('PRAGMA table_info(%s)' % table)}
         for name, typ in cols:
             if name not in have:

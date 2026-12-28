@@ -47,6 +47,7 @@ OWN_LOCATIONS = ('logcollector',)
 SEVERITIES = ('high', 'medium', 'low')
 LIST_DIR = '/var/ossec/etc/lists'
 _one_at_a_time = threading.Lock()       # two readings at once would count the same events twice
+HOME_5 = '/var/wazuh-manager'            # 5.x: the job behind the "first time seen" rules leaves its state here
 LISTS = (('jason_tools_threat_ip*', 3), ('malware_hash', 7))      # lists the packs update daily, and the days that is too old
 
 
@@ -350,8 +351,30 @@ def check_alerts(now: float, names: dict, logs: dict) -> list:
     return out
 
 
+def check_first_seen(now: float) -> list:
+    """5.x: packs5-base/scripts/jt-first-seen.py runs every five minutes on the master. A rule it has not
+    got through for an hour finds nothing new, and nothing else would say so."""
+    late, last = 0, now
+    try:
+        with open(os.path.join(HOME_5, 'var', 'jt-first-seen.json'), encoding='utf-8') as fh:
+            until = json.load(fh)['until']
+    except (OSError, ValueError, KeyError, TypeError):
+        until = {}
+    for path in glob.glob(os.path.join(HOME_5, 'etc', 'jt-packs', 'first-seen', '*.json')):
+        try:
+            with open(path, encoding='utf-8') as fh:
+                doc = json.load(fh)
+            for r in doc['rules']:
+                t = until.get('%s/%s' % (doc['pack'], r['id'])) or os.path.getmtime(path)
+                if now - t > 3600:
+                    late, last = late + 1, min(last, t)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return [_f('first_seen_late', 'medium', 'files', source='jt-first-seen', count=late, last=last)] if late else []
+
+
 def check_local(now: float) -> list:
-    out = []
+    out = check_first_seen(now)
     for pattern, days in LISTS:
         files = [f for f in glob.glob(os.path.join(LIST_DIR, pattern)) if not f.endswith('.cdb')]
         for f in sorted(files):

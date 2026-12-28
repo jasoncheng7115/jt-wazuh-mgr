@@ -1,0 +1,53 @@
+{
+ "pack": "jt-proxmox",
+ "index": "wazuh-events-v5-system-activity",
+ "rules": [
+  {
+   "id": "131288",
+   "match": {
+    "event.dataset": "proxmox.api",
+    "event.outcome": "success",
+    "http.request.method": [
+     "POST",
+     "PUT",
+     "DELETE"
+    ]
+   },
+   "exclude": {
+    "user.name": [
+     "root@pam",
+     "-"
+    ]
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "http.request.method",
+    "url.path"
+   ]
+  },
+  {
+   "id": "131289",
+   "match": {
+    "event.dataset": "proxmox.api",
+    "event.outcome": "success",
+    "user.name": "root@pam",
+    "http.request.method": [
+     "POST",
+     "PUT",
+     "DELETE"
+    ]
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "http.request.method",
+    "url.path"
+   ]
+  }
+ ]
+}

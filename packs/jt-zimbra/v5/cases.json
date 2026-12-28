@@ -3334,5 +3334,29 @@
    "event.action": "sasl-failed",
    "source.ip": "2001:db8::25"
   }
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-zimbra\",\"rule\":\"100838\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"user_name\":\"alice\",\"source_ip\":\"10.0.0.7\",\"network_protocol\":\"imap\",\"host_hostname\":\"host1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "100838"
+  ],
+  "from4x": "100838 L3",
+  "note": "5.x: the event of jt-first-seen.py for a key it had not seen"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-zimbra\",\"rule\":\"100897\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"source_user_name\":\"admin@example.com\",\"user_name\":\"alice\",\"source_ip\":\"10.0.0.7\",\"event_action\":\"GetMsgRequest\",\"host_hostname\":\"host1\"}}",
+  "location": "jt-first-seen",
+  "rules": [
+   "100897"
+  ],
+  "from4x": "100897 L5",
+  "note": "5.x: the event of jt-first-seen.py for a key it had not seen"
+ },
+ {
+  "event": "{\"jt_first_seen\":{\"pack\":\"jt-zimbra\",\"rule\":\"100838\",\"first_at\":\"2026-12-29T01:00:00.000Z\",\"user_name\":\"alice\",\"source_ip\":\"10.0.0.7\",\"network_protocol\":\"imap\",\"host_hostname\":\"host1\"}}",
+  "location": "/var/log/app.json",
+  "rules": [],
+  "note": "5.x: the same JSON read from a log file is not the script"
  }
 ]

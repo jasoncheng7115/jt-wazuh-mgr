@@ -56,6 +56,15 @@ class TestRedaction(unittest.TestCase):
         ('algorithm hmac-sha256; secret "c2VjcmV0LXRoYXQ=";', 'c2VjcmV0LXRoYXQ'),
         ('cat <<EOF > k\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAA\n'
          '-----END OPENSSH PRIVATE KEY-----\nEOF', 'b3BlbnNzaC1rZXktdjEAAAA'),
+        # 1.7.4
+        ("curl -H 'X-Acme-Ticket: q7Hd-81kd' https://x/upload", 'q7Hd-81kd'),
+        ('curl -H "X-Session-Id: 91ab" https://x', '91ab'),
+        ('T=1abc2def3ghi4jkl5mno6pqr7stu; curl -u $T:token https://x/api', '1abc2def3ghi'),
+        ("export G='Zm9vYmFyMTIzNDU2Nzg5MGFiY2Rl+/=='; echo x", 'Zm9vYmFy'),
+        ('curl -u 1abc2def3ghi4jkl5mno6pqr7stu:token https://x/api', '1abc2def3ghi'),
+        ("cat log | sed 's/Hunter2!x/***/g'", 'Hunter2!x'),
+        ("cat log | sed -e 's|Hunter2/x|[REDACTED]|g'", 'Hunter2/x'),
+        ("python3 -c \"print(t.replace('Hunter2!x', '***'))\"", 'Hunter2!x'),
     ]
     KEPT = [
         'grep -i password /etc/app.conf',
@@ -65,6 +74,12 @@ class TestRedaction(unittest.TestCase):
         'ls --sort=time /var/log',
         'tar --passive x',
         'curl -s "https://x/?q=password+reset"',
+        'S=/tmp/claude-0/abcdefghij0123456789xyz; ls $S',
+        'COMMIT=0123456789abcdef0123456789abcdef01234567 make',
+        'OUT=report-2026-12-29-final-version.txt; touch $OUT',
+        "sed 's/enabled/disabled/g' a.conf",
+        "sed -i 's/foo/bar/' a && sed 's/a/xx/' b",
+        'for i in 1 2 3; do N=item$i; done',
     ]
 
     def test_secrets_are_replaced(self):
@@ -72,6 +87,13 @@ class TestRedaction(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertNotIn(secret, hook.redact(command))
                 self.assertIn('***' if 'PRIVATE KEY' not in command else 'private key removed', hook.redact(command))
+
+    def test_a_long_command_is_read_quickly(self):
+        import time
+        t0 = time.time()
+        for t in ('s/a' * 30000, ".replace('a" * 8000, 'A=' + 'a' * 60000, 'x=a1 ' * 20000, 'a1-' * 20000, 'x-a' * 20000, 'mysql ' * 10000):
+            hook.redact(t)
+        self.assertLess(time.time() - t0, 25)
 
     def test_ordinary_commands_are_kept(self):
         for command in self.KEPT:

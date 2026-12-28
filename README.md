@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.68.0
+# jt-wazuh-mgr v1.69.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.68.0-blue)
+![Version](https://img.shields.io/badge/version-1.69.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -113,6 +113,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Monitoring gaps**: logs that stopped or shrank compared with the same hours of the previous days, events lost by full queues, logs that still arrive but no longer alert, agents that are away, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Checked every hour
 - **Case handling**: owner, priority, stage, deadlines to take and to close a case, tasks (some required before closing), notes, a result when closing, and how long it all took. Cases are grouped by a program or opened by hand
 
+### Unusual Behaviour, Attack Paths and Threat Hunting
+- **Unusual behaviour**: every account and internal address is compared with the 14 days before: a new country, network, address or host, an unusual hour, many hosts, many failures, a program run with sudo for the first time. Each finding shows what was seen, what is usual and the alerts behind it
+- **Attack paths**: unusual alerts on several hosts, put in order when a login or a shared source connects them, with their ATT&CK stages. An address, account or host can be traced by hand
+- **Threat hunting**: 17 hunts once a day and on request (stolen credentials, security tools switched off, cleared logs and more). The model can suggest hunts, or look into an idea of yours; it only reads
+
 ### AI Chat
 - **AI chat**: ask about alerts, vulnerabilities, inventory and Wazuh's own state in plain language; the tools are read-only and every query is listed. An answer can become a dashboard, an alert, a comparison with an earlier period, a block list, a case, a printable report or a scheduled question. Works with OpenAI-compatible servers and the Claude API (not yet tested against the real service)
 
@@ -162,6 +167,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Syslog relay (devices that cannot run an agent) | ![Syslog relay](screenshots/22_syslog_relay.png) |
 | Risk of hosts and accounts | ![Risk](screenshots/23_risk.png) |
 | Monitoring gaps | ![Monitoring gaps](screenshots/24_monitoring_gaps.png) |
+| Unusual behaviour | ![Unusual behaviour](screenshots/26_unusual_behaviour.png) |
+| Attack paths | ![Attack paths](screenshots/27_attack_paths.png) |
+| Threat hunting | ![Threat hunting](screenshots/28_threat_hunting.png) |
 | Handling a case | ![Case](screenshots/25_case.png) |
 | Rule Packs | ![Rule Packs](screenshots/15_rule_packs.png) |
 | Rule Pack Detail | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
@@ -180,7 +188,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 Connecting to a Wazuh 5.0 manager works and is marked **beta** until 5.0 has been in use for a while. The server version is read when you log in and the interface follows it:
 - **Works on 5.0:** agents, groups, nodes (daemon states, logs, configuration in `/etc/wazuh-manager/wazuh-manager.conf`), API users, statistics; new on 5.0: **enrollment tokens** (create, list, revoke), **reload** agents or the manager, **on-demand vulnerability scans**.
 - **Inventory:** 5.0 keeps it in the Wazuh indexer only; the Inventory tab reads `wazuh-states-inventory-*` through the read-only indexer connection (`/etc/jt-wazuh-mgr/indexer-ai.json`). 4.x still uses the API.
-- **Rules on 5.0 live in the indexer:** the Rules tab lists the Sigma rules and decoders there, and the log test runs against the space you choose. All rule packs have 5.x content (beta) and are installed, updated and removed from the Rule packs tab; that needs the login of an indexer administrator each time, which is used once and never stored. The few rules a pack does not carry over are listed in its `v5/PORTING.md`.
+- **Rules on 5.0 live in the indexer:** the Rules tab lists the Sigma rules and decoders there, and the log test runs against the space you choose. All rule packs have 5.x content (beta) and are installed, updated and removed from the Rule packs tab; that needs the login of an indexer administrator each time, which is used once and never stored. The few rules a pack does not carry over are listed in its `v5/PORTING.md`. Wazuh 5.0 cannot tell that something is seen for the first time; a small script on the master node adds that for the packs that need it.
 - **AI response and AI chat** work on 5.0: they read findings (`wazuh-findings-v5-*`) and events (`wazuh-events-v5-*`).
 - **Not on 5.0:** CDB lists, e-mail alerts, agent reconnect (all removed from Wazuh) and blocking an address from this tool. Active response is set up in the Wazuh Dashboard on 5.0; here it is view only.
 - Checked against the 5.0.0 API specification and a 5.0.0 single-node manager with an agent enrolled by token.

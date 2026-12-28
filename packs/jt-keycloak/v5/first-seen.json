@@ -1,0 +1,45 @@
+{
+ "pack": "jt-keycloak",
+ "index": "wazuh-events-v5-access-management",
+ "rules": [
+  {
+   "id": "131328",
+   "match": {
+    "event.dataset": "keycloak.event",
+    "event.action": "LOGIN",
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "tags": "keycloak.admin-class"
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "service.target.name",
+    "user.domain"
+   ]
+  },
+  {
+   "id": "131329",
+   "match": {
+    "event.dataset": "keycloak.event",
+    "event.action": "LOGIN",
+    "network.direction": "internal",
+    "tags": "keycloak.admin-class"
+   },
+   "exclude": {
+    "service.target.name": "security-admin-console"
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "service.target.name",
+    "user.domain"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "pack": "jt-ioc",
+ "index": "wazuh-events-v5-",
+ "rules": [
+  {
+   "id": "906050",
+   "repeat_days": 1,
+   "match": {
+    "event.category": "authentication",
+    "event.outcome": "success"
+   },
+   "exclude": {
+    "source.ip": [
+     "10.0.0.0/8",
+     "172.16.0.0/12",
+     "192.168.0.0/16",
+     "127.0.0.0/8",
+     "100.64.0.0/10",
+     "169.254.0.0/16",
+     "fc00::/7",
+     "fe80::/10"
+    ],
+    "process.name": [
+     "sshd",
+     "sshd-session"
+    ],
+    "event.code": "4624",
+    "wazuh.integration.name": "jt-ioc"
+   },
+   "key": [
+    "source.ip",
+    "user.name"
+   ],
+   "keep": [
+    "wazuh.integration.name",
+    "wazuh.protocol.location"
+   ]
+  }
+ ]
+}

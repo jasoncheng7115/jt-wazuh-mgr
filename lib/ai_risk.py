@@ -233,7 +233,22 @@ def importance_of(settings: dict, kind: str, name: str) -> str:
     return v if v in IMPORTANCE else 'normal'
 
 
-def _context(settings: dict, kind: str, name: str, ent: dict, rows: list, kev: dict) -> tuple:
+def _unusual() -> dict:
+    """{(kind, name): score} of the unusual behaviour found lately; the scores do without it when it fails."""
+    from . import ai_behavior, ai_logins
+    try:
+        found = ai_behavior.scores()
+        at = ai_logins.host_addresses() if any(k == 'address' for k, _n in found) else {}
+        out = {}
+        for (kind, name), s in found.items():
+            key = ('agent', at[name].lower()) if kind == 'address' and name in at else (kind, name.lower())
+            out[key] = max(s, out.get(key, 0.0))
+        return out
+    except Exception:
+        return {}
+
+
+def _context(settings: dict, kind: str, name: str, ent: dict, rows: list, kev: dict, unusual: dict | None = None) -> tuple:
     """(odds, [what moved them])."""
     odds, why = 1.0, []
     imp = importance_of(settings, kind, name)
@@ -248,6 +263,10 @@ def _context(settings: dict, kind: str, name: str, ent: dict, rows: list, kev: d
         if kev.get(ent['id']):
             odds *= 1.2
             why.append({'code': 'kev', 'value': ', '.join(sorted(kev[ent['id']])[:3])})
+    odd = (unusual or {}).get((kind, name.lower()))
+    if odd and odd >= 25:
+        odds *= 1.3 if odd < 45 else 1.6
+        why.append({'code': 'unusual', 'value': '%d' % round(odd)})
     recent = [r for r in rows if any(r['last'][:1])]
     tactics = sorted({t for r in recent for t in r['tactics']})
     if len(tactics) >= 3:
@@ -266,6 +285,7 @@ def compute(settings: dict | None = None, now: float | None = None) -> list:
     settings = settings or ai_store.load_settings()
     now = now or time.time()
     known, verdicts, kev, out = _known_days(now), _verdicts(), _kev_agents(), []
+    unusual = _unusual()
 
     agents = _read('agent.name', 'agent', _names('agent.name', 'agent', now), now)
     from . import ai_known
@@ -291,7 +311,7 @@ def compute(settings: dict | None = None, now: float | None = None) -> list:
     for kind, ents in (('agent', agents), ('account', accounts)):
         for name, ent in ents.items():
             rows = list(ent['rows'].values())
-            odds, why = _context(settings, kind, name, ent, rows, kev)
+            odds, why = _context(settings, kind, name, ent, rows, kev, unusual)
             today = inputs(rows, 0, now, known)
             s, before = score(today, odds), score(inputs(rows, 1, now, known), odds)
             if s < 1 and before < 1:

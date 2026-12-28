@@ -1,0 +1,36 @@
+{
+ "pack": "jt-synology",
+ "index": "wazuh-events-v5-security",
+ "rules": [
+  {
+   "id": "132033",
+   "match": {
+    "event.module": "synology",
+    "event.action": [
+     "signed-in",
+     "logged-in"
+    ],
+    "network.direction": "internal"
+   },
+   "exclude": {
+    "user.roles": [
+     "service-account",
+     "administrator",
+     "builtin-administrator"
+    ],
+    "network.application": {
+     "like": [
+      "SSH",
+      "Telnet"
+     ]
+    }
+   },
+   "key": [
+    "user.name",
+    "source.ip",
+    "network.application",
+    "host.hostname"
+   ]
+  }
+ ]
+}

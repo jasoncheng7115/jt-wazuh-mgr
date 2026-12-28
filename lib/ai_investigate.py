@@ -37,6 +37,15 @@ RULES = """You are running an INVESTIGATION of a security case, not answering a 
 - Write the report in Markdown with '## ' headings, in the language of the answer (translate the headings too): Summary, What happened (a time line with the real times from the alerts), Affected hosts and accounts, Evidence for and against an attack, What is still unknown, Recommended actions. Write the Summary as three to five short bullet points, and every other section as bullet points or a table, not long paragraphs. Put paths, hashes and queries in backticks. Every number and time in it must come from a tool result.
 - You cannot change anything; recommend, a person decides."""
 
+HUNT_RULES = """You are running a THREAT HUNT, not answering a chat question. A person gave a hypothesis: something an intruder may have done here without anybody noticing. Nothing says that it happened.
+- Plan first: which records would show it, on which hosts, over which time. Check with the tools that this site has such records at all; if it has none, say that the hypothesis cannot be tested here and which log would be needed. That is a result, not a failure.
+- Then look for evidence for AND against it. Compare with what is usual at this site (the same search over the weeks before) before you call something unusual. Search at least the last 14 days unless the hypothesis names a time.
+- Use only the tools. Never judge an address or a hash from memory: use intel_lookup when it is offered. The searches read alerts, so an action that no rule raised is not in them: say so where it matters.
+- Write the report in Markdown with '## ' headings, in the language of the answer (translate the headings too): Result, What was searched, What was found, What speaks against it, What could not be checked, Recommended actions. Start Result with one of: evidence found, nothing found, cannot be tested. Write bullet points or tables, not long paragraphs. Put paths, hashes and queries in backticks. Every number and time in it must come from a tool result.
+- You cannot change anything; recommend, a person decides."""
+HUNT_VERDICT = (' This was a hunt from a hypothesis: malicious or suspicious only when evidence for it was found; benign when the records '
+                'needed were there and showed nothing; unclear when they were missing or incomplete.')
+
 VERDICT_ASK = ('From your report above, give the verdict as ONE JSON object with the keys verdict, confidence, summary, '
                'key_findings, recommended_actions, false_positive_notes, proposed_responses (always an empty list here). '
                'Write the text values in {language}; keep verdict and confidence values in English.')
@@ -74,7 +83,30 @@ def for_case(cid: int) -> list:
     return [_row(r) for r in ai_store._read('SELECT %s FROM investigation WHERE case_id=? ORDER BY id DESC' % _COLS, (int(cid),))]
 
 
+def hunts(limit: int = 50) -> list:
+    """The hunts from a hypothesis, newest first, without the long texts."""
+    rows = ai_store._read("SELECT id, ts, user, status, verdict, confidence, model, elapsed_ms, error, question FROM investigation "
+                          "WHERE rule_id='hunt' ORDER BY id DESC LIMIT ?", (int(limit),))
+    out = [dict(zip(('id', 'ts', 'user', 'status', 'verdict', 'confidence', 'model', 'elapsed_ms', 'error', 'question'), r)) for r in rows]
+    for d in out:
+        if d['status'] == 'running' and time.time() - (d['ts'] or 0) > 3 * 3600:
+            d['status'], d['error'] = 'error', 'Interrupted (the service restarted or the thread died)'
+    return out
+
+
+def question_of(iid: int) -> str:
+    r = ai_store._read('SELECT question FROM investigation WHERE id=?', (int(iid),))
+    return (r[0][0] or '') if r else ''
+
+
+def start_hunt(settings: dict, server, api, user: str, hypothesis: str, lang: str = 'en') -> tuple:
+    """A hunt from a person's hypothesis: an investigation without a case."""
+    return start(settings, server, api, user, {'id': 0, 'hypothesis': hypothesis}, lang)
+
+
 def question_for(case: dict) -> str:
+    if case.get('hypothesis'):
+        return 'The hypothesis to test (written by a person of this site):\n' + case['hypothesis']
     members = case.get('members') or []
     lines = ['Investigate case #%s (%s).' % (case.get('id'), case.get('title')),
              'Time span: %s to %s. Highest rule level: %s.' % (case.get('first'), case.get('last'), case.get('level')),
@@ -99,13 +131,14 @@ def start(settings: dict, server, api, user: str, case: dict, lang: str = 'en') 
         if case['id'] in _running:
             return None, 'This case is being investigated already'
         _running.add(case['id'])
-    iid = ai_store._write('INSERT INTO investigation (ts, user, case_id, rule_id, agent_id, status, model, tokens, elapsed_ms) '
-                          'VALUES (?,?,?,?,?,?,?,?,?)', (time.time(), user, int(case['id']), '', '', 'running', server.model, 0, 0))
+    hunt = case.get('hypothesis') or ''
+    iid = ai_store._write('INSERT INTO investigation (ts, user, case_id, rule_id, agent_id, status, model, tokens, elapsed_ms, question) '
+                          'VALUES (?,?,?,?,?,?,?,?,?,?)', (time.time(), user, int(case['id']), 'hunt' if hunt else '', '', 'running', server.model, 0, 0, hunt))
     with _lock:
         _live[iid] = {'steps': [], 'phase': 'starting', 'text': ''}
     threading.Thread(target=_run, args=(iid, settings, server, api, user, case, lang), daemon=True,
                      name='jtwm-ai-investigation-%d' % iid).start()
-    ai_store.audit(user, 'investigation_start', {'id': iid, 'case': case['id']})
+    ai_store.audit(user, 'hunt_start' if hunt else 'investigation_start', dict({'id': iid}, **({'hypothesis': hunt[:200]} if hunt else {'case': case['id']})))
     return iid, None
 
 
@@ -135,7 +168,7 @@ def _run(iid, settings, server, api, user, case, lang) -> None:
     try:
         ctx = ai_tools.Ctx(api=api, user=user, settings=settings)
         res = ai_chat.run_chat(server, ctx, [], question_for(case), lang, lambda ev: _emit(iid, ev),
-                               notes_text=(settings.get('site_context') or '').strip(), extra_rules=RULES,
+                               notes_text=(settings.get('site_context') or '').strip(), extra_rules=HUNT_RULES if case.get('hypothesis') else RULES,
                                max_rounds=int(settings.get('investigation_max_rounds') or 8), purpose='investigation')
         row.update(report=res.get('answer') or '', calls=res.get('calls') or [], tokens=res.get('tokens') or 0,
                    model=res.get('model') or server.model, checks=res.get('checks') or [])
@@ -145,7 +178,8 @@ def _run(iid, settings, server, api, user, case, lang) -> None:
         messages = [{'role': 'system', 'content': 'You turn a security investigation report into a structured verdict. '
                                                   'Use only what the report says.'},
                     {'role': 'user', 'content': ai_analysis.data_block(row['report'][:30000]) + '\n\n'
-                                                + VERDICT_ASK.format(language=ai_analysis.LANG_NAMES.get(lang, 'English'))}]
+                                                + VERDICT_ASK.format(language=ai_analysis.LANG_NAMES.get(lang, 'English'))
+                                                + (HUNT_VERDICT if case.get('hypothesis') else '')}]
         rep = ai_analysis.ask(server, messages)
         row['tokens'] += rep.tokens
         ai_store.record_usage(user, server.name, server.model, 'investigation', rep.tokens)
@@ -173,7 +207,7 @@ def _run(iid, settings, server, api, user, case, lang) -> None:
                          json.dumps(row['result'], ensure_ascii=False) if row['result'] else '',
                          json.dumps(row['calls'], ensure_ascii=False, default=str)[:200000], int(row['tokens']),
                          row['model'], row['elapsed_ms'], row['error'], json.dumps(row['checks'], ensure_ascii=False), iid))
-        ai_store.audit(user, 'investigation', {'id': iid, 'case': case['id'], 'status': row['status'],
+        ai_store.audit(user, 'hunt' if case.get('hypothesis') else 'investigation', {'id': iid, 'case': case['id'], 'status': row['status'],
                                                'verdict': row['verdict'], 'error': row['error'][:200]})
     except Exception:
         log.exception('AI investigation %s could not be stored', iid)

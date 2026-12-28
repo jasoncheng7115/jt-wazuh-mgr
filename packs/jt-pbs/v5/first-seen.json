@@ -1,0 +1,28 @@
+{
+ "pack": "jt-pbs",
+ "index": "wazuh-events-v5-applications",
+ "rules": [
+  {
+   "id": "131808",
+   "match": {
+    "event.dataset": "pbs.auth",
+    "event.action": "login",
+    "event.outcome": "success"
+   },
+   "exclude": {
+    "user.name": {
+     "like": [
+      "root@*",
+      "admin@*",
+      "administrator@*"
+     ]
+    }
+   },
+   "key": [
+    "user.name",
+    "wazuh.agent.name",
+    "host.hostname"
+   ]
+  }
+ ]
+}

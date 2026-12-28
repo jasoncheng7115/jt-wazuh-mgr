@@ -1,0 +1,46 @@
+{
+ "pack": "jt-ucs",
+ "index": "wazuh-events-v5-access-management",
+ "rules": [
+  {
+   "id": "131438",
+   "match": {
+    "event.dataset": "ucs.umc-pam",
+    "event.action": "umc-login"
+   },
+   "exclude": {
+    "tags": "ucs.admin-class",
+    "user.name": [
+     "join-backup",
+     "join-slave"
+    ]
+   },
+   "key": [
+    "user.name",
+    "host.hostname"
+   ]
+  },
+  {
+   "id": "131494",
+   "match": {
+    "event.dataset": "ucs.samba-audit",
+    "event.action": "logged-in",
+    "event.outcome": "success"
+   },
+   "exclude": {
+    "tags": [
+     "ucs.admin-class",
+     "ucs.external-address",
+     "ucs.machine-account"
+    ]
+   },
+   "key": [
+    "user.name",
+    "source.ip"
+   ],
+   "keep": [
+    "service.name"
+   ]
+  }
+ ]
+}

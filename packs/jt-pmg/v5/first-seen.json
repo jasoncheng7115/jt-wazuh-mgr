@@ -1,0 +1,40 @@
+{
+ "pack": "jt-pmg",
+ "index": "wazuh-events-v5-applications",
+ "rules": [
+  {
+   "id": "132493",
+   "match": {
+    "event.dataset": "pmg.syslog",
+    "event.action": "logged-in",
+    "event.outcome": "success"
+   },
+   "exclude": {
+    "user.name": {
+     "like": [
+      "*@pam",
+      "*@quarantine"
+     ]
+    }
+   },
+   "key": [
+    "user.name",
+    "host.hostname"
+   ]
+  },
+  {
+   "id": "132437",
+   "match": {
+    "event.dataset": "pmg.syslog",
+    "event.action": "mail-bcc"
+   },
+   "key": [
+    "email.bcc.address",
+    "host.hostname"
+   ],
+   "keep": [
+    "rule.name"
+   ]
+  }
+ ]
+}
