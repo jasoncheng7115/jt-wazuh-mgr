@@ -37,7 +37,7 @@ module.exports = async function (h) {
       const r = await h.eval(c => api('/ai/settings', 'POST', c), settings);
       if (!r.success) throw new Error('preparation refused: ' + JSON.stringify(r).slice(0, 300));
     }
-    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
+    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; aiIoc = null; iocText = ''; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
     await h.tab('ai');
     await show(view || 'Settings');
   };
@@ -1862,7 +1862,7 @@ module.exports = async function (h) {
     await h.click({in: '#aiContent', text: 'Compute again'});
     await h.until(() => /zoe/.test((document.getElementById('aiBehNormal') || {}).innerText));
     await sorts('aiBehNormal', ['Account or address', 'Finding', 'Until']);
-    await sorts('aiBehNormal', ['By'], x => x.split(':')[0]);
+    await sorts('aiBehNormal', ['Marked by'], x => x.split(':')[0]);
     await h.fill('#behSearch', '');
     h.equal('compared again', (await h.clickApi({in: '#aiBehNormal', text: 'Compare again', nth: 0}, /behavior\/normal$/)).json.days, 0);
     await h.until(() => document.querySelectorAll('#aiBehNormal tbody tr').length === 1);
@@ -2097,12 +2097,133 @@ module.exports = async function (h) {
     await show('Risk');
     await show('Hunts');
     await h.until(() => document.querySelectorAll('#aiHuntOwn tbody tr').length === 2);
-    await sorts('aiHuntOwn', ['Time', 'Hypothesis', 'Result', 'By']);
+    await sorts('aiHuntOwn', ['Time', 'Hypothesis', 'Result', 'Started by']);
     await h.click({in: '#aiHuntOwn', text: 'Details'});
     await h.modalOpen(/^Threat hunt #\d+$/);
     await h.until(() => /Confidence:/.test(document.getElementById('modalBody').textContent));
     await h.click({in: F, text: 'Close'});
     await h.modalClosed();
+  });
+
+  await h.test('indicators in past records', async () => {
+    await begin(Object.assign({}, ON, DASH, {chat_enabled: true}));
+    await set('soc');
+    const open = async () => { await show('Hunts'); await h.until(() => !!document.getElementById('iocText')); };
+    const grid = async () => ((await h.count('#aiIocGrid')) ? names('aiIocGrid', 1) : []);
+    const idle = () => h.until(() => !!document.getElementById('iocStart') && !document.getElementById('iocStart').disabled);
+    await open();
+    h.equal('nothing yet', await grid(), []);
+    // what is refused
+    await h.click('#iocStart');
+    await h.toast(/Paste a text with indicators first/);
+    await h.fill('#iocText', 'nothing in here ' + ODD);
+    allow(/soc\/ioc$/, 400, 'POST');
+    await h.click('#iocStart');
+    await h.toast(/No address, domain, file hash or e-mail address was found/);
+    h.equal('the text stays', await h.value('#iocText'), 'nothing in here ' + ODD);
+    await idle();
+    // a search
+    const text = 'C2 at 198.51.100[.]200, 10.0.1.11 and hxxps://none[.]example[.]org/x, loader.exe';
+    await h.fill('#iocText', text);
+    await h.fill('#iocName', 'Advisory ' + B.nasty);
+    await h.select('#iocDays', '90');
+    await h.click('#iocKeep');
+    await state({idx_delay: 0.7});
+    h.equal('what is sent', (await h.clickApi('#iocStart', /soc\/ioc$/)).json, {text, name: 'Advisory ' + B.nasty, days: 90, keep_days: 90});
+    h.check('it runs in the background', /Searching/.test(await h.text('#aiIocGrid')) && await h.eval(() => document.getElementById('iocStart').disabled));
+    h.equal('the fields are empty again', [await h.value('#iocText'), await h.value('#iocName')], ['', '']);
+    await h.fill('#iocText', 'the next one');
+    await h.toast(/Found: 2 of 3/, 60000);
+    await state({idx_delay: 0});
+    await idle();
+    h.equal('what was typed meanwhile stays', await h.value('#iocText'), 'the next one');
+    h.check('listed', /Done/.test(await h.text('#aiIocGrid')) && /every day until/.test(await h.text('#aiIocGrid')));
+    h.check('a hostile name is text', (await grid())[0].includes(B.nasty));
+    await xss('the searches');
+    // details
+    const details = async () => { await h.click({in: '#aiIocGrid tbody tr:last-child', text: 'Details'}); await h.modalOpen(/^Search for indicators #\d+$/); };
+    await details();
+    const body = await h.text('#iocDetail');
+    h.check('the address and its host', /198\.51\.100\.200/.test(body) && /web-01/.test(body) && /The last 90 days/.test(body), body.slice(0, 600));
+    h.check('what was not searched', /File names and internal names: loader\.exe/.test(body), body.slice(0, 600));
+    const link = await h.follow({in: '#aiIocHits', sel: 'a[title]'});
+    h.check('its records in the dashboard', /^https:\/\/dash\.example\.com\/app\/data-explorer\/discover#/.test(link) && /198\.51\.100\.200|10\.0\.1\.11/.test(link), link);
+    await sorts('aiIocHits', ['Indicator', 'Hosts', 'Last time']);
+    await sorts('aiIocHits', ['Records'], x => Number(x.split(/\s/)[0].replace(/,/g, '')));
+    await fault('POST /api/soc/ioc/[^/]+/check', 404, 'Gone ' + ODD);
+    allow(/ioc\/\d+\/check/, 404, 'POST');
+    const hit = {in: '#aiIocHits tbody tr:nth-child(1)', text: 'Mark as checked'};
+    await h.eval(() => { aiGrids.aiIocHits.key = 'v'; aiGrids.aiIocHits.dir = 'asc'; aiGridSort('aiIocHits', 'v'); });
+    await h.click(hit);
+    h.check('told as text', (await h.toast(/Gone/)).includes(ODD));
+    h.equal('what is sent', (await h.clickApi(hit, /ioc\/\d+\/check/)).json, {value: '198.51.100.200', on: true});
+    await h.until(() => /Not checked/.test(document.getElementById('aiIocHits').innerText));
+    await h.clickApi({in: '#aiIocHits', text: 'Mark as checked'}, /ioc\/\d+\/check/);
+    await h.until(() => /All checked/.test(document.getElementById('aiIocGrid').innerText));
+    h.equal('back', (await h.clickApi({in: '#aiIocHits', text: 'Not checked'}, /ioc\/\d+\/check/)).json.on, false);
+    await h.until(() => /Mark as checked/.test(document.getElementById('aiIocHits').innerText));
+    // the daily search
+    await fault('POST /api/soc/ioc/[^/]+/keep', 400, 'No ' + ODD);
+    allow(/ioc\/\d+\/keep/, 400, 'POST');
+    await h.click({in: F, text: 'Stop the daily search'});
+    await h.toast(/No <b>/);
+    h.equal('stopped', (await h.clickApi({in: F, text: 'Stop the daily search'}, /ioc\/\d+\/keep/)).json, {days: 0});
+    await h.until(() => /Search new records every day/.test(document.getElementById('iocKeepBtn').innerText));
+    h.check('no date any more', !/every day until/.test(await h.text('#aiIocGrid')));
+    h.equal('started', (await h.clickApi({in: F, text: 'Search new records every day'}, /ioc\/\d+\/keep/)).json, {days: 90});
+    await h.until(() => /every day until/.test(document.getElementById('aiIocGrid').innerText));
+    // from here to a case and the chat
+    await h.click({in: F, text: 'Open a case'});
+    await h.modalOpen(/^New case$/);
+    h.check('the title is prepared', /198\.51\.100\.200/.test(await h.value('#caseTitle')));
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await details();
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    // a second one finds nothing, a third fails
+    await h.fill('#iocText', '192.0.2.250');
+    await h.select('#iocDays', '0');
+    await h.clickApi('#iocStart', /soc\/ioc$/);
+    await h.toast(/None of the 1 indicators was found/, 60000);
+    await idle();
+    await state({idx_fail: 500});
+    await h.fill('#iocText', '192.0.2.251');
+    await h.clickApi('#iocStart', /soc\/ioc$/);
+    await h.toast(/The search failed: /, 60000);
+    await state({idx_fail: null});
+    await idle();
+    h.equal('three', (await grid()).length, 3);
+    await sorts('aiIocGrid', ['Time', 'Name', 'Status', 'Started by']);
+    await sorts('aiIocGrid', ['Indicators', 'Found'], x => Number(x.split(/\s/)[0] || 0));
+    // removing
+    await h.eval(() => { aiGrids.aiIocGrid.key = 'found'; aiGrids.aiIocGrid.dir = 'desc'; aiGridSort('aiIocGrid', 'found'); });
+    const row = {in: '#aiIocGrid tbody tr:nth-child(1)', text: 'Remove'}, C = '.modal-footer';
+    await h.click(row);
+    await h.modalOpen(/^Confirm$/);
+    await h.click({in: C, text: 'Cancel'});
+    await h.modalClosed();
+    h.equal('still three', (await grid()).length, 3);
+    await h.click(row);
+    await fault('POST /api/soc/ioc/[^/]+/remove', 400, 'Busy ' + ODD);
+    allow(/ioc\/\d+\/remove/, 400, 'POST');
+    await h.click({in: C, text: 'Confirm'});
+    await h.toast(/Busy/);
+    await h.click(row);
+    await h.clickApi({in: C, text: 'Confirm'}, /ioc\/\d+\/remove/);
+    await h.until(() => document.querySelectorAll('#aiIocGrid tbody tr').length === 2);
+    await h.eval(() => { aiGrids.aiIocHits = undefined; });
+    await h.eval(() => showIoc(aiIoc.searches.find(s => s.hits.length).id));
+    await h.modalOpen(/^Search for indicators/);
+    await h.click({in: F, text: 'Ask the AI chat'});
+    await h.modalClosed();
+    await asked(/These indicators were found in our records/);
+    // the list cannot be read
+    await fault('GET /api/soc/ioc', 502, 'Gone ' + ODD);
+    allow(/soc\/ioc$/, 502, 'GET');
+    await h.tab('ai');               // it opens the view that was open last
+    await h.until(() => /Gone/.test((document.getElementById('iocBox') || {}).innerText));
+    h.check('the error is text', (await h.text('#iocBox')).includes(ODD));
   });
 
   await h.test('rule tuning', async () => {

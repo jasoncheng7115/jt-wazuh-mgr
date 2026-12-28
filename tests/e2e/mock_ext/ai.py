@@ -138,6 +138,8 @@ def _match(doc, kind, b):
         return any(str(h).startswith(str(v)) for h in have)
     if kind == 'wildcard':
         return any(_wild(v, h) for h in have)
+    if kind == 'regexp':
+        return any(re.fullmatch(v, str(h), re.S) for h in have)
     raise ValueError('query %s' % kind)
 
 
@@ -933,7 +935,7 @@ def install(mock, web_ui):
                 os.unlink(path)
         for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
                       'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
-                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta'):
+                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta', 'ioc_list', 'ioc_hit'):
             try:
                 ai_store._write('DELETE FROM ' + table, ())
             except Exception:       # a table that is made on first use

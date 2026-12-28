@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jason Cheng (Jason Tools)
 """Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), rule tuning (ai_tuning), threat hunting
-(ai_hunt), the monitoring gaps (ai_health) and case work (ai_casework).
+(ai_hunt) with the search for indicators (ai_ioc), the monitoring gaps (ai_health) and case work (ai_casework).
 
 `h` gives what the web application has: login_required, user(), api() (the signed-in person's Wazuh API
 session), ai_on() and the logger. All but the cases and the hunts from a hypothesis need the indexer
@@ -12,7 +12,7 @@ import re
 
 from flask import jsonify, request
 
-from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_logins, ai_risk, ai_store, ai_tuning
+from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -316,6 +316,78 @@ def register(app, h):
             return jsonify({'error': oops(e)}), 404
         ai_store.audit(h.user(), 'hunt_checked', {'hunt': key[0], 'host': key[1], 'value': key[2][:200], 'on': b.get('on') is not False})
         return hunt_view()
+
+    # ---- indicators of an advisory in past records ----
+
+    def ioc_view(**more):
+        out = ai_ioc.view()
+        for s in out:
+            for r in s['hits']:
+                r['url'] = h.discover(ai_ioc.link_query(r), (r['first'] or s['ts'] - (s['days'] or 90) * 86400) - 3600, (r['last'] or s['ran']) + 3600, True)
+        return jsonify(dict(more, searches=out, indexer=ready(), major=ai_indexer.server_major()))
+
+    def whole(b, key, top) -> int:
+        v = b.get(key)
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= top:
+            raise ai_ioc.IocError('Days: a whole number from 0 to %d' % top)
+        return v
+
+    @app.route('/api/soc/ioc', methods=['GET'])
+    @h.login_required
+    def soc_ioc():
+        try:
+            return ioc_view()
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/ioc', methods=['POST'])
+    @h.login_required
+    def soc_ioc_start():
+        """Takes the indicators out of a text and searches for them in the background."""
+        b = body_of()
+        text = b.get('text')
+        if not isinstance(text, str) or not text.strip() or len(text) > ai_ioc.MAX_TEXT:
+            return jsonify({'error': 'A text of 1 to %d characters' % ai_ioc.MAX_TEXT}), 400
+        try:
+            days, kept = whole(b, 'days', 3650), whole(b, 'keep_days', 365)
+            lid = ai_ioc.start(text, str(b.get('name') or ''), days, kept, h.user())
+        except ai_ioc.IocError as e:
+            return jsonify({'error': oops(e)}), 400
+        ai_store.audit(h.user(), 'ioc_search', {'search': lid, 'days': days, 'keep_days': kept})
+        return ioc_view(started=lid)
+
+    @app.route('/api/soc/ioc/<int:lid>/keep', methods=['POST'])
+    @h.login_required
+    def soc_ioc_keep(lid):
+        try:
+            days = whole(body_of(), 'days', 365)
+            ai_ioc.keep(lid, days)
+        except ai_ioc.IocError as e:
+            return jsonify({'error': oops(e)}), 400
+        ai_store.audit(h.user(), 'ioc_keep', {'search': lid, 'days': days})
+        return ioc_view()
+
+    @app.route('/api/soc/ioc/<int:lid>/check', methods=['POST'])
+    @h.login_required
+    def soc_ioc_check(lid):
+        b = body_of()
+        value, on = str(b.get('value') or ''), b.get('on') is not False
+        try:
+            ai_ioc.check(lid, value, on, h.user())
+        except ai_ioc.IocError as e:
+            return jsonify({'error': oops(e)}), 404
+        ai_store.audit(h.user(), 'ioc_checked', {'search': lid, 'value': value[:200], 'on': on})
+        return ioc_view()
+
+    @app.route('/api/soc/ioc/<int:lid>/remove', methods=['POST'])
+    @h.login_required
+    def soc_ioc_remove(lid):
+        try:
+            ai_ioc.drop(lid)
+        except ai_ioc.IocError as e:
+            return jsonify({'error': oops(e)}), 400
+        ai_store.audit(h.user(), 'ioc_removed', {'search': lid})
+        return ioc_view()
 
     def with_model(fn):
         """AI on, chat tools on, a known server and budget left: (settings, server) for fn."""

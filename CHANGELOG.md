@@ -4,6 +4,27 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.71.0 (2026-12-29)
+
+**An advisory names addresses, domains and file hashes: have they been here?** The Threat hunting view searches your past records for them, and keeps looking if you want. No language model is needed, and nothing is sent outside.
+
+**Please note before updating**
+
+- The search needs the read-only indexer connection (AI settings). On Wazuh 4.x it reads the alerts, so what no rule raised is not found. On 5.x (beta) it reads every decoded event.
+- No pack was changed.
+
+**New: Have these been here?**
+
+- Paste a report, a mail or a list. Addresses, small networks, domains, file hashes and e-mail addresses are taken out of the text, also when they are written as `example[.]com` or `hxxp://`. File names, private names and the hash of an empty file are left out and listed as such.
+- For each one found: how many records, on which hosts, the first and the last time, which rules reported it, and in how many records the address was the destination, that is, a host here connected to it.
+- The search runs in the background, a little at a time, so that a small indexer keeps enough memory for its other work. 400 indicators over 30 days took a little more than a minute at a site with 4 million alerts a week.
+- A list can be kept for 90 days. New records are then searched once a day. What turns up is marked as new and sent through the notification channels that are set up.
+- Findings can be marked as checked; they return when the indicator is seen again.
+
+**Improved**
+
+- Some tables showed a wrong column title for the person who did something (Chinese and Japanese).
+
 ## v1.70.0 (2026-12-29)
 
 **Which rules take your attention every day without telling you anything new.** The AI response tab has a new view, Rule tuning. A program with fixed rules computes it; no language model is needed. It changes no rule by itself.

@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.70.0
+# jt-wazuh-mgr v1.71.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.70.0-blue)
+![Version](https://img.shields.io/badge/version-1.71.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -117,6 +117,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Unusual behaviour**: every account and internal address is compared with the 14 days before: a new country, network, address or host, an unusual hour, many hosts, many failures, a program run with sudo for the first time. Each finding shows what was seen, what is usual and the alerts behind it
 - **Attack paths**: unusual alerts on several hosts, put in order when a login or a shared source connects them, with their ATT&CK stages. An address, account or host can be traced by hand
 - **Threat hunting**: 17 hunts once a day and on request (stolen credentials, security tools switched off, cleared logs and more). The model can suggest hunts, or look into an idea of yours; it only reads
+- **Indicators in past records**: paste an advisory; its addresses, domains, file hashes and e-mail addresses are searched in the records you keep, once or every day. No model is needed and nothing is sent outside
 - **Rule tuning**: which rules take the most attention without telling anything new, what their alerts have in common, and an exception to review and copy. It changes no rule by itself, and says why when an exception would be wrong
 
 ### AI Chat
@@ -172,6 +173,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Attack paths | ![Attack paths](screenshots/27_attack_paths.png) |
 | Threat hunting | ![Threat hunting](screenshots/28_threat_hunting.png) |
 | Rule tuning | ![Rule tuning](screenshots/29_rule_tuning.png) |
+| Indicators in past records | ![Indicators in past records](screenshots/30_indicators.png) |
 | Handling a case | ![Case](screenshots/25_case.png) |
 | Rule Packs | ![Rule Packs](screenshots/15_rule_packs.png) |
 | Rule Pack Detail | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |

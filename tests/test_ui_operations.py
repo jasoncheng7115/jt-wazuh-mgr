@@ -52,8 +52,9 @@ def concrete_path(rule):
     path = rule.rule
 
     def sub(m):
-        arg = m.group(0).strip('<>').split(':')[-1]
-        return PARAM_VALUES.get(arg, 'x')
+        kind, _, arg = m.group(0).strip('<>').rpartition(':')
+        # A numeric route given a letter answers 404 before the login is checked, and nothing is tested.
+        return PARAM_VALUES.get(arg, '1' if kind == 'int' else 'x')
 
     return re.sub(r'<[^>]+>', sub, path)
 

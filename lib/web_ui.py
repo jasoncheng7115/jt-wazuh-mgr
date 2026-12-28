@@ -1471,12 +1471,12 @@ HTML_TEMPLATE = '''
         .path-k { display: inline-block; width: 11px; height: 11px; border-radius: 50%; } .path-k.crit { background: #c92a2a; } .path-k.high { background: #e8590c; } .path-k.med { background: #f2b134; }
         .path-k.move { border-radius: 0; width: 16px; height: 2px; background: var(--accent); }
         .hunt-idea { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); } .hunt-idea .btn { flex: none; }
-        #huntText { width: 100%; box-sizing: border-box; }
+        #huntText, #iocText { width: 100%; box-sizing: border-box; }
         .soc-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
         .soc-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
         .soc-stat b { color: var(--text); font-variant-numeric: tabular-nums; } .soc-stat b.pp-late { color: var(--danger); }
         .soc-form, .soc-work { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; }
-        .soc-form input, .soc-form select, .soc-form textarea, .soc-work input, .soc-work select, .soc-sla input, .soc-add input[type=text], .soc-add textarea, #riskImp, #huntText {
+        .soc-form input, .soc-form select, .soc-form textarea, .soc-work input, .soc-work select, .soc-sla input, .soc-add input[type=text], .soc-add textarea, #riskImp, #huntText, #iocText {
             background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px; font: inherit; font-size: 13px; box-sizing: border-box; }
         .soc-form input, .soc-form select, .soc-form textarea { width: 100%; } .soc-work input, .soc-work select { width: 220px; max-width: 100%; }
         .soc-work .btn { justify-self: start; }
@@ -11632,7 +11632,7 @@ HTML_TEMPLATE = '''
         }
 
         // ---- Unusual behaviour (v1.69.0): the last 24 hours of accounts and addresses against their 14 days before ----
-        let aiBehavior = null, aiPaths = null, aiHunts = null, aiTrace = null, huntTimer = null;
+        let aiBehavior = null, aiPaths = null, aiHunts = null, aiTrace = null, huntTimer = null, aiIoc = null, iocTimer = null, iocText = '';
         const aiBehFilter = { kind: '', q: '', days: 1 }, aiPathFilter = { all: false }, aiHuntFilter = { q: '', all: false };
         const BEH_WHAT = {
             new_country: 'Login from a country never seen for this account', many_hosts: 'Logins on far more hosts than on any day before',
@@ -11674,7 +11674,7 @@ HTML_TEMPLATE = '''
                 { key: 'name', label: 'Account or address', sort: r => r.name, cell: r => '<span data-noi18n>' + escapeHtml(r.name) + '</span>' },
                 { key: 'what', label: 'Finding', sort: r => r.code, cell: r => '<span>' + (BEH_WHAT[r.code] || r.code) + '</span>' + (r.value ? ' <span class="soc-src" data-noi18n>' + escapeHtml(r.value) + '</span>' : '') },
                 { key: 'until', label: 'Until', cls: 'ai-nowrap', sort: r => r.until, cell: r => escapeHtml(aiTime(r.until).slice(0, 10)) },
-                { key: 'by', label: 'By', sort: r => r.by, cell: r => '<span data-noi18n>' + escapeHtml(r.by + (r.reason ? ': ' + r.reason : '')) + '</span>' },
+                { key: 'by', label: 'Marked by', sort: r => r.by, cell: r => '<span data-noi18n>' + escapeHtml(r.by + (r.reason ? ': ' + r.reason : '')) + '</span>' },
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="saveBehNormal(' + d.normal.indexOf(r) + ', 0, true)"><svg class="icon"><use href="#icon-undo"/></svg><span>Compare again</span></button>' },
             ], d.normal, ''), 'check') : '';
             box.innerHTML = lead + (d.learning ? '<div class="alert alert-warning">The indexer holds alerts of fewer than 5 days: what is usual is not known yet, so nothing is compared.</div>' : '') +
@@ -12073,7 +12073,7 @@ HTML_TEMPLATE = '''
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => r.ts, cell: r => escapeHtml(aiTime(r.ts)) },
                 { key: 'q', label: 'Hypothesis', sort: r => r.question, cell: r => '<span data-noi18n>' + escapeHtml(r.question) + '</span>' },
                 { key: 'v', label: 'Result', cls: 'ai-nowrap', sort: r => r.verdict || r.status, cell: r => huntVerdict(r) },
-                { key: 'u', label: 'By', cls: 'ai-nowrap', sort: r => r.user, cell: r => '<span data-noi18n>' + escapeHtml(r.user) + '</span>' },
+                { key: 'u', label: 'Started by', cls: 'ai-nowrap', sort: r => r.user, cell: r => '<span data-noi18n>' + escapeHtml(r.user) + '</span>' },
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showOwnHunt(' + r.id + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
             ], d.own, '') : '';
             const f = aiHuntFilter;
@@ -12081,8 +12081,148 @@ HTML_TEMPLATE = '''
                 '<label class="soc-check"><input type="checkbox" id="huntHits"' + (f.all ? ' checked' : '') + ' onchange="aiHuntFilter.all=this.checked;huntGrid()"> <span>Only with hits to look at</span></label>' +
                 '<button class="btn btn-primary btn-sm" onclick="renderAIHunts(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Run all</span></button></div>';
             box.innerHTML = lead + kpis + aiCard('Library', tools + '<div id="huntGrid"></div><div class="pp-note">' + (d.ran ? '<span>Last run</span> ' + escapeHtml(aiTime(d.ran)) + '. ' : '') + '<span>Once a day in the background.</span></div>', 'search') +
+                aiCard('Have these been here?', '<div id="iocBox"><div class="loading"><div class="spinner"></div></div></div>', 'search') +
                 aiCard('Hunt from your own idea', own + mine, 'ai');
             huntGrid();
+            loadIoc();
+        }
+
+        // ---- Indicators of an advisory in past records (v1.71.0) ----
+        async function loadIoc() {
+            const d = await api('/soc/ioc');
+            if (!document.getElementById('iocBox')) return;
+            if (!d || d.error) { document.getElementById('iocBox').innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            aiIoc = d;
+            drawIoc();
+        }
+
+        function iocState(s) {
+            if (s.status === 'running') return '<span>Searching...</span> ' + Math.round(s.share * 100) + '%';
+            if (s.status === 'error') return '<span class="soc-up">Failed</span><div class="arx-muted"><span>' + escapeHtml(s.error) + '</span></div>';
+            return '<span>Done</span>' + (s.until ? '<div class="arx-muted"><span>every day until</span> ' + escapeHtml(aiTime(s.until).slice(0, 10)) + '</div>' : '') +
+                (s.error ? '<div class="soc-up"><span>The last daily search failed:</span> <span>' + escapeHtml(s.error) + '</span></div>' : '');
+        }
+
+        function iocOpen(s) {
+            return s.status === 'running' ? '' : (s.hits.length ? '<b class="soc-score">' + s.hits.length + '</b>' : '0') + (s.new ? ' <span class="soc-up"><span>new</span> ' + s.new + '</span>' : '') +
+                (s.hits.length && !s.open ? '<div class="arx-muted">All checked</div>' : '');
+        }
+
+        function drawIoc() {
+            const el = document.getElementById('iocBox');
+            if (!el) return;
+            const busy = aiIoc.searches.some(s => s.status === 'running');
+            const pick = { d: (document.getElementById('iocDays') || {}).value || '30', n: (document.getElementById('iocName') || {}).value || '', k: (document.getElementById('iocKeep') || {}).checked };
+            const opt = (v, t) => '<option value="' + v + '"' + (pick.d === String(v) ? ' selected' : '') + '>' + t + '</option>';
+            el.innerHTML = '<p class="pack-lead">Paste a report, a mail or a list. The addresses, domains, file hashes and e-mail addresses in it are looked for in the records of this site, also when they are written as example[.]com. A program does it, and nothing is sent outside.' +
+                (aiIoc.major < 5 ? ' <span>Alerts are searched: what no rule raised is not in there.</span>' : '') + '</p>' +
+                '<textarea id="iocText" rows="4" maxlength="200000" aria-label="Indicators" placeholder="hxxps://example[.]com/a, 203.0.113[.]7, a file hash ..." oninput="iocText=this.value"></textarea>' +
+                '<div class="pp-tools" style="margin-top:8px;"><input type="text" id="iocName" maxlength="120" placeholder="Name (optional)" value="' + escapeHtml(pick.n) + '">' +
+                '<select id="iocDays" aria-label="Period">' + opt(7, 'The last 7 days') + opt(30, 'The last 30 days') + opt(90, 'The last 90 days') + opt(0, 'Everything that is kept') + '</select>' +
+                '<label class="soc-check"><input type="checkbox" id="iocKeep"' + (pick.k ? ' checked' : '') + '> <span>Then search new records every day, for 90 days</span></label>' +
+                '<button class="btn btn-primary btn-sm" id="iocStart"' + (busy ? ' disabled' : '') + ' onclick="startIoc()"><svg class="icon"><use href="#icon-search"/></svg><span>Search</span></button></div>' +
+                (aiIoc.searches.length ? aiGrid('aiIocGrid', [
+                    { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: s => s.ts, cell: s => escapeHtml(aiTime(s.ts)) },
+                    { key: 'name', label: 'Name', sort: s => s.name, cell: s => '<span class="soc-src" data-noi18n>' + escapeHtml(s.name) + '</span>' },
+                    { key: 'items', label: 'Indicators', cls: 'ai-num', sort: s => s.items, cell: s => String(s.items) },
+                    { key: 'found', label: 'Found', cls: 'ai-num', sort: s => s.hits.length, cell: iocOpen },
+                    { key: 'state', label: 'Status', sort: s => s.status, cell: iocState },
+                    { key: 'by', label: 'Started by', cls: 'ai-nowrap', sort: s => s.by, cell: s => '<span data-noi18n>' + escapeHtml(s.by) + '</span>' },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: s => s.status === 'running' ? '' : '<button class="btn btn-secondary btn-sm" onclick="showIoc(' + s.id + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button> ' +
+                        '<button class="btn btn-secondary btn-sm" onclick="removeIoc(' + s.id + ')"><svg class="icon"><use href="#icon-trash"/></svg><span>Remove</span></button>' },
+                ], aiIoc.searches, '') : '');
+            document.getElementById('iocText').value = iocText;
+            if (iocTimer) { clearTimeout(iocTimer); iocTimer = null; }
+            if (busy) iocTimer = setTimeout(pollIoc, 2000);
+        }
+
+        async function pollIoc() {
+            iocTimer = null;
+            if (!document.getElementById('iocBox')) return;
+            const d = await api('/soc/ioc').catch(() => null);
+            if (!document.getElementById('iocBox')) return;
+            if (!d || d.error) { iocTimer = setTimeout(pollIoc, 5000); return; }
+            const was = aiIoc.searches.find(s => s.status === 'running'), now = was && d.searches.find(s => s.id === was.id), typing = (document.activeElement || {}).id || '';
+            aiIoc = d;
+            const at = typing.indexOf('ioc') === 0 && document.activeElement.selectionStart;
+            drawIoc();
+            const el = typing.indexOf('ioc') === 0 && document.getElementById(typing);
+            if (el) { el.focus(); if (typeof at === 'number') el.setSelectionRange(at, at); }
+            iocTell(now);
+        }
+
+        function iocTell(s) {
+            if (!s || s.status === 'running') return;
+            if (s.status === 'error') showToast('The search failed: ' + s.error, 'error', 8000);
+            else showToast(s.hits.length ? 'Found: ' + s.hits.length + ' of ' + s.items : 'None of the ' + s.items + ' indicators was found', s.hits.length ? 'warning' : 'success', 6000);
+        }
+
+        async function iocCall(path, body, id) {
+            const d = await api('/soc/ioc' + path, 'POST', body);
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return null; }
+            aiIoc = d;
+            drawIoc();
+            if (id && document.getElementById('iocDetail')) showIoc(id);
+            return d;
+        }
+
+        async function startIoc() {
+            if (!iocText.trim()) { showToast('Paste a text with indicators first', 'error'); return; }
+            const btn = document.getElementById('iocStart');
+            btn.disabled = true;
+            const d = await iocCall('', { text: iocText, name: document.getElementById('iocName').value.trim(), days: Number(document.getElementById('iocDays').value), keep_days: document.getElementById('iocKeep').checked ? 90 : 0 });
+            if (!d) { btn.disabled = false; return; }
+            iocText = '';
+            document.getElementById('iocText').value = '';
+            document.getElementById('iocName').value = '';
+            iocTell(d.searches.find(s => s.id === d.started));      // a short one may be over already
+        }
+
+        const IOC_KIND = { ip: 'Address', domain: 'Domain', hash: 'File hash', mail: 'E-mail address' };
+        const IOC_SKIP = { wide: 'Networks of more than 256 addresses', file: 'File names and internal names', local: 'Addresses every host has', empty: 'The hash of an empty file', more: 'Beyond the limit of 500 (how many)' };
+
+        function showIoc(id) {
+            const s = aiIoc.searches.find(x => x.id === id), ai = aiData && aiData.settings.enabled;
+            if (!s) return;
+            showModal('Search for indicators #' + id, '<div class="pack-detail" id="iocDetail"><p><b data-noi18n>' + escapeHtml(s.name) + '</b></p><div class="ai-kv">' +
+                '<span>Period</span><span>' + (s.days ? '<span>The last ' + s.days + ' days</span>' : '<span>Everything that is kept</span>') + ' <span class="arx-muted"><span>up to</span> ' + escapeHtml(aiTime(s.ran)) + '</span></span>' +
+                '<span>Indicators</span><span>' + s.items + '</span><span>Status</span><span>' + iocState(s) + '</span>' +
+                (Object.keys(s.skipped).length ? '<span>Not searched</span><span>' + Object.keys(s.skipped).map(k => '<div><span>' + IOC_SKIP[k] + '</span>: <span data-noi18n>' + escapeHtml(s.skipped[k].join(', ')) + '</span></div>').join('') + '</span>' : '') + '</div>' +
+                '<h4 class="pack-h">Found</h4>' + (s.hits.length ? '<p class="arx-muted">Found means that it stands in a record. An address that scanned the firewall and was refused is found, too: look at who connected to whom.</p>' : '') + aiGrid('aiIocHits', [
+                    { key: 'v', label: 'Indicator', sort: r => r.value, cell: r => '<span class="soc-src" data-noi18n>' + escapeHtml(r.value) + '</span><div class="arx-muted"><span>' + IOC_KIND[r.kind] + '</span></div>' + (r.checked || r.seen <= s.ts ? '' : '<span class="soc-up">new</span>') },
+                    { key: 'n', label: 'Records', cls: 'ai-num', sort: r => r.count, cell: r => r.count.toLocaleString() + (r.to ? '<div class="soc-up" title="Records in which this address is the destination">' + r.to.toLocaleString() + ' <span>to it</span></div>' : '') },
+                    { key: 'h', label: 'Hosts', sort: r => r.hosts.map(h => h[0]).join(' '), cell: r => '<span data-noi18n>' + escapeHtml(r.hosts.slice(0, 4).map(h => h[0]).join(', ')) + (r.hosts.length > 4 ? ' +' + (r.hosts.length - 4) : '') + '</span>' },
+                    { key: 'by', label: 'Reported by', cell: r => r.by.slice(0, 3).map(b => '<div>' + (b.level ? aiLevelPill(b.level) + ' ' : '') + '<span data-noi18n>' + escapeHtml(b.text || b.id) + '</span></div>').join('') },
+                    { key: 'last', label: 'Last time', cls: 'ai-nowrap', sort: r => r.last, cell: r => r.last ? escapeHtml(aiTime(r.last)) + '<div class="arx-muted"><span>first</span> ' + escapeHtml(aiTime(r.first)) + '</div>' : '' },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => socOpenBtn(r.url) + ' <button class="btn btn-secondary btn-sm" onclick="checkIoc(' + id + ', ' + s.hits.indexOf(r) + ', ' + !r.checked + ')"><svg class="icon"><use href="#icon-' + (r.checked ? 'undo' : 'check') + '"/></svg><span>' + (r.checked ? 'Not checked' : 'Mark as checked') + '</span></button>' +
+                        (r.checked ? '<div class="arx-muted" data-noi18n>' + escapeHtml(r.checked_by) + '</div>' : '') },
+                ], s.hits, s.status === 'done' ? 'None of them was found.' : 'Nothing yet.') + '</div>',
+                (s.status === 'done' ? '<button class="btn btn-secondary" id="iocKeepBtn" onclick="iocCall(' + "'/" + id + "/keep', { days: " + (s.until ? 0 : 90) + ' }, ' + id + ')"><svg class="icon"><use href="#icon-' + (s.until ? 'xmark' : 'refresh') + '"/></svg><span>' + (s.until ? 'Stop the daily search' : 'Search new records every day') + '</span></button>' : '') +
+                (ai && s.hits.length ? '<button class="btn btn-secondary" onclick="caseFromIoc(' + id + ')"><svg class="icon"><use href="#icon-folder"/></svg><span>Open a case</span></button>' : '') +
+                (ai && s.hits.length && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutIoc(' + id + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        function checkIoc(id, i, on) {
+            iocCall('/' + id + '/check', { value: aiIoc.searches.find(s => s.id === id).hits[i].value, on: on }, id);
+        }
+
+        async function removeIoc(id) {
+            const s = aiIoc.searches.find(x => x.id === id);
+            if (await showConfirm('Remove this search?\\n<b data-noi18n>' + escapeHtml(s.name) + '</b>' + (s.until ? '\\nIt is searched every day; that stops as well.' : ''), true)) iocCall('/' + id + '/remove', {});
+        }
+
+        function caseFromIoc(id) {
+            const s = aiIoc.searches.find(x => x.id === id);
+            newCaseDialog(s.name + ': ' + s.hits.slice(0, 4).map(r => r.value).join(', '), 3);
+        }
+
+        function askAboutIoc(id) {
+            const s = aiIoc.searches.find(x => x.id === id), list = s.hits.filter(r => !r.checked).concat(s.hits.filter(r => r.checked)).slice(0, 10).map(r => r.value + ' (' + r.count + (r.to ? ', to it ' + r.to : '') + ')').join('; ');
+            aiCaseFollowups = [{ 'zh-TW': '這些指標出現在我們的記錄中（括號內是筆數，to it 表示有主機連線過去）：' + list + '。請查相關告警，說明是哪些主機、發生了什麼事、是否成功，以及最該先處理什麼。',
+                ja: '次の指標が記録に見つかりました（括弧内は件数、to it はホストから接続したもの）: ' + list + '。関連するアラートを調べ、どのホストで何が起き、成功したのか、最初に何をすべきかを説明してください。' }[aiLang()] ||
+                'These indicators were found in our records (number of records in brackets, "to it" = a host connected to it): ' + list + '. Look at the alerts, say which hosts are concerned, what happened, whether it succeeded, and what to do first.'];
+            aiAskInChat(0);
         }
 
         function huntVerdict(r) {
@@ -16126,6 +16266,46 @@ _I18N_SCRIPT = r"""
       'These are records for later investigations. They fill the disk but ask for nobody\'s attention, so no exception is suggested.': '這些是供日後調查的記錄。會占用磁碟空間，但不需要有人處理，所以不建議設例外。',
       'Program, file or query': '程式、檔案或查詢',
       'Reading a week of alerts...': '正在讀取一週的告警...',
+      'Have these been here?': '這些曾經出現過嗎？',
+      'Paste a report, a mail or a list. The addresses, domains, file hashes and e-mail addresses in it are looked for in the records of this site, also when they are written as example[.]com. A program does it, and nothing is sent outside.': '貼上通報、郵件或清單，程式會取出其中的位址、網域、檔案雜湊與電子郵件地址，在您環境的記錄中搜尋；寫成 example[.]com 也認得。不會把任何內容送到外部。',
+      'Alerts are searched: what no rule raised is not in there.': '搜尋的是告警：沒有觸發任何規則的活動不在其中。',
+      'Indicator': '指標',
+      'Marked by': '標示者',
+      'Indicators': '指標',
+      'hxxps://example[.]com/a, 203.0.113[.]7, a file hash ...': 'hxxps://example[.]com/a、203.0.113[.]7、檔案雜湊 ...',
+      'Name (optional)': '名稱（選填）',
+      'The last 90 days': '最近 90 天',
+      'Everything that is kept': '所有保留的記錄',
+      'Then search new records every day, for 90 days': '之後 90 天內，每天搜尋新的記錄',
+      'every day until': '每天搜尋，直到',
+      'The last daily search failed:': '最近一次的每日搜尋失敗：',
+      'Paste a text with indicators first': '請先貼上含有指標的文字',
+      'E-mail address': '電子郵件地址',
+      'Networks of more than 256 addresses': '超過 256 個位址的網段',
+      'File names and internal names': '檔案名稱與內部名稱',
+      'Addresses every host has': '每台主機都有的位址',
+      'The hash of an empty file': '空檔案的雜湊',
+      'Beyond the limit of 500 (how many)': '超過 500 個上限（個數）',
+      'up to': '截至',
+      'Not searched': '未搜尋',
+      'Found means that it stands in a record. An address that scanned the firewall and was refused is found, too: look at who connected to whom.': '「找到」表示它出現在某筆記錄中。掃描防火牆但被拒絕的位址也會找到，請確認是誰連到誰。',
+      'Records in which this address is the destination': '以此位址為目的地的記錄',
+      'to it': '筆連往該位址',
+      'Reported by': '回報來源',
+      'None of them was found.': '都沒有找到。',
+      'Stop the daily search': '停止每日搜尋',
+      'Search new records every day': '每天搜尋新的記錄',
+      'Remove this search?': '要移除這次搜尋嗎？',
+      'It is searched every day; that stops as well.': '它目前每天搜尋一次，移除後也會停止。',
+      'No address, domain, file hash or e-mail address was found in the text': '文字中找不到位址、網域、檔案雜湊或電子郵件地址',
+      'A search is running already; try again when it has finished': '已有搜尋正在執行，請等它完成後再試',
+      'Only a finished search can be kept': '只有已完成的搜尋可以每天執行',
+      'This search is still running': '這次搜尋仍在執行',
+      'Interrupted: the service was restarted': '已中斷：服務重新啟動',
+      'Found': '找到',
+      'Domain': '網域',
+      'File hash': '檔案雜湊',
+      'first': '首次',
       'Rules to look at': '值得檢視的規則',
       'often, on several days': '經常出現，而且跨多天',
       'With an exception that fits': '有適合例外的規則',
@@ -18453,6 +18633,46 @@ _I18N_SCRIPT = r"""
       'These are records for later investigations. They fill the disk but ask for nobody\'s attention, so no exception is suggested.': '後の調査のための記録です。ディスクは使いますが対応は不要なため、例外は提案しません。',
       'Program, file or query': 'プログラム、ファイル、クエリ',
       'Reading a week of alerts...': '1 週間分のアラートを読み込んでいます...',
+      'Have these been here?': 'これらは以前に現れましたか？',
+      'Paste a report, a mail or a list. The addresses, domains, file hashes and e-mail addresses in it are looked for in the records of this site, also when they are written as example[.]com. A program does it, and nothing is sent outside.': 'レポート、メール、一覧を貼り付けてください。プログラムがその中のアドレス、ドメイン、ファイルハッシュ、メールアドレスを取り出し、この環境の記録から探します。example[.]com のような表記にも対応します。外部には何も送信しません。',
+      'Alerts are searched: what no rule raised is not in there.': '検索対象はアラートです。どのルールにも一致しなかった活動は含まれません。',
+      'Indicator': '指標',
+      'Marked by': '設定者',
+      'Indicators': '指標',
+      'hxxps://example[.]com/a, 203.0.113[.]7, a file hash ...': 'hxxps://example[.]com/a、203.0.113[.]7、ファイルハッシュ ...',
+      'Name (optional)': '名前（任意）',
+      'The last 90 days': '直近 90 日間',
+      'Everything that is kept': '保存されているすべて',
+      'Then search new records every day, for 90 days': '以後 90 日間、新しい記録を毎日検索',
+      'every day until': '毎日検索。期限：',
+      'The last daily search failed:': '直近の毎日の検索に失敗しました：',
+      'Paste a text with indicators first': '先に指標を含むテキストを貼り付けてください',
+      'E-mail address': 'メールアドレス',
+      'Networks of more than 256 addresses': '256 アドレスを超えるネットワーク',
+      'File names and internal names': 'ファイル名と内部の名前',
+      'Addresses every host has': 'どのホストにもあるアドレス',
+      'The hash of an empty file': '空ファイルのハッシュ',
+      'Beyond the limit of 500 (how many)': '上限 500 を超えた分（件数）',
+      'up to': '時点：',
+      'Not searched': '検索しなかったもの',
+      'Found means that it stands in a record. An address that scanned the firewall and was refused is found, too: look at who connected to whom.': '「見つかった」とは、記録に含まれているという意味です。ファイアウォールをスキャンして拒否されたアドレスも含まれます。どちらからどちらへ接続したかを確認してください。',
+      'Records in which this address is the destination': 'このアドレスが宛先になっている記録',
+      'to it': '件はこの宛先へ',
+      'Reported by': '報告元',
+      'None of them was found.': 'どれも見つかりませんでした。',
+      'Stop the daily search': '毎日の検索を停止',
+      'Search new records every day': '新しい記録を毎日検索',
+      'Remove this search?': 'この検索を削除しますか？',
+      'It is searched every day; that stops as well.': '毎日検索されています。削除するとそれも停止します。',
+      'No address, domain, file hash or e-mail address was found in the text': 'テキストにアドレス、ドメイン、ファイルハッシュ、メールアドレスが見つかりませんでした',
+      'A search is running already; try again when it has finished': '検索がすでに実行中です。終了後にもう一度お試しください',
+      'Only a finished search can be kept': '毎日実行できるのは完了した検索だけです',
+      'This search is still running': 'この検索はまだ実行中です',
+      'Interrupted: the service was restarted': '中断：サービスが再起動されました',
+      'Found': '見つかったもの',
+      'Domain': 'ドメイン',
+      'File hash': 'ファイルハッシュ',
+      'first': '初回',
       'Rules to look at': '確認するルール',
       'often, on several days': '頻繁に、複数の日に発生',
       'With an exception that fits': '適合する例外あり',
@@ -19392,6 +19612,12 @@ _I18N_SCRIPT = r"""
       [/^Required tasks are not done: (.*)$/, '必要待辦尚未完成：$1'],
       [/^Rule (\S+)$/, '規則 $1'],
       [/^No free rule ID between (\d+) and (\d+)$/, '$1 到 $2 之間沒有可用的規則 ID'],
+      [/^Search for indicators #(\d+)$/, '指標搜尋 #$1'],
+      [/^Found: (\d+) of (\d+)$/, '找到 $1 個，共 $2 個'],
+      [/^None of the (\d+) indicators was found$/, '$1 個指標都沒有找到'],
+      [/^The search failed: ([\s\S]+)$/, '搜尋失敗：$1'],
+      [/^(\d+) lists are kept already: stop one first$/, '已有 $1 份清單每天執行，請先停止一份'],
+      [/^A text of 1 to (\d+) characters$/, '文字長度須為 1 到 $1 個字元'],
       [/^Only (.+) can delete this note$/, '只有 $1 可以刪除這則筆記'],
       [/^Minutes to take, priority (\d)$/, '接手時限（分鐘），優先度 $1'],
       [/^Hours to close, priority (\d)$/, '結案時限（小時），優先度 $1'],
@@ -19830,6 +20056,12 @@ _I18N_SCRIPT = r"""
       [/^Required tasks are not done: (.*)$/, '必須タスクが完了していません：$1'],
       [/^Rule (\S+)$/, 'ルール $1'],
       [/^No free rule ID between (\d+) and (\d+)$/, '$1 から $2 の間に空いているルール ID がありません'],
+      [/^Search for indicators #(\d+)$/, '指標の検索 #$1'],
+      [/^Found: (\d+) of (\d+)$/, '$2 件中 $1 件が見つかりました'],
+      [/^None of the (\d+) indicators was found$/, '$1 件の指標はどれも見つかりませんでした'],
+      [/^The search failed: ([\s\S]+)$/, '検索に失敗しました：$1'],
+      [/^(\d+) lists are kept already: stop one first$/, 'すでに $1 件のリストを毎日検索しています。先に 1 件を停止してください'],
+      [/^A text of 1 to (\d+) characters$/, '1〜$1 文字のテキスト'],
       [/^Only (.+) can delete this note$/, 'このメモを削除できるのは $1 だけです'],
       [/^Minutes to take, priority (\d)$/, '担当までの分数、優先度 $1'],
       [/^Hours to close, priority (\d)$/, '完了までの時間、優先度 $1'],
