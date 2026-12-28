@@ -4,6 +4,27 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.70.0 (2026-12-29)
+
+**Which rules take your attention every day without telling you anything new.** The AI response tab has a new view, Rule tuning. A program with fixed rules computes it; no language model is needed. It changes no rule by itself.
+
+**Please note before updating**
+
+- The view needs the read-only indexer connection (AI settings). Nothing else changes, and no pack was changed.
+
+**New: Rule tuning**
+
+- Once a day, the alerts of the last 7 days are counted for each rule and weighted by level. Rules that fire often, on several days, are listed with their share of the attention.
+- For each of them the program works out what the alerts have in common: the host, the source, the account, and the program, file or query. When that explains most of the alerts, it writes an exception you can review and copy: a child rule for Wazuh 4.x, or a filter for the Sigma rule on 5.x (beta).
+- Alerts matched by the exception can stay as records (level 3) or not be written at all (level 0).
+- **When no exception is offered, the view says why:** most sources are on the internet, the alerts have nothing in common, a rule for something serious is explained by its host alone, or a case with this rule is open or something real was found behind it in the last 30 days.
+- A rule that is right as it is can be left off the list for some days, with a reason.
+- The AI chat can read these results as well.
+
+**Fixed**
+
+- The "Records" button in some dialogs was hard to read in the dark theme.
+
 ## v1.69.0 (2026-12-29)
 
 **What behaved differently from before, what may be one intrusion over several hosts, and what nobody has looked at yet.** Three additions to the AI response tab. They are computed by a program with fixed rules; only new hunt ideas and hunts from your own idea need a language model. On Wazuh 5.x (beta), the "first time seen" rules now work.

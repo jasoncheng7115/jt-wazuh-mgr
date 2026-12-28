@@ -118,6 +118,8 @@ def _match(doc, kind, b):
                 and (not should or sum(matches(doc, x) for x in should) >= need))
     if kind == 'exists':
         return bool(values(doc, b['field']))
+    if kind == 'function_score':         # a random order; which one does not matter here
+        return matches(doc, b.get('query'))
     if kind == 'query_string':
         return QueryString(b['query'], b.get('default_operator', 'OR')).test(doc)
     field, v = next((k, x) for k, x in b.items() if k != 'boost')
@@ -417,6 +419,33 @@ def soc_story():
         x = alert(rule, 12, text, agent, minutes, ('local',))
         x['rule']['mitre'] = {'id': [tech], 'technique': [tactic], 'tactic': [tactic]}
         a.append(x)
+    return a
+
+
+def noise():
+    """A week of rules that fire day after day: one for each result of the rule tuning."""
+    web, db, files = ('001', 'web-01'), ('002', 'db-01'), ('005', 'file-01')
+    a = []
+    for d in range(7):
+        t = d * 1440 + 100
+        for i in range(12):
+            a.append(alert(100300, 10, 'Program from an unusual folder ' + NASTY, web, t + i, ('local',), data={'command': '/opt/backup/run "a & b"', 'srcuser': 'svc-backup'}))
+        for i in range(8):
+            a.append(alert(550, 7, 'Integrity checksum changed.', files, t + i, ('syscheck',), syscheck={'path': '/srv/app/cache/%d-%d' % (d, i), 'event': 'modified'}))
+        for i in range(4):
+            a.append(alert(100400, 13, 'Security tool stopped', db, t + i, ('local',)))
+            a.append(alert(100401, 12, 'Password database read', db, t + i, ('local',), data={'command': '/usr/bin/getent shadow'}))
+        a.append(alert(100400, 13, 'Security tool stopped', (web, files)[d % 2], t + 40, ('local',)))
+        for i in range(9):
+            a.append(alert(2904, 7, 'Package half configured', (web, db, files)[i % 3], t + i, ('dpkg',)))
+            a.append(alert(31151, 10, 'Multiple web server 400 error codes from the same source address', web, t + i, ('web',), data={'srcip': '198.51.100.%d' % (d * 9 + i)}))
+        for i in range(9):
+            a.append(alert(510, 7, 'Host-based anomaly detection event', (web, db)[i > 7], t + i, ('rootcheck',)))
+        for i in range(75):
+            a.append(alert(5501, 3, 'PAM: Login session opened.', web, t + i, ('pam',), data={'dstuser': 'root'}))
+    for x in a:
+        if x['rule']['id'] in ('550', '100300', '2904', '510'):
+            x['rule']['mitre'] = {}
     return a
 
 
@@ -859,6 +888,11 @@ def install(mock, web_ui):
         S['networks'] = [network(n, ip, five) for n, ip in (('web-01', '10.0.1.11'), ('db-01', '10.0.1.12'), ('file-01', '10.0.1.15'),
                                                              ('web-01', '172.17.0.1'), ('db-01', '172.17.0.1'), ('web-01', '127.0.0.1'))]  # preflight:allow-example (docker default bridge)
 
+    def tune(_v=None):
+        rows = noise()
+        S['alerts'] = [as_finding(x) for x in rows] if five else rows
+        return len(rows)
+
     def gap(v):
         """One stored finding of the monitoring gaps."""
         ai_health._tables()
@@ -899,7 +933,7 @@ def install(mock, web_ui):
                 os.unlink(path)
         for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
                       'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
-                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta'):
+                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta'):
             try:
                 ai_store._write('DELETE FROM ' + table, ())
             except Exception:       # a table that is made on first use
@@ -912,7 +946,7 @@ def install(mock, web_ui):
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
-        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'seen': seen,
+        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'tune': tune, 'seen': seen,
         'proposal': proposal, 'usage': usage, 'state': lambda v: (S.update(v), ai_indexer._OLDEST.update(ts=0.0))[0], 'alerts': lambda _v: seed_alerts(five),
         'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),

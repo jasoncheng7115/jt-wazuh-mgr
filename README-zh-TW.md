@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.69.0
+# jt-wazuh-mgr v1.70.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.69.0-blue)
+![Version](https://img.shields.io/badge/version-1.70.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -113,10 +113,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **監控盲點**：與前幾天同一時段相比中斷或大減的記錄、因佇列已滿而遺失的事件、仍有收集卻不再告警的記錄、離線的代理程式、停止寫入的 Manager 節點、過期的威脅清單、沒有送達的告警郵件。每小時檢查一次
 - **案件處理**：負責人、優先度、階段、接手與結案期限、待辦（可設為結案前必須完成）、筆記、結案時的結果，以及各花了多少時間。案件由程式歸納，也可以手動開立
 
-### 異常行為、攻擊過程與威脅狩獵
+### 異常行為、攻擊過程、威脅狩獵與規則調校
 - **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
 - **攻擊過程**：多台主機上的異常告警，由登入或相同來源連起來時，依時間排成一條過程並標出 ATT&CK 階段。也可以自行追查某個位址、帳號或主機
 - **威脅狩獵**：17 項狩獵每天執行一次，也可隨時執行（憑證遭竊、資安工具被關閉、記錄被清除等）。可以請模型提出狩獵想法，或依您的想法查證；模型只能讀取
+- **規則調校**：哪些規則占用最多注意力卻沒有提供新資訊、這些告警有什麼共同點，並寫好一條例外供您審閱與複製。它不會自行更改規則；不適合設例外時會說明原因
 
 ### AI 問答
 - **AI 問答**：用一般的話詢問告警、弱點、資產與 Wazuh 本身的狀態；工具全部唯讀，每次查詢都會列出。回答可以做成看板、告警監控、與先前時段的比較、封鎖清單、案件、適合列印的報告或定期問答。可用相容 OpenAI API 的伺服器，也支援 Claude API（尚未以真正的服務驗證）
@@ -170,6 +171,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | 異常行為 | ![異常行為](screenshots/26_unusual_behaviour.png) |
 | 攻擊過程 | ![攻擊過程](screenshots/27_attack_paths.png) |
 | 威脅狩獵 | ![威脅狩獵](screenshots/28_threat_hunting.png) |
+| 規則調校 | ![規則調校](screenshots/29_rule_tuning.png) |
 | 處理案件 | ![案件](screenshots/25_case.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |
 | 規則套件詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |

@@ -1157,6 +1157,7 @@ HTML_TEMPLATE = '''
         .toolbar select { padding: 8px 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; }
         .toolbar > input[type="text"], .toolbar-filters > input[type="text"] { padding: 8px 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 180px; flex-shrink: 1; }
         .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+        :where(a.btn) { background: ButtonFace; color: ButtonText; text-decoration: none; font-size: 13.333px; }
         .btn-primary { background: #4fc3f7; color: #1a1a2e; }
         .btn-danger { background: #e94560; color: #fff; }
         .btn-success { background: #00c853; color: #fff; }
@@ -1435,6 +1436,7 @@ HTML_TEMPLATE = '''
         .ai-legend-item i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
         /* Patch plan (v1.61.0) */
         .pp-pri { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 10px; padding: 2px 8px; color: #fff; }
+        .tune-ok { background: #00794f; color: #fff; }
         .pp-p1 { background: #d9363e; } .pp-p2 { background: #e8590c; } .pp-p3 { background: #f2c037; color: #1b1f24; } .pp-p4 { background: var(--sunken); color: var(--text-muted); border: 1px solid var(--border); }
         .pp-late { color: var(--danger); font-weight: 600; }
         .pp-kev { font-size: 11px; font-weight: 700; color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
@@ -1453,6 +1455,8 @@ HTML_TEMPLATE = '''
         .arx-alert { margin-bottom: 10px; }
         .soc-score { font-size: 16px; font-variant-numeric: tabular-nums; display: inline-block; min-width: 28px; text-align: right; }
         .soc-up { color: var(--danger); font-weight: 600; } .soc-down { color: var(--success); font-weight: 600; }
+        .tune-days { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; margin-left: 10px; vertical-align: middle; }
+        .tune-days i { width: 10px; background: var(--accent); border-radius: 2px 2px 0 0; }
         .soc-why { margin: 2px 0; } .soc-src { font-family: monospace; word-break: break-all; }
         .soc-list { margin: 4px 0 0 18px; line-height: 1.7; }
         .soc-spark { width: 100%; height: 90px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; }
@@ -2523,6 +2527,7 @@ HTML_TEMPLATE = '''
                     <button id="aiViewBehavior" onclick="setAIView('behavior')"><svg class="icon"><use href="#icon-users"/></svg><span>Unusual behaviour</span></button>
                     <button id="aiViewPaths" onclick="setAIView('paths')"><svg class="icon"><use href="#icon-tree"/></svg><span>Attack paths</span></button>
                     <button id="aiViewHunts" onclick="setAIView('hunts')"><svg class="icon"><use href="#icon-search"/></svg><span>Threat hunting</span></button>
+                    <button id="aiViewTuning" onclick="setAIView('tuning')"><svg class="icon"><use href="#icon-edit"/></svg><span>Rule tuning</span></button>
                     <button id="aiViewGaps" onclick="setAIView('gaps')"><svg class="icon"><use href="#icon-eye"/></svg><span>Monitoring gaps</span></button>
                     <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
@@ -10894,7 +10899,7 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
@@ -10905,6 +10910,7 @@ HTML_TEMPLATE = '''
             if (aiView === 'behavior') { renderAIBehavior(); return; }
             if (aiView === 'paths') { renderAIPaths(); return; }
             if (aiView === 'hunts') { renderAIHunts(); return; }
+            if (aiView === 'tuning') { renderAITuning(); return; }
             if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
@@ -11212,7 +11218,7 @@ HTML_TEMPLATE = '''
             find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
             manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
             summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
-            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
+            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
             cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
             // mcp_wazuh (lib/vendor)
             alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
@@ -11502,7 +11508,7 @@ HTML_TEMPLATE = '''
             if (!box) return null;
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = '';
-            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts }[view];
+            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts, tuning: aiTuning }[view];
             if (!old || force) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>' + (force ? wait : 'Loading...') + '</span></div>';
             const d = await api(path + (force ? '/refresh' : '') + (args || ''), force ? 'POST' : 'GET', force ? {} : undefined);
             if (!box.isConnected || aiView !== view) return null;
@@ -11750,6 +11756,138 @@ HTML_TEMPLATE = '''
             aiCaseFollowups = [{ 'zh-TW': (r.kind === 'address' ? '位址 ' : '帳號 ') + r.name + ' 最近的行為和平常不同：' + codes + '。請查相關告警，說明它做了什麼、有沒有合理的解釋、最該先確認什麼。',
                 ja: (r.kind === 'address' ? 'アドレス ' : 'アカウント ') + r.name + ' の最近の動作が普段と異なります: ' + codes + '。関連するアラートを調べ、何をしたのか、正当な説明がつくか、最初に確認すべきことを説明してください。' }[aiLang()] ||
                 'The ' + r.kind + ' ' + r.name + ' behaved unusually: ' + codes + '. Look at the alerts, say what it did, whether there is an ordinary explanation, and what to check first.'];
+            aiAskInChat(0);
+        }
+
+        // ---- Rule tuning (v1.70.0): rules that take attention and tell nothing, with an exception a person can review ----
+        let aiTuning = null;
+        const aiTuneFilter = { state: '', q: '', kept: false };
+        const TUNE_STATE = {
+            ready: ['An exception fits', 'tune-ok', 'The same program, file, query or login is behind most of these alerts. An exception can name it.'],
+            broad: ['Only a general match', 'pp-p3', 'Most alerts come from the same place, but nothing says what they are about. An exception for the place would also hide what matters there.'],
+            no_shape: ['No pattern', '', 'The alerts have nothing in common that an exception could name. Ask whether the level of the rule is right for this site.'],
+            public: ['Outside sources', '', 'Most sources are addresses on the internet. They change every day, and an exception for them would help an attacker. Blocking repeat offenders earlier helps more.'],
+            blocked: ['Not now', 'pp-p1', ''],
+            volume: ['For the record', '', 'These are records for later investigations. They fill the disk but ask for nobody\\'s attention, so no exception is suggested.'] };
+        const TUNE_DIM = { host: 'Host', source: 'Source address', account: 'Account', what: 'Program, file or query' };
+
+        async function renderAITuning(force) {
+            const d = await socLoad('tuning', '/soc/tuning', force, 'Reading a week of alerts...');
+            if (d) { aiTuning = d; drawAITuning(); }
+        }
+
+        function tuneState(r) {
+            const t = TUNE_STATE[r.state] || TUNE_STATE.no_shape;
+            return t[1] ? '<span class="pp-pri ' + t[1] + '"><span>' + t[0] + '</span></span>' : '<span class="arx-muted">' + t[0] + '</span>';
+        }
+
+        function drawAITuning() {
+            const box = document.getElementById('aiContent'), d = aiTuning;
+            const lead = '<div class="alert alert-info"><b>Rule tuning.</b> <span>Rules that take the most attention without telling anything new. A program reads the last 7 days, works out what their alerts have in common, and writes an exception you can review. It changes no rule by itself. A service that keeps failing also raises the same alert again and again: repair the cause first.</span></div>';
+            if (!d.refreshed) { box.innerHTML = socNoIndexer(lead); return; }
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', d.counts.rows, 'Rules to look at', '<span>often, on several days</span>', 'file-text') +
+                arxKpi('k-on', d.counts.ready, 'With an exception that fits', '<span>ready to review</span>', 'check') +
+                arxKpi('k-ai', d.counts.saves + '%', 'Attention they would save', '<span>of all alerts, weighted by level</span>', 'stats') +
+                arxKpi('k-quar', d.counts.blocked, 'Not now', '<span>an open case, or a finding of the AI</span>', 'shield') + '</div>';
+            const f = aiTuneFilter, opt = (v, t) => '<option value="' + v + '"' + (f.state === v ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="tuneState" aria-label="Result" onchange="aiTuneFilter.state=this.value;tuneGrid()">' + opt('', 'All results') + Object.keys(TUNE_STATE).map(k => opt(k, TUNE_STATE[k][0])).join('') + '</select>' +
+                '<input type="text" id="tuneSearch" placeholder="Rule, host or value" value="' + escapeHtml(f.q) + '" oninput="aiTuneFilter.q=this.value;tuneGrid()">' +
+                '<label class="soc-check"><input type="checkbox" id="tuneKept"' + (f.kept ? ' checked' : '') + ' onchange="aiTuneFilter.kept=this.checked;tuneGrid()"><span>Show the ones marked as right</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAITuning(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            box.innerHTML = lead + kpis + aiCard('Rules', tools + '<div id="tuneGrid"></div><div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Once a day in the background.</span></div>', 'edit');
+            tuneGrid();
+        }
+
+        function tuneGrid() {
+            const el = document.getElementById('tuneGrid');
+            if (!el) return;
+            const f = aiTuneFilter, q = f.q.trim().toLowerCase();
+            const rows = aiTuning.rows.filter(r => (f.kept || !r.keep) && (!f.state || r.state === f.state) &&
+                (!q || (r.rule_id + ' ' + r.description + ' ' + r.shape.map(c => c.values.join(' ')).join(' ')).toLowerCase().indexOf(q) >= 0));
+            el.innerHTML = aiGrid('aiTuneGrid', [
+                { key: 'rule', label: 'Rule', sort: r => r.rule_id, cell: r => '<b data-noi18n>' + escapeHtml(r.rule_id) + '</b> ' + aiLevelPill(r.level) + '<div class="soc-why" data-noi18n>' + escapeHtml(r.description) + '</div>' },
+                { key: 'count', label: 'Alerts in 7 days', cls: 'ai-num', sort: r => r.count, cell: r => r.count.toLocaleString() },
+                { key: 'share', label: 'Share of attention', cls: 'ai-num', sort: r => r.share, cell: r => r.share + '%' },
+                { key: 'shape', label: 'In common', cell: r => r.shape.length ? r.shape.map(tuneCond).join('') : '<span class="arx-muted">Nothing</span>' },
+                { key: 'state', label: 'Result', cls: 'ai-nowrap', sort: r => Object.keys(TUNE_STATE).indexOf(r.state), cell: r => tuneState(r) + (r.keep ? '<div class="soc-why">Marked as right</div>' : '') },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showTuning(' + aiTuning.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, aiTuning.rows.length ? 'Nothing matches the filter.' : 'No rule fires often enough to be tuned.');
+        }
+
+        function tuneCond(c) {
+            return '<div class="soc-why"><span>' + TUNE_DIM[c.dim] + '</span>: <span class="soc-src" data-noi18n>' + escapeHtml(c.values.map(v => v.length > 90 ? v.slice(0, 90) + '...' : v).join(', ') + (c.folder ? '*' : '')) + '</span></div>';
+        }
+
+        function showTuning(i) {
+            const r = aiTuning.rows[i];
+            if (!r) return;
+            const ai = aiData && aiData.settings.enabled, top = Math.max.apply(null, r.days.concat([1]));
+            const days = '<div class="tune-days" role="img" aria-label="' + escapeHtml(r.days.slice().reverse().join(', ')) + '">' + r.days.slice().reverse().map(n =>
+                '<i title="' + n.toLocaleString() + '" style="height:' + Math.max(n ? 6 : 1, Math.round(100 * n / top)) + '%"></i>').join('') + '</div>';
+            const why = r.state === 'blocked' ? (r.blocked === 'case' ? 'A case with this rule is open. Finish the case first.' : 'An analysis or a closed case found something real behind this rule in the last 30 days.')
+                : r.state === 'broad' && !r.offered ? 'Most alerts come from the same place, but nothing says what they are about. This rule reports something serious, so no exception is offered for the place alone.' : TUNE_STATE[r.state][2];
+            showModal('Rule ' + r.rule_id, '<div class="pack-detail" id="tuneDetail"><p data-noi18n>' + escapeHtml(r.description) + '</p>' +
+                '<div class="ai-kv"><span>Level</span><span>' + aiLevelPill(r.level) + '</span>' +
+                '<span>Alerts in 7 days</span><span>' + r.count.toLocaleString() + ' ' + days + '</span>' +
+                '<span>Hosts</span><span>' + r.hosts + '</span>' +
+                '<span>Called harmless</span><span>' + r.harmless + ' <span class="arx-muted">by people and the AI, last 30 days</span></span>' +
+                '<span>Result</span><span>' + tuneState(r) + '</span></div>' +
+                '<p class="pack-lead">' + why + '</p>' +
+                (r.shape.length ? '<h4 class="pack-h">In common</h4>' + r.shape.map(tuneCond).join('') + '<p><b>' + r.covered.toLocaleString() + '</b> <span>alerts match this,</span> <b>' + (r.count - r.covered).toLocaleString() + '</b> <span>do not.</span></p>' : '') +
+                (r.offered ? '<div id="tuneText"><div class="loading"><div class="spinner"></div></div></div>' : '') +
+                (r.keep ? '<div class="alert alert-info"><span>Marked as right until</span> ' + escapeHtml(aiTime(r.keep.until).slice(0, 10)) + ' <span data-noi18n>' + escapeHtml(r.keep.by + (r.keep.reason ? ': ' + r.keep.reason : '')) + '</span></div>' : '') + '</div>',
+                socOpenBtn(r.url).replace('btn-sm', '') +
+                (r.keep ? '<button class="btn btn-secondary" onclick="saveTuneKeep(' + i + ', true)"><svg class="icon"><use href="#icon-undo"/></svg><span>List it again</span></button>'
+                    : '<button class="btn btn-secondary" onclick="tuneKeep(' + i + ')"><svg class="icon"><use href="#icon-check"/></svg><span>The rule is right</span></button>') +
+                (ai && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutTuning(' + i + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            if (r.offered) loadTuneText(i, 3);
+        }
+
+        async function loadTuneText(i, level) {
+            const r = aiTuning.rows[i];
+            const d = await api('/soc/tuning/' + encodeURIComponent(r.rule_id) + '/exception?level=' + level);
+            const el = document.getElementById('tuneText');
+            if (!el) return;
+            if (!d || d.error) { el.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const pick = (v, t) => '<option value="' + v + '"' + (d.level === v ? ' selected' : '') + '>' + t + '</option>';
+            const warn = (r.state === 'broad' ? '<div class="alert alert-warning">This exception names no program or file. Everything this rule reports there would be covered by it: narrow it down before you use it.</div>' : '') +
+                (r.sensitive ? '<div class="alert alert-warning">This rule reports something serious. Make sure you know what causes these alerts before you use the exception.</div>' : '');
+            el.innerHTML = '<h4 class="pack-h">Exception</h4>' + warn + (d.kind === 'xml' ?
+                '<div class="pp-tools"><label for="tuneLevel">These alerts then</label> <select id="tuneLevel" onchange="loadTuneText(' + i + ', Number(this.value))">' +
+                    (r.level > 3 ? pick(3, 'stay as records (level 3)') : '') + pick(0, 'are not written at all (level 0)') + '</select></div>' : '') +
+                '<pre class="pp-cmd" id="tuneXml" data-noi18n>' + escapeHtml(d.text) + '</pre>' +
+                '<p><button class="btn btn-secondary btn-sm" data-copy="' + escapeHtml(d.text) + '" onclick="copyToClipboard(this)"><svg class="icon"><use href="#icon-copy"/></svg><span>Copy</span></button></p>' +
+                (d.kind === 'xml' ? '<p class="arx-muted">Put it into a rule file of your own in /var/ossec/etc/rules, check it with wazuh-analysisd -t, then reload the ruleset in the Rules tab on every node.</p>'
+                    : '<p class="arx-muted">Wazuh 5.x (beta): add it to the detection section of the rule. Only rules of your own space can be changed; copy a standard rule first and turn the original off.</p>');
+        }
+
+        function tuneKeep(i) {
+            showModal('The rule is right', '<div class="pp-form"><p class="pack-lead">The rule is not listed here until the days are over. Its alerts do not change.</p><div class="soc-form">' +
+                '<label for="tuneDays">Days</label><input type="number" id="tuneDays" min="1" max="365" value="90">' +
+                '<label for="tuneReason">Reason</label><input type="text" id="tuneReason" maxlength="300"></div></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn btn-primary" onclick="saveTuneKeep(' + i + ')"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function saveTuneKeep(i, undo) {
+            const n = undo ? 0 : Number(document.getElementById('tuneDays').value);
+            if (!undo && !(Number.isInteger(n) && n >= 1 && n <= 365)) { showToast('Days: a whole number from 1 to 365', 'error'); return; }
+            const d = await api('/soc/tuning/' + encodeURIComponent(aiTuning.rows[i].rule_id) + '/keep', 'POST', { days: n, reason: undo ? '' : document.getElementById('tuneReason').value });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            aiTuning = d;
+            showToast('Saved', 'success');
+            if (aiView === 'tuning') drawAITuning();
+        }
+
+        function askAboutTuning(i) {
+            const r = aiTuning.rows[i], id = r.rule_id, about = r.shape.map(c => c.dim + ' = ' + c.values.join(', ')).join('; ') || '-';
+            aiCaseFollowups = [{ 'zh-TW': '規則 ' + id + '（' + r.description + '）7 天內有 ' + r.count + ' 筆告警，共同點：' + about + '。請查這些告警，說明造成的原因、是否該修正原因、例外會漏掉什麼。',
+                ja: 'ルール ' + id + '（' + r.description + '）は 7 日間に ' + r.count + ' 件のアラートを出しました。共通点: ' + about + '。アラートを調べ、原因、原因を直すべきかどうか、例外にすると見逃すものを説明してください。' }[aiLang()] ||
+                'Rule ' + id + ' (' + r.description + ') raised ' + r.count + ' alerts in 7 days. In common: ' + about + '. Look at them, say what causes them, whether the cause should be repaired, and what an exception would miss.'];
             aiAskInChat(0);
         }
 
@@ -15972,6 +16110,57 @@ _I18N_SCRIPT = r"""
       'Hunt, host or technique': '狩獵項目、主機或技術',
       'Hunts from an idea': '以想法進行的狩獵',
       'Hunts from your own idea need the AI and the AI chat to be on.': '以自己的想法狩獵需要開啟 AI 與 AI 問答。',
+      'Rule tuning': '規則調校',
+      'Rule tuning.': '規則調校。',
+      'Rules that take the most attention without telling anything new. A program reads the last 7 days, works out what their alerts have in common, and writes an exception you can review. It changes no rule by itself. A service that keeps failing also raises the same alert again and again: repair the cause first.': '占用最多注意力、卻沒有提供新資訊的規則。程式讀取最近 7 天的告警，找出它們的共同點，並寫好一條例外供您審閱。它不會自行更改任何規則。一直失敗的服務也會重複發出同樣的告警：請先修正原因。',
+      'An exception fits': '適合例外',
+      'The same program, file, query or login is behind most of these alerts. An exception can name it.': '這些告警大多來自同一個程式、檔案、查詢或登入，例外可以明確指定它。',
+      'Only a general match': '只有籠統的共同點',
+      'Most alerts come from the same place, but nothing says what they are about. An exception for the place would also hide what matters there.': '告警大多來自同一個地方，但看不出是什麼事。對整個地方設例外，也會隱藏那裡真正重要的事。',
+      'No pattern': '沒有共同點',
+      'The alerts have nothing in common that an exception could name. Ask whether the level of the rule is right for this site.': '這些告警沒有例外可以指定的共同點。請考慮這條規則的等級是否適合您的環境。',
+      'Outside sources': '外部來源',
+      'Most sources are addresses on the internet. They change every day, and an exception for them would help an attacker. Blocking repeat offenders earlier helps more.': '來源大多是網際網路上的位址，每天都會變，設例外反而幫了攻擊者。提早封鎖重複出現的來源會更有效。',
+      'For the record': '僅供記錄',
+      'Not now': '暫不處理',
+      'These are records for later investigations. They fill the disk but ask for nobody\'s attention, so no exception is suggested.': '這些是供日後調查的記錄。會占用磁碟空間，但不需要有人處理，所以不建議設例外。',
+      'Program, file or query': '程式、檔案或查詢',
+      'Reading a week of alerts...': '正在讀取一週的告警...',
+      'Rules to look at': '值得檢視的規則',
+      'often, on several days': '經常出現，而且跨多天',
+      'With an exception that fits': '有適合例外的規則',
+      'ready to review': '可供審閱',
+      'Attention they would save': '可省下的注意力',
+      'of all alerts, weighted by level': '占全部告警的比例，依等級加權',
+      'an open case, or a finding of the AI': '有未結案件，或 AI 有發現',
+      'All results': '所有結果',
+      'Rule, host or value': '規則、主機或內容',
+      'Show the ones marked as right': '顯示已標示為正確的規則',
+      'Alerts in 7 days': '7 天內的告警',
+      'Share of attention': '注意力占比',
+      'In common': '共同點',
+      'Marked as right': '已標示為正確',
+      'No rule fires often enough to be tuned.': '沒有規則頻繁到需要調校。',
+      'A case with this rule is open. Finish the case first.': '有一個包含這條規則的案件尚未結案。請先處理完該案件。',
+      'An analysis or a closed case found something real behind this rule in the last 30 days.': '最近 30 天內，有分析或已結案件在這條規則背後發現真正的問題。',
+      'Most alerts come from the same place, but nothing says what they are about. This rule reports something serious, so no exception is offered for the place alone.': '告警大多來自同一個地方，但看不出是什麼事。這條規則回報的是嚴重的事，所以不提供只依地方設定的例外。',
+      'Called harmless': '被判定為無害',
+      'by people and the AI, last 30 days': '由人員與 AI 判定，最近 30 天',
+      'alerts match this,': '筆告警符合，',
+      'do not.': '筆不符合。',
+      'Marked as right until': '標示為正確，直到',
+      'List it again': '重新列出',
+      'The rule is right': '這條規則是正確的',
+      'This exception names no program or file. Everything this rule reports there would be covered by it: narrow it down before you use it.': '這條例外沒有指定程式或檔案，會涵蓋這條規則在那裡回報的所有事：使用前請縮小範圍。',
+      'This rule reports something serious. Make sure you know what causes these alerts before you use the exception.': '這條規則回報的是嚴重的事。使用例外之前，請先確定您知道這些告警的原因。',
+      'Exception': '例外',
+      'These alerts then': '這些告警之後',
+      'stay as records (level 3)': '保留為記錄（等級 3）',
+      'are not written at all (level 0)': '完全不寫入（等級 0）',
+      'Put it into a rule file of your own in /var/ossec/etc/rules, check it with wazuh-analysisd -t, then reload the ruleset in the Rules tab on every node.': '請放進 /var/ossec/etc/rules 底下您自己的規則檔，用 wazuh-analysisd -t 檢查，再到「規則」分頁重新載入所有節點的規則集。',
+      'Wazuh 5.x (beta): add it to the detection section of the rule. Only rules of your own space can be changed; copy a standard rule first and turn the original off.': 'Wazuh 5.x（beta）：請加進該規則的 detection 區段。只能更改您自己空間的規則；標準規則請先複製一份，再停用原本的規則。',
+      'The rule is not listed here until the days are over. Its alerts do not change.': '在天數結束前，這條規則不會列在這裡。它的告警不受影響。',
+      'No exception is offered for this rule': '這條規則不提供例外',
       'Hunts in the library': '狩獵項目數',
       'Hypothesis': '假設',
       'Last run': '上次執行',
@@ -18248,6 +18437,57 @@ _I18N_SCRIPT = r"""
       'Hunt, host or technique': 'ハント、ホスト、技術',
       'Hunts from an idea': '案からのハント',
       'Hunts from your own idea need the AI and the AI chat to be on.': '自分の案でのハントには、AI と AI チャットを有効にする必要があります。',
+      'Rule tuning': 'ルールの調整',
+      'Rule tuning.': 'ルールの調整。',
+      'Rules that take the most attention without telling anything new. A program reads the last 7 days, works out what their alerts have in common, and writes an exception you can review. It changes no rule by itself. A service that keeps failing also raises the same alert again and again: repair the cause first.': '新しい情報がないのに最も手間を取るルールです。プログラムが直近 7 日間のアラートを読み、共通点を調べて、確認用の例外を作成します。ルールを自動で変更することはありません。失敗し続けるサービスも同じアラートを繰り返し出します。まず原因を直してください。',
+      'An exception fits': '例外が適合',
+      'The same program, file, query or login is behind most of these alerts. An exception can name it.': 'これらのアラートの大半は、同じプログラム、ファイル、クエリ、またはログインによるものです。例外で指定できます。',
+      'Only a general match': '大まかな共通点のみ',
+      'Most alerts come from the same place, but nothing says what they are about. An exception for the place would also hide what matters there.': 'アラートの大半は同じ場所から出ていますが、内容の共通点はありません。その場所全体を例外にすると、重要なものまで隠れます。',
+      'No pattern': '共通点なし',
+      'The alerts have nothing in common that an exception could name. Ask whether the level of the rule is right for this site.': '例外で指定できる共通点がありません。このルールのレベルがこの環境に合っているかを検討してください。',
+      'Outside sources': '外部の送信元',
+      'Most sources are addresses on the internet. They change every day, and an exception for them would help an attacker. Blocking repeat offenders earlier helps more.': '送信元の大半はインターネット上のアドレスです。毎日変わるため、例外にすると攻撃者を助けることになります。繰り返す送信元を早めに遮断するほうが有効です。',
+      'For the record': '記録用',
+      'Not now': '今は対象外',
+      'These are records for later investigations. They fill the disk but ask for nobody\'s attention, so no exception is suggested.': '後の調査のための記録です。ディスクは使いますが対応は不要なため、例外は提案しません。',
+      'Program, file or query': 'プログラム、ファイル、クエリ',
+      'Reading a week of alerts...': '1 週間分のアラートを読み込んでいます...',
+      'Rules to look at': '確認するルール',
+      'often, on several days': '頻繁に、複数の日に発生',
+      'With an exception that fits': '適合する例外あり',
+      'ready to review': '確認できます',
+      'Attention they would save': '減らせる手間',
+      'of all alerts, weighted by level': '全アラートに対する割合（レベルで重み付け）',
+      'an open case, or a finding of the AI': '未完了のケース、または AI の指摘あり',
+      'All results': 'すべての結果',
+      'Rule, host or value': 'ルール、ホスト、値',
+      'Show the ones marked as right': '適切と確認済みのものも表示',
+      'Alerts in 7 days': '7 日間のアラート',
+      'Share of attention': '手間の割合',
+      'In common': '共通点',
+      'Marked as right': '適切と確認済み',
+      'No rule fires often enough to be tuned.': '調整が必要なほど頻繁なルールはありません。',
+      'A case with this rule is open. Finish the case first.': 'このルールを含むケースが未完了です。先にケースを終えてください。',
+      'An analysis or a closed case found something real behind this rule in the last 30 days.': '直近 30 日間に、分析または完了したケースで、このルールの背後に実際の問題が見つかりました。',
+      'Most alerts come from the same place, but nothing says what they are about. This rule reports something serious, so no exception is offered for the place alone.': 'アラートの大半は同じ場所から出ていますが、内容の共通点はありません。このルールは重大な事象を報告するため、場所だけの例外は提供しません。',
+      'Called harmless': '無害と判断された回数',
+      'by people and the AI, last 30 days': '担当者と AI による判断、直近 30 日間',
+      'alerts match this,': '件のアラートが一致、',
+      'do not.': '件は不一致。',
+      'Marked as right until': '適切と確認済み。期限：',
+      'List it again': '再び一覧に表示',
+      'The rule is right': 'このルールは適切',
+      'This exception names no program or file. Everything this rule reports there would be covered by it: narrow it down before you use it.': 'この例外はプログラムもファイルも指定していません。このルールがそこで報告するすべてが対象になるため、使う前に範囲を絞ってください。',
+      'This rule reports something serious. Make sure you know what causes these alerts before you use the exception.': 'このルールは重大な事象を報告します。例外を使う前に、アラートの原因を必ず確認してください。',
+      'Exception': '例外',
+      'These alerts then': '以後のアラートの扱い',
+      'stay as records (level 3)': '記録として残す（レベル 3）',
+      'are not written at all (level 0)': '一切書き込まない（レベル 0）',
+      'Put it into a rule file of your own in /var/ossec/etc/rules, check it with wazuh-analysisd -t, then reload the ruleset in the Rules tab on every node.': '/var/ossec/etc/rules にある自分のルールファイルに入れ、wazuh-analysisd -t で確認してから、ルールタブですべてのノードのルールセットを再読み込みしてください。',
+      'Wazuh 5.x (beta): add it to the detection section of the rule. Only rules of your own space can be changed; copy a standard rule first and turn the original off.': 'Wazuh 5.x（ベータ）：ルールの detection セクションに追加してください。変更できるのは自分のスペースのルールだけです。標準ルールは先にコピーし、元のルールを無効にしてください。',
+      'The rule is not listed here until the days are over. Its alerts do not change.': '日数が過ぎるまで、このルールはここに表示されません。アラートは変わりません。',
+      'No exception is offered for this rule': 'このルールには例外を提供していません',
       'Hunts in the library': 'ライブラリのハント数',
       'Hypothesis': '仮説',
       'Last run': '前回の実行',
@@ -19150,6 +19390,8 @@ _I18N_SCRIPT = r"""
   var I18N_PATTERNS = {
     'zh-TW': [
       [/^Required tasks are not done: (.*)$/, '必要待辦尚未完成：$1'],
+      [/^Rule (\S+)$/, '規則 $1'],
+      [/^No free rule ID between (\d+) and (\d+)$/, '$1 到 $2 之間沒有可用的規則 ID'],
       [/^Only (.+) can delete this note$/, '只有 $1 可以刪除這則筆記'],
       [/^Minutes to take, priority (\d)$/, '接手時限（分鐘），優先度 $1'],
       [/^Hours to close, priority (\d)$/, '結案時限（小時），優先度 $1'],
@@ -19586,6 +19828,8 @@ _I18N_SCRIPT = r"""
     ],
     'ja': [
       [/^Required tasks are not done: (.*)$/, '必須タスクが完了していません：$1'],
+      [/^Rule (\S+)$/, 'ルール $1'],
+      [/^No free rule ID between (\d+) and (\d+)$/, '$1 から $2 の間に空いているルール ID がありません'],
       [/^Only (.+) can delete this note$/, 'このメモを削除できるのは $1 だけです'],
       [/^Minutes to take, priority (\d)$/, '担当までの分数、優先度 $1'],
       [/^Hours to close, priority (\d)$/, '完了までの時間、優先度 $1'],
@@ -32036,7 +32280,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     from . import ai_service, soc_routes
     soc_routes.register(app, SimpleNamespace(
         login_required=login_required, user=lambda: get_current_user(), api=lambda: get_api_session(), logger=logger,
-        ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load()), discover=_discover_query))
+        ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load()), discover=_discover_query,
+        rule_ids=_installed_rule_ids))
     from . import ai_followup
     ai_followup.register(app, SimpleNamespace(
         login_required=login_required, chat_on=_ai_chat_on, own_conv=_own_conv, user=get_current_user,

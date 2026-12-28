@@ -888,6 +888,31 @@ def t_hunts(args, ctx, notes):
                       'nothing can be said. A hit is worth a look, it is not a finding of an attack.')}
 
 
+def t_tuning(args, ctx, notes):
+    """The stored rule tuning (ai_tuning): rules that take attention, and what their alerts have in common."""
+    from . import ai_tuning
+    if not ai_tuning.refreshed():
+        raise ToolError('The rule tuning was not computed yet: it is computed once a day, or with "Compute again" on the page')
+    v = ai_tuning.view()
+    rule = str(args.get('rule') or '').strip()
+    rows = [r for r in v['rows'] if (not rule or r['rule_id'] == rule or r['rule_id'].endswith('-' + rule)) and (rule or not r['keep'])]
+    limit = _int(args.get('limit'), 1, 40, 15, 'limit', notes)
+    out = []
+    for r in rows[:limit]:
+        x = {'rule_id': r['rule_id'], 'level': r['level'], 'description': r['description'], 'alerts': r['count'], 'per_day_newest_first': r['days'],
+             'hosts': r['hosts'], 'share_of_attention_percent': r['share'], 'result': r['state'], 'in_common': [
+                 {'what': c['dim'], 'field': c['field'], 'values': c['values'], 'folder': bool(c.get('folder'))} for c in r['shape']],
+             'alerts_in_common': r['covered'], 'called_harmless': r['harmless'], 'open_case': r['case'] or None}
+        if r['keep']:
+            x['marked_as_right'] = {'by': r['keep']['by'], 'reason': r['keep']['reason']}
+        out.append(x)
+    return {'computed': _clock(v['refreshed']), 'days': v['days'], 'alerts': v['alerts'], 'matching': len(rows), 'rows': out,
+            'about': ('ready: an exception that names a program, file, query or login fits; broad: only the place is common, an exception would also '
+                      'hide what matters there; no_shape: ask whether the level is right; public: outside sources; blocked: an open case or a real '
+                      'finding; volume: records below level 7. A failing service also raises the same alert again and again: repair the cause first. '
+                      'The text of an exception is on the page AI response, Rule tuning; it is never applied automatically.')}
+
+
 def t_gaps(args, ctx, notes):
     """The stored monitoring gaps (ai_health)."""
     from . import ai_health
@@ -1397,6 +1422,9 @@ TOOLS = [
          'log clearing, tunnels, rare alerts and more). Use it for "did the hunts find anything", "hunt for persistence".',
          {'hunt': {'type': 'string', 'description': 'One hunt by its id, with all its hits'}, 'days': dict(LIM, description='1-30, default 7'),
           'checked': {'type': 'boolean', 'description': 'Also the hits a person checked'}}),
+    Tool('rule_tuning', t_tuning, 'Which rules take the most attention without telling anything new in the last 7 days, and what their alerts have in '
+         'common (host, source, account, program). Use it for "which rules are too noisy", "how do we get fewer alerts", "false positives".',
+         {'rule': {'type': 'string', 'description': 'One rule ID'}, 'limit': dict(LIM, description='1-40, default 15')}),
     Tool('monitoring_gaps', t_gaps, 'What is NOT monitored now: logs that stopped or shrank, events lost by full queues, '
          'disconnected agents, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Use it for '
          '"is anything not being monitored", "why are there no alerts from X" and before concluding that a host is quiet.',

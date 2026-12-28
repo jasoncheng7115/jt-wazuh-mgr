@@ -509,19 +509,19 @@ class TestCaseWork(AIDirs):
 class TestBackground(Index):
     def test_all_are_refreshed_when_due_and_only_then(self):
         with mock.patch('lib.ai_service.session', return_value=API()):
-            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'tuning', 'risk'])
             self.assertEqual(ai_auto.soc_refresh(None), [])
 
     def test_without_the_service_account_the_rest_still_runs(self):
         from lib import ai_service
         with mock.patch.object(ai_service, 'session', side_effect=ai_service.ServiceError('none')):
-            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['gaps', 'behavior', 'paths', 'hunts', 'tuning', 'risk'])
         self.assertEqual(ai_health.view()['skipped'][0]['why'], 'no_account')
 
     def test_a_failed_gap_check_does_not_hold_up_the_scores(self):
         with mock.patch('lib.ai_service.session', return_value=API()), \
                 mock.patch.object(ai_health, 'agents_of', side_effect=ai_health.HealthError('no')):
-            self.assertEqual(ai_auto.soc_refresh(None), ['behavior', 'paths', 'hunts', 'risk'])
+            self.assertEqual(ai_auto.soc_refresh(None), ['behavior', 'paths', 'hunts', 'tuning', 'risk'])
 
     def test_nothing_without_an_indexer(self):
         with mock.patch.object(ai_indexer, 'load_conn', return_value=None):

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jason Cheng (Jason Tools)
-"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), threat hunting
+"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), rule tuning (ai_tuning), threat hunting
 (ai_hunt), the monitoring gaps (ai_health) and case work (ai_casework).
 
 `h` gives what the web application has: login_required, user(), api() (the signed-in person's Wazuh API
@@ -12,7 +12,7 @@ import re
 
 from flask import jsonify, request
 
-from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_logins, ai_risk, ai_store
+from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_logins, ai_risk, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -216,6 +216,61 @@ def register(app, h):
         ai_casework.add_note(case, user, ai_chain.text_of(p)[:ai_casework.MAX_TEXT])
         ai_store.audit(user, 'case_new', {'case': case, 'path': p['id']})
         return jsonify({'id': case})
+
+    # ---- rule tuning ----
+
+    def tuning_view():
+        v = ai_tuning.view()
+        for r in v['rows']:
+            r['url'] = h.discover(r['query'], v['refreshed'] - v['days'] * 86400, v['refreshed'], False)
+        return jsonify(dict(v, indexer=ready()))
+
+    @app.route('/api/soc/tuning', methods=['GET'])
+    @h.login_required
+    def soc_tuning():
+        try:
+            if ready() and not ai_tuning.refreshed():
+                ai_tuning.refresh()
+            return tuning_view()
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/tuning/refresh', methods=['POST'])
+    @h.login_required
+    def soc_tuning_refresh():
+        try:
+            ai_tuning.refresh()
+            return tuning_view()
+        except ai_tuning.TuningError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('RULE TUNING refresh failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/tuning/<rule_id>/exception', methods=['GET'])
+    @h.login_required
+    def soc_tuning_exception(rule_id):
+        """The text of an exception. Nothing is written: a person puts it into a rule file."""
+        level = request.args.get('level', '3')
+        try:
+            used = h.rule_ids() if ai_indexer.server_major() < 5 else ()
+            return jsonify(ai_tuning.exception(rule_id, int(level) if level in ('0', '3') else 3, used))
+        except ai_tuning.TuningError as e:
+            return jsonify({'error': oops(e)}), 404
+
+    @app.route('/api/soc/tuning/<rule_id>/keep', methods=['POST'])
+    @h.login_required
+    def soc_tuning_keep(rule_id):
+        b = body_of()
+        days = b.get('days')
+        if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= 365:
+            return jsonify({'error': 'Days: a whole number from 0 to 365'}), 400
+        try:
+            ai_tuning.set_keep(rule_id, days, h.user(), str(b.get('reason') or ''))
+        except ai_tuning.TuningError as e:
+            return jsonify({'error': oops(e)}), 404
+        ai_store.audit(h.user(), 'tuning_keep', {'rule': rule_id[:40], 'days': days})
+        return tuning_view()
 
     # ---- threat hunting ----
 

@@ -23,7 +23,7 @@ module.exports = async function (h) {
     const c = document.getElementById('aiContent');
     if (!document.getElementById('aiView' + v).classList.contains('active')) return false;
     if (v === 'Settings') return !!document.getElementById('aiEnabled') && !/Loading/.test(document.getElementById('aiIndexerBox').textContent + document.getElementById('aiAuditBox').textContent + document.getElementById('aiServiceBox').textContent);
-    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
+    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
     return !!c.children.length && !/Loading/.test(c.textContent) && !c.querySelector('.spinner');
   }, view);
   const show = async view => { await h.click('#aiView' + view); await ready(view); };
@@ -37,7 +37,7 @@ module.exports = async function (h) {
       const r = await h.eval(c => api('/ai/settings', 'POST', c), settings);
       if (!r.success) throw new Error('preparation refused: ' + JSON.stringify(r).slice(0, 300));
     }
-    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
+    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
     await h.tab('ai');
     await show(view || 'Settings');
   };
@@ -2103,6 +2103,122 @@ module.exports = async function (h) {
     await h.until(() => /Confidence:/.test(document.getElementById('modalBody').textContent));
     await h.click({in: F, text: 'Close'});
     await h.modalClosed();
+  });
+
+  await h.test('rule tuning', async () => {
+    await begin(ON);
+    await set('indexer', null);
+    await show('Tuning');
+    h.check('says what is missing', /set up the read-only indexer connection/.test(await h.text('#aiContent')));
+    await h.click({in: '#aiContent', text: 'Settings'});
+    await ready('Settings');
+    await begin(Object.assign({}, ON, DASH, {chat_enabled: true}));
+    await set('tune');
+    await show('Tuning');
+    const rules = async () => (await names('aiTuneGrid', 0)).map(x => x.match(/^\S+/)[0]);
+    const row = async r => h.eval(x => [...document.querySelectorAll('#aiTuneGrid tbody tr')].find(t => t.innerText.trim().startsWith(x)).innerText, r);
+    const all = await rules();
+    h.equal('the rules, most attention first', all.slice().sort(), ['100300', '100400', '100401', '2904', '31151', '510', '550', '5501']);
+    for (const [r, t] of [['100300', 'An exception fits'], ['550', 'An exception fits'], ['100400', 'Only a general match'], ['510', 'Only a general match'], ['2904', 'No pattern'], ['31151', 'Outside sources'], ['5501', 'For the record']]) h.check(r + ': ' + t, (await row(r)).includes(t), await row(r));
+    h.check('what is in common', /svc-backup/.test(await row('100300')) && /\/srv\/app\/cache\/\*/.test(await row('550')));
+    await xss('the rules');
+    await sorts('aiTuneGrid', ['Alerts in 7 days', 'Share of attention'], x => Number(x.replace(/[,%]/g, '')));
+    await h.click({in: '#aiTuneGrid thead', sel: 'th', text: 'Rule'});
+    await h.click({in: '#aiTuneGrid thead', sel: 'th', text: 'Result'});
+    await h.select('#tuneState', 'no_shape');
+    h.equal('one result', await rules(), ['2904']);
+    for (const s of ['broad', 'public', 'blocked', 'volume', 'ready']) await h.select('#tuneState', s);
+    h.equal('those that fit', (await rules()).sort(), ['100300', '100401', '550']);
+    await h.fill('#tuneSearch', 'SVC-BACKUP');
+    h.equal('search', await rules(), ['100300']);
+    await h.fill('#tuneSearch', 'nothing like it');
+    h.check('nothing', /Nothing matches the filter/.test(await h.text('#tuneGrid')));
+    await h.fill('#tuneSearch', '100300');
+    await fault('POST /api/soc/tuning/refresh', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/tuning\/refresh/, 502, 'POST');
+    await h.click({in: '#aiContent', text: 'Compute again'});
+    h.check('told as text', (await h.toast(/Indexer gone/)).includes(ODD));
+    await h.until(() => !!document.getElementById('aiTuneGrid'));
+    await h.clickApi({in: '#aiContent', text: 'Compute again'}, /soc\/tuning\/refresh/);
+    await ready('Tuning');
+    h.equal('the search stays', await h.value('#tuneSearch'), '100300');
+    // one rule
+    const details = async r => { await h.fill('#tuneSearch', r); await h.click({in: '#aiTuneGrid', text: 'Details'}); await h.modalOpen(new RegExp('^Rule .*' + r + '$')); };
+    await fault('GET /api/soc/tuning/[^/]+/exception', 404, 'Gone ' + ODD);
+    allow(/tuning\/[^/]+\/exception/, 404, 'GET');
+    await details('100300');
+    await h.until(() => /Gone/.test((document.getElementById('tuneText') || {}).innerText));
+    h.check('the error is text', (await h.text('#tuneText')).includes(ODD));
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    await details('100300');
+    await h.until(() => !!document.getElementById('tuneXml'));
+    const text = () => h.text('#tuneXml');
+    h.check('the numbers', /84 alerts match this, 0 do not/.test((await h.text('#tuneDetail')).replace(/\s+/g, ' ')), (await h.text('#tuneDetail')).slice(0, 700));
+    if (await h.count('#tuneLevel')) {
+      h.check('a rule for a person to review', /<if_sid>100300<\/if_sid>/.test(await text()) && /level="3"/.test(await text()) && /a \\x26 b/.test(await text()), await text());
+      const at = h.mark();
+      await h.select('#tuneLevel', '0');
+      await h.api(/GET .*exception\?level=0$/, at);
+      await h.until(() => /level="0"/.test((document.getElementById('tuneXml') || {}).textContent));
+      h.equal('the choice is kept', await h.value('#tuneLevel'), '0');
+    } else h.check('a filter for the Sigma rule', /filter_known:/.test(await text()) && /wazuh\.agent\.name: 'web-01'/.test(await text()), await text());
+    h.check('hostile text is text', (await h.text('#tuneDetail')).includes(B.nasty));
+    await xss('one rule');
+    await h.click({in: '#tuneText', text: 'Copy'});
+    await h.toast(/opied/);
+    const link = await h.follow({in: F, sel: 'a[title]'});
+    h.check('its records in the dashboard', /^https:\/\/dash\.example\.com\/app\/data-explorer\/discover#/.test(link) && /100300/.test(link), link);
+    // it is right as it is
+    const right = async () => { await h.click({in: F, text: 'The rule is right'}); await h.modalOpen(/^The rule is right$/); };
+    await right();
+    for (const bad of ['0', '366', '']) { await h.fill('#tuneDays', bad); await h.click({in: F, text: 'Save'}); await h.toast(/whole number from 1 to 365/); }
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await details('100300');
+    await right();
+    await h.fill('#tuneDays', '7');
+    await h.fill('#tuneReason', 'known ' + ODD);
+    await fault('POST /api/soc/tuning/[^/]+/keep', 404, 'No ' + ODD);
+    allow(/tuning\/[^/]+\/keep/, 404, 'POST');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/No <b>/);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Save'}, /tuning\/[^/]+\/keep$/)).json, {days: 7, reason: 'known ' + ODD});
+    await h.modalClosed();
+    h.check('not listed', /Nothing matches the filter/.test(await h.text('#tuneGrid')));
+    await h.click('#tuneKept');
+    h.check('shown on request', /Marked as right/.test(await h.text('#tuneGrid')));
+    await details('100300');
+    h.check('who and why', (await h.text('#tuneDetail')).includes('known ' + ODD));
+    h.equal('back', (await h.clickApi({in: F, text: 'List it again'}, /tuning\/[^/]+\/keep$/)).json.days, 0);
+    await h.modalClosed();
+    await h.click('#tuneKept');
+    // a serious rule that only its host explains, one with a warning, and one for the record
+    await h.select('#tuneState', '');
+    await details('100400');
+    h.check('no exception', !(await h.count('#tuneText')) && /no exception is offered for the place alone/.test(await h.text('#tuneDetail')));
+    await h.click('.modal-close');
+    await h.modalClosed();
+    await details('100401');
+    await h.until(() => !!document.getElementById('tuneXml'));
+    h.check('a warning', /reports something serious/.test(await h.text('#tuneText')));
+    await h.click('.modal-close');
+    await h.modalClosed();
+    await details('510');
+    await h.until(() => !!document.getElementById('tuneXml'));
+    h.check('a warning about the place', /names no program or file/.test(await h.text('#tuneText')));
+    await h.click('.modal-close');
+    await h.modalClosed();
+    await details('5501');
+    h.check('no exception for records', !(await h.count('#tuneText')) && /no exception is suggested/.test(await h.text('#tuneDetail')));
+    await h.click({in: F, text: 'Ask the AI chat'});
+    await h.modalClosed();
+    await asked(/raised [\d,]+ alerts in 7 days/);
+    // nothing to tune
+    await begin(ON);
+    await state({alerts: [], events: []});
+    await show('Tuning');
+    h.check('nothing to tune', /No rule fires often enough/.test(await h.text('#aiContent')));
   });
 
   await h.test('the patch plan', async () => {
