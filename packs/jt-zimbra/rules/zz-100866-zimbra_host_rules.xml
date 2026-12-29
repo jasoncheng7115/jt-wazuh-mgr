@@ -426,7 +426,10 @@
     <group>service_availability,</group>
   </rule>
 
-  <!-- zmqueuelog: messages in the Postfix queues (count, then kilobytes). -->
+  <!-- zmqueuelog: the Postfix queues as "QUEUE: <kilobytes> <messages>"
+       (libexec/zmqueuelog logs "$kb $msgs" from the last line of postqueue -p).
+       3.8.5: up to 3.8.4 the two numbers were read the wrong way round, so one
+       large message looked like a long queue. -->
   <rule id="100957" level="7" ignore="3600">
     <if_sid>100955</if_sid>
     <field name="zimbra.queue_count" type="pcre2">^[1-9]\d{2}$</field>

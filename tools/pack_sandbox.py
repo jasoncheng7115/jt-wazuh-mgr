@@ -47,6 +47,7 @@ event to analysisd's own queue and judged by the alert it produces:
      "expect_rule": "100938", "expect_level": 13}
 The sandbox logs alerts from level 1, so a quiet level-1/2 rule can be named;
 "none" means no alert at all (the event ended at level 0 or matched nothing).
+{"fim": {"rootcheck": "<message>"}} sends that text as a rootcheck result instead.
 "before" lines of a fim case go into the same live analysisd first (for a
 correlation such as "updater started, then the binary changed").
 
@@ -285,7 +286,8 @@ def logtest_located(name, events):
 FIM_EVENT = r'''
 import json, socket, sys, time
 spec, wait = json.loads(sys.argv[1]), float(sys.argv[2])
-path, kind = spec["path"], spec.get("type", "added")
+rootcheck = spec.get("rootcheck")          # a rootcheck message instead of a file event
+path, kind = spec.get("path"), spec.get("type", "added")
 alerts = "/var/ossec/logs/alerts/alerts.json"
 with open(alerts) as fh:
     start = fh.seek(0, 2)
@@ -325,7 +327,10 @@ for ev in spec.get("before") or []:
     time.sleep(0.3)
 if spec.get("before"):
     time.sleep(1)
-s.send(("8:syscheck:" + json.dumps({"type": "event", "data": data})).encode())
+if rootcheck:
+    s.send(("9:rootcheck:" + rootcheck).encode())
+else:
+    s.send(("8:syscheck:" + json.dumps({"type": "event", "data": data})).encode())
 end = time.time() + wait
 while time.time() < end:
     time.sleep(0.5)
@@ -336,7 +341,7 @@ while time.time() < end:
                 a = json.loads(line)
             except ValueError:
                 continue
-            if (a.get("syscheck") or {}).get("path") == path:
+            if (a.get("full_log") == rootcheck if rootcheck else (a.get("syscheck") or {}).get("path") == path):
                 r = a.get("rule", {})
                 print(json.dumps([str(r.get("id")), int(r.get("level", 0)), r.get("description", "")]))
                 sys.exit(0)

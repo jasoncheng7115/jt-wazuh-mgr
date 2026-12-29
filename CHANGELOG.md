@@ -4,6 +4,20 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.71.1 (2026-12-30)
+
+**Corrections to two rule packs, found in daily use.** The program itself is unchanged.
+
+**Please note before updating**
+
+- Update the packs jt-zimbra (3.8.5) and jt-docker (1.1.1) on the Rule packs tab afterwards. In a cluster, reload the ruleset on all nodes.
+
+**Fixed**
+
+- jt-zimbra 3.8.5: the size and the number of messages in the mail queue report were read the wrong way round. One large message could raise "queue holds 100 messages" (100957, 100958), and a long queue of small messages could stay silent. Corrected for Wazuh 4.x and 5.x (beta).
+- jt-zimbra 3.8.5 (4.x only): while Zimbra's mailbox service restarts, every SMTP login fails, also with the right password. A host that then logged in normally was reported at level 14 as a guessed password (100998). With such an outage in the same time the alert is now level 8 (133308). Wazuh 5.x cannot make this distinction yet; the pack's notes for 5.x say so.
+- jt-docker 1.1.1: files that vanish because a container is removed during the rootkit scan are level 3 (132651), no longer "Possible kernel level rootkit" at level 11. Files outside the container layers, volumes included, keep level 11.
+
 ## v1.71.0 (2026-12-29)
 
 **An advisory names addresses, domains and file hashes: have they been here?** The Threat hunting view searches your past records for them, and keeps looking if you want. No language model is needed, and nothing is sent outside.

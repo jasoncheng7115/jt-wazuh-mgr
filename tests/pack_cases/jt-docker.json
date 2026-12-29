@@ -957,6 +957,38 @@
    "expect_rule": "550",
    "expect_level": 7,
    "note": "near miss: a path that only starts with /etc/docker"
+  },
+  {
+   "fim": {
+    "rootcheck": "Anomaly detected in file '/var/lib/docker/rootfs/overlayfs/9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f/usr/share/icons/app.png'. Hidden from stats, but showing up on readdir. Possible kernel level rootkit."
+   },
+   "expect_rule": "132651",
+   "expect_level": 3,
+   "note": "real shape: a container was removed while rootcheck scanned (containerd image store)"
+  },
+  {
+   "fim": {
+    "rootcheck": "Anomaly detected in file '/var/lib/docker/overlay2/8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e/merged/usr/bin/tool'. Hidden from stats, but showing up on readdir. Possible kernel level rootkit."
+   },
+   "expect_rule": "132651",
+   "expect_level": 3,
+   "note": "the same with the overlay2 storage driver"
+  },
+  {
+   "fim": {
+    "rootcheck": "Anomaly detected in file '/usr/bin/tool'. Hidden from stats, but showing up on readdir. Possible kernel level rootkit."
+   },
+   "expect_rule": "521",
+   "expect_level": 11,
+   "note": "near miss: a hidden file outside the container layers stays the built-in level 11"
+  },
+  {
+   "fim": {
+    "rootcheck": "Anomaly detected in file '/var/lib/docker/volumes/data/_data/tool'. Hidden from stats, but showing up on readdir. Possible kernel level rootkit."
+   },
+   "expect_rule": "521",
+   "expect_level": 11,
+   "note": "near miss: a volume is not a container layer"
   }
  ],
  "sequences": [

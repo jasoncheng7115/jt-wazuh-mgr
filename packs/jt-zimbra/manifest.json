@@ -2,8 +2,7 @@
   "id": "jt-zimbra",
   "name": "Zimbra Detection Suite",
   "name_zh": "Zimbra 偵測套組",
-  "version": "3.8.4",
-  "v5_revision": 1,
+  "version": "3.8.5",
   "summary": "FIM, web, authentication, account-takeover, administrative-change, SOAP, MTA and host-noise rules for Zimbra mail servers, with the decoders they need.",
   "summary_zh": "針對 Zimbra 郵件伺服器的檔案完整性、Web、認證、帳號接管、管理變更、SOAP、MTA 與主機雜訊規則，並附上所需的解碼器。",
   "rule_id_range": [
@@ -76,7 +75,8 @@
     "The agent-side filter for the SMTP AUTH tokens is an <ignore> on the /var/log/zimbra.log localfile and needs agent 4.6 or later; it matches lines such as \"zmpost: url=... returned buffer->data=...<authToken>...\". Zimbra's rsyslog file sends auth.* to /var/log/zimbra.log; with auth.info the debug lines are not written at all. Zimbra may rewrite that file on upgrade.",
     "3.7: unusual outgoing mail (133360-133368). Every message amavis marks {RelayedOutbound} from a local origin (ORIGINATING) is recorded at level 3 with sender, first recipient and size. One account sending 20 outgoing messages within 10 minutes is level 10, a second burst within 10 minutes level 12; one message to 20 or more recipients level 8, 50 or more level 10; a message of 10 MB or more level 5, three from one account within 10 minutes level 10 (data carried out by mail). On the host that hands mail to the internet (Zimbra itself or a Postfix gateway in front of it), 20 outgoing messages bounced by outside servers within 10 minutes is level 10, typical of spam sent to a harvested list. The thresholds suit an organisation sending tens of outside messages a day; raise them with overwrite=\"yes\" copies. The amavis decoder now also reads the after-queue origin ORIGINATING_POST (written by Zimbra 10 for mail submitted through the after-queue content filter); before 3.7 such lines had no action, flow or origin, so 100946/100948 did not see blocked outgoing viruses and spam in them, and 100945 would have reported a local infected message as inbound (level 7 instead of 12).",
     "3.8.1: wording in a rule file's Chinese comment only; no rule changed.",
-    "3.8.2: Traditional Chinese wording only (rule-file comments and the 100807 note); no rule changed."
+    "3.8.2: Traditional Chinese wording only (rule-file comments and the 100807 note); no rule changed.",
+    "3.8.5: the Postfix queue report was read the wrong way round (zmqueuelog writes kilobytes, then messages), so one large message could raise 100957/100958 and a long queue of small messages could stay silent; 4.x and 5.x corrected. New 133307/133308 (4.x): a login after repeated SMTP AUTH failures is level 8 instead of 14 when saslauthd could not reach mailboxd at that time, for example during a restart."
   ],
   "notes_zh": [
     "zimbra-webfiles 是原廠檔案基線。隨附的版本產生自 Zimbra 10.1.20（FOSS 與 NETWORK 版聯集），是起點而非自行產生的替代品。",
@@ -135,7 +135,8 @@
     "agent 端過濾 SMTP AUTH 權杖的方式，是 /var/log/zimbra.log 這個 localfile 上的 <ignore>，需要 4.6 以後的 agent；它比對的是「zmpost: url=... returned buffer->data=...<authToken>...」這類記錄。Zimbra 的 rsyslog 設定把 auth.* 寫進 /var/log/zimbra.log；改成 auth.info 後，這些 debug 記錄根本不會寫出。Zimbra 升級時可能改寫這個檔。",
     "3.7：異常的對外寄信（133360-133368）。amavis 標成 {RelayedOutbound}、而且來自本地（ORIGINATING）的每一封信，都以 level 3 記錄寄件人、第一個收件人與大小。同一帳號 10 分鐘內寄出 20 封外寄信為 level 10，10 分鐘內再一輪為 level 12；一封信 20 個以上收件人為 level 8，50 個以上為 level 10；10 MB 以上的外寄信為 level 5，同一帳號 10 分鐘內三封為 level 10（以郵件帶出資料）。負責把信送上網際網路的主機（Zimbra 本身或前面的 Postfix 閘道）10 分鐘內被外部伺服器退回 20 封為 level 10，這是寄給蒐集來的名單的垃圾信常見的樣子。門檻適合每天寄出數十封外寄信的單位；要調高請用 overwrite=\"yes\" 的副本。 amavis 解碼器現在也認得 after-queue 的來源標記 ORIGINATING_POST（Zimbra 10 對經過 after-queue 內容過濾的信會這樣寫）；3.7 以前這種行解不出動作、流向與來源，所以 100946／100948 看不到其中被攔下的外寄病毒與垃圾信，100945 還會把本地送出的中毒信當成外來信（level 7 而不是 12）。",
     "3.8.1：只改規則檔中文註解的用語，規則沒有變動。",
-    "3.8.2：只改規則檔註解與 100807 說明的用語（改為台灣用語），規則沒有變動。"
+    "3.8.2：只改規則檔註解與 100807 說明的用語（改為台灣用語），規則沒有變動。",
+    "3.8.5：Postfix 佇列報告的兩個數字先前讀反了（zmqueuelog 寫的是 KB 在前、信件數在後），所以一封大信就可能觸發 100957／100958，而大量小信反而可能沒有告警；4.x 與 5.x 都已修正。新增 133307／133308（4.x）：若當時 saslauthd 連不到 mailboxd（例如重新啟動期間），「SMTP AUTH 多次失敗後登入成功」由 level 14 降為 level 8。"
   ],
   "files": [
     {
@@ -154,7 +155,7 @@
       "type": "decoder",
       "name": "jt-zimbra_service_decoders.xml",
       "dest": "etc/decoders/jt-zimbra_service_decoders.xml",
-      "sha256": "7ecefee159e003e89de40cf04bb7ef1e305ca3f722d6238261f78ac04bcff946"
+      "sha256": "14aae6937f000c20086e48094c0db6558305d1def7110d6429493565b628ea29"
     },
     {
       "type": "rule",
@@ -172,7 +173,7 @@
       "type": "rule",
       "name": "03-zimbra_auth_rules.xml",
       "dest": "etc/rules/03-zimbra_auth_rules.xml",
-      "sha256": "9fa7262e0361676e17f32886e6761772be55ec1ee061617508de0e2d61c6bb67"
+      "sha256": "857493b26ca99fea815714dad299daf2832aa92834f6f9c6f3f1723a7fa73950"
     },
     {
       "type": "rule",
@@ -202,7 +203,7 @@
       "type": "rule",
       "name": "zz-100866-zimbra_host_rules.xml",
       "dest": "etc/rules/zz-100866-zimbra_host_rules.xml",
-      "sha256": "99424adcb4d314b82cf97c8435b0a93a2937db3482aedec18d190720c1bb7486"
+      "sha256": "233bfe216dca53708b216d820e76e8b2c0635702370810f1ae27d4ea3b34934e"
     },
     {
       "type": "list",

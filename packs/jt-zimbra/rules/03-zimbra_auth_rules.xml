@@ -629,6 +629,29 @@
     <group>credential_access,</group>
   </rule>
 
+  <!-- 3.8.5: while mailboxd restarts, saslauthd cannot reach the admin port
+       and Postfix reports EVERY SMTP AUTH as an authentication failure, the
+       right passwords included. A host that sends its mail this way then
+       looks like a guesser, and its next normal login raised 100998.
+       133307 is saslauthd's own line for such an outage (level 2: no alert,
+       but it counts); 133308 lowers 100998 when an outage lies in the same
+       time. It is lowered, not dropped: a guess during a restart is still
+       possible, and the address and account stay visible. -->
+  <rule id="133307" level="2">
+    <if_sid>1002</if_sid>
+    <program_name>^saslauthd$</program_name>
+    <match>auth failed: curl_easy_perform: error(</match>
+    <description>Zimbra: saslauthd could not reach the authentication service, SMTP AUTH fails for every account</description>
+    <group>service_availability,</group>
+  </rule>
+
+  <rule id="133308" level="8" timeframe="1200">
+    <if_sid>100998</if_sid>
+    <if_matched_sid>133307</if_matched_sid>
+    <description>Zimbra login from an address whose SMTP AUTH had failed repeatedly while the authentication service was not reachable, probably no password guessing: $(dstuser) from: $(srcip)</description>
+    <group>service_availability,</group>
+  </rule>
+
 </group>
 
 <!-- ==========================================================

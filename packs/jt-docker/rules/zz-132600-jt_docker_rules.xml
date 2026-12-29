@@ -31,6 +31,7 @@
     132620-132629  other Docker API events
     132640-132645  dockerd / containerd log (children of 86000)
     132650         auditd promiscuous-mode record of a Docker veth (80710)
+    132651         rootcheck anomaly in a container layer directory (521)
     132660-132663  file integrity of the daemon configuration (550/553/554)
     132680-132690  posture check (own decoders, first time seen)
 
@@ -509,6 +510,18 @@
     <match type="pcre2">\sexe="(?:/usr)?(?:/local)?/s?bin/dockerd"</match>
     <description>Docker: container network interface $(audit.dev) promiscuous mode changed by dockerd (bridge port)</description>
     <group>jt_docker_audit,</group>
+  </rule>
+
+  <!-- 1.1.1: rootcheck compares what readdir lists with what stat finds. When a
+       container is removed during that scan, its files vanish in between and each
+       one raises the built-in 521 (level 11, "Possible kernel level rootkit").
+       Only for the layer directories of Docker and containerd: files there belong
+       to container images and change with every start and removal. -->
+  <rule id="132651" level="3">
+    <if_sid>521</if_sid>
+    <match type="pcre2">^Anomaly detected in file '/var/lib/(?:docker/(?:rootfs/overlayfs|overlay2)|containerd/io\.containerd\.snapshotter\.v1\.overlayfs/snapshots)/[^/']+/</match>
+    <description>Docker: file of a container layer disappeared during the rootkit scan (container removed meanwhile)</description>
+    <group>rootcheck,</group>
   </rule>
 
 

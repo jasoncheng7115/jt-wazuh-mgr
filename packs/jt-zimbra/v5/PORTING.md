@@ -173,6 +173,9 @@ failures, or an access before the scan, raises nothing. Differences from 4.x:
 - **100998**: 8 of Postfix's `SASL ... authentication failed` lines from an address, then a login from it in
   audit.log, in 15 minutes. 4.x needed the 8 within 120 seconds (built-in 3357). The failures come
   from Postfix alone; the decoder gives them `event.action: sasl-failed` and the client address.
+  4.x 3.8.5 lowers the alert to level 8 (133308) when saslauthd could not reach mailboxd at that time
+  (133307), for example during a restart. That line carries no client address and a monitor groups by
+  one field, so 5.x cannot do the same: check for a mailboxd restart before acting on this alert.
 - **100982**: 20 answers 404 to one external address, then an answered request for a non-stock public
   JSP, in 10 minutes.
 - **100816**: 4.x used first-time-seen; here the first login of the account from that public address
