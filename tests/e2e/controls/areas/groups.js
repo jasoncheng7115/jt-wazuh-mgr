@@ -483,7 +483,7 @@ module.exports = async function (h) {
     await h.click(foot('Edit')); await ready(false);
     h.equal('and so does Edit', await editor(), typed);
     const q = await h.clickApi(foot('Save'), /PUT \/api\/groups\/web\/config/);
-    h.equal('sent', q.json, {content: typed, dry_run: false});
+    h.equal('sent', {content: q.json.content, dry_run: q.json.dry_run}, {content: typed, dry_run: false});
     await h.toast(/Group config saved!/);
     h.check('the result', /Config saved successfully! Backup: .*agent\.conf\.web\.\d+_\d+\.bak Agents will receive updated config/.test(await h.text('#groupConfigSaveResult')), await h.text('#groupConfigSaveResult'));
     h.equal('the file', (await board({file: 'web/agent.conf'})).text, typed);
@@ -518,6 +518,33 @@ module.exports = async function (h) {
     await h.toast(/Group config saved!/);
     h.check('saved, without a backup', !/Backup/.test(await h.text('#groupConfigSaveResult')));
     h.check('the file exists', /for group: mail/.test((await board({file: 'mail/agent.conf'})).text));
+    await cross();
+  });
+
+  await test('agent.conf saved by two people', async () => {
+    allow(/^\/api\/groups\/web\/config$/, 409, 'PUT');
+    await openConf('web');
+    await h.click(foot('Edit')); await ready(false);
+    await type('<!-- mine -->');
+    const other = await h.eval(async () => {
+      const text = (await (await fetch('/api/groups/web/config')).json()).content + '<!-- theirs -->';
+      await fetch('/api/groups/web/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: text})});
+      return text;
+    });
+    const file = async () => (await board({file: 'web/agent.conf'})).text;
+    const again = () => h.until(() => /Replace their version with yours\? A copy of theirs/.test(document.getElementById('modalBody').innerText));
+    await h.click(foot('Save')); await again();
+    await h.click({in: '#modalFooter', text: 'Cancel'});
+    await h.until(() => /Someone else changed this file after you opened it\. Nothing was saved\./.test((document.getElementById('groupConfigSaveResult') || {}).innerText || ''));
+    h.equal('No: their file stays', await file(), other);
+    h.check('and my text too', /mine/.test(await editor()) && !/theirs/.test(await editor()));
+    await h.click(foot('Save')); await again();
+    await h.click({in: '#modalFooter', text: 'Confirm'});
+    await h.until(() => /saved successfully/.test((document.getElementById('groupConfigSaveResult') || {}).innerText || ''));
+    h.check('Yes: my text is the file', /mine/.test(await file()) && !/theirs/.test(await file()));
+    await h.click(foot('Save'));
+    await h.until(() => /saved successfully/.test((document.getElementById('groupConfigSaveResult') || {}).innerText || ''));
+    h.check('saving again asks nothing', await h.count('#groupConfigSaveResult') === 1);
     await cross();
   });
 

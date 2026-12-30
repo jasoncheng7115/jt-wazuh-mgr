@@ -127,6 +127,29 @@ class TestBehavior(Site):
         self.sudo(WEB, 'alice', 'LANG=C /usr/bin/nmap -sS 10.0.1.0/24', 40)
         self.assertEqual(self.codes('alice')['new_program']['values'], ['nmap'])
 
+    def read(self, user, name, minutes, host=FILES):
+        kw = dict(data={'dstuser': user}, syscheck={'path': name}) if self.five else dict(data={'audit': {'auid': user, 'file': {'name': name}}})
+        self.alerts.append(engine.alert(133800, 3, 'read', host, minutes, ('jt_file_read',), **kw))
+
+    def test_confidential_files_copied_a_few_at_a_time(self):
+        self.history()
+        uid = 'alice' if self.five else '1001'
+        who = 'alice' if self.five else 'uid 1001 (file-01)'
+        for d in range(7):
+            for i in range(12):
+                self.read(uid, '/srv/hr/%d-%d' % (d, i), d * DAY + 60 + i)
+                self.read('unset' if self.five else '4294967295', '/srv/hr/%d-%d' % (d, i), d * DAY + 60 + i)      # a service, nobody logged in
+                self.read('bob' if self.five else '1002', '/srv/hr/plan-%d' % i, d * DAY + 60 + i)              # the same dozen files every day
+        for i in range(10):
+            self.read(uid, '/srv/hr/old-%d' % i, 9 * DAY + i)
+        f = self.codes(who)['many_files']
+        self.assertEqual((f['values'], f['usual']), (['84'], '10'))
+        self.assertIn(uid, f['query'])
+        self.assertEqual([r['name'] for r in ai_behavior.compute({})['rows'] if any(x['code'] == 'many_files' for x in r['findings'])], [who])
+        for i in range(30):                                     # as many in the week before: that is the job
+            self.read(uid, '/srv/hr/older-%d' % i, 10 * DAY + i)
+        self.assertEqual(self.codes(who), {})
+
     def test_too_few_days_say_nothing(self):
         self.history(3)
         self.login(WEB, 'alice', '10.0.1.15', 60)

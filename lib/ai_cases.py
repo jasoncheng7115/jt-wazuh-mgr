@@ -289,6 +289,8 @@ def set_state(cid: int, status: str, user: str, reason: str = '', resolution: st
         return False
     now = time.time()
     if status == 'closed':
+        from . import ai_past
+        ai_past.remember(int(cid), str(user)[:64], str(resolution or ''), str(reason or '')[:500], now)
         return bool(ai_store._write('UPDATE ai_case SET status=?, by=?, reason=?, updated=?, closed=?, resolution=?, '
                                     'acked=COALESCE(acked, ?) WHERE id=?',
                                     (status, str(user)[:64], str(reason or '')[:500], now, now, str(resolution or ''), now, int(cid))))

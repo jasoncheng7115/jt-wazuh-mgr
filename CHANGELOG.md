@@ -4,6 +4,59 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.73.0 (2026-12-31)
+
+**Choose which node each agent connects to.** In a cluster, HAProxy can now send each group, or a single agent, to the node you pick.
+
+**Before you update**
+
+- Nothing changes until you set it up. Agents have to point at HAProxy instead of a manager before the rules have any effect.
+- Agents registered with a fixed address cannot go through HAProxy, on 4.x and 5.x alike: the manager sees the address of HAProxy and refuses them. The page lists them; register them again with the address "any" first.
+- Do not use it together with the HAProxy helper that is built into Wazuh 4.x: both would change where agents go.
+
+**New: agent routing**
+
+- Nodes tab, Agent routing: rules for groups and single agents. For each, choose what happens while its node is down: use another node and return when it is back, or do not connect.
+- A setup script for the HAProxy host. It runs as a service of its own and leaves an existing haproxy.cfg alone. HAProxy 2.5 or later is needed.
+- Changes are sent to the running HAProxy without a restart, over a connection that needs a certificate made for it. If HAProxy restarts, the rules are sent again within about a minute.
+- On 4.x the agents that change node are asked to reconnect, and the page shows where each agent is. On 5.x (beta) the next request of an agent already follows the new rule; HAProxy needs a certificate the agents trust, and the page cannot show the node of an agent.
+- More than one HAProxy can be listed; all get the same rules. A shared address between them (keepalived, for example) is not set up by the script.
+- Tested with HAProxy in containers. The setup script has not been run on a host with systemd yet, so try it on a test host first.
+
+**New: files copied a few at a time**
+
+- Unusual behaviour (AI response) now counts the confidential files an account reads over seven days. It reports an account that read at least 60 different files on three or more days and more than three times as many as in the week before. The rules of jt-file-access only see many reads within two minutes.
+- Needs the pack jt-file-access and at least 14 days of alerts. Accounts on Linux are counted per host. Works on 4.x and 5.x (beta).
+
+**New: similar cases closed earlier**
+
+- A case now lists earlier cases like it that a person closed, with the result, the reason and what they have in common: the same rule on the same agent, or a shared source address, account or file. The answer is kept when new alerts open a case again.
+- The AI analysis and the AI chat get the same list, as a hint and not as proof. Cases closed automatically are never used.
+
+**Changed: patch plan**
+
+- A vulnerable package whose program listens on the network now comes one priority earlier, as on an exposed host. The row shows the port, and there is a filter for these rows. The inventory of listening ports is used; libraries such as OpenSSL are not matched to the programs that load them.
+
+**Changed: two people editing the same settings**
+
+- When someone else saved the same text after you opened it, saving now stops and asks, instead of overwriting their change without a word. This covers agent.conf of a group, ossec.conf of a node, the e-mail alert rules and CDB lists.
+
+**Changed: inventory**
+
+- Inventory: a search with thousands of results appears much sooner. Rows are drawn in parts as you scroll, and sorting still covers all of them. Pages in Chinese and Japanese draw large tables several times faster.
+
+**New: three jt-ucs rules on Wazuh 5.x (beta)**
+
+- Rule pack jt-ucs on Wazuh 5.x (beta) reports refused LDAP logins with the account and the source address, as on 4.x. Three missing rules now exist: machine accounts (131402), a login accepted after repeated refusals (131409) and one address trying several accounts (131465). A script on the manager joins the log lines; the pack's installation schedules it.
+
+**Fixed**
+
+- On Wazuh 5.x (beta) the patch plan and the AI chat's vulnerability search always came back empty, because 5.0 stores the agent under another name in these records.
+
+**Changed: rule pack jt-ai-agent 1.7.5**
+
+- A command that only prints the word "crontab" in a message no longer raises "set up persistence" (133730).
+
 ## v1.72.0 (2026-12-30)
 
 **Which attack techniques would be noticed here?** The new view ATT&CK coverage answers it from the loaded rules and the alerts. This version also stops file integrity alerts from carrying the contents of service and cron files, which often hold passwords and API keys.

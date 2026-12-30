@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.72.0
+# jt-wazuh-mgr v1.73.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.72.0-blue)
+![Version](https://img.shields.io/badge/version-1.73.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -94,6 +94,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **WPK file management**: upload and delete WPK upgrade files
 - **Sync status checking** between master and workers (Rules, Decoders, Groups, Keys, Lists, SCA), including a view of files that differ between nodes
 - SSH remote management for worker nodes
+- **Agent routing through HAProxy**: choose the node each group or single agent connects to, and whether it uses another node or waits while that node is down. The page makes the setup script for the HAProxy host, sends changes without a restart, and shows which node each agent is on (4.x)
 - **Email Alerts management**: form-based management of `<email_alerts>` rules in `ossec.conf` — add/edit/delete without manual XML editing, one-click sync to all worker nodes, auto-backup before every change
 
 ### Statistics & Reports
@@ -114,7 +115,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Case handling**: owner, priority, stage, deadlines to take and to close a case, tasks (some required before closing), notes, a result when closing, and how long it all took. Cases are grouped by a program or opened by hand
 
 ### Unusual Behaviour, Attack Paths, Threat Hunting and Rule Tuning
-- **Unusual behaviour**: every account and internal address is compared with the 14 days before: a new country, network, address or host, an unusual hour, many hosts, many failures, a program run with sudo for the first time. Each finding shows what was seen, what is usual and the alerts behind it
+- **Unusual behaviour**: every account and internal address is compared with the 14 days before: a new country, network, address or host, an unusual hour, many hosts, many failures, a program run with sudo for the first time, confidential files copied a few at a time. Each finding shows what was seen, what is usual and the alerts behind it
 - **Attack paths**: unusual alerts on several hosts, put in order when a login or a shared source connects them, with their ATT&CK stages. An address, account or host can be traced by hand
 - **Threat hunting**: 17 hunts once a day and on request (stolen credentials, security tools switched off, cleared logs and more). The model can suggest hunts, or look into an idea of yours; it only reads
 - **Indicators in past records**: paste an advisory; its addresses, domains, file hashes and e-mail addresses are searched in the records you keep, once or every day. No model is needed and nothing is sent outside
@@ -159,6 +160,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Agent Actions & Queue DB | ![Agent Actions](screenshots/3_selected_action_queuedb.png) |
 | Groups | ![Groups](screenshots/4_groups.png) |
 | Nodes | ![Nodes](screenshots/5_nodes.png) |
+| Agent routing (HAProxy) | ![Agent routing (HAProxy)](screenshots/32_agent_routing.png) |
 | WPK Files Management | ![WPK Files](screenshots/6_nodes_wpkfiles.png) |
 | Rules Viewer | ![Rules](screenshots/7_rule.png) |
 | API Users | ![API Users](screenshots/8_apiusers.png) |

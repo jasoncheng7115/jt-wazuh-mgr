@@ -445,7 +445,7 @@ class TestCaseWork(AIDirs):
         c = self.get(cid)
         self.assertEqual((c['status'], c['resolution'], c['acked'], c['stage']), ('open', None, None, 'new'))
         self.assertGreater(c['opened'], time.time() - 5)
-        self.assertEqual([h['text'] for h in ai_casework.items(cid)['history']][-2:], ['closed: true_positive', 'reopened'])
+        self.assertEqual([h['text'] for h in ai_casework.items(cid)['history']][-2:], ['closed: true_positive: x', 'reopened'])
 
     def test_notes_belong_to_their_author(self):
         cid = self.case()

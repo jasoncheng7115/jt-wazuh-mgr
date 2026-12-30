@@ -1,0 +1,53 @@
+# Refused OpenLDAP binds with the account and the client address, joined from three slapd lines by
+# v5/scripts/jt-ucs-ldap-binds.py (location jt-ucs-ldap): {"jt_ucs_ldap":{"result","host",...}}.
+#   event.action  ldap-account-bind-failed        a refused bind             (131401, 131402, 131465)
+#                 ldap-account-bind-after-failed  accepted after refused ones from that address (131409)
+# No event.category or event.outcome, so that no rule of another pack counts the bind a second time.
+name: decoder/jt-ucs-ldap-binds/0
+enabled: true
+metadata:
+  title: jt-ucs LDAP binds with account and address
+  author: Jason Tools
+  description: Refused OpenLDAP binds of a UCS domain controller, joined by jt-ucs-ldap-binds.py.
+  references:
+    - https://github.com/jasoncheng7115/jt-wazuh-mgr
+parents:
+  - decoder/jt-core/0
+check: "$wazuh.protocol.location == 'jt-ucs-ldap' AND is_string($_tmp_json.jt_ucs_ldap.result)"
+normalize:
+  - map:
+      - event.kind: event
+      - event.module: ucs
+      - event.provider: jt-ucs-ldap-binds
+      - event.dataset: ucs.ldap-bind
+      - observer.vendor: Univention
+      - observer.product: Univention Corporate Server
+      - service.type: openldap
+  - check: "$_tmp_json.jt_ucs_ldap.result == 'refused'"
+    map:
+      - event.action: ldap-account-bind-failed
+      - message: OpenLDAP refused a bind (invalid credentials)
+  - check: "$_tmp_json.jt_ucs_ldap.result == 'accepted-after-refused'"
+    map:
+      - event.action: ldap-account-bind-after-failed
+      - message: OpenLDAP accepted a bind after refused ones from the same address
+  - check: "is_string($_tmp_json.jt_ucs_ldap.host)"
+    map:
+      - host.hostname: $_tmp_json.jt_ucs_ldap.host
+  - check: "is_string($_tmp_json.jt_ucs_ldap.connection)"
+    map:
+      - event.id: $_tmp_json.jt_ucs_ldap.connection
+  - check: "is_string($_tmp_json.jt_ucs_ldap.address) AND regex_match($_tmp_json.jt_ucs_ldap.address, '^[0-9A-Fa-f:.]+$')"
+    map:
+      - source.ip: $_tmp_json.jt_ucs_ldap.address
+      - related.ip: array_append($_tmp_json.jt_ucs_ldap.address)
+  - check: "is_string($_tmp_json.jt_ucs_ldap.account)"
+    map:
+      - user.name: $_tmp_json.jt_ucs_ldap.account
+      - related.user: array_append($_tmp_json.jt_ucs_ldap.account)
+  - check: "is_string($_tmp_json.jt_ucs_ldap.dn)"
+    map:
+      - user.id: $_tmp_json.jt_ucs_ldap.dn
+  - check: "$_tmp_json.jt_ucs_ldap.machine == 'yes'"
+    map:
+      - tags: array_append(ucs.bind-machine)

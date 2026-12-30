@@ -31,7 +31,7 @@ INDEXER_USER, INDEXER_PASSWORD = 'jtwm-ai-ro', 'idx-Secret-1'
 LLM_KEY = 'llm-Secret-1'
 
 S = {                               # what the servers answer with, and what they were sent
-    'alerts': [], 'events': [], 'networks': [], 'vulns': [], 'got': [], 'mails': [], 'ar': [], 'idx': [], 'llm_seen': [],
+    'alerts': [], 'events': [], 'networks': [], 'ports': [], 'vulns': [], 'got': [], 'mails': [], 'ar': [], 'idx': [], 'llm_seen': [],
     'idx_fail': None, 'idx_delay': 0, 'llm': {}, 'mcp_tools': ['web_search'], 'http_fail': {},
     'security': {'users': [], 'roles': [], 'policies': []}, 'login_fail': '',
 }
@@ -335,7 +335,7 @@ def _fields(d, pre=''):
 def indexer(path, body):
     index, op = path.strip('/').split('/')
     docs = (S['vulns'] if index.startswith('wazuh-states-vuln') else S['alerts'] if re.match(r'wazuh-(alerts|findings)', index)
-            else S['events'] if index.startswith('wazuh-events-v5') else S['networks'] if index.startswith('wazuh-states-inventory-networks') else [])
+            else S['ports'] if index.startswith('wazuh-states-inventory-ports') else S['events'] if index.startswith('wazuh-events-v5') else S['networks'] if index.startswith('wazuh-states-inventory-networks') else [])
     if op == '_field_caps':
         return {'fields': {f: {'keyword': {'type': 'keyword', 'searchable': True, 'aggregatable': True}} for d in docs for f in _fields(d)}}
     rows = [d for d in docs if matches(d, body.get('query'))]
@@ -475,7 +475,20 @@ def vuln(agent, package, version, cves, fixed, severity='High', score=7.5, ptype
                                'scanner': {'condition': 'Package less than %s' % fixed if fixed else 'Package unfixed'}}} for c in cves]
 
 
-def seed_vulns():
+def state_agent(d, five):
+    """A state document as the generation writes it: 5.x keeps the agent under wazuh."""
+    d = dict(d)
+    if five:
+        d['wazuh'] = {'agent': d.pop('agent')}
+    return d
+
+
+def port(agent, process, ip, number, transport='tcp'):
+    return {'agent': {'id': agent[0], 'name': agent[1]}, 'process': {'name': process}, 'source': {'ip': ip, 'port': number},
+            'network': {'transport': transport}, 'interface': {'state': 'listening' if transport == 'tcp' else None}}
+
+
+def seed_vulns(five=False):
     web, db, mail = ('001', 'web-01'), ('002', 'db-01'), ('003', 'mail-01')
     S['vulns'] = (vuln(web, 'openssl', '3.0.2-1', ['CVE-2026-0001', 'CVE-2026-0002'], '3.0.2-9', 'High', 8.1)
                   + vuln(web, 'nginx', '1.24.0-1', ['CVE-2026-0003'], '1.24.0-7', 'Critical', 9.8)
@@ -483,6 +496,10 @@ def seed_vulns():
                   + vuln(mail, 'imagemagick', '8:6.9-1', ['CVE-2026-0005'], '8:6.9-1ubuntu0.1+esm3', 'Medium', 5.5)
                   + vuln(mail, NASTY, '1.0', ['CVE-2026-0006'], '1.1', 'Low', 2.0)
                   + vuln(db, 'libfoo', '1.0', ['CVE-2026-0007'], None, 'Medium', 5.0))
+    S['vulns'] = [state_agent(d, five) for d in S['vulns']]
+    # nginx only answers its own host; PostgreSQL is open to the network
+    S['ports'] = [state_agent(d, five) for d in (port(web, 'nginx', '127.0.0.1', 80), port(db, 'postgres', '10.0.1.12', 5432), port(db, 'postgres', '::1', 5432),
+                                                 port(mail, 'turnserver', '10.0.1.13', 3478, 'udp'))]
 
 
 # ---- the answers of the model ----------------------------------------------------------------------------
@@ -823,7 +840,7 @@ def install(mock, web_ui):
     ai_notify._post = local_post
 
     seed_alerts(five)
-    seed_vulns()
+    seed_vulns(five)
 
     session = web_ui.WazuhAPISession
     real_request = session.request
@@ -961,7 +978,7 @@ def install(mock, web_ui):
             path = os.path.join(ai_store.ai_dir(), name)
             if os.path.exists(path):
                 os.unlink(path)
-        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
+        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item', 'case_decision',
                       'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
                       'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta', 'attack_row', 'attack_meta', 'ioc_list', 'ioc_hit'):
             try:
@@ -971,14 +988,14 @@ def install(mock, web_ui):
         S['events'], S['networks'] = [], []
         ai_indexer._OLDEST.update(ts=0.0)
         seed_alerts(five)
-        seed_vulns()
+        seed_vulns(five)
 
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
         'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'tune': tune, 'cover': cover, 'seen': seen,
         'proposal': proposal, 'usage': usage, 'state': lambda v: (S.update(v), ai_indexer._OLDEST.update(ts=0.0))[0], 'alerts': lambda _v: seed_alerts(five),
-        'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(),
+        'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(five),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),
         'sql': lambda v: ai_store._write(v[0], tuple(v[1:])),
         'read': lambda v: [list(r) for r in ai_store._read(v[0], tuple(v[1:]))],

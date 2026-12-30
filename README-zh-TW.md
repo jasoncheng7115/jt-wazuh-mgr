@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.72.0
+# jt-wazuh-mgr v1.73.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.72.0-blue)
+![Version](https://img.shields.io/badge/version-1.73.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -94,6 +94,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **WPK 檔案管理**：上傳與刪除 WPK 升級檔
 - **同步狀態檢查**：監控 Master 與 Worker 間的檔案同步（Rules、Decoders、Groups、Keys、Lists、SCA），並可檢視節點間差異的檔案
 - Worker 節點 SSH 遠端管理
+- **透過 HAProxy 分流 agent**：指定每個群組或單台 agent 要連線的節點，以及該節點故障時要改連其他節點或等待。頁面會產生 HAProxy 主機的安裝腳本，變更不必重新啟動，並顯示每台 agent 目前在哪個節點（4.x）
 - **電子郵件警示管理**：以表單方式管理 `ossec.conf` 中的 `<email_alerts>` 規則 — 免手動編輯 XML 即可新增／編輯／刪除，一鍵同步到所有 Worker 節點，每次變更前自動備份
 
 ### 統計與報表
@@ -114,7 +115,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **案件處理**：負責人、優先度、階段、接手與結案期限、待辦（可設為結案前必須完成）、筆記、結案時的結果，以及各花了多少時間。案件由程式歸納，也可以手動開立
 
 ### 異常行為、攻擊過程、威脅狩獵與規則調校
-- **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
+- **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式、分批慢慢複製機密檔案。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
 - **攻擊過程**：多台主機上的異常告警，由登入或相同來源連起來時，依時間排成一條過程並標出 ATT&CK 階段。也可以自行追查某個位址、帳號或主機
 - **威脅狩獵**：17 項狩獵每天執行一次，也可隨時執行（憑證遭竊、資安工具被關閉、記錄被清除等）。可以請模型提出狩獵想法，或依您的想法查證；模型只能讀取
 - **在過去的記錄中搜尋指標**：貼上資安通報，程式會取出位址、網域、檔案雜湊與電子郵件地址，在保留的記錄中搜尋一次，或之後每天搜尋。不需要模型，也不會送到外部
@@ -159,6 +160,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Agent 操作與 Queue DB | ![Agent Actions](screenshots/3_selected_action_queuedb.png) |
 | 群組管理 | ![Groups](screenshots/4_groups.png) |
 | 節點管理 | ![Nodes](screenshots/5_nodes.png) |
+| agent 分流（HAProxy） | ![agent 分流（HAProxy）](screenshots/32_agent_routing.png) |
 | WPK 檔案管理 | ![WPK Files](screenshots/6_nodes_wpkfiles.png) |
 | 規則檢視器 | ![Rules](screenshots/7_rule.png) |
 | API 使用者 | ![API Users](screenshots/8_apiusers.png) |

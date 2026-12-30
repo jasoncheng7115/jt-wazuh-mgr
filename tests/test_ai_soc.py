@@ -9,7 +9,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
-from lib import ai_cases, ai_indexer, ai_intel, ai_notify, ai_investigate, ai_llm, ai_playbooks, ai_store, ai_verify  # noqa: E402
+from lib import ai_analysis, ai_cases, ai_casework, ai_indexer, ai_intel, ai_notify, ai_investigate, ai_llm, ai_past, ai_playbooks, ai_store, ai_verify  # noqa: E402
 from test_ai import SPARK, AIDirs, RouteBase  # noqa: E402
 
 
@@ -174,6 +174,66 @@ class TestCaseStore(AIDirs):
         self.assertIn('response', kinds)
         self.assertEqual([e for e in tl if e['kind'] == 'alert'][0]['source'], '203.0.113.5')
         self.assertEqual(tl, sorted(tl, key=lambda e: e['ts']))
+
+
+class TestPastCases(AIDirs):
+    """ai_past: what people decided about similar cases."""
+
+    def case(self, members, ents, title='t'):
+        cid = ai_cases.create(title, 10, 'alice', '', 'test')
+        ai_store._write('UPDATE ai_case SET members=?, entities=? WHERE id=?',
+                        (json.dumps([{'rule_id': r, 'agent_id': a} for r, a in members]), json.dumps(sorted(ents)), cid))
+        return cid
+
+    def test_what_counts_as_similar(self):
+        same = self.case([('5712', '001')], {'source:203.0.113.5'})
+        shared = self.case([('100', '009')], {'source:203.0.113.5', 'account:bob'})
+        rule_only = self.case([('5712', '009')], {'source:198.51.100.1'})
+        machine = self.case([('5712', '001')], {'source:203.0.113.5'})
+        silent = self.case([('5712', '001')], {'source:203.0.113.5'})
+        ai_casework.close(same, 'alice', 'false_positive', 'the nightly scanner')
+        ai_casework.close(shared, 'bob', 'true_positive', 'stolen password')
+        ai_casework.close(rule_only, 'bob', 'duplicate', '')
+        ai_cases.set_state(machine, 'closed', 'auto', 'the AI said so', 'false_positive')
+        ai_casework.close(silent, 'bob', '', '')
+        now = self.case([('5712', '001'), ('200', '001')], {'source:203.0.113.5', 'account:bob'})
+        got = ai_past.of_case(ai_cases.get_case(now))
+        self.assertEqual([g['id'] for g in got], [same, shared])
+        self.assertEqual((got[0]['result'], got[0]['reason'], got[0]['by']), ('false_positive', 'the nightly scanner', 'alice'))
+        self.assertEqual((got[0]['same_incident'], got[1]['same_entities']), ([['5712', '001']], ['account:bob', 'source:203.0.113.5']))
+        words = ai_past.for_incident('5712', '001', ['203.0.113.5'], ['EXAMPLE\\Bob'])
+        self.assertEqual([w['case'] for w in words], [same, shared])
+        self.assertIn('the same rule on the same agent', words[0]['in_common'])
+        self.assertIn('account:bob', words[1]['in_common'])
+
+    def test_the_analysis_gets_it(self):
+        ai_casework.close(self.case([('5712', '001')], set()), 'alice', 'false_positive', 'the nightly scanner')
+        empty = {'hits': {'total': {'value': 1}, 'hits': [{'_source': {'rule': {'id': '5712', 'level': 10}, 'agent': {'id': '001'}}}]},
+                 'aggregations': {k: {'value_as_string': '2026-12-30T10:00:00.000Z'} for k in ('first', 'last')}}
+        with mock.patch.object(ai_indexer, 'search', return_value=empty), mock.patch.object(ai_indexer, 'count', return_value=0):
+            ev = ai_analysis.collect_evidence('5712', '001')
+            self.assertNotIn('past_cases', ai_analysis.collect_evidence('999', '001'))
+        self.assertEqual([p['reason'] for p in ev.get('past_cases') or []], ['the nightly scanner'])
+        self.assertIn('data.past_cases', ai_analysis.SYSTEM)
+
+    def test_an_opened_case_keeps_the_earlier_answer(self):
+        cid = self.case([('5712', '001')], set())
+        ai_casework.close(cid, 'alice', 'authorised', 'pentest until Friday')
+        self.assertEqual(ai_past.of_case(ai_cases.get_case(cid)), [], 'a closed case does not list its own closing')
+        ai_casework.reopen(cid, 'auto')
+        self.assertEqual(ai_cases.get_case(cid)['resolution'], None)
+        self.assertEqual([(g['id'], g['reason']) for g in ai_past.of_case(ai_cases.get_case(cid))], [(cid, 'pentest until Friday')])
+        self.assertTrue(any('pentest until Friday' in h['text'] for h in ai_casework.items(cid)['history']))
+
+    def test_what_is_everywhere_tells_nothing(self):
+        for i in range(8):
+            ai_casework.close(self.case([(str(i), '00%d' % i)], {'source:192.0.2.1', 'account:monitor'}), 'bob', 'false_positive', 'x')
+        self.assertEqual(ai_past.similar([{'rule_id': '99', 'agent_id': '099'}], ['source:192.0.2.1', 'account:monitor']), [])
+
+    def test_cases_closed_before_this_version(self):
+        cid = self.case([('5712', '001')], set())
+        ai_store._write("UPDATE ai_case SET status='closed', by='alice', reason='old', resolution='duplicate' WHERE id=?", (cid,))
+        self.assertEqual([g['reason'] for g in ai_past.similar([{'rule_id': '5712', 'agent_id': '001'}], [])], ['old'])
 
 
 class TestIntel(AIDirs):

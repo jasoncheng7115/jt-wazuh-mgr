@@ -82,6 +82,10 @@ def request(index: str, op: str, body: dict | None = None, params: dict | None =
                 body = {'query': ai_v5.translate_body({'query': body.get('query')})[0]['query']} if body.get('query') else body
             else:
                 body, notes = ai_v5.translate_body(body)
+    states = 'wazuh-states-' in (index or '') and server_major() >= 5
+    if states:
+        from . import ai_v5
+        body = ai_v5.states_body(body)
     c = conn or load_conn()
     if not c:
         raise IndexerError('No indexer connection: create %s' % conn_path())
@@ -113,6 +117,8 @@ def request(index: str, op: str, body: dict | None = None, params: dict | None =
     if notes is not None:
         from . import ai_v5
         d = ai_v5.translate_response(d, notes)
+    if states:
+        ai_v5.states_response(d)
     return d
 
 

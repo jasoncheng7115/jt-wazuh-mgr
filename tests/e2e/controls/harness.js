@@ -207,7 +207,10 @@ class Harness {
   async _pick(target, value) {
     const el = await this.find(target);
     await el.evaluate(e => e.scrollIntoView({block: 'center'}));
-    await wait(120);     // the list closes when the page scrolls
+    // The list closes when the page scrolls, and the scroll event comes with the next frame:
+    // late, when a long table was just drawn again.
+    await el.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60)))));
+    await wait(120);
     await el.click();
     await this.until(() => !!document.querySelector('.jt-select-panel'));
     const n = await el.evaluate((e, v) => {

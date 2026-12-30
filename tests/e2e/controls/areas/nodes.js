@@ -436,6 +436,30 @@ module.exports = async function (h) {
     h.equal('nothing was saved', (await board('file=' + rel(lay.conf))).text, text);
   });
 
+  /* what is saved, with the signature of what was opened checked for being there */
+  const sent = q => { const {base, ...rest} = q.json; h.check('names what was opened', /^[0-9a-f]{64}$/.test(base), base); return rest; };
+  await test('the configuration saved by two people', async () => {
+    allow(/^\/api\/nodes\/node-01\/config$/, 409, 'PUT');
+    await openConfig(MASTER);
+    const before = await editorText();
+    await h.click(foot('Edit'));
+    await typeInEditor('<!-- mine -->');
+    const put = text => h.eval(async t => (await fetch('/api/nodes/node-01/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: t})})).status, text);
+    h.equal('the other person saves', await put(before + '<!-- theirs -->'), 200);
+    const file = async () => (await board('file=' + rel(lay.conf))).text;
+    const again = () => h.until(() => /Replace their version with yours\? A copy of theirs/.test(document.getElementById('modalBody').innerText));
+    await h.click(foot('Save')); await again();
+    await h.click({in: '#modalFooter', text: 'Cancel'});
+    await h.until(() => /Nothing was saved/.test((document.getElementById('configSaveResult') || {}).innerText || ''));
+    h.check('No: their file stays, my text too', /theirs/.test(await file()) && /mine/.test(await editorText()));
+    await h.click(foot('Save')); await again();
+    await h.click({in: '#modalFooter', text: 'Confirm'});
+    await h.until(() => /saved successfully/.test((document.getElementById('configSaveResult') || {}).innerText || ''));
+    h.check('Yes: my text is the file', /mine/.test(await file()) && !/theirs/.test(await file()));
+    await closeX();
+    h.equal('put back', await put(before), 200);
+  });
+
   await test('the configuration: save', async () => {
     await openConfig(MASTER);
     const before = await editorText();
@@ -444,12 +468,12 @@ module.exports = async function (h) {
     const text = await editorText();
     const dry = on => h.eval(v => { document.getElementById('dryRunMode').checked = v; }, on);
     await dry(true);
-    h.equal('a dry run is asked for', (await h.clickApi(foot('Save'), /PUT \/api\/nodes\/node-01\/config$/)).json, {content: text, dry_run: true});
+    h.equal('a dry run is asked for', sent(await h.clickApi(foot('Save'), /PUT \/api\/nodes\/node-01\/config$/)), {content: text, dry_run: true});
     await h.toast(/\[DRY-RUN\] Would save the config of node 'node-01'/);
     h.equal('it writes nothing and keeps the text', [(await board('file=' + rel(lay.conf))).text, await editorText()], [before, text]);
     await dry(false);
     const q = await h.clickApi(foot('Save'), /PUT \/api\/nodes\/node-01\/config$/);
-    h.equal('sent', q.json, {content: text, dry_run: false});
+    h.equal('sent', sent(q), {content: text, dry_run: false});
     await h.toast(/Config saved! Remember to restart services\./);
     const result = await h.text('#configSaveResult');
     h.check('says so, and where the backup is', /Config saved successfully!/.test(result) && result.includes('Backup: ' + lay.backup + '/' + CONF + '.'), result);
@@ -662,6 +686,27 @@ module.exports = async function (h) {
     await h.modalOpen(/^Email Alerts/);
     h.equal('read back from the file', (await rows())[1], added);
     h.check('the rest of the file is untouched', /<!-- <b>marker<\/b> of node-01 -->/.test((await board('file=' + rel(lay.conf))).text));
+  });
+
+  if (!five) await test('e-mail alerts saved by two people', async () => {
+    allow(/^\/api\/nodes\/node-01\/email-alerts$/, 409, 'PUT');
+    const other = change => h.eval(async c => {
+      const at = '/api/nodes/node-01/email-alerts', now = (await (await fetch(at)).json()).alerts;
+      const put = await fetch(at, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({alerts: c ? now.concat([{email_to: ['theirs@example.com'], rule_id: '5760'}]) : now.filter(x => x.email_to[0] !== 'theirs@example.com')})});
+      return put.status;
+    }, change);
+    const count = () => h.count('#modalBody tbody tr');
+    await node(MASTER, 'Email Alerts');
+    await h.modalOpen(/^Email Alerts/);
+    const n = await count();
+    h.equal('the other person saves', await other(true), 200);
+    await h.click({in: `#modalBody tbody tr:nth-child(${n})`, sel: 'button[title="Delete"]'});
+    await h.confirm(true);
+    await h.toast(/Someone else changed the e-mail alert rules after you opened them/);
+    await h.until(k => document.querySelectorAll('#modalBody tbody tr').length === k, n + 1);
+    h.check('nothing is lost, theirs is listed', (await h.text('#modalBody')).includes('theirs@example.com'));
+    h.equal('put back', await other(false), 200);
+    await closeX();
   });
 
   if (!five) await test('e-mail alerts: change and delete', async () => {

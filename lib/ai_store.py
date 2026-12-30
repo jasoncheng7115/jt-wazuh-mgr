@@ -314,6 +314,9 @@ def _db():
     con.execute('CREATE TABLE IF NOT EXISTS case_item (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER, kind TEXT, '
                 'ts REAL, by TEXT, text TEXT, owner TEXT, required INTEGER, done REAL, done_by TEXT)')
     con.execute('CREATE INDEX IF NOT EXISTS case_item_case ON case_item(case_id)')
+    # every closing by a person, kept when the case is opened again (ai_past)
+    con.execute('CREATE TABLE IF NOT EXISTS case_decision (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER, ts REAL, '
+                'by TEXT, resolution TEXT, reason TEXT, title TEXT, members TEXT, entities TEXT)')
     try:
         os.chmod(path, 0o600)
     except OSError:

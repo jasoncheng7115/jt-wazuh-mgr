@@ -117,10 +117,10 @@ class TestIndexerRouting(unittest.TestCase):
         self.assertEqual(sent['body'], {'query': {'term': {'wazuh.agent.name': 'a'}}})
         self.assertEqual(d['hits']['hits'][0]['_source']['rule']['id'], '131012')
 
-    def test_5x_other_indices_untouched(self):
+    def test_5x_states_name_the_agent_their_own_way(self):
         sent, _d = self.call(5, 'wazuh-states-vulnerabilities-*', {'query': {'term': {'agent.name': 'a'}}})
         self.assertIn('/wazuh-states-vulnerabilities-*/_search', sent['url'])
-        self.assertEqual(sent['body'], {'query': {'term': {'agent.name': 'a'}}})
+        self.assertEqual(sent['body'], {'query': {'term': {'wazuh.agent.name': 'a'}}})   # 5.0 keeps the agent there
 
     def test_v5_indices_are_allowed_and_writes_are_not(self):
         ai_indexer._check('wazuh-findings-v5-*', '_search')

@@ -8,12 +8,14 @@ One item is one agent x package: the version to reach is the highest X over its 
 
 Priority (the order to work in, with the days to do it in, settings patch_sla):
   1  a CVE on CISA's Known Exploited Vulnerabilities list (the jt-kev list of the jt-runtime-vuln pack,
-     else the AI's CVE lookup), or Critical on an exposed agent
-  2  Critical, or High on an exposed agent
+     else the AI's CVE lookup), or Critical on an exposed agent or in a program that listens
+  2  Critical, or High on an exposed agent or in a program that listens
   3  High
   4  the rest
 Exposed agents are the ones the site names (settings patch_exposed: agent names or agent groups), for
 example the reverse proxy and the mail servers.
+A program listens when the inventory shows a process of the package (PROGRAMS: the usual servers) on an
+address other hosts can reach. Libraries are not matched: which servers load them is not known here.
 
 Tracking (ai.db patch_item): every refresh writes what is open; an item that is no longer there is
 fixed (its agent still reports vulnerabilities) or gone (the agent reports nothing any more: removed,
@@ -38,6 +40,19 @@ MAX_CVES = 30                        # CVE ids kept per item (the count is exact
 FRESH_SECONDS = 2 * 3600             # the chat tool refreshes a plan older than this
 KERNEL = re.compile(r'^(linux-(image|modules|headers|objects|signatures)|proxmox-kernel|pve-kernel|kernel(-core|-modules)?$)')
 _FIX = re.compile(r'^Package less than (or equal to )?(.+)$')
+
+
+PORTS = 'wazuh-states-inventory-ports*'
+# listening process -> the package it comes from
+PROGRAMS = {
+    'sshd': r'openssh-server', 'nginx': r'nginx', 'apache2': r'apache2', 'httpd': r'httpd', 'named': r'bind9?', 'smbd': r'samba',
+    'nmbd': r'samba', 'postgres': r'postgresql(-\d+)?(-server)?', 'mariadbd': r'mariadb-server(-core)?', 'mysqld': r'(mysql|mariadb)(-community)?-server(-core)?',
+    'redis-server': r'redis(-server)?', 'valkey-server': r'valkey(-server)?', 'memcached': r'memcached', 'slapd': r'slapd|openldap-servers', 'dovecot': r'dovecot(-core)?',
+    'dnsmasq': r'dnsmasq(-base)?', 'cupsd': r'cups(-daemon)?', 'master': r'postfix', 'exim4': r'exim4', 'lighttpd': r'lighttpd', 'turnserver': r'coturn',
+    'haproxy': r'haproxy', 'squid': r'squid', 'vsftpd': r'vsftpd', 'proftpd': r'proftpd', 'unbound': r'unbound', 'snmpd': r'snmpd|net-snmp',
+    'rpcbind': r'rpcbind', 'openvpn': r'openvpn', 'dockerd': r'docker-ce|docker\.io|moby-engine', 'chronyd': r'chrony', 'xrdp': r'xrdp', 'rsyslogd': r'rsyslog',
+    'fail2ban-server': r'fail2ban', 'asterisk': r'asterisk', 'mosquitto': r'mosquitto', 'mongod': r'mongodb(-org)?-server'}
+_PROGRAMS = {k: re.compile(r'(?:%s)(?:[-.:]?\d[\w.]*)?' % v) for k, v in PROGRAMS.items()}
 
 
 class PatchError(Exception):
@@ -197,6 +212,37 @@ def priority(severity: str, kev: bool, exposed: bool) -> int:
 _FIXABLE = {'prefix': {'vulnerability.scanner.condition': 'Package less than'}}
 
 
+def _local(ip: str) -> bool:
+    ip = str(ip).strip().strip('[]').lower()
+    return ip.startswith(('127.', '::ffff:127.')) or ip in ('::1', '')
+
+
+def listening(search) -> dict:
+    """{agent id: {process: [ports other hosts can reach]}}; empty when the inventory has no ports."""
+    try:
+        d = search(PORTS, {'size': 0, 'query': {'bool': {'filter': [{'terms': {'process.name': sorted(PROGRAMS)}}],
+                                                         'should': [{'term': {'interface.state': 'listening'}}, {'term': {'network.transport': 'udp'}}],
+                                                         'minimum_should_match': 1}},
+                           'aggs': {'a': {'terms': {'field': 'agent.id', 'size': 5000}, 'aggs': {
+                               'p': {'terms': {'field': 'process.name', 'size': len(PROGRAMS)}, 'aggs': {
+                                   'i': {'terms': {'field': 'source.ip', 'size': 40}, 'aggs': {'n': {'terms': {'field': 'source.port', 'size': 10}}}}}}}}}})
+    except ai_indexer.IndexerError:             # an account that may not read this index: the plan goes on without it
+        return {}
+    out = {}
+    for a in ((d.get('aggregations') or {}).get('a') or {}).get('buckets') or []:
+        for p in (a.get('p') or {}).get('buckets') or []:
+            ports = {int(n['key']) for i in (p.get('i') or {}).get('buckets') or [] if not _local(i['key'])
+                     for n in (i.get('n') or {}).get('buckets') or []}
+            if ports:
+                out.setdefault(str(a['key']), {})[p['key']] = sorted(ports)[:10]
+    return out
+
+
+def ports_of(package: str, programs: dict) -> list:
+    """The ports a listening program of this package has open."""
+    return sorted({n for proc, ports in (programs or {}).items() if proc in _PROGRAMS and _PROGRAMS[proc].fullmatch(package.split(':')[0]) for n in ports})[:10]
+
+
 def _composite(search, query: dict, aggs: dict) -> list:
     out, after = [], None
     for _ in range(MAX_PAGES):
@@ -258,6 +304,7 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
             return True
         return any(g in exposed for g in groups.get(agent_name) or ())
 
+    open_ports = listening(search) if rows else {}
     items = []
     for b in rows:
         aid, pkg = b['key']['a'], b['key']['p']
@@ -270,6 +317,7 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
         sev = max(sevs, key=lambda s: SEV_RANK.get(s, 0)) if sevs else ''
         kevs = sorted(kev_hit.get((aid, pkg)) or ())
         exp = is_exposed(aid, agent)
+        ports = ports_of(pkg, open_ports.get(aid)) if p.get('type') not in ('pypi', 'npm') else []
         first = (b.get('first') or {}).get('value_as_string') or ''
         items.append({
             'key': '%s|%s' % (aid, pkg), 'agent_id': aid, 'agent': agent, 'package': pkg,
@@ -278,8 +326,8 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
             'cves': int((b.get('n') or {}).get('value') or 0),
             'cve_ids': [x['key'] for x in (b.get('cves') or {}).get('buckets') or []],
             'kev': kevs, 'severity': sev if sev in SEV_RANK else (sev or 'Untriaged'),
-            'score': (b.get('score') or {}).get('value'), 'exposed': exp, 'detected': first,
-            'priority': priority(sev, bool(kevs), exp), 'esm': esm_only(target),
+            'score': (b.get('score') or {}).get('value'), 'exposed': exp, 'ports': ports, 'detected': first,
+            'priority': priority(sev, bool(kevs), exp or bool(ports)), 'esm': esm_only(target),
             'command': command(p.get('type') or '', pkg, target, os_.get('platform') or '', incl),
         })
     items.sort(key=lambda i: (i['priority'], -(i['score'] or 0), -len(i['kev']), i['agent'], i['package']))

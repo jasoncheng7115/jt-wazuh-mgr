@@ -294,6 +294,56 @@ class TestConfigurationEditing(WebUITestCase):
         self.assertEqual(self.client.put('/api/groups/web/config', json={'content': '<agent_config>new</agent_config>'}).status_code, 200)
         self.assertIn('new', open(conf).read())
 
+    def test_a_save_does_not_replace_somebody_elses_change(self):
+        conf = self._layout('')
+        self.api_reply = {'error': 0, 'data': {'affected_items': [{'name': 'node01', 'type': 'master'}]}}
+        home = conf[:-len('/etc/shared/web/agent.conf')]
+        for path, name in (('/api/groups/web/config', conf), ('/api/nodes/node01/config', home + '/etc/ossec.conf')):
+            with self.subTest(path=path):
+                with open(name, 'w') as f:
+                    f.write('<a>one</a>\n')
+                base = self.client.get(path).get_json()['signature']
+                with open(name, 'w') as f:
+                    f.write('<a>theirs</a>\n')
+                for dry in (True, False):
+                    r = self.client.put(path, json={'content': '<a>mine</a>', 'base': base, 'dry_run': dry})
+                    self.assertEqual((r.status_code, r.get_json()['changed']), (409, True))
+                self.assertEqual(open(name).read(), '<a>theirs</a>\n')
+                base = self.client.get(path).get_json()['signature']
+                r = self.client.put(path, json={'content': '<a>mine</a>', 'base': base})
+                self.assertEqual(r.status_code, 200, r.get_json())
+                r = self.client.put(path, json={'content': '<a>mine 2</a>', 'base': r.get_json()['signature']})
+                self.assertEqual(r.status_code, 200, 'saving twice in a row')
+                self.assertEqual(self.client.put(path, json={'content': '<a>x</a>'}).status_code, 200, 'no base: as before')
+
+    def test_a_new_agent_conf_somebody_else_made_first(self):
+        conf = self._layout('')
+        os.remove(conf)
+        base = self.client.get('/api/groups/web/config').get_json()['signature']
+        with open(conf, 'w') as f:
+            f.write('<agent_config>theirs</agent_config>')
+        self.assertEqual(self.client.put('/api/groups/web/config', json={'content': '<agent_config/>', 'base': base}).status_code, 409)
+        os.remove(conf)
+        self.assertEqual(self.client.put('/api/groups/web/config', json={'content': '<agent_config/>', 'base': base}).status_code, 200)
+
+    def test_email_rules_changed_meanwhile(self):
+        conf = self._layout('')
+        self.api_reply = {'error': 0, 'data': {'affected_items': [{'name': 'node01', 'type': 'master'}]}}
+        name = conf[:-len('/etc/shared/web/agent.conf')] + '/etc/ossec.conf'
+        with open(name, 'w') as f:
+            f.write('<ossec_config>\n  <global>\n  </global>\n</ossec_config>\n')
+        url = '/api/nodes/node01/email-alerts'
+        base = self.client.get(url).get_json()['signature']
+        with open(name, 'w') as f:
+            f.write('<ossec_config>\n  <email_alerts>\n    <email_to>soc@example.com</email_to>\n    <level>12</level>\n'
+                    '  </email_alerts>\n</ossec_config>\n')
+        r = self.client.put(url, json={'alerts': [], 'base': base})
+        self.assertEqual((r.status_code, r.get_json()['changed']), (409, True))
+        self.assertIn('soc@example.com', open(name).read())
+        r = self.client.put(url, json={'alerts': [], 'base': self.client.get(url).get_json()['signature']})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertNotIn('soc@example.com', open(name).read())
+
     def test_node_config_dry_run_writes_nothing(self):
         self.api_reply = {'error': 0, 'data': {'affected_items': [{'name': 'node01', 'type': 'master'}]}}
         self._layout('')

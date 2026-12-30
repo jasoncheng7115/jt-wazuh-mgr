@@ -8,7 +8,9 @@ https://github.com/iconoir-icons/iconoir/blob/main/LICENSE
 
 from . import __version__ as VERSION
 
+import hashlib
 import json
+import threading
 import ipaddress
 import os
 import glob
@@ -1590,10 +1592,14 @@ HTML_TEMPLATE = '''
         .rl-rule { margin: 4px 0; }
         #relayContent select { min-height: 32px; padding: 4px 10px; font-size: 13px; }
         #relayContent .r5-bar label { font-size: 13px; }
-        #relayContent a.btn { text-decoration: none; }
+        #relayContent a.btn, #routingBox a.btn { text-decoration: none; }
+        #routingBox a.btn.disabled { opacity: .5; pointer-events: none; }
         html:not([data-theme="light"]) #relayContent .btn:not(.btn-primary):not(.btn-danger),
         html:not([data-theme="light"]) #relayContent select { background-color: var(--bg); color: var(--text); border: 1px solid var(--border); }
-        #relayContent .ai-card > p { margin: 0 0 10px; }
+        #relayContent .ai-card > p, #routingBox .ai-card > p { margin: 0 0 10px; }
+        .rt-table { width: 100%; margin-bottom: 10px; }
+        .rt-table input[type=text], .rt-table input[type=number], .rt-table select, #rtMaster { padding: 6px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; max-width: 100%; }
+        .rt-order { display: inline-flex; gap: 4px; }
         .rl-table th, .rl-table td { font-size: 14px; }
         .p5-conn { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; background: var(--sunken); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
         .p5-conn label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
@@ -2197,9 +2203,11 @@ HTML_TEMPLATE = '''
                 <button class="btn" style="background:var(--solid-607d8b);color:#fff;" onclick="showNodeConfigDiff()" title="Compare each node's manager configuration against the master"><svg class="icon"><use href="#icon-file-code"/></svg>Config Diff</button>
                 <button class="btn" data-needs="active_response" style="background:var(--solid-00897b);color:#fff;" onclick="showActiveResponseOverview()" title="Every active response on every node: settings, problems, recent runs, open blocks"><svg class="icon"><use href="#icon-bell"/></svg>Active Response</button>
                 <button class="btn btn-warning" data-needs="cluster_reload" style="display:none;" onclick="reloadCluster5()" title="Wazuh 5.x: restart the manager daemons on every node, keeping the agents connected"><svg class="icon"><use href="#icon-restart"/></svg>Reload manager</button>
+                <button class="btn" id="routingOpen" style="background:var(--solid-00897b);color:#fff;" onclick="routingOpen()" title="Choose the node each group or agent connects to, through HAProxy"><svg class="icon"><use href="#icon-link"/></svg>Agent routing</button>
                 <button class="btn btn-primary" onclick="refreshNodes()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>
             </div>
-            <div class="table-container">
+            <div id="routingBox" style="display:none"></div>
+            <div class="table-container" id="nodesBox">
                 <table id="nodesTable">
                     <thead>
                         <tr>
@@ -4190,7 +4198,196 @@ HTML_TEMPLATE = '''
         let syncStatusLoading = false;  // Track if sync status is being loaded
         let nodeArchives = {};  // Store archives file info per node
 
+        // ---- Agent routing: the node each agent connects to, through HAProxy ----
+        const rt = { data: null, form: null, status: null, statusError: '', dirty: false };
+
+        async function routingOpen() {
+            const on = document.getElementById('routingBox').style.display === 'none';
+            document.getElementById('routingBox').style.display = on ? '' : 'none';
+            document.getElementById('nodesBox').style.display = on ? 'none' : '';
+            document.getElementById('routingOpen').classList.toggle('active', on);
+            if (on) await routingLoad();
+        }
+
+        async function routingLoad() {
+            const box = document.getElementById('routingBox');
+            box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const d = await apiTry('/routing');
+            if (d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml(d.error) + '</div>'; return; }
+            rt.data = d;
+            rt.dirty = false;
+            const p = d.saved && d.saved.policy;
+            rt.form = p ? JSON.parse(JSON.stringify(p)) : {
+                nodes: d.nodes.map(n => ({ name: n.name, address: n.address, tls_name: n.name })), rules: [], balancers: [],
+                master: (d.nodes.find(n => n.master) || d.nodes[0] || {}).name || '' };
+            rt.status = null; rt.statusError = '';
+            routingDraw();
+            if (p) routingStatus();
+        }
+
+        function rtSelect(cls, value, options, label, extra) {
+            return '<select class="' + cls + '" aria-label="' + label + '" onchange="rtRead(true)"' + (extra || '') + '>' + options.map(o => '<option value="' + escapeHtml(o[0]) + '"' + (o[0] === value ? ' selected' : '') + (o[2] ? ' data-noi18n' : '') + '>' + escapeHtml(o[1]) + '</option>').join('') + '</select>';
+        }
+
+        // what is typed is read back before every redraw, so nothing is lost
+        function rtRead(changed) {
+            const f = rt.form, all = c => [...document.querySelectorAll('#routingBox .' + c)].map(e => e.value.trim());
+            if (!f || !document.getElementById('rtSave')) return;
+            const addr = all('rt-addr'), tls = all('rt-tls'), node = all('rt-node'), other = all('rt-else'), host = all('rt-host'), port = all('rt-port');
+            f.nodes.forEach((n, i) => { n.address = addr[i]; if (tls.length) n.tls_name = tls[i]; });
+            f.rules.forEach((x, i) => { x.node = node[i]; x['else'] = other[i]; });
+            f.balancers.forEach((b, i) => { b.address = host[i]; b.port = port[i]; });
+            const m = document.getElementById('rtMaster');
+            if (m) f.master = m.value;
+            if (changed) { rt.dirty = true; rtHint(); }
+        }
+
+        function rtHint() {
+            const e = document.getElementById('rtUnsaved');
+            if (e) e.style.display = rt.dirty ? '' : 'none';
+            document.querySelectorAll('#routingBox .rt-needs-saved').forEach(b => { b.classList.toggle('disabled', rt.dirty); if (b.tagName === 'BUTTON') b.disabled = rt.dirty; });
+        }
+
+        function rtAdd(what) {
+            rtRead();
+            const f = rt.form;
+            if (what === 'balancer') f.balancers.push({ address: '', port: 9914 });
+            else {
+                const kind = document.getElementById('rtKind').value, target = document.getElementById('rtTarget').value.trim();
+                const id = kind === 'agent' ? (rt.data.agents.find(a => a.id === target || a.name === target || a.id + ' ' + a.name === target) || {}).id : (rt.data.groups.includes(target) ? target : '');
+                if (!id) { showToast(kind === 'agent' ? 'There is no such agent' : 'There is no such group', 'warning'); return; }
+                if (f.rules.some(x => x.kind === kind && x.target === id)) { showToast('There is already a rule for it', 'warning'); return; }
+                f.rules.push({ kind: kind, target: id, node: document.getElementById('rtNewNode').value, 'else': document.getElementById('rtNewElse').value });
+            }
+            rt.dirty = true;
+            routingDraw();
+        }
+
+        function rtDrop(list, i) { rtRead(); rt.form[list].splice(i, 1); rt.dirty = true; routingDraw(); }
+
+        function rtUp(i) { rtRead(); const r = rt.form.rules; r.splice(i - 1, 0, r.splice(i, 1)[0]); rt.dirty = true; routingDraw(); }
+
+        function rtKind() {
+            const agent = document.getElementById('rtKind').value === 'agent';
+            document.getElementById('rtTarget').setAttribute('list', agent ? 'rtAgents' : 'rtGroups');
+            document.getElementById('rtTarget').value = '';
+        }
+
+        const RT_ELSE = [['other', 'Use another node'], ['none', 'Do not connect']];
+
+        function routingDraw() {
+            const d = rt.data, f = rt.form, five = d.major >= 5, saved = !!d.saved, box = document.getElementById('routingBox');
+            const nodeOpt = f.nodes.map(n => [n.name, n.name, 1]);
+            const nameOf = id => (d.agents.find(a => a.id === id) || {}).name || '';
+            const del = (list, i) => '<button class="btn btn-sm btn-danger" onclick="rtDrop(\\'' + list + '\\',' + i + ')" title="Remove"><svg class="icon"><use href="#icon-trash"/></svg></button>';
+            let h = '<p class="pack-lead">Agents connect to HAProxy, and HAProxy passes each one to the node chosen here. This page writes the rules; HAProxy keeps working when jt-wazuh-mgr is stopped.</p>' +
+                '<div class="rl-flow"><span>Agent</span><i>→</i><span>HAProxy</span><i>→</i><span>The chosen node</span></div>';
+            if (five) h += '<div class="alert alert-info p5-lead"><b>Wazuh 5.x support is beta</b><div>On 5.x the agent is only known after TLS is opened, so HAProxy needs a certificate that the agents trust.</div></div>';
+            if (f.nodes.length < 2) { box.innerHTML = h + '<div class="alert alert-warning">This needs a cluster with at least two nodes.</div>'; return; }
+            // 1. nodes
+            h += rlStep(1, 'Nodes', '', '<p class="arx-muted">The address HAProxy uses for each node.</p><table class="data-table rt-table"><thead><tr><th class="nosort">Node</th><th class="nosort">Address</th>' + (five ? '<th class="nosort">Name in its certificate</th>' : '') + '</tr></thead><tbody>' +
+                f.nodes.map(n => '<tr><td data-noi18n><b>' + escapeHtml(n.name) + '</b></td><td><input type="text" class="rt-addr" aria-label="Address" oninput="rtRead(true)" value="' + escapeHtml(n.address) + '"></td>' +
+                    (five ? '<td><input type="text" class="rt-tls" aria-label="Name in its certificate" oninput="rtRead(true)" value="' + escapeHtml(n.tls_name || n.name) + '"></td>' : '') + '</tr>').join('') + '</tbody></table>' +
+                (five ? '' : '<label class="rl-line"><span>New agents register at</span> <select id="rtMaster" onchange="rtRead(true)">' + f.nodes.map(n => '<option data-noi18n' + (n.name === f.master ? ' selected' : '') + '>' + escapeHtml(n.name) + '</option>').join('') + '</select></label>'));
+            // 2. rules
+            h += rlStep(2, 'Which node', '<span class="arx-count">' + f.rules.length + '</span>', '<p class="arx-muted">A rule for one agent comes before every group. An agent in several groups follows the first group in the list. Agents without a rule go to the node with the fewest connections.</p>' +
+                '<table class="data-table rt-table"><thead><tr><th class="nosort">Group or agent</th><th class="nosort">Node</th><th class="nosort">While the node is down</th><th class="nosort">Actions</th></tr></thead><tbody id="rtRules">' +
+                (f.rules.map((x, i) => '<tr><td><span class="arx-muted">' + (x.kind === 'agent' ? 'Agent' : 'Group') + '</span> <b data-noi18n>' + escapeHtml(x.kind === 'agent' ? x.target + ' ' + nameOf(x.target) : x.target) + '</b></td><td>' + rtSelect('rt-node', x.node, nodeOpt, 'Node') + '</td><td>' + rtSelect('rt-else', x['else'], RT_ELSE, 'While the node is down') +
+                    '</td><td><span class="rt-order">' + (i ? '<button class="btn btn-sm" onclick="rtUp(' + i + ')" title="Move up" aria-label="Move up"><svg class="icon"><use href="#icon-nav-arrow-up"/></svg></button>' : '') + del('rules', i) + '</span></td></tr>').join('') || '<tr><td colspan="4" class="arx-muted">No rule yet</td></tr>') + '</tbody></table>' +
+                '<div class="r5-bar"><select id="rtKind" aria-label="Group or agent" onchange="rtKind()"><option value="group">Group</option><option value="agent">Agent</option></select>' +
+                '<input type="text" id="rtTarget" list="rtGroups" aria-label="Group or agent" placeholder="Name"><datalist id="rtGroups">' + d.groups.map(g => '<option value="' + escapeHtml(g) + '">').join('') + '</datalist><datalist id="rtAgents">' + d.agents.map(a => '<option value="' + escapeHtml(a.id + ' ' + a.name) + '">').join('') + '</datalist>' +
+                '<select id="rtNewNode" aria-label="Node">' + f.nodes.map(n => '<option data-noi18n>' + escapeHtml(n.name) + '</option>').join('') + '</select><select id="rtNewElse" aria-label="While the node is down">' + RT_ELSE.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>' +
+                '<button class="btn" id="rtAddRule" onclick="rtAdd(\\'rule\\')"><svg class="icon"><use href="#icon-plus"/></svg>Add a rule</button></div>' +
+                '<div class="arx-muted rl-hint">“Do not connect”: the agent waits and keeps a limited number of records. A long outage loses the rest.</div>');
+            // 3. HAProxy servers
+            h += rlStep(3, 'HAProxy servers', '<span class="arx-count">' + f.balancers.length + '</span>', '<p class="arx-muted">One is enough to try it. With only one, every agent is cut off when it stops; use two with a shared address in production.</p>' +
+                (f.balancers.length ? '<table class="data-table rt-table"><thead><tr><th class="nosort">Address</th><th class="nosort">Control port</th><th class="nosort">Actions</th></tr></thead><tbody>' + f.balancers.map((b, i) => '<tr><td><input type="text" class="rt-host" aria-label="Address" oninput="rtRead(true)" value="' + escapeHtml(b.address) + '"></td><td><input type="number" class="rt-port" aria-label="Control port" min="1" max="65535" oninput="rtRead(true)" value="' + escapeHtml(String(b.port)) + '"></td><td>' + del('balancers', i) + '</td></tr>').join('') + '</tbody></table>' : '') +
+                '<button class="btn" id="rtAddHap" onclick="rtAdd(\\'balancer\\')"><svg class="icon"><use href="#icon-plus"/></svg>Add a server</button>');
+            h += '<div class="rl-actions"><button class="btn btn-primary" id="rtSave" onclick="routingSave()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>' +
+                (saved ? '<button class="btn btn-danger" id="rtDelete" onclick="routingDelete()"><svg class="icon"><use href="#icon-trash"/></svg>Delete</button>' : '') + '<span class="arx-muted" id="rtUnsaved" style="display:none">Not saved yet</span></div><div id="rtError"></div>';
+            if (saved && d.saved.policy.balancers.length) {
+                h += rlStep(4, 'Install it on each HAProxy server', '', '<ol class="rl-list"><li><span>Install the haproxy package there (2.5 or later).</span></li>' +
+                    '<li><span>Download the script and copy it there. It holds a private key: delete it after the installation. Download it again after changing the nodes.</span> <a class="btn btn-sm rt-needs-saved" id="rtScript" href="/api/routing/script?lang=' + aiLang() + '" download="jt-agent-lb.sh"><svg class="icon"><use href="#icon-download"/></svg>Download</a></li>' +
+                    '<li><span>Run it as root. It is a service of its own and leaves your haproxy.cfg alone.</span>' + rlCode(five ? 'bash jt-agent-lb.sh install --cert /root/agents.pem' : 'bash jt-agent-lb.sh install') + '</li>' +
+                    '<li><span>Press Apply below, then point one agent at HAProxy and check it before you move the others.</span></li></ol>');
+                h += rlStep(5, 'Apply and check', '', '<div class="rl-actions"><button class="btn btn-primary rt-needs-saved" id="rtApply" onclick="routingApply()"><svg class="icon"><use href="#icon-check"/></svg>Apply</button>' +
+                    '<button class="btn" id="rtCheck" onclick="routingStatus()"><svg class="icon"><use href="#icon-refresh"/></svg>Check again</button></div><div id="rtStatus"></div>');
+            }
+            box.innerHTML = h;
+            rtHint();
+            rtStatusDraw();
+        }
+
+        async function routingSave() {
+            rtRead();
+            const r = await apiTry('/routing', 'POST', rt.form);
+            const err = document.getElementById('rtError');
+            if (r.error) { err.innerHTML = '<div class="alert alert-error">' + escapeHtml(r.error) + '</div>'; return; }
+            showToast('Saved', 'success');
+            routingLoad();
+        }
+
+        async function routingDelete() {
+            if (!await showConfirm('Delete the rules and the control certificates? HAProxy keeps its last rules until “jt-agent-lb.sh uninstall” is run there.', true)) return;
+            const r = await apiTry('/routing', 'DELETE');
+            if (r.error) { showToast(r.error, 'error'); return; }
+            showToast('Deleted', 'success');
+            routingLoad();
+        }
+
+        async function routingApply() {
+            const four = rt.data.major < 5;
+            if (!await showConfirm(four ? 'Send the rules to HAProxy? Agents whose node changes connect again, which takes a few seconds.' : 'Send the rules to HAProxy? They apply to the next request of each agent.')) return;
+            const btn = document.getElementById('rtApply');
+            btn.disabled = true;
+            const r = await apiTry('/routing/apply', 'POST', { reconnect: four });
+            btn.disabled = false;
+            if (r.error) { showToast(r.error, 'error'); return; }
+            const bad = r.balancers.filter(b => !b.ok);
+            if (r.reconnect_error) showToast(r.reconnect_error, 'error');
+            if (bad.length) showToast(bad.map(b => b.error).join(' / '), 'error');
+            else showToast('Applied. Agents that change node: ' + r.moved.length, 'success');
+            routingStatus();
+        }
+
+        async function routingStatus() {
+            const box = document.getElementById('rtStatus');
+            if (!box) return;
+            box.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+            const r = await apiTry('/routing/status');
+            rt.status = r.error ? null : r;
+            rt.statusError = r.error || '';
+            rtStatusDraw();
+        }
+
+        function rtStatusDraw() {
+            const box = document.getElementById('rtStatus'), s = rt.status;
+            if (!box) return;
+            if (rt.statusError) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml(rt.statusError) + '</div>'; return; }
+            if (!s) return;
+            let h = '';
+            if (s.pending) h += '<div class="alert alert-warning">The rules or the groups of some agents changed since the last time. Press Apply.</div>';
+            if (s.fixed.length) h += '<div class="alert alert-warning"><b>These agents cannot go through HAProxy</b><div>They are registered with a fixed address, and the manager would see the address of HAProxy instead. Register them again with the address “any” first.</div><div data-noi18n>' + s.fixed.map(a => escapeHtml(a.id + ' ' + a.name)).join(', ') + '</div></div>';
+            h += '<table class="data-table rt-table" id="rtHapGrid"><thead><tr><th>HAProxy</th><th>State</th></tr></thead><tbody>' + s.balancers.map(b => '<tr><td data-noi18n>' + escapeHtml(b.address + ':' + b.port) + '</td><td>' +
+                (b.ok ? '<span class="arx-state ' + (b.current ? 'on">Up to date' : 'bad">Has other rules') + '</span>' : '<span class="arx-state bad">No answer</span> <span>' + escapeHtml(b.error) + '</span>') + '</td></tr>').join('') + '</tbody></table>';
+            if (s.nodes.length) h += '<table class="data-table rt-table" id="rtNodeGrid"><thead><tr><th>Node</th><th>Seen by HAProxy</th><th>Connections</th></tr></thead><tbody>' + s.nodes.map(n => '<tr><td data-noi18n><b>' + escapeHtml(n.node) + '</b></td><td>' + (n.up ? '<span class="arx-state on">Up</span>' : '<span class="arx-state bad">Down</span>') + '</td><td>' + Number(n.sessions).toLocaleString() + '</td></tr>').join('') + '</tbody></table>';
+            const four = rt.data.major < 5, up = {};
+            s.nodes.forEach(n => { up[n.node] = n.up; });
+            const state = a => {
+                if (a.fixed) return ['bad', 'Fixed address'];
+                if (a.status !== 'active') return ['off', 'Not connected'];
+                if (!four) return ['off', 'Not shown on 5.x'];
+                if (!a.node) return ['off', 'Node unknown'];
+                return a.node === a.want ? ['on', 'On its node'] : a['else'] === 'other' && up[a.want] === false ? ['off', 'On a spare node'] : ['bad', 'On another node'];
+            };
+            h += s.agents.length ? '<table class="data-table rt-table" id="rtAgentGrid"><thead><tr><th>Agent</th><th>Rule</th><th>Node wanted</th>' + (four ? '<th>Node now</th>' : '') + '<th>State</th></tr></thead><tbody>' + s.agents.slice(0, 500).map(a => { const x = state(a);
+                return '<tr><td data-noi18n>' + escapeHtml(a.id + ' ' + a.name) + '</td><td><span>' + (a.by === 'agent' ? 'Agent' : 'Group') + '</span>' + (a.by === 'group' ? ' <b data-noi18n>' + escapeHtml(a.target) + '</b>' : '') + '</td><td data-noi18n>' + escapeHtml(a.want) + '</td>' + (four ? '<td data-noi18n>' + escapeHtml(a.node || '-') + '</td>' : '') + '<td><span class="arx-state ' + x[0] + '">' + x[1] + '</span></td></tr>'; }).join('') + '</tbody></table>' +
+                (s.agents.length > 500 ? '<div class="arx-muted">Only the first 500 are listed.</div>' : '') : '<div class="arx-muted">No agent has a rule.</div>';
+            box.innerHTML = h;
+        }
+
         async function refreshNodes() {
+            if (document.getElementById('routingBox').style.display !== 'none') { routingLoad(); return; }
             const body = document.getElementById('nodesBody');
 
             // Clear cached data to force fresh load
@@ -4740,26 +4937,68 @@ HTML_TEMPLATE = '''
             if (b === '' || b === '—' || b === '…') return -1;
             const na = a.replace(/,/g, ''), nb = b.replace(/,/g, '');
             if (!versions && /^-?\\d+(\\.\\d+)?$/.test(na) && /^-?\\d+(\\.\\d+)?$/.test(nb)) return Number(na) - Number(nb);
-            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+            return jtCollator.compare(a, b);
         }
+        const jtCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });     // much faster than localeCompare in a sort
 
         function jtApplySort(table) {
             const st = jtSortState[table.dataset.jtsort || table.id];
             table.tHead.querySelectorAll('th.jt-auto').forEach(th => th.classList.remove('asc', 'desc'));
-            if (!st) return;
+            // a message row (searching, an error) has taken the place of the rows
+            if (table.jtLong && table.jtLong.drawn && !table.tBodies[0].querySelector('tr[data-noi18n]')) table.jtLong = null;
+            if (!st) { if (table.jtLong) jtSortLong(table, null); return; }
             const th = table.tHead.rows[table.tHead.rows.length - 1].cells[st.col];
             if (th) th.classList.add(st.dir);
             const versions = !!th && /version|版本|バージョン/i.test(th.title + ' ' + th.textContent);
+            if (table.jtLong) { jtSortLong(table, st, versions); return; }
             Array.from(table.tBodies).forEach(tb => {
                 const rows = Array.from(tb.rows);
                 if (rows.length < 2 || rows.some(r => r.cells.length === 1 && r.cells[0].colSpan > 1)) return;
+                const value = new Map(rows.map(r => [r, jtCellValue(r, st.col)]));
                 const sorted = rows.slice().sort((x, y) => {
-                    const c = jtCompare(jtCellValue(x, st.col), jtCellValue(y, st.col), versions);
+                    const c = jtCompare(value.get(x), value.get(y), versions);
                     return st.dir === 'desc' ? -c : c;
                 });
                 if (sorted.every((r, i) => r === rows[i])) return;   // already in order: no DOM change, no observer loop
                 sorted.forEach(r => tb.appendChild(r));
             });
+        }
+
+        // A table of thousands of rows: a part is drawn, the next part when the reader gets near its end (laying out
+        // 5,000 rows at once held the page for seconds). Sorting works on all rows, drawn or not.
+        const JT_PART = 300;
+        const jtMoreRows = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) jtMore(e.target.closest('table')); }), { rootMargin: '600px' });
+
+        function jtLongTable(table, rows, cells, html) {
+            table.jtLong = { rows: rows.map(cells), html: html, by: '', drawn: 0 };
+            table.tBodies[0].innerHTML = '';
+            jtApplySort(table);
+        }
+
+        function jtMore(table) {
+            const l = table && table.jtLong;
+            if (!l) return;
+            const body = table.tBodies[0], end = body.querySelector('tr.jt-more');
+            if (end) { jtMoreRows.unobserve(end); end.remove(); }
+            const upto = Math.min(l.rows.length, l.drawn + JT_PART);
+            // data-noi18n: what the hosts reported is never translated
+            body.insertAdjacentHTML('beforeend', l.rows.slice(l.drawn, upto).map(v => '<tr data-noi18n>' + l.html(v) + '</tr>').join(''));
+            l.drawn = upto;
+            if (upto < l.rows.length) {
+                body.insertAdjacentHTML('beforeend', '<tr class="jt-more"><td colspan="' + l.rows[0].length + '" style="text-align:center;color:var(--text-muted);">' +
+                    upto + ' of ' + l.rows.length + ' rows are drawn; more follow as you scroll.</td></tr>');
+                jtMoreRows.observe(body.lastElementChild);
+            }
+        }
+
+        function jtSortLong(table, st, versions) {
+            const l = table.jtLong, by = st ? st.col + st.dir : '';
+            if (l.drawn && l.by === by) return;
+            if (st) l.rows.sort((x, y) => { const c = jtCompare((x[st.col] || '').trim(), (y[st.col] || '').trim(), versions); return st.dir === 'desc' ? -c : c; });
+            l.by = by;
+            l.drawn = 0;
+            table.tBodies[0].innerHTML = '';
+            jtMore(table);
         }
 
         (function jtWatchTables() {
@@ -5953,7 +6192,7 @@ HTML_TEMPLATE = '''
         let configEditor = null;
         let currentConfigNode = null;
         let configEditMode = false;
-        let configContent = '';
+        let configContent = '', configSignature = '';
 
         async function showConfigModal(nodeName) {
             currentConfigNode = nodeName;
@@ -5972,6 +6211,7 @@ HTML_TEMPLATE = '''
             }
 
             configContent = result.content || '';
+            configSignature = result.signature || '';
             configEditor = null;
 
             const body = `
@@ -6159,7 +6399,7 @@ HTML_TEMPLATE = '''
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await api('/nodes/' + currentConfigNode + '/config', 'PUT', { content: content, dry_run: dryRun }).catch(() => null);
+            const result = await putText(api, '/nodes/' + currentConfigNode + '/config', { content: content, dry_run: dryRun }, configSignature).catch(() => null);
             if (dryRun && result && !result.error) {     // nothing was written: the text stays in the editor
                 resultDiv.innerHTML = '';
                 showToast(result.message, 'success');
@@ -6182,6 +6422,7 @@ HTML_TEMPLATE = '''
             }
 
             configContent = content;
+            configSignature = result.signature || '';
             let msg = '<span style="color:var(--success-4ade80);">Config saved successfully!</span>';
             if (result.backup_path) {
                 msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + escapeHtml(result.backup_path) + '</span>';
@@ -6194,6 +6435,7 @@ HTML_TEMPLATE = '''
 
         // ========== Email Alerts Management ==========
         let emailAlertsData = [];       // Current email alerts array
+        let emailAlertsSignature = '';
         let emailAlertsNodeName = '';   // Current node name
         let emailAlertsGlobal = {};     // Global email settings
         let emailAlertsGlobalConfigured = false;
@@ -6212,6 +6454,7 @@ HTML_TEMPLATE = '''
             }
 
             emailAlertsData = result.alerts || [];
+            emailAlertsSignature = result.signature || '';
             emailAlertsGlobal = result.global_email || {};
             emailAlertsGlobalConfigured = result.global_email_configured || false;
 
@@ -6432,19 +6675,26 @@ HTML_TEMPLATE = '''
 
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
-            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts }).catch(() => null);
+            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts, base: emailAlertsSignature }).catch(() => null);
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save</span>';
                 return;
             }
+            if (result.changed) { await emailAlertsAgain(result.error); return; }
             if (result.error) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">' + escapeHtml(result.error).replace(/\\n/g, '<br>') + '</span>';
                 return;
             }
 
             emailAlertsData = newAlerts;
+            emailAlertsSignature = result.signature || '';
             showToast('Email alert rule saved! Remember to restart services for changes to take effect.', 'success', 5000);
             renderEmailAlertsModal();
+        }
+
+        async function emailAlertsAgain(why) {
+            await showEmailAlertsModal(emailAlertsNodeName);
+            showToast(why, 'warning', 8000);
         }
 
         async function deleteEmailAlert(index) {
@@ -6459,13 +6709,15 @@ HTML_TEMPLATE = '''
             const newAlerts = emailAlertsData.filter((_, i) => i !== index);
 
             showToast('Deleting...', 'info');
-            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts }).catch(() => null);
+            const result = await api('/nodes/' + emailAlertsNodeName + '/email-alerts', 'PUT', { alerts: newAlerts, base: emailAlertsSignature }).catch(() => null);
+            if (result && result.changed) { await emailAlertsAgain(result.error); return; }
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to delete', 'error');
                 return;
             }
 
             emailAlertsData = newAlerts;
+            emailAlertsSignature = result.signature || '';
             showToast('Email alert rule deleted', 'success');
             renderEmailAlertsModal();
         }
@@ -6956,7 +7208,7 @@ HTML_TEMPLATE = '''
 
         // Group Config Editor
         let groupConfigEditor = null;
-        let groupConfigPath = '';
+        let groupConfigPath = '', groupConfigSignature = '';
         let currentConfigGroup = null;
 
         let groupConfigEditMode = false;
@@ -6974,6 +7226,7 @@ HTML_TEMPLATE = '''
             }
 
             groupConfigPath = result.path || '';
+            groupConfigSignature = result.signature || '';
             renderGroupAgentConfModal(groupName, result.content, groupConfigPath);
         }
 
@@ -7063,7 +7316,7 @@ HTML_TEMPLATE = '''
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await apiAnswer('/groups/' + encodeURIComponent(currentConfigGroup) + '/config', 'PUT', { content: content, dry_run: dryRun });
+            const result = await putText(apiAnswer, '/groups/' + encodeURIComponent(currentConfigGroup) + '/config', { content: content, dry_run: dryRun }, groupConfigSignature);
 
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save config</span>';
@@ -7082,6 +7335,7 @@ HTML_TEMPLATE = '''
                 return;
             }
 
+            groupConfigSignature = result.signature || '';
             let msg = '<span style="color:var(--success-4ade80);">Config saved successfully!</span>';
             if (result.backup_path) {
                 msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + escapeHtml(result.backup_path) + '</span>';
@@ -8504,16 +8758,16 @@ HTML_TEMPLATE = '''
                 document.getElementById('modalBody').innerHTML = '<div class="alert alert-error">' + escapeHtml((data && data.error) || 'Failed to load the list') + '</div>';
                 return;
             }
-            editCdbText(name, data.content || '');
+            editCdbText(name, data.content || '', data.signature);
         }
 
-        function editCdbText(filename, content) {
+        function editCdbText(filename, content, signature) {
             const isNew = !filename;
             const body =
                 '<p style="color:var(--text-muted);font-size:12px;margin-bottom:10px;">Each line holds one <code>key:value</code> pair. The ruleset must be reloaded before changes take effect.</p>' +
                 '<div style="margin-bottom:10px;">Name <input type="text" id="cdbName" value="' + escapeHtml(filename || '') + '"' +
                 (isNew ? '' : ' readonly') + ' style="width:280px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;"></div>' +
-                '<textarea id="cdbContent" style="width:100%;height:45vh;background:var(--sunken);color:var(--text);border:1px solid var(--border-1a3a6e);border-radius:4px;padding:10px;font-family:monospace;font-size:12px;">' +
+                '<textarea id="cdbContent" data-signature="' + escapeHtml(signature || '') + '" style="width:100%;height:45vh;background:var(--sunken);color:var(--text);border:1px solid var(--border-1a3a6e);border-radius:4px;padding:10px;font-family:monospace;font-size:12px;">' +
                 escapeHtml(content) + '</textarea>' +
                 '<div id="cdbSaveResult" style="margin-top:10px;"></div>';
             showModal(isNew ? 'New CDB List' : 'CDB List - ' + filename, body,
@@ -8531,7 +8785,7 @@ HTML_TEMPLATE = '''
             }
             if (target.dataset.busy) return;
             target.dataset.busy = '1';
-            const result = await apiTry('/lists/file', 'PUT', { filename: name, content: content, create: !document.getElementById('cdbName').readOnly });
+            const result = await putText(apiTry, '/lists/file', { filename: name, content: content, create: !document.getElementById('cdbName').readOnly }, document.getElementById('cdbContent').dataset.signature, true);
             delete target.dataset.busy;
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Save failed') + '</div>';
@@ -8729,13 +8983,9 @@ HTML_TEMPLATE = '''
                     '" style="text-align:center;color:var(--text-muted);padding:30px;">Nothing in the inventory matched.</td></tr>';
                 return;
             }
-            body.innerHTML = inventoryRows.map(r =>
-                '<tr><td><span style="color:var(--info-0dcaf0);">' + escapeHtml(r.agent_id) + '</span></td><td>' +
-                escapeHtml(r.agent_name || '') + '</td>' +
-                inventoryColumns.map(c => {
-                    const v = invCell(r, c);
-                    return '<td>' + escapeHtml(v === undefined || v === null ? '' : String(v)) + '</td>';
-                }).join('') + '</tr>').join('');
+            jtLongTable(document.getElementById('invTable'), inventoryRows,
+                r => [r.agent_id, r.agent_name].concat(inventoryColumns.map(c => invCell(r, c))).map(v => v === undefined || v === null ? '' : String(v)),
+                v => v.map((x, i) => '<td>' + (i ? escapeHtml(x) : '<span style="color:var(--info-0dcaf0);">' + escapeHtml(x) + '</span>') + '</td>').join(''));
         }
 
         // The manifests are bilingual. Pick the reader's language rather than always
@@ -10722,6 +10972,15 @@ HTML_TEMPLATE = '''
             return yes;
         }
 
+        // Saves a text that was opened with the signature base. When somebody else saved it meanwhile, the reader decides.
+        async function putText(call, path, body, base, noCopy) {
+            const r = await call(path, 'PUT', Object.assign({ base: base }, body));
+            if (!r || !r.changed) return r;
+            if (!await askOver('Someone else changed this file after you opened it. Replace their version with yours?' +
+                (noCopy ? '' : ' A copy of theirs is kept in the backup folder.'))) return r;
+            return await call(path, 'PUT', body);
+        }
+
         async function installPack(packId, force, localOnly) {
             if (packBusy([packId])) return;
             if (!force && !localOnly && !await showConfirm('Install pack "' + packId + '"? Files are backed up and rolled back if the ruleset fails to validate.')) return;
@@ -10995,6 +11254,7 @@ HTML_TEMPLATE = '''
         const PP_SEV = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 
         function ppPri(p) { return '<span class="pp-pri pp-p' + p + '">P' + p + '</span>'; }
+        function ppPorts(r) { return (r.ports || []).length ? '<span class="pp-exp" title="A program of this package listens on the network">' + escapeHtml('Port ' + r.ports.slice(0, 3).join(', ') + (r.ports.length > 3 ? ' +' + (r.ports.length - 3) : '')) + '</span>' : ''; }
         function ppDay(t) { return t ? aiTime(t).slice(0, 10) : ''; }
         function ppSev(r) {
             const cls = r.severity === 'Critical' ? 'high' : (r.severity === 'High' ? 'medium' : 'low');
@@ -11032,6 +11292,7 @@ HTML_TEMPLATE = '''
                 if (f === 'overdue' && !r.overdue) return false;
                 if (f === 'kev' && !(r.kev || []).length) return false;
                 if (f === 'exposed' && !r.exposed) return false;
+                if (f === 'listens' && !(r.ports || []).length) return false;
                 if (f === 'esm' && !r.esm) return false;
                 if (['1', '2', '3', '4'].indexOf(f) >= 0 && String(r.priority) !== f) return false;
                 return !q || (r.agent || '').toLowerCase().indexOf(q) >= 0 || (r.package || '').toLowerCase().indexOf(q) >= 0 || r.agent_id === q;
@@ -11041,7 +11302,7 @@ HTML_TEMPLATE = '''
         function drawAIPatch() {
             const box = document.getElementById('aiContent');
             const d = aiPatch, s = d.summary || {}, m = d.meta || {}, bp = s.by_priority || {}, sla = d.sla || {};
-            const lead = '<div class="alert alert-info"><b>Patch plan.</b> <span>Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).</span></div>';
+            const lead = '<div class="alert alert-info"><b>Patch plan.</b> <span>Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host or in a program that listens on the network, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).</span></div>';
             if (!m.refreshed) {
                 box.innerHTML = lead + '<div class="alert alert-warning">' + (d.indexer ? 'No plan yet.' : 'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.') + '</div>' +
                     (d.indexer ? '<button class="btn btn-primary" onclick="renderAIPatch(true)"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh plan</button>' :
@@ -11049,8 +11310,8 @@ HTML_TEMPLATE = '''
                 return;
             }
             const kpis = '<div class="arx-kpis">' +
-                arxKpi('k-now', bp['1'] || 0, 'Priority 1', 'KEV, or Critical on an exposed host · ' + sla['1'] + ' days', 'shield') +
-                arxKpi('k-quar', bp['2'] || 0, 'Priority 2', 'Critical, or High on an exposed host · ' + sla['2'] + ' days', 'shield') +
+                arxKpi('k-now', bp['1'] || 0, 'Priority 1', 'KEV, or Critical on an exposed host or in a listening program · ' + sla['1'] + ' days', 'shield') +
+                arxKpi('k-quar', bp['2'] || 0, 'Priority 2', 'Critical, or High on an exposed host or in a listening program · ' + sla['2'] + ' days', 'shield') +
                 arxKpi('k-blk', (bp['3'] || 0) + (bp['4'] || 0), 'Priority 3 and 4', 'High · ' + sla['3'] + ' days; the rest · ' + sla['4'] + ' days', 'package') +
                 arxKpi('k-now', s.overdue || 0, 'Overdue', 'past the days of their priority', 'clock') +
                 arxKpi('k-ai', s.agents || 0, 'Hosts to update', (s.open || 0) + ' packages', 'server') +
@@ -11058,7 +11319,7 @@ HTML_TEMPLATE = '''
             const opt = (v, t) => '<option value="' + v + '"' + (aiPatchFilter.p === v ? ' selected' : '') + '>' + t + '</option>';
             const tools = '<div class="pp-tools">' +
                 '<select id="ppFilter" onchange="aiPatchFilter.p=this.value;ppDrawGrid()">' + opt('', 'All priorities') + opt('1', 'Priority 1') + opt('2', 'Priority 2') +
-                opt('3', 'Priority 3') + opt('4', 'Priority 4') + opt('overdue', 'Overdue') + opt('kev', 'On CISA KEV') + opt('exposed', 'Exposed hosts') + opt('esm', 'Needs Ubuntu Pro') + '</select>' +
+                opt('3', 'Priority 3') + opt('4', 'Priority 4') + opt('overdue', 'Overdue') + opt('kev', 'On CISA KEV') + opt('exposed', 'Exposed hosts') + opt('listens', 'Listening programs') + opt('esm', 'Needs Ubuntu Pro') + '</select>' +
                 '<input type="text" id="ppSearch" placeholder="Agent or package" value="' + escapeHtml(aiPatchFilter.q) + '" oninput="aiPatchFilter.q=this.value;ppDrawGrid()">' +
                 '<button class="btn btn-primary btn-sm" onclick="renderAIPatch(true)"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh plan</button>' +
                 '<button class="btn btn-secondary btn-sm" onclick="ppSettings()"><svg class="icon"><use href="#icon-settings"/></svg>Exposed hosts and days</button>' +
@@ -11089,7 +11350,7 @@ HTML_TEMPLATE = '''
                 { key: 'p', label: 'Priority', sort: r => r.priority * 10 + (r.overdue ? 0 : 1), cell: r => ppPri(r.priority) },
                 { key: 'due', label: 'Due', sort: r => r.due || 0, cell: r => '<span class="' + (r.overdue ? 'pp-late' : '') + '">' + ppDay(r.due) + (r.overdue ? ' · Overdue' : '') + '</span>' },
                 { key: 'agent', label: 'Agent', sort: r => r.agent, cell: r => escapeHtml(r.agent) + (r.exposed ? '<span class="pp-exp">Exposed</span>' : '') },
-                { key: 'pkg', label: 'Package', sort: r => r.package, cell: r => escapeHtml(r.package) },
+                { key: 'pkg', label: 'Package', sort: r => r.package, cell: r => escapeHtml(r.package) + ppPorts(r) },
                 { key: 'ver', label: 'Installed', sort: r => r.version, cell: r => '<code>' + escapeHtml(r.version) + '</code>' },
                 { key: 'fix', label: 'Fixed in', sort: r => r.target, cell: r => '<code>' + escapeHtml((r.inclusive ? '> ' : '') + r.target) + '</code>' + (r.esm ? '<span class="pp-exp" title="Published only in Ubuntu Pro (ESM)">Ubuntu Pro</span>' : '') },
                 { key: 'cves', label: 'CVEs', sort: r => r.cves, cell: r => String(r.cves) + ((r.kev || []).length ? '<span class="pp-kev">KEV</span>' : '') },
@@ -11103,14 +11364,17 @@ HTML_TEMPLATE = '''
             const r = ((aiPatch && aiPatch.items) || []).find(x => x.key.replace(/'/g, '') === key);
             if (!r) return;
             const kev = r.kev || [];
+            const net = (r.ports || []).length > 0;
             const why = kev.length ? 'On CISA KEV (exploited in the wild): ' + kev.join(', ')
-                : (r.severity === 'Critical' ? (r.exposed ? 'Critical on an exposed host' : 'Critical') : (r.severity === 'High' ? (r.exposed ? 'High on an exposed host' : 'High') : 'Medium or lower'));
+                : (r.severity === 'Critical' ? (r.exposed ? 'Critical on an exposed host' : net ? 'Critical in a program that listens on the network' : 'Critical')
+                    : (r.severity === 'High' ? (r.exposed ? 'High on an exposed host' : net ? 'High in a program that listens on the network' : 'High') : 'Medium or lower'));
             const kv = (k, v) => '<tr><td style="white-space:nowrap;color:var(--text-muted);padding-right:14px;">' + escapeHtml(k) + '</td><td>' + v + '</td></tr>';
             const cves = (r.cve_ids || []).map(c => '<code class="' + (kev.indexOf(c) >= 0 ? 'kev' : '') + '">' + escapeHtml(c) + '</code>').join('');
             const body = '<table class="kv-table">' +
                 kv('Agent', escapeHtml(r.agent + ' (' + r.agent_id + ')') + (r.exposed ? '<span class="pp-exp">Exposed</span>' : '')) +
                 kv('Operating system', escapeHtml(r.os || '-')) +
                 kv('Package', escapeHtml(r.package) + ' <span class="arx-muted">' + escapeHtml(r.type || '') + '</span>') +
+                (net ? kv('Listens on', escapeHtml(r.ports.join(', '))) : '') +
                 kv('Installed', '<code>' + escapeHtml(r.version) + '</code>') +
                 kv('Fixed in', '<code>' + escapeHtml((r.inclusive ? '> ' : '') + r.target) + '</code>' + (r.esm ? ' <span class="arx-muted">Published only in Ubuntu Pro (ESM)</span>' : '')) +
                 kv('Priority', ppPri(r.priority) + ' ' + escapeHtml(why)) +
@@ -11152,8 +11416,8 @@ HTML_TEMPLATE = '''
             const rows = ppRows();
             if (!rows.length) { showToast('Nothing to export', 'warning'); return; }
             const esc = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
-            const head = ['priority', 'due', 'overdue', 'agent', 'agent_id', 'exposed', 'package', 'type', 'installed', 'fixed_in', 'cves', 'kev', 'severity', 'score', 'command'];
-            const lines = [head.join(',')].concat(rows.map(r => [r.priority, ppDay(r.due), r.overdue ? 'yes' : '', r.agent, r.agent_id, r.exposed ? 'yes' : '',
+            const head = ['priority', 'due', 'overdue', 'agent', 'agent_id', 'exposed', 'ports', 'package', 'type', 'installed', 'fixed_in', 'cves', 'kev', 'severity', 'score', 'command'];
+            const lines = [head.join(',')].concat(rows.map(r => [r.priority, ppDay(r.due), r.overdue ? 'yes' : '', r.agent, r.agent_id, r.exposed ? 'yes' : '', (r.ports || []).join(' '),
                 r.package, r.type, r.version, (r.inclusive ? '> ' : '') + r.target, r.cves, (r.kev || []).join(' '), r.severity, r.score, r.command].map(esc).join(',')));
             const blob = new Blob([lines.join(String.fromCharCode(10))], { type: 'text/csv' });
             const link = document.createElement('a');
@@ -11393,7 +11657,7 @@ HTML_TEMPLATE = '''
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
                 '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
-                caseWorkHtml(c, d.work, aiCaseMe) +
+                caseWorkHtml(c, d.work, aiCaseMe) + casePastHtml(d.past || []) +
                 (c.note ? '<h4 class="pack-h">Notes from the AI chat</h4><div class="aic"><div class="ai-bubble ai-bot" style="max-width:none;">' + (window.aicMarkdown || aiMarkdown)(c.note) + '</div></div>' : '') +
                 ((c.members || []).length ? '<h4 class="pack-h">What these incidents have in common</h4>' +
                 '<p class="pack-lead">Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.</p>' +
@@ -11651,7 +11915,8 @@ HTML_TEMPLATE = '''
             many_failures: 'Far more failed logins than on any day before', returned: 'First login after two weeks without one',
             odd_hour: 'Login at an hour this account never used', new_source: 'Login from an internal address it never used',
             new_account: 'An account never used from this address', new_host: 'Login on a host it never used',
-            new_network: 'Login from an outside network it never used', new_program: 'Ran a program with sudo for the first time' };
+            new_network: 'Login from an outside network it never used', new_program: 'Ran a program with sudo for the first time',
+            many_files: 'Read far more confidential files in 7 days than in the week before' };
 
         function socNoIndexer(lead) {
             return lead + '<div class="alert alert-warning">This reads the indexer: set up the read-only indexer connection under Settings first.</div>' + socSettingsBtn();
@@ -11734,7 +11999,7 @@ HTML_TEMPLATE = '''
         }
 
         function behNormal(i, k) {
-            const r = aiBehavior.rows[i], f = r.findings[k], one = ['many_hosts', 'many_failures', 'odd_hour', 'returned'].indexOf(f.code) >= 0;
+            const r = aiBehavior.rows[i], f = r.findings[k], one = ['many_hosts', 'many_failures', 'many_files', 'odd_hour', 'returned'].indexOf(f.code) >= 0;
             showModal('This is normal', '<div class="pp-form"><p><b>' + (BEH_WHAT[f.code] || f.code) + '</b> <span data-noi18n>' + escapeHtml(r.name) + '</span></p>' +
                 '<p class="pack-lead">It is not shown and not counted in the scores until the days are over.</p><div class="soc-form">' +
                 (one ? '' : '<label for="behValue">What</label><select id="behValue"><option value="">All values of this kind</option>' + f.values.map((v, n) => '<option value="' + escapeHtml(v) + '"' + (n === 0 ? ' selected' : '') + ' data-noi18n>' + escapeHtml(v) + '</option>').join('') + '</select>') +
@@ -12630,6 +12895,21 @@ HTML_TEMPLATE = '''
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
             showAICase(r.id);
             loadAICases();
+        }
+
+        // What people decided about cases like this one (ai_past)
+        function casePastHtml(rows) {
+            if (!rows.length) return '';
+            const why = p => (p.same_incident.length ? ['<span>Same rule on the same agent</span>'] : []).concat(p.same_rules.length ? ['<span>Same rule on another agent</span>'] : [],
+                p.same_entities.map(e => '<span class="ai-chip" data-noi18n>' + escapeHtml(e.slice(e.indexOf(':') + 1).slice(0, 80)) + '</span>')).join(' ');
+            return '<h4 class="pack-h">Similar cases closed earlier</h4><p class="pack-lead">What people decided then, to compare with. Cases closed automatically are not listed.</p>' +
+                aiGrid('aiCasePast', [
+                    { key: 'id', label: 'Case', cls: 'ai-nowrap', sort: p => p.id, cell: p => '<button class="btn btn-sm btn-secondary" onclick="showAICase(' + Number(p.id) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>#' + Number(p.id) + '</span></button>' },
+                    { key: 'result', label: 'Result', cls: 'ai-nowrap', sort: p => p.result, cell: p => CASE_RESULT[p.result] || '-' },
+                    { key: 'reason', label: 'Reason', sort: p => p.reason, cell: p => '<span data-noi18n>' + escapeHtml(p.reason) + '</span>' },
+                    { key: 'why', label: 'In common', sort: p => p.same_entities.length, cell: why },
+                    { key: 'closed', label: 'Closed', cls: 'ai-nowrap', sort: p => p.closed || 0, cell: p => escapeHtml(aiTime(p.closed)) + '<div class="arx-muted" data-noi18n>' + escapeHtml(p.by) + '</div>' },
+                ], rows, '');
         }
 
         function caseWorkHtml(c, w, me) {
@@ -14988,6 +15268,62 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'Agent routing': 'agent 分流',
+      'Choose the node each group or agent connects to, through HAProxy': '透過 HAProxy 指定每個群組或 agent 要連線的節點',
+      'Agents connect to HAProxy, and HAProxy passes each one to the node chosen here. This page writes the rules; HAProxy keeps working when jt-wazuh-mgr is stopped.': 'agent 連到 HAProxy，再由 HAProxy 轉到這裡指定的節點。這個畫面負責設定規則；即使 jt-wazuh-mgr 停止，HAProxy 仍會繼續運作。',
+      'The chosen node': '指定的節點',
+      'On 5.x the agent is only known after TLS is opened, so HAProxy needs a certificate that the agents trust.': '5.x 要先解開 TLS 才能辨識 agent，所以 HAProxy 需要一張 agent 信任的憑證。',
+      'This needs a cluster with at least two nodes.': '需要至少兩個節點的叢集。',
+      'The address HAProxy uses for each node.': 'HAProxy 連到各節點使用的位址。',
+      'Name in its certificate': '憑證上的名稱',
+      'New agents register at': '新 agent 註冊到',
+      'Which node': '連到哪個節點',
+      'A rule for one agent comes before every group. An agent in several groups follows the first group in the list. Agents without a rule go to the node with the fewest connections.': '單台 agent 的規則優先於群組。屬於多個群組的 agent 依清單中最前面的群組。沒有規則的 agent 會連到連線數最少的節點。',
+      'Group or agent': '群組或 agent',
+      'While the node is down': '節點故障時',
+      'Use another node': '改連其他節點',
+      'Do not connect': '不連線',
+      'No rule yet': '還沒有規則',
+      'Add a rule': '新增規則',
+      '“Do not connect”: the agent waits and keeps a limited number of records. A long outage loses the rest.': '「不連線」：agent 會等待並暫存有限的記錄，故障太久時其餘記錄會遺失。',
+      'HAProxy servers': 'HAProxy 伺服器',
+      'One is enough to try it. With only one, every agent is cut off when it stops; use two with a shared address in production.': '試用時一台就夠。只有一台時，它一停止所有 agent 都會斷線；正式環境請用兩台並共用一個位址。',
+      'Control port': '控制用連接埠',
+      'Add a server': '新增伺服器',
+      'Not saved yet': '尚未儲存',
+      'Install it on each HAProxy server': '安裝到每台 HAProxy 伺服器',
+      'Install the haproxy package there (2.5 or later).': '在該主機安裝 haproxy 套件（2.5 以上）。',
+      'Download the script and copy it there. It holds a private key: delete it after the installation. Download it again after changing the nodes.': '下載腳本並複製到該主機。檔案內含私密金鑰，安裝後請刪除。更改節點後要重新下載。',
+      'Run it as root. It is a service of its own and leaves your haproxy.cfg alone.': '以 root 執行。它是獨立的服務，不會更動你的 haproxy.cfg。',
+      'Press Apply below, then point one agent at HAProxy and check it before you move the others.': '按下方的「套用」，先把一台 agent 改連 HAProxy，確認正常後再改其他的。',
+      'Apply and check': '套用與檢查',
+      'Delete the rules and the control certificates? HAProxy keeps its last rules until “jt-agent-lb.sh uninstall” is run there.': '要刪除規則與控制用憑證嗎？HAProxy 會繼續使用最後的規則，直到在該主機執行「jt-agent-lb.sh uninstall」。',
+      'Send the rules to HAProxy? Agents whose node changes connect again, which takes a few seconds.': '要把規則送到 HAProxy 嗎？更換節點的 agent 會重新連線，約需幾秒。',
+      'Send the rules to HAProxy? They apply to the next request of each agent.': '要把規則送到 HAProxy 嗎？每台 agent 的下一次請求就會套用。',
+      'The rules or the groups of some agents changed since the last time. Press Apply.': '上次套用後，規則或部分 agent 的群組有變更，請按「套用」。',
+      'These agents cannot go through HAProxy': '這些 agent 無法經過 HAProxy',
+      'They are registered with a fixed address, and the manager would see the address of HAProxy instead. Register them again with the address “any” first.': '它們以固定位址註冊，而 manager 看到的會是 HAProxy 的位址。請先改用「any」位址重新註冊。',
+      'Has other rules': '規則不同',
+      'No answer': '沒有回應',
+      'Seen by HAProxy': 'HAProxy 偵測結果',
+      'Fixed address': '固定位址',
+      'Not shown on 5.x': '5.x 無法顯示',
+      'Node unknown': '節點不明',
+      'On its node': '在指定節點',
+      'On a spare node': '在備援節點',
+      'On another node': '在其他節點',
+      'Node wanted': '指定節點',
+      'Node now': '目前節點',
+      'No agent has a rule.': '沒有 agent 適用任何規則。',
+      'Only the first 500 are listed.': '只列出前 500 筆。',
+      'There is no such agent': '沒有這台 agent',
+      'There is no such group': '沒有這個群組',
+      'There is already a rule for it': '已經有這個對象的規則',
+      'Your Wazuh user may not change the cluster configuration': '你的 Wazuh 帳號沒有變更叢集設定的權限',
+      'Save the rules first': '請先儲存規則',
+      'At least two nodes are needed': '至少需要兩個節點',
+      'The same HAProxy is listed twice': '同一台 HAProxy 重複列出',
+      'Move up': '上移',
       // agents, groups and users
       'The group \'default\' cannot be renamed': '不能重新命名群組「default」',
       'A WPK file must be selected': '必須選擇 WPK 檔案',
@@ -16266,6 +16602,7 @@ _I18N_SCRIPT = r"""
       'Event logs, shell history or audit records removed. Ordinary deleted files are left out.': '事件記錄、指令歷史或稽核記錄被清除。一般的檔案刪除不算。',
       'Every login from there on, usual or not. It shows where it could have gone, not that one person did all of it.': '從那裡開始的每一次登入，不論平常與否。這表示它可能去過哪裡，不代表全是同一個人做的。',
       'Far more failed logins than on any day before': '登入失敗次數遠多於之前任何一天',
+      'Read far more confidential files in 7 days than in the week before': '7 天內讀取的機密檔案遠多於前一週',
       'First login after two weeks without one': '兩週沒登入後第一次登入',
       'Follow': '追蹤',
       'Follow an address, account or host': '追蹤位址、帳號或主機',
@@ -16491,7 +16828,6 @@ _I18N_SCRIPT = r"""
       'Show the ones marked as right': '顯示已標示為正確的規則',
       'Alerts in 7 days': '7 天內的告警',
       'Share of attention': '注意力占比',
-      'In common': '共同點',
       'Marked as right': '已標示為正確',
       'No rule fires often enough to be tuned.': '沒有規則頻繁到需要調校。',
       'A case with this rule is open. Finish the case first.': '有一個包含這條規則的案件尚未結案。請先處理完該案件。',
@@ -16707,7 +17043,7 @@ _I18N_SCRIPT = r"""
       'This finding is no longer there': '這項發現已不存在',
       'Reading the vulnerability state...': '讀取弱點狀態中…',
       'Patch plan.': '修補計畫。',
-      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh 找到有弱點、而且已經有修正版的套件，每台主機每個套件一列，依該更新的順序排列：在 CISA「已知被利用弱點」清單上的 CVE，或對外主機上的嚴重弱點優先。每一列都有要升到的版本與要執行的指令；這裡不會安裝任何東西。更新後，該列會在下一次重新整理（每小時，代理程式送出新的套件清單後）移到「已更新」。',
+      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host or in a program that listens on the network, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh 找到有弱點、而且已經有修正版的套件，每台主機每個套件一列，依該更新的順序排列：在 CISA「已知被利用弱點」清單上的 CVE，對外主機或監聽網路的程式中的嚴重弱點優先。每一列都有要升到的版本與要執行的指令；這裡不會安裝任何東西。更新後，該列會在下一次重新整理（每小時，代理程式送出新的套件清單後）移到「已更新」。',
       'No plan yet.': '還沒有修補計畫。',
       'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.': '修補計畫讀取 indexer 裡的弱點狀態：請先在「設定」設定唯讀的 indexer 連線。',
       'Refresh plan': '重新整理計畫',
@@ -16741,6 +17077,21 @@ _I18N_SCRIPT = r"""
       'Hosts that face the internet (the reverse proxy, mail servers, a VPN gateway) get their Critical and High updates one priority earlier. Agent names, agent IDs or agent groups, one per line.': '對外的主機（反向代理、郵件伺服器、VPN 閘道）的嚴重與高風險更新會提前一個優先等級。每行一個代理程式名稱、代理程式 ID 或代理程式群組。',
       'Days to update after a row first appears, per priority.': '各優先等級從項目首次出現起，要在幾天內更新。',
       'Critical on an exposed host': '對外主機上的嚴重弱點',
+      'Critical in a program that listens on the network': '監聽網路的程式中的嚴重弱點',
+      'High in a program that listens on the network': '監聽網路的程式中的高風險弱點',
+      'Listening programs': '監聽網路的程式',
+      'Similar cases closed earlier': '過去結案的相似案件',
+      'What people decided then, to compare with. Cases closed automatically are not listed.': '當時由人做出的判斷，可供比對。系統自動結案的不列出。',
+      'Same rule on the same agent': '同一規則、同一台 agent',
+      'Same rule on another agent': '同一規則、不同 agent',
+      'In common': '共同點',
+      'Someone else changed this file after you opened it. Nothing was saved.': '其他人在您開啟之後改過這個檔案，因此沒有儲存。',
+      'Error: Someone else changed this file after you opened it. Nothing was saved.': '錯誤：其他人在您開啟之後改過這個檔案，因此沒有儲存。',
+      'Someone else changed this file after you opened it. Replace their version with yours? A copy of theirs is kept in the backup folder.': '其他人在您開啟之後改過這個檔案。要用您的內容取代嗎？對方的版本會保留一份在備份資料夾。',
+      'Someone else changed this file after you opened it. Replace their version with yours?': '其他人在您開啟之後改過這個檔案。要用您的內容取代嗎？',
+      'Someone else changed the e-mail alert rules after you opened them. Nothing was saved; the current rules are shown now.': '其他人在您開啟之後改過電子郵件告警規則，因此沒有儲存。現在顯示的是目前的規則。',
+      'Listens on': '監聽連接埠',
+      'A program of this package listens on the network': '此套件的程式正在監聽網路',
       'High on an exposed host': '對外主機上的高風險弱點',
       'Medium or lower': '中等或更低',
       'Wazuh 4.x packs': 'Wazuh 4.x 套件',
@@ -17413,6 +17764,62 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'Agent routing': 'agent の振り分け',
+      'Choose the node each group or agent connects to, through HAProxy': 'グループや agent ごとの接続先ノードを HAProxy で指定します',
+      'Agents connect to HAProxy, and HAProxy passes each one to the node chosen here. This page writes the rules; HAProxy keeps working when jt-wazuh-mgr is stopped.': 'agent は HAProxy に接続し、HAProxy がここで選んだノードへ渡します。この画面はルールを設定するだけで、jt-wazuh-mgr が停止しても HAProxy は動作を続けます。',
+      'The chosen node': '選んだノード',
+      'On 5.x the agent is only known after TLS is opened, so HAProxy needs a certificate that the agents trust.': '5.x では TLS を復号しないと agent を識別できないため、HAProxy には agent が信頼する証明書が必要です。',
+      'This needs a cluster with at least two nodes.': '2 台以上のノードを持つクラスターが必要です。',
+      'The address HAProxy uses for each node.': 'HAProxy が各ノードへの接続に使うアドレスです。',
+      'Name in its certificate': '証明書の名前',
+      'New agents register at': '新しい agent の登録先',
+      'Which node': '接続先ノード',
+      'A rule for one agent comes before every group. An agent in several groups follows the first group in the list. Agents without a rule go to the node with the fewest connections.': '個別の agent のルールはグループより優先されます。複数のグループに属する agent は、一覧で最も上のグループに従います。ルールのない agent は接続数が最も少ないノードに接続します。',
+      'Group or agent': 'グループまたは agent',
+      'While the node is down': 'ノード停止時',
+      'Use another node': '別のノードを使う',
+      'Do not connect': '接続しない',
+      'No rule yet': 'ルールはまだありません',
+      'Add a rule': 'ルールを追加',
+      '“Do not connect”: the agent waits and keeps a limited number of records. A long outage loses the rest.': '「接続しない」：agent は待機し、限られた数のログだけを保持します。停止が長引くと残りは失われます。',
+      'HAProxy servers': 'HAProxy サーバー',
+      'One is enough to try it. With only one, every agent is cut off when it stops; use two with a shared address in production.': '試すだけなら 1 台で十分です。1 台だけでは停止時にすべての agent が切断されるため、本番環境では共有アドレスを持つ 2 台を使用してください。',
+      'Control port': '制御ポート',
+      'Add a server': 'サーバーを追加',
+      'Not saved yet': 'まだ保存されていません',
+      'Install it on each HAProxy server': '各 HAProxy サーバーにインストール',
+      'Install the haproxy package there (2.5 or later).': 'そのホストに haproxy パッケージ（2.5 以降）をインストールします。',
+      'Download the script and copy it there. It holds a private key: delete it after the installation. Download it again after changing the nodes.': 'スクリプトをダウンロードしてそのホストにコピーします。秘密鍵を含むため、インストール後に削除してください。ノードを変更したら再度ダウンロードします。',
+      'Run it as root. It is a service of its own and leaves your haproxy.cfg alone.': 'root で実行します。独立したサービスとして動作し、既存の haproxy.cfg は変更しません。',
+      'Press Apply below, then point one agent at HAProxy and check it before you move the others.': '下の「適用」を押し、まず 1 台の agent だけを HAProxy に向けて確認してから、残りを移してください。',
+      'Apply and check': '適用と確認',
+      'Delete the rules and the control certificates? HAProxy keeps its last rules until “jt-agent-lb.sh uninstall” is run there.': 'ルールと制御用の証明書を削除しますか？ HAProxy は、そのホストで「jt-agent-lb.sh uninstall」を実行するまで最後のルールを使い続けます。',
+      'Send the rules to HAProxy? Agents whose node changes connect again, which takes a few seconds.': 'ルールを HAProxy に送信しますか？ ノードが変わる agent は再接続します（数秒かかります）。',
+      'Send the rules to HAProxy? They apply to the next request of each agent.': 'ルールを HAProxy に送信しますか？ 各 agent の次のリクエストから適用されます。',
+      'The rules or the groups of some agents changed since the last time. Press Apply.': '前回の適用後に、ルールまたは一部の agent のグループが変わりました。「適用」を押してください。',
+      'These agents cannot go through HAProxy': 'これらの agent は HAProxy を経由できません',
+      'They are registered with a fixed address, and the manager would see the address of HAProxy instead. Register them again with the address “any” first.': '固定アドレスで登録されていますが、manager から見えるのは HAProxy のアドレスです。先にアドレス「any」で登録し直してください。',
+      'Has other rules': 'ルールが異なります',
+      'No answer': '応答なし',
+      'Seen by HAProxy': 'HAProxy から見た状態',
+      'Fixed address': '固定アドレス',
+      'Not shown on 5.x': '5.x では表示できません',
+      'Node unknown': 'ノード不明',
+      'On its node': '指定のノードに接続中',
+      'On a spare node': '予備のノードに接続中',
+      'On another node': '別のノードに接続中',
+      'Node wanted': '指定ノード',
+      'Node now': '現在のノード',
+      'No agent has a rule.': 'ルールが適用される agent はありません。',
+      'Only the first 500 are listed.': '最初の 500 件だけを表示しています。',
+      'There is no such agent': '該当する agent がありません',
+      'There is no such group': '該当するグループがありません',
+      'There is already a rule for it': 'その対象のルールはすでにあります',
+      'Your Wazuh user may not change the cluster configuration': 'お使いの Wazuh ユーザーにはクラスター設定を変更する権限がありません',
+      'Save the rules first': '先にルールを保存してください',
+      'At least two nodes are needed': '2 台以上のノードが必要です',
+      'The same HAProxy is listed twice': '同じ HAProxy が 2 回指定されています',
+      'Move up': '上へ移動',
       // agents, groups and users
       'The group \'default\' cannot be renamed': 'グループ「default」の名前は変更できません',
       'A WPK file must be selected': 'WPK ファイルを選択してください',
@@ -18672,6 +19079,7 @@ _I18N_SCRIPT = r"""
       'Event logs, shell history or audit records removed. Ordinary deleted files are left out.': 'イベントログ、シェル履歴、監査記録の消去。通常のファイル削除は含みません。',
       'Every login from there on, usual or not. It shows where it could have gone, not that one person did all of it.': 'そこからのすべてのログインです（普段どおりかどうかを問いません）。どこへ行けたかを示すもので、すべてが同一人物の行動という意味ではありません。',
       'Far more failed logins than on any day before': 'ログイン失敗がこれまでのどの日よりはるかに多い',
+      'Read far more confidential files in 7 days than in the week before': '7 日間に読んだ機密ファイルが前の週よりはるかに多い',
       'First login after two weeks without one': '2 週間ぶりのログイン',
       'Follow': '追跡',
       'Follow an address, account or host': 'アドレス、アカウント、ホストを追跡',
@@ -18897,7 +19305,6 @@ _I18N_SCRIPT = r"""
       'Show the ones marked as right': '適切と確認済みのものも表示',
       'Alerts in 7 days': '7 日間のアラート',
       'Share of attention': '手間の割合',
-      'In common': '共通点',
       'Marked as right': '適切と確認済み',
       'No rule fires often enough to be tuned.': '調整が必要なほど頻繁なルールはありません。',
       'A case with this rule is open. Finish the case first.': 'このルールを含むケースが未完了です。先にケースを終えてください。',
@@ -19113,7 +19520,7 @@ _I18N_SCRIPT = r"""
       'This finding is no longer there': 'この検出はすでにありません',
       'Reading the vulnerability state...': '脆弱性の状態を読み込み中…',
       'Patch plan.': 'パッチ計画。',
-      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh が脆弱性を検出し、修正版がすでにあるパッケージを、エージェントとパッケージごとに 1 行で、更新すべき順に並べます。CISA の「悪用が確認された脆弱性」リストにある CVE や、インターネットに面したホストの Critical が先です。各行に到達すべきバージョンと実行するコマンドがあります。ここから何かをインストールすることはありません。更新後、次回の更新時（1 時間ごと、エージェントが新しいパッケージ一覧を送った後）にその行は「更新済み」に移ります。',
+      'Packages that Wazuh found vulnerable and that already have a fixed version, one row per agent and package, in the order to update them: a CVE on CISA\'s Known Exploited Vulnerabilities list, or Critical on an internet-facing host or in a program that listens on the network, first. Each row has the version to reach and the command to run; nothing is installed from here. After an update the row moves to "Updated" at the next refresh (every hour, once the agent has sent its new package list).': 'Wazuh が脆弱性を検出し、修正版がすでにあるパッケージを、エージェントとパッケージごとに 1 行で、更新すべき順に並べます。CISA の「悪用が確認された脆弱性」リストにある CVE や、インターネットに面したホストやネットワークで待ち受けるプログラムの Critical が先です。各行に到達すべきバージョンと実行するコマンドがあります。ここから何かをインストールすることはありません。更新後、次回の更新時（1 時間ごと、エージェントが新しいパッケージ一覧を送った後）にその行は「更新済み」に移ります。',
       'No plan yet.': 'まだ計画はありません。',
       'The patch plan reads the vulnerability state in the indexer: set up the read-only indexer connection under Settings first.': 'パッチ計画は indexer の脆弱性の状態を読みます。先に「設定」で読み取り専用の indexer 接続を設定してください。',
       'Refresh plan': '計画を更新',
@@ -19147,6 +19554,21 @@ _I18N_SCRIPT = r"""
       'Hosts that face the internet (the reverse proxy, mail servers, a VPN gateway) get their Critical and High updates one priority earlier. Agent names, agent IDs or agent groups, one per line.': 'インターネットに面したホスト（リバースプロキシ、メールサーバー、VPN ゲートウェイ）は Critical と High の更新が 1 段階早くなります。エージェント名、エージェント ID、エージェントグループを 1 行に 1 つ。',
       'Days to update after a row first appears, per priority.': '優先度ごとに、行が初めて現れてから更新するまでの日数。',
       'Critical on an exposed host': '公開ホストの Critical',
+      'Critical in a program that listens on the network': 'ネットワークで待ち受けるプログラムの Critical',
+      'High in a program that listens on the network': 'ネットワークで待ち受けるプログラムの High',
+      'Listening programs': '待ち受けプログラム',
+      'Similar cases closed earlier': '以前にクローズした類似ケース',
+      'What people decided then, to compare with. Cases closed automatically are not listed.': '当時、人が下した判断です。比較の参考にしてください。自動でクローズしたケースは含みません。',
+      'Same rule on the same agent': '同じルール・同じ agent',
+      'Same rule on another agent': '同じルール・別の agent',
+      'In common': '共通点',
+      'Someone else changed this file after you opened it. Nothing was saved.': '開いた後に他のユーザーがこのファイルを変更したため、保存しませんでした。',
+      'Error: Someone else changed this file after you opened it. Nothing was saved.': 'エラー：開いた後に他のユーザーがこのファイルを変更したため、保存しませんでした。',
+      'Someone else changed this file after you opened it. Replace their version with yours? A copy of theirs is kept in the backup folder.': '開いた後に他のユーザーがこのファイルを変更しました。あなたの内容で置き換えますか？相手の版はバックアップフォルダーに残ります。',
+      'Someone else changed this file after you opened it. Replace their version with yours?': '開いた後に他のユーザーがこのファイルを変更しました。あなたの内容で置き換えますか？',
+      'Someone else changed the e-mail alert rules after you opened them. Nothing was saved; the current rules are shown now.': '開いた後に他のユーザーがメールアラートのルールを変更したため、保存しませんでした。現在のルールを表示しています。',
+      'Listens on': '待ち受けポート',
+      'A program of this package listens on the network': 'このパッケージのプログラムがネットワークで待ち受けています',
       'High on an exposed host': '公開ホストの High',
       'Medium or lower': 'Medium 以下',
       'Wazuh 4.x packs': 'Wazuh 4.x パック',
@@ -19821,6 +20243,12 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Applied\. Agents that change node: (\d+)$/, function (m) { return '已套用。更換節點的 agent：' + m[1]; }],
+      [/^(HAProxy|Node .+|Certificate name of .+): (.*) is not an address or a host name$/, function (m) { return m[1] + '：' + m[2] + ' 不是位址或主機名稱'; }],
+      [/^HAProxy: the port must be between 1 and 65535$/, function (m) { return 'HAProxy：連接埠必須介於 1 到 65535'; }],
+      [/^HAProxy (\S+) cannot be reached: (.*)$/, function (m) { return '無法連線到 HAProxy ' + m[1] + '：' + m[2]; }],
+      [/^HAProxy (\S+) refused the certificate or does not use TLS here \((.*)\)$/, function (m) { return 'HAProxy ' + m[1] + ' 不接受憑證，或此連接埠不是 TLS（' + m[2] + '）'; }],
+      [/^HAProxy (\S+) does not have the agent map; run the setup script there again$/, function (m) { return 'HAProxy ' + m[1] + ' 沒有 agent 清單，請在該主機重新執行安裝腳本'; }],
       [/^Required tasks are not done: (.*)$/, '必要待辦尚未完成：$1'],
       [/^Rule (\S+)$/, '規則 $1'],
       [/^No free rule ID between (\d+) and (\d+)$/, '$1 到 $2 之間沒有可用的規則 ID'],
@@ -19938,8 +20366,10 @@ _I18N_SCRIPT = r"""
       [/^Could not save the relay: (.*)$/, function (m) { return '無法儲存中繼設定：' + m[1]; }],
       [/^Could not reach the indexer: (.*)$/, function (m) { return '無法連線到 indexer：' + m[1]; }],
       [/^Could not read the alerts: (.*)$/, function (m) { return '無法讀取告警：' + m[1]; }],
-      [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV，或對外主機上的嚴重弱點 · ' + m[1] + ' 天'; }],
-      [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return '嚴重，或對外主機上的高風險弱點 · ' + m[1] + ' 天'; }],
+      [/^Port ([\d, +]+)$/, function (m) { return '連接埠 ' + m[1]; }],
+      [/^(\d+) of (\d+) rows are drawn; more follow as you scroll\.$/, function (m) { return '已顯示 ' + m[1] + ' / ' + m[2] + ' 列，往下捲動會繼續顯示。'; }],
+      [/^KEV, or Critical on an exposed host or in a listening program · (\d+) days$/, function (m) { return 'KEV，或對外主機、監聽程式的嚴重弱點 · ' + m[1] + ' 天'; }],
+      [/^Critical, or High on an exposed host or in a listening program · (\d+) days$/, function (m) { return '嚴重，或對外主機、監聽程式的高風險弱點 · ' + m[1] + ' 天'; }],
       [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return '高風險 · ' + m[1] + ' 天；其餘 · ' + m[2] + ' 天'; }],
       [/^(\d+) packages$/, function (m) { return m[1] + ' 個套件'; }],
       [/^(\d{4}-\d{2}-\d{2}) · Overdue$/, function (m) { return m[1] + ' · 逾期'; }],
@@ -20265,6 +20695,12 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Applied\. Agents that change node: (\d+)$/, function (m) { return '適用しました。ノードが変わる agent：' + m[1]; }],
+      [/^(HAProxy|Node .+|Certificate name of .+): (.*) is not an address or a host name$/, function (m) { return m[1] + '：' + m[2] + ' はアドレスでもホスト名でもありません'; }],
+      [/^HAProxy: the port must be between 1 and 65535$/, function (m) { return 'HAProxy：ポートは 1～65535 で指定してください'; }],
+      [/^HAProxy (\S+) cannot be reached: (.*)$/, function (m) { return 'HAProxy ' + m[1] + ' に接続できません：' + m[2]; }],
+      [/^HAProxy (\S+) refused the certificate or does not use TLS here \((.*)\)$/, function (m) { return 'HAProxy ' + m[1] + ' が証明書を拒否したか、このポートは TLS ではありません（' + m[2] + '）'; }],
+      [/^HAProxy (\S+) does not have the agent map; run the setup script there again$/, function (m) { return 'HAProxy ' + m[1] + ' に agent の一覧がありません。そのホストでセットアップスクリプトを再実行してください'; }],
       [/^Required tasks are not done: (.*)$/, '必須タスクが完了していません：$1'],
       [/^Rule (\S+)$/, 'ルール $1'],
       [/^No free rule ID between (\d+) and (\d+)$/, '$1 から $2 の間に空いているルール ID がありません'],
@@ -20382,8 +20818,10 @@ _I18N_SCRIPT = r"""
       [/^Could not save the relay: (.*)$/, function (m) { return '中継の設定を保存できません：' + m[1]; }],
       [/^Could not reach the indexer: (.*)$/, function (m) { return 'インデクサーに接続できません：' + m[1]; }],
       [/^Could not read the alerts: (.*)$/, function (m) { return 'アラートを読み取れません：' + m[1]; }],
-      [/^KEV, or Critical on an exposed host · (\d+) days$/, function (m) { return 'KEV、または公開ホストの Critical · ' + m[1] + ' 日'; }],
-      [/^Critical, or High on an exposed host · (\d+) days$/, function (m) { return 'Critical、または公開ホストの High · ' + m[1] + ' 日'; }],
+      [/^Port ([\d, +]+)$/, function (m) { return 'ポート ' + m[1]; }],
+      [/^(\d+) of (\d+) rows are drawn; more follow as you scroll\.$/, function (m) { return m[2] + ' 行中 ' + m[1] + ' 行を表示しています。スクロールすると続きを表示します。'; }],
+      [/^KEV, or Critical on an exposed host or in a listening program · (\d+) days$/, function (m) { return 'KEV、または公開ホスト・待ち受けプログラムの Critical · ' + m[1] + ' 日'; }],
+      [/^Critical, or High on an exposed host or in a listening program · (\d+) days$/, function (m) { return 'Critical、または公開ホスト・待ち受けプログラムの High · ' + m[1] + ' 日'; }],
       [/^High · (\d+) days; the rest · (\d+) days$/, function (m) { return 'High · ' + m[1] + ' 日、その他 · ' + m[2] + ' 日'; }],
       [/^(\d+) packages$/, function (m) { return m[1] + ' パッケージ'; }],
       [/^(\d{4}-\d{2}-\d{2}) · Overdue$/, function (m) { return m[1] + ' · 期限切れ'; }],
@@ -20767,8 +21205,20 @@ _I18N_SCRIPT = r"""
     return SUPPORTED.indexOf(l) >= 0 ? l : 'en';
   }
 
+  // Tables repeat the same values, and a text without a translation is compared with several hundred
+  // patterns: what a text became is kept. The language of a page never changes (setLang reloads it).
+  var known = new Map();
   function translate(raw, lang) {
     if (!raw) return null;
+    var had = known.get(raw);
+    if (had !== undefined) return had;
+    had = lookUp(raw, lang);
+    if (known.size > 20000) known.clear();
+    if (raw.length < 300) known.set(raw, had);
+    return had;
+  }
+
+  function lookUp(raw, lang) {
     var key = raw.trim();
     if (!key) return null;
     var dict = I18N[lang];
@@ -23578,6 +24028,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return jsonify({
                     'content': default_content,
                     'path': config_path,
+                    'signature': text_signature(''),
                     'exists': False
                 })
 
@@ -23588,12 +24039,27 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             return jsonify({
                 'content': content,
                 'path': config_path,
+                'signature': text_signature(content),
                 'exists': True
             })
 
         except Exception as e:
             logger.error(f"Group config read error: {str(e)}")
             return jsonify({'error': str(e)}), 500
+
+    conf_lock = threading.Lock()
+
+    def text_signature(text):
+        """What an editor was opened with; a save that names it is refused when the text is another by now."""
+        return hashlib.sha256((text or '').encode('utf-8', 'surrogatepass')).hexdigest()
+
+    def changed_meanwhile(base, current):
+        """The 409 answer when somebody else saved after this editor was opened, or None. Without a base
+        (older clients, or the answer "replace it") the save goes on as before."""
+        if not isinstance(base, str) or not base or base == text_signature(current):
+            return None
+        return jsonify({'error': 'Someone else changed this file after you opened it. Nothing was saved.',
+                        'changed': True}), 409
 
     @app.route('/api/groups/<name>/config', methods=['PUT'])
     @login_required
@@ -23621,35 +24087,50 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if refused:
                 return jsonify({'error': 'Wazuh refuses this agent.conf, so it was not saved: ' + refused}), 400
 
+            def current():
+                if not os.path.exists(config_path):
+                    return ''
+                with open(config_path, 'r', encoding='utf-8', errors='replace') as f:
+                    return f.read()
+
             if data.get('dry_run', False):
+                refused = changed_meanwhile(data.get('base'), current())
+                if refused:
+                    return refused
                 logger.info(f"GROUP CONFIG SAVE [DRY-RUN]: user={user} group={name}")
                 return jsonify({
                     'message': f"[DRY-RUN] Would save the config of group '{name}'",
                     'dry_run': True
                 })
 
-            # Create backup if file exists
-            backup_path = None
-            if os.path.exists(config_path):
-                from datetime import datetime
-                backup_dir = wpath('backup')
-                os.makedirs(backup_dir, exist_ok=True)
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                backup_path = f'{backup_dir}/agent.conf.{name}.{timestamp}.bak'
-                import shutil
-                shutil.copy2(config_path, backup_path)
-                logger.info(f"Group config backup created: {backup_path}")
+            with conf_lock:
+                refused = changed_meanwhile(data.get('base'), current())
+                if refused:
+                    return refused
 
-            # Save new content
-            with open(config_path, 'w', encoding='utf-8') as f:
-                f.write(content)
+                # Create backup if file exists
+                backup_path = None
+                if os.path.exists(config_path):
+                    from datetime import datetime
+                    backup_dir = wpath('backup')
+                    os.makedirs(backup_dir, exist_ok=True)
+                    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                    backup_path = f'{backup_dir}/agent.conf.{name}.{timestamp}.bak'
+                    import shutil
+                    shutil.copy2(config_path, backup_path)
+                    logger.info(f"Group config backup created: {backup_path}")
 
-            _own_like(config_path, group_dir)
+                # Save new content
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    f.write(content)
+
+                _own_like(config_path, group_dir)
 
             logger.info(f"Group config saved: {config_path} by user '{user}'")
             return jsonify({
                 'success': True,
                 'message': f"Config saved for group '{name}'",
+                'signature': text_signature(content),
                 'backup_path': backup_path
             })
 
@@ -24194,6 +24675,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
                 return jsonify({
                     'content': content,
+                    'signature': text_signature(content),
                     'path': config_path,
                     'node': name,
                     'is_local': True
@@ -24221,6 +24703,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                             logger.info(f"Config read via SSH: {name}:{config_path} by user '{session.get('api_session', {}).get('username', 'unknown')}'")
                             return jsonify({
                                 'content': result.stdout,
+                                'signature': text_signature(result.stdout),
                                 'path': config_path,
                                 'node': name,
                                 'is_local': False,
@@ -24290,6 +24773,14 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if not target_node:
                 return jsonify({'error': f'Node "{name}" not found'}), 404
 
+            if data.get('base'):
+                now, failed = read_node_config_content(name)
+                if failed:
+                    return failed
+                refused = changed_meanwhile(data.get('base'), now)
+                if refused:
+                    return refused
+
             if data.get('dry_run'):
                 logger.info(f"NODE CONFIG SAVE [DRY-RUN]: user={get_current_user()} node={name}")
                 return jsonify({'message': f"[DRY-RUN] Would save the config of node '{name}'", 'dry_run': True})
@@ -24328,6 +24819,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return jsonify({
                     'success': True,
                     'message': 'Config saved successfully',
+                    'signature': text_signature(content),
                     'backup_path': backup_path
                 })
             else:
@@ -24359,6 +24851,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                             return jsonify({
                                 'success': True,
                                 'message': f'Config saved to {name} via SSH',
+                                'signature': text_signature(content),
                                 'backup_path': backup_path,
                                 'via_ssh': True
                             })
@@ -24685,6 +25178,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
 
             return jsonify({
                 'alerts': alerts,
+                'signature': text_signature(json.dumps(alerts, sort_keys=True)),
                 'global_email': global_email,
                 'global_email_configured': global_configured
             })
@@ -24769,6 +25263,10 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if err:
                 return err
 
+            if data.get('base') and data['base'] != text_signature(json.dumps(parse_email_alerts_from_config(content), sort_keys=True)):
+                return jsonify({'error': 'Someone else changed the e-mail alert rules after you opened them. Nothing was saved; '
+                                         'the current rules are shown now.', 'changed': True}), 409
+
             # Generate new XML and replace
             new_xml = generate_email_alerts_xml(alerts)
             new_content = replace_email_alerts_in_config(content, new_xml)
@@ -24778,7 +25276,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if err:
                 return err
 
-            return jsonify(success)
+            return jsonify(dict(success, signature=text_signature(
+                json.dumps(parse_email_alerts_from_config(new_content), sort_keys=True))))
         except PermissionError:
             return jsonify({'error': 'Permission denied. Run with sudo or as root.'}), 403
         except Exception as e:
@@ -26665,6 +27164,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         names = set(doc.get('scripts') or [])
         manifest = dict(_read_manifest(pack_id) or {})
         manifest['scripts'] = [e for e in (manifest.get('scripts') or []) if e.get('name') in names]
+        # "own": scripts only 5.x needs, in the pack's v5/scripts/ (a 4.x manager never gets them)
+        for e in doc.get('own') or []:
+            if not re.match(r'^[A-Za-z0-9._-]+$', str(e.get('name'))):
+                raise ValueError('Refusing script name %r' % e.get('name'))
+            manifest['scripts'].append({'name': e['name'], 'dest': 'etc/jt-packs/bin/' + e['name'], 'v5_own': True,
+                                        'cron': e.get('cron') or '', 'args': '--wazuh-path {wazuh_path}'})
         # list files a script reads (4.x keeps them in etc/lists): copied once, a site's copy is kept
         manifest['v5_lists'] = [n for n in (doc.get('lists') or []) if re.match(r'^[A-Za-z0-9._-]+$', str(n))]
         return manifest if manifest['scripts'] else None
@@ -26703,8 +27208,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         os.makedirs(bindir, exist_ok=True)
         written = []
         for src, dest in [(os.path.join(PACKS5_BASE_DIR, 'scripts', 'jt5.py'), os.path.join(bindir, 'jt5.py'))] + [
-                (os.path.join(PACKS_DIR, pack_id, 'scripts', e['name']), os.path.join(home, e['dest']))
-                for e in manifest['scripts']]:
+                (os.path.join(PACKS_DIR, pack_id, *(['v5'] if e.get('v5_own') else []), 'scripts', e['name']),
+                 os.path.join(home, e['dest'])) for e in manifest['scripts']]:
             if not _validate_dest(os.path.relpath(dest, home)) or not os.path.isfile(src):
                 raise ValueError('Refusing script %s' % os.path.basename(src))
             shutil.copy2(src, dest)
@@ -27419,8 +27924,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         for i in inv:
             if i['status'] == 'running':
                 i['live'] = ai_investigate.live(i['id'])
-        from . import ai_casework
-        return jsonify({'case': ai_casework.decorate(case), 'timeline': tl, 'investigations': inv, 'error': err,
+        from . import ai_casework, ai_past
+        return jsonify({'case': ai_casework.decorate(case), 'past': ai_past.of_case(case), 'timeline': tl, 'investigations': inv, 'error': err,
                         'hash_names': ai_cases.hash_names(case), 'work': ai_casework.items(case['id']), 'user': get_current_user()})
 
     @app.route('/api/ai/cases/<cid>/state', methods=['POST'])
@@ -30722,6 +31227,142 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         'djb-multilog', 'multi-line',
     }
 
+    # --- Agent routing: which node each agent talks to, carried out by HAProxy (lib/balancer.py) ---
+    def _may(api, *actions):
+        """Whether the signed-in Wazuh user may do one of these, by the API's own policies."""
+        data = api.request('GET', '/security/users/me/policies').get('data') or {}
+        for action in actions:
+            rules = data.get(action)
+            if rules is None:
+                if data.get('rbac_mode') == 'black':
+                    return True
+            elif isinstance(rules, dict) and rules and all(v == 'allow' for v in rules.values()):
+                return True
+        return False
+
+    def _routing_agents(api):
+        fixed = {}
+        for a in api_items(api.request('GET', '/agents', params={'limit': 100000, 'select': 'id,registerIP'})):
+            fixed[a.get('id')] = (a.get('registerIP') or 'any') not in ('any', '0.0.0.0/0', '::/0')
+        return [{'id': a['id'], 'name': a.get('name') or '', 'status': a.get('status') or '', 'node': a.get('node_name') or '',
+                 'groups': [g.strip() for g in (a.get('group') or '').split(',') if g.strip()], 'fixed': fixed.get(a['id'], False)}
+                for a in api.get_agents(limit=100000) if a.get('id')]
+
+    def _routing_refused(api):
+        if _may(api, 'cluster:update_config', 'manager:update_config'):
+            return None
+        return jsonify({'error': 'Your Wazuh user may not change the cluster configuration'}), 403
+
+    @app.route('/api/routing', methods=['GET'])
+    @login_required
+    def routing_read():
+        from . import balancer
+        api = get_api_session()
+        state = balancer.load()
+        nodes = [{'name': n['name'], 'address': n.get('ip') or '', 'master': n.get('type') == 'master'}
+                 for n in api.get_nodes() if n.get('status') != 'not_in_cluster']
+        return jsonify({'saved': state and {k: state.get(k) for k in ('policy', 'applied', 'saved', 'major')}, 'nodes': nodes,
+                        'major': 5 if server_major(current_server_version()) >= 5 else 4,
+                        'groups': sorted(g['name'] for g in api.get_groups() if g.get('name')),
+                        'agents': [{'id': a['id'], 'name': a.get('name') or ''} for a in api.get_agents(limit=100000) if a.get('id') not in (None, '000')]})
+
+    @app.route('/api/routing', methods=['POST'])
+    @login_required
+    def routing_save():
+        from . import balancer
+        refused = _routing_refused(get_api_session())
+        if refused:
+            return refused
+        try:
+            state = balancer.save(request.get_json(silent=True), server_major(current_server_version()))
+        except balancer.BalancerError as e:
+            return jsonify({'error': str(e)}), 400
+        except OSError as e:
+            return jsonify({'error': 'Could not save: %s' % (e.strerror or e)}), 500
+        logger.info("AGENT ROUTING: %d rules saved by '%s'", len(state['policy']['rules']), get_current_user())
+        return jsonify({'success': True})
+
+    @app.route('/api/routing', methods=['DELETE'])
+    @login_required
+    def routing_delete():
+        from . import balancer
+        refused = _routing_refused(get_api_session())
+        if refused:
+            return refused
+        balancer.remove()
+        logger.info("AGENT ROUTING: deleted by '%s'", get_current_user())
+        return jsonify({'success': True})
+
+    @app.route('/api/routing/status', methods=['GET'])
+    @login_required
+    def routing_status():
+        from . import balancer
+        state = balancer.load()
+        if not state:
+            return jsonify({'error': 'Save the rules first'}), 404
+        try:
+            return jsonify(balancer.status(_routing_agents(get_api_session()), state))
+        except balancer.BalancerError as e:
+            return jsonify({'error': str(e)}), 400
+
+    @app.route('/api/routing/apply', methods=['POST'])
+    @login_required
+    def routing_apply():
+        """Sends the map to every HAProxy. On 4.x an agent keeps its connection for days, so the ones that
+        move are asked to connect again; a 5.x agent makes a new connection for each request anyway."""
+        from . import balancer
+        api = get_api_session()
+        refused = _routing_refused(api)
+        if refused:
+            return refused
+        agents = _routing_agents(api)
+        try:
+            out = balancer.apply(agents)
+        except balancer.BalancerError as e:
+            return jsonify({'error': str(e)}), 400
+        except OSError as e:
+            return jsonify({'error': 'Could not save: %s' % (e.strerror or e)}), 500
+        active = {a['id'] for a in agents if a['status'] == 'active'}
+        ask = [i for i in out['moved'] if i in active]
+        out['reconnected'] = 0
+        if ask and (request.get_json(silent=True) or {}).get('reconnect') is True and current_capabilities().get('agent_reconnect'):
+            for i in range(0, len(ask), 500):
+                result = api.request('PUT', '/agents/reconnect', params={'agents_list': ','.join(ask[i:i + 500])})
+                failure = _api_failure(result)
+                if failure:
+                    out['reconnect_error'] = failure
+                    break
+                out['reconnected'] += (result.get('data') or {}).get('total_affected_items') or 0
+        logger.info("AGENT ROUTING: applied by '%s': %d agents moved, %d of %d HAProxy servers updated", get_current_user(),
+                    len(out['moved']), sum(b['ok'] for b in out['balancers']), len(out['balancers']))
+        return jsonify(out)
+
+    @app.route('/api/routing/script', methods=['GET'])
+    @login_required
+    def routing_script():
+        from flask import Response
+        from . import balancer
+        refused = _routing_refused(get_api_session())
+        if refused:
+            return refused
+        state = balancer.load()
+        if not state:
+            return jsonify({'error': 'Save the rules first'}), 404
+        ca = ''
+        if state['major'] >= 5:
+            try:
+                with open('/etc/wazuh-manager/certs/root-ca.pem', encoding='utf-8') as fh:
+                    ca = fh.read()
+            except OSError as e:
+                return jsonify({'error': 'The CA certificate of the managers could not be read: %s' % (e.strerror or e)}), 500
+        try:
+            text = balancer.script(state, ca, request.args.get('lang') or 'en')
+        except (balancer.BalancerError, OSError) as e:
+            return jsonify({'error': str(e)}), 500
+        logger.info("AGENT ROUTING: setup script downloaded by '%s'", get_current_user())
+        return Response(text, mimetype='text/plain; charset=utf-8',
+                        headers={'Content-Disposition': 'attachment; filename="jt-agent-lb.sh"', 'Cache-Control': 'no-store'})
+
     # --- Syslog relay: an agent host that receives syslog, writes one file per device and lets the
     # agent read those files (pack jt-syslog-relay; lib/relay.py makes the script). ---
     def _relay_groups_of(agent):
@@ -31292,7 +31933,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 return jsonify({'error': content}), 400
             if len(content) > CDB_TEXT_MAX:
                 return jsonify({'error': 'This list is too large to edit as one text.'}), 413
-            return jsonify({'filename': filename, 'content': content})
+            return jsonify({'filename': filename, 'content': content, 'signature': text_signature(content)})
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
@@ -31318,6 +31959,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         create = data.get('create') is True
         try:
             api = get_api_session()
+            if data.get('base') and not create:
+                ok, now = api.request_raw('GET', f'/lists/files/{filename}', params={'raw': 'true'})
+                if not ok:
+                    return jsonify({'error': now}), 400
+                refused = changed_meanwhile(data['base'], now)
+                if refused:
+                    return refused
             ok, response = api.request_raw('PUT', f'/lists/files/{filename}', body=content,
                                            params={'overwrite': 'false' if create else 'true'})
             if not ok and create and 'already exists' in str(response):
@@ -32999,6 +33647,8 @@ def run_web_server(host: str = '0.0.0.0', port: int = 5000, debug: bool = False,
     # automatic AI analysis and response (off until turned on in the AI settings); never in tests
     from . import ai_auto
     ai_auto.start(WazuhAPISession)
+    from . import balancer
+    balancer.start()
     from . import ai_schedule
     ai_schedule.start(WazuhAPISession)
 

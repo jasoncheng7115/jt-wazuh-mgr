@@ -130,6 +130,10 @@ active responses already run against the address.
 4f. data.cve_records, when present, are the official records (NVD, CISA KEV, Microsoft) of the incident's CVE ids: use them for what the vulnerability is, its score and whether it is exploited in the wild; never describe a CVE from memory.
 4g. data.incident.known_benign lists rules this site's administrators set for activity they know and accept, with their reasons: the alerts their conditions match were set aside (excluded_alerts says how many) and the evidence is what is left. Judge only what is left; when whole_incident is true the administrators accept the whole incident, so say so and do not call it suspicious unless the evidence shows something those rules do not cover. data.source.own_address true means the address is one of the site's own public addresses: treat it as internal.
 4d. When data.evidence_incomplete is present, some queries failed and the evidence is partial: say so in the summary, never give "high" confidence, and treat counts as lower bounds.
+4h. data.past_cases, when present, are cases the people of this site closed earlier, with their result and \
+reason and what they have in common with this incident. When the reason explains the present evidence as well, \
+say so and name the case number. It is a hint, never proof: a new source, account or host, or a higher level, \
+weighs more than the likeness, and an earlier false alarm alone never gives "high" confidence.
 5. Rule levels: Wazuh rules go from 0 to 15; 12 and above are meant to be important.
 6. key_findings: at most 5 short facts from the evidence, with the numbers. recommended_actions: at most 5 \
 concrete steps for an administrator (what to check on which agent, what to block or reset, or how to tune the \
@@ -552,6 +556,16 @@ def collect_evidence(rule_id: str, agent_id: str, hours: int = 24, on_step=None)
                                             'when': datetime.fromtimestamp(a.get('ts') or 0, timezone.utc).strftime('%Y-%m-%d'),
                                             'summary': str(((a.get('result') or {}).get('summary')) or '')[:300]} for a in prev]
     except Exception:   # the store is a nicety here, never a reason to fail
+        pass
+    try:
+        from . import ai_past
+        seen = ev.get('breakdown') or {}
+        past = ai_past.for_incident(rule_id, agent_id,
+                                    [b.get('value') for f in PEER_FIELDS for b in seen.get(f) or []],
+                                    [b.get('value') for f in ACCOUNT_FIELDS for b in seen.get(f) or []])
+        if past:
+            ev['past_cases'] = past
+    except Exception:
         pass
     if related:
         ev['related'] = related

@@ -5,12 +5,11 @@
 # Levels: 4.x 3 -> informational, 5-6 -> low, 7-8 -> medium, 10-12 -> high.
 
 - metadata:
-    title: 'OpenLDAP: bind failed (invalid credentials) on {{host.hostname}}, connection {{event.id}}'
+    title: 'OpenLDAP: bind of ''{{user.name}}'' failed from {{source.ip}} on {{host.hostname}} (invalid credentials)'
     author: Jason Tools
-    description: A simple bind to the UCS directory (OpenLDAP, port 7389) was refused with err=49. 5.x keeps no
-      state between lines, so the account and the client address are on the BIND and ACCEPT events of the same host
-      and event.id (connection), not on this one. Monitors 131403 and 131404 correlate them. A machine account fails
-      briefly at each machine password change (4.x recorded those at level 3, rule 131402).
+    description: A simple bind to the UCS directory (OpenLDAP, port 7389) was refused with err=49. The three slapd
+      lines of the bind (address, account, result) are joined by the manager script jt-ucs-ldap-binds.py, so the
+      finding comes about a minute after the bind.
     references:
     - Migrated from jt-ucs 4.x rule 131401
   sigma_id: jt-ucs-131401
@@ -20,10 +19,12 @@
   logsource:
     product: jt-ucs
   detection:
-    condition: selection
+    condition: selection and not machine
     selection:
-      event.dataset: ucs.slapd
-      event.action: ldap-bind-failed
+      event.dataset: ucs.ldap-bind
+      event.action: ldap-account-bind-failed
+    machine:
+      tags: ucs.bind-machine
   mitre:
     tactic:
       id:
@@ -37,6 +38,73 @@
       - Brute Force
   tags:
   - jt.rule.131401
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'OpenLDAP: bind of machine account ''{{user.name}}'' failed from {{source.ip}} on {{host.hostname}}'
+    author: Jason Tools
+    description: A computer account was refused with err=49. Routine during a machine password change; recorded only.
+    references:
+    - Migrated from jt-ucs 4.x rule 131402
+  sigma_id: jt-ucs-131402
+  enabled: true
+  status: experimental
+  level: informational
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.ldap-bind
+      event.action: ldap-account-bind-failed
+      tags: ucs.bind-machine
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131402
+  - jt.pack.jt-ucs
+
+- metadata:
+    title: 'OpenLDAP: bind of ''{{user.name}}'' succeeded from {{source.ip}} on {{host.hostname}} after repeated failures from that address'
+    author: Jason Tools
+    description: An address had three or more refused binds within ten minutes, then a bind was accepted. Either a guessed
+      password, or a user who found the right one. Found by the manager script jt-ucs-ldap-binds.py; one finding
+      per address in five minutes.
+    references:
+    - Migrated from jt-ucs 4.x rule 131409
+  sigma_id: jt-ucs-131409
+  enabled: true
+  status: experimental
+  level: high
+  logsource:
+    product: jt-ucs
+  detection:
+    condition: selection
+    selection:
+      event.dataset: ucs.ldap-bind
+      event.action: ldap-account-bind-after-failed
+  mitre:
+    tactic:
+      id:
+      - TA0006
+      name:
+      - Credential Access
+    technique:
+      id:
+      - T1110
+      name:
+      - Brute Force
+  tags:
+  - jt.rule.131409
   - jt.pack.jt-ucs
 
 - metadata:

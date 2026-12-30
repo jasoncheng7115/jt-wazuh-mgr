@@ -4,11 +4,11 @@
 # by event.dataset of this pack, or by the standard integration whose copy a rule reads.
 #
 # OpenLDAP: 4.x carried the client address and the bound account of a connection to all its later
-# lines; 5.x decoders keep no state. The per-connection correlations (131403, 131407, 131408,
+# lines; 5.x decoders keep no state. The script jt-ucs-ldap-binds.py joins them for refused binds
+# (event.dataset ucs.ldap-bind: 131401, 131402, 131409, 131465). The other per-connection correlations (131403, 131407, 131408,
 # 131426, 131427) group the slapd events by domain controller (host.hostname) and connection id (event.id): the ACCEPT, BIND and
-# RESULT lines of one connection meet in one bucket. Per-address correlations across connections
-# (4.x 131404, 131465, 131409) cannot be built that way; 131404 counts per domain controller instead,
-# 131465 and 131409 are not ported (PORTING.md).
+# RESULT lines of one connection meet in one bucket. 131404 counts the
+# slapd lines themselves, per domain controller, so a burst is noticed even when the script does not run.
 #
 # Windows: at least 5 minutes, because detectors write findings a minute or two late (4.x used 5 to
 # 120 seconds for some of these; the thresholds are the 4.x ones). The 4.x ignore= needs no
@@ -32,11 +32,20 @@
 - id: '131404'
   title: "jt-ucs: repeated OpenLDAP bind failures on one domain controller"
   level: high
-  source: findings
-  match: {wazuh.rule.sigma_id: jt-ucs-131401}
+  source: events
+  match: {event.dataset: ucs.slapd, event.action: ldap-bind-failed}
   window: 5m
   group_by: [host.hostname]
   count: 8
+
+- id: '131465'
+  title: "jt-ucs: failed OpenLDAP binds for several different accounts from one address (password spraying)"
+  level: high
+  source: events
+  match: {event.dataset: ucs.ldap-bind, event.action: ldap-account-bind-failed}
+  window: 5m
+  group_by: [source.ip]
+  distinct: {field: user.name, gte: 5}
 
 - id: '131407'
   title: "jt-ucs: OpenLDAP bind succeeded on a connection from an external address"

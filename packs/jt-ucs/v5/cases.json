@@ -12,29 +12,23 @@
  {
   "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159488 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131401 L5 (4.x case 1)",
-  "note": "real dc1 (user and IPs sanitized); bind failure carries srcip and dstuser through the accumulator [5.x: the last line only; one of 3 lines]"
+  "note": "real dc1 (user and IPs sanitized); bind failure carries srcip and dstuser through the accumulator [5.x: the last line only; one of 3 lines] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-10-07T01:00:51.918505+08:00 dc1-example slapd[1996]: conn=1317710 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131402 L3 (4.x case 2)",
-  "note": "real dc1; machine account bind failure at password rotation, recognised from the BIND line (no list) [5.x: the last line only; one of 3 lines] [5.x: machine account failure: 5.x cannot tell it from the RESULT line alone; 4.x 131402 (L3, quieting) not ported]"
+  "note": "real dc1; machine account bind failure at password rotation, recognised from the BIND line (no list) [5.x: the last line only; one of 3 lines] [5.x: machine account failure: 5.x cannot tell it from the RESULT line alone; 4.x 131402 (L3, quieting) not ported] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159500 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131403 L8 (4.x case 3)",
-  "note": "synthesized from the real err=49 shape; privileged identity [5.x: the last line only; one of 3 lines] [5.x: the privileged account is on the BIND line of the connection: monitor 131403]"
+  "note": "synthesized from the real err=49 shape; privileged identity [5.x: the last line only; one of 3 lines] [5.x: the privileged account is on the BIND line of the connection: monitor 131403] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159600 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
@@ -46,20 +40,16 @@
  {
   "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159700 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131404 L10 (4.x case 5)",
-  "note": "synthesized; 8 bind failures from one address in 2 minutes [5.x: the last line only; repeated 8x in 4.x] [5.x: the burst is monitor 131404 (per DC: the RESULT line has no address)]"
+  "note": "synthesized; 8 bind failures from one address in 2 minutes [5.x: the last line only; repeated 8x in 4.x] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-09-14T21:05:37.329852+08:00 dc1-example slapd[1996]: conn=1159800 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131401 L5 (4.x case 6)",
-  "note": "synthesized; 7 failures stay below the burst threshold (near miss for 131404) [5.x: the last line only; repeated 7x in 4.x]"
+  "note": "synthesized; 7 failures stay below the burst threshold (near miss for 131404) [5.x: the last line only; repeated 7x in 4.x] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-10-02T01:05:20.000000+08:00 dc1-example slapd[1996]: slapd stopped.",
@@ -646,7 +636,7 @@
   "location": "/var/log/syslog",
   "rules": [],
   "from4x": "131409 L10 (4.x case 71)",
-  "note": "POLICY 1.1: synthesized; success after three bind failures from the same address [5.x: the last line only; one of 13 lines] [5.x: success after failures across connections: 4.x 131409 not ported]"
+  "note": "POLICY 1.1: synthesized; success after three bind failures from the same address [5.x: the last line only; one of 13 lines] [5.x: found by jt-ucs-ldap-binds.py]"
  },
  {
   "event": "2026-10-11T10:00:00.000210+08:00 dc1-example slapd[1996]: conn=2000210 op=1 RESULT tag=97 err=0 qtime=0.000021 etime=0.001397 text=",
@@ -658,11 +648,9 @@
  {
   "event": "2026-10-11T10:00:00.000005+08:00 dc1-example slapd[1996]: conn=2000005 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131401 L5 (4.x case 73)",
-  "note": "POLICY 1.1: synthesized; a user DN is not a machine account (near miss for 131402) [5.x: the last line only; one of 3 lines]"
+  "note": "POLICY 1.1: synthesized; a user DN is not a machine account (near miss for 131402) [5.x: the last line only; one of 3 lines] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-09-24T06:57:07.729093+08:00 dc1-example python3 /usr/sbin/univention-management-console-server: pam_krb5(univention-management-console:auth): user frank authenticated as frank@EXAMPLE.COM",
@@ -1379,20 +1367,16 @@
  {
   "event": "2026-10-11T10:10:00.000004+08:00 dc1-example slapd[1996]: conn=3000004 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131465 L10 (4.x case 154)",
-  "note": "1.2 item 2: real line shape (dc1); five accounts failing from one address (password spraying) [5.x: the last line only; one of 15 lines] [5.x: spraying across connections needs the address of each connection: 4.x 131465 not ported]"
+  "note": "1.2 item 2: real line shape (dc1); five accounts failing from one address (password spraying) [5.x: the last line only; one of 15 lines] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-10-11T10:10:00.000103+08:00 dc1-example slapd[1996]: conn=3000103 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "131401 L5 (4.x case 155)",
-  "note": "1.2 item 2: four accounts stay below the threshold (near miss for 131465) [5.x: the last line only; one of 12 lines]"
+  "note": "1.2 item 2: four accounts stay below the threshold (near miss for 131465) [5.x: the last line only; one of 12 lines] [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]"
  },
  {
   "event": "2026-10-11T10:00:00.000200+08:00 dc1-example slapd[1996]: conn=2000200 op=0 RESULT tag=97 err=0 qtime=0.000021 etime=0.000097 text=",
@@ -1714,11 +1698,9 @@
  {
   "event": "2026-10-11T10:00:00.000003+08:00 dc1-example slapd[1996]: conn=1159488 op=1 RESULT tag=97 err=49 qtime=0.000024 etime=0.008214 text=",
   "location": "/var/log/syslog",
-  "rules": [
-   "131401"
-  ],
+  "rules": [],
   "from4x": "5.x",
-  "note": "RESULT err=49: connection and operation",
+  "note": "RESULT err=49: connection and operation [5.x: the finding is on the event of jt-ucs-ldap-binds.py, which has the account and the address]",
   "fields": {
    "event.id": "1159488",
    "event.sequence": 1,
@@ -1866,5 +1848,76 @@
   "location": "/var/log/app.json",
   "rules": [],
   "note": "5.x: the same JSON read from a log file is not the script"
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\",\"address\":\"192.0.2.10\",\"account\":\"alice\",\"dn\":\"uid=alice,ou=Staff,dc=example,dc=com\"}}",
+  "location": "jt-ucs-ldap",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "5.x",
+  "note": "refused bind joined by jt-ucs-ldap-binds.py",
+  "fields": {
+   "user.name": "alice",
+   "source.ip": "192.0.2.10",
+   "event.id": "1159488",
+   "host.hostname": "dc1-example"
+  }
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\",\"address\":\"10.0.0.9\",\"account\":\"pc-01\",\"dn\":\"cn=pc-01,cn=dc,cn=computers,dc=example,dc=com\",\"machine\":\"yes\"}}",
+  "location": "jt-ucs-ldap",
+  "rules": [
+   "131402"
+  ],
+  "from4x": "5.x",
+  "note": "machine account: recorded only",
+  "fields": {
+   "user.name": "pc-01"
+  }
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\"}}",
+  "location": "jt-ucs-ldap",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "5.x",
+  "note": "the BIND and ACCEPT lines were not found: still a finding"
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\",\"address\":\"x' OR 1\",\"account\":\"a\\\"},{'<b>\",\"dn\":\"uid=a\"}}",
+  "location": "jt-ucs-ldap",
+  "rules": [
+   "131401"
+  ],
+  "from4x": "5.x",
+  "note": "an account name with quotes and markup; a text that is no address is not stored as one"
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"accepted-after-refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\",\"address\":\"192.0.2.10\",\"account\":\"alice\",\"dn\":\"uid=alice,ou=Staff,dc=example,dc=com\",\"failures\":3}}",
+  "location": "jt-ucs-ldap",
+  "rules": [
+   "131409"
+  ],
+  "from4x": "5.x",
+  "note": "accepted after three refused binds from the address",
+  "fields": {
+   "source.ip": "192.0.2.10"
+  }
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"other\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\"}}",
+  "location": "jt-ucs-ldap",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "an unknown result gives no finding"
+ },
+ {
+  "event": "{\"jt_ucs_ldap\":{\"result\":\"refused\",\"at\":\"2026-12-30T19:00:00.000Z\",\"connection\":\"1159488\",\"host\":\"dc1-example\",\"address\":\"192.0.2.10\",\"account\":\"alice\"}}",
+  "location": "/var/log/syslog",
+  "rules": [],
+  "from4x": "5.x",
+  "note": "the same text in a log file is not the script speaking"
  }
 ]

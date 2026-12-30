@@ -258,6 +258,26 @@ class TestPack5ScriptInstall(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(bindir, 'a.py')))
         self.assertTrue(os.path.exists(os.path.join(bindir, 'jt5.py')))  # shared with other packs
 
+    def test_a_script_only_5x_has(self):
+        pd = os.path.join(self.packs, 'jt-demo', 'v5')
+        os.makedirs(os.path.join(pd, 'scripts'))
+        with open(os.path.join(pd, 'scripts', 'own.py'), 'w') as fh:
+            fh.write('print(5)\n')
+        with open(os.path.join(pd, 'manager.yml'), 'w') as fh:
+            fh.write('own:\n  - name: own.py\n    cron: "* * * * *"\n')
+        os.makedirs(self.home)
+        self._fn()('jt-demo')
+        dest = os.path.join(self.home, 'etc', 'jt-packs', 'bin', 'own.py')
+        self.assertTrue(os.path.isfile(dest))
+        with open(os.path.join(self.cron, 'jt-jt-demo')) as fh:
+            self.assertIn('* * * * * root', fh.read())
+        self._fn()('jt-demo', remove=True)
+        self.assertFalse(os.path.exists(dest))
+        with open(os.path.join(pd, 'manager.yml'), 'w') as fh:
+            fh.write('own:\n  - name: ../own.py\n')
+        with self.assertRaises(ValueError):
+            self._fn()('jt-demo')
+
     def test_pack_without_manager_yml(self):
         os.remove(os.path.join(self.packs, 'jt-demo', 'v5', 'manager.yml'))
         self.assertEqual(self._fn()('jt-demo'), [])

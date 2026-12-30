@@ -1949,6 +1949,48 @@
    "expect_rule": "133730",
    "expect_level": 10,
    "note": "1.7.3: sudo at -f"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"crontab -l 2>/dev/null | grep -i sync || echo \\\"crontab \\u6c92\\u6709\\\"\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133702",
+   "expect_level": 3,
+   "note": "1.7.5 near miss: the word crontab in a printed message"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"crontab -l || echo \\\"no crontab here\\\"\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133702",
+   "expect_level": 3,
+   "note": "1.7.5 near miss: the same in English"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"crontab mycron.txt\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133730",
+   "expect_level": 10,
+   "note": "1.7.5 crontab from a file"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"cd /tmp && crontab newjobs\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133730",
+   "expect_level": 10,
+   "note": "1.7.5 crontab from a file without a dot"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"ssh web1 \\\"crontab /tmp/x\\\"\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133730",
+   "expect_level": 10,
+   "note": "1.7.5 crontab on another host"
+  },
+  {
+   "log": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-12-30T17:43:18+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"session\":\"s-2\",\"cwd\":\"/home/user/proj\",\"agent\":\"claude-code\",\"event\":\"PreToolUse\",\"tool\":\"Bash\",\"cmd\":\"sudo crontab -u www-data /tmp/x\"}}",
+   "location": "/var/log/jt-ai-agent/actions.log",
+   "expect_rule": "133730",
+   "expect_level": 10,
+   "note": "1.7.5 crontab of another account"
   }
  ],
  "sequences": [

@@ -23,7 +23,6 @@ module.exports = async function (h) {
   const warn = () => h.text('#invWarn');
   const cross = async () => { await h.click('.modal-close'); await h.modalClosed(); };
   const last = async () => { await h.until(() => window.__e2e.downloads.every(d => d.text !== null)); const d = await h.downloads(); return d[d.length - 1]; };
-  /* 5,000 rows take a slow machine some ten seconds to draw. */
   const settled = async () => { const gone = () => h.until(() => !document.querySelector('#invBody .spinner')); await gone().catch(gone); };
   const params = q => Object.fromEntries(new URL('http://x' + q.path).searchParams);
   /** Types the text, presses Search, waits for the table; answers the question an empty text raises. */
@@ -200,6 +199,33 @@ module.exports = async function (h) {
     await h.select('#invScope', 'active');
   });
 
+  /* A long table is drawn in parts; sorting still covers every row. */
+  const parts = async () => {
+    const rows = () => h.count('#invBody tr[data-noi18n]');
+    const ends = () => h.eval(() => { const r = [...document.querySelectorAll('#invBody tr[data-noi18n]')]; return [r[0], r[r.length - 1]].map(x => x.cells[2].textContent); });
+    const n0 = await rows();
+    h.check('a part is drawn', n0 >= 300 && n0 < 1500 && /^\d+ of 5000 rows are drawn/.test(await h.text('#invBody tr.jt-more')), n0);
+    await h.eval(() => document.querySelector('#invBody tr.jt-more').scrollIntoView());
+    await h.until(n => document.querySelectorAll('#invBody tr[data-noi18n]').length > n, n0);
+    const by = i => h.eval(k => document.querySelectorAll('#invHead th')[k].click(), i);
+    const all = await h.eval(() => inventoryRows.map(r => invCell(r, inventoryColumns[0])).sort());
+    await by(2);
+    h.equal('ascending, over all rows', (await ends())[0], all[0]);
+    await by(2);
+    h.equal('descending, over all rows', (await ends())[0], all[all.length - 1]);
+    for (let i = 0; i < 60 && await h.count('#invBody tr.jt-more'); i++) {
+      const n = await rows();
+      await h.eval(() => { const m = document.querySelector('#invBody tr.jt-more'); if (m) m.scrollIntoView(); });
+      await h.until(k => document.querySelectorAll('#invBody tr[data-noi18n]').length > k || !document.querySelector('#invBody tr.jt-more'), n);
+    }
+    h.equal('scrolling draws all of them', await rows(), 5000);
+    h.equal('in order', await ends(), [all[all.length - 1], all[0]]);
+    h.equal('nothing more to draw', await h.count('#invBody tr.jt-more'), 0);
+    await by(0);
+    h.check('sorting starts with a part again', await rows() < 1500);
+    await h.eval(() => { delete jtSortState[jtSortKey(document.getElementById('invTable'))]; });
+  };
+
   await test('incomplete results are called incomplete', async () => {
     await board({many: 700});
     if (!five) {
@@ -216,6 +242,7 @@ module.exports = async function (h) {
       await search('packages', 'pkg', 'all');
       h.equal('5,000 rows', (await status()).split(' ')[0], '5000');
       h.check('it says so', /Only the first 5000 results are shown/.test(await warn()), await warn());
+      await parts();
       await board({reset: 1});
       await board({agents: 350});
       await search('os', 'extra', 'active');
@@ -229,6 +256,7 @@ module.exports = async function (h) {
       await search('packages', 'pkg', 'all');
       h.equal('5,000 rows', (await status()).split(' ')[0], '5000');
       h.check('it says so', /Only the first 5000 results are shown/.test(await warn()), await warn());
+      await parts();
     }
     await h.select('#invScope', 'active');
   });

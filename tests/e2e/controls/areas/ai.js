@@ -1389,7 +1389,8 @@ module.exports = async function (h) {
 
   await h.test('the list of cases', async () => {
     await begin(ON, 'Incidents');
-    h.check('none yet', /No case: no incidents shared/.test(await h.text('#aiCaseBox')));
+    await h.until(() => !document.querySelector('#aiCaseBox .spinner'));
+    h.check('none yet', /No case: no incidents shared/.test(await h.text('#aiCaseBox')), await h.text('#aiCaseBox'));
     await h.until(() => /Open cases/.test(document.getElementById('caseStats').textContent));
     const at = h.mark();
     await h.click({in: '#ai-panel', text: 'Group again now'});
@@ -1553,6 +1554,31 @@ module.exports = async function (h) {
   const PS = /POST \/api\/ai\/patch\/settings$/;
   const pk = () => h.eval(() => [...document.querySelectorAll('#aiPatchGrid tbody tr')].filter(r => r.children.length > 3).map(r => r.children[3].innerText.split('\n')[0].trim()));
   const packs = async want => h.until(n => [...document.querySelectorAll('#aiPatchGrid tbody button')].length === n, want);
+
+  await h.test('similar cases closed earlier', async () => {
+    const id = await firstCase();
+    const [members, entities] = (await set('read', ['SELECT members, entities FROM ai_case WHERE id=?', id]))[0];
+    const nasty = B.nasty;
+    const made = async (by, result, reason, ents) => set('sql', ['INSERT INTO case_decision (case_id, ts, by, resolution, reason, title, members, entities) VALUES (?,?,?,?,?,?,?,?)',
+      id, Date.now() / 1000 - 86400, by, result, reason, 'earlier', ents ? '[]' : members, ents || '[]']);
+    await openCase(id);
+    h.check('nothing to list yet', !/Similar cases closed earlier/.test(await h.text(M)));
+    await h.click('.modal-close'); await h.modalClosed();
+    await made('alice', 'authorised', 'pentest ' + nasty);
+    await made('bob', 'false_positive', 'the scanner', entities);
+    await openCase(id);
+    await h.until(() => document.querySelectorAll('#aiCasePast tbody tr').length === 2);
+    const t = await h.text('#aiCasePast');
+    h.check('result, reason, who and why', /Authorised activity/.test(t) && t.includes('pentest ' + nasty) && /alice/.test(t) && /Same rule on the same agent/.test(t) && /False alarm/.test(t) && /192\.88\.99\.5/.test(t), t);
+    await xss('a reason');
+    await sorts('aiCasePast', ['Case', 'Result', 'Reason', 'In common', 'Closed']);
+    const from = h.mark();
+    await h.click({in: '#aiCasePast', sel: 'button', nth: 0});
+    await h.api(new RegExp('GET /api/ai/cases/' + id + '$'), from);
+    await h.modalOpen(new RegExp('^Case #' + id + '$'));
+    await h.click('.modal-close'); await h.modalClosed();
+    await set('sql', ['DELETE FROM case_decision']);
+  });
 
   await h.test('working a case', async () => {
     await begin(ON, 'Incidents');
@@ -2465,12 +2491,20 @@ await h.until(() => /openssl/.test((document.getElementById('aiPatchGrid') || {}
     await sorts('aiPatchClosed', await heads('aiPatchClosed'));
     // filters
     const count = {};
-    for (const v of ['1', '2', '3', '4', 'overdue', 'kev', 'exposed', 'esm', '']) {
+    for (const v of ['1', '2', '3', '4', 'overdue', 'kev', 'exposed', 'listens', 'esm', '']) {
       await h.select('#ppFilter', v);
       count[v] = (await pk()).length;
       if (!count[v]) h.check('nothing found is said', /Nothing matches the filter/.test(await h.text('#ppGrid')));
     }
-    h.check('each filter', count['1'] === 1 && count.kev === 1 && count.exposed === 0 && count.esm === 1 && count[''] === total && count['1'] + count['2'] + count['3'] + count['4'] === total, JSON.stringify(count));
+    h.check('each filter', count['1'] === 1 && count.kev === 1 && count.exposed === 0 && count.listens === 1 && count.esm === 1 && count[''] === total && count['1'] + count['2'] + count['3'] + count['4'] === total, JSON.stringify(count));
+    await h.select('#ppFilter', 'listens');
+    h.check('a program that listens on the network comes earlier', /postgresql-16/.test(await h.text('#aiPatchGrid')) && /Port 5432/.test(await h.text('#aiPatchGrid')) && /P2/.test(await h.text('#aiPatchGrid')), await h.text('#aiPatchGrid'));
+    await h.click({in: '#aiPatchGrid', text: 'Details'});
+    await h.modalOpen(/postgresql-16$/);
+    h.check('and says why', /High in a program that listens on the network/.test(await h.text(M)) && /Listens on\s*5432/.test(await h.text(M)), await h.text(M));
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    await h.select('#ppFilter', '');
     await h.fill('#ppSearch', 'OPENSSL');
     await packs(1);
     await h.downloads();

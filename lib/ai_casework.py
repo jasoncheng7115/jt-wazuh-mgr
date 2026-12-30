@@ -221,7 +221,7 @@ def close(cid: int, user: str, resolution: str, reason: str) -> None:
     if left:
         raise CaseError('Required tasks are not done: %s' % '; '.join(t['text'][:80] for t in left[:5]))
     ai_cases.set_state(cid, 'closed', user, reason, resolution)
-    log(cid, user, 'closed%s' % (': ' + resolution if resolution else ''))
+    log(cid, user, ': '.join(x for x in ('closed', resolution, str(reason or '').strip()[:300]) if x))
 
 
 def reopen(cid: int, user: str) -> None:

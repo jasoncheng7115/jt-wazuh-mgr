@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.72.0
+# jt-wazuh-mgr v1.73.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.72.0-blue)
+![Version](https://img.shields.io/badge/version-1.73.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -96,6 +96,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **WPK ファイル管理**: アップグレード用 WPK ファイルのアップロードと削除
 - マスターとワーカー間の**同期状態の確認**（ルール、デコーダー、グループ、キー、リスト、SCA）。ノード間で差異のあるファイルの表示も含みます
 - ワーカーノードの SSH によるリモート管理
+- **HAProxy による agent の振り分け**：グループまたは個別の agent ごとに接続先ノードと、そのノードの停止時に別のノードを使うか待機するかを選べます。HAProxy ホスト用のセットアップスクリプトを生成し、変更は再起動なしで反映され、各 agent の現在のノードを表示します（4.x）
 - **メール通知の管理**: `ossec.conf` の `<email_alerts>` ルールをフォームで管理。XML を手で編集せずに追加・編集・削除でき、すべてのワーカーノードへワンクリックで同期、変更前には自動バックアップ
 
 ### 統計とレポート
@@ -116,7 +117,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **ケースの対応**：担当者、優先度、段階、担当と完了の期限、タスク（完了前に必須にできます）、メモ、完了時の結果、かかった時間。ケースはプログラムがまとめるほか、手動でも開けます
 
 ### 普段と異なる動作、攻撃経路、脅威ハンティング
-- **普段と異なる動作**：すべてのアカウントと内部アドレスを、その前の 14 日間と比べます。新しい国・ネットワーク・アドレス・ホスト、普段と違う時間帯、多数のホスト、多数の失敗、sudo で初めて実行したプログラム。各項目に、今回の内容、普段の内容、元になったアラートを表示します
+- **普段と異なる動作**：すべてのアカウントと内部アドレスを、その前の 14 日間と比べます。新しい国・ネットワーク・アドレス・ホスト、普段と違う時間帯、多数のホスト、多数の失敗、sudo で初めて実行したプログラム、機密ファイルの少しずつのコピー。各項目に、今回の内容、普段の内容、元になったアラートを表示します
 - **攻撃経路**：複数のホストの普段と異なるアラートを、ログインまたは共通の送信元でつながる場合に時間順に並べ、ATT&CK の段階を示します。アドレス、アカウント、ホストを指定した追跡もできます
 - **脅威ハンティング**：17 種類を 1 日 1 回、または必要なときに実行します（認証情報の窃取、セキュリティツールの停止、ログの消去など）。モデルに提案させることも、自分の考えを調べさせることもできます。モデルは読み取りだけを行います
 - **過去の記録から指標を検索**：注意喚起を貼り付けると、アドレス、ドメイン、ファイルハッシュ、メールアドレスを取り出し、保存されている記録から 1 回または毎日検索します。モデルは不要で、外部には何も送信しません
@@ -161,6 +162,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | エージェント操作と Queue DB | ![Agent Actions](screenshots/3_selected_action_queuedb.png) |
 | グループ | ![Groups](screenshots/4_groups.png) |
 | ノード | ![Nodes](screenshots/5_nodes.png) |
+| agent の振り分け（HAProxy） | ![agent の振り分け（HAProxy）](screenshots/32_agent_routing.png) |
 | WPK ファイル管理 | ![WPK Files](screenshots/6_nodes_wpkfiles.png) |
 | ルールビューアー | ![Rules](screenshots/7_rule.png) |
 | API ユーザー | ![API Users](screenshots/8_apiusers.png) |

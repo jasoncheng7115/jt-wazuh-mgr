@@ -6,8 +6,8 @@ test machine with `tools/pack5_dev.py all jt-ucs` (logtest, test space): **201/2
 itself is a monitor) and 18 cases added for 5.x (decoder fields of the lines 4.x correlated, case
 variants of the 4.x `(?i)` patterns, near misses of this pack's own decoders). 5.x support is beta.
 
-Count: 4.x 100 rules; **53 ported as Sigma rules**, **14 as monitors**, 33 not ported (28 below level 3,
-5 that need state 5.x does not have, below). 8 decoders, 1 KVDB.
+Count: 4.x 100 rules; **57 ported as Sigma rules** (two of them "first time seen", through
+`jt-first-seen.py`), **15 as monitors**, 28 not ported (below level 3). 10 decoders, 1 KVDB, 1 manager script.
 
 ## Design
 
@@ -60,22 +60,21 @@ lines. 5.x decoders keep no state between events, so each line stands alone: the
 `event.id` and the operation number `event.sequence` (the same fields the standard openldap-slapd
 decoder uses). Consequences:
 
-- **131401** (bind failed) is a finding on the RESULT line with the host and the connection id, without
-  account or address. To see who failed, search the events of the same `host.hostname` and `event.id` (the ACCEPT
-  and BIND lines are kept in this space for that reason).
+- **131401, 131402, 131409, 131465** need the account and the address of a refused bind. The manager script
+  `v5/scripts/jt-ucs-ldap-binds.py` (every minute, master node only) reads the refused binds from the
+  indexer, joins each with the BIND and ACCEPT lines of its connection and hands one event back to the
+  engine (location `jt-ucs-ldap`, `event.dataset: ucs.ldap-bind`). 131401 and 131402 (machine account)
+  are rules on that event, 131465 is a monitor on it (five accounts, one address, five minutes), and
+  131409 is a rule on the event the script writes when an address with three or more refused binds in ten
+  minutes gets one accepted. The findings come about a minute after the bind. A refused bind whose other
+  two lines are not found still gives 131401, without account or address.
 - The per-connection correlations are monitors grouped by `host.hostname` + `event.id`:
   **131403** (BIND of a privileged identity + RESULT err=49), **131407** / **131408** (ACCEPT from an
   external address + RESULT err=0, without / with an admin-class BIND), **131426** / **131427** (MOD dn=
   of a user / privileged user + MOD attr= with a password attribute, grouped also by `event.sequence`,
   4.x `same_id` within 5 s).
-- Per-address correlations across connections cannot be built from per-line events:
-  **131404** (8 failures from one address in 2 minutes) counts per domain controller instead (findings
-  of 131401 per `host.hostname`, 5 minutes); **131465** (failed binds for five different accounts from one
-  address) and **131409** (a bind success after three failures from that address) are **not ported**.
-- **131402** (a machine account's bind failure, level 3, which in 4.x replaced 131401 to quiet the
-  machine password rotation) is not ported: the RESULT line alone cannot tell, so those failures give
-  a 131401 finding (measured in 4.x: two a month per DC). The BIND line carries the tag
-  `ucs.bind-machine` (4.x 131428) for anyone who wants to exclude them in a monitor.
+- **131404** (8 failures from one address in 2 minutes) counts the slapd lines per domain controller
+  (`host.hostname`, 5 minutes), so a burst is noticed even when the script does not run.
 - Write findings (131411-131424) name the DN and the connection, not the bound account.
 
 ### One finding per event
@@ -97,11 +96,9 @@ the rule here excludes that case. Tested by the cases (each expects exactly its 
   space, so those standard findings stay as the standard rule set produces them (cases with
   `decode: standard` expect no jt-ucs finding). The management console's PAM lines, which raised 2501 in
   4.x, stay unclassified in the standard space (no standard finding).
-- **131438, 131494** (first login / first logon of an (account, address) pair, `if_fts`): 5.x has no
-  first-time-seen. An ordinary account's login stays without a finding (the 4.x level 2 behaviour); the
-  admin-class and external-address rules still give one.
-- **131402, 131409, 131465**: see "OpenLDAP without the 4.x accumulator".
-- `ignore=` (131404, 131409, 131439, 131461, 131464, 131465, 131469, 131471, 131477, 131479, 131495):
+- **131438, 131494** (first login / first logon of an (account, address) pair, 4.x `if_fts`) are ported:
+  `packs5-base/scripts/jt-first-seen.py` finds the new pairs, `rules/90-jt-ucs-first-seen.yml` has the rules.
+- `ignore=` (131404, 131439, 131461, 131464, 131465, 131469, 131471, 131477, 131479, 131495):
   a bucket-level monitor keeps one active alert per bucket while it matches.
 - **Active responses** (block-ldap-bruteforce, block-umc-bruteforce, block-samba-auth-bruteforce): 5.x
   active response is a dashboard channel plus a monitor; not part of this port.

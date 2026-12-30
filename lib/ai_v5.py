@@ -541,3 +541,53 @@ def translate_index(index: str) -> str:
     for p in (index or '').split(','):
         parts.append(FINDINGS_5 if p.startswith('wazuh-alerts') else p)
     return ','.join(dict.fromkeys(parts))
+
+
+# ---- the inventory and vulnerability states ----------------------------------------------------------
+# wazuh-states-* have the same names in both generations except for the agent: 4.x agent.id, 5.x
+# wazuh.agent.id (read from the mappings of a 5.0.0 manager, 2026-12-30). Code and people ask for agent.*;
+# both spellings work on 5.x, and a document comes back with both.
+
+_STATE_AGENT = re.compile(r'(?<![\w.])agent\.(?=(?:id|name|version|groups|host|type)\b)')
+_NAMES_FIELD = ('field', '_source', 'includes', 'excludes', 'fields', 'docvalue_fields', 'sort', 'exists')
+
+
+def states_body(body):
+    """The same request with agent.* named as 5.x names it. Values a person searches for are left alone."""
+    def names(v):
+        if isinstance(v, str):
+            return _STATE_AGENT.sub('wazuh.agent.', v) if v.startswith('agent.') else v
+        return [names(x) for x in v] if isinstance(v, list) else walk(v)
+
+    def walk(v):
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if not isinstance(v, dict):
+            return v
+        out = {}
+        for k, x in v.items():
+            if k in ('query_string', 'simple_query_string') and isinstance(x, dict):
+                out[k] = dict(x, query=_QUOTED.sub(lambda m: m.group(0) if m.group(1) else _STATE_AGENT.sub('wazuh.agent.', m.group(0)), str(x.get('query') or '')))
+            else:
+                out[names(k)] = names(x) if k in _NAMES_FIELD else walk(x)
+        return out
+    return walk(body) if body else body
+
+
+_QUOTED = re.compile(r'("(?:[^"\\]|\\.)*")|[^"]+')
+
+
+def states_response(d) -> None:
+    """Every document in the answer, also those inside aggregations, gets `agent` as 4.x has it."""
+    if isinstance(d, list):
+        for x in d:
+            states_response(x)
+    elif isinstance(d, dict):
+        src = d.get('_source')
+        if isinstance(src, dict):
+            w = src.get('wazuh')
+            if isinstance(w, dict) and isinstance(w.get('agent'), dict):
+                src.setdefault('agent', w['agent'])
+            return
+        for x in d.values():
+            states_response(x)

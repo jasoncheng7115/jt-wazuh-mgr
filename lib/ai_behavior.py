@@ -6,7 +6,8 @@ No model takes part. The last 24 hours are compared with the DAYS before them, f
 each internal address people log in from:
 
     accounts    new_country, new_network, new_source (an address inside the site), new_host, many_hosts,
-                odd_hour, returned (no login in all the days before), many_failures, new_program (sudo)
+                odd_hour, returned (no login in all the days before), many_failures, new_program (sudo),
+                many_files (confidential files read over a week, a few at a time)
     addresses   new_account (an account never used from there), many_hosts
 
 What counts as a login is in ai_logins (alerts on Wazuh 4.x, decoded events on 5.x). Every finding carries what was seen now, what is usual, when,
@@ -27,7 +28,7 @@ import ipaddress
 import json
 import time
 
-from . import ai_cases, ai_indexer, ai_logins, ai_risk, ai_store
+from . import ai_cases, ai_indexer, ai_logins, ai_risk, ai_store, ai_v5
 from .ai_logins import any_of, is_internal, is_public, quoted
 
 DAYS = 14                       # days before the last 24 hours that habits are learnt from
@@ -40,11 +41,22 @@ CHUNK = 20
 VALUES = 400                    # earlier values read per entity; a longer list is asked for value by value
 KEEP_DAYS = 30
 SHOWN = 12                      # values named in one finding
-WEIGHT = {'new_country': 0.55, 'many_hosts': 0.45, 'many_failures': 0.30, 'returned': 0.30, 'odd_hour': 0.25,
+WEIGHT = {'new_country': 0.55, 'many_hosts': 0.45, 'many_files': 0.40, 'many_failures': 0.30, 'returned': 0.30, 'odd_hour': 0.25,
           'new_source': 0.25, 'new_account': 0.25, 'new_host': 0.20, 'new_network': 0.12, 'new_program': 0.12}
 CODES = tuple(WEIGHT)
-ONE = ('many_hosts', 'many_failures', 'odd_hour', 'returned')      # one observation, however many values it names
+ONE = ('many_hosts', 'many_failures', 'many_files', 'odd_hour', 'returned')      # one observation, however many values it names
 MORE = 0.10                     # each further value of the same finding adds this share, up to twice the weight
+
+
+# Copying a folder slowly stays under the rules of jt-file-access, which count reads within two minutes. Here the
+# different files of a week count: many, on several days, and far more than in the week before.
+FILES_WEEK = 60                 # fewer different files in seven days are never a finding
+FILES_FACTOR = 3.0
+FILES_DAYS = 3                  # days of the week with reads
+READ_RULES = ('133800', '133803', '133804', '133805', '133806', '133814', '133820', '133824', '133825', '133826', '133827', '133828')
+READS = {4: ('wazuh-alerts-*', 'rule.id', '', (('data.audit.auid', 'data.audit.file.name'), ('data.win.eventdata.subjectUserName', 'data.win.eventdata.objectName'))),
+         5: (ai_v5.FINDINGS_5, 'wazuh.rule.tags', 'jt.rule.', (('user.name', 'file.path'),))}
+NOBODY = ('', '-', '-1', '4294967295', 'unset')     # what auditd writes for a program nobody logged in to start
 
 
 class BehaviorError(Exception):
@@ -297,6 +309,33 @@ def _addresses(now: float, settings: dict, out: dict) -> None:
             _put(out, 'address', ip, found)
 
 
+def _files(now: float, out: dict) -> None:
+    """Accounts that read far more different confidential files in seven days than in the seven before."""
+    lay = ai_logins.layout()
+    index, rule, prefix, fields = READS[lay.major]
+    ids = [prefix + i for i in READ_RULES]
+    clause, week = {'terms': {rule: ids}}, _range(now - 7 * 86400, now)
+    for user, path in fields:
+        seen = {'files': {'cardinality': {'field': path}}}
+        d = ai_indexer.search(index, {
+            'size': 0, 'query': {'bool': {'filter': [_range(now - 14 * 86400, now), clause, {'exists': {'field': path}}]}},
+            'aggs': {'h': {'terms': {'field': lay.host, 'size': 200}, 'aggs': {'u': {'terms': {'field': user, 'size': MAX_ACCOUNTS}, 'aggs': {
+                'day': {'filter': _range(now - 86400, now)}, 'week': {'filter': week, 'aggs': dict(seen, **_times())},
+                'before': {'filter': _range(now - 14 * 86400, now - 7 * 86400), 'aggs': seen},
+                'days': {'filters': {'filters': {'d%d' % k: _range(now - (k + 1) * 86400, now - k * 86400) for k in range(7)}}}}}}}}})
+        for h in ((d.get('aggregations') or {}).get('h') or {}).get('buckets') or []:
+            for u in (h.get('u') or {}).get('buckets') or []:
+                name, w = str(u['key']).strip(), u.get('week') or {}
+                n, before = (int(((x or {}).get('files') or {}).get('value') or 0) for x in (w, u.get('before')))
+                days = sum(1 for b in ((u.get('days') or {}).get('buckets') or {}).values() if b.get('doc_count'))
+                if name.lower() in NOBODY or not (u.get('day') or {}).get('doc_count') or days < FILES_DAYS or n < FILES_WEEK or n <= before * FILES_FACTOR:
+                    continue
+                # a bare login uid (4.x on Linux) means something on its own host only
+                who = 'uid %s (%s)' % (name, h['key']) if name.isdigit() else ai_cases._norm_account(name)
+                _put(out, 'account', who, [finding('many_files', [str(n)], ai_risk._epoch(w.get('first')), ai_risk._epoch(w.get('last')), str(before),
+                                                   '%s:%s AND %s:%s AND %s:%s' % (rule, any_of(ids), user, quoted(name), lay.host, quoted(h['key'])))])
+
+
 def _put(out: dict, kind: str, name: str, findings: list) -> None:
     """One finding per code; a second one (the account under another spelling or field) is merged."""
     if not name:
@@ -306,6 +345,9 @@ def _put(out: dict, kind: str, name: str, findings: list) -> None:
         old = have.get(f['code'])
         if old and f['code'] == 'many_failures':
             f = dict(f, values=[str(int(old['values'][0]) + int(f['values'][0]))])
+        elif old and f['code'] == 'many_files':          # the same account on two hosts: the larger one, both in the query
+            a, b = sorted((old, f), key=lambda x: -int(x['values'][0]))
+            f = dict(a, query='(%s) OR (%s)' % (old['query'], f['query']))
         elif old:
             vals = list(dict.fromkeys(old['values'] + f['values']))
             f = dict(f, values=vals[:SHOWN], count=max(len(vals), old['count'], f['count']),
@@ -326,6 +368,8 @@ def compute(settings: dict | None = None, now: float | None = None) -> dict:
     _failures(now, found)
     _programs(now, found)
     _addresses(now, settings, found)
+    if now - first.timestamp() >= 14 * 86400:       # the week before must be there to compare with
+        _files(now, found)
     normal, rows = _normal(now), []
     for (kind, name), fs in found.items():
         keep, marked = [], []

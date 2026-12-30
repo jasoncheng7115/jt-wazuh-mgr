@@ -998,6 +998,27 @@ module.exports = async function (h) {
       await script();
     });
 
+    await step('list as text, saved by two people', async () => {
+      h.allowFailure(/lists\/file/, 409, 'PUT');
+      await openList('site-new');
+      await h.click({in: '#cvFoot', text: 'Edit as text'});
+      await h.until(() => !!document.getElementById('cdbContent'));
+      const text = await h.value('#cdbContent');
+      const put = t => h.eval(async x => (await fetch('/api/lists/file?filename=site-new', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({filename: 'site-new', content: x})})).status, t);
+      h.equal('the other person saves', await put(text + 'theirs:1\n'), 200);
+      await h.fill('#cdbContent', text + 'mine:1\n');
+      const again = () => h.until(() => /Replace their version with yours\?/.test(document.getElementById('modalBody').innerText));
+      await h.click({in: '#modalFooter', text: 'Save'}); await again();
+      await h.click({in: '#modalFooter', text: 'Cancel'});
+      await has('#cdbSaveResult', /Nothing was saved/);
+      h.check('No: their list stays, my text too', /theirs:1/.test((await state()).lists['site-new']) && /mine:1/.test(await h.value('#cdbContent')));
+      await h.click({in: '#modalFooter', text: 'Save'}); await again();
+      await h.click({in: '#modalFooter', text: 'Confirm'});
+      await h.toast(/Saved site-new/);
+      h.equal('Yes: my text is the list', (await state()).lists['site-new'], text + 'mine:1\n');
+      h.equal('put back', await put(text), 200);
+    });
+
     await step('lists: delete', async () => {
       await h.click(await listButton('site-new', 'Delete'));
       h.equal('it asks', await h.confirm(false), 'Delete CDB list "site-new"?');

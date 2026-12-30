@@ -12,7 +12,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib import ai_patch, ai_store, ai_tools  # noqa: E402
+from lib import ai_indexer, ai_patch, ai_store, ai_tools, ai_v5  # noqa: E402
 from test_ai import AIDirs, RouteBase  # noqa: E402
 
 
@@ -31,11 +31,16 @@ class FakeIndex:
     """Answers the four kinds of query collect() sends, paging the composite one."""
 
     def __init__(self, rows, kev_rows=(), reporting=('001', '002', '003')):
+        self.ports = {}
         self.rows, self.kev_rows, self.reporting, self.calls = list(rows), list(kev_rows), list(reporting), []
 
     def __call__(self, index, body):
         self.calls.append(body)
         aggs = body.get('aggs') or {}
+        if index == ai_patch.PORTS:
+            return {'aggregations': {'a': {'buckets': [
+                {'key': a, 'p': {'buckets': [{'key': proc, 'i': {'buckets': [{'key': ip, 'n': {'buckets': [{'key': n}]}} for ip, n in socks]}}
+                                             for proc, socks in progs.items()]}} for a, progs in self.ports.items()]}}}
         if 'g' in aggs:
             comp = aggs['g']['composite']
             is_kev = any('terms' in f and 'vulnerability.id' in f['terms'] for f in body['query']['bool']['filter'])
@@ -215,6 +220,54 @@ class TestChatTool(AIDirs):
         with self.assertRaises(ai_tools.ToolError) as e:
             ai_tools.BY_NAME['patch_plan'].fn({}, Ctx(), [])
         self.assertIn('indexer connection', str(e.exception))
+
+
+class TestListening(unittest.TestCase):
+    def plan(self, ports):
+        ix = FakeIndex([bucket('001', p, 'web1', '1', 'deb', ['Package less than 2'], ['CVE-2026-0001'], [sev], 8.0)
+                        for p, sev in (('nginx', 'Critical'), ('openssh-server', 'High'), ('openssh-client', 'High'), ('libssl3', 'High'))])
+        ix.ports = ports
+        return {i['package']: (i['priority'], i['ports']) for i in ai_patch.collect(ix)['items']}
+
+    def test_only_what_other_hosts_reach_comes_earlier(self):
+        p = self.plan({'001': {'nginx': [('0.0.0.0', 443), ('::', 443), ('127.0.0.1', 8080)], 'sshd': [('127.0.0.1', 22), ('::1', 22)]}, '002': {'sshd': [('0.0.0.0', 22)]}})
+        self.assertEqual(p, {'nginx': (1, [443]), 'openssh-server': (3, []), 'openssh-client': (3, []), 'libssl3': (3, [])})
+        p = self.plan({'001': {'sshd': [('10.0.1.11', 22)]}})
+        self.assertEqual((p['openssh-server'], p['openssh-client'], p['nginx']), ((2, [22]), (3, []), (2, [])))
+
+    def test_an_index_that_may_not_be_read_changes_nothing(self):
+        def refused(index, body):
+            raise ai_indexer.IndexerError('The indexer refused the account (HTTP 403)')
+        self.assertEqual(ai_patch.listening(refused), {})
+
+    def test_names(self):
+        for proc, pkg, want in (('postgres', 'postgresql-16', True), ('postgres', 'postgresql-client-16', False), ('named', 'bind9', True), ('named', 'bind9-libs', False),
+                                ('smbd', 'samba', True), ('smbd', 'samba-common', False), ('apache2', 'apache2', True), ('nginx', 'nginx', True), ('master', 'postfix', True)):
+            with self.subTest(pkg=pkg):
+                self.assertEqual(bool(ai_patch.ports_of(pkg, {proc: [1]})), want)
+
+
+class TestStatesOn5x(unittest.TestCase):
+    """5.x keeps the agent of a state document under wazuh.agent; with the 4.x names the plan was always empty there."""
+
+    def test_names_but_no_values(self):
+        body = {'query': {'bool': {'filter': [{'term': {'agent.name': 'agent.name'}}, {'exists': {'field': 'agent.id'}}],
+                                   'must': [{'query_string': {'query': 'agent.name:web AND package.name:"agent.id 1" AND wazuh.agent.id:1'}}]}},
+                'aggs': {'g': {'composite': {'sources': [{'a': {'terms': {'field': 'agent.id'}}}]}}, 't': {'top_hits': {'_source': ['agent.name', 'package.name']}}},
+                'sort': [{'agent.name': 'asc'}]}
+        out = ai_v5.states_body(body)
+        self.assertEqual(out['query']['bool']['filter'], [{'term': {'wazuh.agent.name': 'agent.name'}}, {'exists': {'field': 'wazuh.agent.id'}}])
+        self.assertEqual(out['query']['bool']['must'][0]['query_string']['query'], 'wazuh.agent.name:web AND package.name:"agent.id 1" AND wazuh.agent.id:1')
+        self.assertEqual(out['aggs']['g']['composite']['sources'][0]['a']['terms']['field'], 'wazuh.agent.id')
+        self.assertEqual(out['aggs']['t']['top_hits']['_source'], ['wazuh.agent.name', 'package.name'])
+        self.assertEqual(out['sort'], [{'wazuh.agent.name': 'asc'}])
+        self.assertIn('agent.name', body['query']['bool']['filter'][0]['term'])       # the caller's body is not touched
+
+    def test_documents_come_back_with_agent(self):
+        d = {'hits': {'hits': [{'_source': {'wazuh': {'agent': {'id': '001'}}}}]}, 'aggregations': {'g': {'buckets': [{'top': {'hits': {'hits': [{'_source': {'wazuh': {'agent': {'name': 'web'}}}}]}}}]}}}
+        ai_v5.states_response(d)
+        self.assertEqual(d['hits']['hits'][0]['_source']['agent'], {'id': '001'})
+        self.assertEqual(d['aggregations']['g']['buckets'][0]['top']['hits']['hits'][0]['_source']['agent'], {'name': 'web'})
 
 
 class TestPatchRoutes(RouteBase):

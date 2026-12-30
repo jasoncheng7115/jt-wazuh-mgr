@@ -830,7 +830,7 @@ def t_behavior(args, ctx, notes):
                                     'first': _clock(f['first']), 'last': _clock(f['last']), 'query': f['query']} for f in r['findings']]} for r in rows[:limit]],
             'about': ('The last 24 hours compared with the 14 days before, by fixed rules. many_hosts, new_host, new_source, new_network, '
                       'new_country, new_account, new_program: not seen before; odd_hour: at an hour without logins before; returned: '
-                      'active again after 14 days without a login; many_failures: far more failed logins than on any day before. Unusual does not mean malicious.')}
+                      'active again after 14 days without a login; many_failures: far more failed logins than on any day before; many_files: far more different confidential files read in 7 days than in the week before. Unusual does not mean malicious.')}
 
 
 def _path_row(p) -> dict:
@@ -985,6 +985,8 @@ def t_cases(args, ctx, notes):
         if len(rows) == 1:
             one.update(notes=[{'by': n['by'], 'at': _clock(n['ts']), 'text': n['text'][:1000]} for n in w['notes'][-20:]],
                        reason=c.get('reason') or '', incidents=(c.get('members') or [])[:20])
+            from . import ai_past
+            one['similar_closed_cases'] = [dict(p, closed=_clock(p['closed'])) for p in ai_past.of_case(c)]
         out.append(one)
     s = ai_casework.stats()
     return {'summary': dict(s, median_minutes_to_take=round(s['take'] / 60) if s['take'] is not None else None,
@@ -1033,10 +1035,10 @@ def t_patch(args, ctx, notes):
         'rows': [{'priority': i['priority'], 'due': day(i['due']), 'overdue': i['overdue'], 'agent': i['agent'],
                   'agent_id': i['agent_id'], 'package': i['package'], 'installed': i['version'],
                   'fixed_in': i['target'], 'cves': i['cves'], 'kev': i['kev'][:10], 'severity': i['severity'],
-                  'score': i['score'], 'exposed': i['exposed'], 'os': i['os'], 'run': i['command'],
+                  'score': i['score'], 'exposed': i['exposed'], 'ports': i.get('ports') or [], 'os': i['os'], 'run': i['command'],
                   'top_cves': i['cve_ids'][:5]} for i in rows[:limit]],
-        'about': ('Priority 1 = a CISA KEV CVE, or Critical on an exposed agent; 2 = Critical, or High on an '
-                  'exposed agent; 3 = High; 4 = the rest. Only CVEs with a fixed version are here; no_fix_yet '
+        'about': ('Priority 1 = a CISA KEV CVE, or Critical on an exposed agent or in a program that listens on the network (ports); 2 = Critical, or High on an '
+                  'exposed agent or in such a program; 3 = High; 4 = the rest. Only CVEs with a fixed version are here; no_fix_yet '
                   'counts the ones the distribution has not fixed. "run" is a suggestion for a person; nothing '
                   'is installed from here. fixed_30d counts items that disappeared after an update.'),
     }
@@ -1455,7 +1457,7 @@ TOOLS = [
           'expected': {'type': 'boolean', 'description': 'Also the ones a person marked as expected'},
           'limit': dict(LIM, description='1-100, default 30')}, core=True),
     Tool('cases', t_cases, 'Cases (grouped incidents people work on): owner, priority, stage, deadlines, open tasks, result, and '
-         'how long taking and closing took. With id: one case with its notes.',
+         'how long taking and closing took. With id: one case with its notes and the similar cases people closed earlier (result, reason).',
          {'status': {'type': 'string', 'enum': ['open', 'closed', 'all']}, 'id': {'type': 'string', 'description': 'Case number'},
           'overdue_only': {'type': 'boolean'}, 'limit': dict(LIM, description='1-50, default 15')}, core=True),
     Tool('patch_plan', t_patch, 'The patch plan: which agents have vulnerable packages that already have a fixed '
