@@ -23,7 +23,7 @@ module.exports = async function (h) {
     const c = document.getElementById('aiContent');
     if (!document.getElementById('aiView' + v).classList.contains('active')) return false;
     if (v === 'Settings') return !!document.getElementById('aiEnabled') && !/Loading/.test(document.getElementById('aiIndexerBox').textContent + document.getElementById('aiAuditBox').textContent + document.getElementById('aiServiceBox').textContent);
-    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
+    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning|Coverage)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
     return !!c.children.length && !/Loading/.test(c.textContent) && !c.querySelector('.spinner');
   }, view);
   const show = async view => { await h.click('#aiView' + view); await ready(view); };
@@ -37,7 +37,7 @@ module.exports = async function (h) {
       const r = await h.eval(c => api('/ai/settings', 'POST', c), settings);
       if (!r.success) throw new Error('preparation refused: ' + JSON.stringify(r).slice(0, 300));
     }
-    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; aiIoc = null; iocText = ''; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
+    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; aiCoverage = null; Object.assign(aiCovFilter, {state: '', tactic: '', q: '', sub: false, pack: false}); p5.conn = null; delete p5Typed.cv; aiIoc = null; iocText = ''; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
     await h.tab('ai');
     await show(view || 'Settings');
   };
@@ -2340,6 +2340,95 @@ module.exports = async function (h) {
     await state({alerts: [], events: []});
     await show('Tuning');
     h.check('nothing to tune', /No rule fires often enough/.test(await h.text('#aiContent')));
+  });
+
+  await h.test('ATT&CK coverage', async () => {
+    await begin(ON);
+    await set('indexer', null);
+    await show('Coverage');
+    h.check('says what is missing', /set up the read-only indexer connection/.test(await h.text('#aiContent')));
+    await begin(Object.assign({}, ON, DASH, {chat_enabled: true}));
+    await set('cover');
+    await show('Coverage');
+    const kpi = async () => (await h.eval(() => [...document.querySelectorAll('#aiContent .arx-kpi-val')].map(e => Number(e.innerText))));
+    if (five) {
+      const first = await kpi();
+      h.check('without the list of rules only what alerted is known', /list of rules was not read yet/.test(await h.text('#aiContent')) && first[0] === 1 && first[1] === 0 && first[2] === 0, String(first));
+      h.equal('the address of the known indexer', await h.value('#cvUrl'), B.base);
+      const go = {in: '#aiContent', text: 'Connect'};
+      await h.fill('#cvUser', '');
+      await h.click(go);
+      await h.toast(/Enter the user name and password/);
+      await h.fill('#cvUser', 'admin');
+      await h.fill('#cvPass', 'wrong');
+      await h.fill('#cvUrl', 'https://indexer.example.com:9200');
+      await h.click('#cvVerify');
+      await h.click('#cvVerify');
+      allow(/soc\/coverage\/rules$/, 400, 'POST');
+      await h.click(go);
+      h.check('refused, as text', (await h.toast(/refused the account/)).includes(B.nasty));
+      await h.fill('#cvPass', 'right');
+      const sent = (await h.clickApi(go, /soc\/coverage\/rules$/)).json;
+      h.equal('what is sent', [sent.url, sent.username, sent.password], ['https://indexer.example.com:9200', 'admin', 'right']);
+      await h.toast(/list of rules was read/);
+      h.check('the password is not kept on the server', !JSON.stringify(await set('read', ['SELECT v FROM attack_meta'])).includes('right'));
+    }
+    const nums = await kpi();
+    h.equal('seen, ready, on paper', nums.slice(0, 3), [1, 2, 1]);
+    h.check('no rule', nums[3] > 100, String(nums[3]));
+    const rows = async () => (await names('aiCovGrid', 0)).map(x => x.match(/^\S+/)[0]);
+    const cell = async (id, n) => h.eval((x, k) => [...document.querySelectorAll('#aiCovGrid tbody tr')].find(t => t.innerText.trim().startsWith(x + ' ')).cells[k].innerText.trim(), id, n);
+    for (const [s, ids] of [['seen', ['T1059']], ['quiet', ['T1021', 'T1110']], ['unsure', ['T1003']]]) { await h.select('#covState', s); h.equal(s, (await rows()).sort(), ids); }
+    h.equal('the word for it', await cell('T1003', 2), 'On paper only');
+    await h.select('#covState', 'none');
+    h.check('those without a rule', (await rows()).length === nums[3]);
+    await h.click('#covPack');
+    h.check('a pack would help', (await rows()).length > 0 && (await rows()).length < nums[3] && /jt-/.test((await names('aiCovGrid', 5)).join(' ')));
+    await h.click('#covPack');
+    await h.select('#covState', '');
+    await h.select('#covTactic', 'Credential Access');
+    h.check('one tactic', (await rows()).includes('T1003') && !(await rows()).includes('T1059'));
+    h.check('marked in the chart', await h.eval(() => document.querySelector('.cov-row.active').dataset.tactic === 'Credential Access'));
+    await h.click('.cov-row[data-tactic="Execution"]');
+    h.equal('a row of the chart picks it', await h.value('#covTactic'), 'Execution');
+    h.check('its techniques', (await rows()).includes('T1059') && !(await rows()).includes('T1003'));
+    await h.click('.cov-row[data-tactic="Execution"]');
+    h.equal('again: all of them', await h.value('#covTactic'), '');
+    await h.click('#covSub');
+    h.check('sub-techniques', (await rows()).includes('T1059.004'));
+    await h.click('#covSub');
+    h.check('and without', !(await rows()).includes('T1059.004'));
+    await sorts('aiCovGrid', ['Rules', 'Alerts in 30 days'], x => Number(x.replace(/,/g, '')));
+    await h.click({in: '#aiCovGrid thead', sel: 'th', text: 'Technique'});
+    await h.click({in: '#aiCovGrid thead', sel: 'th', text: 'Result'});
+    await h.fill('#covSearch', '100302');
+    h.check('search by rule', (await rows()).every(x => /^T1003/.test(x)) && (await rows()).length === 2, String(await rows()));
+    await h.fill('#covSearch', 'nothing like it');
+    h.check('nothing', /Nothing matches the filter/.test(await h.text('#covGrid')));
+    await h.fill('#covSearch', 't1003.001');
+    await fault('POST /api/soc/coverage/refresh', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/coverage\/refresh/, 502, 'POST');
+    await h.click({in: '#aiContent', text: 'Compute again'});
+    h.check('told as text', (await h.toast(/Indexer gone/)).includes(ODD));
+    await h.until(() => !!document.getElementById('aiCovGrid'));
+    await h.clickApi({in: '#aiContent', text: 'Compute again'}, /soc\/coverage\/refresh/);
+    await ready('Coverage');
+    h.equal('the search stays', await h.value('#covSearch'), 't1003.001');
+    const details = async id => { await h.fill('#covSearch', id); await h.click({in: '#aiCovGrid', text: 'Details'}); await h.modalOpen(new RegExp('^' + id + '$')); };
+    await details('T1003.001');
+    h.check('its rule and the silent file', /100302/.test(await h.text('#covDetail')) && /No alerts in 30 days/.test(await h.text('#covDetail')) && (await h.text('#covDetail')).includes('<b>'), await h.text('#covDetail'));
+    await xss('one technique');
+    h.equal('its page at MITRE, in a new window', (await h.follow('#modalFooter a[href*="mitre.org"]')).slice(0, 2), ['https://attack.mitre.org/techniques/T1003/001/', '_blank']);
+    h.check('no records without alerts', !(await h.count('#modalFooter a[title]')));
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    await details('T1059.004');
+    h.check('6 alerts', /Alerts in 30 days\s*6/.test(await h.text('#covDetail')), await h.text('#covDetail'));
+    const link = await h.follow({in: F, sel: 'a[title]'});
+    h.check('its records in the dashboard', /^https:\/\/dash\.example\.com\/app\/data-explorer\/discover#/.test(link) && /T1059/.test(link), link);
+    await h.click({in: F, text: 'Ask the AI chat'});
+    await h.modalClosed();
+    await asked(/ATT&CK technique T1059\.004/);
   });
 
   await h.test('the patch plan', async () => {

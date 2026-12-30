@@ -737,6 +737,14 @@ def browse(ix, kind, space, text='', offset=0, size=100):
             'offset': offset, 'kind': kind, 'space': space}
 
 
+def rule_list(ix):
+    """What every rule of the running spaces is about, without its text: for the ATT&CK coverage."""
+    fields = ['document.' + f for f in ('id', 'sigma_id', 'enabled', 'tags', 'mitre', 'logsource.product')]
+    res = ix.call('POST', '/wazuh-threatintel-rules-a/_search', {
+        'size': 10000, '_source': {'includes': fields}, 'query': {'bool': {'filter': [{'terms': {'space.name': ['standard', 'custom']}}]}}})
+    return [(h.get('_source') or {}).get('document') or {} for h in (res.get('hits') or {}).get('hits') or []]
+
+
 def _document(ix, kind, space, doc_id, fields):
     if kind not in BROWSE_KINDS or space not in BROWSE_SPACES or not doc_id:
         raise Pack5Error('Unknown kind or space')

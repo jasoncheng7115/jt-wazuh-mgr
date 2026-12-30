@@ -17,6 +17,15 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKS = os.path.join(ROOT, 'packs')
+# Files where people put passwords and API keys (Environment= lines, cron
+# commands, proxy addresses, registry logins). 2026-12-30: a unit's
+# Environment= line had reached the alerts through the diff.
+SECRET_PRONE = ('/etc/systemd/system/app.service', '/etc/systemd/system/app.service.d/override.conf',
+                '/etc/systemd/system/docker.service.d/http-proxy.conf', '/etc/systemd/user/app.service',
+                '/root/.config/systemd/user/app.service', '/home/anna/.config/systemd/user/app.service',
+                '/etc/crontab', '/etc/cron.d/backup', '/etc/cron.daily/backup', '/var/spool/cron/crontabs/root',
+                '/etc/default/docker', '/etc/sysconfig/docker', '/etc/containerd/config.toml',
+                '/etc/docker/certs.d/registry/client.key')
 SECRET_FILES = ('/etc/shadow', '/etc/gshadow', '/etc/security/opasswd')
 
 
@@ -57,6 +66,17 @@ class TestAgentGroupDiffs(unittest.TestCase):
                         for rx in nodiff_re for alt in rx.split('|'))
                     with self.subTest(conf=os.path.relpath(path, ROOT), entry=entry, file=secret):
                         self.assertTrue(protected, 'report_changes would diff %s' % secret)
+
+    def test_no_pack_copies_service_or_cron_files_into_alerts(self):
+        for path, root in _agent_confs():
+            entries = list(_entries(root))
+            for target in SECRET_PRONE:
+                covering = [(len(e), a) for e, a in entries if _covers(e, target)]
+                if not covering:
+                    continue
+                attrs = max(covering, key=lambda c: c[0])[1]  # the most specific entry wins on the agent
+                with self.subTest(conf=os.path.relpath(path, ROOT), file=target):
+                    self.assertNotEqual(attrs.get('report_changes'), 'yes')
 
     def test_linux_integrity_lists_the_password_databases_without_diff(self):
         path = os.path.join(PACKS, 'jt-linux-integrity', 'agent', 'agent.conf')

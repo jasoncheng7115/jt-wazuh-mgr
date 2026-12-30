@@ -4,6 +4,30 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.72.0 (2026-12-30)
+
+**Which attack techniques would be noticed here?** The new view ATT&CK coverage answers it from the loaded rules and the alerts. This version also stops file integrity alerts from carrying the contents of service and cron files, which often hold passwords and API keys.
+
+**Please note before updating**
+
+- On the Rule packs tab, update jt-linux-integrity (1.0.2), jt-docker (1.1.2) and jt-zimbra (3.8.6), then restart the agents of their groups: file integrity settings apply only after a restart.
+- A group file you changed yourself is not replaced. Set `report_changes="no"` on its cron and systemd entries by hand.
+- Alerts and archives written before the update still hold the old contents. If a password or key appeared in one, change it.
+- Agents keep the copies they saved earlier. Each pack's setup guide has the command that deletes them.
+
+**New: ATT&CK coverage**
+
+- AI response tab, ATT&CK coverage: every technique that concerns the systems your agents run gets one of four results. Seen: a rule for it raised an alert in 30 days. Rule ready: a rule is loaded and its logs arrive. On paper only: a rule is loaded, but nothing from its rule file raised an alert, so its logs may be missing. No rule: no loaded rule names it.
+- A chart per tactic, search by technique or rule, the rules behind each result, and the rule packs that would help. A program computes it once a day; no language model is needed. It is a list of what to look at next, not a measure of security.
+- On Wazuh 5.x (beta) only an administrator can read the rules, so the page asks for one once. The password is not stored.
+- The AI chat can answer questions about it.
+
+**Fixed**
+
+- AI settings: saving the keys of MISP, Cortex or NVD, or the passwords of a notification channel, also wrote them to the AI audit trail, which everyone who signs in can read. They are masked now, and entries written earlier are cleaned when the service starts. If people who should not know these keys can sign in, change them.
+- jt-linux-integrity 1.0.2, jt-zimbra 3.8.6: a changed systemd unit or cron file put its changed lines into the alert, so a password in an `Environment=` line or a cron command reached the alerts, the archives and the notifications. The alert now names the file and, where the host records it, who wrote it. No rule read those lines, so nothing is detected less.
+- jt-docker 1.1.2: the same for Docker's systemd overrides, `/etc/default/docker`, `/etc/containerd` and the other files in `/etc/docker`. Only `daemon.json` keeps its changed lines. A TCP listener added in one of the other files is now reported at level 8 by the file change and level 5 when Docker starts listening, no longer at level 12 (132662).
+
 ## v1.71.1 (2026-12-30)
 
 **Corrections to two rule packs, found in daily use.** The program itself is unchanged.

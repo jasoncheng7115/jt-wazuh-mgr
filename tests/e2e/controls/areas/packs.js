@@ -342,7 +342,7 @@ module.exports = async function (h) {
       await record('jt-docker', null);
       await list();
       const u = await cells('jt-docker');
-      h.check('files without a record', /1\.1 files match, not recorded/.test(u[3]) && u[5] === 'Installed (untracked)', u);
+      h.check('files without a record', /1\.1(\.\d+)? files match, not recorded/.test(u[3]) && u[5] === 'Installed (untracked)', u);
       await details('jt-docker');
       h.check('explained', /They match this version exactly/.test(await body()));
       await close();

@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.71.1
+# jt-wazuh-mgr v1.72.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.71.1-blue)
+![Version](https://img.shields.io/badge/version-1.72.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -119,6 +119,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **威脅狩獵**：17 項狩獵每天執行一次，也可隨時執行（憑證遭竊、資安工具被關閉、記錄被清除等）。可以請模型提出狩獵想法，或依您的想法查證；模型只能讀取
 - **在過去的記錄中搜尋指標**：貼上資安通報，程式會取出位址、網域、檔案雜湊與電子郵件地址，在保留的記錄中搜尋一次，或之後每天搜尋。不需要模型，也不會送到外部
 - **規則調校**：哪些規則占用最多注意力卻沒有提供新資訊、這些告警有什麼共同點，並寫好一條例外供您審閱與複製。它不會自行更改規則；不適合設例外時會說明原因
+- **ATT&CK 涵蓋**：依 agent 使用的作業系統，列出已載入的規則會注意到哪些攻擊手法、哪些規則因為沒看到對應的記錄而可能無效、哪些手法沒有規則，並指出哪個規則套件可以補強
 
 ### AI 問答
 - **AI 問答**：用一般的話詢問告警、弱點、資產與 Wazuh 本身的狀態；工具全部唯讀，每次查詢都會列出。回答可以做成看板、告警監控、與先前時段的比較、封鎖清單、案件、適合列印的報告或定期問答。可用相容 OpenAI API 的伺服器，也支援 Claude API（尚未以真正的服務驗證）
@@ -173,6 +174,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | 攻擊過程 | ![攻擊過程](screenshots/27_attack_paths.png) |
 | 威脅狩獵 | ![威脅狩獵](screenshots/28_threat_hunting.png) |
 | 規則調校 | ![規則調校](screenshots/29_rule_tuning.png) |
+| ATT&CK 涵蓋 | ![ATT&CK 涵蓋](screenshots/31_attack_coverage.png) |
 | 在過去的記錄中搜尋指標 | ![在過去的記錄中搜尋指標](screenshots/30_indicators.png) |
 | 處理案件 | ![案件](screenshots/25_case.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |

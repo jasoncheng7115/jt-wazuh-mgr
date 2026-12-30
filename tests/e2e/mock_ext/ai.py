@@ -18,6 +18,7 @@ import json
 import os
 import re
 import socketserver
+import tempfile
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -895,6 +896,33 @@ def install(mock, web_ui):
         S['alerts'] = [as_finding(x) for x in rows] if five else rows
         return len(rows)
 
+    def cover(v=None):
+        """A few rules, two of which raised alerts. 4.x: rule files. 5.x: the documents an administrator reads."""
+        from lib import ai_coverage, pack5
+        rows = [(100300, 'T1059.004', 'local', 6), (100301, 'T1110', 'local', 0), (100302, 'T1003.001', 'other', 0), (100303, 'T1021', 'local', 0)]
+        folder = tempfile.mkdtemp(prefix='jtwm-e2e-rules-')
+        for f in ('local', 'other'):
+            with open(os.path.join(folder, '%s_rules<b>.xml' % f), 'w') as fh:
+                fh.write('<group name="x,">%s</group>' % ''.join('<rule id="%d" level="8"><mitre><id>%s</id></mitre></rule>' % (i, t) for i, t, g, _ in rows if g == f))
+        ai_coverage.RULES_4X, ai_coverage.CONF_4X = (folder,), os.path.join(folder, 'none')
+        S['rules5'] = [{'id': 'u%d' % i, 'sigma_id': 'demo-%d' % i, 'enabled': True, 'tags': [], 'logsource': {'product': g + '<b>'}, 'mitre': {'technique': {'id': [t]}}} for i, t, g, _ in rows]
+        real = pack5.Indexer.call if not getattr(pack5.Indexer, '_cover', None) else pack5.Indexer._cover
+
+        def call(self, method, path, body=None, ok=(200,), **kw):
+            if body and body.get('size') == 10000 and 'rules-a' in path:
+                if self.auth[1] != 'right':
+                    raise pack5.Pack5Error('The indexer refused the account ' + NASTY)
+                return {'hits': {'hits': [{'_source': {'document': d}} for d in S['rules5']]}}
+            return real(self, method, path, body, ok, **kw)
+        pack5.Indexer._cover, pack5.Indexer.call = real, call
+        a = []
+        for i, t, _g, n in rows:
+            for k in range(n):
+                x = alert(i, 8, 'Demo rule', ('001', 'web-01'), 60 + k, ('local',))
+                x['rule']['mitre'] = {'id': [t], 'technique': ['x'], 'tactic': ['Execution']}
+                a.append(x)
+        S['alerts'] = [as_finding(x) for x in a] if five else a
+
     def gap(v):
         """One stored finding of the monitoring gaps."""
         ai_health._tables()
@@ -935,7 +963,7 @@ def install(mock, web_ui):
                 os.unlink(path)
         for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item',
                       'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
-                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta', 'ioc_list', 'ioc_hit'):
+                      'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta', 'attack_row', 'attack_meta', 'ioc_list', 'ioc_hit'):
             try:
                 ai_store._write('DELETE FROM ' + table, ())
             except Exception:       # a table that is made on first use
@@ -948,7 +976,7 @@ def install(mock, web_ui):
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
-        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'tune': tune, 'seen': seen,
+        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'tune': tune, 'cover': cover, 'seen': seen,
         'proposal': proposal, 'usage': usage, 'state': lambda v: (S.update(v), ai_indexer._OLDEST.update(ts=0.0))[0], 'alerts': lambda _v: seed_alerts(five),
         'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),

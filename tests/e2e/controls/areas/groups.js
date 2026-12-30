@@ -765,7 +765,7 @@ module.exports = async function (h) {
     h.equal('read only', await text(), before);
     await h.click(foot('Edit')); await h.until(() => groupConfigEditor && !document.getElementById('groupConfigEditorArea').readOnly);
     await h.click(area);
-    await h.page.keyboard.type('zz');
+    await h.page.keyboard.sendCharacter('zz');      // one step for Undo, however slow the machine is
     const typed = await text();
     h.check('typed', typed !== before && typed.includes('zz'));
     await h.click({in: '#groupConfigToolbar', text: 'Undo'});

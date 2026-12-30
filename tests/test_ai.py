@@ -1384,6 +1384,40 @@ class TestAutoResponse(AIDirs):
         self.assertEqual(started, [('5710', '019', 'auto')])
 
 
+class TestAuditKeepsNoSecrets(RouteBase):
+    SECRET = 'Very-Secret-"quoted"-1'
+
+    def settings(self):
+        k = self.SECRET
+        return {'intel': {'misp': {'enabled': True, 'url': 'https://m.example', 'api_key': k},
+                          'cortex': {'enabled': True, 'url': 'https://c.example', 'api_key': k}},
+                'cve_lookup': {'enabled': True, 'nvd_api_key': k},
+                'notify': {'channels': {'telegram': {'bot_token': k, 'chat_id': '1'}, 'slack': {'webhook_url': 'https://hooks.example/Very-Secret'},
+                                        'email': {'smtp_host': 'm.example', 'from_addr': 'a@example.com', 'to_addrs': 'b@example.com', 'username': 'u', 'password': k}}},
+                'llm_servers': [SPARK]}
+
+    def test_a_saved_change(self):
+        r = self.post('/api/ai/settings', self.settings())
+        self.assertEqual(r.status_code, 200, r.get_json())
+        text = json.dumps(self.client.get('/api/ai/audit').get_json())
+        self.assertIn('m.example', text)
+        self.assertNotIn('Very-Secret', text)
+        self.assertNotIn('sk-secret', text)
+        self.assertEqual(ai_store.load_settings()['intel']['misp']['api_key'], self.SECRET, 'the setting itself is kept')
+
+    def test_older_entries_are_cleaned(self):
+        old = json.dumps(self.settings(), ensure_ascii=False)
+        cut = old[:old.index('Very-Secret') + 6]                       # an entry cut off in the middle of a key
+        for text in (old, cut):
+            ai_store._write('INSERT INTO audit VALUES (?,?,?,?)', (1.0, 'alice', 'settings', text))
+        self.assertEqual(ai_store.scrub_audit(), 2)
+        self.assertEqual(ai_store.scrub_audit(), 0)
+        with open(os.path.join(ai_store.data_dir(), 'ai.db'), 'rb') as fh:
+            self.assertNotIn(b'Very-Se', fh.read())
+        kept = json.loads([a for a in ai_store.recent_audit(5) if len(a['detail']) > 200][0]['detail'])
+        self.assertEqual((kept['intel']['misp']['url'], kept['intel']['misp']['api_key']), ('https://m.example', ai_llm.MASK))
+
+
 class TestPackaging(unittest.TestCase):
     def test_every_lib_module_is_installed(self):
         with open(os.path.join(ROOT, 'install.sh'), encoding='utf-8') as fh:

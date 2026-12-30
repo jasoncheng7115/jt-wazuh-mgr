@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jason Cheng (Jason Tools)
-"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), rule tuning (ai_tuning), threat hunting
+"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), rule tuning (ai_tuning), ATT&CK coverage (ai_coverage), threat hunting
 (ai_hunt) with the search for indicators (ai_ioc), the monitoring gaps (ai_health) and case work (ai_casework).
 
 `h` gives what the web application has: login_required, user(), api() (the signed-in person's Wazuh API
@@ -9,10 +9,11 @@ connection, not a model, and work with the AI switched off."""
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 from flask import jsonify, request
 
-from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
+from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_coverage, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -271,6 +272,54 @@ def register(app, h):
             return jsonify({'error': oops(e)}), 404
         ai_store.audit(h.user(), 'tuning_keep', {'rule': rule_id[:40], 'days': days})
         return tuning_view()
+
+    # ---- ATT&CK coverage ----
+
+    def coverage_view():
+        v = ai_coverage.view()
+        for r in v['rows']:
+            r['url'] = h.discover('rule.mitre.id:%s%s' % (r['id'], '' if '.' in r['id'] else '*'), v['refreshed'] - v['days'] * 86400, v['refreshed'], False) if r['alerts'] else ''
+        more = {'indexer_url': '%s://%s' % urlsplit((ai_indexer.load_conn() or {}).get('url') or '')[:2], 'ca': bool(h.indexer_ca())} if v['major'] >= 5 else {}
+        return jsonify(dict(v, indexer=ready(), **more))
+
+    @app.route('/api/soc/coverage', methods=['GET'])
+    @h.login_required
+    def soc_coverage():
+        try:
+            if ready() and not ai_coverage.refreshed():
+                ai_coverage.refresh()
+            return coverage_view()
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/coverage/refresh', methods=['POST'])
+    @h.login_required
+    def soc_coverage_refresh():
+        try:
+            ai_coverage.refresh()
+            return coverage_view()
+        except ai_coverage.CoverageError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('ATTACK COVERAGE refresh failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/coverage/rules', methods=['POST'])
+    @h.login_required
+    def soc_coverage_rules():
+        """5.x (beta): reads which rules there are, once, with the administrator a person enters. It is not stored."""
+        if ai_indexer.server_major() < 5:
+            return jsonify({'error': 'Only for Wazuh 5.x: on 4.x the rule files are read'}), 400
+        try:
+            n = ai_coverage.set_rules(h.rules5(body_of()))
+            ai_coverage.refresh()
+        except (ai_coverage.CoverageError, h.rules5_error) as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('ATTACK COVERAGE rule list failed: %s', type(e).__name__)
+            return jsonify({'error': 'Could not reach the indexer: %s' % type(e).__name__}), 502
+        ai_store.audit(h.user(), 'coverage_rules', {'rules': n})
+        return coverage_view()
 
     # ---- threat hunting ----
 

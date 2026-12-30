@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.71.1
+# jt-wazuh-mgr v1.72.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.71.1-blue)
+![Version](https://img.shields.io/badge/version-1.72.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -119,6 +119,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Threat hunting**: 17 hunts once a day and on request (stolen credentials, security tools switched off, cleared logs and more). The model can suggest hunts, or look into an idea of yours; it only reads
 - **Indicators in past records**: paste an advisory; its addresses, domains, file hashes and e-mail addresses are searched in the records you keep, once or every day. No model is needed and nothing is sent outside
 - **Rule tuning**: which rules take the most attention without telling anything new, what their alerts have in common, and an exception to review and copy. It changes no rule by itself, and says why when an exception would be wrong
+- **ATT&CK coverage**: for the systems your agents run, which attack techniques a loaded rule would notice, which rules exist only on paper because no logs of their kind arrive, and which techniques no rule names. Shows when one of the rule packs would help
 
 ### AI Chat
 - **AI chat**: ask about alerts, vulnerabilities, inventory and Wazuh's own state in plain language; the tools are read-only and every query is listed. An answer can become a dashboard, an alert, a comparison with an earlier period, a block list, a case, a printable report or a scheduled question. Works with OpenAI-compatible servers and the Claude API (not yet tested against the real service)
@@ -173,6 +174,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | Attack paths | ![Attack paths](screenshots/27_attack_paths.png) |
 | Threat hunting | ![Threat hunting](screenshots/28_threat_hunting.png) |
 | Rule tuning | ![Rule tuning](screenshots/29_rule_tuning.png) |
+| ATT&CK coverage | ![ATT&CK coverage](screenshots/31_attack_coverage.png) |
 | Indicators in past records | ![Indicators in past records](screenshots/30_indicators.png) |
 | Handling a case | ![Case](screenshots/25_case.png) |
 | Rule Packs | ![Rule Packs](screenshots/15_rule_packs.png) |

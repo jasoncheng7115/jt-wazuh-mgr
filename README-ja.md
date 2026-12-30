@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.71.1
+# jt-wazuh-mgr v1.72.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.71.1-blue)
+![Version](https://img.shields.io/badge/version-1.72.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -121,6 +121,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **脅威ハンティング**：17 種類を 1 日 1 回、または必要なときに実行します（認証情報の窃取、セキュリティツールの停止、ログの消去など）。モデルに提案させることも、自分の考えを調べさせることもできます。モデルは読み取りだけを行います
 - **過去の記録から指標を検索**：注意喚起を貼り付けると、アドレス、ドメイン、ファイルハッシュ、メールアドレスを取り出し、保存されている記録から 1 回または毎日検索します。モデルは不要で、外部には何も送信しません
 - **ルールの調整**：新しい情報がないのに最も手間を取るルールと、そのアラートの共通点を示し、確認してコピーできる例外を作成します。ルールを自動で変更することはなく、例外が適切でない場合は理由を表示します
+- **ATT&CK カバー状況**：agent の OS ごとに、読み込まれたルールが気付ける攻撃手法、対応するログが見当たらず機能していない可能性があるルール、該当するルールのない手法を示し、補えるルールパックも表示します
 
 ### AI チャット
 - **AI チャット**：アラート、脆弱性、インベントリ、Wazuh 自体の状態を普通の言葉で質問できます。ツールはすべて読み取り専用で、実行したクエリはすべて表示します。回答からダッシュボード、アラートの監視、以前の期間との比較、ブロックリスト、ケース、印刷用レポート、定期質問を作れます。OpenAI API 互換のサーバーと Claude API に対応（実際のサービスではまだ検証していません）
@@ -175,6 +176,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | 攻撃経路 | ![攻撃経路](screenshots/27_attack_paths.png) |
 | 脅威ハンティング | ![脅威ハンティング](screenshots/28_threat_hunting.png) |
 | ルールの調整 | ![ルールの調整](screenshots/29_rule_tuning.png) |
+| ATT&CK カバー状況 | ![ATT&CK カバー状況](screenshots/31_attack_coverage.png) |
 | 過去の記録から指標を検索 | ![過去の記録から指標を検索](screenshots/30_indicators.png) |
 | ケースの対応 | ![ケース](screenshots/25_case.png) |
 | ルールパック | ![Rule Packs](screenshots/15_rule_packs.png) |

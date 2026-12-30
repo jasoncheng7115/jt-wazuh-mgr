@@ -1457,6 +1457,16 @@ HTML_TEMPLATE = '''
         .soc-up { color: var(--danger); font-weight: 600; } .soc-down { color: var(--success); font-weight: 600; }
         .tune-days { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; margin-left: 10px; vertical-align: middle; }
         .tune-days i { width: 10px; background: var(--accent); border-radius: 2px 2px 0 0; }
+        /* ATT&CK coverage (v1.72.0) */
+        .cov-quiet { background: #1971c2; color: #fff; }
+        .cov-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px; } .cov-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+        .cov-legend i { width: 12px; height: 12px; border-radius: 2px; }
+        .cov-rows { display: grid; gap: 4px; }
+        .cov-row { display: grid; grid-template-columns: minmax(130px, 190px) 1fr; gap: 12px; align-items: center; width: 100%; padding: 3px 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+        .cov-row:hover { background: var(--sunken); } .cov-row.active { border-color: var(--accent); background: var(--sunken); }
+        .cov-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; background: var(--sunken); }
+        .cov-bar i { display: block; min-width: 18px; font-style: normal; font-size: 12px; line-height: 20px; text-align: center; color: #fff; overflow: hidden; }
+        i.cov-seen { background: #00794f; } i.cov-quiet { background: #1971c2; } i.cov-unsure { background: #f2c037; color: #1b1f24; } i.cov-none { background: #c2410c; }
         .soc-why { margin: 2px 0; } .soc-src { font-family: monospace; word-break: break-all; }
         .soc-list { margin: 4px 0 0 18px; line-height: 1.7; }
         .soc-spark { width: 100%; height: 90px; background: var(--sunken); border: 1px solid var(--border); border-radius: 6px; }
@@ -2528,6 +2538,7 @@ HTML_TEMPLATE = '''
                     <button id="aiViewPaths" onclick="setAIView('paths')"><svg class="icon"><use href="#icon-tree"/></svg><span>Attack paths</span></button>
                     <button id="aiViewHunts" onclick="setAIView('hunts')"><svg class="icon"><use href="#icon-search"/></svg><span>Threat hunting</span></button>
                     <button id="aiViewTuning" onclick="setAIView('tuning')"><svg class="icon"><use href="#icon-edit"/></svg><span>Rule tuning</span></button>
+                    <button id="aiViewCoverage" onclick="setAIView('coverage')"><svg class="icon"><use href="#icon-shield"/></svg><span>ATT&amp;CK coverage</span></button>
                     <button id="aiViewGaps" onclick="setAIView('gaps')"><svg class="icon"><use href="#icon-eye"/></svg><span>Monitoring gaps</span></button>
                     <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
@@ -10899,7 +10910,7 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', coverage: 'aiViewCoverage', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
@@ -10911,6 +10922,7 @@ HTML_TEMPLATE = '''
             if (aiView === 'paths') { renderAIPaths(); return; }
             if (aiView === 'hunts') { renderAIHunts(); return; }
             if (aiView === 'tuning') { renderAITuning(); return; }
+            if (aiView === 'coverage') { renderAICoverage(); return; }
             if (aiView === 'incidents') { renderAIIncidents(); return; }
             renderAI();
             loadAIIndexer();
@@ -11218,7 +11230,7 @@ HTML_TEMPLATE = '''
             find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
             manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
             summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
-            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
+            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', attack_coverage: 'ATT&CK coverage', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
             cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
             // mcp_wazuh (lib/vendor)
             alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
@@ -11508,7 +11520,7 @@ HTML_TEMPLATE = '''
             if (!box) return null;
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = '';
-            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts, tuning: aiTuning }[view];
+            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts, tuning: aiTuning, coverage: aiCoverage }[view];
             if (!old || force) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>' + (force ? wait : 'Loading...') + '</span></div>';
             const d = await api(path + (force ? '/refresh' : '') + (args || ''), force ? 'POST' : 'GET', force ? {} : undefined);
             if (!box.isConnected || aiView !== view) return null;
@@ -11888,6 +11900,128 @@ HTML_TEMPLATE = '''
             aiCaseFollowups = [{ 'zh-TW': '規則 ' + id + '（' + r.description + '）7 天內有 ' + r.count + ' 筆告警，共同點：' + about + '。請查這些告警，說明造成的原因、是否該修正原因、例外會漏掉什麼。',
                 ja: 'ルール ' + id + '（' + r.description + '）は 7 日間に ' + r.count + ' 件のアラートを出しました。共通点: ' + about + '。アラートを調べ、原因、原因を直すべきかどうか、例外にすると見逃すものを説明してください。' }[aiLang()] ||
                 'Rule ' + id + ' (' + r.description + ') raised ' + r.count + ' alerts in 7 days. In common: ' + about + '. Look at them, say what causes them, whether the cause should be repaired, and what an exception would miss.'];
+            aiAskInChat(0);
+        }
+
+        // ---- ATT&CK coverage (v1.72.0): which techniques a loaded rule would notice, and whether its logs arrive ----
+        let aiCoverage = null;
+        const aiCovFilter = { state: '', tactic: '', q: '', sub: false, pack: false };
+        const COV_STATE = {
+            seen: ['Seen', 'tune-ok', 'A rule for it raised an alert in the last 30 days.'],
+            quiet: ['Rule ready', 'cov-quiet', 'A rule for it is loaded, and other rules of the same rule file raised alerts: the logs arrive, but this did not happen.'],
+            unsure: ['On paper only', 'pp-p3', 'Rules for it are loaded, but nothing from their rule files raised an alert in 30 days. The logs they read may not arrive: check whether this product is in use here and its logs are collected.'],
+            none: ['No rule', 'pp-p2', 'No loaded rule names this technique. It may still be noticed by a rule about something else.'] };
+        const COV_ORDER = ['Initial Access', 'Execution', 'Persistence', 'Privilege Escalation', 'Defense Evasion', 'Credential Access', 'Discovery', 'Lateral Movement', 'Collection', 'Command and Control', 'Exfiltration', 'Impact'];
+
+        async function renderAICoverage(force) {
+            const d = await socLoad('coverage', '/soc/coverage', force, 'Comparing the rules with ATT&CK...');
+            if (d) { aiCoverage = d; drawAICoverage(); }
+        }
+
+        function covState(r) {
+            const t = COV_STATE[r.state] || COV_STATE.none;
+            return '<span class="pp-pri ' + t[1] + '"><span>' + t[0] + '</span></span>';
+        }
+
+        function covRulesForm() {
+            return aiCard('Rules of Wazuh 5.x (beta)', '<p class="arx-muted">On 5.x the rules are in the indexer, and only an administrator can read them. Enter one to read the list of rules. The password is used once and not stored; read the list again after you install or change rules.</p>' +
+                p5ConnForm('cv', 'covReadRules()'), 'shield');
+        }
+
+        function drawAICoverage() {
+            const box = document.getElementById('aiContent'), d = aiCoverage;
+            const lead = '<div class="alert alert-info"><b>ATT&amp;CK coverage.</b> <span>Which attack techniques a rule here would notice, for the systems your agents run. A program compares the loaded rules with the alerts of the last 30 days. A rule sees one way of doing something and a technique has many, so read this as a list of what to look at next, not as a measure of security.</span></div>';
+            if (!d.refreshed) { box.innerHTML = socNoIndexer(lead); return; }
+            const v5 = d.major >= 5, a = d.summary.all;
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-on', a.seen, 'Seen', '<span>raised an alert in 30 days</span>', 'check') +
+                arxKpi('k-ai', a.quiet, 'Rule ready', '<span>a rule, and its logs arrive</span>', 'eye') +
+                arxKpi('k-blk', a.unsure, 'On paper only', '<span>a rule, but no logs seen</span>', 'info') +
+                arxKpi('k-quar', a.none, 'No rule', '<span>no loaded rule names it</span>', 'xmark') + '</div>';
+            const names = COV_ORDER.filter(t => d.summary.tactics[t]);
+            const bars = names.map(t => {
+                const c = d.summary.tactics[t], n = c.seen + c.quiet + c.unsure + c.none || 1, words = ['seen', 'quiet', 'unsure', 'none'].map(k => COV_STATE[k][0] + ' ' + c[k]).join(', ');
+                return '<button class="cov-row' + (aiCovFilter.tactic === t ? ' active' : '') + '" data-tactic="' + t + '" onclick="covTactic(this.dataset.tactic)"><span class="cov-name" data-noi18n>' + t + '</span>' +
+                    '<span class="cov-bar" role="img" aria-label="' + words + '">' + ['seen', 'quiet', 'unsure', 'none'].map(k => c[k] ? '<i class="cov-' + k + '" style="width:' + (100 * c[k] / n) + '%" title="' + COV_STATE[k][0] + '">' + c[k] + '</i>' : '').join('') + '</span></button>';
+            }).join('');
+            const f = aiCovFilter, opt = (cur, v, t) => '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + t + '</option>';
+            const tools = '<div class="pp-tools">' +
+                '<select id="covState" aria-label="Result" onchange="aiCovFilter.state=this.value;covGrid()">' + opt(f.state, '', 'All results') + Object.keys(COV_STATE).map(k => opt(f.state, k, COV_STATE[k][0])).join('') + '</select>' +
+                '<select id="covTactic" aria-label="Tactic" onchange="covTactic(this.value, true)">' + opt(f.tactic, '', 'All tactics') + names.map(t => opt(f.tactic, t, t)).join('') + '</select>' +
+                '<input type="text" id="covSearch" placeholder="Technique or rule" value="' + escapeHtml(f.q) + '" oninput="aiCovFilter.q=this.value;covGrid()">' +
+                '<label class="soc-check"><input type="checkbox" id="covSub"' + (f.sub ? ' checked' : '') + ' onchange="aiCovFilter.sub=this.checked;covGrid()"><span>Show sub-techniques</span></label>' +
+                '<label class="soc-check"><input type="checkbox" id="covPack"' + (f.pack ? ' checked' : '') + ' onchange="aiCovFilter.pack=this.checked;covGrid()"><span>Only where a rule pack would help</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAICoverage(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            const note = '<div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Once a day in the background.</span> <span>Rules read:</span> ' + d.rules.toLocaleString() +
+                (v5 && d.rules_at ? ' (' + escapeHtml(aiTime(d.rules_at)) + ')' : '') + '. <span>Systems:</span> <span data-noi18n>' + escapeHtml(d.platforms.join(', ')) + '</span>.</div>';
+            box.innerHTML = lead + (v5 && !d.rules ? '<div class="alert alert-warning">The list of rules was not read yet. Until then only techniques that raised an alert are known; all others are shown as having no rule.</div>' + covRulesForm() : '') +
+                kpis + aiCard('Tactics', '<div class="cov-legend">' + Object.keys(COV_STATE).map(k => '<span><i class="cov-' + k + '"></i><span>' + COV_STATE[k][0] + '</span></span>').join('') + '</div><div class="cov-rows">' + bars + '</div>', 'stats') +
+                aiCard('Techniques', tools + '<div id="covGrid"></div>' + note, 'shield') + (v5 && d.rules ? covRulesForm() : '');
+            if (!p5.conn && !p5Typed.cv && document.getElementById('cvUrl')) {       // the address and the CA this server knows
+                const u = document.getElementById('cvUrl'), c = document.getElementById('cvVerify');
+                if (d.indexer_url) u.value = u.defaultValue = d.indexer_url;
+                c.checked = c.defaultChecked = !!d.ca;
+            }
+            covGrid();
+        }
+
+        function covTactic(t, pick) {
+            aiCovFilter.tactic = !pick && aiCovFilter.tactic === t ? '' : t;
+            const sel = document.getElementById('covTactic');
+            if (sel) sel.value = aiCovFilter.tactic;
+            document.querySelectorAll('.cov-row').forEach(b => b.classList.toggle('active', b.dataset.tactic === aiCovFilter.tactic));
+            covGrid();
+        }
+
+        async function covReadRules() {
+            const c = p5ConnFrom('cv');
+            if (!c.username || !c.password) { showToast('Enter the user name and password of an indexer administrator', 'warning'); return; }
+            const d = await api('/soc/coverage/rules', 'POST', c);
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            aiCoverage = d;
+            showToast('The list of rules was read', 'success');
+            if (aiView === 'coverage') drawAICoverage();
+        }
+
+        function covGrid() {
+            const el = document.getElementById('covGrid');
+            if (!el) return;
+            const f = aiCovFilter, q = f.q.trim().toLowerCase(), rank = Object.keys(COV_STATE);
+            const rows = aiCoverage.rows.filter(r => (f.sub || q || r.id.indexOf('.') < 0) && (!f.state || r.state === f.state) && (!f.tactic || r.tactics.indexOf(f.tactic) >= 0) && (!f.pack || r.packs.length) &&
+                (!q || (r.id + ' ' + r.name).toLowerCase().indexOf(q) >= 0 || r.rule_ids.indexOf(q) >= 0)).sort((x, y) => rank.indexOf(y.state) - rank.indexOf(x.state) || (x.id < y.id ? -1 : 1));
+            el.innerHTML = aiGrid('aiCovGrid', [
+                { key: 'id', label: 'Technique', sort: r => r.id, cell: r => '<b data-noi18n>' + escapeHtml(r.id) + '</b> <span data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                { key: 'tactics', label: 'Tactics', cell: r => '<span data-noi18n>' + escapeHtml(r.tactics.join(', ')) + '</span>' },
+                { key: 'state', label: 'Result', cls: 'ai-nowrap', sort: r => rank.indexOf(r.state), cell: covState },
+                { key: 'rules', label: 'Rules', cls: 'ai-num', sort: r => r.rules, cell: r => r.rules.toLocaleString() },
+                { key: 'alerts', label: 'Alerts in 30 days', cls: 'ai-num', sort: r => r.alerts, cell: r => r.alerts.toLocaleString() },
+                { key: 'packs', label: 'Pack with a rule', cell: r => r.packs.length ? '<span data-noi18n>' + escapeHtml(r.packs.slice(0, 2).join(', ')) + (r.packs.length > 2 ? ' +' + (r.packs.length - 2) : '') + '</span>' : '<span class="arx-muted">-</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showCoverage(' + aiCoverage.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, 'Nothing matches the filter.');
+        }
+
+        function showCoverage(i) {
+            const r = aiCoverage.rows[i];
+            if (!r) return;
+            const ai = aiData && aiData.settings.enabled && aiData.settings.chat_enabled, files = a => '<span class="soc-src" data-noi18n>' + escapeHtml(a.join(', ')) + '</span>';
+            const row = (k, v) => v ? '<span>' + k + '</span><span>' + v + '</span>' : '';
+            showModal(r.id, '<div class="pack-detail" id="covDetail"><p data-noi18n><b>' + escapeHtml(r.name) + '</b></p><div class="ai-kv">' +
+                row('Result', covState(r)) + row('Tactics', '<span data-noi18n>' + escapeHtml(r.tactics.join(', ')) + '</span>') +
+                row('Alerts in 30 days', r.alerts.toLocaleString()) + row('Rules', r.rules.toLocaleString() + (r.rule_ids.length ? ' <span class="soc-src" data-noi18n>' + escapeHtml(r.rule_ids.join(', ')) + (r.rules > r.rule_ids.length ? ' ...' : '') + '</span>' : '')) +
+                row('Raised alerts', r.sources.length ? files(r.sources) : '') + row('No alerts in 30 days', r.silent.length ? files(r.silent) : '') + '</div>' +
+                '<p class="pack-lead">' + (COV_STATE[r.state] || COV_STATE.none)[2] + '</p>' +
+                (r.packs.length ? '<div class="alert alert-info"><span>Rule packs of this tool that have a rule for it and are not installed:</span> <b data-noi18n>' + escapeHtml(r.packs.join(', ')) + '</b>. <span>A pack only helps when you use the product it is for.</span></div>' : '') + '</div>',
+                (r.url ? socOpenBtn(r.url).replace('btn-sm', '') : '') +
+                '<a class="btn btn-secondary" href="https://attack.mitre.org/techniques/' + encodeURIComponent(r.id).replace('.', '/') + '/" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#icon-link"/></svg><span>MITRE page</span></a>' +
+                (ai ? '<button class="btn btn-secondary" onclick="askAboutCoverage(' + i + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+        }
+
+        function askAboutCoverage(i) {
+            const r = aiCoverage.rows[i], t = r.id + ' ' + r.name;
+            aiCaseFollowups = [{ 'zh-TW': 'ATT&CK 手法 ' + t + ' 在這裡偵測得到嗎？請看涵蓋狀況與相關規則，說明哪些做法看得到、哪些看不到，以及要收集哪些記錄或加哪些規則。',
+                ja: 'ATT&CK の手法 ' + t + ' はここで検知できますか。カバー状況と関連ルールを確認し、見える方法と見えない方法、必要なログやルールを説明してください。' }[aiLang()] ||
+                'Would the ATT&CK technique ' + t + ' be noticed here? Look at the coverage and its rules, say which ways of doing it are visible and which are not, and what logs or rules are needed.'];
             aiAskInChat(0);
         }
 
@@ -16250,6 +16384,45 @@ _I18N_SCRIPT = r"""
       'Hunt, host or technique': '狩獵項目、主機或技術',
       'Hunts from an idea': '以想法進行的狩獵',
       'Hunts from your own idea need the AI and the AI chat to be on.': '以自己的想法狩獵需要開啟 AI 與 AI 問答。',
+      'ATT&CK coverage': 'ATT&CK 涵蓋',
+      'ATT&CK coverage.': 'ATT&CK 涵蓋。',
+      'Which attack techniques a rule here would notice, for the systems your agents run. A program compares the loaded rules with the alerts of the last 30 days. A rule sees one way of doing something and a technique has many, so read this as a list of what to look at next, not as a measure of security.': '依你的 agent 使用的作業系統，列出這裡的規則會注意到哪些攻擊手法。由程式比對已載入的規則與最近 30 天的告警。一條規則只看得到一種做法，而一個手法有很多種做法，所以請把它當成接下來該檢查的清單，不是安全程度的分數。',
+      'Comparing the rules with ATT&CK...': '正在比對規則與 ATT&CK...',
+      'Seen': '有告警',
+      'Rule ready': '規則就緒',
+      'On paper only': '只有規則',
+      'No rule': '沒有規則',
+      'raised an alert in 30 days': '30 天內有告警',
+      'a rule, and its logs arrive': '有規則，也收得到記錄',
+      'a rule, but no logs seen': '有規則，但沒看到記錄',
+      'no loaded rule names it': '沒有載入的規則提到它',
+      'A rule for it raised an alert in the last 30 days.': '最近 30 天內有對應的規則產生告警。',
+      'A rule for it is loaded, and other rules of the same rule file raised alerts: the logs arrive, but this did not happen.': '已載入對應的規則，而且同一個規則檔的其他規則有告警：記錄收得到，只是這件事沒有發生。',
+      'Rules for it are loaded, but nothing from their rule files raised an alert in 30 days. The logs they read may not arrive: check whether this product is in use here and its logs are collected.': '已載入對應的規則，但這些規則檔 30 天內沒有任何告警。它們讀取的記錄可能沒有送達：請確認這裡是否使用該產品、是否有收集它的記錄。',
+      'No loaded rule names this technique. It may still be noticed by a rule about something else.': '沒有載入的規則提到這個手法。它仍可能被針對其他行為的規則注意到。',
+      'Rules of Wazuh 5.x (beta)': 'Wazuh 5.x（beta）的規則',
+      'On 5.x the rules are in the indexer, and only an administrator can read them. Enter one to read the list of rules. The password is used once and not stored; read the list again after you install or change rules.': '5.x 的規則存在 indexer 中，只有管理者能讀取。請輸入管理者帳號來讀取規則清單。密碼只使用一次，不會儲存；安裝或變更規則後請重新讀取。',
+      'The list of rules was not read yet. Until then only techniques that raised an alert are known; all others are shown as having no rule.': '尚未讀取規則清單。在那之前只知道有告警的手法，其他都會顯示為沒有規則。',
+      'The list of rules was read': '已讀取規則清單',
+      'Tactic': '戰術',
+      'Tactics': '戰術',
+      'All tactics': '所有戰術',
+      'Technique': '手法',
+      'Techniques': '手法',
+      'Technique or rule': '手法或規則',
+      'Show sub-techniques': '顯示子手法',
+      'Only where a rule pack would help': '只列出有規則套件可補強的',
+      'Rules read:': '讀取的規則：',
+      'Systems:': '作業系統：',
+      'Alerts in 30 days': '30 天內的告警',
+      'Pack with a rule': '有規則的套件',
+      'Raised alerts': '有告警的規則檔',
+      'No alerts in 30 days': '30 天內沒有告警的規則檔',
+      'Rule packs of this tool that have a rule for it and are not installed:': '本工具有對應規則、但尚未安裝的規則套件：',
+      'A pack only helps when you use the product it is for.': '只有在你使用該套件對應的產品時才有幫助。',
+      'MITRE page': 'MITRE 網頁',
+      'Only for Wazuh 5.x: on 4.x the rule files are read': '僅適用於 Wazuh 5.x：4.x 直接讀取規則檔',
+      'The indexer returned no rules': 'indexer 沒有回傳任何規則',
       'Rule tuning': '規則調校',
       'Rule tuning.': '規則調校。',
       'Rules that take the most attention without telling anything new. A program reads the last 7 days, works out what their alerts have in common, and writes an exception you can review. It changes no rule by itself. A service that keeps failing also raises the same alert again and again: repair the cause first.': '占用最多注意力、卻沒有提供新資訊的規則。程式讀取最近 7 天的告警，找出它們的共同點，並寫好一條例外供您審閱。它不會自行更改任何規則。一直失敗的服務也會重複發出同樣的告警：請先修正原因。',
@@ -18617,6 +18790,45 @@ _I18N_SCRIPT = r"""
       'Hunt, host or technique': 'ハント、ホスト、技術',
       'Hunts from an idea': '案からのハント',
       'Hunts from your own idea need the AI and the AI chat to be on.': '自分の案でのハントには、AI と AI チャットを有効にする必要があります。',
+      'ATT&CK coverage': 'ATT&CK カバー状況',
+      'ATT&CK coverage.': 'ATT&CK カバー状況。',
+      'Which attack techniques a rule here would notice, for the systems your agents run. A program compares the loaded rules with the alerts of the last 30 days. A rule sees one way of doing something and a technique has many, so read this as a list of what to look at next, not as a measure of security.': 'agent の OS をもとに、ここのルールがどの攻撃手法に気付けるかを示します。読み込まれたルールと過去 30 日間のアラートをプログラムが比較します。1 つのルールが見るのは 1 つのやり方だけで、1 つの手法には多くのやり方があります。セキュリティの点数ではなく、次に確認する項目の一覧としてご覧ください。',
+      'Comparing the rules with ATT&CK...': 'ルールと ATT&CK を比較しています...',
+      'Seen': 'アラートあり',
+      'Rule ready': 'ルール準備済み',
+      'On paper only': 'ルールのみ',
+      'No rule': 'ルールなし',
+      'raised an alert in 30 days': '30 日以内にアラートあり',
+      'a rule, and its logs arrive': 'ルールがあり、ログも届いている',
+      'a rule, but no logs seen': 'ルールはあるが、ログが見当たらない',
+      'no loaded rule names it': '該当する読み込み済みルールなし',
+      'A rule for it raised an alert in the last 30 days.': '過去 30 日間に、該当するルールがアラートを出しました。',
+      'A rule for it is loaded, and other rules of the same rule file raised alerts: the logs arrive, but this did not happen.': '該当するルールが読み込まれており、同じルールファイルの他のルールがアラートを出しています。ログは届いていますが、この動作は起きていません。',
+      'Rules for it are loaded, but nothing from their rule files raised an alert in 30 days. The logs they read may not arrive: check whether this product is in use here and its logs are collected.': '該当するルールは読み込まれていますが、そのルールファイルからは 30 日間アラートが出ていません。ログが届いていない可能性があります。この製品を使用しているか、ログを収集しているかを確認してください。',
+      'No loaded rule names this technique. It may still be noticed by a rule about something else.': 'この手法を示すルールは読み込まれていません。別の動作に関するルールが気付く可能性はあります。',
+      'Rules of Wazuh 5.x (beta)': 'Wazuh 5.x（beta）のルール',
+      'On 5.x the rules are in the indexer, and only an administrator can read them. Enter one to read the list of rules. The password is used once and not stored; read the list again after you install or change rules.': '5.x のルールは indexer にあり、管理者だけが読み取れます。ルール一覧を読み取るには管理者を入力してください。パスワードは一度だけ使用し、保存しません。ルールをインストールまたは変更した後は、もう一度読み取ってください。',
+      'The list of rules was not read yet. Until then only techniques that raised an alert are known; all others are shown as having no rule.': 'ルール一覧はまだ読み取られていません。それまではアラートを出した手法だけが分かり、その他はすべて「ルールなし」と表示されます。',
+      'The list of rules was read': 'ルール一覧を読み取りました',
+      'Tactic': '戦術',
+      'Tactics': '戦術',
+      'All tactics': 'すべての戦術',
+      'Technique': '手法',
+      'Techniques': '手法',
+      'Technique or rule': '手法またはルール',
+      'Show sub-techniques': 'サブ手法を表示',
+      'Only where a rule pack would help': 'ルールパックで補えるものだけ',
+      'Rules read:': '読み取ったルール：',
+      'Systems:': 'OS：',
+      'Alerts in 30 days': '30 日間のアラート',
+      'Pack with a rule': 'ルールを含むパック',
+      'Raised alerts': 'アラートを出したルールファイル',
+      'No alerts in 30 days': '30 日間アラートのないルールファイル',
+      'Rule packs of this tool that have a rule for it and are not installed:': '該当するルールを含む、未インストールのルールパック：',
+      'A pack only helps when you use the product it is for.': '対象の製品を使用している場合にのみ役立ちます。',
+      'MITRE page': 'MITRE のページ',
+      'Only for Wazuh 5.x: on 4.x the rule files are read': 'Wazuh 5.x 専用です。4.x ではルールファイルを読み取ります',
+      'The indexer returned no rules': 'indexer からルールが返されませんでした',
       'Rule tuning': 'ルールの調整',
       'Rule tuning.': 'ルールの調整。',
       'Rules that take the most attention without telling anything new. A program reads the last 7 days, works out what their alerts have in common, and writes an exception you can review. It changes no rule by itself. A service that keeps failing also raises the same alert again and again: repair the cause first.': '新しい情報がないのに最も手間を取るルールです。プログラムが直近 7 日間のアラートを読み、共通点を調べて、確認用の例外を作成します。ルールを自動で変更することはありません。失敗し続けるサービスも同じアラートを繰り返し出します。まず原因を直してください。',
@@ -26760,6 +26972,13 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     # Every route needs a signed-in session; nothing here reads alerts yet. Changes are written to
     # the operation log and to the AI audit trail. API keys never leave the server (masked).
 
+    try:
+        from . import ai_store as _ai_store
+        if _ai_store.scrub_audit():
+            logger.info('AI: keys and passwords removed from older entries of the audit trail')
+    except Exception as e:
+        logger.warning('AI: the audit trail could not be checked for keys: %s', e)
+
     @app.route('/api/ai/settings', methods=['GET'])
     @login_required
     def ai_settings_get():
@@ -26799,7 +27018,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         changed = sorted(k for k in new if new.get(k) != old.get(k) and k != 'llm_servers')
         if new.get('llm_servers') != old.get('llm_servers'):
             changed.append('llm_servers')
-        summary = {k: new[k] for k in changed if k != 'llm_servers'}
+        shown = ai_store.public_settings(new)          # keys and passwords masked
+        summary = {k: shown[k] for k in changed if k != 'llm_servers'}
         if 'llm_servers' in changed:
             summary['llm_servers'] = ['%s %s %s%s' % (x['name'], x['url'], x['model'], ' external' if x['allow_external'] else '')
                                       for x in new['llm_servers']]
@@ -32509,11 +32729,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         ai_store.audit(get_current_user(), action, detail)
 
     from types import SimpleNamespace
-    from . import ai_service, soc_routes
+    from . import ai_service, pack5, soc_routes
     soc_routes.register(app, SimpleNamespace(
         login_required=login_required, user=lambda: get_current_user(), api=lambda: get_api_session(), logger=logger,
         ai_on=lambda: _ai_on(), has_account=lambda: bool(ai_service.load()), discover=_discover_query,
-        rule_ids=_installed_rule_ids))
+        rule_ids=_installed_rule_ids, indexer_ca=_dashboard_ca, rules5=lambda b: pack5.rule_list(_indexer_from_body(b)), rules5_error=pack5.Pack5Error))
     from . import ai_followup
     ai_followup.register(app, SimpleNamespace(
         login_required=login_required, chat_on=_ai_chat_on, own_conv=_own_conv, user=get_current_user,

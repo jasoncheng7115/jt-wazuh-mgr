@@ -393,8 +393,37 @@ def record_usage(user: str, server: str, model: str, purpose: str, tokens: int) 
             con.close()
 
 
+# Values that never belong in the audit trail, whoever writes them: every signed-in person can read it.
+_SECRET_NAMES = 'api_key|nvd_api_key|password|bot_token|access_token|token|secret|webhook_url'
+_SECRET_FIELD = re.compile(r'("(?:%s)": ")((?:[^"\\]|\\.)*)("|\\?$)' % _SECRET_NAMES)
+
+
+def _no_secrets(text: str) -> str:
+    return _SECRET_FIELD.sub(lambda m: m.group(1) + (MASK if m.group(2) else '') + m.group(3), text)
+
+
+def scrub_audit() -> int:
+    """Up to v1.71 a saved change of the settings was written to the audit trail with its keys and passwords.
+    Masks them where they are, and leaves no copy in the freed pages of the file. Runs at every start."""
+    if not os.path.exists(os.path.join(data_dir(), 'ai.db')):
+        return 0
+    with _lock:
+        con = _db()
+        try:
+            rows = [(new, rid) for rid, text in con.execute("SELECT rowid, detail FROM audit WHERE action='settings'").fetchall()
+                    for new in (_no_secrets(text or ''),) if new != text]
+            if rows:
+                con.execute('PRAGMA secure_delete=ON')
+                con.executemany('UPDATE audit SET detail=? WHERE rowid=?', rows)
+                con.commit()
+                con.execute('VACUUM')
+            return len(rows)
+        finally:
+            con.close()
+
+
 def audit(user: str, action: str, detail: dict | str = '') -> None:
-    text = detail if isinstance(detail, str) else json.dumps(detail, ensure_ascii=False)
+    text = detail if isinstance(detail, str) else _no_secrets(json.dumps(detail, ensure_ascii=False))
     with _lock:
         con = _db()
         try:

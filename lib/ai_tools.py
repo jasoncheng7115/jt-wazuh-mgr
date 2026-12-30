@@ -888,6 +888,25 @@ def t_hunts(args, ctx, notes):
                       'nothing can be said. A hit is worth a look, it is not a finding of an attack.')}
 
 
+def t_coverage(args, ctx, notes):
+    """The stored ATT&CK coverage (ai_coverage)."""
+    from . import ai_coverage
+    if not ai_coverage.refreshed():
+        raise ToolError('The ATT&CK coverage was not computed yet: it is computed once a day, or with "Compute again" on the page')
+    v = ai_coverage.view()
+    tid, tactic, state = (str(args.get(k) or '').strip().lower() for k in ('technique', 'tactic', 'state'))
+    rows = [r for r in v['rows'] if (not tid or r['id'].lower().startswith(tid) or tid in r['name'].lower()) and (not state or r['state'] == state) and
+            (not tactic or any(tactic == t.lower() for t in r['tactics'])) and (tid or '.' not in r['id'])]
+    limit = _int(args.get('limit'), 1, 100, 30, 'limit', notes)
+    return {'computed': _clock(v['refreshed']), 'days': v['days'], 'platforms': v['platforms'], 'techniques_without_sub_techniques': v['summary']['all'],
+            'per_tactic': v['summary']['tactics'], 'matching': len(rows),
+            'rows': [{'id': r['id'], 'name': r['name'], 'tactics': r['tactics'], 'state': r['state'], 'rules': r['rule_ids'][:10], 'alerts': r['alerts'], 'hosts': r['hosts'],
+                      'rule_files_that_alerted': r['sources'], 'rule_files_without_alerts': r['silent'], 'packs_not_installed_with_a_rule': r['packs']} for r in rows[:limit]],
+            'about': ('seen: a rule for it raised an alert in these days; quiet: a rule is loaded and other rules of the same file did alert, so its logs '
+                      'arrive; unsure: rules are loaded but nothing from their files ever alerted, the logs may be missing; none: no loaded rule names '
+                      'it. One rule sees one way of doing something: this is a list of what to look at next, never a measure of security.')}
+
+
 def t_tuning(args, ctx, notes):
     """The stored rule tuning (ai_tuning): rules that take attention, and what their alerts have in common."""
     from . import ai_tuning
@@ -1425,6 +1444,10 @@ TOOLS = [
     Tool('rule_tuning', t_tuning, 'Which rules take the most attention without telling anything new in the last 7 days, and what their alerts have in '
          'common (host, source, account, program). Use it for "which rules are too noisy", "how do we get fewer alerts", "false positives".',
          {'rule': {'type': 'string', 'description': 'One rule ID'}, 'limit': dict(LIM, description='1-40, default 15')}),
+    Tool('attack_coverage', t_coverage, 'Which MITRE ATT&CK techniques the loaded rules would notice here, which only on paper, and which not at all. Use it for '
+         '"what can we not detect", "are we covered for T1003", "which tactic is weakest".',
+         {'technique': {'type': 'string', 'description': 'An ID (T1003, T1003.001) or part of a name'}, 'tactic': {'type': 'string', 'description': 'A tactic, for example Credential Access'},
+          'state': {'type': 'string', 'enum': ['seen', 'quiet', 'unsure', 'none'], 'description': 'Only these'}, 'limit': dict(LIM, description='1-100, default 30')}),
     Tool('monitoring_gaps', t_gaps, 'What is NOT monitored now: logs that stopped or shrank, events lost by full queues, '
          'disconnected agents, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Use it for '
          '"is anything not being monitored", "why are there no alerts from X" and before concluding that a host is quiet.',
