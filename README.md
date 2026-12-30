@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.73.0
+# jt-wazuh-mgr v1.74.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@ A powerful web-based management tool for Wazuh agents in cluster environments.
 
 > **Recommended**: Use the Web UI as the primary interface — it's the main feature of this tool with full functionality.
 
-![Version](https://img.shields.io/badge/version-1.73.0-blue)
+![Version](https://img.shields.io/badge/version-1.74.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -113,6 +113,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **Risk score (0-100) for every host and account**, so it is clear what to look at first. A program computes it from the alerts of the last days by fixed rules, not a language model: level, age, whether the rule is usual on that host, earlier analyses, internet exposure, CISA KEV vulnerabilities and the importance you set. Each score lists the rules behind it and how it changed
 - **Monitoring gaps**: logs that stopped or shrank compared with the same hours of the previous days, events lost by full queues, logs that still arrive but no longer alert, agents that are away, manager nodes that stopped writing, outdated threat lists, undelivered alert mails. Checked every hour
 - **Case handling**: owner, priority, stage, deadlines to take and to close a case, tasks (some required before closing), notes, a result when closing, and how long it all took. Cases are grouped by a program or opened by hand
+- **Response plans**: what is always done when a case of a certain kind opens: tasks, notes, owner, priority, a notification, the AI investigation, or a proposal to block outside addresses. A plan changes no host by itself; a person approves every block (Wazuh 4.x)
+- **Blast radius**: for one host, which accounts signed in to it, which hosts were reached from it and where else those accounts were used in 30 days. With jt-ipam connected (optional), also its names, the ports opened from outside and its virtual machine
+- **Customers**: give each customer, department or site its agent groups, show one alone on every page above, and make a security report for it. This sorts what is shown; it does not limit who sees what
+- **Model evaluation**: twelve made-up incidents with known answers show how well a language model judges before you rely on it
+- Measured with 3,000 agents on both Wazuh 4.x and 5.x (beta) records
 
 ### Unusual Behaviour, Attack Paths, Threat Hunting and Rule Tuning
 - **Unusual behaviour**: every account and internal address is compared with the 14 days before: a new country, network, address or host, an unusual hour, many hosts, many failures, a program run with sudo for the first time, confidential files copied a few at a time. Each finding shows what was seen, what is usual and the alerts behind it
@@ -179,6 +184,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | ATT&CK coverage | ![ATT&CK coverage](screenshots/31_attack_coverage.png) |
 | Indicators in past records | ![Indicators in past records](screenshots/30_indicators.png) |
 | Handling a case | ![Case](screenshots/25_case.png) |
+| Customers | ![Customers](screenshots/33_customers.png) |
+| Blast radius | ![Blast radius](screenshots/34_blast_radius.png) |
+| Response plan | ![Response plan](screenshots/35_response_plan.png) |
 | Rule Packs | ![Rule Packs](screenshots/15_rule_packs.png) |
 | Rule Pack Detail | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | Rules by File Name | ![Rules by file](screenshots/17_rules_by_file.png) |

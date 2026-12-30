@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from flask import jsonify, request
 
-from . import ai_behavior, ai_cases, ai_casework, ai_chain, ai_coverage, ai_health, ai_hunt, ai_indexer, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
+from . import ai_behavior, ai_blast, ai_cases, ai_casework, ai_chain, ai_coverage, ai_customers, ai_flows, ai_health, ai_hunt, ai_indexer, ai_intel, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -29,6 +29,144 @@ def register(app, h):
 
     def ready() -> bool:
         return bool(ai_indexer.load_conn())
+
+    # ---- response plans ----
+
+    def plans(fn):
+        """A route of the response plans: AI on, FlowError as an answer."""
+        from functools import wraps
+
+        @wraps(fn)
+        def inner(*a, **k):
+            _s, fail = h.ai_on()
+            if fail:
+                return fail
+            if any(not str(v).isdigit() for v in k.values()):
+                return jsonify({'error': 'Not found'}), 404
+            try:
+                return jsonify(fn(*a, **k))
+            except ai_flows.FlowError as e:
+                return jsonify({'error': oops(e)}), 404 if str(e) == 'Not found' else 409 if 'Someone else' in str(e) else 400
+        return h.login_required(inner)
+
+    @app.route('/api/ai/flows', methods=['GET'])
+    @plans
+    def ai_flows_list():
+        return {'plans': ai_flows.listing(), 'runs': ai_flows.runs(limit=30), 'examples': ai_flows.examples(request.args.get('lang') or 'en')}
+
+    @app.route('/api/ai/flows', methods=['POST'])
+    @plans
+    def ai_flows_new():
+        d = ai_flows.save(body_of(), h.user())
+        ai_store.audit(h.user(), 'flow_save', {'plan': d['name'], 'enabled': d['enabled'], 'cond': d['cond'], 'steps': d['steps']})
+        return {'plan': d}
+
+    @app.route('/api/ai/flows/<fid>', methods=['PUT'])
+    @plans
+    def ai_flows_change(fid):
+        b = body_of()
+        try:
+            known = float(b['updated']) if b.get('updated') is not None else None
+        except (TypeError, ValueError):
+            raise ai_flows.FlowError('Bad request')
+        d = ai_flows.save(b, h.user(), fid, known)
+        ai_store.audit(h.user(), 'flow_save', {'plan': d['name'], 'enabled': d['enabled'], 'cond': d['cond'], 'steps': d['steps']})
+        return {'plan': d}
+
+    @app.route('/api/ai/flows/<fid>', methods=['DELETE'])
+    @plans
+    def ai_flows_delete(fid):
+        d = ai_flows.delete(fid)
+        ai_store.audit(h.user(), 'flow_delete', {'plan': d['name']})
+        return {'success': True}
+
+    @app.route('/api/ai/flows/preview', methods=['POST'])
+    @plans
+    def ai_flows_preview():
+        return ai_flows.preview(body_of())
+
+    @app.route('/api/ai/cases/<cid>/flows/<fid>', methods=['POST'])
+    @plans
+    def ai_flows_run(cid, fid):
+        """A person runs a plan on a case, whether it is turned on or not, and with their own Wazuh session."""
+        return {'results': ai_flows.run(ai_flows.get(fid), int(cid), h.user(), h.api)}
+
+    # ---- customers ----
+
+    def every_agent():
+        return h.api().get_agents(limit=100000)
+
+    @app.route('/api/soc/customers', methods=['GET'])
+    @h.login_required
+    def soc_customers():
+        try:
+            return jsonify(ai_customers.overview(ai_store.load_settings(), every_agent()))
+        except Exception as e:  # noqa: BLE001
+            if expired(e):
+                raise
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/customers', methods=['PUT'])
+    @h.login_required
+    def soc_customers_save():
+        b, s = body_of(), ai_store.load_settings()
+        if not ai_customers.same(b.get('was'), s.get('customers')):
+            return jsonify({'error': 'Someone else changed the customers after you opened them'}), 409
+        try:
+            s['customers'] = ai_customers.clean(b.get('customers'))
+        except ai_customers.CustomerError as e:
+            return jsonify({'error': oops(e)}), 400
+        try:
+            ai_store.save_settings(s)
+        except OSError as e:
+            return jsonify({'error': 'Could not write the AI settings: %s' % e}), 500
+        ai_store.audit(h.user(), 'customers', {'customers': s['customers']})
+        return jsonify({'customers': s['customers']})
+
+    @app.route('/api/soc/customers/report', methods=['GET'])
+    @h.login_required
+    def soc_customer_report():
+        if not ready():
+            return jsonify({'error': 'Connect the indexer in the AI settings first'}), 409
+        days = request.args.get('days') or '30'
+        try:
+            d = ai_customers.report(request.args.get('name') or '', int(days) if days.isdigit() else 0, ai_store.load_settings(), every_agent())
+        except ai_customers.CustomerError as e:
+            return jsonify({'error': oops(e)}), 404 if str(e) == 'Not found' else 400
+        except Exception as e:  # noqa: BLE001
+            if expired(e):
+                raise
+            return jsonify({'error': oops(e)}), 502
+        ai_store.audit(h.user(), 'customer_report', {'customer': d['name'], 'days': d['days']})
+        return jsonify(d)
+
+    # ---- blast radius ----
+
+    @app.route('/api/soc/blast', methods=['GET'])
+    @h.login_required
+    def soc_blast():
+        if not ready():
+            return jsonify({'error': 'Connect the indexer in the AI settings first'}), 409
+        try:
+            return jsonify(ai_blast.compute(request.args.get('host') or '', ai_store.load_settings()))
+        except ai_blast.BlastError as e:
+            return jsonify({'error': oops(e)}), 400
+        except ai_indexer.IndexerError as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/blast/test', methods=['POST'])
+    @h.login_required
+    def soc_blast_test():
+        """The Test button of jt-ipam, with the stored settings."""
+        cfg = dict(ai_blast.DEFAULTS, **(ai_store.load_settings().get('ipam') or {}))
+        if not (cfg['url'] and cfg['api_key']):
+            return jsonify({'error': 'Save the address and API token first'}), 400
+        try:
+            out = ai_blast.probe(cfg)
+        except ai_intel.IntelError as e:
+            return jsonify({'ok': False, 'error': oops(e)})
+        ai_store.audit(h.user(), 'ipam_test', {'ok': True})
+        return jsonify(out)
 
     # ---- risk ----
 

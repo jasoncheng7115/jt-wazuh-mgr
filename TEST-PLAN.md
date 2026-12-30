@@ -187,6 +187,19 @@ be operated are named with the reason in `exceptions.json`. They run against the
 mocked API, so they say nothing about a real manager. See
 `tests/e2e/controls/README.md`.
 
+### Load test (since v1.74.0)
+
+```bash
+python3 tests/load/ai_scale.py connection.json load --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json run  --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json clean
+```
+
+Fills a test indexer with made-up records of 3,000 agents, times every AI response view that reads
+the whole site, and fails when an agent is lost on the way. Never point it at a production indexer.
+The `scale` area of the control tests does the same for the Agents, Groups and Statistics tabs.
+Both use made-up records; a site with thousands of real agents has not been tested.
+
 ## Layer 4b — browser checklist, by hand
 
 The automated suite drives Flask routes, not the DOM. Everything below needs a

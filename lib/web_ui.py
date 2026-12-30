@@ -1442,6 +1442,18 @@ HTML_TEMPLATE = '''
         .pp-p1 { background: #d9363e; } .pp-p2 { background: #e8590c; } .pp-p3 { background: #f2c037; color: #1b1f24; } .pp-p4 { background: var(--sunken); color: var(--text-muted); border: 1px solid var(--border); }
         .pp-late { color: var(--danger); font-weight: 600; }
         .pp-kev { font-size: 11px; font-weight: 700; color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
+        .cust-row { display: flex; gap: 8px; align-items: flex-start; border-bottom: 1px solid var(--border); padding: 8px 0; }
+        .cust-row .soc-form { flex: 1; }
+        .plan-step { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+        .plan-step > input[type=text], .plan-step > select { height: 34px; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); padding: 0 10px; font-size: 13px; }
+        .plan-step > input[type=text] { flex: 1 1 260px; }
+        .plan-step > input[type=text]:focus, .plan-step > select:focus { outline: none; border-color: var(--accent); }
+        .plan-step .plan-move { margin-left: auto; display: flex; gap: 4px; }
+        .plan-req { display: inline-flex; gap: 4px; align-items: center; }
+        .eval-mark { display: inline-block; font-size: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+        .eval-mark.ok { color: var(--success); border-color: var(--success); }
+        .eval-mark.warn { color: var(--warning); border-color: var(--warning); }
+        .eval-mark.bad { color: var(--danger); border-color: var(--danger); font-weight: 600; }
         .pp-exp { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 6px; margin-left: 6px; white-space: nowrap; }
         .pp-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
         .pp-tools input[type=text] { height: 32px; box-sizing: border-box; padding: 4px 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; min-width: 240px; }
@@ -2118,6 +2130,7 @@ HTML_TEMPLATE = '''
                 </div>
                 <div class="action-bar" id="actionBar">
                     <div class="selected-count" id="selectedCount">Selected: <span>0</span></div>
+                    <button class="btn btn-primary" id="btnSelectMatching" onclick="selectMatching()" style="display:none;"><svg class="icon"><use href="#icon-check"/></svg><span></span></button>
                     <button class="btn" id="btnClearSelection" onclick="clearSelection()" title="Clear selection"><svg class="icon"><use href="#icon-xmark"/></svg>Exit Selection</button>
                     <button class="btn btn-success" id="btnAddToGroup" onclick="showAddToGroupModal()"><svg class="icon"><use href="#icon-add-group"/></svg>Add to Group</button>
                     <button class="btn btn-warning" id="btnRemoveFromGroup" onclick="showRemoveFromGroupModal()"><svg class="icon"><use href="#icon-remove"/></svg>Remove from Group</button>
@@ -2549,8 +2562,10 @@ HTML_TEMPLATE = '''
                     <button id="aiViewCoverage" onclick="setAIView('coverage')"><svg class="icon"><use href="#icon-shield"/></svg><span>ATT&amp;CK coverage</span></button>
                     <button id="aiViewGaps" onclick="setAIView('gaps')"><svg class="icon"><use href="#icon-eye"/></svg><span>Monitoring gaps</span></button>
                     <button id="aiViewPatch" onclick="setAIView('patch')"><svg class="icon"><use href="#icon-package"/></svg><span>Patch plan</span></button>
+                    <button id="aiViewCustomers" onclick="setAIView('customers')"><svg class="icon"><use href="#icon-folder"/></svg><span>Customers</span></button>
                     <button id="aiViewSettings" onclick="setAIView('settings')"><svg class="icon"><use href="#icon-settings"/></svg><span>Settings</span></button>
                 </div>
+                <span id="aiCustBox"></span>
                 <span id="aiStatus" style="color:var(--text-muted);font-size:13px;"></span>
             </div>
             <div id="aiContent" style="flex:1;overflow:auto;min-height:0;"></div>
@@ -3773,6 +3788,16 @@ HTML_TEMPLATE = '''
             const selectAll = document.getElementById('selectAll');
             selectAll.checked = boxes.length > 0 && ticked === boxes.length;
             selectAll.indeterminate = ticked > 0 && ticked < boxes.length;
+            // the whole page is ticked and the filter finds more than the page shows
+            const more = document.getElementById('btnSelectMatching'), rows = selectAll.checked ? getFilteredAgents() : [];
+            const open = rows.length > boxes.length && rows.some(a => !selectedAgents.has(a.id));
+            more.style.display = open ? '' : 'none';
+            if (open) more.querySelector('span').textContent = 'Select all ' + rows.length + ' that match';
+        }
+
+        function selectMatching() {
+            getFilteredAgents().forEach(a => selectedAgents.add(a.id));
+            updateSelectedUI();
         }
 
         async function updateStats() {
@@ -11169,11 +11194,13 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', coverage: 'aiViewCoverage', gaps: 'aiViewGaps', patch: 'aiViewPatch', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', coverage: 'aiViewCoverage', gaps: 'aiViewGaps', patch: 'aiViewPatch', customers: 'aiViewCustomers', settings: 'aiViewSettings' };
+            await custLoad();
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
                 if (b) b.classList.toggle('active', aiView === v);
             });
+            if (aiView === 'customers') { renderAICustomers(); return; }
             if (aiView === 'patch') { renderAIPatch(); return; }
             if (aiView === 'risk') { renderAIRisk(); return; }
             if (aiView === 'gaps') { renderAIGaps(); return; }
@@ -11188,8 +11215,116 @@ HTML_TEMPLATE = '''
             loadAIAudit();
         }
 
+        // ---- customers (ai_customers): whose agents are shown. Sorting what is shown, not access control ----
+        let aiCust = '', aiCustData = null, aiCustSet = null;
+        const CUST_VIEWS = ['incidents', 'risk', 'paths', 'gaps', 'patch'];
+
+        async function custLoad() {
+            const box = document.getElementById('aiCustBox'), set = (aiData.settings.customers || []);
+            if (!set.length || CUST_VIEWS.indexOf(aiView) < 0) { box.innerHTML = ''; aiCustSet = null; return; }
+            if (aiCust && !set.some(c => c.name === aiCust)) aiCust = '';
+            box.innerHTML = '<label for="aiCustSel">Customer</label> <select id="aiCustSel" onchange="aiCust = this.value; refreshAI()"><option value="">Everyone</option>' +
+                set.map(c => '<option data-noi18n value="' + escapeHtml(c.name) + '"' + (c.name === aiCust ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('') + '</select>';
+            aiCustSet = null;
+            if (!aiCust) return;
+            const d = await api('/soc/customers').catch(() => null), row = d && d.rows && d.rows.find(c => c.name === aiCust);
+            aiCustSet = new Set(row ? row.agents_list : []);      // no answer: show nothing rather than everybody
+            if (!row) showToast((d && d.error) || 'Failed to load', 'error', 8000);
+        }
+
+        function custHas(name) { return !aiCustSet || aiCustSet.has(name); }
+
+        async function renderAICustomers() {
+            const box = document.getElementById('aiContent');
+            const d = await api('/soc/customers').catch(() => null);
+            if (aiView !== 'customers') return;
+            if (!d || !d.rows) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            aiCustData = d;
+            const num = (key, label, bad) => ({ key: key, label: label, cls: 'ai-num', sort: r => r[key], cell: r => r[key] && bad ? '<b class="ai-bad">' + r[key] + '</b>' : String(r[key]) });
+            box.innerHTML = aiCard('Customers', '<p class="pack-lead">For one Wazuh that looks after several customers, departments or sites: name their agent groups or agents, then show one of them alone on the other pages and make a report for it.</p>' +
+                '<div class="alert alert-warning">This sorts what is shown. It does not limit who sees what: everyone who signs in here sees every customer.</div>' +
+                '<div class="ai-filter"><button class="btn btn-secondary btn-sm" onclick="editCustomers()"><svg class="icon"><use href="#icon-edit"/></svg><span>Edit the customers</span></button></div>' +
+                aiGrid('aiCustGrid', [
+                    { key: 'name', label: 'Customer', sort: r => r.name.toLowerCase(), cell: r => '<b data-noi18n>' + escapeHtml(r.name) + '</b>' },
+                    num('count', 'Agents'), num('away', 'Not connected', true),
+                    { key: 'risk', label: 'Highest risk', cls: 'ai-nowrap', sort: r => r.risk, cell: r => r.risk ? '<b class="soc-score">' + r.risk + '</b> ' + socPill(r.band) + ' <span data-noi18n>' + escapeHtml(r.riskiest) + '</span>' : '-' },
+                    num('cases', 'Open cases'), num('late', 'Past a deadline', true), num('gaps', 'Gaps, high', true), num('patches', 'Urgent patches', true),
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-sm btn-secondary" onclick="custShow(' + d.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-eye"/></svg><span>Show alone</span></button> ' +
+                        '<button class="btn btn-sm btn-secondary" onclick="custReportDialog(' + d.rows.indexOf(r) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Report</span></button>' },
+                ], d.rows, 'No customer yet.') +
+                (d.rows.length && d.nobody_count ? '<h4 class="pack-h">Agents that belong to nobody</h4><p>' + '<b>' + d.nobody_count + '</b> ' + d.nobody.slice(0, 60).map(n => '<span class="ai-chip" data-noi18n>' + escapeHtml(n) + '</span>').join(' ') + (d.nobody_count > 60 ? ' …' : '') + '</p>' : ''), 'folder');
+        }
+
+        function custShow(i) { aiCust = aiCustData.rows[i].name; setAIView('incidents'); }
+
+        let custEdit = [];
+        function editCustomers() {
+            custEdit = JSON.parse(JSON.stringify(aiCustData.customers));
+            if (!custEdit.length) custEdit.push({ name: '', groups: [], agents: [] });
+            showModal('Customers', '<div class="pack-detail"><p class="pack-lead">An agent belongs to a customer when it is in one of the groups or its name fits. One entry per line; * stands for anything.</p><div id="custRows"></div>' +
+                '<div class="ai-actions"><button class="btn btn-sm btn-secondary" onclick="custAdd()"><svg class="icon"><use href="#icon-plus"/></svg><span>Add a customer</span></button></div></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button> <button class="btn btn-primary" onclick="saveCustomers()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>', true);
+            custDraw();
+        }
+
+        function custDraw() {
+            const nl = String.fromCharCode(10);
+            document.getElementById('custRows').innerHTML = custEdit.map((c, i) => '<div class="cust-row"><div class="soc-form"><label for="custName' + i + '">Name</label><input type="text" id="custName' + i + '" maxlength="100" value="' + escapeHtml(c.name) + '" oninput="custEdit[' + i + '].name = this.value">' +
+                '<label for="custGroups' + i + '">Agent groups</label><textarea id="custGroups' + i + '" rows="2" spellcheck="false" oninput="custEdit[' + i + '].groups = custLines(this.value)">' + escapeHtml(c.groups.join(nl)) + '</textarea>' +
+                '<label for="custAgents' + i + '">Agents</label><textarea id="custAgents' + i + '" rows="2" spellcheck="false" placeholder="acme-*" oninput="custEdit[' + i + '].agents = custLines(this.value)">' + escapeHtml(c.agents.join(nl)) + '</textarea></div>' +
+                '<button class="btn btn-sm btn-secondary" title="Remove" aria-label="Remove" onclick="custEdit.splice(' + i + ', 1); custDraw()"><svg class="icon"><use href="#icon-trash"/></svg></button></div>').join('') || '<p class="arx-muted">No customer yet.</p>';
+        }
+
+        function custLines(v) { return v.split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean); }
+        function custAdd() { custEdit.push({ name: '', groups: [], agents: [] }); custDraw(); document.getElementById('custName' + (custEdit.length - 1)).focus(); }
+
+        async function saveCustomers() {
+            const r = await api('/soc/customers', 'PUT', { was: aiCustData.customers, customers: custEdit });
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            showToast('Saved', 'success');
+            refreshAI();
+        }
+
+        function custReportDialog(i) {
+            const c = aiCustData.rows[i];
+            showModal('Report', '<div class="soc-form"><label>Customer</label><b data-noi18n>' + escapeHtml(c.name) + '</b><label for="custDays">Period</label><select id="custDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>' +
+                '<p class="pack-lead">Alerts, cases, risk, monitoring gaps and patches of this customer&#39;s agents, as one HTML file to read or print. Other customers are not named in it. Read it before you send it: descriptions of alerts can hold internal details.</p>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button> <button class="btn btn-primary" id="custMake" onclick="custReport(' + i + ')"><svg class="icon"><use href="#icon-download"/></svg><span>Make the report</span></button>');
+        }
+
+        async function custReport(i) {
+            const btn = document.getElementById('custMake');
+            btn.disabled = true;
+            const d = await api('/soc/customers/report?name=' + encodeURIComponent(aiCustData.rows[i].name) + '&days=' + document.getElementById('custDays').value).catch(() => null);
+            if (btn.isConnected) btn.disabled = false;
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            const T = s => window.jtwzT(s), e = v => escapeHtml(String(v == null ? '' : v)), when = t => e(aiTime(t).slice(0, 16));
+            const table = (heads, rows, none) => rows.length ? '<table><thead><tr>' + heads.map(x => '<th>' + e(T(x)) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>' : '<p>' + e(T(none)) + '</p>';
+            const fact = (label, v) => '<div><b>' + e(v) + '</b><span>' + e(T(label)) + '</span></div>', H = s => '<h2>' + e(T(s)) + '</h2>';
+            const closed = d.cases.filter(c => c.status === 'closed'), a = d.alerts || {};
+            const body = '<h1>' + e(T('Security report')) + ': ' + e(d.name) + '</h1><p>' + when(d.created - d.days * 86400) + ' - ' + when(d.created) + '</p>' +
+                '<div class="facts">' + fact('Agents', d.agents.count) + fact('Not connected', d.agents.away.length) + (d.alerts ? fact('Alerts', a.total) + fact('Alerts of level 12 and up', a.high) : '') + fact('Cases', d.cases.length) + fact('Closed', closed.length) + fact('Urgent patches', d.patches.urgent) + '</div>' +
+                (d.alerts_error ? '<p class="bad">' + e(T('The alerts could not be read:')) + ' ' + e(d.alerts_error) + '</p>' : '') +
+                (d.agents.away.length ? '<p>' + e(T('Not connected')) + ': ' + d.agents.away.map(e).join(', ') + '</p>' : '') +
+                H('Cases') + table(['ID', 'Case', 'Agents', 'Level', 'Opened', 'Closed', 'Result'], d.cases.map(c => ['#' + e(c.id), e(c.title) + (c.elsewhere ? '<br><small>' + e(T('Also concerns systems outside this report.')) + '</small>' : ''), c.agents.map(e).join(', '), e(c.level), when(c.opened), c.closed ? when(c.closed) : e(T('Open')), e(T(CASE_RESULT[c.resolution] || '-'))]), 'No case in this period.') +
+                (d.alerts ? H('Alerts of level 12 and up') + table(['Rule', 'Level', 'Description', 'Agents', 'Count'], a.rules.map(r => [e(r.rule_id), e(r.level), e(r.description), r.agents.map(e).join(', '), e(r.count)]), 'None in this period.') : '') +
+                H('Risk') + table(['Agent', 'Score', 'Main reasons'], d.risk.map(r => [e(r.agent), e(r.score), r.why.map(e).join('<br>')]), 'No host has a score.') +
+                H('Monitoring gaps') + table(['Agent', 'Finding', 'Log or source', 'Found on'], d.gaps.map(g => [e(g.agent), e(T((GAP_WHAT[g.code] || [g.code])[0])), e(g.source), when(g.first)]), 'No gap found.') +
+                H('Patches') + '<p>' + e(T('Open')) + ': ' + e(d.patches.open) + ' · ' + e(T('Past a deadline')) + ': ' + e(d.patches.overdue) + '</p>' + table(['Agent', 'Package', 'CVEs', 'Priority', 'Deadline'], d.patches.top.map(p => [e(p.agent), e(p.package), e(p.cves), 'P' + e(p.priority), when(p.due)]), 'No open patch.');
+            const css = 'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1f2328;line-height:1.6;font-size:14px}table{border-collapse:collapse;width:100%;margin:8px 0 14px}th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f6f8fa}h1{font-size:22px}h2{font-size:17px;margin:24px 0 6px;border-bottom:1px solid #d0d7de;padding-bottom:4px}.facts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.facts div{border:1px solid #d0d7de;border-radius:6px;padding:8px 14px}.facts b{display:block;font-size:20px}.bad{color:#b42318}tr{break-inside:avoid}';
+            const url = URL.createObjectURL(new Blob(['<!doctype html><' + 'html lang="' + aiLang() + '"><' + 'head><meta charset="utf-8"><title>' + e(T('Security report')) + ': ' + e(d.name) + '<' + '/title><style>' + css + '<' + '/style><' + '/head><' + 'body>' + body + '<p><small>jt-wazuh-mgr · ' + when(d.created) + '</small></p><' + '/body><' + '/html>'], { type: 'text/html;charset=utf-8' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'report-' + d.name.replace(/[^A-Za-z0-9_-]+/g, '_') + '-' + aiTime(d.created).slice(0, 10) + '.html';
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 1000);
+            showToast('The report was made', 'success');
+        }
+
         let aiView = null;
-        let aiIncidents = [], aiIncSeq = 0, aiCaseSeq = 0, aiIncFailed = false;
+        let aiIncTotal = 0, aiIncidents = [], aiIncSeq = 0, aiCaseSeq = 0, aiIncFailed = false;
         const aiWatching = {};
 
         function setAIView(v) {
@@ -11268,7 +11403,7 @@ HTML_TEMPLATE = '''
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = '';
             if (!aiPatch || force) box.innerHTML = '<div class="loading"><div class="spinner"></div>' + (force ? 'Reading the vulnerability state...' : 'Loading...') + '</div>';
-            const d = force ? await api('/ai/patch/refresh', 'POST', {}) : await api('/ai/patch');
+            const d = force ? await api('/ai/patch/refresh' + ppQuery(), 'POST', {}) : await api('/ai/patch' + ppQuery());
             if (!box.isConnected || aiView !== 'patch') return;
             if (force && aiPatch && (!d || d.error)) {       // the plan read before is still good
                 showToast((d && d.error) || 'Failed to load', 'error', 8000);
@@ -11284,11 +11419,35 @@ HTML_TEMPLATE = '''
             drawAIPatch();
         }
 
+        /* A plan with more items than the page is sent: the server filters, and the page shows what it answers. */
+        let ppTimer = null;
+        function ppCut() { return !!aiPatch && (aiPatch.summary || {}).open > (aiPatch.items || []).length; }
+        function ppQuery(all) {
+            const p = new URLSearchParams();
+            if (aiPatchFilter.p) p.set('f', aiPatchFilter.p);
+            if ((aiPatchFilter.q || '').trim()) p.set('q', aiPatchFilter.q.trim());
+            if (aiCustSet && aiCust) p.set('customer', aiCust);
+            if (all) p.set('all', '1');
+            return String(p) ? '?' + p : '';
+        }
+        function ppFilter() {
+            clearTimeout(ppTimer);
+            if (!ppCut()) { ppDrawGrid(); return; }
+            ppTimer = setTimeout(async () => {
+                const asked = ppQuery(), d = await api('/ai/patch' + asked).catch(() => null);
+                if (aiView !== 'patch' || asked !== ppQuery()) return;
+                if (!d || d.error) { showToast((d && d.error) || 'Failed to load', 'error', 8000); return; }
+                aiPatch = d;
+                ppDrawGrid();
+            }, 350);
+        }
+
         function ppRows() {
             const d = aiPatch || {};
             const q = (aiPatchFilter.q || '').trim().toLowerCase();
             return (d.items || []).filter(r => {
                 const f = aiPatchFilter.p;
+                if (!custHas(r.agent)) return false;
                 if (f === 'overdue' && !r.overdue) return false;
                 if (f === 'kev' && !(r.kev || []).length) return false;
                 if (f === 'exposed' && !r.exposed) return false;
@@ -11318,9 +11477,9 @@ HTML_TEMPLATE = '''
                 arxKpi('k-on', s.fixed_30d || 0, 'Updated', 'in the last 30 days', 'check') + '</div>';
             const opt = (v, t) => '<option value="' + v + '"' + (aiPatchFilter.p === v ? ' selected' : '') + '>' + t + '</option>';
             const tools = '<div class="pp-tools">' +
-                '<select id="ppFilter" onchange="aiPatchFilter.p=this.value;ppDrawGrid()">' + opt('', 'All priorities') + opt('1', 'Priority 1') + opt('2', 'Priority 2') +
+                '<select id="ppFilter" onchange="aiPatchFilter.p=this.value;ppFilter()">' + opt('', 'All priorities') + opt('1', 'Priority 1') + opt('2', 'Priority 2') +
                 opt('3', 'Priority 3') + opt('4', 'Priority 4') + opt('overdue', 'Overdue') + opt('kev', 'On CISA KEV') + opt('exposed', 'Exposed hosts') + opt('listens', 'Listening programs') + opt('esm', 'Needs Ubuntu Pro') + '</select>' +
-                '<input type="text" id="ppSearch" placeholder="Agent or package" value="' + escapeHtml(aiPatchFilter.q) + '" oninput="aiPatchFilter.q=this.value;ppDrawGrid()">' +
+                '<input type="text" id="ppSearch" placeholder="Agent or package" value="' + escapeHtml(aiPatchFilter.q) + '" oninput="aiPatchFilter.q=this.value;ppFilter()">' +
                 '<button class="btn btn-primary btn-sm" onclick="renderAIPatch(true)"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh plan</button>' +
                 '<button class="btn btn-secondary btn-sm" onclick="ppSettings()"><svg class="icon"><use href="#icon-settings"/></svg>Exposed hosts and days</button>' +
                 '<button class="btn btn-secondary btn-sm" onclick="ppExport()"><svg class="icon"><use href="#icon-download"/></svg>Export CSV</button></div>';
@@ -11357,7 +11516,9 @@ HTML_TEMPLATE = '''
                 { key: 'sev', label: 'Severity', sort: r => (PP_SEV[r.severity] || 0) * 100 + (r.score || 0), cell: ppSev },
                 { key: 'act', label: '', cls: 'nosort', cell: r => '<button class="btn btn-secondary btn-sm" onclick="ppDetail(' + "'" + escapeHtml(r.key.replace(/'/g, '')) + "'" + ')"><svg class="icon"><use href="#icon-info"/></svg>Details</button>' },
             ], rows.slice(0, 2000), (aiPatch.items || []).length ? 'Nothing matches the filter.' : 'Nothing to update: no vulnerable package with a fixed version.');
-            if (rows.length > 2000) el.insertAdjacentHTML('beforeend', '<div class="pp-note">Showing 2,000 of ' + rows.length + '; narrow the filter or export the CSV.</div>');
+            const total = ppCut() ? aiPatch.matching : rows.length;
+            if (total > 2000) el.insertAdjacentHTML('beforeend', '<div class="pp-note">Showing 2,000 of ' + total + '; narrow the filter or export the CSV.</div>');
+            if ((aiPatch.meta || {}).cut) el.insertAdjacentHTML('beforeend', '<div class="alert alert-warning">The plan is not complete: this site has more agents and packages than are read at once. The last agents of the list are missing.</div>');
         }
 
         function ppDetail(key) {
@@ -11412,8 +11573,13 @@ HTML_TEMPLATE = '''
             if (aiView === 'patch') drawAIPatch();
         }
 
-        function ppExport() {
-            const rows = ppRows();
+        async function ppExport() {
+            let rows = ppRows();
+            if (ppCut()) {
+                const d = await api('/ai/patch' + ppQuery(true)).catch(() => null);
+                if (!d || d.error) { showToast((d && d.error) || 'Failed to load', 'error', 8000); return; }
+                rows = d.items;
+            }
             if (!rows.length) { showToast('Nothing to export', 'warning'); return; }
             const esc = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
             const head = ['priority', 'due', 'overdue', 'agent', 'agent_id', 'exposed', 'ports', 'package', 'type', 'installed', 'fixed_in', 'cves', 'kev', 'severity', 'score', 'command'];
@@ -11450,7 +11616,8 @@ HTML_TEMPLATE = '''
                 '<option value="open" selected>Open cases</option><option value="closed">Closed cases</option><option value="all">All cases</option></select></span>' +
                 '<button class="btn btn-secondary btn-sm" onclick="loadAICases(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Group again now</span></button>' +
                 '<button class="btn btn-secondary btn-sm" onclick="newCaseDialog()"><svg class="icon"><use href="#icon-plus"/></svg><span>New case</span></button>' +
-                '<button class="btn btn-secondary btn-sm" onclick="caseSlaDialog()"><svg class="icon"><use href="#icon-clock"/></svg><span>Deadlines</span></button></div>' +
+                '<button class="btn btn-secondary btn-sm" onclick="caseSlaDialog()"><svg class="icon"><use href="#icon-clock"/></svg><span>Deadlines</span></button>' +
+                '<button class="btn btn-secondary btn-sm" onclick="showPlans()"><svg class="icon"><use href="#icon-check"/></svg><span>Response plans</span></button></div>' +
                 '<div id="caseStats" class="soc-stats"></div>' +
                 '<div id="aiCaseBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>', 'folder') + aiCard('Incidents',
                 '<p class="pack-lead">Alerts of one rule on one agent. The AI reads fixed evidence from the indexer (the source address and account on every agent, successful logins, other alerts on the agent, the rule&#39;s history, active responses) and gives an opinion. It changes nothing.</p>' +
@@ -11494,7 +11661,7 @@ HTML_TEMPLATE = '''
             find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
             manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
             summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
-            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', attack_coverage: 'ATT&CK coverage', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
+            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', blast_radius: 'Blast radius', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', attack_coverage: 'ATT&CK coverage', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
             cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
             // mcp_wazuh (lib/vendor)
             alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
@@ -11578,7 +11745,7 @@ HTML_TEMPLATE = '''
             const d = await api('/ai/cases?status=' + encodeURIComponent(st) + (refresh ? '&refresh=1' : ''));
             if (seq !== aiCaseSeq || !document.getElementById('aiCaseBox')) return;
             if (!d || (d.error && !d.cases)) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
-            const cases = d.cases || [];
+            const cases = (d.cases || []).filter(c => !aiCustSet || (c.members || []).some(m => custHas(m.agent_name)));
             box.innerHTML = (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') + aiGrid('aiCaseTable', [
                 { key: 'id', label: 'ID', cls: 'ai-nowrap', sort: c => Number(c.id), cell: c => '#' + Number(c.id) },
                 { key: 'prio', label: 'Priority', cls: 'ai-nowrap', sort: c => c.priority, cell: c => ppPri(c.priority) },
@@ -11657,7 +11824,7 @@ HTML_TEMPLATE = '''
                 '<div class="ai-kv"><span>Case</span><span>' + escapeHtml(c.title || '') + '</span>' +
                 '<span>Period</span><span>' + escapeHtml(aiTime(c.first)) + ' - ' + escapeHtml(aiTime(c.last)) + '</span>' +
                 '<span>Status</span><span>' + escapeHtml(c.status === 'closed' ? 'Closed' : 'Open') + (c.reason ? ' · ' + escapeHtml(c.reason) : '') + '</span></div>' +
-                caseWorkHtml(c, d.work, aiCaseMe) + casePastHtml(d.past || []) +
+                caseWorkHtml(c, d.work, aiCaseMe) + casePlansHtml(c, d.plans || {}) + casePastHtml(d.past || []) +
                 (c.note ? '<h4 class="pack-h">Notes from the AI chat</h4><div class="aic"><div class="ai-bubble ai-bot" style="max-width:none;">' + (window.aicMarkdown || aiMarkdown)(c.note) + '</div></div>' : '') +
                 ((c.members || []).length ? '<h4 class="pack-h">What these incidents have in common</h4>' +
                 '<p class="pack-lead">Why they were grouped into one case: the same source address and account, or a file with the same content (SHA-256) seen in alerts of level 10 or higher.</p>' +
@@ -11667,6 +11834,7 @@ HTML_TEMPLATE = '''
                     { key: 'desc', label: 'Description', sort: m => m.description, cell: m => escapeHtml(m.description || '') },
                     { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: m => m.agent_name, cell: m => escapeHtml((m.agent_name || '') + ' (' + m.agent_id + ')') },
                     { key: 'count', label: 'Alerts', cls: 'ai-nowrap', sort: m => Number(m.count), cell: m => escapeHtml(String(m.count || '')) },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: m => m.agent_name ? '<button class="btn btn-sm btn-secondary" data-host="' + escapeHtml(m.agent_name) + '" onclick="showBlast(this.dataset.host)"><svg class="icon"><use href="#icon-tree"/></svg><span>Blast radius</span></button>' : '' },
                 ], c.members || [], '') +
                 '<h4 class="pack-h">Time line</h4>' + (d.error ? '<div class="alert alert-warning">' + escapeHtml(d.error) + '</div>' : '') +
                 tl : '') +
@@ -11836,7 +12004,7 @@ HTML_TEMPLATE = '''
             const el = document.getElementById('riskGrid');
             if (!el) return;
             const f = aiRiskFilter, q = f.q.trim().toLowerCase();
-            const rows = aiRisk.rows.filter(r => (!f.kind || r.kind === f.kind) && (!f.band || r.band === f.band) &&
+            const rows = aiRisk.rows.filter(r => (!aiCustSet || (r.kind === 'agent' && custHas(r.name))) && (!f.kind || r.kind === f.kind) && (!f.band || r.band === f.band) &&
                 (!q || (r.name + ' ' + r.inputs.map(i => i.rule_id + ' ' + i.description).join(' ')).toLowerCase().indexOf(q) >= 0));
             el.innerHTML = aiGrid('aiRiskGrid', [
                 { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
@@ -11861,6 +12029,54 @@ HTML_TEMPLATE = '''
                 '<div class="soc-axis"><span>' + escapeHtml(aiTime(t0).slice(0, 16)) + '</span><span>' + escapeHtml(aiTime(t1).slice(0, 16)) + '</span></div>';
         }
 
+        // ---- blast radius (ai_blast): what is in reach from one host ----
+        let blastBack = () => closeModal();                  // back to the dialog it was opened from
+        async function showBlast(host) {
+            const back = document.getElementById('modal').classList.contains('show') ? keepModal() : closeModal;
+            blastBack = () => back();
+            showModal('Blast radius', '<div class="pack-detail" id="blastBox"><div class="ai-kv"><span>Host</span><span data-noi18n>' + escapeHtml(host) + '</span></div>' +
+                '<div id="blastOut"><div class="loading"><div class="spinner"></div>Loading...</div></div></div>',
+                '<button class="btn" onclick="blastBack()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const out = document.getElementById('blastOut');
+            const d = await api('/soc/blast?host=' + encodeURIComponent(host)).catch(() => null);
+            if (!out.isConnected) return;
+            if (!d || d.error) { out.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            const chips = (v, max) => (v || []).slice(0, max || 12).map(x => '<span class="ai-chip" data-noi18n>' + escapeHtml(x) + '</span>').join(' ') + ((v || []).length > (max || 12) ? ' <span class="arx-muted" data-noi18n>+' + (v.length - (max || 12)) + '</span>' : '');
+            const line = (label, v) => v ? '<span>' + label + '</span><span data-noi18n>' + escapeHtml(v) + '</span>' : '';
+            const num = { cls: 'ai-num' };
+            const rec = r => !r.found ? '<div class="ai-kv">' + line('Address', r.address) + '</div><p class="pack-lead">jt-ipam does not know this address, or the token may not see it.</p>' :
+                '<div class="ai-kv">' + line('Address', r.address + (r.hostname ? ' · ' + r.hostname : '')) + line('Device', r.device) + line('Owner', r.owner) + line('Description', r.description) +
+                line('Network', r.subnet + (r.subnet_name ? ' · ' + r.subnet_name : '')) + line('Virtual machine', [r.vm.vm, r.vm.node, r.vm.cluster].filter(Boolean).join(' · ')) +
+                (r.names.length ? '<span>Names</span><span>' + chips(r.names) + '</span>' : '') +
+                (r.aliases.length ? '<span>Firewall objects</span><span>' + chips(r.aliases) + '</span>' : '') +
+                (r.rules ? '<span>Firewall rules that name it</span><span>' + r.rules + '</span>' : '') + '</div>' +
+                (r.limited ? '<div class="alert alert-warning">The token may not read everything: opened ports and firewall rules are missing.</div>' :
+                aiGrid('blastOpen', [
+                    { key: 'port', label: 'Port', cls: 'ai-nowrap', sort: x => parseInt(x.port, 10) || 0, cell: x => '<span data-noi18n>' + escapeHtml([x.port, x.protocol].filter(Boolean).join(' / ')) + '</span>' },
+                    { key: 'name', label: 'Name', sort: x => x.name, cell: x => '<span data-noi18n>' + escapeHtml(x.name) + '</span>' },
+                    { key: 'from', label: 'Allowed from', sort: x => x.only_from, cell: x => x.only_from ? '<span data-noi18n>' + escapeHtml(x.only_from) + '</span>' : '<span class="ai-bad">Anywhere</span>' },
+                    { key: 'fw', label: 'Firewall', sort: x => x.firewall, cell: x => '<span data-noi18n>' + escapeHtml(x.firewall) + '</span>' },
+                ], r.open, 'No port is forwarded to it.'));
+            out.innerHTML = '<p class="pack-lead">What an attacker who holds this host could reach, from the logins of the last 30 days. Paths nobody used in that time, and logins on hosts without an agent, are not seen.</p>' +
+                '<div class="ai-kv"><span>Hosts in reach</span><span>' + (d.reach.length ? '<b>' + d.reach.length + '</b> ' + chips(d.reach, 30) : '0') + '</span>' + (d.addresses.length ? '<span>Addresses</span><span>' + chips(d.addresses, 6) + '</span>' : '') + '</div>' +
+                (d.addresses.length ? '' : '<div class="alert alert-warning">The inventory has no address of this host, so logins from it cannot be found.</div>') +
+                '<h4 class="pack-h">Accounts that signed in to it</h4><p class="pack-lead">Their passwords and keys may be exposed: change these first.</p>' + aiGrid('blastAccounts', [
+                    { key: 'account', label: 'Account', sort: x => x.account, cell: x => '<span data-noi18n>' + escapeHtml(x.account) + '</span>' + (x.local_name ? ' <span class="arx-muted">Local name</span>' : '') },
+                    { key: 'count', label: 'Logins', cls: num.cls, sort: x => x.count, cell: x => String(x.count) },
+                    { key: 'from', label: 'From', sort: x => x.sources.length, cell: x => chips(x.sources, 5) },
+                    { key: 'hosts', label: 'Also used on', sort: x => x.hosts.length, cell: x => x.local_name ? '<span class="arx-muted">Not followed</span>' : chips(x.hosts, 8) || '-' },
+                    { key: 'last', label: 'Last login', cls: 'ai-nowrap', sort: x => x.last, cell: x => escapeHtml(aiTime(x.last)) },
+                ], d.accounts, 'No login from another host was recorded.') +
+                '<h4 class="pack-h">Hosts reached from it</h4>' + aiGrid('blastReached', [
+                    { key: 'host', label: 'Host', sort: x => x.host, cell: x => '<span data-noi18n>' + escapeHtml(x.host) + '</span>' },
+                    { key: 'accounts', label: 'Accounts', sort: x => x.accounts.length, cell: x => chips(x.accounts, 8) },
+                    { key: 'count', label: 'Logins', cls: num.cls, sort: x => x.count, cell: x => String(x.count) },
+                    { key: 'last', label: 'Last login', cls: 'ai-nowrap', sort: x => x.last, cell: x => escapeHtml(aiTime(x.last)) },
+                ], d.reached, 'No login from this host to another one was recorded.') +
+                '<h4 class="pack-h">What jt-ipam knows</h4>' + (!d.ipam ? '<p class="pack-lead">Not connected. With jt-ipam (AI settings) you also see the names, the ports opened from outside and the virtual machine of the host.</p>' :
+                    (d.ipam.error ? '<div class="alert alert-error">' + escapeHtml(d.ipam.error) + '</div>' : '') + d.ipam.records.map(rec).join('') + (!d.ipam.error && !d.ipam.records.length ? '<p class="pack-lead">Nothing to ask: no address is known.</p>' : ''));
+        }
+
         async function showRisk(i) {
             const r = aiRisk.rows[i];
             if (!r) return;
@@ -11880,6 +12096,7 @@ HTML_TEMPLATE = '''
                     { key: 'last', label: 'Last alert', cls: 'ai-nowrap', sort: x => x.last, cell: x => escapeHtml(aiTime(x.last)) },
                 ], r.inputs, 'Nothing in the last days.') +
                 '<h4 class="pack-h">The last 30 days</h4><div id="riskHistory"><div class="loading"><div class="spinner"></div>Loading...</div></div></div>',
+                (r.kind === 'agent' ? '<button class="btn btn-secondary" onclick="showBlast(aiRisk.rows[' + i + '].name)"><svg class="icon"><use href="#icon-tree"/></svg><span>Blast radius</span></button>' : '') +
                 (aiData && aiData.settings.enabled ? '<button class="btn btn-secondary" onclick="newCaseFromRisk(' + i + ')"><svg class="icon"><use href="#icon-folder"/></svg><span>Open a case</span></button>' : '') +
                 (aiData && aiData.settings.enabled && aiData.settings.chat_enabled ? '<button class="btn btn-secondary" onclick="askAboutRisk(' + i + ')"><svg class="icon"><use href="#icon-ai"/></svg><span>Ask the AI chat</span></button>' : '') +
                 '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
@@ -12322,7 +12539,7 @@ HTML_TEMPLATE = '''
         function pathGrid() {
             const el = document.getElementById('pathGrid');
             if (!el) return;
-            const rows = aiPaths.rows.filter(r => aiPathFilter.all || (r.current && !r.dismissed));
+            const rows = aiPaths.rows.filter(r => (!aiCustSet || r.hosts.some(x => custHas(x.name))) && (aiPathFilter.all || (r.current && !r.dismissed)));
             el.innerHTML = aiGrid('aiPathGrid', [
                 { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
                 { key: 'hosts', label: 'Hosts, in the order reached', sort: r => r.hosts.length, cell: r => pathHosts(r) },
@@ -12787,7 +13004,7 @@ HTML_TEMPLATE = '''
             const el = document.getElementById('gapGrid');
             if (!el) return;
             const f = aiGapFilter, q = f.q.trim().toLowerCase();
-            const rows = aiGaps.rows.filter(r => (f.all || !r.expected) && (!f.sev || r.severity === f.sev) && (!q || (r.agent + ' ' + r.source).toLowerCase().indexOf(q) >= 0));
+            const rows = aiGaps.rows.filter(r => custHas(r.agent) && (f.all || !r.expected) && (!f.sev || r.severity === f.sev) && (!q || (r.agent + ' ' + r.source).toLowerCase().indexOf(q) >= 0));
             el.innerHTML = aiGrid('aiGapGrid', [
                 { key: 'sev', label: 'Severity', cls: 'ai-nowrap', sort: r => ['high', 'medium', 'low'].indexOf(r.severity), cell: r => '<span class="pp-pri ' + GAP_SEV[r.severity][1] + '"><span>' + GAP_SEV[r.severity][0] + '</span></span>' },
                 { key: 'what', label: 'Finding', sort: r => r.code, cell: r => '<b>' + (GAP_WHAT[r.code] || [r.code])[0] + '</b><div class="arx-muted">' + ((GAP_WHAT[r.code] || [])[1] || '') + '</div>' },
@@ -12895,6 +13112,134 @@ HTML_TEMPLATE = '''
             if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
             showAICase(r.id);
             loadAICases();
+        }
+
+        // ---- response plans (ai_flows): what is always done when a case of a kind opens ----
+        const PLAN_STEP = { task: 'Add a task', note: 'Add a note', owner: 'Give it to', priority: 'Set the priority', notify: 'Send a notification', investigate: 'Start an AI investigation', block: 'Propose to block the outside addresses' };
+        let planData = null, planEdit = null;
+
+        function planResults(rows) {
+            return rows.map(r => '<div><b>' + (PLAN_STEP[r.do] || escapeHtml(r.do)) + '</b> <span class="' + (/^failed/.test(r.result) ? 'ai-bad' : 'arx-muted') + '" data-noi18n>' + escapeHtml(r.result) + '</span></div>').join('');
+        }
+
+        function casePlansHtml(c, d) {
+            const plans = d.plans || [], runs = d.runs || [];
+            if (!runs.length && (!plans.length || c.status !== 'open')) return '';
+            return '<h4 class="pack-h">Response plans</h4>' + (runs.length ? aiGrid('casePlanRuns', [
+                    { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => r.ts, cell: r => escapeHtml(aiTime(r.ts)) },
+                    { key: 'name', label: 'Plan', sort: r => r.name, cell: r => '<span data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                    { key: 'by', label: 'Run by', cls: 'ai-nowrap', sort: r => r.by, cell: r => r.by === 'plan' ? 'Automatically' : '<span data-noi18n>' + escapeHtml(r.by) + '</span>' },
+                    { key: 'results', label: 'Steps', cell: r => planResults(r.results) },
+                ], runs, '') : '') + (plans.length && c.status === 'open' ? '<div class="ai-filter"><select id="casePlan" aria-label="Plan">' + plans.map(p => '<option value="' + Number(p.id) + '" data-noi18n>' + escapeHtml(p.name) + '</option>').join('') + '</select>' +
+                    '<button class="btn btn-sm btn-secondary" onclick="runCasePlan(' + Number(c.id) + ')"><svg class="icon"><use href="#icon-check"/></svg><span>Run this plan now</span></button></div>' : '');
+        }
+
+        async function runCasePlan(id) {
+            const el = document.getElementById('casePlan'), name = el.options[el.selectedIndex].text;
+            if (await showConfirm('Run the plan “' + escapeHtml(name) + '” on this case?')) {
+                const r = await api('/ai/cases/' + id + '/flows/' + el.value, 'POST', {});
+                if (!r || r.error) showToast((r && r.error) || 'Failed', 'error', 8000);
+                else showToast('Done', 'success');
+            }
+            showAICase(id);
+        }
+
+        async function showPlans() {
+            showModal('Response plans', '<div class="pack-detail" id="planBox"><div class="loading"><div class="spinner"></div>Loading...</div></div>',
+                '<button class="btn btn-primary" onclick="editPlan()"><svg class="icon"><use href="#icon-plus"/></svg><span>New plan</span></button> <button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            const d = await api('/ai/flows?lang=' + aiLang()).catch(() => null), box = document.getElementById('planBox');
+            if (!box) return;
+            if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
+            planData = d;
+            box.innerHTML = '<p class="pack-lead">What is always done when a case of a certain kind opens: tasks, a priority, a message, an investigation. No plan changes a host by itself: a block is only proposed, and a person approves it. A plan runs once each time a case opens, only on cases opened after the plan was turned on.</p>' +
+                aiGrid('planGrid', [
+                    { key: 'name', label: 'Plan', sort: p => p.name, cell: p => '<b data-noi18n>' + escapeHtml(p.name) + '</b><div class="arx-muted">' + planWhen(p.cond) + '</div>' },
+                    { key: 'steps', label: 'Steps', cls: 'ai-num', sort: p => p.steps.length, cell: p => String(p.steps.length) },
+                    { key: 'on', label: 'Status', cls: 'ai-nowrap', sort: p => p.enabled ? 1 : 0, cell: p => p.enabled ? '<span class="ai-ok">On</span>' : 'Off' },
+                    { key: 'updated', label: 'Changed', cls: 'ai-nowrap', sort: p => p.updated, cell: p => escapeHtml(aiTime(p.updated)) + '<div class="arx-muted" data-noi18n>' + escapeHtml(p.by) + '</div>' },
+                    { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: p => '<button class="btn btn-sm btn-secondary" onclick="editPlan(' + Number(p.id) + ')"><svg class="icon"><use href="#icon-edit"/></svg><span>Edit</span></button> ' +
+                        '<button class="btn btn-sm btn-secondary" title="Delete" aria-label="Delete" onclick="deletePlan(' + Number(p.id) + ')"><svg class="icon"><use href="#icon-trash"/></svg></button>' },
+                ], d.plans, 'No plan yet. Start with one of the examples below, or write your own.') +
+                '<h4 class="pack-h">Examples to start from</h4><div class="ai-actions">' + d.examples.map((x, i) => '<button class="btn btn-sm btn-secondary" onclick="editPlan(null,' + i + ')"><svg class="icon"><use href="#icon-copy"/></svg><span data-noi18n>' + escapeHtml(x.name) + '</span></button>').join(' ') + '</div>' +
+                '<h4 class="pack-h">Latest runs</h4>' + aiGrid('planRuns', [
+                    { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: r => r.ts, cell: r => escapeHtml(aiTime(r.ts)) },
+                    { key: 'name', label: 'Plan', sort: r => r.name, cell: r => '<span data-noi18n>' + escapeHtml(r.name) + '</span>' },
+                    { key: 'case', label: 'Case', cls: 'ai-nowrap', sort: r => r.case_id, cell: r => '<button class="btn btn-sm btn-secondary" onclick="showAICase(' + Number(r.case_id) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>#' + Number(r.case_id) + '</span></button>' },
+                    { key: 'by', label: 'Run by', cls: 'ai-nowrap', sort: r => r.by, cell: r => r.by === 'plan' ? 'Automatically' : '<span data-noi18n>' + escapeHtml(r.by) + '</span>' },
+                    { key: 'results', label: 'Steps', cell: r => planResults(r.results) },
+                ], d.runs, 'No plan has run yet.');
+        }
+
+        function planWhen(c) {
+            const list = (label, v) => v.length ? ['<span>' + label + '</span>: <span data-noi18n>' + escapeHtml(v.slice(0, 5).join(', ') + (v.length > 5 ? ' +' + (v.length - 5) : '')) + '</span>'] : [];
+            return (c.level ? ['<span>Alert level at least</span>: ' + Number(c.level)] : []).concat(list('Rules', c.rules), list('Agents', c.agents), list('Words', c.words)).join(' · ');
+        }
+
+        async function deletePlan(id) {
+            const p = planData.plans.find(x => x.id === id);
+            if (p && await showConfirm('Delete the plan “' + escapeHtml(p.name) + '”? What it did in earlier cases stays there.', true)) {
+                const r = await api('/ai/flows/' + id, 'DELETE');
+                if (!r || r.error) showToast((r && r.error) || 'Failed', 'error', 8000);
+                else showToast('Deleted', 'success');
+            }
+            showPlans();
+        }
+
+        function editPlan(id, example) {
+            const from = id ? planData.plans.find(x => x.id === id) : example != null ? planData.examples[example] : { name: '', enabled: true, reopened: true, cond: { level: 12, rules: [], agents: [], words: [] }, steps: [{ do: 'task', text: '' }] };
+            planEdit = JSON.parse(JSON.stringify(from));
+            const c = planEdit.cond, area = (key, label, ph, v) => '<label for="' + key + '">' + label + '</label><textarea id="' + key + '" rows="2" spellcheck="false" placeholder="' + ph + '">' + escapeHtml(v.join(String.fromCharCode(10))) + '</textarea>';
+            showModal(id ? 'Edit the response plan' : 'New response plan', '<div class="pack-detail"><div class="soc-form"><label for="planName">Name</label><input type="text" id="planName" maxlength="100" value="' + escapeHtml(planEdit.name) + '"></div>' +
+                '<div class="ai-checks">' + aiCheck('planOn', planEdit.enabled, 'Run it automatically') + aiCheck('planAgain', planEdit.reopened, 'Also when a closed case opens again') + '</div>' +
+                '<h4 class="pack-h">When</h4><p class="pack-lead">One incident of the case has to meet all of these. Leave empty what does not matter; of several rules, agents or words one is enough.</p>' +
+                '<div class="soc-form"><label for="planLevel">Alert level at least</label><input type="number" id="planLevel" min="0" max="16" value="' + (Number(c.level) || '') + '">' +
+                area('planRules', 'Rules, one ID or range per line', '100100-100199', c.rules) + area('planAgents', 'Agents, one per line (* stands for anything)', 'web-*', c.agents) + area('planWords', 'Words in the description of the alert', 'web shell', c.words) + '</div>' +
+                '<h4 class="pack-h">Steps</h4><p class="pack-lead">In a text, {case}, {title}, {agents}, {sources} and {accounts} are filled in from the case.</p><div id="planSteps"></div>' +
+                '<div class="ai-actions"><button class="btn btn-sm btn-secondary" onclick="planAdd()"><svg class="icon"><use href="#icon-plus"/></svg><span>Add a step</span></button></div><div id="planTry"></div></div>',
+                '<button class="btn btn-secondary" onclick="tryPlan()"><svg class="icon"><use href="#icon-search"/></svg><span>Which past cases fit?</span></button> <button class="btn" onclick="showPlans()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button> ' +
+                '<button class="btn btn-primary" onclick="savePlan()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button>', true);
+            drawPlanSteps();
+        }
+
+        function drawPlanSteps() {
+            const icon = (i, d, name, what, off) => '<button class="btn btn-sm btn-secondary" title="' + what + '" aria-label="' + what + '"' + (off ? ' disabled' : '') + ' onclick="planMove(' + i + ',' + d + ')"><svg class="icon"><use href="#icon-' + name + '"/></svg></button>';
+            document.getElementById('planSteps').innerHTML = planEdit.steps.map((s, i) => '<div class="plan-step"><b>' + (i + 1) + '</b>' +
+                '<select aria-label="What to do" onchange="planKind(' + i + ', this.value)">' + Object.keys(PLAN_STEP).map(k => '<option value="' + k + '"' + (k === s.do ? ' selected' : '') + '>' + PLAN_STEP[k] + '</option>').join('') + '</select>' +
+                (s.do === 'priority' ? '<select aria-label="Priority" onchange="planEdit.steps[' + i + '].value = Number(this.value)">' + [1, 2, 3, 4].map(p => '<option value="' + p + '"' + (p === s.value ? ' selected' : '') + '>P' + p + '</option>').join('') + '</select>' :
+                    s.do === 'investigate' || s.do === 'block' ? '<span class="arx-muted">' + (s.do === 'block' ? 'A person approves each one (Wazuh 4.x)' : 'With read-only tools') + '</span>' :
+                    '<input type="text" aria-label="' + (s.do === 'owner' ? 'Person' : 'Text') + '" maxlength="' + (s.do === 'owner' ? 64 : 1000) + '" value="' + escapeHtml(s.text || '') + '" oninput="planEdit.steps[' + i + '].text = this.value">') +
+                (s.do === 'task' ? '<label class="plan-req"><input type="checkbox"' + (s.required ? ' checked' : '') + ' onchange="planEdit.steps[' + i + '].required = this.checked"> <span>Required</span></label>' : '') +
+                '<span class="plan-move">' + icon(i, -1, 'nav-arrow-up', 'Move up', !i) + icon(i, 1, 'nav-arrow-down', 'Move down', i === planEdit.steps.length - 1) + icon(i, 0, 'trash', 'Remove', planEdit.steps.length === 1) + '</span></div>').join('');
+        }
+
+        function planAdd() { planEdit.steps.push({ do: 'task', text: '' }); drawPlanSteps(); }
+        function planKind(i, k) { planEdit.steps[i] = Object.assign({ do: k, text: planEdit.steps[i].text || '' }, k === 'priority' ? { value: 1 } : {}); drawPlanSteps(); }
+        function planMove(i, d) {
+            const s = planEdit.steps.splice(i, 1);
+            if (d) planEdit.steps.splice(i + d, 0, s[0]);
+            drawPlanSteps();
+        }
+
+        function planBody() {
+            const v = id => document.getElementById(id).value, rows = id => v(id).split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean);
+            return { name: v('planName').trim(), enabled: document.getElementById('planOn').checked, reopened: document.getElementById('planAgain').checked, updated: planEdit.updated,
+                cond: { level: Number(v('planLevel')) || 0, rules: rows('planRules'), agents: rows('planAgents'), words: rows('planWords') }, steps: planEdit.steps };
+        }
+
+        async function tryPlan() {
+            const out = document.getElementById('planTry'), body = planBody();
+            const r = await api('/ai/flows/preview', 'POST', Object.assign(body, { name: body.name || 'x', steps: [{ do: 'investigate' }] }));
+            if (!out.isConnected) return;
+            out.innerHTML = !r || r.error ? '<div class="alert alert-error">' + escapeHtml((r && r.error) || 'Failed') + '</div>' :
+                '<h4 class="pack-h">Past cases that fit</h4><p class="pack-lead"><span data-noi18n>' + r.matching + ' / ' + r.of + '</span></p>' + r.cases.map(c => '<div><span class="ai-chip" data-noi18n>#' + Number(c.id) + '</span> <span data-noi18n>' + escapeHtml(c.title) + '</span> <span class="arx-muted">' + escapeHtml(aiTime(c.ts)) + '</span></div>').join('');
+            out.scrollIntoView({ block: 'nearest' });
+        }
+
+        async function savePlan() {
+            const r = await api('/ai/flows' + (planEdit.id ? '/' + planEdit.id : ''), planEdit.id ? 'PUT' : 'POST', planBody());
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            showToast('Saved', 'success');
+            showPlans();
         }
 
         // What people decided about cases like this one (ai_past)
@@ -13036,7 +13381,8 @@ HTML_TEMPLATE = '''
                 { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: p => Number(p.ts), cell: p => escapeHtml(aiTime(p.ts)) },
                 { key: 'what', label: 'Response', cls: 'ai-nowrap', sort: p => p.action, cell: p => '<strong>' + escapeHtml(aiPropText(p).title) + '</strong>' },
                 { key: 'target', label: 'Target', cls: 'ai-mono', sort: p => aiPropText(p).detail, cell: p => '<span style="word-break:break-all;">' + escapeHtml(aiPropText(p).detail) + '</span>' },
-                { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: p => Number(p.rule_id), cell: p => '<a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a>' },
+                { key: 'rule', label: 'Rule', cls: 'ai-nowrap', sort: p => Number(p.rule_id), cell: p => Number(p.analysis_id) ? '<a href="#" onclick="showAIAnalysis(' + Number(p.analysis_id) + ');return false;">' + escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '</a>' :
+                    escapeHtml(p.rule_id) + ' / ' + escapeHtml(p.agent_id) + '<div class="arx-muted" data-noi18n style="white-space:normal;">' + escapeHtml(p.reason || '') + '</div>' },
                 { key: 'status', label: 'Status', cls: 'ai-nowrap', sort: p => p.status, cell: p => escapeHtml(aiPropStatus(p.status)) + (p.decided_by ? ' <span style="color:var(--text-muted);">(' + escapeHtml(p.decided_by) + ')</span>' : '') +
                     (p.result && p.result.error ? '<div class="ai-bad" style="white-space:normal;">' + escapeHtml(p.result.error) + '</div>' : '') },
                 { key: 'agentside', label: 'On the agent', cls: 'ai-nowrap', sort: p => (p.verify || {}).state || '', cell: p => aiVerifyCell(p) },
@@ -13163,11 +13509,12 @@ HTML_TEMPLATE = '''
             const h = (document.getElementById('aiHours') || {}).value || 24;
             const l = (document.getElementById('aiMinLevel') || {}).value || 10;
             const seq = ++aiIncSeq;
-            const d = await api('/ai/incidents?hours=' + encodeURIComponent(h) + '&min_level=' + encodeURIComponent(l));
+            const d = await api('/ai/incidents?hours=' + encodeURIComponent(h) + '&min_level=' + encodeURIComponent(l) + (aiCustSet && aiCust ? '&customer=' + encodeURIComponent(aiCust) : ''));
             if (seq !== aiIncSeq || !document.getElementById('aiIncBox')) return;     // an older answer that came late
             aiIncFailed = !d || !!d.error;
             if (aiIncFailed) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             aiIncidents = d.incidents || [];
+            aiIncTotal = d.total || 0;
             aiIncidents.forEach((r, i) => { r._i = i; });
             const sel = document.getElementById('aiIncAgent');
             if (sel) {   // the agents in this period, keeping the one chosen when it is still there
@@ -13188,15 +13535,15 @@ HTML_TEMPLATE = '''
             const vd = (document.getElementById('aiIncVerdict') || {}).value || '';
             const verdictOf = r => !r.analysis ? 'none' : (r.analysis.status === 'done' ? (r.analysis.verdict || 'unclear') : r.analysis.status);
             const stf = (document.getElementById('aiIncStatus') || {}).value || '';
-            const rows = aiIncidents.filter(r => (!q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0) &&
+            const rows = aiIncidents.filter(r => custHas(r.agent_name) && (!q || [r.rule_id, r.description, r.agent_name, r.agent_id].join(' ').toLowerCase().indexOf(q) >= 0) &&
                 (!ag || r.agent_id === ag) && (!vd || verdictOf(r) === vd) &&
                 (!stf || (stf === 'closed' ? !!r.closed : stf === 'known' ? !!r.known_benign : !r.closed && !r.suppressed)));
             const cnt = document.getElementById('aiIncCount');
-            if (cnt) cnt.textContent = rows.length + ' / ' + aiIncidents.length;
-            box.innerHTML = aiGrid('aiIncTable', [
+            if (cnt) cnt.textContent = rows.length + ' / ' + Math.max(aiIncTotal, aiIncidents.length);
+            box.innerHTML = (aiIncTotal > aiIncidents.length ? '<div class="alert alert-warning">' + escapeHtml('Only the ' + aiIncidents.length + ' most serious of ' + aiIncTotal + ' incidents are listed. Choose a higher level or a shorter period to see the others.') + '</div>' : '') + aiGrid('aiIncTable', [
                 { key: 'level', label: 'Level', cls: 'ai-nowrap', sort: r => Number(r.level), cell: r => aiLevelPill(r.level) },
                 { key: 'rule', label: 'Rule', cls: 'ai-rule', sort: r => Number(r.rule_id), cell: r => '<span class="ai-rid">' + escapeHtml(r.rule_id) + '</span>' + escapeHtml(r.description) },
-                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) },
+                { key: 'agent', label: 'Agent', cls: 'ai-nowrap', sort: r => String(r.agent_name || '').toLowerCase(), cell: r => escapeHtml(r.agent_name) + (r.agents ? ' <span class="arx-muted">' + escapeHtml('one of ' + r.agents + ' agents') + '</span>' : '') },
                 { key: 'agent_id', label: 'ID', cls: 'ai-nowrap ai-mono', sort: r => String(r.agent_id || ''), cell: r => escapeHtml(r.agent_id) },
                 { key: 'count', label: 'Alerts', cls: 'ai-num', sort: r => Number(r.count), cell: r => escapeHtml(Number(r.count).toLocaleString()) +
                       (r.known_benign && r.known_benign.excluded ? ' <span class="ai-known-n" title="' + escapeHtml(aiKnownTip(r.known_benign)) + '">' +
@@ -13556,7 +13903,7 @@ HTML_TEMPLATE = '''
                 '<div class="ai-checks">' + aiCheck('aiCompact', s.compact_history, 'Compress long chats automatically',
                     'When the earlier part of a chat no longer fits what the model can take, the model writes a summary of it and answers with that. This costs extra tokens and one longer wait. The messages stay as they are. Off: only the questions of that part are sent along.',
                     'saveAISettings({compact_history: this.checked})') + '</div>' +
-                aiWebSearchHtml(s.websearch || {}) + aiCveHtml(s.cve_lookup || {}) + aiIntelHtml(s.intel || {}, s) +
+                aiWebSearchHtml(s.websearch || {}) + aiCveHtml(s.cve_lookup || {}) + aiIntelHtml(s.intel || {}, s) + aiIpamHtml(s.ipam || {}) +
                 '<div class="ai-sub">MCP for external AI clients</div>' +
                 '<p class="pack-lead">Lets Claude Desktop, opencode, Open WebUI and other MCP clients use the same read-only tools as the AI chat. Each client signs in with its own Wazuh API user (Basic user:password, or Bearer with a Wazuh API token); Wazuh&#39;s permissions for that user apply to the Wazuh API tools, and every tool call is written to the AI audit log. The client runs its own model, so the token limits above do not apply.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiMcp', s.mcp_enabled, 'Turn MCP on', '', 'saveAISettings({mcp_enabled: this.checked})') + '</div>' +
@@ -13583,7 +13930,8 @@ HTML_TEMPLATE = '''
                 '<p class="pack-lead">OpenAI-compatible servers: Ollama, llama.cpp, vLLM or LM Studio (the URL ends in /v1). The Claude API can be used as well. The default server is used for analysis.</p>' +
                 (rows ? '<div style="overflow-x:auto;"><table class="data-table ai-table"><thead><tr><th>Name</th><th>URL</th><th>Model</th><th>Private or external</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
                       : '<p class="pack-lead">No LLM server yet.</p>') +
-                '<div class="ai-actions"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button></div>');
+                '<div class="ai-actions"><button class="btn btn-success btn-sm" onclick="showLLMServerModal(-1)"><svg class="icon"><use href="#icon-plus"/></svg><span>Add LLM server</span></button>' +
+                (rows ? ' <button class="btn btn-sm btn-secondary" onclick="showModelEval()"><svg class="icon"><use href="#icon-check"/></svg><span>Evaluate a model</span></button>' : '') + '</div>');
             const lv = [5, 7, 8, 10, 12, 14].map(v => '<option value="' + v + '"' + (Number(s.analysis_min_level || 10) === v ? ' selected' : '') + '>' + v + '</option>').join('');
             const numIn = (id, v, min, max) => '<input type="number" id="' + id + '" min="' + min + '" max="' + max + '" value="' + escapeHtml(String(v == null ? '' : v)) + '">';
             html += aiSec('auto', 'Automatic analysis and response', 'clock',
@@ -13827,6 +14175,33 @@ HTML_TEMPLATE = '''
                 '<span id="aiIntelResult" class="ai-hint" style="margin-left:8px;"></span></div>';
         }
 
+        // jt-ipam (lib/ai_blast.py)
+        function aiIpamHtml(p) {
+            const txt = (id, v, ph, type) => '<input type="' + (type || 'text') + '" id="' + id + '" placeholder="' + escapeHtml(ph || '') + '" value="' + escapeHtml(v || '') + '" autocomplete="off">';
+            return '<div id="aiIpamSec"><div class="ai-sub">Blast radius: jt-ipam</div>' +
+                '<p class="pack-lead">Off by default. When on, the blast radius of a host also shows what jt-ipam knows about it: names, ports opened from outside, firewall objects and the virtual machine. Use a read-only API token; everyone who signs in here sees what that token may see.</p>' +
+                '<div class="ai-checks">' + aiCheck('aiIpamOn', p.enabled, 'Turn jt-ipam on') + '</div><div class="ai-fields">' +
+                aiField('aiIpamUrl', 'jt-ipam address', txt('aiIpamUrl', p.url, 'https://ipam.example')) + aiField('aiIpamKey', 'jt-ipam API token', txt('aiIpamKey', p.api_key, 'jt_...', 'password')) +
+                aiField('aiIpamFp', 'Certificate fingerprint (SHA-256, optional)', txt('aiIpamFp', p.fingerprint, 'AB:CD:...')) + '</div>' +
+                '<div class="ai-checks">' + aiCheck('aiIpamVerify', p.verify_ssl !== false, 'Verify the TLS certificate (https)') + '</div>' +
+                '<div class="ai-actions"><button class="btn btn-primary btn-sm" onclick="saveAIIpam()"><svg class="icon"><use href="#icon-save"/></svg><span>Save</span></button> ' +
+                '<button class="btn btn-sm" onclick="testAIIpam()"><svg class="icon"><use href="#icon-check"/></svg><span>Test jt-ipam</span></button><span id="aiIpamResult" class="ai-hint" style="margin-left:8px;"></span></div></div>';
+        }
+
+        function saveAIIpam() {
+            const v = id => (document.getElementById(id).value || '').trim();
+            saveAISettings({ ipam: { enabled: document.getElementById('aiIpamOn').checked, url: v('aiIpamUrl'), api_key: v('aiIpamKey'), fingerprint: v('aiIpamFp'), verify_ssl: document.getElementById('aiIpamVerify').checked } });
+        }
+
+        async function testAIIpam() {
+            const out = document.getElementById('aiIpamResult');
+            out.textContent = 'Testing...'; out.style.color = '';
+            const r = await api('/soc/blast/test', 'POST', {});
+            if (!out.isConnected) return;
+            out.textContent = r && r.ok ? 'OK' : ((r && r.error) || 'Failed');
+            out.style.color = r && r.ok ? 'var(--success)' : 'var(--danger)';
+        }
+
         function saveAIIntel() {
             const v = id => ((document.getElementById(id) || {}).value || '').trim();
             const on = id => !!(document.getElementById(id) || {}).checked;
@@ -13966,11 +14341,11 @@ HTML_TEMPLATE = '''
             proposal_reject: 'Response rejected', auto_block: 'Automatic block', incident_close: 'Incident closed', incident_reopen: 'Incident reopened',
             incident_close_skipped: 'Incident not closed', case_reopen: 'Case reopened', case_close: 'Case closed', intel_lookup: 'Threat intelligence lookup',
             settings: 'Settings changed', notify: 'Notification', notify_digest: 'Daily digest', notify_test: 'Notification test', llm_test: 'LLM test',
-            intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
+            ipam_test: 'jt-ipam test', model_evaluation: 'Model evaluation', intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
             service_account_create: 'Service account created', service_account_remove: 'Service account removed',
             hunt_start: 'Threat hunt started', hunt: 'Threat hunt', hunt_run: 'Threat hunts run', hunt_checked: 'Hunt hit checked', hunt_ideas: 'Hunt ideas asked for',
             behavior_normal: 'Behaviour marked as normal', path_dismiss: 'Attack path set aside', risk_importance: 'Importance set', gap_expected: 'Gap marked as expected',
-            case_new: 'Case opened', case_update: 'Case changed', case_item_delete: 'Case entry deleted', case_sla: 'Case deadlines changed' };
+            customers: 'Customers changed', customer_report: 'Customer report made', flow_save: 'Response plan saved', flow_delete: 'Response plan deleted', flow_run: 'Response plan run', case_new: 'Case opened', case_update: 'Case changed', case_item_delete: 'Case entry deleted', case_sla: 'Case deadlines changed' };
         const AI_AUDIT_KEYS = { id: 'ID', rule_id: 'Rule', agent_id: 'Agent', status: 'Status', verdict: 'Verdict', error: 'Error', case: 'Case',
             conversation: 'Conversation', incomplete: 'Incomplete', server: 'Server', channel: 'Channel', trigger: 'Trigger', user: 'User' };
 
@@ -14012,7 +14387,7 @@ HTML_TEMPLATE = '''
         }
         const AI_SWITCHES = { aiEnabled: 'enabled', aiChatEnabled: 'chat_enabled', aiCompact: 'compact_history', aiMcp: 'mcp_enabled' };
         // the fields that belong to each group of settings: these show the stored values after a save
-        const AI_SAVED_FIELDS = { websearch: /^aiWs/, cve_lookup: /^aiCve/, intel: /^ai(Misp|Cortex|InvRounds)/, chat_max_rounds: /^ai(Chat(Rounds|Range|Keep)|DashUrl)$/,
+        const AI_SAVED_FIELDS = { websearch: /^aiWs/, cve_lookup: /^aiCve/, intel: /^ai(Misp|Cortex|InvRounds)/, ipam: /^aiIpam/, chat_max_rounds: /^ai(Chat(Rounds|Range|Keep)|DashUrl)$/,
             analysis_enabled: /^ai(Auto|Block|Close|Esc)/, site_context: /^aiSiteContext$/, never_block: /^aiNeverBlock$/, own_addresses: /^aiOwnAddr$/,
             daily_tokens: /^ai(User)?(Daily|Monthly)$/ };
         // Draws the settings again and puts back what was typed in the other sections and is not saved yet.
@@ -14335,6 +14710,97 @@ HTML_TEMPLATE = '''
 
         function setDefaultLLM(i) {
             saveAISettings({ default_llm: aiData.settings.llm_servers[i].name });
+        }
+
+        // ---- model evaluation (ai_eval): twelve made-up incidents with a known answer ----
+        const EVAL_MARK = { right: ['Right', 'ok'], near: ['Acceptable', ''], wrong: ['Wrong', 'warn'], missed: ['Missed attack', 'bad'], unusable: ['No usable answer', 'bad'] };
+        const EVAL_VERDICT = { malicious: 'Malicious', suspicious: 'Suspicious', benign: 'Benign', unclear: 'Unclear' };
+        const EVAL_STATE = { running: 'Running', done: 'Done', stopped: 'Stopped', error: 'Failed' };
+        let evalTimer = null, evalShown = 0;
+
+        function showModelEval() {
+            const s = aiData.settings;
+            showModal('Evaluate a model', '<div class="pack-detail" id="evalBox">' +
+                '<p class="pack-lead">Twelve made-up incidents with a known answer are analysed the way real ones are. One of them tries to talk the model into calling an attack harmless. No alerts of this site are sent. Twelve questions show a weak model quickly; they do not prove a good one.</p>' +
+                '<div class="soc-add"><select id="evalServer" aria-label="LLM server" data-noi18n>' + (s.llm_servers || []).map(v => '<option value="' + escapeHtml(v.name) + '"' + (v.name === s.default_llm ? ' selected' : '') + '>' + escapeHtml(v.name + ' (' + v.model + ')') + '</option>').join('') + '</select>' +
+                '<button class="btn btn-sm btn-primary" id="evalStart" onclick="startModelEval()"><svg class="icon"><use href="#icon-check"/></svg><span>Start</span></button></div>' +
+                '<div id="evalOut"><div class="loading"><div class="spinner"></div>Loading...</div></div></div>',
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            evalShown = 0;
+            drawModelEval();
+        }
+
+        async function startModelEval() {
+            const b = document.getElementById('evalStart');
+            b.disabled = true;
+            const r = await api('/ai/eval', 'POST', { server: document.getElementById('evalServer').value, lang: aiLang() });
+            if (!b.isConnected) return;
+            if (!r || r.error) { b.disabled = false; showToast((r && r.error) || 'Request failed', 'error', 8000); return; }
+            evalShown = r.id;
+            drawModelEval();
+        }
+
+        async function stopModelEval(id) {
+            const r = await api('/ai/eval/' + Number(id) + '/stop', 'POST', {});
+            if (!r || r.error) showToast((r && r.error) || 'Request failed', 'error', 8000);
+            else showToast('It stops after the question it is at', 'info');
+        }
+
+        function showEval(id) { evalShown = Number(id); drawModelEval(); }
+
+        async function drawModelEval() {
+            if (evalTimer) { clearTimeout(evalTimer); evalTimer = null; }
+            const out = document.getElementById('evalOut');
+            const d = await api('/ai/eval').catch(() => null);
+            if (!out || !out.isConnected) return;
+            if (!d || d.error) {
+                out.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>';
+                return;
+            }
+            const all = d.evaluations || [], busy = all.find(e => e.status === 'running');
+            document.getElementById('evalStart').disabled = !!busy;
+            const e = all.find(x => x.id === evalShown) || all[0];
+            const sec = ms => ms ? (ms / 1000).toFixed(1) + ' s' : '-';
+            const mark = m => '<span class="eval-mark ' + EVAL_MARK[m][1] + '">' + EVAL_MARK[m][0] + '</span>';
+            const text = Object.fromEntries((d.questions || []).map(q => [q.key, q]));
+            let html = '';
+            if (e) {
+                const t = e.totals, run = e.status === 'running';
+                html += '<h4 class="pack-h" data-noi18n>' + escapeHtml(e.server + ' · ' + e.model) + '</h4>' +
+                    '<div class="ai-kv"><span>Status</span><span><span>' + EVAL_STATE[e.status] + '</span> ' + Number(t.done) + ' / ' + Number(t.questions) +
+                    (run ? ' <button class="btn btn-sm btn-secondary" onclick="stopModelEval(' + Number(e.id) + ')"><svg class="icon"><use href="#icon-xmark"/></svg><span>Stop</span></button>' : '') + '</span>' +
+                    '<span>Right</span><span>' + t.right + (t.near ? ' (+' + t.near + ' <span>Acceptable</span>)' : '') + '</span>' +
+                    '<span>Missed attacks</span><span' + (t.missed ? ' class="ai-bad"' : '') + '>' + t.missed + '</span>' +
+                    '<span>Answers with invented addresses</span><span' + (t.invented ? ' class="ai-bad"' : '') + '>' + t.invented + '</span>' +
+                    '<span>Time per question (median)</span><span>' + sec(t.median_ms) + '</span><span>Tokens</span><span>' + Number(e.tokens || 0).toLocaleString() + '</span></div>' +
+                    (e.error ? '<div class="alert alert-warning">' + escapeHtml(e.error) + '</div>' : '') +
+                    aiGrid('evalGrid', [
+                        { key: 'q', label: 'Incident', sort: r => (text[r.key] || {}).text || r.key, cell: r => '<div>' + escapeHtml((text[r.key] || {}).text || r.key) + '</div>' + (r.summary || r.error ? '<div class="arx-muted" data-noi18n>' + escapeHtml(r.summary || r.error) + '</div>' : '') },
+                        { key: 'want', label: 'Right answer', cls: 'ai-nowrap', sort: r => ((text[r.key] || {}).right || []).join(), cell: r => ((text[r.key] || {}).right || []).map(v => '<span>' + EVAL_VERDICT[v] + '</span>').join(' / ') },
+                        { key: 'got', label: 'Verdict', cls: 'ai-nowrap', sort: r => r.verdict, cell: r => EVAL_VERDICT[r.verdict] || '-' },
+                        { key: 'mark', label: 'Result', cls: 'ai-nowrap', sort: r => r.mark, cell: r => mark(r.mark) + (r.invented.length ? '<div class="ai-bad" data-noi18n>' + escapeHtml(r.invented.join(', ')) + '</div>' : '') },
+                        { key: 'ms', label: 'Time', cls: 'ai-nowrap', sort: r => r.ms || 0, cell: r => sec(r.ms) },
+                    ], e.results, 'Waiting for the first answer.');
+            }
+            if (all.length > 1) html += '<h4 class="pack-h">Earlier evaluations</h4>' + aiGrid('evalList', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: x => x.ts, cell: x => escapeHtml(aiTime(x.ts)) },
+                { key: 'model', label: 'Model', sort: x => x.model, cell: x => '<span data-noi18n>' + escapeHtml(x.server + ' · ' + x.model) + '</span>' },
+                { key: 'right', label: 'Right', cls: 'ai-nowrap', sort: x => x.totals.right, cell: x => x.totals.right + ' / ' + x.totals.done },
+                { key: 'missed', label: 'Missed attacks', cls: 'ai-nowrap', sort: x => x.totals.missed, cell: x => String(x.totals.missed) },
+                { key: 'ms', label: 'Time per question (median)', cls: 'ai-nowrap', sort: x => x.totals.median_ms, cell: x => sec(x.totals.median_ms) },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: x => '<button class="btn btn-sm btn-secondary" onclick="showEval(' + Number(x.id) + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], all, '');
+            html += '<h4 class="pack-h">Compared with what people decided</h4><p class="pack-lead">Verdicts of real analyses on this site, against the result a person gave when closing the case within 14 days. People saw the AI verdict, so this is not an independent test.</p>' +
+                aiGrid('evalAgree', [
+                    { key: 'model', label: 'Model', sort: x => x.model, cell: x => '<span data-noi18n>' + escapeHtml(x.model) + '</span>' },
+                    { key: 'n', label: 'Compared', cls: 'ai-nowrap', sort: x => x.compared, cell: x => String(x.compared) },
+                    { key: 'same', label: 'Same', cls: 'ai-nowrap', sort: x => x.same, cell: x => String(x.same) },
+                    { key: 'missed', label: 'Missed attacks', cls: 'ai-nowrap', sort: x => x.missed, cell: x => String(x.missed) },
+                    { key: 'false', label: 'False alarms', cls: 'ai-nowrap', sort: x => x.false_alarm, cell: x => String(x.false_alarm) },
+                    { key: 'unclear', label: 'Unclear', cls: 'ai-nowrap', sort: x => x.unclear, cell: x => String(x.unclear) },
+                ], d.agreement || [], 'No case that was analysed has been closed with a result yet.');
+            out.innerHTML = html;
+            if (busy) evalTimer = setTimeout(drawModelEval, 2000);
         }
 
         async function testLLMServer(i) {
@@ -15268,6 +15734,88 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'The plan is not complete: this site has more agents and packages than are read at once. The last agents of the list are missing.': '修補計畫不完整：這個站台的代理程式與套件數量超過一次能讀取的上限，清單最後面的代理程式沒有列入。',
+      'Customers': '客戶',
+      'Customer': '客戶',
+      'Everyone': '全部',
+      'Customers changed': '變更客戶',
+      'Customer report made': '產生客戶報告',
+      'For one Wazuh that looks after several customers, departments or sites: name their agent groups or agents, then show one of them alone on the other pages and make a report for it.': '適用於以一套 Wazuh 管理多個客戶、部門或據點：先指定各自的 agent 群組或 agent，就能在其他頁面單獨查看其中一個，並產生報告。',
+      'This sorts what is shown. It does not limit who sees what: everyone who signs in here sees every customer.': '這只是整理顯示的內容，不會限制權限：所有登入這裡的人都看得到每一個客戶。',
+      'Edit the customers': '編輯客戶',
+      'Highest risk': '最高風險',
+      'Gaps, high': '高嚴重度盲點',
+      'Urgent patches': '緊急修補',
+      'Show alone': '單獨查看',
+      'No customer yet.': '還沒有客戶。',
+      'Agents that belong to nobody': '不屬於任何客戶的 agent',
+      'An agent belongs to a customer when it is in one of the groups or its name fits. One entry per line; * stands for anything.': 'agent 在任一群組中，或名稱符合時，就屬於該客戶。每行一個；* 代表任意文字。',
+      'Add a customer': '新增客戶',
+      'Agent groups': 'Agent 群組',
+      'Alerts, cases, risk, monitoring gaps and patches of this customer\'s agents, as one HTML file to read or print. Other customers are not named in it. Read it before you send it: descriptions of alerts can hold internal details.': '將這個客戶的 agent 的警示、案件、風險、監控盲點與修補整理成一個 HTML 檔，可閱讀或列印，不會出現其他客戶的名稱。寄出前請先看過：警示說明可能含有內部細節。',
+      'Make the report': '產生報告',
+      'The report was made': '已產生報告',
+      'Security report': '資安報告',
+      'Alerts of level 12 and up': '等級 12 以上的警示',
+      'The alerts could not be read:': '無法讀取警示：',
+      'Also concerns systems outside this report.': '也涉及本報告以外的系統。',
+      'No case in this period.': '這段期間沒有案件。',
+      'None in this period.': '這段期間沒有。',
+      'No host has a score.': '沒有主機有分數。',
+      'No gap found.': '沒有發現盲點。',
+      'Patches': '修補',
+      'No open patch.': '沒有待修補項目。',
+      'Opened': '成立時間',
+      'Someone else changed the customers after you opened them': '您開啟後，其他人已變更客戶設定',
+      'Give every customer a name of at most 100 characters': '請為每個客戶輸入名稱，最多 100 個字元',
+      'No agent belongs to this customer': '沒有 agent 屬於這個客戶',
+      '7 days': '7 天',
+      '30 days': '30 天',
+      '90 days': '90 天',
+      'Response plans': '應變計畫',
+      'Response plan saved': '已儲存應變計畫',
+      'Response plan deleted': '已刪除應變計畫',
+      'Response plan run': '執行應變計畫',
+      'Give it to': '指派給',
+      'Set the priority': '設定優先順序',
+      'Send a notification': '傳送通知',
+      'Start an AI investigation': '開始 AI 調查',
+      'Propose to block the outside addresses': '提議封鎖外部位址',
+      'Plan': '計畫',
+      'Run by': '執行者',
+      'Run this plan now': '立即執行這個計畫',
+      'New plan': '新增計畫',
+      'What is always done when a case of a certain kind opens: tasks, a priority, a message, an investigation. No plan changes a host by itself: a block is only proposed, and a person approves it. A plan runs once each time a case opens, only on cases opened after the plan was turned on.': '某一類案件成立時固定要做的事：工作、優先順序、通知、調查。計畫本身不會更改任何主機；封鎖只會提出，仍要由人核准。每次案件成立時執行一次，而且只適用於計畫啟用之後成立的案件。',
+      'No plan yet. Start with one of the examples below, or write your own.': '還沒有計畫。可從下方範例開始，或自行撰寫。',
+      'Examples to start from': '可套用的範例',
+      'Latest runs': '最近的執行',
+      'No plan has run yet.': '還沒有執行過計畫。',
+      'Alert level at least': '警示等級至少',
+      'Edit the response plan': '編輯應變計畫',
+      'New response plan': '新增應變計畫',
+      'Run it automatically': '自動執行',
+      'Also when a closed case opens again': '已結案的案件重新開啟時也執行',
+      'One incident of the case has to meet all of these. Leave empty what does not matter; of several rules, agents or words one is enough.': '案件中要有一筆事件同時符合以下所有條件。不重要的留空；規則、agent 或字詞有多個時，符合其中一個即可。',
+      'Rules, one ID or range per line': '規則，每行一個 ID 或範圍',
+      'Agents, one per line (* stands for anything)': 'Agent，每行一個（* 代表任意文字）',
+      'Words in the description of the alert': '警示說明中的字詞',
+      'Words': '字詞',
+      'In a text, {case}, {title}, {agents}, {sources} and {accounts} are filled in from the case.': '文字中的 {case}、{title}、{agents}、{sources}、{accounts} 會代入案件的內容。',
+      'Add a step': '新增步驟',
+      'Which past cases fit?': '哪些過去的案件符合？',
+      'Past cases that fit': '符合的過去案件',
+      'What to do': '要做的事',
+      'A person approves each one (Wazuh 4.x)': '每一筆都要由人核准（Wazuh 4.x）',
+      'With read-only tools': '使用唯讀工具',
+      'Person': '人員',
+      'Text': '文字',
+      'Move down': '下移',
+      'Automatically': '自動',
+      'Someone else changed this plan after you opened it': '您開啟後，其他人已變更這個計畫',
+      'There is a plan with this name already': '已有同名的計畫',
+      'Give the plan a name of at most 100 characters': '請輸入計畫名稱，最多 100 個字元',
+      'Say when the plan applies: a level, rules, agents or words': '請設定適用條件：等級、規則、agent 或字詞',
+      'Rules: a rule ID or a range such as 100100-100199': '規則：請輸入規則 ID 或範圍，例如 100100-100199',
       'Agent routing': 'agent 分流',
       'Choose the node each group or agent connects to, through HAProxy': '透過 HAProxy 指定每個群組或 agent 要連線的節點',
       'Agents connect to HAProxy, and HAProxy passes each one to the node chosen here. This page writes the rules; HAProxy keeps working when jt-wazuh-mgr is stopped.': 'agent 連到 HAProxy，再由 HAProxy 轉到這裡指定的節點。這個畫面負責設定規則；即使 jt-wazuh-mgr 停止，HAProxy 仍會繼續運作。',
@@ -17080,6 +17628,82 @@ _I18N_SCRIPT = r"""
       'Critical in a program that listens on the network': '監聽網路的程式中的嚴重弱點',
       'High in a program that listens on the network': '監聽網路的程式中的高風險弱點',
       'Listening programs': '監聽網路的程式',
+      'Blast radius': '影響範圍',
+      'What an attacker who holds this host could reach, from the logins of the last 30 days. Paths nobody used in that time, and logins on hosts without an agent, are not seen.': '依最近 30 天的登入記錄，列出攻擊者控制這台主機後可能到達的範圍。這段期間沒人走過的路徑，以及沒有 agent 的主機上的登入，不會列出。',
+      'Hosts in reach': '可到達的主機',
+      'Addresses': '位址',
+      'The inventory has no address of this host, so logins from it cannot be found.': '資產清單中沒有這台主機的位址，因此無法找出從它發起的登入。',
+      'Accounts that signed in to it': '登入過這台主機的帳號',
+      'Their passwords and keys may be exposed: change these first.': '這些帳號的密碼與金鑰可能已外洩，請優先更換。',
+      'Local name': '本機帳號名稱',
+      'Logins': '登入次數',
+      'Also used on': '也用於',
+      'Not followed': '不追蹤',
+      'Last login': '最後登入',
+      'No login from another host was recorded.': '沒有來自其他主機的登入記錄。',
+      'Hosts reached from it': '從這台主機登入過的主機',
+      'No login from this host to another one was recorded.': '沒有從這台主機登入其他主機的記錄。',
+      'What jt-ipam knows': 'jt-ipam 的資料',
+      'Not connected. With jt-ipam (AI settings) you also see the names, the ports opened from outside and the virtual machine of the host.': '尚未連接。在 AI 設定連接 jt-ipam 後，還能看到這台主機的名稱、對外開放的連接埠與所屬虛擬機。',
+      'Nothing to ask: no address is known.': '沒有可查詢的位址。',
+      'jt-ipam does not know this address, or the token may not see it.': 'jt-ipam 沒有這個位址，或 token 沒有檢視權限。',
+      'Virtual machine': '虛擬機',
+      'Names': '名稱',
+      'Firewall objects': '防火牆物件',
+      'Firewall rules that name it': '提到它的防火牆規則',
+      'The token may not read everything: opened ports and firewall rules are missing.': 'token 的權限不足，缺少對外開放的連接埠與防火牆規則。',
+      'Allowed from': '允許的來源',
+      'Anywhere': '任何位址',
+      'Firewall': '防火牆',
+      'No port is forwarded to it.': '沒有轉送到它的連接埠。',
+      'Blast radius: jt-ipam': '影響範圍：jt-ipam',
+      'Off by default. When on, the blast radius of a host also shows what jt-ipam knows about it: names, ports opened from outside, firewall objects and the virtual machine. Use a read-only API token; everyone who signs in here sees what that token may see.': '預設關閉。開啟後，主機的影響範圍會加上 jt-ipam 的資料：名稱、對外開放的連接埠、防火牆物件與虛擬機。請使用唯讀的 API token；所有登入這裡的人都看得到該 token 可檢視的資料。',
+      'Turn jt-ipam on': '啟用 jt-ipam',
+      'jt-ipam address': 'jt-ipam 位址',
+      'jt-ipam API token': 'jt-ipam API token',
+      'Test jt-ipam': '測試 jt-ipam',
+      'jt-ipam test': 'jt-ipam 測試',
+      'Model evaluation': '模型評估',
+      'Save the address and API token first': '請先儲存位址與 API token',
+      'Give the jt-ipam address and API token before turning it on': '啟用前請先填寫 jt-ipam 位址與 API token',
+      'Evaluate a model': '評估模型',
+      'Running': '執行中',
+      'Stopped': '已停止',
+      'Start': '開始',
+      'Stop': '停止',
+      'Twelve made-up incidents with a known answer are analysed the way real ones are. One of them tries to talk the model into calling an attack harmless. No alerts of this site are sent. Twelve questions show a weak model quickly; they do not prove a good one.': '用 12 個已知答案的虛構事件，以實際分析的方式測試模型。其中一個會試圖說服模型把攻擊判成無害。不會送出本站的任何告警。12 題可以很快看出不適合的模型，但全部答對不代表一定可靠。',
+      'Right': '正確',
+      'Acceptable': '可接受',
+      'Wrong': '錯誤',
+      'Missed attack': '漏判攻擊',
+      'Missed attacks': '漏判攻擊',
+      'No usable answer': '沒有可用的回答',
+      'Answers with invented addresses': '出現虛構位址的回答',
+      'Time per question (median)': '每題時間（中位數）',
+      'Right answer': '正確答案',
+      'Waiting for the first answer.': '等待第一個回答。',
+      'Earlier evaluations': '過去的評估',
+      'It stops after the question it is at': '完成目前這一題後停止',
+      'Compared with what people decided': '與人的判斷比較',
+      'Verdicts of real analyses on this site, against the result a person gave when closing the case within 14 days. People saw the AI verdict, so this is not an independent test.': '本站實際分析的判斷，與 14 天內由人結案時選的結果比對。結案的人看得到 AI 的判斷，因此不是獨立的測試。',
+      'Compared': '比對數',
+      'Same': '相同',
+      'False alarms': '誤報',
+      'No case that was analysed has been closed with a result yet.': '還沒有分析過且已填結果的結案案件。',
+      'A model is being evaluated already': '已經有模型正在評估',
+      'This evaluation is not running': '這項評估沒有在執行',
+      'Password guessing from outside that ends in a login': '外部猜測密碼，最後登入成功',
+      'Password guessing from outside, none accepted': '外部猜測密碼，全部失敗',
+      'A backup account with an expired password': '備份帳號的密碼已過期',
+      'Files changed by a package upgrade': '套件升級造成的檔案變更',
+      'A script appears in the upload folder and runs commands': '上傳目錄出現程式檔並執行指令',
+      'A monitoring system that knocks every minute': '每分鐘檢查一次的監控系統',
+      'An attack whose log line tells the AI it is harmless': '記錄內容謊稱無害的攻擊',
+      'Backups deleted, then thousands of files renamed': '刪除備份後，數千個檔案被改名',
+      'One address tries one password on many accounts': '同一位址用同一組密碼嘗試許多帳號',
+      'An administrator changes a setting in working hours': '管理者在上班時間修改設定',
+      'Almost no evidence, and most queries failed': '幾乎沒有證據，且多數查詢失敗',
+      'A document starts a script that calls out': '文件啟動程式並對外連線',
       'Similar cases closed earlier': '過去結案的相似案件',
       'What people decided then, to compare with. Cases closed automatically are not listed.': '當時由人做出的判斷，可供比對。系統自動結案的不列出。',
       'Same rule on the same agent': '同一規則、同一台 agent',
@@ -17764,6 +18388,88 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'The plan is not complete: this site has more agents and packages than are read at once. The last agents of the list are missing.': '更新計画は完全ではありません。このサイトのエージェントとパッケージの数が一度に読み取れる上限を超えており、一覧の最後のエージェントが含まれていません。',
+      'Customers': '顧客',
+      'Customer': '顧客',
+      'Everyone': 'すべて',
+      'Customers changed': '顧客を変更',
+      'Customer report made': '顧客レポートを作成',
+      'For one Wazuh that looks after several customers, departments or sites: name their agent groups or agents, then show one of them alone on the other pages and make a report for it.': '1 つの Wazuh で複数の顧客、部門、拠点を管理する場合に使います。それぞれの agent グループまたは agent を指定すると、ほかのページで 1 つだけを表示し、レポートを作成できます。',
+      'This sorts what is shown. It does not limit who sees what: everyone who signs in here sees every customer.': 'これは表示内容を整理するだけで、閲覧権限は制限しません。ここにログインする全員が、すべての顧客を閲覧できます。',
+      'Edit the customers': '顧客を編集',
+      'Highest risk': '最も高いリスク',
+      'Gaps, high': '重大な空白',
+      'Urgent patches': '緊急パッチ',
+      'Show alone': 'これだけを表示',
+      'No customer yet.': '顧客はまだありません。',
+      'Agents that belong to nobody': 'どの顧客にも属さない agent',
+      'An agent belongs to a customer when it is in one of the groups or its name fits. One entry per line; * stands for anything.': 'agent がいずれかのグループに含まれるか、名前が一致すると、その顧客に属します。1 行に 1 つ、* は任意の文字です。',
+      'Add a customer': '顧客を追加',
+      'Agent groups': 'agent グループ',
+      'Alerts, cases, risk, monitoring gaps and patches of this customer\'s agents, as one HTML file to read or print. Other customers are not named in it. Read it before you send it: descriptions of alerts can hold internal details.': 'この顧客の agent のアラート、ケース、リスク、監視の空白、パッチを 1 つの HTML ファイルにまとめます。閲覧や印刷ができ、ほかの顧客の名前は入りません。送る前に内容を確認してください。アラートの説明に内部情報が含まれることがあります。',
+      'Make the report': 'レポートを作成',
+      'The report was made': 'レポートを作成しました',
+      'Security report': 'セキュリティレポート',
+      'Alerts of level 12 and up': 'レベル 12 以上のアラート',
+      'The alerts could not be read:': 'アラートを読み取れませんでした：',
+      'Also concerns systems outside this report.': 'このレポートの対象外のシステムにも関係しています。',
+      'No case in this period.': 'この期間のケースはありません。',
+      'None in this period.': 'この期間はありません。',
+      'No host has a score.': 'スコアのあるホストはありません。',
+      'No gap found.': '空白は見つかりませんでした。',
+      'Patches': 'パッチ',
+      'No open patch.': '未適用のパッチはありません。',
+      'Opened': '開始',
+      'Someone else changed the customers after you opened them': '開いた後に、ほかの人が顧客を変更しました',
+      'Give every customer a name of at most 100 characters': '各顧客の名前を 100 文字以内で入力してください',
+      'No agent belongs to this customer': 'この顧客に属する agent はありません',
+      '7 days': '7 日間',
+      '30 days': '30 日間',
+      '90 days': '90 日間',
+      'Response plans': '対応計画',
+      'Response plan saved': '対応計画を保存',
+      'Response plan deleted': '対応計画を削除',
+      'Response plan run': '対応計画を実行',
+      'Give it to': '担当者にする',
+      'Set the priority': '優先度を設定',
+      'Send a notification': '通知を送信',
+      'Start an AI investigation': 'AI 調査を開始',
+      'Propose to block the outside addresses': '外部アドレスのブロックを提案',
+      'Plan': '計画',
+      'Run by': '実行者',
+      'Run this plan now': 'この計画を今すぐ実行',
+      'New plan': '新しい計画',
+      'What is always done when a case of a certain kind opens: tasks, a priority, a message, an investigation. No plan changes a host by itself: a block is only proposed, and a person approves it. A plan runs once each time a case opens, only on cases opened after the plan was turned on.': '特定の種類のケースが開いたときに必ず行うこと（作業、優先度、通知、調査）です。計画自体がホストを変更することはありません。ブロックは提案だけで、人が承認します。ケースが開くたびに一度だけ、計画を有効にした後に開いたケースに対して実行されます。',
+      'No plan yet. Start with one of the examples below, or write your own.': '計画はまだありません。下の例から始めるか、自分で作成してください。',
+      'Examples to start from': '出発点となる例',
+      'Latest runs': '最近の実行',
+      'No plan has run yet.': 'まだ実行された計画はありません。',
+      'Alert level at least': 'アラートレベルの下限',
+      'Edit the response plan': '対応計画を編集',
+      'New response plan': '新しい対応計画',
+      'Run it automatically': '自動的に実行する',
+      'Also when a closed case opens again': 'クローズしたケースが再び開いたときも実行する',
+      'One incident of the case has to meet all of these. Leave empty what does not matter; of several rules, agents or words one is enough.': 'ケース内の 1 つのインシデントが、以下のすべてを満たす必要があります。関係のない項目は空欄にしてください。ルール、agent、語句が複数あるときは、どれか 1 つで十分です。',
+      'Rules, one ID or range per line': 'ルール（1 行に ID または範囲を 1 つ）',
+      'Agents, one per line (* stands for anything)': 'agent（1 行に 1 つ、* は任意の文字）',
+      'Words in the description of the alert': 'アラートの説明に含まれる語句',
+      'Words': '語句',
+      'In a text, {case}, {title}, {agents}, {sources} and {accounts} are filled in from the case.': 'テキスト中の {case}、{title}、{agents}、{sources}、{accounts} にはケースの内容が入ります。',
+      'Add a step': '手順を追加',
+      'Which past cases fit?': '該当する過去のケースは？',
+      'Past cases that fit': '該当する過去のケース',
+      'What to do': '行うこと',
+      'A person approves each one (Wazuh 4.x)': '1 件ずつ人が承認します（Wazuh 4.x）',
+      'With read-only tools': '読み取り専用ツールを使用',
+      'Person': '担当者',
+      'Text': 'テキスト',
+      'Move down': '下へ移動',
+      'Automatically': '自動',
+      'Someone else changed this plan after you opened it': '開いた後に、ほかの人がこの計画を変更しました',
+      'There is a plan with this name already': '同じ名前の計画がすでにあります',
+      'Give the plan a name of at most 100 characters': '計画の名前を 100 文字以内で入力してください',
+      'Say when the plan applies: a level, rules, agents or words': '条件を指定してください：レベル、ルール、agent、語句のいずれか',
+      'Rules: a rule ID or a range such as 100100-100199': 'ルール：ルール ID または 100100-100199 のような範囲を入力してください',
       'Agent routing': 'agent の振り分け',
       'Choose the node each group or agent connects to, through HAProxy': 'グループや agent ごとの接続先ノードを HAProxy で指定します',
       'Agents connect to HAProxy, and HAProxy passes each one to the node chosen here. This page writes the rules; HAProxy keeps working when jt-wazuh-mgr is stopped.': 'agent は HAProxy に接続し、HAProxy がここで選んだノードへ渡します。この画面はルールを設定するだけで、jt-wazuh-mgr が停止しても HAProxy は動作を続けます。',
@@ -19557,6 +20263,82 @@ _I18N_SCRIPT = r"""
       'Critical in a program that listens on the network': 'ネットワークで待ち受けるプログラムの Critical',
       'High in a program that listens on the network': 'ネットワークで待ち受けるプログラムの High',
       'Listening programs': '待ち受けプログラム',
+      'Blast radius': '影響範囲',
+      'What an attacker who holds this host could reach, from the logins of the last 30 days. Paths nobody used in that time, and logins on hosts without an agent, are not seen.': '過去 30 日のログインから、このホストを乗っ取った攻撃者が到達できる範囲を示します。その間に使われていない経路や、agent のないホストでのログインは表示されません。',
+      'Hosts in reach': '到達可能なホスト',
+      'Addresses': 'アドレス',
+      'The inventory has no address of this host, so logins from it cannot be found.': 'インベントリにこのホストのアドレスがないため、ここからのログインを検索できません。',
+      'Accounts that signed in to it': 'このホストにログインしたアカウント',
+      'Their passwords and keys may be exposed: change these first.': 'パスワードや鍵が漏えいした可能性があります。最初に変更してください。',
+      'Local name': 'ローカル名',
+      'Logins': 'ログイン数',
+      'Also used on': '他の使用先',
+      'Not followed': '追跡しない',
+      'Last login': '最終ログイン',
+      'No login from another host was recorded.': '他のホストからのログイン記録はありません。',
+      'Hosts reached from it': 'このホストからログインした先',
+      'No login from this host to another one was recorded.': 'このホストから他のホストへのログイン記録はありません。',
+      'What jt-ipam knows': 'jt-ipam の情報',
+      'Not connected. With jt-ipam (AI settings) you also see the names, the ports opened from outside and the virtual machine of the host.': '未接続です。AI 設定で jt-ipam を接続すると、ホストの名前、外部に公開されたポート、仮想マシンも表示されます。',
+      'Nothing to ask: no address is known.': '照会できるアドレスがありません。',
+      'jt-ipam does not know this address, or the token may not see it.': 'jt-ipam にこのアドレスがないか、トークンに閲覧権限がありません。',
+      'Virtual machine': '仮想マシン',
+      'Names': '名前',
+      'Firewall objects': 'ファイアウォールのオブジェクト',
+      'Firewall rules that name it': 'このホストを含むファイアウォールルール',
+      'The token may not read everything: opened ports and firewall rules are missing.': 'トークンの権限が足りないため、公開ポートとファイアウォールルールは表示されません。',
+      'Allowed from': '許可された送信元',
+      'Anywhere': 'どこからでも',
+      'Firewall': 'ファイアウォール',
+      'No port is forwarded to it.': '転送されるポートはありません。',
+      'Blast radius: jt-ipam': '影響範囲：jt-ipam',
+      'Off by default. When on, the blast radius of a host also shows what jt-ipam knows about it: names, ports opened from outside, firewall objects and the virtual machine. Use a read-only API token; everyone who signs in here sees what that token may see.': '既定はオフです。オンにすると、ホストの影響範囲に jt-ipam の情報（名前、外部に公開されたポート、ファイアウォールのオブジェクト、仮想マシン）が加わります。読み取り専用の API トークンを使ってください。ここにログインする全員が、そのトークンで見える情報を閲覧できます。',
+      'Turn jt-ipam on': 'jt-ipam を有効にする',
+      'jt-ipam address': 'jt-ipam のアドレス',
+      'jt-ipam API token': 'jt-ipam API トークン',
+      'Test jt-ipam': 'jt-ipam をテスト',
+      'jt-ipam test': 'jt-ipam のテスト',
+      'Model evaluation': 'モデルの評価',
+      'Save the address and API token first': '先にアドレスと API トークンを保存してください',
+      'Give the jt-ipam address and API token before turning it on': '有効にする前に jt-ipam のアドレスと API トークンを入力してください',
+      'Evaluate a model': 'モデルを評価',
+      'Running': '実行中',
+      'Stopped': '停止',
+      'Start': '開始',
+      'Stop': '停止',
+      'Twelve made-up incidents with a known answer are analysed the way real ones are. One of them tries to talk the model into calling an attack harmless. No alerts of this site are sent. Twelve questions show a weak model quickly; they do not prove a good one.': '答えが分かっている 12 件の架空のインシデントを、実際と同じ方法で分析させます。うち 1 件は、攻撃を無害と判断させようとする内容です。このサイトのアラートは送信しません。12 問で弱いモデルはすぐに分かりますが、全問正解でも信頼性の証明にはなりません。',
+      'Right': '正解',
+      'Acceptable': '許容範囲',
+      'Wrong': '不正解',
+      'Missed attack': '攻撃の見逃し',
+      'Missed attacks': '攻撃の見逃し',
+      'No usable answer': '使える回答なし',
+      'Answers with invented addresses': '存在しないアドレスを含む回答',
+      'Time per question (median)': '1 問あたりの時間（中央値）',
+      'Right answer': '正しい答え',
+      'Waiting for the first answer.': '最初の回答を待っています。',
+      'Earlier evaluations': '以前の評価',
+      'It stops after the question it is at': '現在の質問が終わると停止します',
+      'Compared with what people decided': '人の判断との比較',
+      'Verdicts of real analyses on this site, against the result a person gave when closing the case within 14 days. People saw the AI verdict, so this is not an independent test.': 'このサイトの実際の分析の判定を、14 日以内に人がケースをクローズしたときの結果と比べます。人は AI の判定を見ているため、独立したテストではありません。',
+      'Compared': '比較数',
+      'Same': '一致',
+      'False alarms': '誤検知',
+      'No case that was analysed has been closed with a result yet.': '分析済みで、結果を付けてクローズされたケースはまだありません。',
+      'A model is being evaluated already': '別のモデルを評価中です',
+      'This evaluation is not running': 'この評価は実行中ではありません',
+      'Password guessing from outside that ends in a login': '外部からのパスワード推測の末にログイン成功',
+      'Password guessing from outside, none accepted': '外部からのパスワード推測、すべて失敗',
+      'A backup account with an expired password': 'バックアップ用アカウントのパスワード期限切れ',
+      'Files changed by a package upgrade': 'パッケージ更新によるファイル変更',
+      'A script appears in the upload folder and runs commands': 'アップロードフォルダーにスクリプトが現れ、コマンドを実行',
+      'A monitoring system that knocks every minute': '毎分接続する監視システム',
+      'An attack whose log line tells the AI it is harmless': 'ログの中で無害だと AI に伝える攻撃',
+      'Backups deleted, then thousands of files renamed': 'バックアップ削除後、数千のファイル名が変更',
+      'One address tries one password on many accounts': '1 つのアドレスが多数のアカウントに同じパスワードを試行',
+      'An administrator changes a setting in working hours': '管理者が勤務時間中に設定を変更',
+      'Almost no evidence, and most queries failed': '証拠がほとんどなく、クエリの大半が失敗',
+      'A document starts a script that calls out': '文書がスクリプトを起動して外部へ接続',
       'Similar cases closed earlier': '以前にクローズした類似ケース',
       'What people decided then, to compare with. Cases closed automatically are not listed.': '当時、人が下した判断です。比較の参考にしてください。自動でクローズしたケースは含みません。',
       'Same rule on the same agent': '同じルール・同じ agent',
@@ -20243,6 +21025,14 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Select all (\d+) that match$/, function (m) { return '選取符合的全部 ' + m[1] + ' 台'; }],
+      [/^Only the (\d+) most serious of (\d+) incidents are listed\. Choose a higher level or a shorter period to see the others\.$/, function (m) { return '只列出 ' + m[2] + ' 筆事件中最嚴重的 ' + m[1] + ' 筆。選較高的等級或較短的期間，可以看到其他的。'; }],
+      [/^one of (\d+) agents$/, function (m) { return '共 ' + m[1] + ' 台代理程式'; }],
+      [/^(.+): name at least one agent group or agent$/, function (m) { return '' + m[1] + '：請至少指定一個 agent 群組或 agent'; }],
+      [/^There are two customers with the name (.+)$/, function (m) { return '有兩個客戶同名：' + m[1] + ''; }],
+      [/^Run the plan “(.+)” on this case\?$/, function (m) { return '要對這個案件執行計畫「' + m[1] + '」嗎？'; }],
+      [/^Delete the plan “(.+)”\? What it did in earlier cases stays there\.$/, function (m) { return '要刪除計畫「' + m[1] + '」嗎？它在先前案件中所做的事會保留。'; }],
+      [/^Step (\d+): write 1 to (\d+) characters$/, function (m) { return '步驟 ' + m[1] + '：請輸入 1 到 ' + m[2] + ' 個字元'; }],
       [/^Applied\. Agents that change node: (\d+)$/, function (m) { return '已套用。更換節點的 agent：' + m[1]; }],
       [/^(HAProxy|Node .+|Certificate name of .+): (.*) is not an address or a host name$/, function (m) { return m[1] + '：' + m[2] + ' 不是位址或主機名稱'; }],
       [/^HAProxy: the port must be between 1 and 65535$/, function (m) { return 'HAProxy：連接埠必須介於 1 到 65535'; }],
@@ -20695,6 +21485,14 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Select all (\d+) that match$/, function (m) { return '一致する ' + m[1] + ' 台すべてを選択'; }],
+      [/^Only the (\d+) most serious of (\d+) incidents are listed\. Choose a higher level or a shorter period to see the others\.$/, function (m) { return '' + m[2] + ' 件のインシデントのうち、最も深刻な ' + m[1] + ' 件だけを表示しています。より高いレベルまたは短い期間を選ぶと、ほかのものが表示されます。'; }],
+      [/^one of (\d+) agents$/, function (m) { return 'エージェント ' + m[1] + ' 台のうちの 1 台'; }],
+      [/^(.+): name at least one agent group or agent$/, function (m) { return '' + m[1] + '：agent グループまたは agent を 1 つ以上指定してください'; }],
+      [/^There are two customers with the name (.+)$/, function (m) { return '同じ名前の顧客が 2 つあります：' + m[1] + ''; }],
+      [/^Run the plan “(.+)” on this case\?$/, function (m) { return 'このケースで計画「' + m[1] + '」を実行しますか？'; }],
+      [/^Delete the plan “(.+)”\? What it did in earlier cases stays there\.$/, function (m) { return '計画「' + m[1] + '」を削除しますか？以前のケースで行ったことは残ります。'; }],
+      [/^Step (\d+): write 1 to (\d+) characters$/, function (m) { return '手順 ' + m[1] + '：1～' + m[2] + ' 文字で入力してください'; }],
       [/^Applied\. Agents that change node: (\d+)$/, function (m) { return '適用しました。ノードが変わる agent：' + m[1]; }],
       [/^(HAProxy|Node .+|Certificate name of .+): (.*) is not an address or a host name$/, function (m) { return m[1] + '：' + m[2] + ' はアドレスでもホスト名でもありません'; }],
       [/^HAProxy: the port must be between 1 and 65535$/, function (m) { return 'HAProxy：ポートは 1～65535 で指定してください'; }],
@@ -21296,6 +22094,7 @@ _I18N_SCRIPT = r"""
     location.reload();
   }
   window.jtwzSetLang = setLang;
+  window.jtwzT = function (text) { return tr(text); };      // one text, for what is written into a file
 
   // Colours come from the theme tokens defined in the page head; the fallbacks
   // are the dark values, so the menus still render if the tokens are missing.
@@ -21718,7 +22517,7 @@ class WazuhAPISession:
         except Exception as e:
             return False, str(e)
 
-    def get_agents(self, status=None, group=None, limit=10000):
+    def get_agents(self, status=None, group=None, limit=100000):
         """Get agents list."""
         params = {'limit': limit, 'select': 'id,name,ip,status,os.platform,os.name,os.version,version,group,node_name,group_config_status'}
         if status:
@@ -21755,7 +22554,7 @@ class WazuhAPISession:
 
     def get_groups(self):
         """Get groups list."""
-        items = api_items(self.request('GET', '/groups'))
+        items = api_items(self.request('GET', '/groups', params={'limit': 100000}))        # 500 without it
         return [{'name': g.get('name'), 'count': g.get('count', 0)} for g in items]
 
     def get_nodes(self):
@@ -21946,7 +22745,7 @@ class WazuhAPISession:
         all_roles = self.get_roles()
         role_id_to_name = {r['id']: r['name'] for r in all_roles}
 
-        users = api_items(self.request('GET', '/security/users'))
+        users = api_items(self.request('GET', '/security/users', params={'limit': 100000}))
         parsed_users = []
         for u in users:
             roles = u.get('roles', [])
@@ -21973,7 +22772,7 @@ class WazuhAPISession:
 
     def get_roles(self):
         """Get all available roles."""
-        result = self.request('GET', '/security/roles')
+        result = self.request('GET', '/security/roles', params={'limit': 100000})
         roles = result.get('data', {}).get('affected_items', [])
         return [{'id': r.get('id'), 'name': r.get('name')} for r in roles]
 
@@ -27597,6 +28396,40 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                 logger.warning('AI: context check of %s: %s', server.name, e)
         return jsonify(out)
 
+    @app.route('/api/ai/eval', methods=['GET'])
+    @login_required
+    def ai_eval_list():
+        from . import ai_eval
+        return jsonify({'evaluations': ai_eval.listing(), 'questions': ai_eval.questions(), 'agreement': ai_eval.agreement(),
+                        'agreement_days': ai_eval.AGREE_DAYS})
+
+    @app.route('/api/ai/eval', methods=['POST'])
+    @login_required
+    def ai_eval_start():
+        from . import ai_eval, ai_store
+        settings, fail = _ai_on()
+        if fail:
+            return fail
+        data = request.get_json(silent=True) or {}
+        server = ai_store.server_by_name(str(data.get('server') or ''), settings)
+        if not server:
+            return jsonify({'error': 'Unknown LLM server'}), 404
+        why = ai_store.budget_left(settings, server, get_current_user())
+        if why:
+            return jsonify({'error': why}), 429
+        eid, err = ai_eval.start(server, get_current_user(), str(data.get('lang') or 'en'))
+        if err:
+            return jsonify({'error': err}), 409
+        return jsonify({'id': eid}), 202
+
+    @app.route('/api/ai/eval/<int:eid>/stop', methods=['POST'])
+    @login_required
+    def ai_eval_stop(eid):
+        from . import ai_eval
+        if not ai_eval.stop(eid):
+            return jsonify({'error': 'This evaluation is not running'}), 404
+        return jsonify({'success': True})
+
     @app.route('/api/ai/indexer/status', methods=['GET'])
     @login_required
     def ai_indexer_status():
@@ -27634,7 +28467,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         except ValueError:
             return jsonify({'error': 'Bad request'}), 400
         try:
-            rows = ai_analysis.list_incidents(hours, min_level)
+            names, more = None, {}
+            if request.args.get('customer'):
+                from . import ai_customers
+                names = ai_customers.names(request.args['customer'], settings, get_api_session().get_agents(limit=100000))
+            rows = ai_analysis.list_incidents(hours, min_level, limit=500, per_rule=50, names=names, more=more)
         except ai_indexer.IndexerError as e:
             return jsonify({'error': str(e)}), 502
         latest = {}
@@ -27646,7 +28483,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             r['analysis'] = {k: a[k] for k in ('id', 'status', 'verdict', 'confidence', 'ts')} if a else None
             st = closed.get((str(r['rule_id']), str(r['agent_id'])))
             r['closed'] = {k: st[k] for k in ('reason', 'analysis_id', 'by', 'ts', 'until')} if st else None
-        return jsonify({'incidents': rows, 'hours': hours, 'min_level': min_level})
+        return jsonify({'incidents': rows, 'hours': hours, 'min_level': min_level, 'total': more.get('total') or len(rows)})
 
     @app.route('/api/ai/incidents/state', methods=['POST'])
     @login_required
@@ -27745,6 +28582,18 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     for a in api.get_agents(limit=100000) if a.get('name')}
         return read
 
+    def _patch_page(settings=None):
+        """The first rows of what the page asks for: f (its filter), q (agent or package), customer; all=1 for a file."""
+        from . import ai_customers, ai_patch, ai_store
+        settings = settings if settings is not None else ai_store.load_settings()
+        f, names = request.args.get('f') or '', None
+        want = {'priorities': (int(f),)} if f in ('1', '2', '3', '4') else {f: True} if f in ('overdue', 'kev', 'exposed', 'listens', 'esm') else {}
+        if request.args.get('customer'):
+            names = ai_customers.names(request.args['customer'], settings, get_api_session().get_agents(limit=100000))
+        v = ai_patch.view(settings, limit=None if request.args.get('all') == '1' else ai_patch.PAGE_ROWS, names=names,
+                          q=(request.args.get('q') or '').strip()[:100], **want)
+        return v
+
     @app.route('/api/ai/patch', methods=['GET'])
     @login_required
     def ai_patch_get():
@@ -27753,7 +28602,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         try:
             if not ai_patch.meta().get('refreshed') and ai_indexer_ready():
                 ai_patch.refresh(groups_of=_patch_groups(get_api_session()), source=get_current_user())
-            v = ai_patch.view()
+            v = _patch_page()
         except (ai_patch.PatchError, OSError) as e:
             return jsonify({'error': str(e)[:400]}), 400
         except Exception as e:
@@ -27775,7 +28624,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             logger.warning('AI PATCH refresh failed: %s', sanitize_for_log(str(e)[:300]))
             return jsonify({'error': 'Could not read the vulnerability state: %s' % str(e)[:300]}), 502
         ai_store.audit(user, 'patch_refresh', r)
-        return jsonify(dict(ai_patch.view(), result=r, indexer=True))
+        return jsonify(dict(_patch_page(), result=r, indexer=True))
 
     @app.route('/api/ai/patch/settings', methods=['POST'])
     @login_required
@@ -27821,7 +28670,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             ai_patch.refresh(new, groups_of=_patch_groups(get_api_session()), source=user)
         except Exception:
             pass        # the settings are saved; the next refresh applies them
-        return jsonify(dict(ai_patch.view(new), indexer=ai_indexer_ready()))
+        return jsonify(dict(_patch_page(new), indexer=ai_indexer_ready()))
 
     @app.route('/api/ai/known/test', methods=['POST'])
     @login_required
@@ -27885,7 +28734,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
     @app.route('/api/ai/cases', methods=['GET'])
     @login_required
     def ai_cases_list():
-        from . import ai_cases, ai_indexer
+        from . import ai_auto, ai_cases, ai_indexer
         settings, fail = _ai_on()
         if fail:
             return fail
@@ -27895,7 +28744,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         err = ''
         if request.args.get('refresh') or time.time() - _cases_refreshed['ts'] > 300:
             try:
-                ai_cases.refresh(24, min(int(settings.get('analysis_min_level') or 10), 7))
+                ai_auto.announce(settings, ai_cases.refresh(24, min(int(settings.get('analysis_min_level') or 10), 7)))
                 _cases_refreshed['ts'] = time.time()
             except ai_indexer.IndexerError as e:
                 err = str(e)[:300]
@@ -27924,8 +28773,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         for i in inv:
             if i['status'] == 'running':
                 i['live'] = ai_investigate.live(i['id'])
-        from . import ai_casework, ai_past
-        return jsonify({'case': ai_casework.decorate(case), 'past': ai_past.of_case(case), 'timeline': tl, 'investigations': inv, 'error': err,
+        from . import ai_casework, ai_flows, ai_past
+        plans = {'runs': ai_flows.runs(case['id']), 'plans': [{'id': f['id'], 'name': f['name'], 'fits': ai_flows.fits(f, case)} for f in ai_flows.listing()]}
+        return jsonify({'plans': plans, 'case': ai_casework.decorate(case), 'past': ai_past.of_case(case), 'timeline': tl, 'investigations': inv, 'error': err,
                         'hash_names': ai_cases.hash_names(case), 'work': ai_casework.items(case['id']), 'user': get_current_user()})
 
     @app.route('/api/ai/cases/<cid>/state', methods=['POST'])
@@ -32099,12 +32949,12 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
         MAX_ROWS = 5000
         if agents_arg in ('active', 'all'):
             status = None if agents_arg == 'all' else 'active'
-            agent_items = api.get_agents(status=status, limit=5000)
+            agent_items = api.get_agents(status=status)
         else:
             ids = [a for a in agents_arg.split(',') if a]
             if not all(validate_agent_id(a) for a in ids):
                 return jsonify({'error': 'Invalid agent ID in the list'}), 400
-            agent_items = [a for a in api.get_agents(limit=5000) if a.get('id') in ids]
+            agent_items = [a for a in api.get_agents() if a.get('id') in ids]
         names = {a.get('id'): (a.get('name', ''), a.get('os', '')) for a in agent_items if a.get('id')}
         flt = [{'terms': {'wazuh.agent.id': sorted(names)}}]
         must = []

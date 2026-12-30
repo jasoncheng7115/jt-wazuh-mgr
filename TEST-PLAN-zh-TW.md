@@ -167,6 +167,18 @@ PYTHONPATH=.vendor tests/e2e/controls.sh nodes      # 單一範圍
 寫在 `exceptions.json`。這些測試對的是模擬的 API，不能代表實際的 manager。
 細節見 `tests/e2e/controls/README.md`。
 
+### 負載測試（v1.74.0 起）
+
+```bash
+python3 tests/load/ai_scale.py connection.json load --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json run  --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json clean
+```
+
+在測試用的 indexer 寫入 3,000 台 agent 的虛構記錄，量測 AI 應變中每個需要讀取整個站台的畫面，只要漏掉任何一台就算失敗。
+絕對不要指向正式環境的 indexer。控制項測試的 `scale` 範圍以同樣方式檢查代理程式、群組與統計分頁。
+兩者都使用虛構記錄；尚未在真的有數千台 agent 的站台測試過。
+
 ## 第四層之二——瀏覽器人工清單
 
 自動化測試操作的是 Flask 路由，不是 DOM。以下每一項都需要人與瀏覽器。

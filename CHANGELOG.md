@@ -4,6 +4,37 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.74.0 (2026-12-31)
+
+**For larger sites, and for more than one customer.** The AI response views were measured with 3,000 agents, and what was cut short without a word is now complete. New views sort everything by customer, say what else is in reach of a host, and run the same first steps for every case.
+
+**New: customers**
+
+- AI response, Customers: give each customer (or department, or site) its agent groups or agent names. Incidents, cases, risk, monitoring gaps, attack paths and the patch plan can then show one customer alone, and a security report can be made for one customer over 7, 30 or 90 days.
+- This sorts what is shown. It does not limit who sees what: everyone who signs in sees every customer.
+
+**New: response plans**
+
+- What is always done when a case of a certain kind opens: add tasks and notes, give it to someone, set the priority, send a notification, start the AI investigation, or propose to block the outside addresses. Examples are included, and a plan shows which past cases it would have fitted before you turn it on.
+- A plan changes no host by itself. A person approves every proposed block, on Wazuh 4.x only.
+
+**New: blast radius**
+
+- For any host: which accounts signed in to it, which hosts were reached from it, and where else those accounts were used in 30 days. With jt-ipam connected (optional), also its names, the ports opened to it from outside and its virtual machine.
+- It shows what was recorded. A path that nobody used in 30 days does not appear.
+
+**New: model evaluation**
+
+- AI settings: twelve made-up incidents with known answers go through the same steps as a real analysis. The result says how many answers were right, whether an attack was called harmless, and how long an answer takes. It also compares earlier verdicts with what people decided when they closed the case.
+
+**Changed: many agents**
+
+- Cases: a rule that fires on more than 50 agents now brings all of them into the case, not only the first 50. An outside address that attacks every host is no longer taken for something normal.
+- Patch plan: every agent is read; before, large sites lost the last ones without a message. The page shows the most serious rows first, and the search, the filters and the export cover the whole plan.
+- Incidents: the page says how many are not listed.
+- Agents: after ticking a whole page, one button selects every agent that matches the filter.
+- Unusual behaviour is computed several times faster.
+
 ## v1.73.0 (2026-12-31)
 
 **Choose which node each agent connects to.** In a cluster, HAProxy can now send each group, or a single agent, to the node you pick.

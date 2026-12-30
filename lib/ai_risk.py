@@ -38,7 +38,7 @@ BASE = 0.75
 MIN_LEVEL = {'agent': 7, 'account': 5}
 POINTS = {5: 6, 6: 8, 7: 12, 8: 18, 9: 25, 10: 40, 11: 50, 12: 65, 13: 78, 14: 90, 15: 100, 16: 100}
 IMPORTANCE = {'low': 0.6, 'normal': 1.0, 'high': 1.5, 'critical': 2.0}
-MAX_ENTITIES = {'agent': 2000, 'account': 400}
+MAX_ENTITIES = {'agent': 20000, 'account': 400}
 CHUNK = 20                      # entities per query, so a query stays far below the bucket limit
 RULES = {'agent': 100, 'account': 40}
 KEEP_DAYS = 30
@@ -220,7 +220,7 @@ def _kev_agents() -> dict:
     try:
         if not ai_patch.meta().get('refreshed'):
             return out
-        for i in ai_patch.view()['items']:
+        for i in ai_patch.select(kev=True)[1]:
             if i.get('kev'):
                 out.setdefault(str(i['agent_id']), set()).update(i['kev'])
     except Exception:       # no patch plan: the score goes without it

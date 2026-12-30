@@ -113,6 +113,63 @@ class TestCaseGrouping(unittest.TestCase):
         incs = [_inc(str(5000 + i), '%03d' % i, {'source:198.51.100.1', 'account:monitor'}) for i in range(8)]
         self.assertEqual(ai_cases.group(incs), [])
 
+    def test_an_outside_address_on_every_host_is_a_case(self):
+        """What a site's own monitor has in common with everything links nothing; an attack on every host does."""
+        incs = [_inc('5712', '%03d' % i, {'source:192.88.99.7', 'account:admin'}) for i in range(8)]
+        g = ai_cases.group(incs)
+        self.assertEqual([len(x['members']) for x in g], [8])
+        self.assertEqual(g[0]['shared_by_all'], ['account:admin', 'source:192.88.99.7'])
+
+    def test_the_groups_are_those_of_comparing_every_pair(self):
+        """The links are found through the shared values. This compares with the plain definition: two incidents
+        belong together when they share a file, or a source and an account, less than two hours apart."""
+        import random
+        rnd = random.Random(3)
+        for _ in range(60):
+            incs = []
+            for i in range(30):
+                t = rnd.randrange(0, 20)
+                ents = {'source:10.0.0.%d' % rnd.randrange(9) for _ in range(rnd.randrange(3))} | {'account:u%d' % rnd.randrange(9) for _ in range(rnd.randrange(3))}
+                if rnd.random() < .2:
+                    ents.add('hash:%d' % rnd.randrange(6))
+                incs.append(_inc(str(i), '001', ents, first='2026-01-01T%02d:00:00Z' % t, last='2026-01-01T%02d:30:00Z' % (t + rnd.randrange(4))))
+            n = {e: sum(e in x['entities'] for x in incs) for x in incs for e in x['entities']}
+            common = {e for e, c in n.items() if c >= 5 and c > ai_cases.COMMON_SHARE * 30}
+            sets = [set(x['entities']) - common for x in incs]
+            left, want = set(range(30)), []
+            while left:
+                todo, comp = [left.pop()], set()
+                while todo:
+                    i = todo.pop()
+                    comp.add(i)
+                    for j in list(left):
+                        kinds = {e.split(':')[0] for e in sets[i] & sets[j]}
+                        near = all(ai_cases._ts(incs[p]['first']) <= ai_cases._ts(incs[q]['last']) + ai_cases.GAP for p, q in ((i, j), (j, i)))
+                        if near and ('hash' in kinds or len(kinds) > 1):
+                            left.discard(j)
+                            todo.append(j)
+                if len(comp) > 1:
+                    want.append(sorted(str(i) for i in comp))
+            self.assertEqual(sorted(sorted(m['rule_id'] for m in g['members']) for g in ai_cases.group(incs)), sorted(want))
+
+    def test_a_rule_on_more_agents_than_one_answer_lists(self):
+        """An outbreak: every agent is read, in parts."""
+        def search(index, body):
+            rules = body['aggs'].get('rules')
+            part = (body['aggs'].get('agents') or {}).get('terms', {}).get('include')
+            ids = [i for i in range(430) if not part or i % part['num_partitions'] == part['partition']]
+            asked.append(part)
+            row = lambda i: {'key': '%03d' % i, 'doc_count': 6, 'lvl': {'value': 10}, 'first': {'value_as_string': '2026-01-01T10:00:00Z'}, 'last': {'value_as_string': '2026-01-01T10:05:00Z'},     # noqa: E731
+                             'data.srcip': {'buckets': [{'key': '192.88.99.7'}]}, 'data.dstuser': {'buckets': [{'key': 'admin'}]}}
+            if rules:
+                return {'aggregations': {'rules': {'buckets': [{'key': '5712', 'n': {'value': 430}, 'agents': {'buckets': [row(i) for i in ids[:50]]}}]}}}
+            return {'aggregations': {'agents': {'buckets': [row(i) for i in ids]}}}
+        asked = []
+        with mock.patch.object(ai_indexer, 'search', search):
+            got = ai_cases.incidents_with_entities()
+        self.assertEqual((len({x['agent_id'] for x in got}), len(asked)), (430, 4))
+        self.assertEqual(len(ai_cases.group(got)[0]['members']), 430)
+
     def test_titles_are_readable(self):
         g = {'members': [{'rule_id': '906215', 'agent_id': '047', 'agent_name': 'dev1', 'level': 12, 'count': 5,
                           'description': '[HIGH] Web application artefact', 'files': ['jt-zbr-doc.jar']},

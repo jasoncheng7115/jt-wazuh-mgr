@@ -223,28 +223,36 @@ def _get(src: dict, dotted: str):
 
 # ---- the incident list -----------------------------------------------------------------
 
-def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60, settings: dict | None = None) -> list:
+def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60, settings: dict | None = None, per_rule: int = 10,
+                   names=None, more: dict | None = None) -> list:
     """Groups of alerts (rule x agent) of the last `hours` at or above `min_level`, highest
     level first, then most alerts. Known benign alerts (ai_known) are set aside: a row with
-    nothing left is marked `suppressed`, one with something left counts only that."""
+    nothing left is marked `suppressed`, one with something left counts only that.
+    `names`: only these agents. `more` receives `total`, how many incidents there are; a row of a
+    rule with more agents than listed carries `agents`, how many it is on."""
     hours = max(1, min(int(hours), 24 * 7))
     min_level = max(0, min(int(min_level), 16))
     base = [{'range': {'timestamp': {'gte': 'now-%dh' % hours}}}, {'range': {'rule.level': {'gte': min_level}}}]
+    if names is not None:
+        base.append({'terms': {'agent.name': sorted(names)}})
     d = ai_indexer.search(ALERTS, {
         'size': 0,
         'query': _bool(*base),
         'aggs': {'rules': {'terms': {'field': 'rule.id', 'size': 100, 'order': {'lvl': 'desc'}},
-                           'aggs': {'lvl': {'max': {'field': 'rule.level'}},
-                                    'agents': {'terms': {'field': 'agent.id', 'size': 10},
+                           'aggs': {'lvl': {'max': {'field': 'rule.level'}}, 'n': {'cardinality': {'field': 'agent.id'}},
+                                    'agents': {'terms': {'field': 'agent.id', 'size': per_rule},
                                                'aggs': {'first': {'min': {'field': 'timestamp'}},
                                                         'last': {'max': {'field': 'timestamp'}},
                                                         'srcips': {'cardinality': {'field': 'data.srcip'}},
                                                         'one': {'top_hits': {'size': 1, 'sort': [{'timestamp': 'desc'}],
                                                                              '_source': ['rule.description', 'rule.level',
                                                                                          'agent.name', 'rule.groups']}}}}}}}})
-    rows = []
+    rows, total = [], 0
     for rb in ((d.get('aggregations') or {}).get('rules') or {}).get('buckets') or []:
-        for ab in (rb.get('agents') or {}).get('buckets') or []:
+        listed = (rb.get('agents') or {}).get('buckets') or []
+        on = int((rb.get('n') or {}).get('value') or 0) if len(listed) >= per_rule else len(listed)      # the exact number, unless there are more
+        total += max(on, len(listed))
+        for ab in listed:
             hits = ((ab.get('one') or {}).get('hits') or {}).get('hits') or [{}]
             src = hits[0].get('_source') or {}
             rows.append({'rule_id': rb.get('key'), 'agent_id': ab.get('key'), 'count': ab.get('doc_count'),
@@ -252,7 +260,9 @@ def list_incidents(hours: int = 24, min_level: int = 10, limit: int = 60, settin
                          'agent_name': _get(src, 'agent.name') or '', 'groups': _get(src, 'rule.groups') or [],
                          'first': (ab.get('first') or {}).get('value_as_string') or '',
                          'last': (ab.get('last') or {}).get('value_as_string') or '',
-                         'srcips': int((ab.get('srcips') or {}).get('value') or 0)})
+                         'srcips': int((ab.get('srcips') or {}).get('value') or 0), **({'agents': on} if on > len(listed) else {})})
+    if more is not None:
+        more['total'] = total
     rows.sort(key=lambda r: (-(r['level'] or 0), -(r['count'] or 0)))
     rows = rows[:limit]
     from . import ai_known

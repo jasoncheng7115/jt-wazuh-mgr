@@ -21,11 +21,12 @@ import socketserver
 import tempfile
 import threading
 import time
+import zlib
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-NASTY = '<img src=x onerror="window.__xss=1"><b>x</b>\'"&'
+NASTY = os.environ.get('E2E_NAME') or '<img src=x onerror="window.__xss=1"><b>x</b>\'"&'        # E2E_NAME: a plain name, for screenshots
 BLOCK_IP = '192.88.99.5'            # the retired 6to4 relay range: a global address nobody uses
 INDEXER_USER, INDEXER_PASSWORD = 'jtwm-ai-ro', 'idx-Secret-1'
 LLM_KEY = 'llm-Secret-1'
@@ -267,6 +268,11 @@ def aggregate(docs, aggs):
             for d in docs:
                 for v in dict.fromkeys(values(d, b['field'])):
                     groups.setdefault(v, []).append(d)
+            only = b.get('include')
+            if isinstance(only, dict):          # a part of the values, so that a long list is read in several answers
+                groups = {k: v for k, v in groups.items() if zlib.crc32(str(k).encode()) % only['num_partitions'] == only['partition']}
+            elif isinstance(only, list):
+                groups = {k: v for k, v in groups.items() if k in only}
             rows = [bucket(k, v) for k, v in groups.items()]
             rows.sort(key=lambda r: (-r['doc_count'], str(r['key'])))
             order = b.get('order') or {}
@@ -730,6 +736,20 @@ class Handler(BaseHTTPRequestHandler):
                                                            'Event': {'info': 'Scanners ' + NASTY, 'threat_level_id': '2', 'date': '2026-11-01'}, 'Tag': [{'name': 'tlp:' + NASTY}]}]}})
         return self.reply([])
 
+    # jt-ipam: what it knows about one address
+    def on_ipam(self, _part, path, _body, q):
+        ip = (q.get('ip') or [''])[0]
+        S['got'].append({'to': 'ipam', 'path': path, 'ip': ip, 'key': self.headers.get('Authorization') or ''})
+        if path != '/api/v1/investigate':
+            return self.reply({'error': 'not found'}, 404)
+        if ip != '10.0.1.11':
+            return self.reply({'dossier': {'found': False}})
+        self.reply({'dossier': {'found': True, 'global_read': S.get('ipam_all', True), 'address': {'hostname': 'web-01', 'device': 'Shop ' + NASTY, 'owner': 'web team', 'description': 'front end', 'subnet': '10.0.1.0/24', 'subnet_description': 'DMZ'},
+                                'dns': [{'name': 'www.example.com', 'type': 'A'}, {'name': '11.1.0.10.in-addr.arpa', 'type': 'PTR'}], 'public_names': [{'name': 'shop.example.com'}],
+                                'nat': [{'name': 'https ' + NASTY, 'port': 443, 'protocol': 'tcp', 'firewall': 'fw-a'}, {'name': 'admin', 'port': 8000, 'port_to': 8010, 'protocol': 'tcp', 'src_ip': '198.51.100.4', 'firewall': 'fw-b'},
+                                        {'name': 'closed', 'port': 21, 'protocol': 'tcp', 'disabled': True}],
+                                'virtualization': {'vm': 'web-01', 'node': 'node-1', 'cluster': 'main'}, 'firewall_refs': {'aliases': [{'name': 'web_servers'}], 'rules': [{}, {}, {}]}}})
+
     def on_cortex(self, _part, path, body, _q):
         S['got'].append({'to': 'cortex', 'path': path, 'key': self.headers.get('Authorization') or ''})
         if '/waitreport' in path:
@@ -900,6 +920,13 @@ def install(mock, web_ui):
         ai_patch.store(old, time.time() - v['days'] * 86400, 'jt-kev')
         return len(old['items'])
 
+    def crowd(v):
+        """One rule on `agents` agents: more than a list shows."""
+        rows = [alert('5712', 10, 'Brute force on many hosts', ('%d' % (500 + n), 'edge-%03d' % n), 30 + n % 20, data={'srcip': '192.88.99.99', 'dstuser': 'mallory'})
+                for n in range(v['agents'])]
+        S['alerts'] += [as_finding(x) for x in rows] if five else rows
+        return len(rows)
+
     def soc(_v=None):
         ai_indexer._OLDEST.update(ts=0.0)
         rows = soc_story()
@@ -972,13 +999,15 @@ def install(mock, web_ui):
         for u in v:
             ai_store.record_usage(u['user'], u['server'], u['model'], u['purpose'], u['tokens'])
 
+    page_rows = ai_patch.PAGE_ROWS
+
     def reset(_v):
         """Everything as on the first day: default settings, no history, the first alerts."""
         for name in ('ai.json',):
             path = os.path.join(ai_store.ai_dir(), name)
             if os.path.exists(path):
                 os.unlink(path)
-        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item', 'case_decision',
+        for table in ('usage', 'audit', 'ai_case', 'investigation', 'intel_cache', 'incident_state', 'proposal', 'patch_item', 'patch_meta', 'analysis', 'case_item', 'case_decision', 'flow', 'flow_run',
                       'risk_score', 'risk_history', 'cov_last', 'cov_delta', 'cov_sample', 'cov_finding', 'cov_expected', 'cov_meta',
                       'chain', 'chain_meta', 'hunt_hit', 'hunt_run', 'hunt_meta', 'behavior', 'behavior_normal', 'behavior_meta', 'tuning', 'tuning_keep', 'tuning_meta', 'attack_row', 'attack_meta', 'ioc_list', 'ioc_hit'):
             try:
@@ -986,6 +1015,7 @@ def install(mock, web_ui):
             except Exception:       # a table that is made on first use
                 pass
         S['events'], S['networks'] = [], []
+        ai_patch.PAGE_ROWS = page_rows
         ai_indexer._OLDEST.update(ts=0.0)
         seed_alerts(five)
         seed_vulns(five)
@@ -993,7 +1023,7 @@ def install(mock, web_ui):
     CONTROL = {
         'reset': reset,
         'base': lambda _v: {'base': base, 'smtp': mail.server_address[1], 'key': LLM_KEY, 'ip': BLOCK_IP, 'nasty': NASTY},
-        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'tune': tune, 'cover': cover, 'seen': seen,
+        'indexer': set_indexer, 'stored': stored, 'analysis': analysis, 'patch_plan': patch_plan, 'add_alerts': add_alerts, 'gap': gap, 'soc': soc, 'crowd': crowd, 'page_rows': lambda v: setattr(ai_patch, 'PAGE_ROWS', v), 'tune': tune, 'cover': cover, 'seen': seen,
         'proposal': proposal, 'usage': usage, 'state': lambda v: (S.update(v), ai_indexer._OLDEST.update(ts=0.0))[0], 'alerts': lambda _v: seed_alerts(five),
         'vulns': lambda v: S.update(vulns=[d for d in S['vulns'] if d['package']['name'] != v]) if v else seed_vulns(five),
         'audit': lambda v: ai_store.audit(v[0], v[1], v[2]), 'case': lambda v: ai_cases.create(*v),

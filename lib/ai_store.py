@@ -58,6 +58,7 @@ DEFAULTS = {
     'auto_close': False,          # an analysis saying benign with high confidence on complete evidence closes the incident
     'auto_close_days': 7,         # how long a closed incident stays closed (then it is looked at again)
     'websearch': None,            # the AI chat's web search through mcp_searxng (ai_websearch.DEFAULTS; off)
+    'ipam': None,                 # jt-ipam, for the blast radius (ai_blast.DEFAULTS; off)
     'intel': None,                # MISP and Cortex lookups (ai_intel.DEFAULTS; off)
     'cve_lookup': None,           # NVD, CISA KEV and Microsoft records of CVE ids (ai_cve.DEFAULTS; off)
     'investigation_max_rounds': 8,  # model turns of one investigation that may call tools
@@ -68,6 +69,7 @@ DEFAULTS = {
     'patch_exposed': [],          # agent names or groups facing the internet: their patches come first (ai_patch)
     'patch_sla': {},              # days to patch per priority 1-4 (ai_patch.DEFAULT_SLA when empty)
     'risk_importance': {},        # "agent:name" / "account:name" -> low, high or critical (ai_risk)
+    'customers': [],              # name, agent groups, agent patterns (ai_customers)
     'case_sla': {},               # minutes to take and to close a case per priority 1-4 (ai_casework.DEFAULT_SLA when empty)
 }
 MAX_NEVER_BLOCK = 200
@@ -116,8 +118,9 @@ def public_settings(settings: dict | None = None) -> dict:
     s = dict(settings or load_settings())
     s['llm_servers'] = [LLMServer.from_dict(x).public() for x in s['llm_servers']]
     s['notify'] = ai_notify.public_notify(s.get('notify'))
-    from . import ai_cve, ai_intel
+    from . import ai_blast, ai_cve, ai_intel
     s['intel'] = ai_intel.public(s.get('intel'))
+    s['ipam'] = ai_blast.public(s.get('ipam'))
     s['cve_lookup'] = ai_cve.public(s.get('cve_lookup'))
     return s
 
@@ -172,6 +175,12 @@ def clean_settings(new: dict, old: dict) -> tuple:
         from . import ai_intel
         try:
             out['intel'] = ai_intel.clean(new['intel'] if isinstance(new['intel'], dict) else {}, old.get('intel'))
+        except ValueError as e:
+            return None, str(e)
+    if 'ipam' in new:
+        from . import ai_blast
+        try:
+            out['ipam'] = ai_blast.clean(new['ipam'] if isinstance(new['ipam'], dict) else {}, old.get('ipam'))
         except ValueError as e:
             return None, str(e)
     if 'cve_lookup' in new:

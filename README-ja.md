@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.73.0
+# jt-wazuh-mgr v1.74.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.73.0-blue)
+![Version](https://img.shields.io/badge/version-1.74.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -115,6 +115,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **すべてのホストとアカウントにリスクスコア（0～100）**が付き、先に確認すべきものが分かります。スコアは言語モデルではなく、プログラムがここ数日のアラートから固定の規則で計算します。レベル、経過時間、そのルールがそのホストで通常かどうか、過去の分析、インターネットへの公開、CISA KEV の脆弱性、設定した重要度を使います。各スコアには元になったルールと変化が表示されます
 - **監視の空白**：過去数日の同じ時間帯と比べて止まった、または大きく減ったログ、キューが満杯で失われたイベント、届いているのにアラートが出なくなったログ、不在のエージェント、書き込みが止まったマネージャーノード、古くなった脅威リスト、届かなかったアラートメール。1 時間ごとに確認します
 - **ケースの対応**：担当者、優先度、段階、担当と完了の期限、タスク（完了前に必須にできます）、メモ、完了時の結果、かかった時間。ケースはプログラムがまとめるほか、手動でも開けます
+- **対応計画**：ある種類のケースが開いたときに必ず行うことを決めます。タスク、メモ、担当者、優先度、通知、AI 調査、外部アドレスの遮断の提案です。計画がホストを変更することはなく、遮断は 1 件ずつ人が承認します（Wazuh 4.x）
+- **影響範囲**：1 台のホストについて、30 日間にログインしたアカウント、そこから接続したホスト、そのアカウントが使われたほかの場所を表示します。jt-ipam を接続すると（任意）、名前、外部に開いているポート、仮想マシンも表示します
+- **顧客**：顧客、部署、拠点ごとに agent グループを指定すると、上の各画面を 1 つだけで表示でき、セキュリティレポートも作成できます。表示を分けるだけで、アクセス制限ではありません
+- **モデルの評価**：答えのわかっている 12 件の架空のインシデントで、言語モデルの判断の正確さを使う前に確かめられます
+- 3,000 台の agent で測定済みです（Wazuh 4.x と 5.x（beta）の記録形式）
 
 ### 普段と異なる動作、攻撃経路、脅威ハンティング
 - **普段と異なる動作**：すべてのアカウントと内部アドレスを、その前の 14 日間と比べます。新しい国・ネットワーク・アドレス・ホスト、普段と違う時間帯、多数のホスト、多数の失敗、sudo で初めて実行したプログラム、機密ファイルの少しずつのコピー。各項目に、今回の内容、普段の内容、元になったアラートを表示します
@@ -181,6 +186,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | ATT&CK カバー状況 | ![ATT&CK カバー状況](screenshots/31_attack_coverage.png) |
 | 過去の記録から指標を検索 | ![過去の記録から指標を検索](screenshots/30_indicators.png) |
 | ケースの対応 | ![ケース](screenshots/25_case.png) |
+| 顧客 | ![顧客](screenshots/33_customers.png) |
+| 影響範囲 | ![影響範囲](screenshots/34_blast_radius.png) |
+| 対応計画 | ![対応計画](screenshots/35_response_plan.png) |
 | ルールパック | ![Rule Packs](screenshots/15_rule_packs.png) |
 | ルールパックの詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | ファイル名別のルール | ![Rules by file](screenshots/17_rules_by_file.png) |

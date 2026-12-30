@@ -25,7 +25,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import ai_actions, ai_analysis, ai_cases, ai_casework, ai_notify, ai_service, ai_store, ai_verify
+from . import ai_actions, ai_analysis, ai_cases, ai_casework, ai_flows, ai_notify, ai_service, ai_store, ai_verify
 
 log = logging.getLogger('jtwm.ai.auto')
 INTERVAL = 300
@@ -53,10 +53,8 @@ def _loop(session_class) -> None:
                         ai_notify.notify_response_problem(st, ai_store.get_proposal(pid) or {}, state)
             if st.get('enabled') and st.get('analysis_enabled'):
                 r = ai_cases.refresh(24, min(int(st.get('analysis_min_level') or 10), 7))   # incidents into cases
-                for cid in (r.get('new_ids') or [])[:5]:      # a first run may find many: at most five a run
-                    ai_notify.notify_case(st, ai_cases.get_case(cid) or {})
-                for cid in r.get('reopened_ids') or []:
-                    ai_notify.notify_case(st, ai_cases.get_case(cid) or {}, reopened=True)
+                announce(st, r)
+                ai_flows.tick(lambda: ai_service.session(session_class))    # the response plans of the cases that opened
             if st.get('enabled'):
                 late = ai_casework.newly_overdue()
                 if late:
@@ -77,6 +75,15 @@ def _loop(session_class) -> None:
         except Exception:
             log.exception('AI automatic run failed')
         time.sleep(INTERVAL)
+
+
+def announce(settings: dict, found: dict) -> None:
+    """The messages about what ai_cases.refresh() found. Whoever calls refresh() calls this: a new case is new
+    only once, so a page that grouped the incidents first used to swallow the message."""
+    for cid in (found.get('new_ids') or [])[:5]:      # a first run may find many: at most five a run
+        ai_notify.notify_case(settings, ai_cases.get_case(cid) or {})
+    for cid in found.get('reopened_ids') or []:
+        ai_notify.notify_case(settings, ai_cases.get_case(cid) or {}, reopened=True)
 
 
 def patch_refresh(session_class, max_age: float = 3600) -> dict | None:

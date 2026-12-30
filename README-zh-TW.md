@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.73.0
+# jt-wazuh-mgr v1.74.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.73.0-blue)
+![Version](https://img.shields.io/badge/version-1.74.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -113,6 +113,11 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **每台主機與帳號都有風險分數（0 到 100）**，一眼看出該先處理哪一個。分數由程式依固定規則從最近幾天的告警算出，不是語言模型：等級、多久以前、該規則在那台主機是否常見、先前的分析、是否對外開放、CISA KEV 弱點，以及你設定的重要性。每個分數都列出來自哪些規則與變化
 - **監控盲點**：與前幾天同一時段相比中斷或大減的記錄、因佇列已滿而遺失的事件、仍有收集卻不再告警的記錄、離線的代理程式、停止寫入的 Manager 節點、過期的威脅清單、沒有送達的告警郵件。每小時檢查一次
 - **案件處理**：負責人、優先度、階段、接手與結案期限、待辦（可設為結案前必須完成）、筆記、結案時的結果，以及各花了多少時間。案件由程式歸納，也可以手動開立
+- **應變計畫**：設定某一類案件成立時固定要做的事：待辦、筆記、負責人、優先度、通知、AI 調查，或提出封鎖外部位址的建議。計畫本身不會變更任何主機；每個封鎖都要由人核准（Wazuh 4.x）
+- **影響範圍**：任選一台主機，列出 30 天內哪些帳號登入過、從它連到哪些主機，以及這些帳號還用在哪裡。連接 jt-ipam 後（選用），還會列出名稱、從外部開放的連接埠與虛擬機
+- **客戶**：為每個客戶、部門或據點指定 agent 群組，上面各個畫面都可以只看其中一個，也能產生資安報告。這只是分類顯示，不是權限控管
+- **模型評估**：用 12 個已知答案的虛構事件，先了解語言模型判斷得準不準，再決定要不要依賴它
+- 已用 3,000 台 agent 測試，涵蓋 Wazuh 4.x 與 5.x（beta）的記錄格式
 
 ### 異常行為、攻擊過程、威脅狩獵與規則調校
 - **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式、分批慢慢複製機密檔案。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
@@ -179,6 +184,9 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 | ATT&CK 涵蓋 | ![ATT&CK 涵蓋](screenshots/31_attack_coverage.png) |
 | 在過去的記錄中搜尋指標 | ![在過去的記錄中搜尋指標](screenshots/30_indicators.png) |
 | 處理案件 | ![案件](screenshots/25_case.png) |
+| 客戶 | ![客戶](screenshots/33_customers.png) |
+| 影響範圍 | ![影響範圍](screenshots/34_blast_radius.png) |
+| 應變計畫 | ![應變計畫](screenshots/35_response_plan.png) |
 | 規則套件 | ![Rule Packs](screenshots/15_rule_packs.png) |
 | 規則套件詳細 | ![Rule Pack Detail](screenshots/16_rule_pack_detail.png) |
 | 依檔名檢視規則 | ![Rules by file](screenshots/17_rules_by_file.png) |

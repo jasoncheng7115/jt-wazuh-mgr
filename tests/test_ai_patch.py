@@ -2,6 +2,7 @@
 
 The indexer is a fake that answers the plan's queries the way wazuh-states-vulnerabilities-* does
 (the shapes were read from a 4.14.10 manager on 2026-12-18)."""
+import json
 import os
 import sys
 import tempfile
@@ -43,13 +44,15 @@ class FakeIndex:
                                              for proc, socks in progs.items()]}} for a, progs in self.ports.items()]}}}
         if 'g' in aggs:
             comp = aggs['g']['composite']
+            if len(comp['sources']) == 1:           # who reports at all
+                return {'aggregations': {'g': {'buckets': [{'key': {'a': a}} for a in self.reporting]}}}
             is_kev = any('terms' in f and 'vulnerability.id' in f['terms'] for f in body['query']['bool']['filter'])
             src = self.kev_rows if is_kev else self.rows
             start = int((comp.get('after') or {}).get('i', 0))
             page = src[start:start + comp['size']]
             out = {'buckets': page}
             if page:
-                out['after_key'] = {'i': start + len(page)}
+                out['after_key'] = {'i': start + len(page), 'a': page[-1]['key']['a']}
             return {'aggregations': {'g': out}}
         if 'n' in aggs:
             return {'hits': {'total': {'value': 7}}, 'aggregations': {'n': {'value': 5}, 'a': {'value': 2}}}
@@ -162,7 +165,7 @@ class TestTracking(AIDirs):
         left = [ROWS[1], ROWS[3]]
         r = ai_patch.store(ai_patch.collect(FakeIndex(left, reporting=('001', '002')), frozenset(), [], None), now=t0 + 3600)
         self.assertEqual((r['fixed'], r['gone'], r['open']), (1, 1, 2))
-        states = {i['package']: i['state'] for i in ai_patch.items(('open', 'fixed', 'gone'), closed_days=365)}
+        states = dict(ai_store._read('SELECT package, state FROM patch_item', ()))
         self.assertEqual(states, {'openssl': 'fixed', 'requests': 'gone', 'linux-image-6.8.0-100-generic': 'open',
                                   'libsmbclient': 'open'})
         r = ai_patch.store(ai_patch.collect(FakeIndex(ROWS), frozenset(), [], None), now=t0 + 7200)
@@ -177,6 +180,50 @@ class TestTracking(AIDirs):
         self.assertFalse(by['linux-image-6.8.0-100-generic']['overdue'])   # priority 3: 30 days
         self.assertEqual(v['summary']['overdue'], 2)                 # openssl (P2) and libsmbclient (P2)
         self.assertEqual(v['summary']['agents'], 3)
+
+    def test_a_plan_that_could_not_be_read_whole(self):
+        """Agents beyond the end are not called updated, and the page says that the plan is not complete."""
+        ai_patch.store(ai_patch.collect(FakeIndex(ROWS), frozenset(), [], None))
+        first = sorted(ROWS, key=lambda b: b['key']['a'])
+        with mock.patch.object(ai_patch, 'PAGE', 1), mock.patch.object(ai_patch, 'MAX_PAGES', 2):
+            plan = ai_patch.collect(FakeIndex(first), frozenset(), [], None)
+        self.assertEqual((plan['cut'], len(plan['items'])), ('002', 2))
+        r = ai_patch.store(plan)
+        self.assertEqual((r['fixed'], r['gone']), (0, 0))
+        self.assertEqual(ai_patch.view({})['summary']['open'], 4)
+        self.assertEqual(ai_patch.meta()['cut'], '002')
+
+    def test_filters(self):
+        fake = FakeIndex(ROWS, kev_rows=[{'key': {'a': '003', 'p': 'requests'}, 'c': {'buckets': [{'key': 'CVE-2024-0004'}]}}])
+        now = time.time()
+        ai_patch.store(ai_patch.collect(fake, frozenset({'CVE-2024-0004'}), ['db1'], None), now=now - 10 * 86400)
+        got = lambda **w: sorted(i['package'] for i in ai_patch.select({}, now, **w)[1])
+        self.assertEqual(got(kev=True), ['requests'])
+        self.assertEqual(got(exposed=True), ['libsmbclient', 'linux-image-6.8.0-100-generic'])
+        self.assertEqual(got(esm=True), ['libsmbclient'])
+        self.assertEqual(got(listens=True), [])
+        self.assertEqual(got(overdue=True), ['libsmbclient', 'requests'])            # priority 1: 7 days
+        self.assertEqual(got(priorities=(1,)), ['libsmbclient', 'requests'])
+        self.assertEqual(got(agent='001'), ['openssl'])
+        self.assertEqual(got(agent='web1'), ['openssl'])
+        self.assertEqual(got(package='LIB'), ['libsmbclient'])
+        self.assertEqual(got(q='DB'), ['libsmbclient', 'linux-image-6.8.0-100-generic'])
+        self.assertEqual(got(q="%' OR 1=1"), [])
+        self.assertEqual(got(names={'app1'}), ['requests'])
+        n, rows = ai_patch.select({}, now, limit=2)
+        self.assertEqual((n, [i['priority'] for i in rows]), (4, [1, 1]))
+        v = ai_patch.view({}, now, limit=1, q='openssl')
+        self.assertEqual((v['summary']['open'], v['matching'], len(v['items']), v['summary']['kev']), (4, 1, 1, 1))
+
+    def test_a_plan_stored_by_an_older_version(self):
+        con = ai_store._db()
+        con.execute('CREATE TABLE patch_item (key TEXT PRIMARY KEY, agent_id TEXT, agent TEXT, package TEXT, state TEXT, priority INTEGER, '
+                    'data TEXT, first_seen REAL, last_seen REAL, closed_at REAL)')
+        con.execute('INSERT INTO patch_item VALUES (?,?,?,?,?,?,?,?,?,NULL)', ('001|x', '001', 'web1', 'x', 'open', 1, json.dumps(
+            {'key': '001|x', 'agent_id': '001', 'agent': 'web1', 'package': 'x', 'priority': 1, 'kev': ['CVE-2026-1'], 'score': 9.8, 'esm': False}), 1.0, 2.0))
+        con.commit()
+        con.close()
+        self.assertEqual([i['package'] for i in ai_patch.select({}, kev=True)[1]], ['x'])
 
     def test_sla_ignores_nonsense(self):
         self.assertEqual(ai_patch.sla({'patch_sla': {'1': 0, '2': 'x', '9': 5, '3': 45}}),

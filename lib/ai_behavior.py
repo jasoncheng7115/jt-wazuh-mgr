@@ -183,13 +183,17 @@ def _read(field: str, clause: dict, names: list, dims: dict, now: float, hours: 
 
 
 def _unseen(e: dict, dim: str, field: str, clause: dict, who: dict, now: float) -> list:
-    """The values of `dim` seen now and never before. When the list of earlier values was cut, each one is
-    asked for on its own (at most 30; the rest is not claimed to be new)."""
+    """The values of `dim` seen now and never before. When the list of earlier values was cut, the indexer
+    is asked which of these it knows: one question, however many values (a busy account on a large site has
+    hundreds, and one question each took minutes)."""
     fresh = [v for v in e['now'][dim] if v not in e['before'][dim]]
-    if dim not in e['cut']:
+    if dim not in e['cut'] or not fresh:
         return fresh
     before = _range(now - (DAYS + 1) * 86400, now - 86400)
-    return [v for v in fresh[:30] if not ai_indexer.count(ai_logins.layout().index, {'bool': {'filter': [before, clause, who, {'term': {field: v}}]}})]
+    d = ai_indexer.search(ai_logins.layout().index, {'size': 0, 'query': {'bool': {'filter': [before, clause, who, {'terms': {field: fresh}}]}},
+                                                     'aggs': {'v': {'terms': {'field': field, 'size': len(fresh), 'include': fresh}}}})
+    known = {str(b['key']) for b in ((d.get('aggregations') or {}).get('v') or {}).get('buckets') or []}
+    return [v for v in fresh if v not in known]
 
 
 def _span(e: dict, dim: str, values: list) -> tuple:

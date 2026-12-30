@@ -34,6 +34,9 @@ GAP = timedelta(hours=2)
 HASH_MIN_LEVEL = 10        # file hashes link only incidents at this level or above (not routine file changes)
 COMMON_SHARE = 0.25        # an entity in more than this share of the incidents (and 5 or more) links nothing
 TIMELINE_ALERTS = 300
+RULE_AGENTS = 50           # agents of one rule in the first answer; the rest is read in parts
+PART = 200                  # agents per part, on average: the answer stays below the bucket limit
+MAX_PARTS = 100
 _lock = threading.Lock()
 
 
@@ -77,13 +80,28 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
                 'lvl': {'max': {'field': 'rule.level'}},
                 'one': {'top_hits': {'size': 1, 'sort': [{'timestamp': 'desc'}],
                                      '_source': ['rule.description', 'agent.name']}}})
+    aggs = {'agents': {'terms': {'field': 'agent.id', 'size': RULE_AGENTS}, 'aggs': sub}}
     d = ai_indexer.search(ALERTS, {
         'size': 0,
         'query': {'bool': {'filter': base}},
-        'aggs': {'rules': {'terms': {'field': 'rule.id', 'size': 300},
-                           'aggs': {'agents': {'terms': {'field': 'agent.id', 'size': 50}, 'aggs': sub}}}}})
+        'aggs': {'rules': {'terms': {'field': 'rule.id', 'size': 300}, 'aggs': dict(aggs, n={'cardinality': {'field': 'agent.id'}})}}})
+    rules = ((d.get('aggregations') or {}).get('rules') or {}).get('buckets') or []
+    # a rule that fired on more agents than one answer lists: an outbreak, exactly when none may be missing
+    for rb in rules:
+        n = int((rb.get('n') or {}).get('value') or 0)
+        if len((rb.get('agents') or {}).get('buckets') or []) < RULE_AGENTS or n <= RULE_AGENTS:
+            continue
+        parts = min(n // PART + 1, MAX_PARTS)
+        found = []
+        for p in range(parts):
+            more = ai_indexer.search(ALERTS, {
+                'size': 0, 'query': {'bool': {'filter': base + [{'term': {'rule.id': rb['key']}}]}},
+                'aggs': {'agents': {'terms': {'field': 'agent.id', 'size': PART * 3, 'include': {'partition': p, 'num_partitions': parts}},
+                                    'aggs': sub}}})
+            found += ((more.get('aggregations') or {}).get('agents') or {}).get('buckets') or []
+        rb['agents'] = {'buckets': found}
     out = []
-    for rb in ((d.get('aggregations') or {}).get('rules') or {}).get('buckets') or []:
+    for rb in rules:
         for ab in (rb.get('agents') or {}).get('buckets') or []:
             hit = (((ab.get('one') or {}).get('hits') or {}).get('hits') or [{}])[0].get('_source') or {}
             ents = set()
@@ -112,22 +130,28 @@ def incidents_with_entities(hours: int = 24, min_level: int = 7) -> list:
     return out
 
 
-def _overlap(a: dict, b: dict) -> bool:
-    af, al, bf, bl = _ts(a['first']), _ts(a['last']), _ts(b['first']), _ts(b['last'])
-    if not all((af, al, bf, bl)):
-        return False
-    return af <= bl + GAP and bf <= al + GAP
+def _outside(entity: str) -> bool:
+    """A public source address. The site's own ones were taken out before."""
+    from .ai_analysis import is_private
+    return entity.startswith('source:') and is_private(entity[7:]) is False
 
 
 def group(incidents: list) -> list:
-    """Connected groups (lists of incidents) of two or more linked incidents."""
+    """Connected groups (lists of incidents) of two or more linked incidents: they share a source and an
+    account, or a file, at about the same time. Works through the shared values, not through every pair:
+    an outbreak on a large site gives thousands of incidents."""
     n = len(incidents)
     seen = {}
     for inc in incidents:
         for e in inc['entities']:
             seen[e] = seen.get(e, 0) + 1
-    common = {e for e, c in seen.items() if c >= 5 and c > COMMON_SHARE * n}
-    ents = [set(i['entities']) - common for i in incidents]
+    # what a quarter of all incidents have in common is a scanner or a monitor of the site itself and links
+    # nothing. An address from outside in so many incidents is an attack on the whole site: it does.
+    common = {e for e, c in seen.items() if c >= 5 and c > COMMON_SHARE * n and not _outside(e)}
+    ents = []
+    for inc in incidents:
+        e = set(inc['entities'])
+        ents.append({x for x in e if x not in common or (x.startswith('account:') and any(_outside(y) for y in e))})
     parent = list(range(n))
 
     def find(x):
@@ -135,14 +159,26 @@ def group(incidents: list) -> list:
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
-    for i in range(n):
-        for j in range(i + 1, n):
-            shared = ents[i] & ents[j]
-            if not shared or not _overlap(incidents[i], incidents[j]):
-                continue
-            kinds = {e.split(':', 1)[0] for e in shared}
-            if len(kinds) >= 2 or 'hash' in kinds:
-                parent[find(i)] = find(j)
+    same = {}
+    for i, e in enumerate(ents):
+        sources = [x for x in e if x.startswith('source:')]
+        for x in e:
+            if x.startswith('hash:'):
+                same.setdefault(x, []).append(i)
+            elif x.startswith('account:'):
+                for y in sources:
+                    if x not in common or _outside(y):
+                        same.setdefault((y, x), []).append(i)
+    for idx in same.values():
+        spans = sorted((a, b, i) for a, b, i in ((_ts(incidents[i]['first']), _ts(incidents[i]['last']), i) for i in idx) if a and b)
+        end = None
+        for a, b, i in spans:                       # by their start: one joins those before it that have not ended long ago
+            if end is not None and a <= end + GAP:
+                parent[find(i)] = find(prev)
+                end = max(end, b)
+            else:
+                end = b
+            prev = i
     comps = {}
     for i in range(n):
         comps.setdefault(find(i), []).append(i)
@@ -150,14 +186,12 @@ def group(incidents: list) -> list:
     for idx in comps.values():
         if len(idx) < 2:
             continue
-        members = [incidents[i] for i in idx]
-        shared = set.intersection(*(ents[i] for i in idx)) if len(idx) > 1 else set()
-        links = set()
-        for a in idx:
-            for b in idx:
-                if a < b:
-                    links |= ents[a] & ents[b]
-        out.append({'members': members, 'entities': sorted(links), 'shared_by_all': sorted(shared)})
+        times = {}
+        for i in idx:
+            for e in ents[i]:
+                times[e] = times.get(e, 0) + 1
+        out.append({'members': [incidents[i] for i in idx], 'entities': sorted(e for e, c in times.items() if c > 1),
+                    'shared_by_all': sorted(e for e, c in times.items() if c == len(idx))})
     return out
 
 

@@ -35,7 +35,8 @@ SEV_RANK = {'Critical': 4, 'High': 3, 'Medium': 2, 'Low': 1}
 DEFAULT_SLA = {'1': 7, '2': 14, '3': 30, '4': 90}
 KEV_PATHS = ('/var/ossec/etc/lists/jt-kev',)
 PAGE = 500
-MAX_PAGES = 40                       # 20,000 agent x package pairs
+MAX_PAGES = 1000                     # 500,000 agent x package pairs
+PAGE_ROWS = 5000                     # sent to the page at once; it asks again when a filter needs others
 MAX_CVES = 30                        # CVE ids kept per item (the count is exact)
 FRESH_SECONDS = 2 * 3600             # the chat tool refreshes a plan older than this
 KERNEL = re.compile(r'^(linux-(image|modules|headers|objects|signatures)|proxmox-kernel|pve-kernel|kernel(-core|-modules)?$)')
@@ -217,24 +218,29 @@ def _local(ip: str) -> bool:
     return ip.startswith(('127.', '::ffff:127.')) or ip in ('::1', '')
 
 
-def listening(search) -> dict:
-    """{agent id: {process: [ports other hosts can reach]}}; empty when the inventory has no ports."""
-    try:
-        d = search(PORTS, {'size': 0, 'query': {'bool': {'filter': [{'terms': {'process.name': sorted(PROGRAMS)}}],
-                                                         'should': [{'term': {'interface.state': 'listening'}}, {'term': {'network.transport': 'udp'}}],
-                                                         'minimum_should_match': 1}},
-                           'aggs': {'a': {'terms': {'field': 'agent.id', 'size': 5000}, 'aggs': {
-                               'p': {'terms': {'field': 'process.name', 'size': len(PROGRAMS)}, 'aggs': {
-                                   'i': {'terms': {'field': 'source.ip', 'size': 40}, 'aggs': {'n': {'terms': {'field': 'source.port', 'size': 10}}}}}}}}}})
-    except ai_indexer.IndexerError:             # an account that may not read this index: the plan goes on without it
-        return {}
-    out = {}
-    for a in ((d.get('aggregations') or {}).get('a') or {}).get('buckets') or []:
-        for p in (a.get('p') or {}).get('buckets') or []:
-            ports = {int(n['key']) for i in (p.get('i') or {}).get('buckets') or [] if not _local(i['key'])
-                     for n in (i.get('n') or {}).get('buckets') or []}
-            if ports:
-                out.setdefault(str(a['key']), {})[p['key']] = sorted(ports)[:10]
+def listening(search, agents: int = 0) -> dict:
+    """{agent id: {process: [ports other hosts can reach]}}; empty when the inventory has no ports. `agents`: about
+    how many there are; many are asked for in parts, so an answer stays below the indexer's bucket limit."""
+    out, parts = {}, agents // 300 + 1
+    for part in range(parts):
+        who = {'field': 'agent.id', 'size': 1000}
+        if parts > 1:
+            who['include'] = {'partition': part, 'num_partitions': parts}
+        try:
+            d = search(PORTS, {'size': 0, 'query': {'bool': {'filter': [{'terms': {'process.name': sorted(PROGRAMS)}}],
+                                                             'should': [{'term': {'interface.state': 'listening'}}, {'term': {'network.transport': 'udp'}}],
+                                                             'minimum_should_match': 1}},
+                               'aggs': {'a': {'terms': who, 'aggs': {
+                                   'p': {'terms': {'field': 'process.name', 'size': len(PROGRAMS)}, 'aggs': {
+                                       'i': {'terms': {'field': 'source.ip', 'size': 40}, 'aggs': {'n': {'terms': {'field': 'source.port', 'size': 10}}}}}}}}}})
+        except ai_indexer.IndexerError:         # an account that may not read this index: the plan goes on without it
+            return {}
+        for a in ((d.get('aggregations') or {}).get('a') or {}).get('buckets') or []:
+            for p in (a.get('p') or {}).get('buckets') or []:
+                ports = {int(n['key']) for i in (p.get('i') or {}).get('buckets') or [] if not _local(i['key'])
+                         for n in (i.get('n') or {}).get('buckets') or []}
+                if ports:
+                    out.setdefault(str(a['key']), {})[p['key']] = sorted(ports)[:10]
     return out
 
 
@@ -243,21 +249,21 @@ def ports_of(package: str, programs: dict) -> list:
     return sorted({n for proc, ports in (programs or {}).items() if proc in _PROGRAMS and _PROGRAMS[proc].fullmatch(package.split(':')[0]) for n in ports})[:10]
 
 
-def _composite(search, query: dict, aggs: dict) -> list:
+def _composite(search, query: dict, aggs: dict, sources=(('a', 'agent.id'), ('p', 'package.name'))) -> tuple:
+    """(all buckets, the last agent read when there were more pages than MAX_PAGES, else '')."""
     out, after = [], None
     for _ in range(MAX_PAGES):
-        comp = {'size': PAGE, 'sources': [{'a': {'terms': {'field': 'agent.id'}}},
-                                          {'p': {'terms': {'field': 'package.name'}}}]}
+        comp = {'size': PAGE, 'sources': [{k: {'terms': {'field': f}}} for k, f in sources]}
         if after:
             comp['after'] = after
-        d = search(INDEX, {'size': 0, 'query': query, 'aggs': {'g': {'composite': comp, 'aggs': aggs}}})
+        d = search(INDEX, {'size': 0, 'query': query, 'aggs': {'g': dict({'composite': comp}, **({'aggs': aggs} if aggs else {}))}})
         g = (d.get('aggregations') or {}).get('g') or {}
         b = g.get('buckets') or []
         out.extend(b)
         after = g.get('after_key')
         if not b or not after or len(b) < PAGE:
-            break
-    return out
+            return out, ''
+    return out, str((after or {}).get('a') or '')
 
 
 def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
@@ -275,21 +281,20 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
         'top': {'top_hits': {'size': 1, '_source': ['agent.name', 'package.version', 'package.type',
                                                      'host.os.full', 'host.os.platform']}},
     }
-    rows = _composite(search, {'bool': {'filter': [_FIXABLE]}}, fix_aggs)
+    rows, cut = _composite(search, {'bool': {'filter': [_FIXABLE]}}, fix_aggs)
     kev_hit = {}
     if kev:
         ids = sorted(kev)
         for i in range(0, len(ids), 4000):
             for b in _composite(search, {'bool': {'filter': [_FIXABLE, {'terms': {'vulnerability.id': ids[i:i + 4000]}}]}},
-                                {'c': {'terms': {'field': 'vulnerability.id', 'size': 50}}}):
+                                {'c': {'terms': {'field': 'vulnerability.id', 'size': 50}}})[0]:
                 k = (b['key']['a'], b['key']['p'])
                 kev_hit.setdefault(k, set()).update(x['key'] for x in (b.get('c') or {}).get('buckets') or [])
     nofix = search(INDEX, {'size': 0, 'track_total_hits': True,
                            'query': {'bool': {'must_not': [_FIXABLE]}},
                            'aggs': {'n': {'cardinality': {'field': 'vulnerability.id'}},
                                     'a': {'cardinality': {'field': 'agent.id'}}}})
-    reporting = search(INDEX, {'size': 0, 'aggs': {'a': {'terms': {'field': 'agent.id', 'size': 5000}}}})
-    agents_reporting = sorted(b['key'] for b in ((reporting.get('aggregations') or {}).get('a') or {}).get('buckets') or [])
+    agents_reporting = sorted(str(b['key']['a']) for b in _composite(search, {'bool': {'filter': []}}, {}, (('a', 'agent.id'),))[0])
 
     exposed = [str(x) for x in exposed or ()]
     groups = {}
@@ -304,7 +309,7 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
             return True
         return any(g in exposed for g in groups.get(agent_name) or ())
 
-    open_ports = listening(search) if rows else {}
+    open_ports = listening(search, len(agents_reporting)) if rows else {}
     items = []
     for b in rows:
         aid, pkg = b['key']['a'], b['key']['p']
@@ -332,7 +337,7 @@ def collect(search=None, kev=frozenset(), exposed=(), groups_of=None) -> dict:
         })
     items.sort(key=lambda i: (i['priority'], -(i['score'] or 0), -len(i['kev']), i['agent'], i['package']))
     na = nofix.get('aggregations') or {}
-    return {'items': items, 'agents_reporting': agents_reporting,
+    return {'items': items, 'agents_reporting': agents_reporting, 'cut': cut,
             'nofix': {'rows': int(((nofix.get('hits') or {}).get('total') or {}).get('value') or 0),
                       'cves': int((na.get('n') or {}).get('value') or 0),
                       'agents': int((na.get('a') or {}).get('value') or 0)}}
@@ -346,13 +351,27 @@ def _db():
                 'package TEXT, state TEXT, priority INTEGER, data TEXT, first_seen REAL, last_seen REAL, '
                 'closed_at REAL)')
     con.execute('CREATE TABLE IF NOT EXISTS patch_meta (k TEXT PRIMARY KEY, v TEXT)')
+    if 'score' not in {r[1] for r in con.execute('PRAGMA table_info(patch_item)')}:
+        # 1.74.0: what the page sorts and filters by, so it need not read every item for that
+        for c in _FLAGS:
+            con.execute('ALTER TABLE patch_item ADD COLUMN %s REAL' % c)
+        for key, data in con.execute('SELECT key, data FROM patch_item').fetchall():
+            con.execute('UPDATE patch_item SET %s WHERE key=?' % ', '.join(c + '=?' for c in _FLAGS), _flags(json.loads(data)) + (key,))
+        con.commit()
     return con
+
+
+_FLAGS = ('score', 'kev', 'exposed', 'listens', 'esm')
+
+
+def _flags(i: dict) -> tuple:
+    return (float(i.get('score') or 0), int(bool(i.get('kev'))), int(bool(i.get('exposed'))), int(bool(i.get('ports'))), int(bool(i.get('esm'))))
 
 
 def store(plan: dict, now: float | None = None, source: str = '') -> dict:
     """Write one collected plan: open items stay or are added, missing ones are fixed or gone."""
     now = now or time.time()
-    reporting = set(plan.get('agents_reporting') or [])
+    reporting, cut = set(plan.get('agents_reporting') or []), plan.get('cut') or ''
     seen = {i['key']: i for i in plan.get('items') or []}
     added = fixed = gone = reopened = 0
     con = _db()
@@ -362,18 +381,19 @@ def store(plan: dict, now: float | None = None, source: str = '') -> dict:
             r = rows.get(key)
             data = json.dumps(i, ensure_ascii=False)
             if r is None:
-                con.execute('INSERT INTO patch_item VALUES (?,?,?,?,?,?,?,?,?,NULL)',
-                            (key, i['agent_id'], i['agent'], i['package'], 'open', i['priority'], data, now, now))
+                con.execute('INSERT INTO patch_item (key, agent_id, agent, package, state, priority, data, first_seen, last_seen, score, kev, exposed, listens, esm) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                            (key, i['agent_id'], i['agent'], i['package'], 'open', i['priority'], data, now, now) + _flags(i))
                 added += 1
             elif r[2] == 'open':
-                con.execute('UPDATE patch_item SET agent=?, priority=?, data=?, last_seen=? WHERE key=?',
-                            (i['agent'], i['priority'], data, now, key))
+                con.execute('UPDATE patch_item SET agent=?, priority=?, data=?, last_seen=?, score=?, kev=?, exposed=?, listens=?, esm=? WHERE key=?',
+                            (i['agent'], i['priority'], data, now) + _flags(i) + (key,))
             else:                                   # fixed or gone earlier, vulnerable again: a new item
                 con.execute('UPDATE patch_item SET agent=?, state=?, priority=?, data=?, first_seen=?, last_seen=?, '
-                            'closed_at=NULL WHERE key=?', (i['agent'], 'open', i['priority'], data, now, now, key))
+                            'closed_at=NULL, score=?, kev=?, exposed=?, listens=?, esm=? WHERE key=?',
+                            (i['agent'], 'open', i['priority'], data, now, now) + _flags(i) + (key,))
                 reopened += 1
         for key, r in rows.items():
-            if r[2] == 'open' and key not in seen:
+            if r[2] == 'open' and key not in seen and not (cut and str(r[1]) >= cut):       # not read is not updated
                 state = 'fixed' if r[1] in reporting else 'gone'
                 con.execute('UPDATE patch_item SET state=?, closed_at=? WHERE key=?', (state, now, key))
                 if state == 'fixed':
@@ -381,7 +401,7 @@ def store(plan: dict, now: float | None = None, source: str = '') -> dict:
                 else:
                     gone += 1
         meta = {'refreshed': now, 'nofix': plan.get('nofix') or {}, 'source': source,
-                'agents_reporting': len(reporting), 'kev_source': plan.get('kev_source') or ''}
+                'agents_reporting': len(reporting), 'cut': cut, 'kev_source': plan.get('kev_source') or ''}
         con.execute('INSERT OR REPLACE INTO patch_meta VALUES (?,?)', ('last', json.dumps(meta)))
         con.commit()
     finally:
@@ -412,46 +432,81 @@ def meta() -> dict:
         return {}
 
 
-def items(states=('open',), closed_days: int = 30) -> list:
-    since = time.time() - closed_days * 86400
+def select(settings: dict | None = None, now: float | None = None, limit: int | None = None, names=None, **want) -> tuple:
+    """(how many open items match, the first `limit` of them), in the order to update them. `names`: only these
+    agents. want: priorities, kev, overdue, exposed, listens, esm, agent (name or ID), package (its beginning),
+    q (part of an agent's or package's name)."""
+    settings = settings if settings is not None else ai_store.load_settings()
+    now, days = now or time.time(), sla(settings)
+    # overdue: first seen longer ago than the days of its priority
+    late = '(first_seen < CASE priority WHEN 1 THEN %.3f WHEN 2 THEN %.3f WHEN 3 THEN %.3f ELSE %.3f END)' % tuple(
+        now - days[p] * 86400 for p in ('1', '2', '3', '4'))
+    where, args = ["state='open'"], []
+    if want.get('priorities'):
+        where.append('priority IN (%s)' % ','.join(str(int(p)) for p in want['priorities']))
+    where += [c for c in ('kev', 'exposed', 'listens', 'esm') if want.get(c)]
+    if want.get('overdue'):
+        where.append(late)
+    if want.get('agent'):
+        where.append('(agent=? OR agent_id=?)')
+        args += [want['agent']] * 2
+    if want.get('package'):
+        where.append('instr(lower(package), ?)=1')
+        args.append(want['package'].lower())
+    if want.get('q'):
+        where.append('(instr(lower(agent), ?) OR instr(lower(package), ?) OR agent_id=?)')
+        args += [want['q'].lower()] * 2 + [want['q']]
     con = _db()
     try:
-        rows = con.execute('SELECT key, state, data, first_seen, last_seen, closed_at FROM patch_item').fetchall()
+        if names is not None:
+            con.create_function('mine', 1, lambda a: a in names)
+            where.append('mine(agent)')
+        sql = ' FROM patch_item WHERE ' + ' AND '.join(where)
+        n = con.execute('SELECT COUNT(*)' + sql, args).fetchone()[0]
+        rows = con.execute('SELECT data, first_seen, last_seen, %s%s ORDER BY priority, %s DESC, score DESC, agent, package LIMIT ?' % (late, sql, late),
+                           args + [-1 if limit is None else limit]).fetchall()
     finally:
         con.close()
     out = []
-    for key, state, data, first, last, closed in rows:
-        if state not in states:
-            continue
-        if state != 'open' and (closed or 0) < since:
-            continue
-        try:
-            d = json.loads(data)
-        except ValueError:
-            continue
-        d.update(state=state, first_seen=first, last_seen=last, closed_at=closed)
-        out.append(d)
-    return out
+    for data, first, last, over in rows:
+        i = json.loads(data)
+        i.update(state='open', first_seen=first, last_seen=last, closed_at=None, due=(first or now) + days[str(i['priority'])] * 86400, overdue=bool(over))
+        out.append(i)
+    return n, out
 
 
-def view(settings: dict | None = None, now: float | None = None) -> dict:
-    """The plan as stored: open items with due dates, recently fixed ones, and the figures on top."""
+def urgent_agents() -> list:
+    """The agent of every open item of priority 1, once per item."""
+    con = _db()
+    try:
+        return [r[0] for r in con.execute("SELECT agent FROM patch_item WHERE state='open' AND priority=1")]
+    finally:
+        con.close()
+
+
+def view(settings: dict | None = None, now: float | None = None, limit: int | None = None, names=None, **want) -> dict:
+    """The plan as stored: open items with due dates, recently fixed ones, and the figures on top. The figures
+    are of the whole plan; limit, names and want (see select) are about the items."""
     settings = settings if settings is not None else ai_store.load_settings()
     now = now or time.time()
     days = sla(settings)
-    rows = items(('open',))
-    for i in rows:
-        due = (i.get('first_seen') or now) + days[str(i['priority'])] * 86400
-        i['due'] = due
-        i['overdue'] = now > due
-    rows.sort(key=lambda i: (i['priority'], not i['overdue'], -(i.get('score') or 0), i['agent'], i['package']))
-    closed = sorted(items(('fixed', 'gone')), key=lambda i: -(i.get('closed_at') or 0))
-    by_p = {str(p): sum(1 for i in rows if i['priority'] == p) for p in (1, 2, 3, 4)}
+    matching, rows = select(settings, now, limit, names, **want)
+    con = _db()
+    try:
+        by_p = {str(p): 0 for p in (1, 2, 3, 4)}
+        by_p.update((str(p), n) for p, n in con.execute("SELECT priority, COUNT(*) FROM patch_item WHERE state='open' GROUP BY priority"))
+        agents, kev = con.execute("SELECT COUNT(DISTINCT agent_id), SUM(kev) FROM patch_item WHERE state='open'").fetchone()
+        since = now - 30 * 86400
+        fixed = con.execute("SELECT COUNT(*) FROM patch_item WHERE state='fixed' AND closed_at>=?", (since,)).fetchone()[0]
+        closed = [dict(json.loads(d), state=st, first_seen=a, last_seen=b, closed_at=c) for d, st, a, b, c in con.execute(
+            "SELECT data, state, first_seen, last_seen, closed_at FROM patch_item WHERE state IN ('fixed', 'gone') AND closed_at>=? "
+            'ORDER BY closed_at DESC LIMIT 300', (since,))]
+    finally:
+        con.close()
     return {'meta': meta(), 'sla': days, 'exposed': exposure(settings),
-            'summary': {'open': len(rows), 'by_priority': by_p, 'overdue': sum(1 for i in rows if i['overdue']),
-                        'agents': len({i['agent_id'] for i in rows}), 'kev': sum(1 for i in rows if i['kev']),
-                        'fixed_30d': sum(1 for i in closed if i['state'] == 'fixed')},
-            'items': rows, 'closed': closed[:300]}
+            'summary': {'open': sum(by_p.values()), 'by_priority': by_p, 'overdue': select(settings, now, 0, overdue=True)[0],
+                        'agents': agents, 'kev': int(kev or 0), 'fixed_30d': fixed},
+            'items': rows, 'matching': matching, 'closed': closed}
 
 
 def stale(max_age: float = FRESH_SECONDS, now: float | None = None) -> bool:

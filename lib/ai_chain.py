@@ -40,7 +40,7 @@ PART = 0.5                      # how much of a step's points counts in a path
 EARLY = 900                     # a step may be written down a little before the login that explains it
 MAX_HOSTS = 20                  # in one path
 MAX_STEPS = 60
-MAX_AGENTS = 1000
+MAX_AGENTS = 20000
 CHUNK = 20
 KEEP_DAYS = 30
 # about the monitoring itself, not about an intruder

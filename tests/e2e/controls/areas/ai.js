@@ -23,7 +23,7 @@ module.exports = async function (h) {
     const c = document.getElementById('aiContent');
     if (!document.getElementById('aiView' + v).classList.contains('active')) return false;
     if (v === 'Settings') return !!document.getElementById('aiEnabled') && !/Loading/.test(document.getElementById('aiIndexerBox').textContent + document.getElementById('aiAuditBox').textContent + document.getElementById('aiServiceBox').textContent);
-    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning|Coverage)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
+    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning|Coverage|Customers)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
     return !!c.children.length && !/Loading/.test(c.textContent) && !c.querySelector('.spinner');
   }, view);
   const show = async view => { await h.click('#aiView' + view); await ready(view); };
@@ -37,7 +37,7 @@ module.exports = async function (h) {
       const r = await h.eval(c => api('/ai/settings', 'POST', c), settings);
       if (!r.success) throw new Error('preparation refused: ' + JSON.stringify(r).slice(0, 300));
     }
-    await h.eval(() => { aiView = 'incidents'; aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; aiCoverage = null; Object.assign(aiCovFilter, {state: '', tactic: '', q: '', sub: false, pack: false}); p5.conn = null; delete p5Typed.cv; aiIoc = null; iocText = ''; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
+    await h.eval(() => { aiView = 'incidents'; Object.assign(aiRiskFilter, {kind: '', band: '', q: ''}); aiPatch = null; aiRisk = null; aiGaps = null; aiBehavior = null; aiPaths = null; aiHunts = null; aiTuning = null; aiCoverage = null; Object.assign(aiCovFilter, {state: '', tactic: '', q: '', sub: false, pack: false}); p5.conn = null; delete p5Typed.cv; aiIoc = null; iocText = ''; Object.assign(aiTuneFilter, {state: '', q: '', kept: false}); Object.assign(aiBehFilter, {kind: '', q: '', days: 1}); aiPathFilter.all = false; Object.assign(aiHuntFilter, {q: '', all: false}); localStorage.removeItem('jtwz_ai_fold'); });
     await h.tab('ai');
     await show(view || 'Settings');
   };
@@ -1580,6 +1580,222 @@ module.exports = async function (h) {
     await set('sql', ['DELETE FROM case_decision']);
   });
 
+  await h.test('response plans', async () => {
+    const id = await firstCase();
+    const m = JSON.parse((await set('read', ['SELECT members FROM ai_case WHERE id=?', id]))[0][0])[0];
+    const plans = async () => { await h.click({in: '#aiContent', text: 'Response plans'}); await h.modalOpen(/^Response plans$/); await h.until(() => !!document.getElementById('planGrid')); };
+    const save = async () => (await h.clickApi({in: F, text: 'Save'}, /ai\/flows(\/\d+)?$/)).json;
+    const step = i => '#planSteps .plan-step:nth-child(' + (i + 1) + ')';
+    await openCase(id);
+    h.check('nothing about plans while there is none', !/Response plans/.test(await h.text(M)));
+    // the cross in the corner closes each of these dialogs, whatever was open before
+    await h.click({in: '#aiCaseMembers', sel: 'button', nth: 0});
+    await h.modalOpen(/^Blast radius$/);
+    await h.click('.modal-close'); await h.modalClosed();
+    await openCase(id);
+    // the blast radius of an agent of the case, and back
+    await h.click({in: '#aiCaseMembers', sel: 'button', nth: 0});
+    await h.modalOpen(/^Blast radius$/);
+    await h.click({in: F, text: 'Close'});
+    await h.modalOpen(new RegExp('^Case #' + id + '$'));
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    h.check('no plan and no run yet', /No plan yet/.test(await h.text(M)) && /No plan has run yet/.test(await h.text(M)));
+    // an example fills the form in, and is off
+    await h.click({in: M, text: 'Malware or web shell found'});
+    await h.modalOpen(/^New response plan$/);
+    h.equal('the example', [await h.value('#planName'), await h.value('#planOn'), await h.value('#planLevel'), await h.count('#planSteps .plan-step')], ['Malware or web shell found', false, '12', 6]);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalOpen(/^Response plans$/);
+    await h.until(() => !!document.getElementById('planGrid'));
+    await h.click({in: F, text: 'New plan'});
+    await h.modalOpen(/^New response plan$/);
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    // one of our own
+    await h.click({in: F, text: 'New plan'});
+    await h.modalOpen(/^New response plan$/);
+    allow(/ai\/flows$/, 400, 'POST');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Give the plan a name/);
+    const name = 'Plan ' + B.nasty;
+    await h.fill('#planName', name);
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Step 1: write 1 to 1000 characters/);
+    await h.fill(step(0) + ' input[type=text]', 'Look at {agents} ' + ODD);
+    await h.tick(step(0) + ' input[type=checkbox]', true);
+    for (const k of ['note', 'priority', 'owner', 'notify', 'investigate', 'block']) {
+      await h.click({in: M, text: 'Add a step'});
+      const n = await h.count('#planSteps .plan-step');
+      await h.select('#planSteps .plan-step:nth-child(' + n + ') select[aria-label="What to do"]', k);
+    }
+    await h.fill(step(1) + ' input[type=text]', 'note 1');
+    await h.select(step(2) + ' select[aria-label=Priority]', '2');
+    await h.fill(step(3) + ' input[type=text]', 'alice');
+    await h.click(step(6) + ' button[title=Remove]');
+    await h.click(step(5) + ' button[title=Remove]');
+    await h.click(step(1) + ' button[title="Move up"]');
+    await h.click(step(0) + ' button[title="Move down"]');
+    await h.click(step(1) + ' button[title="Move up"]');
+    h.equal('the first cannot go up, nor the last down', await h.eval((a, b) => [a, b].map(x => document.querySelector(x).disabled), step(0) + ' button[title="Move up"]', step(4) + ' button[title="Move down"]'), [true, true]);
+    await h.fill('#planLevel', '');
+    await h.fill('#planRules', m.rule_id + '\n1-5');
+    await h.fill('#planAgents', m.agent_name.slice(0, 3).toUpperCase() + '*\n');
+    await h.fill('#planWords', '');
+    await h.tick('#planAgain', false);
+    await h.click({in: F, text: 'Which past cases fit?'});
+    await h.until(() => /Past cases that fit/.test(document.getElementById('planTry').innerText));
+    h.check('the case of the incidents is among them', (await h.text('#planTry')).includes('#' + id));
+    await h.fill('#planRules', '9-1');
+    allow(/flows\/preview/, 400, 'POST');
+    await h.click({in: F, text: 'Which past cases fit?'});
+    await h.until(() => /a rule ID or a range/.test(document.getElementById('planTry').innerText));
+    await h.fill('#planRules', m.rule_id);
+    const sent = await save();
+    h.equal('what is sent', [sent.name, sent.enabled, sent.reopened, sent.cond, sent.steps.map(s => s.do)], [name, true, false, {level: 0, rules: [m.rule_id], agents: [m.agent_name.slice(0, 3).toUpperCase() + '*'], words: []}, ['note', 'task', 'priority', 'owner', 'notify']]);
+    await h.modalOpen(/^Response plans$/);
+    await h.until(() => document.querySelectorAll('#planGrid tbody tr').length === 1);
+    h.check('the list', (await h.text('#planGrid')).includes(name) && /On/.test(await h.text('#planGrid')) && (await h.text('#planGrid')).includes(m.rule_id));
+    await xss('the plans');
+    await h.click({in: '#planGrid', text: 'Edit'});
+    await h.modalOpen(/^Edit the response plan$/);
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    // changed by someone else meanwhile
+    await h.click({in: '#planGrid', text: 'Edit'});
+    await h.modalOpen(/^Edit the response plan$/);
+    await set('sql', ['UPDATE flow SET updated=updated+5']);
+    allow(/ai\/flows\/\d+$/, 409, 'PUT');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Someone else changed this plan/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalOpen(/^Response plans$/);
+    await h.until(() => !!document.getElementById('planGrid'));
+    await h.click({in: '#planGrid', text: 'Edit'});
+    await h.modalOpen(/^Edit the response plan$/);
+    await h.tick('#planOn', false);
+    await save();
+    await h.modalOpen(/^Response plans$/);
+    await h.until(() => /Off/.test((document.querySelector('#planGrid tbody') || {}).innerText || ''));
+    // a second one, to sort
+    await set('sql', ["INSERT INTO flow (name, enabled, since, reopened, cond, steps, updated, by) VALUES ('Another', 1, 9e12, 0, '{\"level\":16,\"rules\":[],\"agents\":[],\"words\":[\"a\"]}', '[{\"do\":\"block\"}]', 5, 'bob')"]);
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    await sorts('planGrid', ['Plan', 'Status', 'Changed']);
+    await sorts('planGrid', ['Steps'], Number);
+    await h.click('.modal-close'); await h.modalClosed();
+    // on the case
+    await openCase(id);
+    await h.select('#casePlan', String((await set('read', ['SELECT id FROM flow WHERE name=?', name]))[0][0]));
+    await h.click({in: M, text: 'Run this plan now'});
+    h.check('it asks first, as text', (await h.confirm(false)).includes(name));
+    await h.modalOpen(new RegExp('^Case #' + id + '$'));
+    await h.until(() => !!document.getElementById('casePlan'));
+    await h.select('#casePlan', String((await set('read', ['SELECT id FROM flow WHERE name=?', name]))[0][0]));
+    await h.click({in: M, text: 'Run this plan now'});
+    await h.confirm(true);
+    await h.modalOpen(new RegExp('^Case #' + id + '$'));
+    await h.until(() => !!document.getElementById('casePlanRuns'));
+    const t = await h.text(M);
+    h.check('what it did', /note 1/.test(t) && t.includes('Look at ') && t.includes(ODD) && /no notification channel is on/.test(await h.text('#casePlanRuns')) && await h.value('#caseOwner') === 'alice', t.slice(0, 1500));
+    await xss('a plan in the case');
+    await set('sql', ["INSERT INTO flow_run (ts, flow_id, name, case_id, opened, by, results) VALUES (5, 1, 'Another', ?, 0, 'plan', '[{\"do\":\"block\",\"result\":\"failed: x\"}]')", id]);
+    await h.click('.modal-close'); await h.modalClosed();
+    await openCase(id);
+    await sorts('casePlanRuns', ['Time', 'Plan', 'Run by']);
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    await sorts('planRuns', ['Time', 'Plan', 'Run by']);
+    await h.click({in: '#planRuns thead', sel: 'th', text: 'Case'});
+    await h.click({in: '#planRuns', sel: 'button', nth: 0});
+    await h.modalOpen(new RegExp('^Case #' + id + '$'));
+    await h.click('.modal-close'); await h.modalClosed();
+    await plans();
+    await h.click({in: '#planGrid', sel: 'button[title=Delete]', nth: 0});
+    await h.confirm(false);
+    await h.modalOpen(/^Response plans$/);
+    for (const left of [1, 0]) {
+      await h.until(() => !!document.querySelector('#planGrid button[title=Delete]'));
+      await h.click({in: '#planGrid', sel: 'button[title=Delete]', nth: 0});
+      await h.confirm(true);
+      await h.modalOpen(/^Response plans$/);
+      await h.until(n => document.querySelectorAll('#planGrid button[title=Delete]').length === n && !document.querySelector('#planBox .spinner'), left);
+    }
+    await h.click('.modal-close'); await h.modalClosed();
+    await fault('GET /api/ai/flows', 500, 'Broken ' + ODD);
+    allow(/ai\/flows/, 500, 'GET');
+    await h.click({in: '#aiContent', text: 'Response plans'});
+    await h.modalOpen(/^Response plans$/);
+    await h.until(() => /Broken/.test(document.getElementById('planBox').innerText));
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+  });
+
+  await h.test('evaluating a model', async () => {
+    const EVAL = /POST \/api\/ai\/eval$/, LIST = /GET \/api\/ai\/eval$/;
+    await begin({llm_servers: [MAIN, {name: 'Small', url: B.base + '/nasty/v1', model: 'm ' + B.nasty}], default_llm: 'Main', enabled: true});
+    await h.eval(() => fetch('/api/ai/eval'));
+    await set('sql', ['DELETE FROM model_eval']);
+    const open = async () => { await h.click(inSec('llm', 'Evaluate a model')); await h.modalOpen(/^Evaluate a model$/); await h.until(() => /Compared with what people decided/.test(document.getElementById('evalOut').textContent)); };
+    const ended = n => h.until(k => !document.getElementById('evalStart').disabled && (document.querySelectorAll('#evalGrid tbody tr').length === k), n);
+    await open();
+    h.check('nothing yet', /No case that was analysed/.test(await h.text('#evalAgree')) && !(await h.count('#evalGrid')));
+    h.equal('the default server is chosen', await h.value('#evalServer'), 'Main');
+    // a model that answers "benign" to everything misses the attacks
+    await state({llm: {wait: 0.4, answer: {verdict: 'benign', summary: 'Harmless ' + B.nasty + ', see 203.0.113.250'}}});
+    const q = await h.clickApi('#evalStart', EVAL);
+    h.equal('what is sent', q.json, {server: 'Main', lang: 'en'});
+    h.check('no second start meanwhile', await h.eval(() => document.getElementById('evalStart').disabled));
+    await h.until(() => document.querySelectorAll('#evalGrid tbody td').length > 3);
+    h.check('it shows where it is', /Running/.test(await h.text(M)), await h.text(M));
+    await ended(12);
+    let t = await h.text(M);
+    h.check('the figures', /Done\s*12 \/ 12/.test(t) && /Missed attacks\s*7/.test(t) && /Answers with invented addresses\s*12/.test(t) && t.includes('Harmless ' + B.nasty), t.slice(0, 1200));
+    await xss('an evaluation');
+    await sorts('evalGrid', ['Incident', 'Right answer', 'Verdict', 'Result', 'Time']);
+    // stopped by hand, with the other server
+    await h.select('#evalServer', 'Small');
+    await state({llm: {wait: 1, answer: {verdict: 'malicious'}}});
+    await h.clickApi('#evalStart', EVAL);
+    await h.click({in: '#evalOut', text: 'Stop'});
+    await h.toast(/It stops after the question it is at/);
+    await h.until(() => /Stopped/.test(document.querySelector('#evalOut .ai-kv').textContent) && !document.getElementById('evalStart').disabled);
+    await sorts('evalList', ['Time', 'Model', 'Right', 'Missed attacks', 'Time per question (median)']);
+    const n = await h.eval(() => [...document.querySelectorAll('#evalList tbody tr')].findIndex(r => /mock-large/.test(r.textContent)) + 1);
+    await h.click({in: `#evalList tbody tr:nth-child(${n})`, text: 'Details'});
+    await h.until(() => /mock-large/.test(document.querySelector('#evalOut .pack-h').textContent));
+    // compared with people
+    const id = await set('case', ['A closed one', 10, 'alice', '', 'test']);
+    await set('sql', ["INSERT INTO analysis (ts, rule_id, agent_id, status, verdict, model) VALUES (?, '5763', '001', 'done', 'benign', ?)", Date.now() / 1000 - 3600, 'm ' + B.nasty]);
+    await set('sql', ['INSERT INTO case_decision (case_id, ts, by, resolution, reason, title, members, entities) VALUES (?,?,?,?,?,?,?,?)', id, Date.now() / 1000, 'alice', 'true_positive', 'x', 't', '[{"rule_id": "5763", "agent_id": "001"}]', '[]']);
+    await h.click({in: F, text: 'Close'}); await h.modalClosed();
+    await open();
+    h.equal('one missed', await h.eval(() => [...document.querySelectorAll('#evalAgree tbody td')].slice(1).map(c => c.innerText)), ['1', '0', '1', '0', '0']);
+    for (const [rule, verdict, result] of [['1', 'malicious', 'true_positive'], ['2', 'malicious', 'authorised'], ['3', 'unclear', 'false_positive']]) {   // a second model
+      await set('sql', ["INSERT INTO analysis (ts, rule_id, agent_id, status, verdict, model) VALUES (?, ?, '002', 'done', ?, 'a model')", Date.now() / 1000 - 3600, rule, verdict]);
+      await set('sql', ['INSERT INTO case_decision (case_id, ts, by, resolution, reason, title, members, entities) VALUES (?,?,?,?,?,?,?,?)', id, Date.now() / 1000, 'alice', result, 'x', 't', JSON.stringify([{rule_id: rule, agent_id: '002'}]), '[]']);
+    }
+    await h.click({in: F, text: 'Close'}); await h.modalClosed();
+    await open();
+    await h.until(() => document.querySelectorAll('#evalAgree tbody tr').length === 2);
+    await sorts('evalAgree', ['Model', 'Compared', 'Same', 'Missed attacks', 'False alarms', 'Unclear']);
+    await xss('the comparison');
+    // refusals
+    await h.eval(c => api('/ai/settings', 'POST', c), {daily_tokens: 10});
+    allow(/ai\/eval$/, 429, 'POST');
+    await h.clickApi('#evalStart', EVAL);
+    await h.toast(/token limit is used up/);
+    h.check('it can be started again', !(await h.eval(() => document.getElementById('evalStart').disabled)));
+    await h.click({in: F, text: 'Close'}); await h.modalClosed();
+    await fault('GET /api/ai/eval', 500, 'Broken ' + ODD);
+    allow(/ai\/eval$/, 500, 'GET');
+    await h.click(inSec('llm', 'Evaluate a model'));
+    await h.until(() => /Broken/.test((document.getElementById('evalOut') || {}).textContent || ''));
+    await h.click({in: F, text: 'Close'}); await h.modalClosed();
+    await h.eval(c => api('/ai/settings', 'POST', c), {daily_tokens: 0});
+    await state({llm: {}});
+  });
+
   await h.test('working a case', async () => {
     await begin(ON, 'Incidents');
     // a new one by hand
@@ -1754,6 +1970,236 @@ module.exports = async function (h) {
     await h.click({in: F, text: 'Ask the AI chat'});
     await h.modalClosed();
     await h.until(() => [...document.querySelectorAll('textarea, .ai-user, .aic')].some(x => /risk score of|風險分數/.test(x.value || x.textContent)));
+  });
+
+  await h.test('blast radius', async () => {
+    const open = async () => { await h.click({in: '#riskGrid', text: 'Details'}); await h.modalOpen(/^web-01$/); await h.click({in: F, text: 'Blast radius'}); await h.modalOpen(/^Blast radius$/); await h.until(() => !document.querySelector('#blastOut .spinner')); };
+    const close = async () => { await h.click({in: F, text: 'Close'}); await h.modalOpen(/^web-01$/); await h.click({in: F, text: 'Close'}); await h.modalClosed(); };
+    const out = () => h.text('#blastOut');
+    await begin(ON);
+    await set('soc');
+    await show('Risk');
+    await h.fill('#riskSearch', 'web-01');
+    await open();
+    h.check('the host is named', /web-01/.test(await h.text('#blastBox')));
+    h.check('accounts and hosts from the logins', /Accounts that signed in to it/.test(await out()) && /Hosts reached from it/.test(await out()) && /10\.0\.1\.11/.test(await out()), await out());
+    const grid = id => h.eval(g => [...document.querySelectorAll('#' + g + ' tbody tr')].map(r => [...r.children].map(c => c.innerText.trim())), id);
+    const deploy = (await grid('blastAccounts')).find(r => r[0] === 'deploy') || [];
+    h.check('one account: how often, from where, and where else', deploy[1] === '14' && /203\.0\.113\.10/.test(deploy[2]) && /198\.51\.100\.200/.test(deploy[2]) && deploy[3] === 'db-01', JSON.stringify(deploy));
+    h.equal('the host reached from it', (await grid('blastReached')).map(r => r.slice(0, 3)), [['db-01', 'deploy', '1']]);
+    h.check('hostile account names are text', (await out()).includes(B.nasty));
+    h.check('without jt-ipam it says so', /Not connected\. With jt-ipam/.test(await out()));
+    await xss('the blast radius');
+    await close();
+    // the connection
+    await show('Settings');
+    allow(/blast\/test/, 400, 'POST');
+    await h.click(chatBtn('Test jt-ipam'));
+    await result('aiIpamResult', /Save the address and API token first/);
+    await h.tick('#aiIpamOn', true);
+    const save = {in: '#aiIpamSec', text: 'Save'};
+    await refused(save, /Give the jt-ipam address and API token/);
+    await h.fill('#aiIpamUrl', B.base + '/ipam');
+    await h.fill('#aiIpamKey', 'jt_Secret-1');
+    await h.fill('#aiIpamFp', 'AB:CD');
+    await refused(save, /SHA-256 fingerprint/);
+    await h.fill('#aiIpamFp', '');
+    await h.tick('#aiIpamVerify', false);
+    h.equal('what is sent', await saved(save), {ipam: {enabled: true, url: B.base + '/ipam', api_key: 'jt_Secret-1', fingerprint: '', verify_ssl: false}});
+    h.check('the token does not come back', !(JSON.stringify(await h.eval(() => api('/ai/settings'))) + await h.value('#aiIpamKey') + JSON.stringify(await h.eval(() => api('/ai/audit')))).includes('jt_Secret-1'));
+    h.equal('what is shown', await vals('aiIpamOn', 'aiIpamUrl', 'aiIpamVerify'), [true, B.base + '/ipam', false]);
+    await set('seen', 'got');
+    await h.click(chatBtn('Test jt-ipam'));
+    await result('aiIpamResult', /^OK$/);
+    h.check('the token goes as a bearer token', (await set('seen', 'got')).some(k => k.to === 'ipam' && k.key === 'Bearer jt_Secret-1'));
+    await state({http_fail: {ipam: {status: 401, message: 'no ' + ODD}}});
+    await h.click(chatBtn('Test jt-ipam'));
+    await result('aiIpamResult', /401|refused/);
+    // with it
+    await show('Risk');
+    await h.fill('#riskSearch', 'web-01');
+    await open();
+    h.check('a refusal does not hide the logins', /401|refused/.test(await out()) && /Hosts reached from it/.test(await out()), await out());
+    await close();
+    await state({http_fail: {}});
+    await open();
+    const t = await out();
+    h.check('what jt-ipam knows', /shop\.example\.com/.test(t) && /www\.example\.com/.test(t) && !/in-addr/.test(t) && /node-1/.test(t) && /web_servers/.test(t) && /web team/.test(t) && t.includes('Shop ' + B.nasty), t);
+    h.check('opened ports, not the closed one', /443 \/ tcp/.test(t) && /8000-8010 \/ tcp/.test(t) && /Anywhere/.test(t) && /198\.51\.100\.4/.test(t) && !/21 \/ tcp/.test(t), t);
+    await xss('the answer of jt-ipam');
+    await sorts('blastOpen', ['Name', 'Allowed from', 'Firewall']);
+    await sorts('blastOpen', ['Port'], x => parseInt(x, 10));
+    await sorts('blastAccounts', ['Account', 'Last login']);
+    await sorts('blastAccounts', ['Logins'], Number);
+    for (const c of ['From', 'Also used on']) await h.click({in: '#blastAccounts thead', sel: 'th', text: c});
+    for (const c of ['Host', 'Accounts', 'Logins', 'Last login']) await h.click({in: '#blastReached thead', sel: 'th', text: c});
+    h.check('sorting keeps the rows', (await grid('blastReached')).length === 1 && (await grid('blastAccounts')).length >= 3);
+    await state({ipam_all: false});
+    await close();
+    await open();
+    h.check('a token that may not read everything', /opened ports and firewall rules are missing/.test(await out()) && !/443 \/ tcp/.test(await out()));
+    await state({ipam_all: true});
+    await close();
+    await fault('GET /api/soc/blast', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/blast/, 502, 'GET');
+    await open();
+    h.check('a failure is said as text', (await out()).includes('Indexer gone ' + ODD));
+    await close();
+  });
+
+  await h.test('large site', async () => {
+    // a rule on more agents than the list shows
+    await begin(ON, 'Incidents');
+    await set('crowd', {agents: 120});
+    await h.click({in: '#ai-panel', text: 'Refresh'});
+    await h.until(() => document.querySelectorAll('#aiIncTable tbody tr').length >= 50);
+    const note = await h.text('#aiIncBox .alert-warning');
+    h.check('says how many are not listed', /^Only the \d+ most serious of 1\d\d incidents are listed/.test(note || ''), note);
+    h.check('and on how many agents the rule is', /one of 120 agents/.test(await h.text('#aiIncBox')));
+    h.check('the count is of all', /\/ 1\d\d$/.test(await h.text('#aiIncCount')), await h.text('#aiIncCount'));
+    // all of them are in one case
+    await h.click({in: '#aiContent', text: 'Group again now'});
+    await h.until(() => /\+117/.test(document.getElementById('aiCaseBox').innerText));
+    const members = await set('read', ["SELECT members FROM ai_case WHERE title LIKE '%Brute force on many hosts%'"]);
+    h.equal('no host is missing in the case', new Set(JSON.parse(members[0][0]).map(m => m.agent_id).filter(x => Number(x) >= 500)).size, 120);
+    // a patch plan longer than what is sent at once: the server filters
+    await begin(ON, 'Risk');
+    await set('patch_plan', {days: 30});
+    const all = (await set('read', ["SELECT COUNT(*) FROM patch_item WHERE state='open'"]))[0][0];
+    await set('page_rows', 2);
+    await h.eval(() => { aiPatch = null; aiPatchFilter.p = ''; aiPatchFilter.q = ''; });
+    await show('Patch');
+    const rows = () => h.eval(() => [...document.querySelectorAll('#aiPatchGrid tbody tr')].map(r => r.children[3].innerText.trim()));
+    h.equal('the first rows only', (await rows()).length, 2);
+    h.check('the figures are of the whole plan', (await h.text('#aiContent')).includes(all + ' packages'), all);
+    const from = h.mark();
+    await h.fill('#ppSearch', 'curl');
+    const asked = await h.api(/GET \/api\/ai\/patch\?q=curl/, from);
+    h.equal('asks the server', asked.status, 200);
+    await h.until(() => document.querySelectorAll('#aiPatchGrid tbody tr').length === 1);
+    h.check('a row that was not sent before', /curl/.test((await rows())[0]), await rows());
+    h.equal('the search keeps the focus and its text', await h.eval(() => [document.activeElement.id, document.activeElement.value]), ['ppSearch', 'curl']);
+    await fault('GET /api/ai/patch', 502, 'Plan gone ' + ODD);
+    allow(/ai\/patch/, 502, 'GET');
+    await h.fill('#ppSearch', 'curlx');
+    await h.toast(/Plan gone/);
+    await h.fill('#ppSearch', '');
+    await h.until(() => document.querySelectorAll('#aiPatchGrid tbody tr').length === 2);
+    await h.downloads();
+    await h.click({in: '#aiContent', text: 'Export CSV'});
+    await h.until(n => window.__e2e.downloads.length > 0, 0);
+    const f = (await h.downloads()).slice(-1)[0];
+    h.equal('the file has all of them', f.text.split('\n').length - 1, all);
+    await fault('GET /api/ai/patch', 502, 'Plan gone ' + ODD);
+    await h.click({in: '#aiContent', text: 'Export CSV'});
+    await h.toast(/Plan gone/);
+    // a plan that could not be read to its end
+    const meta = JSON.parse((await set('read', ["SELECT v FROM patch_meta WHERE k='last'"]))[0][0]);
+    await set('sql', ["UPDATE patch_meta SET v=? WHERE k='last'", JSON.stringify(Object.assign(meta, {cut: '900'}))]);
+    await h.click({in: '#ai-panel', text: 'Refresh'});
+    await h.until(() => /The plan is not complete/.test((document.getElementById('ppGrid') || {}).innerText || ''));
+    await set('reset');
+  });
+
+  await h.test('customers', async () => {
+    const grid = () => h.eval(() => [...document.querySelectorAll('#aiCustGrid tbody tr')].map(r => [...r.children].map(c => c.innerText.trim())));
+    const nasty = 'Acme ' + B.nasty;
+    await begin(ON, 'Customers');
+    await set('soc');
+    h.check('none yet, and what it is not', /No customer yet/.test(await h.text('#aiCustGrid')) && /It does not limit who sees what/.test(await h.text('#aiContent')));
+    await show('Risk');
+    h.equal('no selector without customers', await h.count('#aiCustSel'), 0);
+    await show('Customers');
+    await h.click({in: '#aiContent', text: 'Edit the customers'});
+    await h.modalOpen(/^Customers$/);
+    allow(/soc\/customers$/, 400, 'PUT');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Give every customer a name/);
+    await h.fill('#custName0', nasty);
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/name at least one agent group or agent/);
+    await h.fill('#custAgents0', 'WEB-*\n\n');
+    await h.click({in: M, text: 'Add a customer'});
+    await h.fill('#custName1', 'Beta');
+    await h.fill('#custGroups1', 'no-such-group');
+    await h.fill('#custAgents1', 'db-*');
+    await h.click({in: M, text: 'Add a customer'});
+    await h.fill('#custName2', 'gone');
+    await h.click({in: M, sel: 'button[title=Remove]', nth: 2});
+    h.equal('the others keep what was typed', [await h.value('#custName0'), await h.value('#custGroups1'), await h.count('.cust-row')], [nasty, 'no-such-group', 2]);
+    await h.fill('#custGroups0', '');
+    const sent = (await h.clickApi({in: F, text: 'Save'}, /soc\/customers$/)).json;
+    h.equal('what is sent', sent, {was: [], customers: [{name: nasty, groups: [], agents: ['WEB-*']}, {name: 'Beta', groups: ['no-such-group'], agents: ['db-*']}]});
+    await h.modalClosed();
+    await ready('Customers');
+    await h.until(() => document.querySelectorAll('#aiCustGrid tbody tr').length === 2);
+    const rows = await grid();
+    h.check('one row each, as text', rows[0][0] === nasty && Number(rows[0][1]) >= 1 && rows[1][0] === 'Beta', JSON.stringify(rows));
+    h.check('who belongs to nobody', /Agents that belong to nobody/.test(await h.text('#aiContent')));
+    await xss('the customers');
+    await sorts('aiCustGrid', ['Customer', 'Highest risk']);
+    for (const c of ['Agents', 'Not connected', 'Open cases', 'Past a deadline', 'Gaps, high', 'Urgent patches']) await h.click({in: '#aiCustGrid thead', sel: 'th', text: c});
+    h.equal('sorting keeps the rows', (await grid()).length, 2);
+    // someone else saved meanwhile
+    await h.click({in: '#aiContent', text: 'Edit the customers'});
+    await h.modalOpen(/^Customers$/);
+    await h.eval(() => { aiCustData.customers = []; });
+    allow(/soc\/customers$/, 409, 'PUT');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Someone else changed the customers/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    // one alone
+    await show('Risk');
+    const names = () => h.eval(() => [...document.querySelectorAll('#aiRiskGrid tbody tr')].filter(r => r.querySelector('button')).map(r => r.children[2].innerText.trim()));
+    h.check('everyone first', (await names()).includes('db-01') && (await names()).includes('web-01'));
+    await show('Customers');
+    await h.click({in: '#aiCustGrid', text: 'Show alone', nth: 0});
+    await ready('Incidents');
+    const chosen = await h.value('#aiCustSel');
+    h.check('the first row is shown alone', chosen === nasty || chosen === 'Beta', chosen);
+    await show('Risk');
+    await h.select('#aiCustSel', 'Beta');
+    await ready('Risk');
+    h.equal('only its hosts, and no accounts', await names(), ['db-01']);
+    await h.select('#aiCustSel', nasty);
+    await ready('Risk');
+    h.check('the other one', (await names()).length && (await names()).every(n => /^web-/.test(n)), JSON.stringify(await names()));
+    for (const v of ['Gaps', 'Paths', 'Patch', 'Incidents']) { await show(v); h.equal(v + ': the choice stays', await h.value('#aiCustSel'), nasty); }
+    h.check('incidents of its agents only', !/db-01/.test(await h.text('#aiIncBox')));
+    await fault('GET /api/soc/customers', 502, 'Agents gone ' + ODD);
+    allow(/soc\/customers/, 502, 'GET');
+    await h.click({in: '#ai-panel', text: 'Refresh'});
+    await h.toast(/Agents gone/);
+    await ready('Incidents');
+    h.check('nothing rather than everybody when the agents are unknown', !/web-01|db-01/.test(await h.text('#aiIncBox')));
+    await h.select('#aiCustSel', '');
+    await ready('Incidents');
+    // the report
+    await show('Customers');
+    await h.click({in: '#aiCustGrid', text: 'Report', nth: 0});
+    await h.modalOpen(/^Report$/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await h.click({in: '#aiCustGrid', text: 'Report', nth: 0});
+    await h.modalOpen(/^Report$/);
+    await h.select('#custDays', '90');
+    await h.downloads();
+    const got = (await h.clickApi({in: F, text: 'Make the report'}, /customers\/report/)).path;
+    h.check('the period is asked for', /customers\/report/.test(got) && (await set('read', ["SELECT detail FROM audit WHERE action='customer_report'"]))[0][0].includes('90'), got);
+    await h.toast(/The report was made/);
+    const f = (await h.downloads()).slice(-1)[0];
+    h.check('a file with everything in it', f && /^report-.*\.html$/.test(f.name) && /Security report/.test(f.text) && /<h2>Cases<\/h2>/.test(f.text) && /<h2>Patches<\/h2>/.test(f.text), JSON.stringify(f).slice(0, 300));
+    h.check('hostile text is text in it', !f.text.includes(B.nasty));
+    await fault('GET /api/soc/customers/report', 502, 'Indexer gone ' + ODD);
+    allow(/customers\/report/, 502, 'GET');
+    await h.click({in: F, text: 'Make the report'});
+    await h.toast(/Indexer gone/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await fault('GET /api/soc/customers', 502, 'Agents gone ' + ODD);
+    await h.click({in: '#ai-panel', text: 'Refresh'});
+    await h.until(() => /Agents gone/.test(document.getElementById('aiContent').innerText));
   });
 
   await h.test('monitoring gaps', async () => {

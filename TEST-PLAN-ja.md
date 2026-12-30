@@ -184,6 +184,18 @@ PYTHONPATH=.vendor tests/e2e/controls.sh nodes      # 1 つの範囲
 模擬の API に対するテストなので、実際のマネージャーでの動作を保証するものではありません。
 詳細は `tests/e2e/controls/README.md` を参照してください。
 
+### 負荷テスト（v1.74.0 以降）
+
+```bash
+python3 tests/load/ai_scale.py connection.json load --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json run  --agents 3000 [--major 5]
+python3 tests/load/ai_scale.py connection.json clean
+```
+
+テスト用の indexer に 3,000 台分の架空の記録を書き込み、サイト全体を読む AI 対応の各画面の時間を測ります。agent が 1 台でも漏れると失敗です。
+本番環境の indexer には絶対に使わないでください。コントロールテストの `scale` は、エージェント、グループ、統計の各タブを同じように確認します。
+どちらも架空の記録を使います。実際に数千台の agent がある環境ではまだテストしていません。
+
 ## 第 4b 層 —— ブラウザーのチェックリスト（手作業）
 
 自動テストが動かすのは Flask のルートであって DOM ではありません。以下はすべて

@@ -74,7 +74,7 @@ TEXT = {
            'd_cases': 'Open cases: {open} (new in 24 h: {new})', 'd_props': 'Responses waiting for approval: {n}',
            'd_resp': 'Responses sent in 24 h: {n} (problems: {bad})', 'd_inv': 'Investigations in 24 h: {n}',
            'd_top': 'Open cases with the highest level:',
-           'overdue': 'Cases past their deadline: {n}', 'late_take': 'nobody took it in time', 'late_close': 'not closed in time',
+           'plan': 'Response plan: {name}', 'overdue': 'Cases past their deadline: {n}', 'late_take': 'nobody took it in time', 'late_close': 'not closed in time',
            'no_owner': 'no owner', 'ioc': 'Found in past or new records: {n} indicators of a list that is searched every day', 'ioc_line': '{value}: {count} records on {hosts}'},
     'zh-TW': {'auto_block': '已自動封鎖', 'auto_block_line': '在代理程式 {agent} 封鎖 {ip}，{minutes} 分鐘後自動解除', 'proposal': '有處置等待核准', 'verdict': 'AI 分析：{verdict}',
               'block_ip': '在代理程式 {agent} 封鎖 {ip}', 'quarantine_file': '在代理程式 {agent} 隔離 {file}（{rule}）',
@@ -89,7 +89,7 @@ TEXT = {
               'd_cases': '未結案件：{open} 件（24 小時內新增 {new} 件）', 'd_props': '等待核准的處置：{n} 件',
               'd_resp': '24 小時內送出的處置：{n} 件（有問題：{bad} 件）', 'd_inv': '24 小時內的調查：{n} 件',
               'd_top': '等級最高的未結案件：',
-              'overdue': '有 {n} 件案件逾期', 'late_take': '逾時無人接手', 'late_close': '逾時未結案', 'no_owner': '尚無負責人',
+              'plan': '應變計畫：{name}', 'overdue': '有 {n} 件案件逾期', 'late_take': '逾時無人接手', 'late_close': '逾時未結案', 'no_owner': '尚無負責人',
               'ioc': '每日搜尋的清單有 {n} 個指標新出現在記錄中', 'ioc_line': '{value}：{count} 筆記錄，主機 {hosts}'},
     'ja': {'auto_block': '自動でブロックしました', 'auto_block_line': 'エージェント {agent} で {ip} をブロック（{minutes} 分後に自動解除）', 'proposal': '承認待ちの対応があります', 'verdict': 'AI 分析：{verdict}',
            'block_ip': 'エージェント {agent} で {ip} をブロック', 'quarantine_file': 'エージェント {agent} で {file}（{rule}）を隔離',
@@ -104,7 +104,7 @@ TEXT = {
            'd_cases': '未完了のケース：{open} 件（24 時間の新規 {new} 件）', 'd_props': '承認待ちの対応：{n} 件',
            'd_resp': '24 時間に送信した対応：{n} 件（問題あり：{bad} 件）', 'd_inv': '24 時間の調査：{n} 件',
            'd_top': 'レベルが最も高い未完了のケース：',
-           'overdue': '期限を過ぎたケース：{n} 件', 'late_take': '期限内に担当者が決まっていません', 'late_close': '期限内に完了していません',
+           'plan': '対応計画：{name}', 'overdue': '期限を過ぎたケース：{n} 件', 'late_take': '期限内に担当者が決まっていません', 'late_close': '期限内に完了していません',
            'no_owner': '担当者なし', 'ioc': '毎日検索しているリストの指標 {n} 件が記録に見つかりました', 'ioc_line': '{value}：記録 {count} 件、ホスト {hosts}'},
 }
 
@@ -491,6 +491,20 @@ def notify_case(settings: dict, case: dict, reopened: bool = False) -> None:
     if link:
         lines.append('%s: %s' % (t(lang, 'open'), link))
     _background(n, title, lines, 'case')
+
+
+def notify_plan(settings: dict, case: dict, plan: str, text: str) -> bool:
+    """The message of a response plan (ai_flows). False when no channel is on."""
+    n = _settings_of(settings)
+    if not _has_channel(n):
+        return False
+    lang = n.get('language') or 'en'
+    lines = ([_cap(text, 1500)] if text else []) + ['#%s %s' % (case.get('id'), _cap(case.get('title') or '', 200))]
+    link = _link(n, '?case=%s' % case.get('id'))
+    if link:
+        lines.append('%s: %s' % (t(lang, 'open'), link))
+    _background(n, t(lang, 'plan', name=plan), lines, 'plan')
+    return True
 
 
 def notify_overdue(settings: dict, cases: list) -> None:

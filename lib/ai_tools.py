@@ -842,6 +842,22 @@ def _path_row(p) -> dict:
             'first': _clock(p['first']), 'last': _clock(p['last']), 'accounts': p['accounts'], 'steps': steps}
 
 
+def t_blast(args, ctx, notes):
+    """What is in reach from one host (ai_blast): recorded logins, and jt-ipam when it is connected."""
+    from . import ai_blast
+    try:
+        d = ai_blast.compute(str(args.get('host') or ''), getattr(ctx, 'settings', None) or {})
+    except ai_blast.BlastError as e:
+        raise ToolError(str(e)[:300])
+    if not d['addresses'] and not d['accounts']:
+        notes.append('No agent with this exact name has addresses or logins: check the name with the agent list')
+    d['accounts'], d['reached'] = d['accounts'][:20], d['reached'][:20]
+    d['about'] = ('Logins recorded in the last %d days: accounts that signed in to the host, hosts reached from it, and other hosts where those accounts work '
+                  '(local_name: a name like root that exists on every host with its own password, not followed). ipam: what jt-ipam knows. '
+                  'What was not used in that time, or happens on hosts without an agent, is not seen here.' % d['days'])
+    return d
+
+
 def t_paths(args, ctx, notes):
     """The stored attack paths (ai_chain), or one traced now."""
     from . import ai_chain
@@ -1007,31 +1023,21 @@ def t_patch(args, ctx, notes):
             if not ai_patch.meta().get('refreshed'):
                 raise ToolError(str(e)[:300])
             notes.append('could not refresh, showing the plan stored earlier: %s' % str(e)[:160])
-    v = ai_patch.view(settings)
-    rows = v['items']
     agent = str(args.get('agent') or '').strip()
-    if agent:
-        rows = [i for i in rows if agent in (i['agent'], i['agent_id'])]
-        if not rows:
-            notes.append('no open item for agent %s (name or ID as the agent list shows it)' % agent[:60])
-    pkg = str(args.get('package') or '').strip().lower()
-    if pkg:
-        rows = [i for i in rows if i['package'].lower().startswith(pkg)]
-    pr = [int(x) for x in _list(args.get('priority')) if str(x).strip() in ('1', '2', '3', '4')]
-    if pr:
-        rows = [i for i in rows if i['priority'] in pr]
-    if args.get('kev_only') in (True, 'true', '1', 1):
-        rows = [i for i in rows if i['kev']]
-    if args.get('overdue_only') in (True, 'true', '1', 1):
-        rows = [i for i in rows if i['overdue']]
+    yes = lambda k: args.get(k) in (True, 'true', '1', 1)
     limit = _int(args.get('limit'), 1, 100, 30, 'limit', notes)
+    v = ai_patch.view(settings, limit=limit, agent=agent, package=str(args.get('package') or '').strip(), kev=yes('kev_only'), overdue=yes('overdue_only'),
+                      priorities=[int(x) for x in _list(args.get('priority')) if str(x).strip() in ('1', '2', '3', '4')])
+    rows = v['items']
+    if agent and not ai_patch.select(settings, limit=0, agent=agent)[0]:
+        notes.append('no open item for agent %s (name or ID as the agent list shows it)' % agent[:60])
     day = lambda t: time.strftime('%Y-%m-%d', time.localtime(t)) if t else ''
     m = v['meta']
     return {
         'refreshed': day(m.get('refreshed')) + time.strftime(' %H:%M', time.localtime(m.get('refreshed') or 0)),
         'summary': v['summary'], 'days_per_priority': v['sla'], 'exposed_agents': v['exposed'],
         'kev_source': m.get('kev_source') or 'none (no KEV list on this manager and the CVE lookup is off)',
-        'no_fix_yet': m.get('nofix') or {}, 'matching': len(rows),
+        'no_fix_yet': m.get('nofix') or {}, 'matching': v['matching'],
         'rows': [{'priority': i['priority'], 'due': day(i['due']), 'overdue': i['overdue'], 'agent': i['agent'],
                   'agent_id': i['agent_id'], 'package': i['package'], 'installed': i['version'],
                   'fixed_in': i['target'], 'cves': i['cves'], 'kev': i['kev'][:10], 'severity': i['severity'],
@@ -1432,6 +1438,10 @@ TOOLS = [
          'account behaving strangely", "was this account used from somewhere new".',
          {'name': {'type': 'string', 'description': 'Part of an account name or an address'}, 'days': dict(LIM, description='1-30: also earlier days, default 1'),
           'limit': dict(LIM, description='1-50, default 15')}, core=True),
+    Tool('blast_radius', t_blast, 'What an attacker who holds one host could reach: accounts that signed in to it, hosts reached from it, other hosts '
+         'where those accounts work, and (with jt-ipam) the names, opened ports and virtual machine of the host. Use it for "how bad is it if this '
+         'host is compromised", "which passwords have to be changed", "what else should I check".',
+         {'host': {'type': 'string', 'description': 'The agent name, exactly'}}, required=('host',)),
     Tool('attack_paths', t_paths, 'Possible attack paths over several hosts, put in order by a program: unusual alerts connected by unusual '
          'logins. With trace and kind: follow one address, account or host from login to login. Use it for "did the attacker move on", '
          '"where did this account go next", "are these alerts connected".',
