@@ -363,5 +363,52 @@
   "location": "wazuh-agent",
   "rules": [],
   "note": "the 5.0 agent start message (decoded by the standard wazuh-agent-start decoder) is not a buffer message"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"daemon\":\"wazuh-remoted\",\"event\":\"daemon_stopped\",\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134112"
+  ],
+  "from4x": "134112 L12",
+  "note": "a daemon stopped"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"reminder\",\"daemon\":\"wazuh-remoted\",\"duration\":\"24 hours\",\"event\":\"daemon_stopped\",\"hours\":24,\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134113"
+  ],
+  "from4x": "134113 L10",
+  "note": "a daemon still stopped, reminder"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"running\",\"daemon\":\"wazuh-remoted\",\"duration\":\"1 hour\",\"event\":\"daemon_back\",\"hours\":1,\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134114"
+  ],
+  "from4x": "134114 L3",
+  "note": "a daemon runs again"
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"daemon\":\"wazuh-manager-remoted\",\"event\":\"daemon_stopped\",\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"manager\"}}",
+  "location": "jt-wazuh-health",
+  "rules": [
+   "134112"
+  ],
+  "from5x": true,
+  "note": "5.x node: a daemon stopped",
+  "fields": {
+   "process.name": "wazuh-manager-remoted",
+   "event.action": "daemon-stopped",
+   "message": "wazuh-manager-remoted is not running on node manager: agents cannot connect or send events"
+  }
+ },
+ {
+  "event": "{\"jt_wazuh_health\":{\"change\":\"new\",\"daemon\":\"wazuh-manager-remoted\",\"event\":\"daemon_stopped\",\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"manager\"}}",
+  "location": "/var/log/app.json",
+  "rules": [],
+  "note": "the same JSON read from a log file is not the check"
  }
 ]

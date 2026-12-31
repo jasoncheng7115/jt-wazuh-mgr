@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""jt-wazuh-health: agents that stay offline, never connect or share a name.
+"""jt-wazuh-health: agents that stay offline, never connect or share a name, and Wazuh's own
+daemons that stopped.
 
 Wazuh raises one alert when an agent disconnects (rule 504) and then nothing, however long
 the agent stays away, and nothing is mailed. This script, run every 15 minutes on every
@@ -12,6 +13,13 @@ cluster node, reads the agent table through wazuh-db (SELECT only) and sends:
   duplicate         two or more agent IDs carry the same name (master only)    -> 134107
   error             wazuh-db could not be read                                 -> 134110
   gap               this script had not run for 2 hours or more                -> 134111
+  daemon_stopped    a Wazuh daemon of this node is not running                 -> 134112/134113
+  daemon_back       a daemon reported above runs again                         -> 134114
+
+Daemons: every node looks at its own. One that is missing is looked at again for two minutes, so a
+restart is not reported. Optional ones (maild, integratord, csyslogd, agentlessd) are reported only
+when they died (their pid file is still there), not when they are switched off. analysisd is not
+judged: this script's events go through it; jt-alert-digest watches it and mails by itself.
 
 Reminders: critical hosts every remind_hours, other hosts and duplicates once a day, errors
 every six hours. never_connected is reported once per agent.
@@ -29,13 +37,14 @@ when missing; every node reads its own copy):
     remind_hours = 24
     ignore = old-laptop, 042         never reported
     ignore_never_connected = no
+    ignore_daemons = apid            daemons that are meant to be off on this node
 
 Events are the manager's own (1:jt-wazuh-health:{json}): analysisd drops queue events that
 claim an agent's identity. The agent is named in the event's own fields.
 
 Wazuh 5.x (beta; --wazuh-path /var/wazuh-manager, found by bin/wazuh-manager-analysisd): the agent
 table comes from wazuh-db through jt5.py (installed next to this script) and has no node column,
-so the master judges every agent and a worker does nothing; the events go to the engine through
+so the master judges every agent and a worker looks at its own daemons only; the events go to the engine through
 jt5.emit_many (same location, same JSON). Settings and state keep their places under that path.
     --list     print the judgement for every agent this node handles, send nothing
     --dry-run  print the events instead of sending them, keep no state
@@ -52,14 +61,14 @@ import struct
 import sys
 import time
 
-VERSION = '1.0'
+VERSION = '1.1'
 PROG = 'jt-wazuh-health'
 LOCATION = 'jt-wazuh-health'
 CONF_NAME = 'jt-wazuh-health.conf'
 STATE_NAME = 'jt-wazuh-health.state'
 
 DEFAULTS = {'critical': [], 'critical_minutes': 30, 'offline_hours': 24, 'remind_hours': 24,
-            'ignore': [], 'ignore_never_connected': False}
+            'ignore': [], 'ignore_never_connected': False, 'ignore_daemons': []}
 LIMITS = {'critical_minutes': (5, 7 * 1440), 'offline_hours': (1, 24 * 90), 'remind_hours': (1, 24 * 30)}
 DAY = 86400
 ERROR_REMIND = 6 * 3600
@@ -68,6 +77,25 @@ GAP_SECONDS = 2 * 3600
 # the node that keeps the table (agents send one every 10 seconds; the node that serves them
 # marks them disconnected after agents_disconnection_time, 10 to 15 minutes by default).
 STALE_KEEPALIVE = 30 * 60
+# What stops working when a daemon is gone. Without analysisd (see above).
+DAEMONS = {
+    'remoted': 'agents cannot connect or send events',
+    'db': 'agent states, inventory and file integrity data are not stored',
+    'modulesd': 'vulnerability detection and the other modules do not run',
+    'clusterd': 'the cluster nodes no longer synchronise',
+    'execd': 'active responses of this node do not run',
+    'authd': 'new agents cannot register',
+    'apid': 'the Wazuh API does not answer, so the dashboard and jt-wazuh-mgr cannot log in',
+    'syscheckd': 'the files of this node are not checked',
+    'logcollector': 'the logs of this node are not collected',
+    'monitord': 'agents are not marked as disconnected and logs are not rotated',
+    'maild': 'Wazuh sends no mail',
+    'integratord': 'integrations (chat, ticket systems) receive nothing',
+    'csyslogd': 'alerts are not forwarded by syslog',
+    'agentlessd': 'agentless checks do not run',
+}
+OPTIONAL_DAEMONS = ('maild', 'integratord', 'csyslogd', 'agentlessd')
+RECHECK_EVERY, RECHECK_FOR = 15, 120
 NO_NODE = ('', 'unknown')
 ONLINE = ('active', 'pending')
 
@@ -96,6 +124,10 @@ ignore =
 #
 # yes: do not report agents that were registered and never connected.
 ignore_never_connected = no
+#
+# Wazuh daemons that are meant to be off on this node, without the wazuh- in front,
+# for example: authd, apid
+ignore_daemons =
 """
 
 
@@ -209,6 +241,13 @@ def parse_conf(text):
         key = key.lower()
         if key in ('critical', 'ignore'):
             conf[key].extend(_items(value))
+        elif key == 'ignore_daemons':
+            for name in _items(value.lower()):
+                name = re.sub(r'^wazuh-(manager-)?', '', name)
+                if name in DAEMONS:
+                    conf[key].append(name)
+                else:
+                    warnings.append('ignore_daemons: unknown daemon %s ignored' % name)
         elif key in LIMITS:
             low, high = LIMITS[key]
             if value.isdigit() and low <= int(value) <= high:
@@ -411,6 +450,119 @@ def back_event(old, key, until, how):
             'offline_since': stamp(old.get('since')), 'hours': int(gone / 3600), 'duration': duration(gone)}
 
 
+# ---------------------------------------------------------------- Wazuh's own daemons
+
+def _cmdline(proc, pid):
+    """The command line of a live process; '' for one that is gone or a zombie, None when it
+    cannot be read."""
+    try:
+        with open(os.path.join(proc, str(pid), 'cmdline'), 'rb') as fh:
+            return fh.read().replace(b'\0', b' ').decode('utf-8', 'replace').strip()
+    except (FileNotFoundError, ProcessLookupError):
+        return ''
+    except OSError:
+        return None
+
+
+def daemon_state(wazuh, full_name, proc='/proc'):
+    """'running', 'died' (its pid file is there, the process is not) or 'off'. A daemon without
+    a pid file is searched for among the processes before it is called off."""
+    # the API and the cluster daemon are Python scripts: wazuh_apid.py, wazuh_manager_clusterd.py
+    names = (os.path.join(wazuh, 'bin', full_name), full_name.replace('-', '_') + '.py')
+    run = os.path.join(wazuh, 'var', 'run')
+    pids, readable = [], True
+    try:
+        for f in os.listdir(run):
+            m = re.match(re.escape(full_name) + r'-(\d+)\.pid$', f)
+            if m:
+                pids.append(m.group(1))
+    except OSError:
+        readable = False
+    for pid in pids:
+        line = _cmdline(proc, pid)
+        if line is None or any(n in line for n in names):      # None: cannot tell, never cry wolf
+            return 'running'
+    try:
+        everyone = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return 'running'
+    for pid in everyone:
+        first = (_cmdline(proc, pid) or '').split(' ')[:3]
+        if first[0] == names[0] or any(os.path.basename(x) == names[1] and x.startswith(wazuh.rstrip('/') + '/')
+                                       for x in first):
+            return 'running'
+    if not readable:
+        return 'running'
+    return 'died' if pids else 'off'
+
+
+def config_text(wazuh, five):
+    path = '/etc/wazuh-manager/wazuh-manager.conf' if five else os.path.join(wazuh, 'etc', 'ossec.conf')
+    try:
+        with open(path, encoding='utf-8', errors='replace') as fh:
+            return re.sub(r'<!--.*?-->', '', fh.read(), flags=re.S)
+    except OSError:
+        return ''
+
+
+def expected_daemons(wazuh, conf, five, clustered):
+    """{short name: (full name, optional)} of the daemons this node should be running."""
+    prefix = 'wazuh-manager-' if five else 'wazuh-'
+    off = set(conf['ignore_daemons'])
+    if not five and not clustered:
+        off.add('clusterd')
+    if re.search(r'<auth>(?:(?!</auth>).)*<disabled>\s*yes\s*</disabled>', config_text(wazuh, five), re.S):
+        off.add('authd')
+    return {d: (prefix + d, d in OPTIONAL_DAEMONS) for d in DAEMONS
+            if d not in off and os.path.exists(os.path.join(wazuh, 'bin', prefix + d))}
+
+
+def stopped_daemons(wazuh, expected, proc='/proc'):
+    out = {}
+    for short, (full, optional) in expected.items():
+        st = daemon_state(wazuh, full, proc)
+        if st == 'died' or (st == 'off' and not optional):
+            out[short] = full
+    return out
+
+
+def confirmed_stopped(wazuh, expected, known=(), proc='/proc', wait=True):
+    """What is still missing after RECHECK_FOR seconds: a restart takes less. Daemons already
+    reported are not waited for."""
+    down = stopped_daemons(wazuh, expected, proc)
+    waited = 0
+    while wait and set(down) - set(known) and waited < RECHECK_FOR:
+        time.sleep(RECHECK_EVERY)
+        waited += RECHECK_EVERY
+        down = stopped_daemons(wazuh, expected, proc)
+    return down
+
+
+def daemon_events(down, expected, previous, conf, now):
+    """(events, new state) from {short: full name} of what is not running."""
+    events, state = [], {}
+    for short, full in sorted(down.items()):
+        old = previous.get(short)
+        base = {'event': 'daemon_stopped', 'daemon': full, 'impact': DAEMONS[short]}
+        if not old:
+            events.append(dict(base, change='new', noticed=stamp(now)))
+            state[short] = {'since': now, 'reported': now}
+            continue
+        state[short] = old
+        if now - old.get('reported', 0) >= conf['remind_hours'] * 3600:
+            gone = now - old.get('since', now)
+            events.append(dict(base, change='reminder', noticed=stamp(old.get('since')),
+                               hours=int(gone / 3600), duration=duration(gone)))
+            state[short] = dict(old, reported=now)
+    for short, old in sorted(previous.items()):
+        if short in down or short not in expected:      # ignored or removed since: dropped without a word
+            continue
+        gone = now - old.get('since', now)
+        events.append({'event': 'daemon_back', 'change': 'running', 'daemon': expected[short][0],
+                       'noticed': stamp(old.get('since')), 'hours': int(gone / 3600), 'duration': duration(gone)})
+    return events, state
+
+
 def run_checks(state, now):
     """gap: the previous run is too long ago (cron stopped, host down, script failing)."""
     last = state.get('last_run')
@@ -504,10 +656,9 @@ def main(argv=None):
     wazuh = args.wazuh_path
     quiet = args.dry_run or args.list
     jt5 = load_jt5() if is_5x(wazuh) else None
-    if jt5 is not None and not jt5.is_master():
-        # 5.x: the agent table has no node column; the master judges every agent
-        log('Wazuh 5.x worker: the master judges every agent, nothing to do here')
-        return 0
+    # 5.x: the agent table has no node column; the master judges every agent, a worker only looks
+    # at its own daemons
+    agents_too = jt5 is None or jt5.is_master()
     queue = os.path.join(wazuh, 'queue', 'sockets', 'queue')
     state_path = os.path.join(wazuh, 'var', STATE_NAME)
     now = int(time.time())
@@ -524,10 +675,20 @@ def main(argv=None):
     else:
         node, node_type = None, None      # judge every agent, duplicates included
         reporter = jt5.node_name()
-        where = '%s (5.x master)' % reporter
+        where = '%s (5.x %s)' % (reporter, 'master' if agents_too else 'worker')
     events = run_checks(state, now)
+    expected = expected_daemons(wazuh, conf, jt5 is not None, node is not None)
+    known = state.get('daemons') or {}
+    down = confirmed_stopped(wazuh, expected, known, wait=not quiet)
+    if args.list:
+        print('daemons of this node: %d expected, %s' % (
+            len(expected), 'not running: ' + ', '.join(sorted(down.values())) if down else 'all running'))
+    new_events, state['daemons'] = daemon_events(down, expected, known, conf, now)
+    events += new_events
     try:
-        if jt5 is None:
+        if not agents_too:
+            all_agents = []
+        elif jt5 is None:
             all_agents = agents(os.path.join(wazuh, 'queue', 'db', 'wdb'))
         else:
             all_agents = agent_rows(jt5.agents())
@@ -538,6 +699,9 @@ def main(argv=None):
     if all_agents is not None:
         state.pop('error', None)
         found, online = judge(all_agents, node, node_type, conf, now)
+        if args.list and not agents_too:
+            print('(node %s: the master judges the agents)' % where)
+            return 0
         if args.list:
             mine = handled(all_agents, node, node_type, now)
             for a in sorted(mine, key=lambda x: x['name']):
@@ -578,7 +742,8 @@ def main(argv=None):
         save_state(state_path, state)
     if all_agents is None:
         return 2
-    log('%d agents, %d findings, %d events' % (len(all_agents), len(state.get('findings') or {}), len(events)))
+    log('%d agents, %d findings, %d daemons down, %d events' % (
+        len(all_agents), len(state.get('findings') or {}), len(down), len(events)))
     return 0
 
 

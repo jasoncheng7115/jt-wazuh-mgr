@@ -107,6 +107,36 @@
    "note": "the script did not run for hours"
   },
   {
+   "log": "{\"jt_wazuh_health\":{\"change\":\"new\",\"daemon\":\"wazuh-remoted\",\"event\":\"daemon_stopped\",\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134112",
+   "expect_level": 12,
+   "expect_in_description": [
+    "wazuh-remoted is not running on node master-1: agents cannot connect or send events"
+   ],
+   "note": "a daemon stopped"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"change\":\"reminder\",\"daemon\":\"wazuh-remoted\",\"duration\":\"24 hours\",\"event\":\"daemon_stopped\",\"hours\":24,\"impact\":\"agents cannot connect or send events\",\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134113",
+   "expect_level": 10,
+   "expect_in_description": [
+    "wazuh-remoted is still not running on node master-1"
+   ],
+   "note": "a daemon still stopped, reminder"
+  },
+  {
+   "log": "{\"jt_wazuh_health\":{\"change\":\"running\",\"daemon\":\"wazuh-remoted\",\"duration\":\"1 hour\",\"event\":\"daemon_back\",\"hours\":1,\"noticed\":\"2026-12-31 12:07\",\"reporter\":\"master-1\"}}",
+   "location": "jt-wazuh-health",
+   "expect_rule": "134114",
+   "expect_level": 3,
+   "expect_in_description": [
+    "wazuh-remoted is running again on node master-1, reported as stopped 1 hour ago"
+   ],
+   "note": "a daemon runs again"
+  },
+  {
    "log": "{\"jt_wazuh_health\":{\"agent_id\":\"001\",\"agent_ip\":\"192.0.2.10\",\"agent_name\":\"web1\",\"change\":\"new\",\"critical\":\"yes\",\"duration\":\"45 minutes\",\"event\":\"critical_offline\",\"hours\":0,\"last_keepalive\":\"-\",\"minutes\":45,\"node\":\"master-1\",\"offline_since\":\"-\",\"reporter\":\"master-1\",\"status\":\"disconnected\"}}",
    "location": "/var/log/app/events.json",
    "expect_rule": "none",

@@ -307,6 +307,178 @@ class TestCheckHealth(unittest.TestCase):
             H.wdb_query('/nonexistent', 'global delete-agent 1')
 
 
+class DaemonTree:
+    """A Wazuh tree and a /proc made of files."""
+
+    def __init__(self, test, five=False):
+        self.dir = tempfile.mkdtemp()
+        test.addCleanup(shutil.rmtree, self.dir)
+        self.wazuh, self.proc = os.path.join(self.dir, 'ossec'), os.path.join(self.dir, 'proc')
+        self.prefix = 'wazuh-manager-' if five else 'wazuh-'
+        self.pid = 100
+        for sub in ('bin', 'etc', 'var/run'):
+            os.makedirs(os.path.join(self.wazuh, sub))
+        os.makedirs(self.proc)
+
+    def install(self, *names):
+        for n in names:
+            open(os.path.join(self.wazuh, 'bin', self.prefix + n), 'w').close()
+
+    def process(self, *argv):
+        self.pid += 1
+        os.makedirs(os.path.join(self.proc, str(self.pid)))
+        with open(os.path.join(self.proc, str(self.pid), 'cmdline'), 'wb') as fh:
+            fh.write(b''.join(a.encode() + b'\0' for a in argv))
+        return self.pid
+
+    def pidfile(self, name, pid):
+        open(os.path.join(self.wazuh, 'var', 'run', '%s%s-%d.pid' % (self.prefix, name, pid)), 'w').close()
+
+    def start(self, name):
+        full = self.prefix + name
+        if name in ('apid', 'clusterd'):
+            pid = self.process(os.path.join(self.wazuh, 'framework/python/bin/python3'),
+                               os.path.join(self.wazuh, 'api/scripts', full.replace('-', '_') + '.py'))
+        else:
+            pid = self.process(os.path.join(self.wazuh, 'bin', full))
+        self.pidfile(name, pid)
+        return pid
+
+    def stopped(self, text='', five=False, clustered=True):
+        return sorted(H.stopped_daemons(self.wazuh, H.expected_daemons(self.wazuh, conf(text), five, clustered),
+                                        self.proc))
+
+
+class TestDaemons(unittest.TestCase):
+    ALL = ('remoted', 'db', 'modulesd', 'clusterd', 'execd', 'authd', 'apid', 'syscheckd', 'logcollector', 'monitord')
+
+    def tree(self, five=False, but=()):
+        t = DaemonTree(self, five)
+        t.install('analysisd', 'maild', 'integratord', *self.ALL) if not five else t.install(
+            'analysisd', 'remoted', 'db', 'modulesd', 'clusterd', 'authd', 'apid')
+        for d in self.ALL:
+            if d not in but and os.path.exists(os.path.join(t.wazuh, 'bin', t.prefix + d)):
+                t.start(d)
+        return t
+
+    def test_all_running(self):
+        self.assertEqual(self.tree().stopped(), [])
+        self.assertEqual(self.tree(five=True).stopped(five=True), [])
+
+    def test_a_missing_daemon(self):
+        self.assertEqual(self.tree(but=('remoted', 'apid')).stopped(), ['apid', 'remoted'])
+        self.assertEqual(self.tree(five=True, but=('db',)).stopped(five=True), ['db'])
+
+    def test_a_dead_process_with_its_pid_file(self):
+        t = self.tree(but=('modulesd',))
+        t.pidfile('modulesd', 99999)
+        self.assertEqual(t.stopped(), ['modulesd'])
+
+    def test_a_pid_taken_by_another_program_does_not_count(self):
+        t = self.tree(but=('db',))
+        t.pidfile('db', t.process('/usr/sbin/cron', '-f'))
+        self.assertEqual(t.stopped(), ['db'])
+
+    def test_a_zombie_is_not_running(self):
+        t = self.tree(but=('execd',))
+        t.pidfile('execd', t.process())
+        self.assertEqual(t.stopped(), ['execd'])
+
+    def test_running_without_a_pid_file(self):
+        t = self.tree(but=('authd', 'apid'))
+        t.process(os.path.join(t.wazuh, 'bin', 'wazuh-authd'))
+        t.process(os.path.join(t.wazuh, 'framework/python/bin/python3'), os.path.join(t.wazuh, 'api/scripts/wazuh_apid.py'))
+        self.assertEqual(t.stopped(), [])
+
+    def test_a_shell_that_names_the_daemon_is_not_the_daemon(self):
+        t = self.tree(but=('remoted',))
+        t.process('grep', os.path.join(t.wazuh, 'bin', 'wazuh-remoted'))
+        self.assertEqual(t.stopped(), ['remoted'])
+
+    def test_the_child_process_files_are_not_the_daemon(self):
+        t = self.tree(but=('clusterd',))
+        t.pidfile('clusterd_child_0', t.process('/x/wazuh_clusterd.py'))
+        self.assertEqual(t.stopped(), ['clusterd'])
+
+    def test_optional_daemons_only_when_they_died(self):
+        t = self.tree()
+        self.assertEqual(t.stopped(), [])                  # maild and integratord are switched off
+        t.pidfile('integratord', 99999)
+        self.assertEqual(t.stopped(), ['integratord'])
+
+    def test_switched_off_on_purpose(self):
+        self.assertEqual(self.tree(but=('clusterd',)).stopped(clustered=False), [])
+        self.assertEqual(self.tree(but=('apid',)).stopped('ignore_daemons = wazuh-apid, execd'), [])
+        t = self.tree(but=('authd',))
+        with open(os.path.join(t.wazuh, 'etc', 'ossec.conf'), 'w') as fh:
+            fh.write('<ossec_config><auth><disabled>no</disabled></auth>'
+                     '<vulnerability-detection><disabled>yes</disabled></vulnerability-detection></ossec_config>')
+        self.assertEqual(t.stopped(), ['authd'])
+        with open(os.path.join(t.wazuh, 'etc', 'ossec.conf'), 'w') as fh:
+            fh.write('<ossec_config><!-- <auth><disabled>no</disabled></auth> --><auth>\n<disabled>yes</disabled>'
+                     '</auth></ossec_config>')
+        self.assertEqual(t.stopped(), [])
+
+    def test_unknown_name_in_ignore_daemons(self):
+        c, warnings = H.parse_conf('ignore_daemons = wazuh-manager-apid, sshd')
+        self.assertEqual((c['ignore_daemons'], len(warnings)), (['apid'], 1))
+        self.assertIn('sshd', warnings[0])
+
+    def test_analysisd_is_left_to_the_digest(self):
+        self.assertNotIn('analysisd', H.expected_daemons(self.tree().wazuh, conf(''), False, True))
+
+    def test_unreadable_processes_never_cry_wolf(self):
+        t = self.tree(but=('remoted',))
+        shutil.rmtree(t.proc)
+        self.assertEqual(t.stopped(), [])
+
+    def test_a_restart_is_not_reported(self):
+        t = self.tree(but=('remoted',))
+        expected = H.expected_daemons(t.wazuh, conf(''), False, True)
+        naps = []
+        orig = H.time.sleep
+        self.addCleanup(lambda: setattr(H.time, 'sleep', orig))
+
+        def nap(seconds):
+            naps.append(seconds)
+            if len(naps) == 3:
+                t.start('remoted')
+        H.time.sleep = nap
+        self.assertEqual(H.confirmed_stopped(t.wazuh, expected, proc=t.proc), {})
+        self.assertEqual(len(naps), 3)
+
+    def test_a_stopped_daemon_is_confirmed_once(self):
+        t = self.tree(but=('remoted',))
+        expected = H.expected_daemons(t.wazuh, conf(''), False, True)
+        naps = []
+        orig = H.time.sleep
+        self.addCleanup(lambda: setattr(H.time, 'sleep', orig))
+        H.time.sleep = naps.append
+        self.assertEqual(H.confirmed_stopped(t.wazuh, expected, proc=t.proc), {'remoted': 'wazuh-remoted'})
+        self.assertEqual(sum(naps), H.RECHECK_FOR)
+        naps.clear()                                       # known since the last run: no more waiting
+        self.assertEqual(list(H.confirmed_stopped(t.wazuh, expected, known={'remoted': {}}, proc=t.proc)), ['remoted'])
+        self.assertEqual(naps, [])
+
+    def test_new_reminder_and_back(self):
+        c, expected = conf(''), {'remoted': ('wazuh-remoted', False)}
+        events, state = H.daemon_events({'remoted': 'wazuh-remoted'}, expected, {}, c, NOW)
+        self.assertEqual([(e['event'], e['change'], e['daemon']) for e in events],
+                         [('daemon_stopped', 'new', 'wazuh-remoted')])
+        self.assertIn('agents', events[0]['impact'])
+        events, state = H.daemon_events({'remoted': 'wazuh-remoted'}, expected, state, c, NOW + 900)
+        self.assertEqual(events, [])
+        events, state = H.daemon_events({'remoted': 'wazuh-remoted'}, expected, state, c, NOW + 24 * HOUR)
+        self.assertEqual([(e['change'], e['duration']) for e in events], [('reminder', '24 hours')])
+        events, state = H.daemon_events({}, expected, state, c, NOW + 25 * HOUR)
+        self.assertEqual([(e['event'], e['duration']) for e in events], [('daemon_back', '25 hours')])
+        self.assertEqual(state, {})
+
+    def test_put_on_the_ignore_line_while_down(self):
+        events, state = H.daemon_events({}, {}, {'apid': {'since': NOW, 'reported': NOW}}, conf(''), NOW + 900)
+        self.assertEqual((events, state), ([], {}))
+
+
 class TestMain(unittest.TestCase):
     """main() end to end with wazuh-db and the queue replaced."""
 
@@ -371,6 +543,20 @@ class TestMain(unittest.TestCase):
         H.main(['--wazuh-path', self.dir])
         self.assertEqual(self.sent, [])          # not every 15 minutes
 
+    def test_a_stopped_daemon_is_sent_even_when_wazuh_db_is_the_one(self):
+        os.makedirs(os.path.join(self.dir, 'bin'))
+        open(os.path.join(self.dir, 'bin', 'wazuh-db'), 'w').close()
+        os.makedirs(os.path.join(self.dir, 'var', 'run'))
+        orig = H.time.sleep
+        self.addCleanup(lambda: setattr(H.time, 'sleep', orig))
+        H.time.sleep = lambda seconds: None
+        self.rows = None
+        self.assertEqual(H.main(['--wazuh-path', self.dir]), 2)
+        self.assertEqual([(e['event'], e.get('daemon'), e['reporter']) for _, e in self.sent],
+                         [('daemon_stopped', 'wazuh-db', 'worker-1'), ('error', None, 'worker-1')])
+        state = json.load(open(os.path.join(self.dir, 'var', H.STATE_NAME)))
+        self.assertEqual(list(state['daemons']), ['db'])
+
     def test_list_and_dry_run_keep_no_state(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -409,13 +595,13 @@ class TestRulesMatchTheScript(unittest.TestCase):
             if 134101 <= rid <= 134107:
                 self.assertTrue(desc.startswith('$(jt_wazuh_health.agent_name): '), rid)
             for var in re.findall(r'\$\(jt_wazuh_health\.(\w+)\)', desc):
-                self.assertIn(var, {'agent_name', 'agent_id', 'duration', 'offline_since', 'status', 'node',
+                self.assertIn(var, {'daemon', 'impact', 'noticed', 'agent_name', 'agent_id', 'duration', 'offline_since', 'status', 'node',
                                     'registered', 'count', 'statuses', 'reporter', 'detail', 'last_run'}, rid)
 
     def test_critical_rules_are_mailed(self):
         mailed = {r.get('id') for r in self.rules.iter('rule')
                   if any(o.text == 'alert_by_email' for o in r.iter('options'))}
-        self.assertEqual(mailed, {'134101', '134102'})
+        self.assertEqual(mailed, {'134101', '134102', '134112', '134113'})
 
 
 if __name__ == '__main__':

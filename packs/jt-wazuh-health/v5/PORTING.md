@@ -29,7 +29,7 @@ the 5.0 agent's buffer messages, and negatives). 5.x support is beta until it ha
   `<wazuh>/var/jt-wazuh-health.state`, thresholds, reminders, `--list`, `--dry-run`.
 - `v5/manager.yml` lists the script, so jt-wazuh-mgr's 5.x install copies it and jt5.py and
   writes the cron line from the manifest. **Cluster step of the 4.x setup (copy to every worker)
-  is not needed on 5.x.**
+  was not needed on 5.x until 1.1.0** (see the end of this file).
 - Tests: `tests/test_pack5_wazuh_health.py` (fake jt5 with the row shape GA returns).
 
 ### Field mapping (4.x wazuh-db `agent` table -> 5.0 `agent` table)
@@ -116,3 +116,12 @@ the 5.0 agent's buffer messages, and negatives). 5.x support is beta until it ha
 - The 5.0 buffer message shape is from the binary, not from a captured event.
 - If the 5.x install runs the script on the worker too (cron from the manifest), it only logs one
   line and exits.
+
+## 1.1.0: Wazuh's own daemons
+
+- Each 5.x node checks `wazuh-manager-remoted`, `-db`, `-modulesd`, `-clusterd` (5.x always runs it),
+  `-authd` and `-apid` by their pid files in `var/run` and the process list. **A worker now runs the
+  script too, for its own daemons only** (it still judges no agents), so on a cluster the script,
+  `jt5.py` and the cron line belong on every worker.
+- New actions `daemon-stopped` and `daemon-back`, dataset `jt-wazuh-health.daemons`, `process.name` is
+  the daemon. Rules 134112, 134113, 134114.

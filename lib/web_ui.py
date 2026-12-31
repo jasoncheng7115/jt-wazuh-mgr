@@ -27971,6 +27971,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                         'cron': e.get('cron') or '', 'args': '--wazuh-path {wazuh_path}'})
         # list files a script reads (4.x keeps them in etc/lists): copied once, a site's copy is kept
         manifest['v5_lists'] = [n for n in (doc.get('lists') or []) if re.match(r'^[A-Za-z0-9._-]+$', str(n))]
+        # a script that also looks at the node it runs on (its own daemons) belongs on the workers too
+        manifest['v5_every_node'] = doc.get('every_node') is True
         return manifest if manifest['scripts'] else None
 
     def _pack5_scripts(pack_id, remove=False):
@@ -28002,8 +28004,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                                            (e.get('args') or '').format(wazuh_path=home))
                      for e in manifest['scripts'] if e.get('cron')]
             return ['manager scripts: this tool is not running on the 5.x manager, so copy %s and '
-                    'packs5-base/scripts/jt5.py to %s/ on the master node and add to /etc/cron.d/%s: %s'
-                    % (', '.join(names), bindir, os.path.basename(_cron_path(pack_id)), ' | '.join(lines))]
+                    'packs5-base/scripts/jt5.py to %s/ on %s and add to /etc/cron.d/%s: %s'
+                    % (', '.join(names), bindir, 'every node' if manifest['v5_every_node'] else 'the master node', os.path.basename(_cron_path(pack_id)), ' | '.join(lines))]
         os.makedirs(bindir, exist_ok=True)
         written = []
         for src, dest in [(os.path.join(PACKS5_BASE_DIR, 'scripts', 'jt5.py'), os.path.join(bindir, 'jt5.py'))] + [
@@ -28029,7 +28031,11 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             steps.append('scheduled %s %s%s' % (j['script'], j['schedule'],
                                                '' if j['written'] else ' (not written: no /etc/cron.d; add: %s)'
                                                % j['crontab_line']))
-        steps.append('these scripts report on every agent from the indexer and run on the master node only')
+        if manifest['v5_every_node']:
+            steps.append('cluster: copy the scripts, jt5.py (all in %s) and %s to every worker; there they only watch '
+                         'the Wazuh daemons of that node' % (bindir, _cron_path(pack_id)))
+        else:
+            steps.append('these scripts report on every agent from the indexer and run on the master node only')
         return steps
 
     app.jtwm__pack5_scripts = _pack5_scripts        # for tests/test_jt5.py

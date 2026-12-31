@@ -1,5 +1,5 @@
 <!--
-  jt-wazuh-health 1.0: Wazuh's own health, the part the built-in rules leave silent.
+  jt-wazuh-health 1.1: Wazuh's own health, the part the built-in rules leave silent.
   Rule IDs 134100-134199.
 
   Wazuh raises 504 once when an agent disconnects and nothing after that, however long the
@@ -8,6 +8,8 @@
   JSON object under jt_wazuh_health: event, change (new, reminder, connected...), agent_id,
   agent_name, agent_ip, node, duration, offline_since. Decoded by the built-in json decoder.
   Settings: etc/jt-packs/jt-wazuh-health.conf (critical hosts, thresholds, ignored hosts).
+
+  The same script reports a Wazuh daemon that is not running on its node (134112-134114).
 
   134120 counts the built-in 203 (an agent's event queue full: events are dropped on the
   agent) per agent.
@@ -103,6 +105,41 @@
     <field name="jt_wazuh_health.event">^gap$</field>
     <description>jt-wazuh-health: the agent check had not run for $(jt_wazuh_health.duration) on node $(jt_wazuh_health.reporter) (last run $(jt_wazuh_health.last_run)): offline agents went unreported meanwhile</description>
     <group>jt_wazuh_health_error,</group>
+  </rule>
+
+  <!-- ===================================== Wazuh's own daemons -->
+
+  <!-- analysisd itself cannot be reported this way (these events go through it):
+       jt-alert-digest watches it. -->
+  <rule id="134112" level="12">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^daemon_stopped$</field>
+    <field name="jt_wazuh_health.change">^new$</field>
+    <options>alert_by_email</options>
+    <description>$(jt_wazuh_health.daemon) is not running on node $(jt_wazuh_health.reporter): $(jt_wazuh_health.impact)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>manager_daemon,</group>
+  </rule>
+
+  <rule id="134113" level="10">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^daemon_stopped$</field>
+    <field name="jt_wazuh_health.change">^reminder$</field>
+    <options>alert_by_email</options>
+    <description>$(jt_wazuh_health.daemon) is still not running on node $(jt_wazuh_health.reporter), for $(jt_wazuh_health.duration) now (noticed $(jt_wazuh_health.noticed)): $(jt_wazuh_health.impact)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>manager_daemon,</group>
+  </rule>
+
+  <rule id="134114" level="3">
+    <if_sid>134100</if_sid>
+    <field name="jt_wazuh_health.event">^daemon_back$</field>
+    <description>$(jt_wazuh_health.daemon) is running again on node $(jt_wazuh_health.reporter), reported as stopped $(jt_wazuh_health.duration) ago</description>
+    <group>manager_daemon,</group>
   </rule>
 
   <!-- ===================================== agent event queue -->

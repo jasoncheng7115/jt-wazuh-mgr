@@ -175,11 +175,23 @@ class TestMaster(Base):
 
 
 class TestWorkerAndFailures(Base):
-    def test_worker_does_nothing(self):
+    def test_worker_judges_no_agent(self):
         self.fake.master = False
         self.assertEqual(H.main(['--wazuh-path', self.dir]), 0)
-        self.assertEqual((self.fake.agent_calls, self.fake.emitted), (0, []))
-        self.assertFalse(os.path.exists(os.path.join(self.dir, 'var', H.STATE_NAME)))
+        self.assertEqual((self.fake.agent_calls, [m for _, m in self.fake.emitted if m]), (0, []))
+
+    def test_worker_reports_its_own_daemons(self):
+        self.fake.master, self.fake.node = False, 'worker-1'
+        open(os.path.join(self.dir, 'bin', 'wazuh-manager-remoted'), 'w').close()
+        os.makedirs(os.path.join(self.dir, 'var', 'run'))
+        orig = H.time.sleep
+        self.addCleanup(lambda: setattr(H.time, 'sleep', orig))
+        H.time.sleep = lambda seconds: None
+        self.assertEqual(H.main(['--wazuh-path', self.dir]), 0)
+        sent = [json.loads(m)['jt_wazuh_health'] for _, ms in self.fake.emitted for m in ms]
+        self.assertEqual([(e['event'], e['daemon'], e['reporter']) for e in sent],
+                         [('daemon_stopped', 'wazuh-manager-remoted', 'worker-1')])
+        self.assertEqual(self.fake.agent_calls, 0)
 
     def test_engine_refusal_keeps_the_state_so_the_next_run_sends_again(self):
         self.fake.emit_ok = False

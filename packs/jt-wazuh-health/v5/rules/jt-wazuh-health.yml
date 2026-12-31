@@ -159,6 +159,60 @@
     sel: {wazuh.integration.name: jt-wazuh-health, event.action: gap}
   tags: [jt.rule.134111, jt.pack.jt-wazuh-health]
 
+# --- Wazuh's own daemons ------------------------------------------------------------------------
+- metadata:
+    title: "Wazuh daemon stopped: {{message}}"
+    author: Jason Tools
+    description: "A daemon of the Wazuh manager is not running on this node and did not come back within two minutes. analysisd itself cannot be reported this way (the event goes through it): jt-alert-digest watches it."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134112 (level 12)"]
+  sigma_id: jt-wazuh-health-134112
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: daemon-stopped, tags: jt-wazuh-health.change-new}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.134112, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "Wazuh daemon still stopped: {{message}}"
+    author: Jason Tools
+    description: "A daemon of the Wazuh manager reported earlier is still not running. Repeated every remind_hours."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134113 (level 10)"]
+  sigma_id: jt-wazuh-health-134113
+  enabled: true
+  status: experimental
+  level: high
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: daemon-stopped, tags: jt-wazuh-health.change-reminder}
+  mitre:
+    tactic: {id: [TA0005], name: [Defense Evasion]}
+    technique: {id: [T1562], name: [Impair Defenses]}
+    subtechnique: {id: [T1562.001], name: ["Impair Defenses: Disable or Modify Tools"]}
+  tags: [jt.rule.134113, jt.pack.jt-wazuh-health]
+
+- metadata:
+    title: "Wazuh daemon back: {{message}}"
+    author: Jason Tools
+    description: "A daemon of the Wazuh manager that was reported as stopped runs again."
+    references: ["Migrated from jt-wazuh-health 4.x rule 134114 (level 3)"]
+  sigma_id: jt-wazuh-health-134114
+  enabled: true
+  status: experimental
+  level: informational
+  logsource: {product: jt-wazuh-health}
+  detection:
+    condition: sel
+    sel: {wazuh.integration.name: jt-wazuh-health, event.action: daemon-back}
+  tags: [jt.rule.134114, jt.pack.jt-wazuh-health]
+
 # --- the agent's event queue (4.x stock 202-205, not in the 5.0 stock content) ---------------------
 - metadata:
     title: "Wazuh agent {{wazuh.agent.name}} near its queue limit: {{message}}"

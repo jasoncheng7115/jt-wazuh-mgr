@@ -4,6 +4,21 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.74.1 (2026-12-31)
+
+**A stopped part of Wazuh no longer goes unnoticed.** This release updates the rule pack jt-wazuh-health; in the program itself only one message changed.
+
+**jt-wazuh-health 1.1.0**
+
+- Every 15 minutes each node now checks that its own Wazuh daemons are running, for example the one that receives the agents' events, the database, the cluster connection and the API. If one has stopped, you get a level 12 alert that says which daemon, on which node, and what no longer works. It reminds you every day and tells you when the daemon runs again.
+- A restart is not reported: a missing daemon is looked at again for two minutes first. Daemons that are off on purpose can be listed in the settings file (`ignore_daemons`).
+- The part that evaluates the rules (analysisd) cannot be reported this way, because the alert itself needs it. The jt-alert-digest pack watches that one and mails without it, so install both.
+- Works on Wazuh 4.x and 5.x (beta). After the update, copy the script to every worker again; on 5.x too.
+
+**Fixed**
+
+- On Wazuh 5.x, installing jt-wazuh-health or jt-alert-digest said that their scripts belong on the master only. On the workers they watch the daemons of that node, so the message now says to copy them there as well.
+
 ## v1.74.0 (2026-12-31)
 
 **For larger sites, and for more than one customer.** The AI response views were measured with 3,000 agents, and what was cut short without a word is now complete. New views sort everything by customer, say what else is in reach of a host, and run the same first steps for every case.

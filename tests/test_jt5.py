@@ -258,6 +258,16 @@ class TestPack5ScriptInstall(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(bindir, 'a.py')))
         self.assertTrue(os.path.exists(os.path.join(bindir, 'jt5.py')))  # shared with other packs
 
+    def test_a_script_for_every_node(self):
+        yml = os.path.join(self.packs, 'jt-demo', 'v5', 'manager.yml')
+        with open(yml, 'a') as fh:
+            fh.write('\nevery_node: true\n')
+        self.assertIn('on every node and add', self._fn()('jt-demo')[0])
+        os.makedirs(self.home)
+        steps = self._fn()('jt-demo')
+        self.assertFalse(any('master node only' in s for s in steps))
+        self.assertTrue(any('every worker' in s and 'jt-jt-demo' in s for s in steps))
+
     def test_a_script_only_5x_has(self):
         pd = os.path.join(self.packs, 'jt-demo', 'v5')
         os.makedirs(os.path.join(pd, 'scripts'))

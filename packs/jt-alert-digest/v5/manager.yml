@@ -2,3 +2,5 @@
 # /var/wazuh-manager/etc/jt-packs/bin/ and scheduled from the manifest with --wazuh-path /var/wazuh-manager).
 scripts:
   - jt-alert-digest.py
+# On a worker the script only watches the Wazuh daemons of that node.
+every_node: true
