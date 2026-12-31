@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Jason Cheng (Jason Tools)
-"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), rule tuning (ai_tuning), ATT&CK coverage (ai_coverage), threat hunting
+"""Routes of the risk centre (ai_risk), unusual behaviour (ai_behavior), attack paths (ai_chain), attackers (ai_attackers), rule tuning (ai_tuning), ATT&CK coverage (ai_coverage), threat hunting
 (ai_hunt) with the search for indicators (ai_ioc), the monitoring gaps (ai_health) and case work (ai_casework).
 
 `h` gives what the web application has: login_required, user(), api() (the signed-in person's Wazuh API
@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from flask import jsonify, request
 
-from . import ai_behavior, ai_blast, ai_cases, ai_casework, ai_chain, ai_coverage, ai_customers, ai_flows, ai_health, ai_hunt, ai_indexer, ai_intel, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
+from . import ai_attackers, ai_behavior, ai_blast, ai_cases, ai_casework, ai_chain, ai_coverage, ai_customers, ai_flows, ai_health, ai_hunt, ai_indexer, ai_intel, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -272,6 +272,98 @@ def register(app, h):
         except Exception:       # stored; the next refresh applies it
             pass
         return behavior_view()
+
+    # ---- attackers ----
+
+    def attackers_view():
+        v = ai_attackers.view()
+        for r in v['rows']:
+            for s in r['sources']:
+                s['url'] = h.discover('data.srcip:%s' % ai_logins.quoted(s['ip']), s['first'] - 900, s['last'] + 900, False)
+        return dict(v, indexer=ready())
+
+    def attackers_do(fn):
+        """One of the changes to a group: its number checked, AttackerError as an answer."""
+        from functools import wraps
+
+        @wraps(fn)
+        def inner(gid):
+            if not gid.isdigit() or len(gid) > 12 or not ai_attackers.get(int(gid)):
+                return jsonify({'error': 'Not found'}), 404
+            try:
+                return fn(int(gid))
+            except ai_attackers.AttackerError as e:
+                return jsonify({'error': oops(e)}), 409
+        return h.login_required(inner)
+
+    @app.route('/api/soc/attackers', methods=['GET'])
+    @h.login_required
+    def soc_attackers():
+        try:
+            if ready() and not ai_attackers.refreshed():
+                ai_attackers.refresh()
+            return jsonify(attackers_view())
+        except Exception as e:
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/attackers/refresh', methods=['POST'])
+    @h.login_required
+    def soc_attackers_refresh():
+        try:
+            ai_attackers.refresh()
+            return jsonify(attackers_view())
+        except ai_attackers.AttackerError as e:
+            return jsonify({'error': oops(e)}), 400
+        except Exception as e:
+            h.logger.warning('ATTACKERS refresh failed: %s', oops(e))
+            return jsonify({'error': oops(e)}), 502
+
+    @app.route('/api/soc/attackers/<gid>/dismiss', methods=['POST'])
+    @attackers_do
+    def soc_attackers_dismiss(gid):
+        b = body_of()
+        ai_attackers.dismiss(gid, b.get('on') is not False, h.user(), str(b.get('reason') or ''))
+        ai_store.audit(h.user(), 'attackers_dismiss', {'group': gid, 'on': b.get('on') is not False, 'reason': str(b.get('reason') or '')[:200]})
+        return jsonify(attackers_view())
+
+    @app.route('/api/soc/attackers/<gid>/judge', methods=['POST'])
+    @attackers_do
+    def soc_attackers_judge(gid):
+        """The model reads the group in the background; the page asks again until it is done."""
+        s, fail = h.ai_on()
+        if fail:
+            return fail
+        server = ai_store.server_by_name('', s)
+        lang = body_of().get('lang')
+        why = ('No LLM server' if not server else ai_store.budget_left(s, server, h.user())
+               or ai_attackers.start_judge(gid, s, server, h.user(), lang if lang in ('zh-TW', 'ja') else 'en'))
+        if why:
+            return jsonify({'error': why}), 409
+        return jsonify(attackers_view())
+
+    @app.route('/api/soc/attackers/<gid>/propose', methods=['POST'])
+    @attackers_do
+    def soc_attackers_propose(gid):
+        s, fail = h.ai_on()
+        if fail:
+            return fail
+        g = ai_attackers.get(gid)
+        made, why = ai_attackers.propose(g, s, 'Proposed by %s' % h.user())
+        ai_store.audit(h.user(), 'attackers_propose', {'group': gid, 'proposed': [p['params']['ip'] for p in made]})
+        return jsonify({'made': len(made), 'why': why, 'view': attackers_view()})
+
+    @app.route('/api/soc/attackers/<gid>/case', methods=['POST'])
+    @attackers_do
+    def soc_attackers_case(gid):
+        _s, fail = h.ai_on()
+        if fail:
+            return fail
+        g, user = ai_attackers.get(gid), h.user()
+        case = ai_cases.create('Attackers #%d: %s%s' % (gid, ', '.join(s['ip'] for s in g['sources'][:3]), ' +%d' % (g['addresses'] - 3) if g['addresses'] > 3 else ''), g['level'], user, '', 'hand')
+        ai_casework.update(case, user, {'priority': {'critical': 1, 'high': 2, 'medium': 3}.get(g['band'], 4), 'owner': user})
+        ai_casework.add_note(case, user, ai_attackers.text_of(g)[:ai_casework.MAX_TEXT])
+        ai_store.audit(user, 'case_new', {'case': case, 'attackers': gid})
+        return jsonify({'id': case})
 
     # ---- attack paths ----
 

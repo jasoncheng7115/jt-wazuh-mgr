@@ -71,6 +71,11 @@ def _loop(session_class) -> None:
         except Exception:
             log.exception('Risk scores or monitoring gaps failed')
         try:
+            from . import ai_attackers
+            ai_attackers.tick()
+        except Exception:
+            log.exception('Attackers could not be judged')
+        try:
             tick(session_class)
         except Exception:
             log.exception('AI automatic run failed')
@@ -102,12 +107,13 @@ def patch_refresh(session_class, max_age: float = 3600) -> dict | None:
 
 
 HUNT_AGE = 24 * 3600 - 900
+ATTACKER_AGE = 840              # attackers do not wait an hour
 
 
 def soc_refresh(session_class, risk_age: float = 1500, gap_age: float = 3300) -> list:
-    """The risk scores every half hour, the monitoring gaps, unusual behaviour and attack paths once an hour and
+    """The risk scores every half hour, the monitoring gaps, unusual behaviour and attack paths once an hour, the attackers every quarter of an hour and
     the hunts of the library, the rule tuning, the ATT&CK coverage and the kept lists of indicators once a day, when the indexer connection is set up (no model involved). The collectors and the agent list are read with the AI service account."""
-    from . import ai_behavior, ai_chain, ai_coverage, ai_health, ai_hunt, ai_indexer, ai_ioc, ai_risk, ai_tuning
+    from . import ai_attackers, ai_behavior, ai_chain, ai_coverage, ai_health, ai_hunt, ai_indexer, ai_ioc, ai_risk, ai_tuning
     if not ai_indexer.load_conn():
         return []
     done = []
@@ -123,6 +129,7 @@ def soc_refresh(session_class, risk_age: float = 1500, gap_age: float = 3300) ->
             log.warning('MONITORING GAPS: %s', str(e)[:300])
     # before the scores: what was unusual counts in them
     for name, mod, age, work in (('behavior', ai_behavior, gap_age, ai_behavior.refresh), ('paths', ai_chain, gap_age, ai_chain.refresh),
+                                 ('attackers', ai_attackers, ATTACKER_AGE, ai_attackers.refresh),
                                  ('hunts', ai_hunt, HUNT_AGE, ai_hunt.run), ('tuning', ai_tuning, HUNT_AGE, ai_tuning.refresh),
                                  ('coverage', ai_coverage, HUNT_AGE, ai_coverage.refresh),
                                  ('indicators', ai_ioc, HUNT_AGE, ai_ioc.run)):

@@ -276,6 +276,23 @@ def _cache_put(kind: str, value: str, result: dict) -> None:
                     (kind, value, time.time(), json.dumps(result, ensure_ascii=False, default=str)[:20000]))
 
 
+def cached_bad(values) -> dict:
+    """{value: why} of the values an earlier Cortex lookup called malicious, whatever its age within a week. Asks nobody."""
+    from . import ai_store
+    want, out = set(values), {}
+    for v, text in ai_store._read("SELECT value, result FROM intel_cache WHERE kind='cortex' AND ts>?", (time.time() - 7 * 86400,)):
+        if v not in want:
+            continue
+        try:
+            d = json.loads(text)
+        except ValueError:
+            continue
+        if d.get('verdict') == 'malicious':
+            out[v] = ', '.join('%s %s: %s' % (x.get('namespace'), x.get('predicate'), x.get('value')) for a in d.get('analyzers') or []
+                               for x in a.get('taxonomies') or [] if x.get('level') == 'malicious')[:200] or 'malicious'
+    return out
+
+
 def cortex_runs_today() -> int:
     from . import ai_store
     start = time.mktime(time.localtime()[:3] + (0, 0, 0, 0, 0, -1))

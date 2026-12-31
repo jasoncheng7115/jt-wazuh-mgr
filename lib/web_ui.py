@@ -2556,6 +2556,7 @@ HTML_TEMPLATE = '''
                     <button id="aiViewIncidents" onclick="setAIView('incidents')"><svg class="icon"><use href="#icon-bell"/></svg><span>Incidents</span></button>
                     <button id="aiViewRisk" onclick="setAIView('risk')"><svg class="icon"><use href="#icon-stats"/></svg><span>Risk</span></button>
                     <button id="aiViewBehavior" onclick="setAIView('behavior')"><svg class="icon"><use href="#icon-users"/></svg><span>Unusual behaviour</span></button>
+                    <button id="aiViewAttackers" onclick="setAIView('attackers')"><svg class="icon"><use href="#icon-shield"/></svg><span>Attackers</span></button>
                     <button id="aiViewPaths" onclick="setAIView('paths')"><svg class="icon"><use href="#icon-tree"/></svg><span>Attack paths</span></button>
                     <button id="aiViewHunts" onclick="setAIView('hunts')"><svg class="icon"><use href="#icon-search"/></svg><span>Threat hunting</span></button>
                     <button id="aiViewTuning" onclick="setAIView('tuning')"><svg class="icon"><use href="#icon-edit"/></svg><span>Rule tuning</span></button>
@@ -11194,7 +11195,7 @@ HTML_TEMPLATE = '''
             aiData = d;
             if (!aiView) aiView = d.settings.enabled ? 'incidents' : 'settings';
             if (aiView === 'chat') aiView = 'incidents';
-            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', coverage: 'aiViewCoverage', gaps: 'aiViewGaps', patch: 'aiViewPatch', customers: 'aiViewCustomers', settings: 'aiViewSettings' };
+            const viewIds = { incidents: 'aiViewIncidents', risk: 'aiViewRisk', behavior: 'aiViewBehavior', attackers: 'aiViewAttackers', paths: 'aiViewPaths', hunts: 'aiViewHunts', tuning: 'aiViewTuning', coverage: 'aiViewCoverage', gaps: 'aiViewGaps', patch: 'aiViewPatch', customers: 'aiViewCustomers', settings: 'aiViewSettings' };
             await custLoad();
             Object.keys(viewIds).forEach(v => {
                 const b = document.getElementById(viewIds[v]);
@@ -11205,6 +11206,7 @@ HTML_TEMPLATE = '''
             if (aiView === 'risk') { renderAIRisk(); return; }
             if (aiView === 'gaps') { renderAIGaps(); return; }
             if (aiView === 'behavior') { renderAIBehavior(); return; }
+            if (aiView === 'attackers') { renderAIAttackers(); return; }
             if (aiView === 'paths') { renderAIPaths(); return; }
             if (aiView === 'hunts') { renderAIHunts(); return; }
             if (aiView === 'tuning') { renderAITuning(); return; }
@@ -11661,7 +11663,7 @@ HTML_TEMPLATE = '''
             find_fields: 'Find fields', get_decoders: 'Decoders', get_rules: 'Rules', inventory: 'Inventory', list_agents: 'Agents', list_groups: 'Groups',
             manager_logs: 'Manager log', read_result: 'Read kept result', sample_alerts: 'Sample alerts', sca_checks: 'SCA checks',
             summarize_alerts: 'Alert patterns', top_values: 'Top values', vulnerabilities: 'Vulnerabilities', web_search: 'Web search',
-            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', blast_radius: 'Blast radius', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', attack_coverage: 'ATT&CK coverage', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
+            risk_ranking: 'Risk', unusual_behavior: 'Unusual behaviour', attack_paths: 'Attack paths', attackers: 'Attackers', blast_radius: 'Blast radius', hunt_results: 'Threat hunting', rule_tuning: 'Rule tuning', attack_coverage: 'ATT&CK coverage', monitoring_gaps: 'Monitoring gaps', cases: 'Cases', patch_plan: 'Patch plan',
             cve_lookup: 'CVE records', intel_lookup: 'Threat intelligence lookup', wazuh_api: 'Wazuh API',
             // mcp_wazuh (lib/vendor)
             alertSummary: 'Alert summary', alertStatistics: 'Alert statistics', agentsWithAlerts: 'Agents with alerts', rulesSummary: 'Rules summary',
@@ -11952,7 +11954,7 @@ HTML_TEMPLATE = '''
             if (!box) return null;
             const st = document.getElementById('aiStatus');
             if (st) st.innerHTML = '';
-            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, paths: aiPaths, hunts: aiHunts, tuning: aiTuning, coverage: aiCoverage }[view];
+            const old = { risk: aiRisk, gaps: aiGaps, behavior: aiBehavior, attackers: aiAttackers, paths: aiPaths, hunts: aiHunts, tuning: aiTuning, coverage: aiCoverage }[view];
             if (!old || force) box.innerHTML = '<div class="loading"><div class="spinner"></div><span>' + (force ? wait : 'Loading...') + '</span></div>';
             const d = await api(path + (force ? '/refresh' : '') + (args || ''), force ? 'POST' : 'GET', force ? {} : undefined);
             if (!box.isConnected || aiView !== view) return null;
@@ -12125,7 +12127,7 @@ HTML_TEMPLATE = '''
         }
 
         // ---- Unusual behaviour (v1.69.0): the last 24 hours of accounts and addresses against their 14 days before ----
-        let aiBehavior = null, aiPaths = null, aiHunts = null, aiTrace = null, huntTimer = null, aiIoc = null, iocTimer = null, iocText = '';
+        let aiBehavior = null, aiAttackers = null, atkTimer = null, aiPaths = null, aiHunts = null, aiTrace = null, huntTimer = null, aiIoc = null, iocTimer = null, iocText = '';
         const aiBehFilter = { kind: '', q: '', days: 1 }, aiPathFilter = { all: false }, aiHuntFilter = { q: '', all: false };
         const BEH_WHAT = {
             new_country: 'Login from a country never seen for this account', many_hosts: 'Logins on far more hosts than on any day before',
@@ -12505,6 +12507,181 @@ HTML_TEMPLATE = '''
                 ja: 'ATT&CK の手法 ' + t + ' はここで検知できますか。カバー状況と関連ルールを確認し、見える方法と見えない方法、必要なログやルールを説明してください。' }[aiLang()] ||
                 'Would the ATT&CK technique ' + t + ' be noticed here? Look at the coverage and its rules, say which ways of doing it are visible and which are not, and what logs or rules are needed.'];
             aiAskInChat(0);
+        }
+
+        // ---- Attackers (v1.75.0): outside addresses that act alike, what they try, and whether they adapt ----
+        const ATK_KIND = { injection: 'Injection', command: 'Running commands', traversal: 'Reading files outside the site', webshell: 'Web shells', server_side: 'Requests through our server',
+                           secrets: 'Secrets and settings', ai_service: 'AI services', device: 'Known weak devices', admin: 'Administration pages', api: 'API descriptions' };
+        const ATK_SIGN = { talks_to_ai: 'Text written for an AI that reads the logs', answered: 'Attack requests that were answered', changes_request: 'Changed the request after a refusal',
+                           fast: 'Most requests in one minute', many_paths: 'Different pages that do not exist', many_sites: 'Sites it went to', changes_client: 'Different client names',
+                           scanner: 'Scanning tool', password_guessing: 'Login attempts', signed_in: 'Logins that worked after failed ones', known_bad: 'Threat intelligence',
+                           high_alert: 'Highest alert level', rotates: 'Addresses acting alike' };
+        const ATK_BEHAVIOUR = { adaptive: ['Adapts', 'pp-p1'], scripted: ['Automated', 'pp-p3'], single: ['Few requests', 'pp-p4'] };
+        const ATK_STAGE = { looking: 'Looking around', attacking: 'Sends attacks', guessing: 'Guesses passwords', inside: 'Something was answered' };
+        const ATK_VERDICT = { attack: 'Attack', probing: 'Probing', harmless: 'Harmless', unclear: 'Unclear' };
+        const ATK_BLOCK = { proposed: 'Waiting for approval', running: 'Being blocked', done: 'Block sent' };
+        let atkAll = false;
+
+        async function renderAIAttackers(force) {
+            const d = await socLoad('attackers', '/soc/attackers', force, 'Reading the alerts...');
+            if (d) { aiAttackers = d; drawAIAttackers(); }
+        }
+
+        function drawAIAttackers() {
+            const box = document.getElementById('aiContent'), d = aiAttackers;
+            const lead = '<div class="alert alert-info"><b>Attackers.</b> <span>Outside addresses that act alike are put into one group, with what they try and whether they change it after a refusal. A program counts; the local model then says what the group is after and what to check. Logs cannot show whether an AI is behind it, and requests that raised no alert are not seen here.</span></div>';
+            if (!d.refreshed) { box.innerHTML = socNoIndexer(lead); return; }
+            const b = d.background || {}, num = n => Number(n || 0).toLocaleString('en-US');
+            const kpis = '<div class="arx-kpis">' +
+                arxKpi('k-now', num(d.counts.now), 'Groups', '<span>in the last 24 hours</span>', 'shield') +
+                arxKpi('k-blk', num(d.counts.addresses), 'Addresses in them', '<span>each counted once</span>', 'search') +
+                arxKpi('k-quar', num(d.counts.adaptive), 'Change what they send', '<span>after they were refused</span>', 'refresh') +
+                arxKpi('k-ai', num(d.counts.inside), 'Something was answered', '<span>look at these first</span>', 'eye') + '</div>';
+            const tools = '<div class="pp-tools"><label class="soc-check"><input type="checkbox" id="atkAll"' + (atkAll ? ' checked' : '') + ' onchange="atkAll=this.checked;atkGrid()"> <span>Show earlier ones and those set aside too</span></label>' +
+                '<button class="btn btn-primary btn-sm" onclick="renderAIAttackers(true)"><svg class="icon"><use href="#icon-refresh"/></svg><span>Compute again</span></button></div>';
+            const note = '<div class="pp-note"><span>Computed</span> ' + escapeHtml(aiTime(d.refreshed)) + '. <span>Every 15 minutes in the background.</span> <span>Other outside addresses that did nothing of note:</span> ' + num(d.quiet) + '.' +
+                (b.sources ? ' <span>Seen by the intrusion detection:</span> ' + num(b.sources) + ' <span>addresses</span>, ' + num(b.alerts) + ' <span>alerts raised</span>, ' + num(b.blocked) + ' <span>blocked</span>.' : '') + '</div>';
+            box.innerHTML = lead + (d.cut ? '<div class="alert alert-warning">There were more alerts than are read at a time: only the newest 10,000 are counted.</div>' : '') +
+                (d.blocks_possible ? '' : '<div class="alert alert-warning">Wazuh 5.x has no active response: attackers are shown and judged, but no block can be proposed.</div>') +
+                kpis + aiCard('Groups of attackers', tools + '<div id="atkGrid"></div>' + note, 'shield');
+            atkGrid();
+            const busy = d.rows.find(r => r.judging);
+            if (busy) atkWait(busy.id);
+        }
+
+        function atkChips(o, map) { return Object.keys(o).sort((a, b) => o[b] - o[a]).map(k => '<span class="ai-chip">' + escapeHtml(map[k] || k) + '</span>').join(' '); }
+        function atkPill(v, cls) { return '<span class="pp-pri ' + cls + '"><span>' + v + '</span></span>'; }
+        function atkSaid(r) {
+            const o = r.opinion;
+            return r.judging ? '<span class="arx-muted">The model is reading it...</span>' : !o ? '<span class="arx-muted">Not read yet</span>' : o.error ? '<span class="arx-warnv">Failed</span>' :
+                atkPill(ATK_VERDICT[o.verdict], { attack: 'pp-p1', probing: 'pp-p3', harmless: 'pp-p4', unclear: 'pp-p4' }[o.verdict]);
+        }
+
+        function atkGrid() {
+            const el = document.getElementById('atkGrid');
+            if (!el) return;
+            const rows = aiAttackers.rows.filter(r => atkAll || (r.current && !r.dismissed));
+            el.innerHTML = aiGrid('aiAtkGrid', [
+                { key: 'score', label: 'Score', cls: 'ai-nowrap', sort: r => r.score, cell: r => '<b class="soc-score">' + Math.round(r.score) + '</b> ' + socPill(r.band) },
+                { key: 'who', label: 'Addresses', sort: r => r.addresses, cell: r => '<span class="soc-src" data-noi18n>' + escapeHtml(r.sources.slice(0, 2).map(s => s.ip).join(', ')) + '</span>' + (r.addresses > 2 ? ' <span class="arx-muted">+' + (r.addresses - 2) + '</span>' : '') },
+                { key: 'kinds', label: 'What it tries', sort: r => Object.keys(r.kinds).length, cell: r => atkChips(r.kinds, ATK_KIND) || '<span class="arx-muted">' + ATK_STAGE[r.stage] + '</span>' },
+                { key: 'beh', label: 'Behaviour', cls: 'ai-nowrap', sort: r => r.behaviour, cell: r => atkPill(ATK_BEHAVIOUR[r.behaviour][0], ATK_BEHAVIOUR[r.behaviour][1]) },
+                { key: 'stage', label: 'Stage', cls: 'ai-nowrap', sort: r => r.stage, cell: r => '<span>' + ATK_STAGE[r.stage] + '</span>' },
+                { key: 'req', label: 'Requests', cls: 'ai-nowrap', sort: r => r.requests, cell: r => r.requests + ' <span class="arx-muted">(<span>refused</span> ' + r.refused + ')</span>' },
+                { key: 'last', label: 'Last seen', cls: 'ai-nowrap', sort: r => r.last, cell: r => escapeHtml(aiTime(r.last)) },
+                { key: 'ai', label: 'The model says', cls: 'ai-nowrap', sort: r => (r.opinion || {}).verdict || '', cell: r => atkSaid(r) + (Object.keys(r.blocks).length ? ' <span class="arx-muted"><span>Blocks</span>: ' + Object.keys(r.blocks).length + '</span>' : '') },
+                { key: 'state', label: 'Status', cls: 'ai-nowrap', sort: r => r.dismissed ? 2 : r.current ? 0 : 1, cell: r => r.dismissed ? '<span title="' + escapeHtml((r.by || '') + ' ' + (r.reason || '')) + '">Set aside</span>' : r.current ? '<span>Now</span>' : '<span>Earlier</span>' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: r => '<button class="btn btn-secondary btn-sm" onclick="showAttacker(' + r.id + ')"><svg class="icon"><use href="#icon-file-text"/></svg><span>Details</span></button>' },
+            ], rows, aiAttackers.rows.length ? 'No current group. Earlier ones are hidden.' : 'No attacker found in the last 24 hours.');
+        }
+
+        function atkOpinion(g) {
+            const o = g.opinion, list = (t, a) => a && a.length ? '<h4 class="pack-h">' + t + '</h4><ul style="margin:0 0 0 20px;" data-noi18n>' + a.map(x => '<li>' + escapeHtml(x) + '</li>').join('') + '</ul>' : '';
+            if (g.judging) return '<div class="loading"><div class="spinner"></div><span>The model is reading it...</span></div>';
+            if (!o) return '<p class="pack-lead">The model has not read this group yet.</p>';
+            if (o.error) return '<div class="alert alert-error"><span>The model could not read it:</span> <span data-noi18n>' + escapeHtml(o.error) + '</span></div>';
+            return '<div class="ai-kv"><span>Verdict</span><span>' + atkSaid(g) + ' <span class="arx-muted"><span>Confidence</span>: <span>' + ({ high: 'High', medium: 'Medium', low: 'Low' }[o.confidence]) + '</span></span></span>' +
+                '<span>Summary</span><span data-noi18n>' + escapeHtml(o.summary) + '</span><span>What it is after</span><span data-noi18n>' + escapeHtml(o.goal) + '</span><span>Does it adapt?</span><span data-noi18n>' + escapeHtml(o.adapts) + '</span>' +
+                (o.false_positive_notes ? '<span>What would make it harmless</span><span data-noi18n>' + escapeHtml(o.false_positive_notes) + '</span>' : '') + '</div>' +
+                (o.unverified && o.unverified.length ? '<div class="alert alert-warning"><span>Addresses in the answer that are not in the data:</span> <span data-noi18n>' + escapeHtml(o.unverified.join(', ')) + '</span></div>' : '') +
+                list('To check here', o.checks) + list('What it may try next', o.next_moves) +
+                '<div class="pp-note" data-noi18n>' + escapeHtml(o.model + ' · ' + aiTime(o.ts)) + '</div>';
+        }
+
+        function atkUrl(e) {      // what was sent, as text: a request never becomes a link or markup
+            return '<span class="soc-src" data-noi18n>' + escapeHtml([e.method, e.url || e.description].filter(Boolean).join(' ')) + '</span>' + (e.to_ai ? ' ' + atkPill('Written for an AI', 'pp-p1') : '');
+        }
+
+        function showAttacker(id) {
+            const g = aiAttackers.rows.find(r => r.id === id);
+            if (!g) return;
+            const ai = aiData && aiData.settings.enabled, total = g.why.reduce((n, w) => n + w[1], 0) || 1;
+            const why = g.why.map(w => '<div class="soc-why"><b>' + Math.round(w[1] * g.score / total) + '</b> <span>' + (ATK_KIND[w[0]] || ATK_SIGN[w[0]] || w[0]) + '</span>' +
+                (g.signs[w[0]] !== undefined ? ': <span data-noi18n>' + escapeHtml(String(g.signs[w[0]])) + '</span>' : g.kinds[w[0]] ? ' ×' + g.kinds[w[0]] : '') + '</div>').join('');
+            const src = aiGrid('aiAtkSrc', [
+                { key: 'ip', label: 'Address', cls: 'ai-nowrap', sort: s => s.ip, cell: s => '<span class="soc-src" data-noi18n>' + escapeHtml(s.ip) + '</span>' },
+                { key: 'n', label: 'Requests', cls: 'ai-nowrap', sort: s => s.requests, cell: s => s.requests + ' <span class="arx-muted">(<span>refused</span> ' + s.refused + ')</span>' },
+                { key: 'host', label: 'Host', sort: s => s.hosts.length, cell: s => '<span data-noi18n>' + escapeHtml(s.hosts.slice(0, 3).map(h => h[0][0]).join(', ')) + '</span>' },
+                { key: 'ids', label: 'Intrusion detection', cls: 'ai-nowrap', sort: s => (s.ids || {}).alerts || 0, cell: s => s.ids && s.ids.alerts ? s.ids.alerts + ' <span class="arx-muted">(<span>blocked</span> ' + s.ids.blocked + ')</span>' : '-' },
+                { key: 'state', label: 'Status', cls: 'ai-nowrap', sort: s => g.blocks[s.ip] || '', cell: s => s.accounts.length ? '<span title="' + escapeHtml(s.accounts.join(', ')) + '">People sign in from here</span>' : g.blocks[s.ip] ? '<span>' + ATK_BLOCK[g.blocks[s.ip]] + '</span>' : '-' },
+                { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: s => socOpenBtn(s.url) },
+            ], g.sources, '');
+            const ex = aiGrid('aiAtkEx', [
+                { key: 'ts', label: 'Time', cls: 'ai-nowrap', sort: e => e.ts, cell: e => escapeHtml(aiTime(e.ts)) },
+                { key: 'ip', label: 'Address', cls: 'ai-nowrap', sort: e => e.ip, cell: e => '<span class="soc-src" data-noi18n>' + escapeHtml(e.ip) + '</span>' },
+                { key: 'site', label: 'Site', sort: e => e.site || e.host, cell: e => '<span data-noi18n>' + escapeHtml(e.site || e.host) + '</span>' },
+                { key: 'url', label: 'Request', sort: e => e.url, cell: atkUrl },
+                { key: 'st', label: 'Answer', cls: 'ai-nowrap', sort: e => e.status, cell: e => (e.status || '') + (e.blocked ? ' <span>blocked</span>' : '') || '-' },
+            ], g.examples, '');
+            const re = g.reactions.map(x => '<div class="soc-why soc-src" data-noi18n>' + escapeHtml(x[0]) + '<br>→ ' + escapeHtml(x[1]) + '</div>').join('');
+            const btn = (cls, fn, icon, text) => '<button class="btn ' + cls + '" onclick="' + fn + '"><svg class="icon"><use href="#icon-' + icon + '"/></svg><span>' + text + '</span></button>';
+            showModal('Attackers #' + g.id, '<div class="pack-detail" id="atkDetail">' +
+                '<div class="ai-kv"><span>Score</span><span><b class="soc-score">' + Math.round(g.score) + '</b> ' + socPill(g.band) + '</span><span>Behaviour</span><span>' + atkPill(ATK_BEHAVIOUR[g.behaviour][0], ATK_BEHAVIOUR[g.behaviour][1]) + ' <span>' + ATK_STAGE[g.stage] + '</span></span>' +
+                '<span>Seen</span><span data-noi18n>' + escapeHtml(aiTime(g.first) + ' – ' + aiTime(g.last)) + '</span>' +
+                (g.crawler ? '<span>It says it is</span><span data-noi18n>' + escapeHtml(g.crawler) + '</span>' : '') + '</div>' +
+                '<div style="margin-top:14px;">' + aiCard('What the model says', '<div id="atkSaid">' + atkOpinion(g) + '</div>', 'ai') + '</div>' +
+                '<h4 class="pack-h">Why this score</h4>' + why + (re ? '<h4 class="pack-h">Refused, then changed</h4>' + re : '') +
+                '<h4 class="pack-h">Requests, the telling ones</h4>' + ex + '<h4 class="pack-h">Addresses</h4>' + src + '</div>',
+                (ai ? btn('btn-primary', 'judgeAttacker(' + g.id + ')', 'ai', g.opinion ? 'Ask the model again' : 'Ask the model') +
+                    (aiAttackers.blocks_possible ? btn('btn-secondary', 'blockAttacker(' + g.id + ')', 'shield', 'Propose blocks') : '') + btn('btn-secondary', 'caseFromAttacker(' + g.id + ')', 'folder', 'Open a case') : '') +
+                (g.dismissed ? btn('btn-secondary', 'saveAttackerAside(' + g.id + ', false)', 'undo', 'Show again') : btn('btn-secondary', 'attackerAside(' + g.id + ')', 'check', 'Set aside')) +
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>', true);
+            if (g.judging) atkWait(id, document.getElementById('atkSaid'));
+        }
+
+        async function judgeAttacker(id) {
+            const d = await api('/soc/attackers/' + id + '/judge', 'POST', { lang: aiLang() });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            aiAttackers = d;
+            showAttacker(id);
+        }
+
+        function atkWait(id, el) {        // el: what this group's dialog shows, when it is open
+            clearTimeout(atkTimer);
+            atkTimer = setTimeout(async () => {
+                if (!stillOpen(el) && (aiView !== 'attackers' || !document.getElementById('atkGrid'))) return;
+                const d = await api('/soc/attackers').catch(() => null), g = d && d.rows && d.rows.find(r => r.id === id);
+                if (!g || g.judging) { if (d && !g && !d.error) return; atkWait(id, el); return; }
+                aiAttackers = d;
+                atkGrid();
+                if (stillOpen(el)) showAttacker(id);
+            }, 3000);
+        }
+
+        function blockAttacker(id) {
+            showModal('Propose blocks', '<p class="pack-lead">Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.</p>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button><button class="btn btn-primary" onclick="sendBlockAttacker(' + id + ')"><svg class="icon"><use href="#icon-shield"/></svg><span>Propose</span></button>');
+        }
+
+        async function sendBlockAttacker(id) {
+            const d = await api('/soc/attackers/' + id + '/propose', 'POST', {});
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            aiAttackers = d.view;
+            if (aiView === 'attackers') drawAIAttackers();
+            if (d.made) showToast('Blocks waiting for approval: ' + d.made, 'success', 8000);
+            else showToast('Nothing to propose: ' + d.why, 'error', 8000);
+        }
+
+        function attackerAside(id) {
+            showModal('Set aside', '<p class="pack-lead">For a group that is explained, for example a scanner you ordered. It comes back when it does something new.</p><div class="soc-form"><label for="atkReason">Reason</label><input type="text" id="atkReason" maxlength="300"></div>',
+                '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button><button class="btn btn-primary" onclick="saveAttackerAside(' + id + ', true)"><svg class="icon"><use href="#icon-save"/></svg>Save</button>');
+        }
+
+        async function saveAttackerAside(id, on) {
+            const el = document.getElementById('atkReason');
+            const d = await api('/soc/attackers/' + id + '/dismiss', 'POST', { on: on, reason: on && el ? el.value : '' });
+            if (!d || d.error) { showToast((d && d.error) || 'Failed', 'error', 8000); return; }
+            closeModal();
+            aiAttackers = d;
+            showToast('Saved', 'success');
+            if (aiView === 'attackers') drawAIAttackers();
+        }
+
+        async function caseFromAttacker(id) {
+            const r = await api('/soc/attackers/' + id + '/case', 'POST', {});
+            if (!r || r.error) { showToast((r && r.error) || 'Failed', 'error', 8000); return; }
+            showAICase(r.id);
         }
 
         // ---- Attack paths (v1.69.0): unusual alerts of several hosts, connected by unusual logins ----
@@ -13944,6 +14121,7 @@ HTML_TEMPLATE = '''
                 aiField('aiAutoLevel', 'Level at least', '<select id="aiAutoLevel">' + lv + '</select>') +
                 aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
                 aiField('aiBlockPerHour', 'Blocks per hour, at most', numIn('aiBlockPerHour', s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour, 0, 60)) +
+                aiField('aiAtkPerHour', 'Groups of attackers per hour, at most', numIn('aiAtkPerHour', s.attackers_per_hour == null ? 4 : s.attackers_per_hour, 0, 60), 'The model reads them by itself, the highest score first, and may propose blocks for approval. 0: only when asked.') +
                 aiField('aiCloseDays', 'Keep closed for (days)', numIn('aiCloseDays', s.auto_close_days || 7, 1, 90)) +
                 aiField('aiEscLLM', 'Second-tier model', '<select id="aiEscLLM"><option value="">Off (one model)</option>' +
                         (s.llm_servers || []).filter(v => v.name !== s.default_llm).map(v => '<option value="' + escapeHtml(v.name) + '"' + (v.name === s.escalation_llm ? ' selected' : '') + '>' + escapeHtml(v.name + ' (' + v.model + ')') + '</option>').join('') + '</select>',
@@ -14258,7 +14436,7 @@ HTML_TEMPLATE = '''
             const n = aiNum;
             saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
                              analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
-                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'),
+                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'), attackers_per_hour: n('aiAtkPerHour'),
                              auto_close: !!(document.getElementById('aiAutoClose') || {}).checked, auto_close_days: n('aiCloseDays'),
                              escalation_llm: (document.getElementById('aiEscLLM') || {}).value || '', escalate_min_level: n('aiEscLevel') });
         }
@@ -14344,7 +14522,7 @@ HTML_TEMPLATE = '''
             ipam_test: 'jt-ipam test', model_evaluation: 'Model evaluation', intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
             service_account_create: 'Service account created', service_account_remove: 'Service account removed',
             hunt_start: 'Threat hunt started', hunt: 'Threat hunt', hunt_run: 'Threat hunts run', hunt_checked: 'Hunt hit checked', hunt_ideas: 'Hunt ideas asked for',
-            behavior_normal: 'Behaviour marked as normal', path_dismiss: 'Attack path set aside', risk_importance: 'Importance set', gap_expected: 'Gap marked as expected',
+            behavior_normal: 'Behaviour marked as normal', path_dismiss: 'Attack path set aside', attackers_judge: 'Attackers read by the model', attackers_propose: 'Blocks of attackers proposed', attackers_dismiss: 'Attackers set aside', risk_importance: 'Importance set', gap_expected: 'Gap marked as expected',
             customers: 'Customers changed', customer_report: 'Customer report made', flow_save: 'Response plan saved', flow_delete: 'Response plan deleted', flow_run: 'Response plan run', case_new: 'Case opened', case_update: 'Case changed', case_item_delete: 'Case entry deleted', case_sla: 'Case deadlines changed' };
         const AI_AUDIT_KEYS = { id: 'ID', rule_id: 'Rule', agent_id: 'Agent', status: 'Status', verdict: 'Verdict', error: 'Error', case: 'Case',
             conversation: 'Conversation', incomplete: 'Incomplete', server: 'Server', channel: 'Channel', trigger: 'Trigger', user: 'User' };
@@ -14388,7 +14566,7 @@ HTML_TEMPLATE = '''
         const AI_SWITCHES = { aiEnabled: 'enabled', aiChatEnabled: 'chat_enabled', aiCompact: 'compact_history', aiMcp: 'mcp_enabled' };
         // the fields that belong to each group of settings: these show the stored values after a save
         const AI_SAVED_FIELDS = { websearch: /^aiWs/, cve_lookup: /^aiCve/, intel: /^ai(Misp|Cortex|InvRounds)/, ipam: /^aiIpam/, chat_max_rounds: /^ai(Chat(Rounds|Range|Keep)|DashUrl)$/,
-            analysis_enabled: /^ai(Auto|Block|Close|Esc)/, site_context: /^aiSiteContext$/, never_block: /^aiNeverBlock$/, own_addresses: /^aiOwnAddr$/,
+            analysis_enabled: /^ai(Auto|Block|Atk|Close|Esc)/, site_context: /^aiSiteContext$/, never_block: /^aiNeverBlock$/, own_addresses: /^aiOwnAddr$/,
             daily_tokens: /^ai(User)?(Daily|Monthly)$/ };
         // Draws the settings again and puts back what was typed in the other sections and is not saved yet.
         function aiRedraw(changes) {
@@ -15734,6 +15912,97 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'alerts raised': '則告警',
+      'Attackers': '攻擊者',
+      'Attackers.': '攻擊者。',
+      'Outside addresses that act alike are put into one group, with what they try and whether they change it after a refusal. A program counts; the local model then says what the group is after and what to check. Logs cannot show whether an AI is behind it, and requests that raised no alert are not seen here.': '行為相似的外部位址會歸為一群，列出它們嘗試什麼、被拒絕後有沒有改變做法。數字由程式計算，再由地端模型說明這一群的目的與該檢查什麼。記錄看不出背後是不是 AI；沒有觸發告警的請求，這裡也看不到。',
+      'Reading the alerts...': '正在讀取告警…',
+      'Addresses in them': '其中的位址',
+      'Change what they send': '會改變做法',
+      'after they were refused': '被拒絕之後',
+      'Something was answered': '有請求得到回應',
+      'look at these first': '請優先查看',
+      'Every 15 minutes in the background.': '每 15 分鐘在背景更新。',
+      'Other outside addresses that did nothing of note:': '其他沒有明顯異狀的外部位址：',
+      'Seen by the intrusion detection:': '入侵偵測看到的：',
+      'blocked': '已擋下',
+      'There were more alerts than are read at a time: only the newest 10,000 are counted.': '告警數量超過一次讀取的上限：只計算最新的 10,000 筆。',
+      'Wazuh 5.x has no active response: attackers are shown and judged, but no block can be proposed.': 'Wazuh 5.x 沒有主動回應：可以列出並判讀攻擊者，但無法提議封鎖。',
+      'Groups of attackers': '攻擊者群組',
+      'Injection': '注入攻擊',
+      'Running commands': '執行指令',
+      'Reading files outside the site': '讀取網站以外的檔案',
+      'Web shells': '網頁後門',
+      'Requests through our server': '借道我方伺服器發出請求',
+      'Secrets and settings': '機密與設定檔',
+      'AI services': 'AI 服務',
+      'Known weak devices': '已知有弱點的設備',
+      'Administration pages': '管理介面',
+      'API descriptions': 'API 說明文件',
+      'Text written for an AI that reads the logs': '寫給讀取記錄的 AI 看的文字',
+      'Attack requests that were answered': '得到回應的攻擊請求',
+      'Changed the request after a refusal': '被拒絕後改變請求',
+      'Most requests in one minute': '一分鐘內最多請求數',
+      'Different pages that do not exist': '嘗試過的不存在網頁',
+      'Sites it went to': '造訪的站台數',
+      'Different client names': '用過的用戶端名稱數',
+      'Scanning tool': '掃描工具',
+      'Login attempts': '嘗試登入',
+      'Logins that worked after failed ones': '多次失敗後登入成功',
+      'Highest alert level': '最高告警等級',
+      'Addresses acting alike': '行為相似的位址數',
+      'Adapts': '會調整做法',
+      'Automated': '自動化',
+      'Few requests': '少量請求',
+      'Looking around': '探查中',
+      'Sends attacks': '送出攻擊',
+      'Guesses passwords': '猜測密碼',
+      'Attack': '攻擊',
+      'Probing': '探測',
+      'Harmless': '無害',
+      'Being blocked': '封鎖中',
+      'Block sent': '已送出封鎖',
+      'The model is reading it...': '模型正在判讀…',
+      'Not read yet': '尚未判讀',
+      'What it tries': '嘗試的手法',
+      'Behaviour': '行為',
+      'Requests': '請求',
+      'refused': '被拒',
+      'Last seen': '最後出現',
+      'The model says': '模型判讀',
+      'Blocks': '封鎖',
+      'No current group. Earlier ones are hidden.': '目前沒有攻擊者群組。較早的已隱藏。',
+      'No attacker found in the last 24 hours.': '最近 24 小時沒有發現攻擊者。',
+      'The model has not read this group yet.': '模型還沒有判讀這一群。',
+      'The model could not read it:': '模型無法判讀：',
+      'What it is after': '目的',
+      'Does it adapt?': '會不會調整做法',
+      'What would make it harmless': '什麼情況下是無害的',
+      'Addresses in the answer that are not in the data:': '回答中出現、但資料裡沒有的位址：',
+      'To check here': '建議檢查',
+      'What it may try next': '接下來可能的動作',
+      'Written for an AI': '寫給 AI 看的',
+      'Intrusion detection': '入侵偵測',
+      'People sign in from here': '有人從這裡登入',
+      'Request': '請求',
+      'Answer': '回應',
+      'Site': '站台',
+      'It says it is': '自稱',
+      'What the model says': '模型的判讀',
+      'Why this score': '分數怎麼來的',
+      'Refused, then changed': '被拒絕後改變的請求',
+      'Requests, the telling ones': '具代表性的請求',
+      'Ask the model again': '再請模型判讀',
+      'Ask the model': '請模型判讀',
+      'Propose blocks': '提議封鎖',
+      'Propose': '提議',
+      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.': '這一群中有攻擊行為的位址，會提議在它最常攻擊的主機上暫時封鎖。有人從該處登入的位址、自己的位址與永不封鎖清單都會略過。在「事件」畫面核准之前，不會封鎖任何位址。',
+      'For a group that is explained, for example a scanner you ordered. It comes back when it does something new.': '用於已有合理解釋的群組，例如你委託的掃描。出現新的行為時會再次顯示。',
+      'Attackers read by the model': '模型判讀攻擊者',
+      'Blocks of attackers proposed': '提議封鎖攻擊者',
+      'Attackers set aside': '攻擊者已擱置',
+      'Groups of attackers per hour, at most': '每小時最多判讀幾群攻擊者',
+      'The model reads them by itself, the highest score first, and may propose blocks for approval. 0: only when asked.': '模型會自動判讀，分數高的優先，並可能提議封鎖，等人核准。0：只在要求時判讀。',
       'The plan is not complete: this site has more agents and packages than are read at once. The last agents of the list are missing.': '修補計畫不完整：這個站台的代理程式與套件數量超過一次能讀取的上限，清單最後面的代理程式沒有列入。',
       'Customers': '客戶',
       'Customer': '客戶',
@@ -18388,6 +18657,97 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'alerts raised': '件のアラート',
+      'Attackers': '攻撃者',
+      'Attackers.': '攻撃者。',
+      'Outside addresses that act alike are put into one group, with what they try and whether they change it after a refusal. A program counts; the local model then says what the group is after and what to check. Logs cannot show whether an AI is behind it, and requests that raised no alert are not seen here.': '似た動きをする外部アドレスを 1 つのグループにまとめ、何を試しているか、拒否後に手口を変えたかを示します。数えるのはプログラムで、その後ローカルモデルが狙いと確認すべき点を説明します。背後に AI がいるかどうかはログからは分からず、アラートにならなかったリクエストはここには出ません。',
+      'Reading the alerts...': 'アラートを読み取り中…',
+      'Addresses in them': '含まれるアドレス',
+      'Change what they send': '手口を変える',
+      'after they were refused': '拒否された後',
+      'Something was answered': '応答があった',
+      'look at these first': '最初に確認',
+      'Every 15 minutes in the background.': '15 分ごとにバックグラウンドで更新。',
+      'Other outside addresses that did nothing of note:': '特に目立った動きのない外部アドレス：',
+      'Seen by the intrusion detection:': '侵入検知が検出：',
+      'blocked': 'ブロック',
+      'There were more alerts than are read at a time: only the newest 10,000 are counted.': 'アラートが一度に読める件数を超えたため、新しい 10,000 件だけを数えています。',
+      'Wazuh 5.x has no active response: attackers are shown and judged, but no block can be proposed.': 'Wazuh 5.x にはアクティブレスポンスがありません。攻撃者の表示と判定はできますが、ブロックは提案できません。',
+      'Groups of attackers': '攻撃者グループ',
+      'Injection': 'インジェクション',
+      'Running commands': 'コマンド実行',
+      'Reading files outside the site': 'サイト外のファイル読み取り',
+      'Web shells': 'Web シェル',
+      'Requests through our server': '当方サーバー経由のリクエスト',
+      'Secrets and settings': '機密情報と設定',
+      'AI services': 'AI サービス',
+      'Known weak devices': '弱点が知られた機器',
+      'Administration pages': '管理画面',
+      'API descriptions': 'API の説明',
+      'Text written for an AI that reads the logs': 'ログを読む AI に向けた文章',
+      'Attack requests that were answered': '応答された攻撃リクエスト',
+      'Changed the request after a refusal': '拒否後にリクエストを変更',
+      'Most requests in one minute': '1 分間の最大リクエスト数',
+      'Different pages that do not exist': '存在しないページの種類',
+      'Sites it went to': '訪れたサイト数',
+      'Different client names': '使ったクライアント名の数',
+      'Scanning tool': 'スキャンツール',
+      'Login attempts': 'ログイン試行',
+      'Logins that worked after failed ones': '失敗後に成功したログイン',
+      'Highest alert level': '最も高いアラートレベル',
+      'Addresses acting alike': '似た動きのアドレス数',
+      'Adapts': '手口を変える',
+      'Automated': '自動化',
+      'Few requests': '少数のリクエスト',
+      'Looking around': '探索中',
+      'Sends attacks': '攻撃を送信',
+      'Guesses passwords': 'パスワードを推測',
+      'Attack': '攻撃',
+      'Probing': '探索',
+      'Harmless': '無害',
+      'Being blocked': 'ブロック処理中',
+      'Block sent': 'ブロック送信済み',
+      'The model is reading it...': 'モデルが読み取り中…',
+      'Not read yet': '未判定',
+      'What it tries': '試していること',
+      'Behaviour': '挙動',
+      'Requests': 'リクエスト',
+      'refused': '拒否',
+      'Last seen': '最終検出',
+      'The model says': 'モデルの判定',
+      'Blocks': 'ブロック',
+      'No current group. Earlier ones are hidden.': '現在のグループはありません。以前のものは非表示です。',
+      'No attacker found in the last 24 hours.': '直近 24 時間に攻撃者は見つかりませんでした。',
+      'The model has not read this group yet.': 'モデルはまだこのグループを読んでいません。',
+      'The model could not read it:': 'モデルが判定できませんでした：',
+      'What it is after': '狙い',
+      'Does it adapt?': '手口を変えるか',
+      'What would make it harmless': '無害と言える条件',
+      'Addresses in the answer that are not in the data:': '回答にあるがデータにないアドレス：',
+      'To check here': '確認すること',
+      'What it may try next': '次に試しそうなこと',
+      'Written for an AI': 'AI 向けの文章',
+      'Intrusion detection': '侵入検知',
+      'People sign in from here': 'ここからログインあり',
+      'Request': 'リクエスト',
+      'Answer': '応答',
+      'Site': 'サイト',
+      'It says it is': '自称',
+      'What the model says': 'モデルの判定内容',
+      'Why this score': 'スコアの理由',
+      'Refused, then changed': '拒否された後の変更',
+      'Requests, the telling ones': '代表的なリクエスト',
+      'Ask the model again': 'モデルに再判定させる',
+      'Ask the model': 'モデルに判定させる',
+      'Propose blocks': 'ブロックを提案',
+      'Propose': '提案',
+      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.': 'このグループのうち攻撃した各アドレスについて、最も多く攻撃したホストでの一時的なブロックを提案します。ログイン元のアドレス、自サイトのアドレス、ブロック禁止リストは除きます。「インシデント」で承認されるまで何もブロックされません。',
+      'For a group that is explained, for example a scanner you ordered. It comes back when it does something new.': '説明のつくグループ（依頼したスキャンなど）に使います。新しい動きがあれば再び表示されます。',
+      'Attackers read by the model': 'モデルが攻撃者を判定',
+      'Blocks of attackers proposed': '攻撃者のブロックを提案',
+      'Attackers set aside': '攻撃者を保留',
+      'Groups of attackers per hour, at most': '1 時間に判定する攻撃者グループの上限',
+      'The model reads them by itself, the highest score first, and may propose blocks for approval. 0: only when asked.': 'モデルがスコアの高い順に自動で判定し、承認待ちのブロックを提案することがあります。0：依頼時のみ。',
       'The plan is not complete: this site has more agents and packages than are read at once. The last agents of the list are missing.': '更新計画は完全ではありません。このサイトのエージェントとパッケージの数が一度に読み取れる上限を超えており、一覧の最後のエージェントが含まれていません。',
       'Customers': '顧客',
       'Customer': '顧客',
@@ -21025,6 +21385,9 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Attackers #(\d+)$/, function (m) { return '攻擊者 #' + m[1] + ''; }],
+      [/^Blocks waiting for approval: (\d+)$/, function (m) { return '等待核准的封鎖：' + m[1] + ''; }],
+      [/^Nothing to propose: (.*)$/, function (m) { return '沒有可提議的封鎖：' + m[1] + ''; }],
       [/^Select all (\d+) that match$/, function (m) { return '選取符合的全部 ' + m[1] + ' 台'; }],
       [/^Only the (\d+) most serious of (\d+) incidents are listed\. Choose a higher level or a shorter period to see the others\.$/, function (m) { return '只列出 ' + m[2] + ' 筆事件中最嚴重的 ' + m[1] + ' 筆。選較高的等級或較短的期間，可以看到其他的。'; }],
       [/^one of (\d+) agents$/, function (m) { return '共 ' + m[1] + ' 台代理程式'; }],
@@ -21485,6 +21848,9 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Attackers #(\d+)$/, function (m) { return '攻撃者 #' + m[1] + ''; }],
+      [/^Blocks waiting for approval: (\d+)$/, function (m) { return '承認待ちのブロック：' + m[1] + ''; }],
+      [/^Nothing to propose: (.*)$/, function (m) { return '提案できるブロックなし：' + m[1] + ''; }],
       [/^Select all (\d+) that match$/, function (m) { return '一致する ' + m[1] + ' 台すべてを選択'; }],
       [/^Only the (\d+) most serious of (\d+) incidents are listed\. Choose a higher level or a shorter period to see the others\.$/, function (m) { return '' + m[2] + ' 件のインシデントのうち、最も深刻な ' + m[1] + ' 件だけを表示しています。より高いレベルまたは短い期間を選ぶと、ほかのものが表示されます。'; }],
       [/^one of (\d+) agents$/, function (m) { return 'エージェント ' + m[1] + ' 台のうちの 1 台'; }],

@@ -4,6 +4,21 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.75.0 (2026-12-31)
+
+**The local AI now looks at who attacks from the internet.** Until now it only read incidents of level 10 or 12 and up. Attacks from the internet are mostly low-level alerts from many addresses, so it never saw them.
+
+**Attackers** (new view in the AI response tab, Wazuh 4.x and 5.x beta)
+
+- Outside addresses that act alike become one group, even when a tool keeps changing its address. For each group you see what it tries, how fast, on which sites, how much was refused and whether an attack request was answered.
+- It shows when requests were changed after a refusal, when somebody looks for AI servers (model lists, MCP, Ollama and similar), and when a request holds text written for an AI that reads the logs.
+- The local model reads the groups, highest score first, and says what they are after, what they may try next and what to check. It gets the log lines as data only and never chooses an address or a query itself.
+- When the model is sure enough, it proposes temporary blocks (Wazuh 4.x). **Nothing is blocked until a person approves it**, also when automatic blocking is on for incidents. Addresses people sign in from, your own addresses and the never-block list are left out.
+- Set a group aside with a reason, or open a case from it. The AI chat can answer "who is attacking us?". A message is sent when blocks wait for approval or when something may have got through.
+- New setting: how many groups the model reads by itself in an hour (4; 0 = only when asked). It needs automatic analysis to be on.
+
+**What it cannot do:** logs do not show whether an AI is behind an attack, so the program only says "adapts". Requests that raised no alert are not seen.
+
 ## v1.74.1 (2026-12-31)
 
 **A stopped part of Wazuh no longer goes unnoticed.** This release updates the rule pack jt-wazuh-health; in the program itself only one message changed.

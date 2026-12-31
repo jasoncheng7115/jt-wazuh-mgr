@@ -883,6 +883,29 @@ def t_paths(args, ctx, notes):
                       'put in order by a program. A possible path, not a proven attack: administrators at work look like this too.' % v['hours'])}
 
 
+def t_attackers(args, ctx, notes):
+    """The groups of outside attackers (ai_attackers)."""
+    from . import ai_attackers
+    if not ai_attackers.refreshed():
+        raise ToolError('The attackers were not computed yet: every 15 minutes, or with "Compute again" on the page')
+    v = ai_attackers.view()
+    ip, gid = str(args.get('address') or '').strip(), args.get('group')
+    rows = [r for r in v['rows'] if (r['current'] and not r['dismissed'] or args.get('earlier') in (True, 'true'))
+            and (not ip or any(s['ip'] == ip for s in r['sources'])) and (gid in (None, '') or str(r['id']) == str(gid))]
+    limit = _int(args.get('limit'), 1, 20, 5, 'limit', notes)
+    out = []
+    for r in rows[:limit]:
+        o = r['opinion'] or {}
+        d = dict(ai_attackers.evidence(r), group=r['id'], set_aside=bool(r['dismissed']), blocks=r['blocks'],
+                 model_said={k: o.get(k) for k in ('verdict', 'confidence', 'summary', 'goal')} if o.get('verdict') else None)
+        if not ip and gid in (None, ''):        # an overview: the details of one group on request
+            d['examples'], d['sources'] = d['examples'][:4], d['sources'][:5]
+        out.append(d)
+    return {'computed': _clock(v['refreshed']), 'matching': len(rows), 'groups': out, 'intrusion_detection_24h': v['background'], 'other_outside_addresses': v['quiet'],
+            'about': ('Outside addresses that act alike, from the alerts of the last %d hours, grouped and scored by a program. "adaptive" means that requests changed after a refusal; '
+                      'it does not prove that an AI is behind them. Requests that raised no alert are not seen.' % v['hours'])}
+
+
 def t_hunts(args, ctx, notes):
     """What the daily hunts found (ai_hunt)."""
     from . import ai_hunt
@@ -1449,6 +1472,11 @@ TOOLS = [
           'kind': {'type': 'string', 'enum': ['address', 'account', 'host'], 'description': 'What trace is'},
           'days': dict(LIM, description='For a trace: 1-7, default 2'), 'dismissed': {'type': 'boolean', 'description': 'Also the ones a person set aside'},
           'limit': dict(LIM, description='1-20, default 5')}, core=True),
+    Tool('attackers', t_attackers, 'Who attacks from the internet now: outside addresses that act alike, put into groups by a program, with what they try, how fast, '
+         'whether they change their requests after a refusal, what was answered, and what the model said. Use it for "who is attacking us", "is this address '
+         'part of something bigger", "did anything get through", "are they looking for our AI servers".',
+         {'address': {'type': 'string', 'description': 'Only the group with this address, in full'}, 'group': dict(LIM, description='Only this group number, in full'),
+          'earlier': {'type': 'boolean', 'description': 'Also earlier groups and those set aside'}, 'limit': dict(LIM, description='1-20, default 5')}, core=True),
     Tool('hunt_results', t_hunts, 'What the daily threat hunts found: a fixed library of searches (credential theft, persistence, web shells, '
          'log clearing, tunnels, rare alerts and more). Use it for "did the hunts find anything", "hunt for persistence".',
          {'hunt': {'type': 'string', 'description': 'One hunt by its id, with all its hits'}, 'days': dict(LIM, description='1-30, default 7'),

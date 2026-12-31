@@ -47,6 +47,7 @@ DEFAULTS = {
     'never_block': [],            # addresses / networks a proposal may never block (besides the built-in ones)
     'notify': {},                 # notification channels and events (ai_notify)
     'auto_analysis_per_hour': 6,  # automatic analyses of new incidents, at most this many an hour
+    'attackers_per_hour': 4,      # groups of attackers the model reads by itself in an hour (ai_attackers; 0 = only when asked)
     'auto_block': False,          # block automatically: malicious + high confidence, source address only
     'auto_block_per_hour': 5,
     'compact_history': False,     # long chats: the model summarises the earlier part (ai_compact)
@@ -139,7 +140,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
     if not isinstance(new, dict):
         return None, 'Bad request'
     out = dict(old)
-    for k in ('auto_analysis_per_hour', 'auto_block_per_hour'):
+    for k in ('auto_analysis_per_hour', 'auto_block_per_hour', 'attackers_per_hour'):
         if k in new:
             out[k] = _int(new[k], 0, 60)
     if 'websearch' in new:

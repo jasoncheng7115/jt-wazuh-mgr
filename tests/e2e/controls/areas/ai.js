@@ -23,7 +23,7 @@ module.exports = async function (h) {
     const c = document.getElementById('aiContent');
     if (!document.getElementById('aiView' + v).classList.contains('active')) return false;
     if (v === 'Settings') return !!document.getElementById('aiEnabled') && !/Loading/.test(document.getElementById('aiIndexerBox').textContent + document.getElementById('aiAuditBox').textContent + document.getElementById('aiServiceBox').textContent);
-    if (/^(Patch|Risk|Gaps|Behavior|Paths|Hunts|Tuning|Coverage|Customers)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
+    if (/^(Patch|Risk|Gaps|Behavior|Attackers|Paths|Hunts|Tuning|Coverage|Customers)$/.test(v)) return !!c.children.length && !c.querySelector('.spinner');
     return !!c.children.length && !/Loading/.test(c.textContent) && !c.querySelector('.spinner');
   }, view);
   const show = async view => { await h.click('#aiView' + view); await ready(view); };
@@ -571,22 +571,24 @@ module.exports = async function (h) {
     await h.select('#aiAutoLevel', '12');
     await h.fill('#aiAutoPerHour', '9');
     await h.fill('#aiBlockPerHour', '2');
+    await h.fill('#aiAtkPerHour', '3');
     await h.fill('#aiCloseDays', '14');
     h.equal('the second tier offers the other servers', await h.eval(() => [...document.getElementById('aiEscLLM').options].map(o => o.value)), ['', 'Second']);
     await h.select('#aiEscLLM', 'Second');
     await h.select('#aiEscLevel', '14');
-    h.equal('what is sent', await saved(save), {analysis_enabled: true, analysis_min_level: 12, auto_analysis_per_hour: 9, auto_block: true, auto_block_per_hour: 2, auto_close: true, auto_close_days: 14, escalation_llm: 'Second', escalate_min_level: 14});
-    h.equal('what is shown', await vals('aiAutoAnalysis', 'aiAutoBlock', 'aiAutoClose', 'aiAutoLevel', 'aiAutoPerHour', 'aiBlockPerHour', 'aiCloseDays', 'aiEscLLM', 'aiEscLevel'), [true, true, true, '12', '9', '2', '14', 'Second', '14']);
+    h.equal('what is sent', await saved(save), {analysis_enabled: true, analysis_min_level: 12, auto_analysis_per_hour: 9, auto_block: true, auto_block_per_hour: 2, attackers_per_hour: 3, auto_close: true, auto_close_days: 14, escalation_llm: 'Second', escalate_min_level: 14});
+    h.equal('what is shown', await vals('aiAutoAnalysis', 'aiAutoBlock', 'aiAutoClose', 'aiAutoLevel', 'aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays', 'aiEscLLM', 'aiEscLevel'), [true, true, true, '12', '9', '2', '3', '14', 'Second', '14']);
     h.check('the server is marked', /Second tier/.test(await h.text('.ai-sec[data-fold="llm"] .ai-table')));
     h.check('blocks need the account', /automatic blocks cannot run/.test(await h.text('#aiServiceBox')));
     await h.fill('#aiAutoPerHour', '999');
     await h.fill('#aiBlockPerHour', '-4');
+    await h.fill('#aiAtkPerHour', '61');
     await h.fill('#aiCloseDays', '400');
     await saved(save);
-    h.equal('numbers outside the limits', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiCloseDays'), ['60', '0', '90']);
-    for (const id of ['aiAutoPerHour', 'aiBlockPerHour', 'aiCloseDays']) await h.fill('#' + id, '');
+    h.equal('numbers outside the limits', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays'), ['60', '0', '60', '90']);
+    for (const id of ['aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays']) await h.fill('#' + id, '');
     await saved(save);
-    h.equal('emptied numbers keep the stored ones', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiCloseDays'), ['60', '0', '90']);
+    h.equal('emptied numbers keep the stored ones', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays'), ['60', '0', '60', '90']);
     await fault('POST /api/ai/settings', 500, 'Disk full ' + ODD);
     await h.tick('#aiAutoBlock', false);
     await refused(save, /Disk full/, null, 500);
@@ -2366,6 +2368,116 @@ module.exports = async function (h) {
     await state({alerts: [], events: []});
     await show('Behavior');
     h.check('it says that it is still learning', /fewer than 5 days/.test(await h.text('#aiContent')));
+  });
+
+  await h.test('attackers', async () => {
+    const five = h.major === 5;
+    await begin(ON);
+    await set('indexer', null);
+    await show('Attackers');
+    h.check('says what is missing', /set up the read-only indexer connection/.test(await h.text('#aiContent')));
+    await begin(ON);
+    await state({alerts: [], events: []});
+    await show('Attackers');
+    h.check('none is said', /No attacker found/.test(await h.text('#atkGrid')));
+    await begin(Object.assign({}, ON, DASH));
+    await set('attackers');
+    await show('Attackers');
+    const t = await h.text('#aiAtkGrid');
+    h.check('three groups, the strongest first', (await names('aiAtkGrid', 1)).length === 3 && /\+1/.test((await names('aiAtkGrid', 1))[0]), t);
+    h.check('what they try and how', /Injection/.test(t) && /AI services/.test(t) && /Adapts/.test(t) && /Guesses passwords/.test(t) && /Not read yet/.test(t), t);
+    h.check('on 5.x it says that nothing can be blocked', /no active response/.test(await h.text('#aiContent')) === five);
+    await fault('POST /api/soc/attackers/refresh', 502, 'Indexer gone ' + ODD);
+    allow(/soc\/attackers\/refresh/, 502, 'POST');
+    await h.click({in: '#aiContent', text: 'Compute again'});
+    await h.toast(/Indexer gone/);
+    await h.until(() => !!document.getElementById('aiAtkGrid'));
+    await h.clickApi({in: '#aiContent', text: 'Compute again'}, /soc\/attackers\/refresh/);
+    await ready('Attackers');
+    for (const label of ['Addresses', 'What it tries', 'Behaviour', 'Stage', 'Requests', 'Last seen', 'The model says', 'Status']) await h.click({in: '#aiAtkGrid thead', sel: 'th', text: label});
+    await sorts('aiAtkGrid', ['Score'], x => Number(x.split(' ')[0]));
+    const best = async () => { const n = await h.eval(() => [...document.querySelectorAll('#aiAtkGrid tbody tr')].findIndex(r => /Injection/.test(r.textContent))); await h.click({in: `#aiAtkGrid tbody tr:nth-child(${n + 1})`, text: 'Details'}); await h.modalOpen(/^Attackers #\d+$/); };
+    await best();
+    const d = await h.text('#atkDetail');
+    h.check('the reasons, the change after a refusal and the requests', /Changed the request after a refusal/.test(d) && /UnIoN/.test(d) && /Refused, then changed/.test(d) && d.includes(B.nasty.slice(0, 12)), d);
+    await xss('a group');
+    await sorts('aiAtkSrc', ['Address']);
+    for (const label of ['Requests', 'Host', 'Intrusion detection', 'Status']) await h.click({in: '#aiAtkSrc thead', sel: 'th', text: label});
+    for (const label of ['Time', 'Address', 'Site', 'Request', 'Answer']) await h.click({in: '#aiAtkEx thead', sel: 'th', text: label});
+    const link = await h.follow({in: '#aiAtkSrc', sel: 'a[title]'});
+    h.check('its records in the dashboard', /^https:\/\/dash\.example\.com\/app\/data-explorer\/discover#/.test(link) && /198\.51\.100\.21|192\.0\.2\.60|203\.0\.113\.200/.test(decodeURIComponent(link)), link);
+    // the model
+    await fault('POST /api/soc/attackers/\\d+/judge', 409, 'Busy ' + ODD);
+    allow(/attackers\/\d+\/judge/, 409, 'POST');
+    await h.click({in: F, text: 'Ask the model'});
+    await h.toast(/Busy/);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Ask the model'}, /judge$/)).json, {lang: 'en'});
+    await h.until(() => /It tries to read the database/.test((document.getElementById('atkSaid') || {}).textContent));
+    const said = await h.text('#atkSaid');
+    h.check('what the model says, with a warning for an address it made up', /Attack/.test(said) && /High/.test(said) && /not in the data/.test(said) && /198\.51\.100\.77/.test(said) && said.includes(B.nasty), said);
+    await xss('the answer of the model');
+    await h.clickApi({in: F, text: 'Ask the model again'}, /judge$/);
+    await h.click({in: F, text: 'Close'});         // closed while the model reads: it stays closed
+    await h.modalClosed();
+    await new Promise(r => setTimeout(r, 4000));
+    h.check('a closed dialog does not come back', !(await h.eval(() => document.getElementById('modal').classList.contains('show'))));
+    await best();
+    await h.until(() => /It tries to read the database/.test((document.getElementById('atkSaid') || {}).textContent) && !document.querySelector('#atkSaid .spinner'));
+    // blocks: proposed, never run
+    if (!five) {
+      await h.click({in: F, text: 'Propose blocks'});
+      await h.modalOpen(/^Propose blocks$/);
+      await h.click({in: F, text: 'Cancel'});
+      await h.modalClosed();
+      await best();
+      await h.click({in: F, text: 'Propose blocks'});
+      await h.modalOpen(/^Propose blocks$/);
+      await fault('POST /api/soc/attackers/\\d+/propose', 409, 'No ' + ODD);
+      allow(/attackers\/\d+\/propose/, 409, 'POST');
+      await h.click({in: F, text: 'Propose'});
+      await h.toast(/No /);
+      await h.clickApi({in: F, text: 'Propose'}, /propose$/);
+      await h.toast(/Nothing to propose/);       // addresses of the documentation ranges are never blocked
+      await h.modalClosed();
+      await best();
+    } else {
+      h.check('no such button on 5.x', !/Propose blocks/.test(await h.text(F)));
+    }
+    // set aside and shown again
+    await h.click({in: F, text: 'Set aside'});
+    await h.modalOpen(/^Set aside$/);
+    await h.click({in: F, text: 'Cancel'});
+    await h.modalClosed();
+    await best();
+    await h.click({in: F, text: 'Set aside'});
+    await h.modalOpen(/^Set aside$/);
+    await h.fill('#atkReason', 'ordered ' + ODD);
+    await fault('POST /api/soc/attackers/\\d+/dismiss', 404, 'Gone ' + ODD);
+    allow(/attackers\/\d+\/dismiss/, 404, 'POST');
+    await h.click({in: F, text: 'Save'});
+    await h.toast(/Gone/);
+    h.equal('what is sent', (await h.clickApi({in: F, text: 'Save'}, /dismiss$/)).json, {on: true, reason: 'ordered ' + ODD});
+    await h.modalClosed();
+    await h.until(() => !/Injection/.test(document.getElementById('atkGrid').textContent));
+    await h.tick('#atkAll', true);
+    h.check('shown on request', /Set aside/.test(await h.text('#aiAtkGrid')));
+    await best();
+    h.equal('back', (await h.clickApi({in: F, text: 'Show again'}, /dismiss$/)).json, {on: false, reason: ''});
+    await h.modalClosed();
+    await best();
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    // a case
+    await best();
+    await fault('POST /api/soc/attackers/\\d+/case', 409, 'AI off ' + ODD);
+    allow(/attackers\/\d+\/case/, 409, 'POST');
+    await h.click({in: F, text: 'Open a case'});
+    await h.toast(/AI off/);
+    await h.clickApi({in: F, text: 'Open a case'}, /attackers\/\d+\/case$/);
+    await h.modalOpen(/^Case #\d+$/);
+    await h.until(() => /Outside addresses/.test(document.getElementById('modalBody').textContent));
+    await h.click('.modal-close');
+    await h.modalClosed();
   });
 
   await h.test('attack paths', async () => {
