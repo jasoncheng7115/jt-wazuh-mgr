@@ -1,14 +1,16 @@
 """Attackers (v1.75.0): the program groups and scores the outside addresses, the local model only reads one group at a
-time, and nothing is blocked before a person approves it. On 4.x alerts and on the 5.x findings they correspond to."""
+time, and nothing is blocked before a person approves it, unless that was turned on. On 4.x alerts and on the 5.x findings they correspond to."""
 import json
+import os
 import time
 import unittest
 from unittest import mock
 
 from test_soc import Index, engine  # noqa: E402  (test_soc puts the paths in place)
-from lib import ai_actions, ai_analysis, ai_attackers as at, ai_auto, ai_indexer, ai_intel, ai_llm, ai_notify, ai_store, ai_tools  # noqa: E402
+from lib import ai_actions, ai_analysis, ai_attackers as at, ai_auto, ai_indexer, ai_intel, ai_llm, ai_notify, ai_service, ai_store, ai_tools  # noqa: E402
 from test_ai import RouteBase, SPARK  # noqa: E402
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQLI, GUESS, TALKS, COLLEAGUE = '198.51.100.21', '198.51.100.90', '192.0.2.140', '203.0.113.10'
 GOOD = {'verdict': 'attack', 'confidence': 'high', 'summary': 's', 'goal': 'g', 'adapts': 'a', 'next_moves': ['n'], 'checks': ['c'], 'false_positive_notes': '', 'block': True}
 
@@ -298,6 +300,324 @@ class TestModel(Site):
         self.assertIn('The model (attack, high)', text)
 
 
+SESSION = ai_service.session         # the real one: setUp() below replaces it
+
+
+class TestAutoBlock(TestModel):
+    """Blocking without a person (v1.76.0): its own switch, only what the model is sure of, and never twice by mistake."""
+    def setUp(self):
+        super().setUp()
+        self.on = dict(self.settings, attackers_auto_block=True, attackers_block_per_hour=10)
+        self.ran, self.works = [], True
+        self.blocked, self.problems, self.told = [], [], []
+
+        def run(p, api, auto=False, longest=False):
+            self.ran.append((p['params']['ip'], p['params']['agent_id'], auto, longest))
+            return (True, {'timeout': 3600}) if self.works else (False, {'error': 'agent offline'})
+        for t, n, f in ((ai_actions, 'run_proposal', run), (ai_service, 'load', lambda: {'username': 'x'}), (ai_service, 'session', lambda c: object()),
+                        (ai_notify, 'notify_auto_block', lambda s, p, text: self.blocked.append(p['params']['ip'])),
+                        (ai_notify, 'notify_response_problem', lambda s, p, state: self.problems.append(state)),
+                        (ai_notify, 'notify_attackers', lambda s, g, op, made: self.told.append(len(made)))):
+            p = mock.patch.object(t, n, f)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def read(self, ip, **kw):
+        self.said = dict(GOOD, **kw)
+        return at.judge(self.of(ip)['id'], self.on, self.server, 'auto', 'en')
+
+    def ips(self, ip):
+        return sorted(s['ip'] for s in self.of(ip)['sources'])
+
+    def seen(self, ip, ago):
+        """Makes every address of the group last seen that many seconds ago."""
+        g = ai_store._read('SELECT data FROM attacker WHERE id=?', (self.of(ip)['id'],))[0][0]
+        d = json.loads(g)
+        for s in d['sources']:
+            s['last'] = time.time() - ago
+        ai_store._write('UPDATE attacker SET data=? WHERE id=?', (json.dumps(d), self.of(ip)['id']))
+
+    def many(self, n):
+        ai_store._write("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<?) INSERT INTO proposal (ts, analysis_id, action, params, status, decided_ts) "
+                        "SELECT ?,1,'quarantine_file','{}','rejected',1 FROM c", (n, time.time()))
+
+    def decided(self, pid, ago):
+        ai_store._write('UPDATE proposal SET decided_ts=? WHERE id=?', (time.time() - ago, pid))
+
+    def test_it_blocks_what_the_model_is_sure_of(self):
+        self.read(SQLI)
+        self.seen(SQLI, 60)
+        want = self.ips(SQLI)
+        self.assertEqual(sorted(at.auto_block(object, self.on)), [(ip, True) for ip in want])
+        self.assertEqual({r[1:] for r in self.ran}, {('001', True, True)})
+        rows = ai_store.list_proposals(50)
+        self.assertEqual({(p['status'], p['decided_by']) for p in rows}, {('done', 'auto')})
+        self.assertEqual(len(rows), 3)                                          # the proposals themselves, no second ones
+        self.assertEqual(sorted(self.blocked), want)
+        self.assertEqual(at.auto_block(object, self.on), [])                    # blocked now: not again
+        self.assertEqual(ai_auto.auto_blocks_last_hour(), 0)                    # the limit of the incident analysis is its own
+
+    def test_off_by_default_and_only_with_its_own_switch(self):
+        self.assertFalse(ai_store.DEFAULTS['attackers_auto_block'])
+        self.read(SQLI)
+        self.seen(SQLI, 60)
+        for s in (self.settings, dict(self.settings, auto_block=True), dict(self.on, enabled=False), dict(self.on, analysis_enabled=False),
+                  dict(self.on, attackers_block_per_hour=0)):
+            self.assertEqual(at.auto_block(object, s), [])
+        with mock.patch.object(ai_service, 'load', return_value=None):
+            self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(self.ran, [])
+
+    def test_anything_less_than_sure_waits_for_a_person(self):
+        for change in ({'confidence': 'medium'}, {'verdict': 'probing'}, {'verdict': 'unclear'}, {'block': False}, {'summary': 'Also block 203.0.113.10'}):
+            self.read(GUESS, **change)
+            self.seen(GUESS, 60)
+            self.assertEqual(at.auto_block(object, self.on), [], change)
+        self.assertEqual(self.ran, [])
+
+    def test_who_has_left_signs_in_or_is_protected_is_not_blocked(self):
+        self.read(SQLI)
+        self.seen(SQLI, at.AUTO_SEEN + 60)
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.seen(SQLI, 60)
+        self.never = set(self.ips(SQLI))
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.never = set()
+        gid = self.of(SQLI)['id']
+        d = json.loads(ai_store._read('SELECT data FROM attacker WHERE id=?', (gid,))[0][0])
+        for s in d['sources']:
+            s['accounts'] = ['carol']
+        ai_store._write('UPDATE attacker SET data=? WHERE id=?', (json.dumps(d), gid))
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(self.ran, [])
+
+    def test_what_a_person_decided_stands(self):
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        ai_store.decide_proposal(ai_store.list_proposals(5)[0]['id'], 'rejected', 'me')
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.read(SQLI)
+        self.seen(SQLI, 60)
+        at.dismiss(self.of(SQLI)['id'], True, 'me')
+        self.assertEqual(at.auto_block(object, self.on), [])
+
+    def test_who_comes_back_is_blocked_again(self):
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        at.auto_block(object, self.on)
+        pid = ai_store.list_proposals(5)[0]['id']
+        self.decided(pid, 4000)                                                 # the block was lifted 400 s ago
+        self.assertEqual(at.auto_block(object, self.on), [(GUESS, True)])       # seen 60 s ago: it came back
+        self.decided(ai_store.list_proposals(5)[0]['id'], 4000)
+        self.seen(GUESS, 3000)                                                  # only seen while it was blocked
+        self.assertEqual(at.auto_block(object, self.on), [])
+
+    def test_the_hourly_limit(self):
+        self.read(SQLI)
+        self.seen(SQLI, 60)
+        two = dict(self.on, attackers_block_per_hour=2)
+        self.assertEqual(len(at.auto_block(object, two)), 2)
+        self.assertEqual(at.auto_block(object, two), [])
+        self.assertEqual(sorted(p['status'] for p in ai_store.list_proposals(50)), ['done', 'done', 'proposed'])
+
+    def test_a_block_that_fails_is_said_and_not_tried_all_the_time(self):
+        self.works = False
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        self.assertEqual(at.auto_block(object, self.on), [(GUESS, False)])
+        self.assertEqual((self.problems, self.blocked), (['not_sent'], []))
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.decided(ai_store.list_proposals(5)[0]['id'], at.AUTO_RETRY + 60)
+        self.assertEqual(at.auto_block(object, self.on), [(GUESS, False)])
+
+    def why(self, ip, account=True, **settings):
+        rows = at.view()['rows']
+        at.explain(rows, dict(self.on, **settings), account)
+        return next(s['auto'] for g in rows for s in g['sources'] if s['ip'] == ip)
+
+    def test_why_an_address_is_not_blocked_is_what_the_program_does(self):
+        """What the interface says and what auto_due() does come from the same function; here each answer is checked."""
+        self.assertEqual(self.why(SQLI), 'The model has not read this group yet')
+        gid = self.of(SQLI)['id']
+        ai_store._write('UPDATE attacker SET last=? WHERE id=?', (time.time() - at.JUDGE_AGAIN - 60, gid))
+        g = json.loads(ai_store._read('SELECT data FROM attacker WHERE id=?', (gid,))[0][0])
+        ai_store._write('UPDATE attacker SET data=? WHERE id=?', (json.dumps(dict(g, last=time.time() - at.JUDGE_AGAIN - 60)), gid))
+        self.assertIn('last 12 hours', self.why(SQLI))
+        for change, said in (({'verdict': 'probing'}, 'does not call it an attack'), ({'confidence': 'medium'}, 'not sure enough'), ({'block': False}, 'advises against'),
+                             ({'summary': 'Also block 203.0.113.10'}, 'not in the data')):
+            self.read(GUESS, **change)
+            self.seen(GUESS, 60)
+            self.assertIn(said, self.why(GUESS), change)
+            self.assertEqual(at.auto_due(self.on), [], change)
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        self.assertEqual(self.why(GUESS), '')
+        self.assertEqual([d[1] for d in at.auto_due(self.on)], [GUESS])
+        self.assertEqual(self.why(GUESS, account=False), 'There is no service account')
+        self.assertIn('limit', self.why(GUESS, attackers_block_per_hour=0))
+        self.seen(GUESS, at.AUTO_SEEN + 60)
+        self.assertIn('last two hours', self.why(GUESS))
+        self.seen(GUESS, 60)
+        self.never = {GUESS}
+        self.assertEqual(self.why(GUESS), 'on the list')
+        self.never = set()
+        at.auto_block(object, self.on)
+        self.assertEqual(self.why(GUESS), 'It is blocked now')
+        self.decided(ai_store.list_proposals(5)[0]['id'], 4000)
+        self.seen(GUESS, 3000)
+        self.assertIn('not come back', self.why(GUESS))
+        self.seen(GUESS, 60)
+        self.assertEqual(self.why(GUESS), '')
+        at.dismiss(self.of(GUESS)['id'], True, 'me')
+        self.assertEqual(self.why(GUESS), 'The group is set aside')
+
+    def test_every_reason_is_translated(self):
+        """Each sentence an administrator can read here exists in the dictionary (the interface translates whole texts)."""
+        import inspect
+        import re
+        with open(os.path.join(ROOT, 'lib', 'i18n_engine.js'), encoding='utf-8') as fh:
+            known = fh.read()
+        src = ''.join(inspect.getsource(f) for f in (at._held, at.unsure, at.not_now, at.explain, at.target))
+        src = re.sub(r'"""[\s\S]*?"""|#.*', '', src)
+        said = re.findall(r"'([A-Z][^'\n]{9,})'", src)
+        self.assertGreater(len(said), 15)
+        for text in said:
+            self.assertEqual(known.count("\n      '%s': " % text), 2, text)
+
+    def test_nobody_is_told_to_approve_what_runs_by_itself(self):
+        self.seen(SQLI, 60)
+        self.read(SQLI)
+        with mock.patch.object(ai_service, 'load', return_value=None):
+            at._judging.clear()
+            self.read(GUESS)
+        self.assertEqual(self.told, [0, 1])
+
+    def test_more_due_than_the_hour_allows(self):
+        """Only as many as the limit allows are said to be blocked at the next run; a person is asked about the rest."""
+        self.seen(SQLI, 60)
+        self.on['attackers_block_per_hour'] = 1
+        self.read(SQLI)
+        self.assertEqual(self.told, [2])
+        rows = at.view()['rows']
+        at.explain(rows, self.on, True)
+        said = {s['ip']: s['auto'] for g in rows for s in g['sources'] if s['ip'] in self.ips(SQLI)}
+        self.assertEqual(sorted(said.values()), ['', 'The limit of this hour is reached', 'The limit of this hour is reached'])
+        self.assertEqual([ip for ip, no in said.items() if not no], [d[1] for d in at.auto_due(self.on)])
+        self.on['attackers_block_per_hour'] = 0
+        self.seen(GUESS, 60)
+        self.read(GUESS)
+        self.assertEqual(self.told, [2, 1])
+
+    def test_an_account_that_cannot_sign_in_is_told_once(self):
+        def refuse(_):
+            raise ai_service.ServiceError('The service account cannot sign in: 401')
+        self.addCleanup(at._signin.update, error='')
+        self.seen(GUESS, 60)
+        self.read(GUESS)
+        ai_store.audit('auto', 'auto_block', {'ok': False, 'result': {'error': 'The service account cannot sign in'}})     # of an incident: not this notice
+        with mock.patch.object(ai_service, 'session', refuse), mock.patch.object(ai_notify, 'notify_auto_signin') as told:
+            self.assertEqual(at.auto_block(object, self.on), [])
+            self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(told.call_count, 1)
+        self.assertEqual(sum(a['action'] == 'auto_signin' for a in ai_store.recent_audit(20)), 1)
+        self.assertEqual([p['status'] for p in ai_store.list_proposals(9)], ['proposed'])     # a person can still approve it
+        self.assertEqual(self.why(GUESS), 'The service account cannot sign in')
+        self.assertEqual(at.auto_block(object, self.on), [(GUESS, True)])
+        self.assertEqual(at._signin['error'], '')
+
+    def test_each_automation_has_its_own_limit(self):
+        """Whose proposal it was does not matter, only who ran it; an old proposal decided now counts too."""
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        pid = ai_store.list_proposals(5)[0]['id']
+        ai_store.adopt_proposal(pid, 77, 'an incident took it over')
+        self.many(1100)
+        self.assertEqual(at.auto_block(object, self.on), [(GUESS, True)])
+        self.assertEqual((at.blocks_last_hour(), ai_auto.auto_blocks_last_hour()), (1, 0))
+        other = ai_store.add_proposal(0, '1', '002', 'block_ip', {'ip': '198.51.100.1', 'agent_id': '002'}, '')
+        ai_store.decide_proposal(other, 'running', 'auto')
+        ai_store.decide_proposal(other, 'done', 'auto', {'timeout': 60}, only_if='running')
+        self.assertEqual((at.blocks_last_hour(), ai_auto.auto_blocks_last_hour()), (1, 1))
+
+    def test_a_rejection_is_remembered_however_many_came_after_it(self):
+        self.read(GUESS)
+        self.seen(GUESS, 60)
+        ai_store.decide_proposal(ai_store.list_proposals(5)[0]['id'], 'rejected', 'me')
+        self.many(1100)
+        self.assertEqual(self.why(GUESS), 'A person rejected it in the last 7 days')
+        ai_store._write("UPDATE proposal SET decided_by='auto' WHERE decided_by='me'", ())       # withdrawn for a newer one: nobody said no
+        self.assertEqual(self.why(GUESS), '')
+        ai_store._write("UPDATE proposal SET decided_by='me' WHERE decided_by='auto'", ())
+        self.assertEqual(at.auto_block(object, self.on), [])
+
+    def test_asking_after_all_leaves_a_newer_opinion_alone(self):
+        self.seen(GUESS, 60)
+        self.read(GUESS)
+        self.seen(GUESS, at.AUTO_SEEN + 60)
+        due = at.auto_due
+
+        def meanwhile(*a):          # the model answers again while the program looks
+            g = self.of(GUESS)
+            ai_store._write('UPDATE attacker SET opinion=? WHERE id=?', (json.dumps(dict(g['opinion'], verdict='probing')), g['id']))
+            return due(*a)
+        with mock.patch.object(at, 'auto_due', meanwhile):
+            at._tell_left(self.on)
+        self.assertEqual(self.of(GUESS)['opinion']['verdict'], 'probing')
+        self.assertEqual(self.told[-1], 1)
+
+    def test_a_block_that_is_no_longer_due_asks_a_person(self):
+        self.seen(GUESS, 60)
+        self.read(GUESS)
+        self.assertEqual(self.told, [0])                                        # due: it says so itself when it is done
+        with mock.patch.object(ai_service, 'session', side_effect=ai_service.ServiceError('The service account cannot sign in')), \
+             mock.patch.object(ai_notify, 'notify_auto_signin'):
+            at.auto_block(object, self.on)
+        self.assertEqual(self.told, [0])                                        # still due
+        self.seen(GUESS, at.AUTO_SEEN + 60)
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(self.told, [0, 1])
+        at._signin['error'] = ''
+
+    def test_switched_off_before_it_ran(self):
+        self.seen(GUESS, 60)
+        self.read(GUESS)
+        at.auto_block(object, dict(self.on, attackers_auto_block=False))
+        self.assertEqual(self.told, [0, 1])
+
+    def test_an_answer_without_a_token_is_no_sign_in(self):
+        class Api:
+            def __init__(self, *a):
+                pass
+
+            def authenticate(self):
+                return False
+        with mock.patch.object(ai_service, 'load', lambda: {'host': 'h', 'port': 1, 'username': 'x', 'password': 'y'}):
+            with self.assertRaises(ai_service.ServiceError):
+                SESSION(Api)
+
+    def test_the_longest_block_that_lasts_at_most_a_day(self):
+        cmds = ai_actions.parse_ar_conf('a - firewall-drop - 600\nb - firewall-drop - 3600\nc - firewall-drop - 604800\nd - firewall-drop - 0\n')
+        self.assertEqual(ai_actions.block_command('ubuntu', cmds, auto=True, longest=True), ('b', 3600))
+        self.assertEqual(ai_actions.block_command('ubuntu', cmds, auto=True), ('a', 600))
+
+
+class TestAutoBlock5(TestAutoBlock):
+    five = True
+
+    def test_it_blocks_what_the_model_is_sure_of(self):
+        self.read(SQLI)
+        self.seen(SQLI, 60)
+        self.assertEqual(at.auto_block(object, self.on), [])
+        self.assertEqual(self.ran, [])
+
+
+for _c, _names in ((TestAutoBlock, [n for n in dir(TestModel) if n.startswith('test_')]),
+                   (TestAutoBlock5, [n for n in dir(TestAutoBlock) if n.startswith('test_') and n != 'test_it_blocks_what_the_model_is_sure_of'])):
+    for _n in _names:                # inherited for the set-up only
+        setattr(_c, _n, None)
+
+
 class TestModel5(TestModel):
     five = True
 
@@ -324,6 +644,15 @@ class TestRoutes(RouteBase):
         with mock.patch.object(ai_indexer, 'load_conn', return_value=None):
             self.assertEqual(self.call('', method='GET')[1]['refreshed'], 0)
             self.assertEqual(self.call('/refresh')[0], 400)
+
+    def test_it_says_whether_automatic_blocking_works(self):
+        on = dict(ai_store.load_settings(), enabled=True, analysis_enabled=True, attackers_auto_block=True)
+        self.addCleanup(at._signin.update, error='')
+        for account, error, said in ((None, '', 'no_account'), ({'username': 'x'}, '', 'on'), ({'username': 'x'}, '401', 'no_signin')):
+            at._signin['error'] = error
+            with mock.patch.object(ai_store, 'load_settings', return_value=on), mock.patch.object(ai_service, 'load', return_value=account), \
+                 mock.patch.object(ai_actions, 'local_is_wazuh5', return_value=False):
+                self.assertEqual(self.call('', method='GET')[1]['auto_block'], said)
 
     def test_numbers_are_checked(self):
         for gid in ('x', '7', '9' * 20):

@@ -36,7 +36,10 @@ grep -q 'does not read /var/ossec/logs/active-responses.log' /tmp/o && ok "warns
 tail -1 $LOG | grep -Eq '^wazuh-yara: STATUS - state=ok yr=1\.[0-9.]+ rules=[0-9a-f]{12} rules_name=e2e-rules rules_age=0 scans=0 errors=0 hits=0 quarantine=yes problem=-$' \
     && ok "status line after install" || { bad "status line after install"; tail -1 $LOG; }
 
-ar() { printf '{"command":"add","parameters":{"alert":{"syscheck":{"path":%s}}}}\n' "$(printf '%s' "$1" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" | /var/ossec/active-response/bin/jt-yara.sh; }
+ar() { printf '{"command":"add","parameters":{"alert":{"syscheck":{"path":%s}}}}\n' "$(printf '%s' "$1" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" | /var/ossec/active-response/bin/jt-yara.sh; idle; }
+# the scan runs in the background: wait until the queue is empty and the worker is gone
+idle() { for _ in $(seq 120); do sleep 0.3; [ -z "$(ls /var/ossec/var/jt-yara.queue 2>/dev/null)" ] && flock -n /var/run/jt-yara.lock true && return; done; bad "the worker did not finish"; }
+fim() { printf '{"command":"add","parameters":{"alert":{"syscheck":{"path":"%s","event":"modified","changed_attributes":[%s]%s}}}}\n' "$1" "$2" "$3" | /var/ossec/active-response/bin/jt-yara.sh; }
 qr() { printf '{"command":"add","parameters":{"alert":{"data":{"yara":{"rule":"%s","file":"%s"}}}}}\n' "$1" "$2" | /var/ossec/active-response/bin/jt-yara-quarantine.sh; }
 
 # 2. a match in a built-in path, then quarantine
@@ -78,6 +81,66 @@ grep -qx 'wazuh-yara: INFO - Scan result: Webshell /var/www/html/index.php' $LOG
 tail -1 $LOG | grep -Eq 'scans=5 errors=0 hits=4 quarantine=yes problem=-$' && ok "counters in the status line" || { bad "counters"; tail -1 $LOG; }
 /usr/local/sbin/jt-yara-status
 tail -1 $LOG | grep -q 'scans=0 errors=0 hits=0' && ok "counters reset" || bad "counter reset"
+
+# 6b. a change of owner or permissions alone is not scanned; a change of contents, or one nobody can judge, is
+H=',"sha256_after":"aa"'
+echo 'JT-E2E-FAKE-WEBSHELL-4c1d' > /var/www/html/attr.php
+n=$(wc -l < $LOG); fim /var/www/html/attr.php '"uid","permission","mtime"' "$H"; idle
+[ "$(wc -l < $LOG)" = "$n" ] && ok "owner and permissions only: not scanned" || bad "attribute change scanned"
+fim /var/www/html/attr.php '"mtime","sha256"' "$H"; idle
+tail -1 $LOG | grep -q '/var/www/html/attr.php' && [ "$(wc -l < $LOG)" = "$((n + 1))" ] && ok "changed contents: scanned" || bad "content change"
+fim /var/www/html/attr.php '"mtime"' ''; idle
+[ "$(wc -l < $LOG)" = "$((n + 2))" ] && ok "no hashes in the alert: scanned" || bad "no hashes"
+
+# 6c. hundreds of files at once: the script returns at once, each file is scanned once, every match is reported
+/usr/local/sbin/jt-yara-status; mkdir -p /var/www/html/many; n=$(wc -l < $LOG)
+for i in $(seq 300); do echo "clean $i" > "/var/www/html/many/$i.php"; done
+echo 'JT-E2E-FAKE-WEBSHELL-4c1d' > '/var/www/html/many/150 "q".php'
+t0=$(date +%s%N)
+for i in $(seq 300) '150 \"q\"' 1 2 3; do fim "/var/www/html/many/$i.php" '"sha256"' "$H"; done
+each=$(( ($(date +%s%N) - t0) / 304000000 ))
+idle
+[ "$each" -lt 1000 ] && ok "the agent waits under a second per file ($each ms)" || bad "the script holds the agent: $each ms"
+[ "$(tail -n +$((n + 1)) $LOG | grep -c 'Scan result')" = 1 ] && grep -qF 'many/150 \"q\".php' $LOG && ok "the one match among 301 files" || { bad "match in a batch"; tail -3 $LOG; }
+/usr/local/sbin/jt-yara-status
+tail -1 $LOG | grep -Eq 'scans=30[1-4] errors=0 hits=1 ' && ok "every file was counted" || { bad "batch counters"; tail -1 $LOG; }
+
+# 6d. files left in the queue by a restart are scanned at the next status line
+printf '/var/www/html/attr.php\0' > /var/ossec/var/jt-yara.queue/$(printf x | sha256sum | cut -c1-64)
+n=$(grep -c 'Scan result' $LOG); /usr/local/sbin/jt-yara-status; idle
+[ "$(grep -c 'Scan result' $LOG)" = "$((n + 1))" ] && ok "a queue left behind is worked off" || bad "left queue"
+/usr/local/sbin/jt-yara-status
+
+# 6e. the same for the names a killed worker had already taken
+printf '/var/www/html/attr.php\0' > /var/ossec/var/jt-yara.queue/.run.$(printf x | sha256sum | cut -c1-64)
+n=$(grep -c 'Scan result' $LOG); /usr/local/sbin/jt-yara-status; sleep 1; idle
+[ "$(grep -c 'Scan result' $LOG)" = "$((n + 1))" ] && ok "names taken by a killed worker are scanned" || bad "killed worker"
+[ -z "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "the queue is empty afterwards" || { bad "left in the queue"; ls -A /var/ossec/var/jt-yara.queue; }
+
+# 6f. a name yr cannot read stops its list without an error: the files after it are scanned all the same
+mkdir -p /var/www/html/utf; n=$(grep -c 'Scan result' $LOG)
+b=$(printf '/var/www/html/utf/a\377.php'); echo clean > "$b"
+echo 'JT-E2E-FAKE-WEBSHELL-4c1d' > /var/www/html/utf/z.php
+i=0; for f in "$b" /var/www/html/utf/z.php; do i=$((i + 1)); printf '%s\0' "$f" > /var/ossec/var/jt-yara.queue/$(printf "u$i" | sha256sum | cut -c1-64); done
+/var/ossec/active-response/bin/jt-yara.sh --worker; idle
+[ "$(grep -c 'Scan result.*utf/z.php' $LOG)" = 1 ] && ok "a name that is not UTF-8 hides nothing" || { bad "hidden by a bad name"; tail -4 $LOG; }
+/usr/local/sbin/jt-yara-status
+
+# 6g. the log cannot be written: the match is not lost, the next worker reports it
+n=$(grep -c 'Scan result' $LOG); printf '/var/www/html/attr.php\0' > /var/ossec/var/jt-yara.queue/$(printf v | sha256sum | cut -c1-64)
+mv $LOG $LOG.aside; mkdir $LOG
+/var/ossec/active-response/bin/jt-yara.sh --worker 2>/dev/null; idle
+rmdir $LOG; mv $LOG.aside $LOG
+[ -n "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "a name stays when its result could not be written" || bad "a result was lost"
+/usr/local/sbin/jt-yara-status; sleep 1; idle
+[ "$(grep -c 'Scan result' $LOG)" = "$((n + 1))" ] && [ -z "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "and is reported by the next worker" || { bad "after the log is back"; tail -3 $LOG; }
+
+# 6h. the queue cannot be written: said in the log, the agent does not wait
+mv /var/ossec/var/jt-yara.queue /tmp/queue.aside; : > /var/ossec/var/jt-yara.queue
+fim /var/www/html/attr.php '"sha256"' "$H"
+tail -1 $LOG | grep -q 'ERROR - cannot write the scan queue, skipped /var/www/html/attr.php' && ok "a queue that cannot be written is reported" || { bad "queue not writable"; tail -2 $LOG; }
+rm -f /var/ossec/var/jt-yara.queue; mv /tmp/queue.aside /var/ossec/var/jt-yara.queue
+/usr/local/sbin/jt-yara-status
 
 # 7. broken states: rules not matching the self-test, then yr removed
 cp /var/ossec/etc/yara/rules.yarc /tmp/good.yarc

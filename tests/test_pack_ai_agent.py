@@ -248,7 +248,13 @@ setTimeout(() => {}, 1500)
 """)
             r = subprocess.run([node, 'run.mjs'], cwd=d, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            recs = [json.loads(x)['jt_ai'] for x in open(log, encoding='utf-8').read().splitlines()]
+            for _ in range(300):        # the hooks run on their own: nobody waits for them
+                with open(log, encoding='utf-8') as fh:
+                    lines = fh.read().splitlines()
+                if len(lines) >= 3:
+                    break
+                time.sleep(0.1)
+            recs = [json.loads(x)['jt_ai'] for x in lines]
             got = sorted((x['event'], x.get('tool', ''), x['agent']) for x in recs)
             self.assertIn(('PreToolUse', 'Bash', 'opencode'), got)
             self.assertIn(('PreToolUse', 'Read', 'opencode'), got)

@@ -49,7 +49,7 @@ module.exports = async function (h) {
   h.page.on('request', r => {
     const url = r.url().startsWith(h.base) ? r.url().slice(h.base.length) : r.url();
     const k = hooks.find(x => x.re.test(r.method() + ' ' + url));
-    if (!k) return r.continue();
+    if (!k) return r.continue().catch(() => {});      // the page may be closing
     if (k.act === 'hold') { k.held.push(r); return undefined; }
     if (k.act === 'drop') return r.abort();
     return r.respond({status: k.status || 200, contentType: k.type || 'application/json', body: k.type ? k.act : JSON.stringify(k.act)});

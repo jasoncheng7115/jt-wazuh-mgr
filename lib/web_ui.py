@@ -2662,7 +2662,7 @@ HTML_TEMPLATE = '''
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalTitle">Modal</h3>
-                <button class="modal-close" onclick="closeModal()"><svg class="icon" style="width:20px;height:20px;"><use href="#icon-xmark"/></svg></button>
+                <button class="modal-close" onclick="leaveModal()"><svg class="icon" style="width:20px;height:20px;"><use href="#icon-xmark"/></svg></button>
             </div>
             <div class="modal-body" id="modalBody"></div>
             <div class="modal-footer" id="modalFooter"></div>
@@ -4866,11 +4866,45 @@ HTML_TEMPLATE = '''
         // Close modal on ESC key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && document.getElementById('modal').classList.contains('show')) {
-                if (confirmResolve) { confirmResolve(false); confirmResolve = null; }
-                closeModal();
+                leaveModal();
             }
         });
-        function showConfirm(message, isDanger = false) {
+
+        // Text in an editor on screen that is not saved yet. Line ends do not count: the browser changes them on its own.
+        let heldText = false;   // the same, of the dialog that keepModal() put aside for a question
+        function unsavedText() {
+            if (!document.getElementById('modal').classList.contains('show')) return false;  // a closed dialog keeps its content
+            const same = (a, b) => [a, b].map(x => String(x).replace(/\\r\\n?/g, '\\n')).every((x, i, both) => x === both[0]);
+            if (document.getElementById('configEditorArea')) return !same(configText(), configContent);
+            const group = document.getElementById('groupConfigEditorArea');
+            if (group) return !same(groupConfigEditor ? groupConfigEditor.getValue() : group.value, groupConfigSaved);
+            const list = document.getElementById('cdbContent');
+            return !!list && !same(list.value, list.defaultValue);
+        }
+
+        // True when the text may go: nothing is unsaved, or the user said so. The editor is on screen again afterwards.
+        async function mayDiscard() {
+            if (!unsavedText()) return true;
+            const back = keepModal();
+            const yes = await showConfirm('Your changes are not saved. Discard them?', true);
+            back();
+            [configEditor, groupConfigEditor].forEach(e => { if (e && e.refresh) e.refresh(); });
+            return yes;
+        }
+
+        // The cross, Escape and the Cancel button of an editor.
+        async function leaveModal() {
+            if (confirmResolve || await mayDiscard()) closeModal();
+        }
+
+        // Closing the browser tab, reloading or being signed out asks too; the browser words that question itself.
+        window.addEventListener('beforeunload', e => { if (unsavedText() || confirmResolve && heldText) { e.preventDefault(); e.returnValue = ''; } });
+
+        // One question at a time: a second one, of a late answer, waits until the first is answered.
+        async function questionFree() { while (confirmResolve) await new Promise(r => setTimeout(r, 100)); }
+
+        async function showConfirm(message, isDanger = false) {
+            if (confirmResolve) await questionFree();
             return new Promise((resolve) => {
                 confirmResolve = resolve;
                 // message is HTML: callers escape names. Each line gets its own element, which also keeps it translatable.
@@ -4889,7 +4923,9 @@ HTML_TEMPLATE = '''
             const box = document.querySelector('.modal-content');
             const title = document.getElementById('modalTitle').textContent, cls = box.className, style = box.style.cssText;
             const kept = [[body, [...body.childNodes]], [footer, [...footer.childNodes]]];
+            heldText = unsavedText();
             return () => {
+                heldText = false;
                 document.getElementById('modalTitle').textContent = title;
                 kept.forEach(([el, nodes]) => el.replaceChildren(...nodes));
                 box.className = cls;
@@ -6219,6 +6255,7 @@ HTML_TEMPLATE = '''
         let currentConfigNode = null;
         let configEditMode = false;
         let configContent = '', configSignature = '';
+        let configDoc = {};             // a new object for every file that is opened: whose answer is this?
 
         async function showConfigModal(nodeName) {
             currentConfigNode = nodeName;
@@ -6238,6 +6275,7 @@ HTML_TEMPLATE = '''
 
             configContent = result.content || '';
             configSignature = result.signature || '';
+            configDoc = {};
             configEditor = null;
 
             const body = `
@@ -6249,7 +6287,7 @@ HTML_TEMPLATE = '''
                     </div>
                 </div>
                 <div id="configEditorContainer" style="border:1px solid var(--border-444);border-radius:4px;overflow:auto;flex:1;min-height:300px;height:60vh;">
-                    <textarea id="configEditorArea" readonly spellcheck="false" style="width:100%;height:100%;min-height:300px;box-sizing:border-box;border:0;resize:none;font-family:monospace;font-size:13px;white-space:pre-wrap;background:var(--bg);color:var(--text);">${escapeHtml(configContent)}</textarea>
+                    <textarea id="configEditorArea" readonly spellcheck="false" style="width:100%;height:100%;min-height:300px;box-sizing:border-box;border:0;resize:none;font-family:monospace;font-size:13px;white-space:pre-wrap;background:var(--bg);color:var(--text);">\\n${escapeHtml(configContent)}</textarea>
                 </div>
                 <div id="configSaveResult" style="margin-top:10px;"></div>
             `;
@@ -6328,6 +6366,7 @@ HTML_TEMPLATE = '''
             back();
             if (configEditor) configEditor.refresh();
             if (!yes) return;
+            const note = document.getElementById('configSaveResult');       // below the editor it was asked from, if any
             const result = await api('/nodes/' + node + '/reload-ruleset', 'PUT').catch(() => null);
             if (!result || result.error) {
                 showToast((result && result.error) || 'Reload failed', 'error');
@@ -6336,13 +6375,18 @@ HTML_TEMPLATE = '''
             // A reload that switched a rule off reports success with a warning.
             // Showing only the success would hide exactly the case worth seeing.
             if ((result.warnings || []).length) {
-                showModal('Ruleset reloaded, with warnings',
-                    '<div class="alert alert-warning">The ruleset reloaded on ' +
+                const text = '<div class="alert alert-warning">The ruleset reloaded on ' +
                     escapeHtml(node) + ', but analysisd reported the following. ' +
                     'A rule named here is loaded but will never match.</div>' +
                     '<ul style="margin:8px 0 0 18px;font-size:13px;">' +
                     result.warnings.map(w => '<li>' + escapeHtml(w) + '</li>').join('') +
-                    '</ul>',
+                    '</ul>';
+                if (stillOpen(note)) { note.innerHTML = text; return; }
+                if (document.getElementById('modal').classList.contains('show')) {      // another dialog by now: it keeps its place
+                    showToast('Ruleset reloaded on ' + node + ', with warnings: ' + result.warnings.join(' · '), 'warning', 30000);
+                    return;
+                }
+                showModal('Ruleset reloaded, with warnings', text,
                     '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>');
                 return;
             }
@@ -6378,7 +6422,8 @@ HTML_TEMPLATE = '''
             showToast('Edit mode enabled', 'info');
         }
 
-        function cancelConfigEdit() {
+        async function cancelConfigEdit() {
+            if (!await mayDiscard()) return;
             configEditMode = false;
             const editBtn = document.getElementById('configEditBtn');
             const saveBtn = document.getElementById('configSaveBtn');
@@ -6386,6 +6431,7 @@ HTML_TEMPLATE = '''
             const toolbar = document.getElementById('configToolbar');
 
             // Revert content and switch to view mode
+            configDoc = {};             // a save still on its way is about the text that was discarded
             if (configEditor) configEditor.setValue(configContent);  // Restore original content
             else document.getElementById('configEditorArea').value = configContent;
             setConfigReadOnly(true);
@@ -6421,21 +6467,18 @@ HTML_TEMPLATE = '''
                 return;
             }
 
-            const resultDiv = document.getElementById('configSaveResult');
+            const resultDiv = document.getElementById('configSaveResult'), doc = configDoc;
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await putText(api, '/nodes/' + currentConfigNode + '/config', { content: content, dry_run: dryRun }, configSignature).catch(() => null);
+            const result = await putText(api, '/nodes/' + currentConfigNode + '/config', { content: content, dry_run: dryRun }, configSignature, () => doc === configDoc && stillOpen(resultDiv)).catch(() => null);
             if (dryRun && result && !result.error) {     // nothing was written: the text stays in the editor
                 resultDiv.innerHTML = '';
                 showToast(result.message, 'success');
                 return;
             }
-            if (!stillOpen(resultDiv)) {
-                if (!result || result.error) showToast((result && result.error) || 'Failed to save config', 'error', 8000);
-                else showToast('Config saved! Remember to restart services.', 'success', 5000);
-                return;
-            }
+            // What follows is also written when the dialog is put aside for a question: it comes back.
+            if (!stillOpen(resultDiv) && (!result || result.error)) showToast((result && result.error) || 'Failed to save config', 'error', 8000);
 
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save config</span>';
@@ -6447,8 +6490,10 @@ HTML_TEMPLATE = '''
                 return;
             }
 
-            configContent = content;
-            configSignature = result.signature || '';
+            if (doc === configDoc) {        // not when another file was opened meanwhile
+                configContent = content;
+                configSignature = result.signature || '';
+            }
             let msg = '<span style="color:var(--success-4ade80);">Config saved successfully!</span>';
             if (result.backup_path) {
                 msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + escapeHtml(result.backup_path) + '</span>';
@@ -7234,7 +7279,8 @@ HTML_TEMPLATE = '''
 
         // Group Config Editor
         let groupConfigEditor = null;
-        let groupConfigPath = '', groupConfigSignature = '';
+        let groupConfigPath = '', groupConfigSignature = '', groupConfigSaved = '';
+        let groupConfigDoc = {};        // like configDoc
         let currentConfigGroup = null;
 
         let groupConfigEditMode = false;
@@ -7253,6 +7299,8 @@ HTML_TEMPLATE = '''
 
             groupConfigPath = result.path || '';
             groupConfigSignature = result.signature || '';
+            groupConfigSaved = result.content || '';
+            groupConfigDoc = {};
             renderGroupAgentConfModal(groupName, result.content, groupConfigPath);
         }
 
@@ -7270,7 +7318,7 @@ HTML_TEMPLATE = '''
                     </div>
                 </div>
                 <div id="groupConfigEditorContainer" style="border:1px solid var(--border-444);border-radius:4px;overflow:auto;flex:1;min-height:300px;height:60vh;">
-                    <textarea id="groupConfigEditorArea">${escapeHtml(content) || ''}</textarea>
+                    <textarea id="groupConfigEditorArea">\\n${escapeHtml(content) || ''}</textarea>
                 </div>
                 ${isEdit ? `<p style="color:var(--text-muted);font-size:12px;margin-top:10px;">This config will be applied to all agents in group "${escapeHtml(groupName)}".</p>` : ''}
                 ${isEdit && document.getElementById('dryRunMode').checked ? '<div class="dry-run-notice">Dry Run Mode: No changes will be made</div>' : ''}
@@ -7279,7 +7327,7 @@ HTML_TEMPLATE = '''
             const footer = isEdit ? `
                 <button class="btn" onclick="switchGroupConfigMode(false)"><svg class="icon"><use href="#icon-eye"/></svg>View</button>
                 <button class="btn" onclick="downloadGroupConfig('${groupName.replace(/'/g, "\\'")}')"><svg class="icon"><use href="#icon-download"/></svg>Download</button>
-                <button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
+                <button class="btn" onclick="leaveModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
                 <button class="btn btn-success" onclick="saveGroupConfig()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>
             ` : `
                 <button class="btn btn-primary" onclick="switchGroupConfigMode(true)"><svg class="icon"><use href="#icon-edit"/></svg>Edit</button>
@@ -7338,11 +7386,11 @@ HTML_TEMPLATE = '''
             if (!groupConfigEditor || !currentConfigGroup) return;
 
             const content = groupConfigEditor.getValue();
-            const resultDiv = document.getElementById('groupConfigSaveResult');
+            const resultDiv = document.getElementById('groupConfigSaveResult'), doc = groupConfigDoc;
             resultDiv.innerHTML = '<span style="color:var(--text-muted);">Saving...</span>';
 
             const dryRun = document.getElementById('dryRunMode').checked;
-            const result = await putText(apiAnswer, '/groups/' + encodeURIComponent(currentConfigGroup) + '/config', { content: content, dry_run: dryRun }, groupConfigSignature);
+            const result = await putText(apiAnswer, '/groups/' + encodeURIComponent(currentConfigGroup) + '/config', { content: content, dry_run: dryRun }, groupConfigSignature, () => stillOpen(resultDiv));
 
             if (!result) {
                 resultDiv.innerHTML = '<span style="color:var(--danger);">Failed to save config</span>';
@@ -7361,7 +7409,10 @@ HTML_TEMPLATE = '''
                 return;
             }
 
-            groupConfigSignature = result.signature || '';
+            if (doc === groupConfigDoc) {   // not when another group was opened meanwhile
+                groupConfigSignature = result.signature || '';
+                groupConfigSaved = content;
+            }
             let msg = '<span style="color:var(--success-4ade80);">Config saved successfully!</span>';
             if (result.backup_path) {
                 msg += '<br><span style="color:var(--text-muted);font-size:12px;">Backup: ' + escapeHtml(result.backup_path) + '</span>';
@@ -8794,16 +8845,16 @@ HTML_TEMPLATE = '''
                 '<div style="margin-bottom:10px;">Name <input type="text" id="cdbName" value="' + escapeHtml(filename || '') + '"' +
                 (isNew ? '' : ' readonly') + ' style="width:280px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;"></div>' +
                 '<textarea id="cdbContent" data-signature="' + escapeHtml(signature || '') + '" style="width:100%;height:45vh;background:var(--sunken);color:var(--text);border:1px solid var(--border-1a3a6e);border-radius:4px;padding:10px;font-family:monospace;font-size:12px;">' +
-                escapeHtml(content) + '</textarea>' +
+                '\\n' + escapeHtml(content) + '</textarea>' +
                 '<div id="cdbSaveResult" style="margin-top:10px;"></div>';
             showModal(isNew ? 'New CDB List' : 'CDB List - ' + filename, body,
-                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
+                '<button class="btn" onclick="leaveModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>' +
                 '<button class="btn btn-success" onclick="saveCdbList()"><svg class="icon"><use href="#icon-save"/></svg>Save</button>', true);
         }
 
         async function saveCdbList() {
             const name = (document.getElementById('cdbName').value || '').trim();
-            const content = document.getElementById('cdbContent').value;
+            const area = document.getElementById('cdbContent'), content = area.value;
             const target = document.getElementById('cdbSaveResult');
             if (!name) {
                 target.innerHTML = '<div class="alert alert-error">A list name is required</div>';
@@ -8811,12 +8862,15 @@ HTML_TEMPLATE = '''
             }
             if (target.dataset.busy) return;
             target.dataset.busy = '1';
-            const result = await putText(apiTry, '/lists/file', { filename: name, content: content, create: !document.getElementById('cdbName').readOnly }, document.getElementById('cdbContent').dataset.signature, true);
+            area.readOnly = true;       // what is typed now would be lost when the dialog closes
+            const result = await putText(apiTry, '/lists/file', { filename: name, content: content, create: !document.getElementById('cdbName').readOnly }, document.getElementById('cdbContent').dataset.signature, () => stillOpen(target), true);
             delete target.dataset.busy;
+            area.readOnly = false;
             if (!result || result.error) {
                 target.innerHTML = '<div class="alert alert-error">' + escapeHtml((result && result.error) || 'Save failed') + '</div>';
                 return;
             }
+            area.defaultValue = content;      // saved: nothing to ask about
             if (target.isConnected) closeModal();
             showToast(result.message || 'List saved', 'success', 6000);
             loadCdbLists();
@@ -10992,6 +11046,7 @@ HTML_TEMPLATE = '''
 
         // A question that comes with a late answer: whatever dialog is open by then returns afterwards.
         async function askOver(message) {
+            await questionFree();
             const back = keepModal();
             const yes = await showConfirm(message, true);
             back();
@@ -10999,9 +11054,13 @@ HTML_TEMPLATE = '''
         }
 
         // Saves a text that was opened with the signature base. When somebody else saved it meanwhile, the reader decides.
-        async function putText(call, path, body, base, noCopy) {
+        // wanted() says whether the text is still in its editor: once it was discarded, nobody is asked and nothing is replaced.
+        async function putText(call, path, body, base, wanted, noCopy) {
             const r = await call(path, 'PUT', Object.assign({ base: base }, body));
             if (!r || !r.changed) return r;
+            await questionFree();       // it may be "discard?", which puts the editor aside
+            await new Promise(done => setTimeout(done));
+            if (!wanted()) return r;
             if (!await askOver('Someone else changed this file after you opened it. Replace their version with yours?' +
                 (noCopy ? '' : ' A copy of theirs is kept in the backup folder.'))) return r;
             return await call(path, 'PUT', body);
@@ -12543,6 +12602,7 @@ HTML_TEMPLATE = '''
                 (b.sources ? ' <span>Seen by the intrusion detection:</span> ' + num(b.sources) + ' <span>addresses</span>, ' + num(b.alerts) + ' <span>alerts raised</span>, ' + num(b.blocked) + ' <span>blocked</span>.' : '') + '</div>';
             box.innerHTML = lead + (d.cut ? '<div class="alert alert-warning">There were more alerts than are read at a time: only the newest 10,000 are counted.</div>' : '') +
                 (d.blocks_possible ? '' : '<div class="alert alert-warning">Wazuh 5.x has no active response: attackers are shown and judged, but no block can be proposed.</div>') +
+                (d.auto_block ? '<div class="alert alert-' + (d.auto_block === 'on' ? 'info' : 'warning') + '">' + (d.auto_block === 'on' ? '<span>Automatic blocking is on: addresses of a group the model calls an attack with high confidence are blocked for a while without waiting for approval.</span>' : d.auto_block === 'no_signin' ? '<span>Automatic blocking is on, but the service account cannot sign in, so nothing is blocked. Create it again under Settings.</span>' : '<span>Automatic blocking is on, but there is no service account, so nothing is blocked. Create it under Settings.</span>') + '</div>' : '') +
                 kpis + aiCard('Groups of attackers', tools + '<div id="atkGrid"></div>' + note, 'shield');
             atkGrid();
             const busy = d.rows.find(r => r.judging);
@@ -12604,6 +12664,7 @@ HTML_TEMPLATE = '''
                 { key: 'host', label: 'Host', sort: s => s.hosts.length, cell: s => '<span data-noi18n>' + escapeHtml(s.hosts.slice(0, 3).map(h => h[0][0]).join(', ')) + '</span>' },
                 { key: 'ids', label: 'Intrusion detection', cls: 'ai-nowrap', sort: s => (s.ids || {}).alerts || 0, cell: s => s.ids && s.ids.alerts ? s.ids.alerts + ' <span class="arx-muted">(<span>blocked</span> ' + s.ids.blocked + ')</span>' : '-' },
                 { key: 'state', label: 'Status', cls: 'ai-nowrap', sort: s => g.blocks[s.ip] || '', cell: s => s.accounts.length ? '<span title="' + escapeHtml(s.accounts.join(', ')) + '">People sign in from here</span>' : g.blocks[s.ip] ? '<span>' + ATK_BLOCK[g.blocks[s.ip]] + '</span>' : '-' },
+                ...(aiAttackers.auto_block ? [{ key: 'auto', label: 'Automatic block', sort: s => s.auto || '', cell: s => s.auto ? '<span class="arx-muted">' + escapeHtml(s.auto) + '</span>' : '<span>At the next run</span>' }] : []),
                 { key: 'act', label: 'Actions', cls: 'ai-nowrap', cell: s => socOpenBtn(s.url) },
             ], g.sources, '');
             const ex = aiGrid('aiAtkEx', [
@@ -12649,7 +12710,7 @@ HTML_TEMPLATE = '''
         }
 
         function blockAttacker(id) {
-            showModal('Propose blocks', '<p class="pack-lead">Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.</p>',
+            showModal('Propose blocks', '<p class="pack-lead">Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents, unless attackers are blocked automatically (Settings).</p>',
                 '<button class="btn btn-secondary" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button><button class="btn btn-primary" onclick="sendBlockAttacker(' + id + ')"><svg class="icon"><use href="#icon-shield"/></svg><span>Propose</span></button>');
         }
 
@@ -13578,7 +13639,7 @@ HTML_TEMPLATE = '''
             if (!d || d.error) { box.innerHTML = '<div class="alert alert-error">' + escapeHtml((d && d.error) || 'Failed to load') + '</div>'; return; }
             const rows = (d.proposals || []).filter(p => p.status === 'proposed' || (Date.now() / 1000 - (p.decided_ts || p.ts)) < 86400).slice(0, 20);
             if (!rows.length) { box.innerHTML = ''; return; }
-            box.innerHTML = aiCard('Proposed responses', '<p class="pack-lead">Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).</p>' + aiPropRows(rows), 'bell');
+            box.innerHTML = aiCard('Proposed responses', '<p class="pack-lead">Responses the AI suggested from its analyses. Nothing runs until a person approves it, except the automatic blocks turned on in the settings; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).</p>' + aiPropRows(rows), 'bell');
         }
 
         // what the agent reported after a response was sent (lib/ai_verify.py)
@@ -14115,6 +14176,8 @@ HTML_TEMPLATE = '''
                 '<p class="pack-lead">Off by default. Turned on, new incidents at or above the level are analysed in the background, one at a time (each costs a model call). Automatic blocking is narrower still: only an analysis that says malicious with high confidence, only the incident&#39;s external source address, through the same checks as an approval, with the manager&#39;s timed command (it lifts itself), and at most the number per hour below. Quarantine is never automatic. Everything else stays a proposal for a person.</p>' +
                 '<div class="ai-checks">' + aiCheck('aiAutoAnalysis', s.analysis_enabled, 'Analyse new incidents automatically') +
                 aiCheck('aiAutoBlock', s.auto_block, 'Block automatically (malicious with high confidence only)') +
+                aiCheck('aiAtkBlock', !!s.attackers_auto_block, 'Block attackers automatically (attack with high confidence only)',
+                        'Off by default. Addresses in the Attackers view that the model calls an attack with high confidence and that were seen in the last two hours are blocked without waiting for approval, on the host they attacked most, with the longest timed command of the manager that lasts at most a day. Who comes back after the block is blocked again. Addresses people sign in from, your own addresses and the never-block list are left out. Wazuh 4.x only.') +
                 aiCheck('aiAutoClose', !!s.auto_close, 'Close false positives automatically (benign with high confidence)',
                         'Off by default. The analysis reads the events just before and after the incident on the same agent and related events on other agents; an incident it explains as normal activity, on complete evidence, leaves the open list until the days below have passed. Alerts of the same rule on the same agent with a new source address or account, or a higher level, open it again.') + '</div>' +
                 '<div class="ai-fields">' +
@@ -14122,6 +14185,7 @@ HTML_TEMPLATE = '''
                 aiField('aiAutoPerHour', 'Analyses per hour, at most', numIn('aiAutoPerHour', s.auto_analysis_per_hour == null ? 6 : s.auto_analysis_per_hour, 0, 60)) +
                 aiField('aiBlockPerHour', 'Blocks per hour, at most', numIn('aiBlockPerHour', s.auto_block_per_hour == null ? 5 : s.auto_block_per_hour, 0, 60)) +
                 aiField('aiAtkPerHour', 'Groups of attackers per hour, at most', numIn('aiAtkPerHour', s.attackers_per_hour == null ? 4 : s.attackers_per_hour, 0, 60), 'The model reads them by itself, the highest score first, and may propose blocks for approval. 0: only when asked.') +
+                aiField('aiAtkBlockPerHour', 'Blocked attackers per hour, at most', numIn('aiAtkBlockPerHour', s.attackers_block_per_hour == null ? 10 : s.attackers_block_per_hour, 0, 60)) +
                 aiField('aiCloseDays', 'Keep closed for (days)', numIn('aiCloseDays', s.auto_close_days || 7, 1, 90)) +
                 aiField('aiEscLLM', 'Second-tier model', '<select id="aiEscLLM"><option value="">Off (one model)</option>' +
                         (s.llm_servers || []).filter(v => v.name !== s.default_llm).map(v => '<option value="' + escapeHtml(v.name) + '"' + (v.name === s.escalation_llm ? ' selected' : '') + '>' + escapeHtml(v.name + ' (' + v.model + ')') + '</option>').join('') + '</select>',
@@ -14436,7 +14500,7 @@ HTML_TEMPLATE = '''
             const n = aiNum;
             saveAISettings({ analysis_enabled: !!(document.getElementById('aiAutoAnalysis') || {}).checked,
                              analysis_min_level: n('aiAutoLevel'), auto_analysis_per_hour: n('aiAutoPerHour'),
-                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'), attackers_per_hour: n('aiAtkPerHour'),
+                             auto_block: !!(document.getElementById('aiAutoBlock') || {}).checked, auto_block_per_hour: n('aiBlockPerHour'), attackers_per_hour: n('aiAtkPerHour'), attackers_auto_block: !!(document.getElementById('aiAtkBlock') || {}).checked, attackers_block_per_hour: n('aiAtkBlockPerHour'),
                              auto_close: !!(document.getElementById('aiAutoClose') || {}).checked, auto_close_days: n('aiCloseDays'),
                              escalation_llm: (document.getElementById('aiEscLLM') || {}).value || '', escalate_min_level: n('aiEscLevel') });
         }
@@ -14516,7 +14580,7 @@ HTML_TEMPLATE = '''
         const AI_AUDIT_ACTIONS = { analysis: 'AI analysis', analysis_escalated: 'Analysis by the second model', investigation: 'Investigation',
             investigation_start: 'Investigation started', chat: 'AI chat question', chat_answer: 'AI chat answer', chat_tool: 'Chat tool call',
             chat_stop: 'AI chat stopped', chat_delete: 'Conversation deleted', mcp_tool: 'MCP tool call', proposal_approve: 'Response approved',
-            proposal_reject: 'Response rejected', auto_block: 'Automatic block', incident_close: 'Incident closed', incident_reopen: 'Incident reopened',
+            proposal_reject: 'Response rejected', auto_block: 'Automatic block', auto_signin: 'The service account cannot sign in', incident_close: 'Incident closed', incident_reopen: 'Incident reopened',
             incident_close_skipped: 'Incident not closed', case_reopen: 'Case reopened', case_close: 'Case closed', intel_lookup: 'Threat intelligence lookup',
             settings: 'Settings changed', notify: 'Notification', notify_digest: 'Daily digest', notify_test: 'Notification test', llm_test: 'LLM test',
             ipam_test: 'jt-ipam test', model_evaluation: 'Model evaluation', intel_test: 'Threat intelligence test', cve_test: 'CVE lookup test', websearch_test: 'Web search test',
@@ -15912,6 +15976,35 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'The service account cannot sign in': '服務帳號無法登入',
+      'Automatic blocking is on, but the service account cannot sign in, so nothing is blocked. Create it again under Settings.': '自動封鎖已開啟，但服務帳號無法登入，所以不會封鎖任何位址。請到「設定」重新建立。',
+      'Your changes are not saved. Discard them?': '你的修改還沒有儲存，要放棄嗎？',
+      'At the next run': '下一次執行時',
+      'A person rejected it in the last 7 days': '最近 7 天內有人拒絕過',
+      'It is blocked now': '目前已封鎖',
+      'It has not come back since its block ended': '封鎖解除後還沒有再出現',
+      'It was tried less than an hour ago': '一小時內已嘗試過',
+      'The group is set aside': '這一群已擱置',
+      'The group is no longer active': '這一群已不再活動',
+      'The model has not read this group: it only reads groups seen in the last 12 hours by itself': '模型尚未判讀這一群：它只會自動判讀最近 12 小時內出現過的群組',
+      'The model has not read this group yet': '模型還沒判讀這一群',
+      'The model could not read this group': '模型無法判讀這一群',
+      'The model does not call it an attack': '模型沒有判定為攻擊',
+      'The model is not sure enough': '模型的信心程度不夠高',
+      'The model advises against a block': '模型不建議封鎖',
+      'The model named addresses that are not in the data': '模型提到了資料裡沒有的位址',
+      'It did not attack': '它沒有發動攻擊',
+      'Somebody signs in from this address': '有人從這個位址登入',
+      'Nothing is blocked on the manager itself': '不在 manager 本機上封鎖',
+      'It was not seen in the last two hours': '最近兩小時內沒有出現',
+      'There is no service account': '沒有服務帳號',
+      'The limit of this hour is reached': '已達這一小時的上限',
+      'The address is one of the site\'s own public addresses': '這是站台自己的對外位址',
+      'Block attackers automatically (attack with high confidence only)': '自動封鎖攻擊者（只限結論為攻擊且信心程度高）',
+      'Off by default. Addresses in the Attackers view that the model calls an attack with high confidence and that were seen in the last two hours are blocked without waiting for approval, on the host they attacked most, with the longest timed command of the manager that lasts at most a day. Who comes back after the block is blocked again. Addresses people sign in from, your own addresses and the never-block list are left out. Wazuh 4.x only.': '預設關閉。「攻擊者」畫面中，模型判定為攻擊且信心程度高、而且最近兩小時內還出現過的位址，不等人核准就會封鎖。封鎖設在它攻擊最多的主機上，使用 manager 上期限最長、但不超過一天的限時指令。封鎖解除後又回來的會再次封鎖。有人從那裡登入的位址、你自己的位址，以及永不封鎖清單上的位址都不會封鎖。僅限 Wazuh 4.x。',
+      'Blocked attackers per hour, at most': '每小時最多自動封鎖幾個攻擊者位址',
+      'Automatic blocking is on: addresses of a group the model calls an attack with high confidence are blocked for a while without waiting for approval.': '自動封鎖已開啟：模型判定為攻擊且信心程度高的群組，其位址不等人核准就會暫時封鎖。',
+      'Automatic blocking is on, but there is no service account, so nothing is blocked. Create it under Settings.': '自動封鎖已開啟，但還沒有服務帳號，所以不會封鎖任何位址。請到「設定」建立。',
       'alerts raised': '則告警',
       'Attackers': '攻擊者',
       'Attackers.': '攻擊者。',
@@ -15996,7 +16089,7 @@ _I18N_SCRIPT = r"""
       'Ask the model': '請模型判讀',
       'Propose blocks': '提議封鎖',
       'Propose': '提議',
-      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.': '這一群中有攻擊行為的位址，會提議在它最常攻擊的主機上暫時封鎖。有人從該處登入的位址、自己的位址與永不封鎖清單都會略過。在「事件」畫面核准之前，不會封鎖任何位址。',
+      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents, unless attackers are blocked automatically (Settings).': '這一群中有攻擊行為的位址，會提議在它最常攻擊的主機上暫時封鎖。有人從該處登入的位址、自己的位址與永不封鎖清單都會略過。除非已在「設定」開啟自動封鎖攻擊者，否則在「事件」畫面核准之前，不會封鎖任何位址。',
       'For a group that is explained, for example a scanner you ordered. It comes back when it does something new.': '用於已有合理解釋的群組，例如你委託的掃描。出現新的行為時會再次顯示。',
       'Attackers read by the model': '模型判讀攻擊者',
       'Blocks of attackers proposed': '提議封鎖攻擊者',
@@ -18573,7 +18666,7 @@ _I18N_SCRIPT = r"""
       'Approve': '核准',
       'Reject': '拒絕',
       'Proposed responses': '建議的處置',
-      'Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI 依分析結果建議的處置。沒有人核准前不會執行任何東西；核准後以你自己的帳號經 Wazuh API 執行。封鎖會在 manager 設定的時間後自動解除（有逾時的 firewall-drop／netsh）。',
+      'Responses the AI suggested from its analyses. Nothing runs until a person approves it, except the automatic blocks turned on in the settings; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI 依分析結果建議的處置。除了在設定中開啟的自動封鎖，沒有人核准前不會執行任何東西；核准後以你自己的帳號經 Wazuh API 執行。封鎖會在 manager 設定的時間後自動解除（有逾時的 firewall-drop／netsh）。',
       'Run this response now? It runs on the agent through the Wazuh API with your account.': '現在執行這個處置嗎？會以你的帳號經 Wazuh API 在代理程式上執行。',
       'Never block': '永不封鎖',
       'Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents\' own addresses and Cloudflare are always refused.': '建議的封鎖絕不能針對的位址與網段，一行一個（可用 CIDR）。私有位址、代理程式自己的位址與 Cloudflare 一律拒絕。',
@@ -18657,6 +18750,35 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'The service account cannot sign in': 'サービスアカウントがサインインできません',
+      'Automatic blocking is on, but the service account cannot sign in, so nothing is blocked. Create it again under Settings.': '自動ブロックはオンですが、サービスアカウントがサインインできないため何もブロックされません。「設定」で作り直してください。',
+      'Your changes are not saved. Discard them?': '変更は保存されていません。破棄しますか？',
+      'At the next run': '次回の実行時',
+      'A person rejected it in the last 7 days': '直近 7 日以内に担当者が却下しました',
+      'It is blocked now': '現在ブロック中です',
+      'It has not come back since its block ended': 'ブロック終了後、まだ再び現れていません',
+      'It was tried less than an hour ago': '1 時間以内に試行済みです',
+      'The group is set aside': 'このグループは保留中です',
+      'The group is no longer active': 'このグループはもう活動していません',
+      'The model has not read this group: it only reads groups seen in the last 12 hours by itself': 'モデルはこのグループをまだ判定していません。自動で判定するのは直近 12 時間以内に現れたグループだけです',
+      'The model has not read this group yet': 'モデルはこのグループをまだ判定していません',
+      'The model could not read this group': 'モデルはこのグループを判定できませんでした',
+      'The model does not call it an attack': 'モデルは攻撃と判定していません',
+      'The model is not sure enough': 'モデルの確信度が十分ではありません',
+      'The model advises against a block': 'モデルはブロックを勧めていません',
+      'The model named addresses that are not in the data': 'モデルがデータにないアドレスを挙げました',
+      'It did not attack': '攻撃していません',
+      'Somebody signs in from this address': 'このアドレスからログインしている人がいます',
+      'Nothing is blocked on the manager itself': 'マネージャー自体ではブロックしません',
+      'It was not seen in the last two hours': '直近 2 時間以内に現れていません',
+      'There is no service account': 'サービスアカウントがありません',
+      'The limit of this hour is reached': 'この 1 時間の上限に達しました',
+      'The address is one of the site\'s own public addresses': 'このアドレスはサイト自身のパブリックアドレスです',
+      'Block attackers automatically (attack with high confidence only)': '攻撃者を自動でブロックする（攻撃かつ確信度が高い場合のみ）',
+      'Off by default. Addresses in the Attackers view that the model calls an attack with high confidence and that were seen in the last two hours are blocked without waiting for approval, on the host they attacked most, with the longest timed command of the manager that lasts at most a day. Who comes back after the block is blocked again. Addresses people sign in from, your own addresses and the never-block list are left out. Wazuh 4.x only.': '既定ではオフです。「攻撃者」画面で、モデルが攻撃と判定し確信度が高く、直近 2 時間以内に現れたアドレスを、承認を待たずにブロックします。最も多く攻撃されたホストで、マネージャーにある 1 日以内で最長の時限コマンドを使います。解除後に戻ってきたアドレスは再びブロックします。誰かがサインインしているアドレス、自組織のアドレス、ブロック禁止リストのアドレスは対象外です。Wazuh 4.x のみ。',
+      'Blocked attackers per hour, at most': '1 時間に自動ブロックする攻撃者アドレスの上限',
+      'Automatic blocking is on: addresses of a group the model calls an attack with high confidence are blocked for a while without waiting for approval.': '自動ブロックはオンです。モデルが攻撃と判定し確信度が高いグループのアドレスは、承認を待たずに一時的にブロックされます。',
+      'Automatic blocking is on, but there is no service account, so nothing is blocked. Create it under Settings.': '自動ブロックはオンですが、サービスアカウントがないため何もブロックされません。「設定」で作成してください。',
       'alerts raised': '件のアラート',
       'Attackers': '攻撃者',
       'Attackers.': '攻撃者。',
@@ -18741,7 +18863,7 @@ _I18N_SCRIPT = r"""
       'Ask the model': 'モデルに判定させる',
       'Propose blocks': 'ブロックを提案',
       'Propose': '提案',
-      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents.': 'このグループのうち攻撃した各アドレスについて、最も多く攻撃したホストでの一時的なブロックを提案します。ログイン元のアドレス、自サイトのアドレス、ブロック禁止リストは除きます。「インシデント」で承認されるまで何もブロックされません。',
+      'Every address of this group that attacked is proposed for a temporary block on the host it attacked most. Addresses people sign in from, your own addresses and the never-block list are left out. Nothing is blocked before someone approves it under Incidents, unless attackers are blocked automatically (Settings).': 'このグループのうち攻撃した各アドレスについて、最も多く攻撃したホストでの一時的なブロックを提案します。ログイン元のアドレス、自サイトのアドレス、ブロック禁止リストは除きます。「設定」で攻撃者の自動ブロックをオンにしていない限り、「インシデント」で承認されるまで何もブロックされません。',
       'For a group that is explained, for example a scanner you ordered. It comes back when it does something new.': '説明のつくグループ（依頼したスキャンなど）に使います。新しい動きがあれば再び表示されます。',
       'Attackers read by the model': 'モデルが攻撃者を判定',
       'Blocks of attackers proposed': '攻撃者のブロックを提案',
@@ -21297,7 +21419,7 @@ _I18N_SCRIPT = r"""
       'Approve': '承認',
       'Reject': '却下',
       'Proposed responses': '提案された対応',
-      'Responses the AI suggested from its analyses. Nothing runs until a person approves it; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI が分析結果から提案した対応です。誰かが承認するまで何も実行されません。承認すると、あなたのアカウントで Wazuh API を通じて実行されます。ブロックはマネージャーで設定された時間が過ぎると自動で解除されます（タイムアウト付きの firewall-drop／netsh）。',
+      'Responses the AI suggested from its analyses. Nothing runs until a person approves it, except the automatic blocks turned on in the settings; an approved response runs through the Wazuh API with your own account. Blocks lift themselves after the time set in the manager (firewall-drop / netsh with a timeout).': 'AI が分析結果から提案した対応です。設定でオンにした自動ブロックを除き、誰かが承認するまで何も実行されません。承認すると、あなたのアカウントで Wazuh API を通じて実行されます。ブロックはマネージャーで設定された時間が過ぎると自動で解除されます（タイムアウト付きの firewall-drop／netsh）。',
       'Run this response now? It runs on the agent through the Wazuh API with your account.': 'この対応を今すぐ実行しますか？あなたのアカウントで Wazuh API を通じてエージェント上で実行されます。',
       'Never block': 'ブロックしない',
       'Addresses and networks a proposed block may never target, one per line (CIDR allowed). Private addresses, the agents\' own addresses and Cloudflare are always refused.': '提案されたブロックの対象にしてはならないアドレスとネットワーク。1 行に 1 つ（CIDR 可）。プライベートアドレス、エージェント自身のアドレス、Cloudflare は常に拒否されます。',
@@ -21385,6 +21507,7 @@ _I18N_SCRIPT = r"""
   // Patterns for interpolated strings: [regex, function(match)->translated]
   var I18N_PATTERNS = {
     'zh-TW': [
+      [/^Ruleset reloaded on (.+), with warnings: ([\s\S]+)$/, function (m) { return '已在 ' + m[1] + ' 重新載入規則集，但有警告：' + m[2] + ''; }],
       [/^Attackers #(\d+)$/, function (m) { return '攻擊者 #' + m[1] + ''; }],
       [/^Blocks waiting for approval: (\d+)$/, function (m) { return '等待核准的封鎖：' + m[1] + ''; }],
       [/^Nothing to propose: (.*)$/, function (m) { return '沒有可提議的封鎖：' + m[1] + ''; }],
@@ -21848,6 +21971,7 @@ _I18N_SCRIPT = r"""
       [/^never_connected \((\d+)\)$/, function (m) { return '從未連線 (' + m[1] + ')'; }]
     ],
     'ja': [
+      [/^Ruleset reloaded on (.+), with warnings: ([\s\S]+)$/, function (m) { return '' + m[1] + ' でルールセットを再読み込みしましたが、警告があります：' + m[2] + ''; }],
       [/^Attackers #(\d+)$/, function (m) { return '攻撃者 #' + m[1] + ''; }],
       [/^Blocks waiting for approval: (\d+)$/, function (m) { return '承認待ちのブロック：' + m[1] + ''; }],
       [/^Nothing to propose: (.*)$/, function (m) { return '提案できるブロックなし：' + m[1] + ''; }],
@@ -31962,7 +32086,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             try:
                 from . import ai_store, ai_service
                 s = ai_store.load_settings()
-                ai = {'enabled': bool(s.get('enabled')), 'auto_block': bool(s.get('auto_block')),
+                ai = {'enabled': bool(s.get('enabled')), 'auto_block': bool(s.get('auto_block') or s.get('attackers_auto_block')),
                       'auto_block_per_hour': s.get('auto_block_per_hour'), 'service_account': bool(ai_service.load())}
             except Exception as e:
                 ai = {'error': str(e)[:200]}

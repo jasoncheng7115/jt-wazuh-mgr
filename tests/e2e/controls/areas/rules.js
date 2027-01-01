@@ -38,10 +38,11 @@ module.exports = async function (h) {
   }).map(e => e.innerText.replace(/\s+/g, ' ').trim()), sel);
   const noInjection = async (name, sel) => h.equal(name, await h.eval(s => document.querySelectorAll(s + ' b').length, sel), 0);
   const noSuccess = async name => h.equal(name + ': no success notice', await h.eval(() => [...document.querySelectorAll('.toast.success')].map(e => e.textContent.trim())), []);
-  const closeWith = async how => {
+  const closeWith = async (how, unsaved) => {
     if (how === 'x') await h.click('#modal .modal-close');
     else if (how === 'Escape') await h.press('Escape');
     else await h.click({in: '#modalFooter', text: how});
+    if (unsaved) h.check(how + ' asks before the text is lost', /^Your changes are not saved\. Discard them\?$/.test(await h.confirm(true)));
     await h.modalClosed();
   };
 
@@ -931,7 +932,11 @@ module.exports = async function (h) {
       await has('#cdbSaveResult', /Invalid|name/i);
       h.equal('the text stays', await h.value('#cdbContent'), 'a:b');
       for (const how of ['Cancel', 'x', 'Escape']) {
-        await closeWith(how);
+        if (how !== 'Cancel') await h.fill('#cdbContent', 'a:b');
+        await h.click('#modal .modal-close');
+        h.check('No: nothing is lost', /not saved/.test(await h.confirm(false)));
+        h.equal('the text is still there', await h.value('#cdbContent'), 'a:b');
+        await closeWith(how, true);
         await h.click({in: '#rules-panel .toolbar', text: 'New List'});
         await h.modalOpen(/^New CDB List$/);
         h.equal('it opens empty after ' + how, [await h.value('#cdbName'), await h.value('#cdbContent')], ['', '']);
@@ -955,7 +960,7 @@ module.exports = async function (h) {
       await h.click({in: '#modalFooter', text: 'Save'});
       await has('#cdbSaveResult', /already exists/);
       h.equal('the old content is kept', (await state()).lists['demo-small'], before);
-      await closeWith('Cancel');
+      await closeWith('Cancel', true);
     });
 
     await step('list as text: edit, refusal, large, offline', async () => {
@@ -978,6 +983,7 @@ module.exports = async function (h) {
       await script({http: [{match: 'PUT /api/lists/file', delay: 0.6}]});
       const from = h.mark();
       await h.click({in: '#modalFooter', text: 'Save'}, {clickCount: 2});
+      h.check('nothing can be typed while it is saved', await h.eval(() => document.getElementById('cdbContent').readOnly));
       await h.api(/PUT/, from);
       await h.toast(/Saved site-new/);
       h.equal('a double click saves once', h.since(from, /PUT/).length, 1);

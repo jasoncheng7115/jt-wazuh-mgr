@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.75.0
+# jt-wazuh-mgr v1.76.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,8 @@
 
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
-![Version](https://img.shields.io/badge/version-1.75.0-blue)
+[![贊助](https://img.shields.io/badge/%E8%B4%8A%E5%8A%A9-Sponsor-e57000)](https://p.ecpay.com.tw/4CADF26)
+![Version](https://img.shields.io/badge/version-1.76.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -121,7 +122,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 
 ### 異常行為、攻擊過程、威脅狩獵與規則調校
 - **異常行為**：每個帳號與內部位址都和之前 14 天比較：新的國家、網段、位址或主機、不尋常的時段、登入多台主機、大量失敗、第一次以 sudo 執行的程式、分批慢慢複製機密檔案。每一項都顯示這次看到什麼、平常是什麼，以及背後的告警
-- **攻擊者**：把行為相似的外部位址歸成一群，列出嘗試了什麼、被拒絕後有沒有改變做法。地端模型說明對方的目的，並可提議封鎖；每個封鎖都要由人核准
+- **攻擊者**：把行為相似的外部位址歸成一群，列出嘗試了什麼、被拒絕後有沒有改變做法。地端模型說明對方的目的，並可提議封鎖，由人逐一核准；也可以開啟自動封鎖，模型有把握的攻擊會自動暫時封鎖（Wazuh 4.x）
 - **攻擊過程**：多台主機上的異常告警，由登入或相同來源連起來時，依時間排成一條過程並標出 ATT&CK 階段。也可以自行追查某個位址、帳號或主機
 - **威脅狩獵**：17 項狩獵每天執行一次，也可隨時執行（憑證遭竊、資安工具被關閉、記錄被清除等）。可以請模型提出狩獵想法，或依您的想法查證；模型只能讀取
 - **在過去的記錄中搜尋指標**：貼上資安通報，程式會取出位址、網域、檔案雜湊與電子郵件地址，在保留的記錄中搜尋一次，或之後每天搜尋。不需要模型，也不會送到外部
@@ -361,6 +362,15 @@ python3 tools/build_i18n.py
 - 先以 `--dry-run` 模式預覽動作
 - 備份重要設定
 - 先在非正式環境測試
+
+## 贊助
+
+這個專案由 Jason Cheng 開發與維護。如果對你有幫助，歡迎贊助，讓專案能持續更新與修補安全問題。
+
+[![贊助](https://img.shields.io/badge/Sponsor-%E8%B4%8A%E5%8A%A9-e57000?style=for-the-badge)](https://p.ecpay.com.tw/4CADF26)
+
+- 支援信用卡、Apple Pay、ATM 虛擬帳號（新台幣）
+- 贊助是自願支持，不包含技術支援或其他服務
 
 ## 授權
 

@@ -1,2 +1,2 @@
 # Wazuh Agent Manager Library
-__version__ = "1.75.0"
+__version__ = "1.76.0"

@@ -48,6 +48,8 @@ DEFAULTS = {
     'notify': {},                 # notification channels and events (ai_notify)
     'auto_analysis_per_hour': 6,  # automatic analyses of new incidents, at most this many an hour
     'attackers_per_hour': 4,      # groups of attackers the model reads by itself in an hour (ai_attackers; 0 = only when asked)
+    'attackers_auto_block': False,  # block attackers without a person: attack + high confidence, addresses seen lately (ai_attackers.auto_block)
+    'attackers_block_per_hour': 10,
     'auto_block': False,          # block automatically: malicious + high confidence, source address only
     'auto_block_per_hour': 5,
     'compact_history': False,     # long chats: the model summarises the earlier part (ai_compact)
@@ -140,7 +142,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
     if not isinstance(new, dict):
         return None, 'Bad request'
     out = dict(old)
-    for k in ('auto_analysis_per_hour', 'auto_block_per_hour', 'attackers_per_hour'):
+    for k in ('auto_analysis_per_hour', 'auto_block_per_hour', 'attackers_per_hour', 'attackers_block_per_hour'):
         if k in new:
             out[k] = _int(new[k], 0, 60)
     if 'websearch' in new:
@@ -161,7 +163,7 @@ def clean_settings(new: dict, old: dict) -> tuple:
         if url and not re.match(r'^https?://[A-Za-z0-9.\[\]:-]+(/[^\s]*)?$', url):
             return None, 'The dashboard address must start with https:// (or http://)'
         out['dashboard_url'] = url[:300]
-    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'mcp_enabled', 'auto_close', 'compact_history'):
+    for k in ('enabled', 'analysis_enabled', 'chat_enabled', 'external_ack', 'auto_block', 'attackers_auto_block', 'mcp_enabled', 'auto_close', 'compact_history'):
         if k in new:
             out[k] = bool(new[k])
     for k in ('daily_tokens', 'monthly_tokens', 'user_daily_tokens', 'user_monthly_tokens'):
@@ -444,6 +446,11 @@ def audit(user: str, action: str, detail: dict | str = '') -> None:
             con.commit()
         finally:
             con.close()
+
+
+def audited_since(action: str, since: float) -> bool:
+    """True when the audit log has this action after that time."""
+    return bool(_read('SELECT 1 FROM audit WHERE ts>=? AND action=? LIMIT 1', (since, action)))
 
 
 def recent_audit(limit: int = 100) -> list:
@@ -907,6 +914,18 @@ def list_proposals(limit: int = 50, analysis_id: int | None = None) -> list:
     finally:
         con.close()
     return [_p_row(r) for r in rows]
+
+
+def block_proposals(since: float) -> list:
+    """The blocks of an address that wait or were decided after that time, newest first: no row limit, a count must be right."""
+    return [_p_row(r) for r in _read("SELECT %s FROM proposal WHERE action='block_ip' AND (status='proposed' OR decided_ts>=?) ORDER BY id DESC"
+                                     % ','.join(_P_COLS), (since,))]
+
+
+def auto_blocks(since: float, by: str = '') -> int:
+    """Blocks sent without a person since then, by attackers (the Attackers view) or '' (the analysis of incidents): each has its own limit."""
+    return sum(1 for p in block_proposals(since) if p['decided_by'] == 'auto' and p['status'] in ('running', 'done')
+               and (p['decided_ts'] or 0) >= since and ((p['result'] or {}).get('by') or '') == by)
 
 
 def decide_proposal(pid: int, status: str, user: str, result=None, only_if: str = 'proposed') -> bool:

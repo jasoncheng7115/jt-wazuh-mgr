@@ -132,9 +132,11 @@ def session(session_class):
         raise ServiceError('No service account: create it in the AI settings')
     api = session_class(d['host'], int(d['port']), d['username'], d['password'])
     try:
-        api.authenticate()
+        signed_in = api.authenticate()
     except Exception as e:
         raise ServiceError('The service account cannot sign in: %s' % str(e)[:200])
+    if not signed_in:
+        raise ServiceError('The service account cannot sign in: the answer has no token')
     return api
 
 

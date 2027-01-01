@@ -52,6 +52,11 @@ fi
 q=no
 [ -x "$AR/jt-yara-quarantine.sh" ] && q=yes
 
+# files left in the queue (the host was restarted in the middle of a scan)
+if [ -x "$AR/jt-yara.sh" ] && [ -n "$(find /var/ossec/var/jt-yara.queue -maxdepth 1 -type f \( -name '[0-9a-f]*' -o -name '.run.*' \) -print -quit 2>/dev/null)" ]; then
+    "$AR/jt-yara.sh" --worker </dev/null >/dev/null 2>&1 &
+fi
+
 # counters since the previous status line, then reset
 s=0 e=0 h=0
 if [ -s "$STATS" ]; then

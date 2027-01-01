@@ -665,8 +665,9 @@ def addresses(text: str) -> set:
     """Every IP address in a text, canonical, with a trailing :port removed."""
     out = set()
     for m in _ADDR.findall(text or ''):
+        cand = [m.rstrip('.')] if m.rstrip('.').endswith('::') else []       # 2001:db8:: ends like this
         m = m.rstrip('.:')
-        cand = [m]
+        cand.append(m)
         if m.count(':') == 1 and '.' in m:          # 1.2.3.4:22
             cand.append(m.split(':')[0])
         for c in cand:
@@ -680,6 +681,23 @@ def addresses(text: str) -> set:
     return out
 
 
+_NET = re.compile(r'(?<![\w.:])([0-9A-Fa-f:.]{3,}/\d{1,3})(?![\w/])')
+
+
+def _without_known_networks(text: str, seen: set) -> str:
+    """The text without the networks that hold an address of the evidence: "block 192.0.2.0/24" about 192.0.2.7 invents
+    nothing. A network wider than /16 (IPv6: /32), or written with host bits, still counts as an address."""
+    known = [ipaddress.ip_address(a) for a in seen]
+
+    def drop(m):
+        try:
+            net = ipaddress.ip_network(m[1])
+        except ValueError:
+            return m[0]
+        return ' ' if net.prefixlen >= (16 if net.version == 4 else 32) and any(a in net for a in known) else m[0]
+    return _NET.sub(drop, text)
+
+
 def unverified_addresses(result: dict, evidence: dict) -> list:
     """Addresses in the answer that the evidence never mentions: the page warns about them
     (a model inventing an attacker's address is the worst failure). Whole addresses are
@@ -687,6 +705,7 @@ def unverified_addresses(result: dict, evidence: dict) -> list:
     seen = addresses(json.dumps(evidence, ensure_ascii=False, default=str))
     text = ' '.join([result.get('summary', ''), result.get('false_positive_notes', ''),
                      *result.get('key_findings', []), *result.get('recommended_actions', [])])
+    text = _without_known_networks(text, seen)
     return [a for a in sorted(addresses(text), key=text.find) if a not in seen]
 
 

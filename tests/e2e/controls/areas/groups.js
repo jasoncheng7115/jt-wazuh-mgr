@@ -38,7 +38,7 @@ module.exports = async function (h) {
   h.page.on('request', r => {
     const url = r.url().startsWith(h.base) ? r.url().slice(h.base.length) : r.url();
     const k = hooks.find(x => x.re.test(r.method() + ' ' + url));
-    if (!k) return r.continue();
+    if (!k) return r.continue().catch(() => {});      // the page may be closing
     k.hits++;
     if (k.act === 'hold') { k.held.push(r); return undefined; }
     return r.abort();
@@ -436,7 +436,8 @@ module.exports = async function (h) {
     h.equal('the file is as before', (await board({file: 'web/agent.conf'})).text, conf);
     h.equal('and no backup was made', (await board({get: 'backups'})).backups, {});
     allow(/^\/api\/groups\/db\/config$/, 404, 'PUT');
-    await cross();
+    await clearToasts(); await h.click('.modal-close');
+    h.check('a Dry Run saved nothing, so closing asks', /not saved/.test(await h.confirm(true))); await h.modalClosed();
     await act('db', 'agent.conf'); await h.modalOpen(/ - db$/); await ready();
     await h.click(foot('Edit')); await ready(false);
     await h.click(foot('Save'));
@@ -496,7 +497,34 @@ module.exports = async function (h) {
     await openConf('windows');
     await h.click(foot('Edit')); await ready(false);
     await type('<!-- lost -->');
-    await h.click(foot('Cancel')); await h.modalClosed();
+    // Cancel, the cross and Escape ask first, and No keeps the text
+    const typedText = await editor();
+    for (const [how, leave] of [['Cancel', () => h.click(foot('Cancel'))], ['the cross', () => h.click('.modal-close')], ['Escape', () => h.press('Escape')]]) {
+      await leave();
+      h.check(how + ' asks', /^Your changes are not saved\. Discard them\?$/.test(await h.confirm(false)));
+      await h.modalOpen(/^agent\.conf - windows$/);
+      h.equal(how + ': No keeps the text', await editor(), typedText);
+    }
+    const leaves = () => h.eval(() => window.dispatchEvent(new Event('beforeunload', {cancelable: true})));
+    await h.click('.modal-close'); await h.modalOpen(/^Confirm$/);
+    h.check('the browser asks too while the question is open', !await leaves());
+    await h.confirm(false);
+    await type('!');
+    h.equal('and it can be edited', await editor(), typedText + '!');
+    await h.click(foot('View')); await ready();
+    await h.click('.modal-close');
+    h.check('View does not hide that it is unsaved', /not saved/.test(await h.confirm(false)));
+    await h.click('.modal-close');
+    await h.press('Escape');                       // closes the question: the answer is no
+    await h.modalOpen(/^agent\.conf - windows$/);
+    await h.click(foot('Edit')); await ready(false);
+    h.check('the browser asks before the page is left', await h.eval(() => !window.dispatchEvent(new Event('beforeunload', {cancelable: true}))));
+    await h.click(foot('Cancel')); await h.confirm(true); await h.modalClosed();
+    await openConf('windows'); await h.click(foot('Edit')); await ready(false);
+    await h.eval(() => groupConfigEditor.setValue('\n' + groupConfigEditor.getValue()));
+    await h.click('.modal-close');
+    h.check('one empty line at the top is a change', /not saved/.test(await h.confirm(true))); await h.modalClosed();
+    h.check('and not without unsaved text', await h.eval(() => window.dispatchEvent(new Event('beforeunload', {cancelable: true}))));
     await openConf('windows');
     h.check('Cancel wrote nothing', !/lost/.test(await editor()) && !/lost/.test((await board({file: 'windows/agent.conf'})).text));
     await h.click(foot('Download')); await h.downloads();
@@ -545,6 +573,33 @@ module.exports = async function (h) {
     await h.click(foot('Save'));
     await h.until(() => /saved successfully/.test((document.getElementById('groupConfigSaveResult') || {}).innerText || ''));
     h.check('saving again asks nothing', await h.count('#groupConfigSaveResult') === 1);
+
+    // the answer "somebody else changed it" comes while another question is on screen: one after the other, the text stays
+    await type('<!-- late -->');
+    await h.eval(() => fetch('/api/groups/web/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: groupConfigEditor.getValue() + '<!-- third -->'})}));
+    const late = hook(/PUT \/api\/groups\/web\/config/, 'hold');
+    await h.click(foot('Save')); await held(late);
+    await h.click('.modal-close'); await h.modalOpen(/^Confirm$/);
+    await unhook(late); await wait(900);
+    h.check('the first question stays', /^Your changes are not saved/.test(await h.text('#modalBody')), await h.text('#modalBody'));
+    await h.click({in: '#modalFooter', text: 'Cancel'});
+    await again();
+    await h.click({in: '#modalFooter', text: 'Cancel'});
+    await h.modalOpen(/^agent\.conf - web$/);
+    h.check('and then my text is there', /late/.test(await editor()) && !/third/.test(await editor()));
+
+    // a late answer about one group is not taken for the group opened meanwhile
+    const slow = hook(/PUT \/api\/groups\/web\/config/, 'hold');
+    await h.click(foot('Save')); await held(slow);
+    await h.click('.modal-close'); await h.confirm(true); await h.modalClosed();
+    await openConf('windows'); await h.click(foot('Edit')); await ready(false);
+    await type('<!-- windows -->');
+    await unhook(slow); await wait(900);
+    h.equal('no question about a text that was discarded', await h.text('#modalTitle'), 'agent.conf - windows');
+    await h.toast(/Someone else changed this file after you opened it/);
+    await h.click('.modal-close');
+    h.check('the other text still counts as unsaved', /not saved/.test(await h.confirm(true))); await h.modalClosed();
+    await openConf('web');
     await cross();
   });
 
@@ -572,7 +627,7 @@ module.exports = async function (h) {
     const k = hook(/PUT \/api\/groups\/web\/config/, 'hold');
     await h.click(foot('Save')); await held(k);
     h.check('Saving', /Saving/.test(await h.text('#groupConfigSaveResult')));
-    await cross();
+    await clearToasts(); await h.click('.modal-close'); await h.confirm(true); await h.modalClosed();
     await unhook(k);
     await h.toast(/Is a directory|Errno/);
     h.check('a failure is told after the dialog was closed', true);

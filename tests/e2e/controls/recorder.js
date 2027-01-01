@@ -53,7 +53,7 @@
       if (!el.hasAttribute('on' + t)) continue;
       const r = {on: t, code: squeeze(el.getAttribute('on' + t))};
       // every dialog has its own Close or Cancel, all with the same handler, so the dialog is named too
-      if (t === 'click' && /closeModal\(\)/.test(r.code)) r.dialog = dialogName();
+      if (t === 'click' && /(?:close|leave)Modal\(\)/.test(r.code)) r.dialog = dialogName();
       out.push([t, r]);
     }
     if (d.act) out.push(['click', {act: d.act, on: 'click'}]);

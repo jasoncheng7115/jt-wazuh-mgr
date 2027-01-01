@@ -30,6 +30,7 @@ class Harness {
     const page = this.page = await this.browser.newPage();
     const bound = fs.readFileSync(path.join(__dirname, 'bound.json'), 'utf8');
     await page.evaluateOnNewDocument('window.__E2E_BOUND = ' + bound + ';\n' + fs.readFileSync(path.join(__dirname, 'recorder.js'), 'utf8'));
+    page.on('dialog', d => d.accept().catch(() => {}));   // leaving a page with unsaved text
     page.on('pageerror', e => this.pageErrors.push(this.section + ': ' + String(e.stack || e).slice(0, 400)));
     page.on('console', m => {
       if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) this.pageErrors.push(this.section + ': ' + m.text().slice(0, 300));

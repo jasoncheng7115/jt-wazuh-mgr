@@ -35,7 +35,7 @@ module.exports = async function (h) {
   h.page.on('request', r => {
     const url = r.url().startsWith(h.base) ? r.url().slice(h.base.length) : r.url();
     const k = hooks.find(x => x.re.test(r.method() + ' ' + url));
-    if (!k) return r.continue();
+    if (!k) return r.continue().catch(() => {});      // the page may be closing
     k.hits++;
     if (k.act === 'hold') { k.held.push(r); return undefined; }
     if (k.act === 'drop') return r.abort();
@@ -428,7 +428,14 @@ module.exports = async function (h) {
     await h.click(foot('Download'));
     d = await last();
     h.check('Download gives the text on screen', d.text.endsWith('<!-- mine -->'));
-    await h.click(foot('Cancel'));
+    for (const [how, leave] of [['Cancel', () => h.click(foot('Cancel'))], ['the cross', () => h.click('.modal-close')], ['Escape', () => h.press('Escape')]]) {
+      await leave();
+      h.check(how + ' asks', /^Your changes are not saved\. Discard them\?$/.test(await h.confirm(false)));
+      await h.modalOpen(/ - node-01$/);
+      h.check(how + ': No keeps the text', (await editorText()).endsWith('<!-- mine -->'));
+      await editing(true);
+    }
+    await h.click(foot('Cancel')); await h.confirm(true);
     await h.toast(/Edit cancelled/);
     h.equal('Cancel takes the changes back', await editorText(), text);
     await editing(false);
@@ -482,8 +489,25 @@ module.exports = async function (h) {
     h.equal('the backup is the old file', backup && (await board('file=' + rel(backup[1]))).text, before);
     // Cancel after saving goes back to what is saved, not to the text from before
     await typeInEditor('<!-- not saved -->');
-    await h.click(foot('Cancel'));
+    await h.click(foot('Cancel')); await h.confirm(true);
+    await editing(false);
     h.equal('Cancel after Save', await editorText(), text);
+    // somebody else saved, and the answer about it comes after the text was discarded: no question, nothing replaced
+    allow(/^\/api\/nodes\/node-01\/config$/, 409, 'PUT');
+    await h.click(foot('Edit'));
+    const other = text + '<!-- other -->\n';
+    await h.eval(t => fetch('/api/nodes/node-01/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: t})}), other);
+    await typeInEditor('<!-- gone -->');
+    const late = hook(/PUT \/api\/nodes\/node-01\/config/, 'hold');
+    await h.click(foot('Save')); await held(late);
+    await h.click(foot('Cancel')); await h.confirm(true);
+    await editing(false);
+    await unhook(late); await wait(900);
+    h.check('no question about a text that was discarded', /^ossec\.conf|node-01/.test(await h.text('#modalTitle')) && !/Replace their version/.test(await h.text('#modalBody')), await h.text('#modalTitle'));
+    h.equal('their version stays', (await board('file=' + rel(lay.conf))).text, other);
+    await h.eval(t => fetch('/api/nodes/node-01/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({content: t})}), text);
+    await h.click('.modal-close'); await h.modalClosed();
+    await openConfig(MASTER);
     // refused
     await h.click(foot('Edit'));
     await h.eval(() => configEditor.setValue('   '));
@@ -502,7 +526,7 @@ module.exports = async function (h) {
     await h.until(() => /Failed to save config/.test(document.getElementById('configSaveResult').innerText));
     await unhook(k);
     h.equal('the file did not change', (await board('file=' + rel(lay.conf))).text, text);
-    await h.press('Escape');
+    await h.press('Escape'); await h.confirm(true);
     await h.modalClosed();
     await online();
     await board('put=' + rel(lay.conf) + '&text=' + encodeURIComponent(before));
@@ -569,11 +593,10 @@ module.exports = async function (h) {
     await h.modalOpen(/^ossec\.conf - node-01$/);
     await h.click(foot('Reload Ruleset'));
     await h.confirm(true);
-    await h.modalOpen(/^Ruleset reloaded, with warnings$/);
-    h.check('the warning, as text', (await h.text('#modalBody')).includes(ODD), await h.text('#modalBody'));
-    h.equal('its button', await h.text('#modalFooter'), 'Close');
-    await h.click(foot('Close'));
-    await h.modalClosed();
+    await h.until(() => /analysisd reported the following/.test(document.getElementById('configSaveResult').innerText));
+    h.check('the warning, as text', (await h.text('#configSaveResult')).includes(ODD), await h.text('#configSaveResult'));
+    h.equal('the edited text is still there', await editorText(), text + '!');
+    await h.click('.modal-close'); await h.confirm(true); await h.modalClosed();
     await set({reload_warning: ''});
   });
 
@@ -1259,7 +1282,10 @@ module.exports = async function (h) {
     h.check('Save', q.status === 200 && q.json.content.endsWith('<!-- plain -->\n'), q);
     await h.toast(/Config saved!/);
     await h.fill('#configEditorArea', 'changed');
-    await h.click(foot('Cancel'));
+    await h.click(foot('Cancel')); await h.confirm(false);
+    h.equal('No keeps the text', await area(), 'changed');
+    await h.click(foot('Cancel')); await h.confirm(true);
+    await h.modalOpen(/ - node-01$/);
     h.equal('Cancel', await area(), before + '<!-- plain -->\n');
     h.check('read only again', await h.eval(() => document.getElementById('configEditorArea').readOnly));
     await closeX();

@@ -35,7 +35,7 @@ module.exports = async function (h) {
   await h.page.setRequestInterception(true);
   h.page.on('request', r => {
     const k = hooks.find(x => x.re.test(r.method() + ' ' + r.url().slice(h.base.length)));
-    if (!k) return r.continue();
+    if (!k) return r.continue().catch(() => {});      // the page may be closing
     k.hits++;
     return k.act === 'drop' ? r.abort() : k.act === 'hold' ? k.held.push(r) : r.respond({status: 200, contentType: 'text/html', body: k.act});
   });

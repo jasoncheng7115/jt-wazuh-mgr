@@ -8,6 +8,7 @@ module.exports = async function (h) {
   const refresh = () => h.click({in: '#arx-panel', text: 'Refresh'});
   const flat = s => String(s).replace(/\s+/g, ' ');
 
+  h.tolerate(/^\/api\/nodes\/node-02\/logs-info$/, 400, 'GET');       // the nodes list is read in the background; the mock has no SSH to node-02
   await h.login();
   if (five) await v5(); else await v4();
 

@@ -73,8 +73,9 @@ def _loop(session_class) -> None:
         try:
             from . import ai_attackers
             ai_attackers.tick()
+            ai_attackers.auto_block(session_class)
         except Exception:
-            log.exception('Attackers could not be judged')
+            log.exception('Attackers could not be judged or blocked')
         try:
             tick(session_class)
         except Exception:
@@ -151,9 +152,7 @@ def _recent(trigger: str, hours: float = 1.0) -> list:
 
 
 def auto_blocks_last_hour() -> int:
-    since = time.time() - 3600
-    return sum(1 for p in ai_store.list_proposals(500)
-               if p.get('decided_by') == 'auto' and p.get('status') == 'done' and (p.get('decided_ts') or 0) >= since)
+    return ai_store.auto_blocks(time.time() - 3600)
 
 
 def tick(session_class, now=None) -> list:

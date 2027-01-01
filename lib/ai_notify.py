@@ -68,12 +68,13 @@ TEXT = {
            'benign': 'benign', 'unclear': 'unclear', 'confidence': 'Confidence',
            'case_new': 'New case #{id}: {title}', 'case_reopened': 'Case #{id} opened again: {title}',
            'case_line': 'Level {level} · {n} incidents · {first} - {last}', 'entities': 'Shared',
-           'resp_problem': 'Response #{id}: {state}', 'not_seen': 'no report from the agent',
+           'resp_problem': 'Response #{id}: {state}', 'not_sent': 'not blocked, see AI response', 'not_seen': 'no report from the agent',
            'not_lifted': 'not lifted after its timeout', 'refused': 'refused on the agent',
            'digest': 'AI daily summary', 'd_analyses': 'Analyses in 24 h: {n} ({detail})',
            'd_cases': 'Open cases: {open} (new in 24 h: {new})', 'd_props': 'Responses waiting for approval: {n}',
            'd_resp': 'Responses sent in 24 h: {n} (problems: {bad})', 'd_inv': 'Investigations in 24 h: {n}',
            'd_top': 'Open cases with the highest level:',
+           'auto_signin': 'Attackers are not blocked automatically: the service account cannot sign in', 'auto_signin_do': 'Blocks that were due wait for approval. Create the service account again under AI response, Settings.',
            'atk_wait': 'Attacker group #{id}: {n} blocks waiting for approval', 'atk_inside': 'Attacker group #{id}: something may have got through', 'atk_line': '{n} addresses, {requests} requests, {refused} refused, {answered} attack requests answered',
            'plan': 'Response plan: {name}', 'overdue': 'Cases past their deadline: {n}', 'late_take': 'nobody took it in time', 'late_close': 'not closed in time',
            'no_owner': 'no owner', 'ioc': 'Found in past or new records: {n} indicators of a list that is searched every day', 'ioc_line': '{value}: {count} records on {hosts}'},
@@ -84,12 +85,13 @@ TEXT = {
               'benign': '無害', 'unclear': '無法判斷', 'confidence': '信心程度',
               'case_new': '新案件 #{id}：{title}', 'case_reopened': '案件 #{id} 重新開啟：{title}',
               'case_line': '等級 {level} · {n} 個事件 · {first} - {last}', 'entities': '共有實體',
-              'resp_problem': '處置 #{id}：{state}', 'not_seen': '代理程式沒有回報',
+              'resp_problem': '處置 #{id}：{state}', 'not_sent': '沒有封鎖成功，原因見 AI 應變', 'not_seen': '代理程式沒有回報',
               'not_lifted': '到期後仍未解除', 'refused': '代理程式拒絕執行',
               'digest': 'AI 每日摘要', 'd_analyses': '24 小時內的分析：{n} 件（{detail}）',
               'd_cases': '未結案件：{open} 件（24 小時內新增 {new} 件）', 'd_props': '等待核准的處置：{n} 件',
               'd_resp': '24 小時內送出的處置：{n} 件（有問題：{bad} 件）', 'd_inv': '24 小時內的調查：{n} 件',
               'd_top': '等級最高的未結案件：',
+              'auto_signin': '沒有自動封鎖攻擊者：服務帳號無法登入', 'auto_signin_do': '原本要封鎖的位址改為等待核准。請到「AI 應變 → 設定」重新建立服務帳號。',
               'atk_wait': '攻擊者群組 #{id}：{n} 個封鎖等待核准', 'atk_inside': '攻擊者群組 #{id}：可能有攻擊得逞', 'atk_line': '{n} 個位址，{requests} 個請求，{refused} 個被拒，{answered} 個攻擊請求得到回應',
               'plan': '應變計畫：{name}', 'overdue': '有 {n} 件案件逾期', 'late_take': '逾時無人接手', 'late_close': '逾時未結案', 'no_owner': '尚無負責人',
               'ioc': '每日搜尋的清單有 {n} 個指標新出現在記錄中', 'ioc_line': '{value}：{count} 筆記錄，主機 {hosts}'},
@@ -100,12 +102,13 @@ TEXT = {
            'benign': '無害', 'unclear': '判断できない', 'confidence': '確信度',
            'case_new': '新しいケース #{id}：{title}', 'case_reopened': 'ケース #{id} を再オープン：{title}',
            'case_line': 'レベル {level} · インシデント {n} 件 · {first} - {last}', 'entities': '共有している実体',
-           'resp_problem': '対応 #{id}：{state}', 'not_seen': 'エージェントからの報告なし',
+           'resp_problem': '対応 #{id}：{state}', 'not_sent': 'ブロックできませんでした（理由は AI 対応を参照）', 'not_seen': 'エージェントからの報告なし',
            'not_lifted': '期限後も解除されていません', 'refused': 'エージェントが拒否',
            'digest': 'AI デイリーサマリー', 'd_analyses': '24 時間の分析：{n} 件（{detail}）',
            'd_cases': '未完了のケース：{open} 件（24 時間の新規 {new} 件）', 'd_props': '承認待ちの対応：{n} 件',
            'd_resp': '24 時間に送信した対応：{n} 件（問題あり：{bad} 件）', 'd_inv': '24 時間の調査：{n} 件',
            'd_top': 'レベルが最も高い未完了のケース：',
+           'auto_signin': '攻撃者を自動でブロックできません：サービスアカウントがサインインできません', 'auto_signin_do': 'ブロック予定のアドレスは承認待ちになっています。「AI 対応 → 設定」でサービスアカウントを作り直してください。',
            'atk_wait': '攻撃者グループ #{id}：承認待ちのブロック {n} 件', 'atk_inside': '攻撃者グループ #{id}：攻撃が通った可能性', 'atk_line': 'アドレス {n} 件、リクエスト {requests} 件、拒否 {refused} 件、応答された攻撃リクエスト {answered} 件',
            'plan': '対応計画：{name}', 'overdue': '期限を過ぎたケース：{n} 件', 'late_take': '期限内に担当者が決まっていません', 'late_close': '期限内に完了していません',
            'no_owner': '担当者なし', 'ioc': '毎日検索しているリストの指標 {n} 件が記録に見つかりました', 'ioc_line': '{value}：記録 {count} 件、ホスト {hosts}'},
@@ -570,6 +573,14 @@ def notify_response_problem(settings: dict, p: dict, state: str) -> None:
              file=a.get('file', ''), rule=a.get('rule', ''))
     lines = [what, '%s: %s · %s: %s' % (t(lang, 'rule'), p.get('rule_id', ''), t(lang, 'agent'), p.get('agent_id', ''))]
     _background(n, t(lang, 'resp_problem', id=p.get('id'), state=t(lang, state)), lines, 'response')
+
+
+def notify_auto_signin(settings: dict) -> None:
+    """Automatic blocking of attackers is on, but its account cannot sign in: nothing is blocked until somebody acts."""
+    n = _settings_of(settings)
+    if _has_channel(n) and n.get('on_response_problem', True):
+        lang = n.get('language') or 'en'
+        _background(n, t(lang, 'auto_signin'), [t(lang, 'auto_signin_do')] + [x for x in (_link(n, ''),) if x], 'response')
 
 
 def digest_lines(lang: str, since: float) -> list:

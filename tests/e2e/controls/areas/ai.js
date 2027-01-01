@@ -567,34 +567,38 @@ module.exports = async function (h) {
     const save = inSec('auto', 'Save');
     await h.tick('#aiAutoAnalysis', true);
     await h.tick('#aiAutoBlock', true);
+    await h.tick('#aiAtkBlock', true);
     await h.tick('#aiAutoClose', true);
     await h.select('#aiAutoLevel', '12');
     await h.fill('#aiAutoPerHour', '9');
     await h.fill('#aiBlockPerHour', '2');
     await h.fill('#aiAtkPerHour', '3');
+    await h.fill('#aiAtkBlockPerHour', '7');
     await h.fill('#aiCloseDays', '14');
     h.equal('the second tier offers the other servers', await h.eval(() => [...document.getElementById('aiEscLLM').options].map(o => o.value)), ['', 'Second']);
     await h.select('#aiEscLLM', 'Second');
     await h.select('#aiEscLevel', '14');
-    h.equal('what is sent', await saved(save), {analysis_enabled: true, analysis_min_level: 12, auto_analysis_per_hour: 9, auto_block: true, auto_block_per_hour: 2, attackers_per_hour: 3, auto_close: true, auto_close_days: 14, escalation_llm: 'Second', escalate_min_level: 14});
-    h.equal('what is shown', await vals('aiAutoAnalysis', 'aiAutoBlock', 'aiAutoClose', 'aiAutoLevel', 'aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays', 'aiEscLLM', 'aiEscLevel'), [true, true, true, '12', '9', '2', '3', '14', 'Second', '14']);
+    h.equal('what is sent', await saved(save), {analysis_enabled: true, analysis_min_level: 12, auto_analysis_per_hour: 9, auto_block: true, auto_block_per_hour: 2, attackers_per_hour: 3, attackers_auto_block: true, attackers_block_per_hour: 7, auto_close: true, auto_close_days: 14, escalation_llm: 'Second', escalate_min_level: 14});
+    h.equal('what is shown', await vals('aiAutoAnalysis', 'aiAutoBlock', 'aiAtkBlock', 'aiAutoClose', 'aiAutoLevel', 'aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiAtkBlockPerHour', 'aiCloseDays', 'aiEscLLM', 'aiEscLevel'), [true, true, true, true, '12', '9', '2', '3', '7', '14', 'Second', '14']);
     h.check('the server is marked', /Second tier/.test(await h.text('.ai-sec[data-fold="llm"] .ai-table')));
     h.check('blocks need the account', /automatic blocks cannot run/.test(await h.text('#aiServiceBox')));
     await h.fill('#aiAutoPerHour', '999');
     await h.fill('#aiBlockPerHour', '-4');
     await h.fill('#aiAtkPerHour', '61');
+    await h.fill('#aiAtkBlockPerHour', '99');
     await h.fill('#aiCloseDays', '400');
     await saved(save);
-    h.equal('numbers outside the limits', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays'), ['60', '0', '60', '90']);
-    for (const id of ['aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays']) await h.fill('#' + id, '');
+    h.equal('numbers outside the limits', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiAtkBlockPerHour', 'aiCloseDays'), ['60', '0', '60', '60', '90']);
+    for (const id of ['aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiAtkBlockPerHour', 'aiCloseDays']) await h.fill('#' + id, '');
     await saved(save);
-    h.equal('emptied numbers keep the stored ones', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiCloseDays'), ['60', '0', '60', '90']);
+    h.equal('emptied numbers keep the stored ones', await vals('aiAutoPerHour', 'aiBlockPerHour', 'aiAtkPerHour', 'aiAtkBlockPerHour', 'aiCloseDays'), ['60', '0', '60', '60', '90']);
     await fault('POST /api/ai/settings', 500, 'Disk full ' + ODD);
     await h.tick('#aiAutoBlock', false);
     await refused(save, /Disk full/, null, 500);
     h.equal('a refused form stays as typed', await h.value('#aiAutoBlock'), false);
     await saved(save);
     h.equal('off', (await stored()).auto_block, false);
+    h.equal('blocking attackers stays as it was', (await stored()).attackers_auto_block, true);
   });
 
   await h.test('the service account', async () => {
@@ -2443,6 +2447,18 @@ module.exports = async function (h) {
     } else {
       h.check('no such button on 5.x', !/Propose blocks/.test(await h.text(F)));
     }
+    await h.click({in: F, text: 'Close'});
+    await h.modalClosed();
+    // automatic blocking: what the view says, and why an address is left alone
+    h.check('nothing about it while it is off', !/Automatic blocking is on/.test(await h.text('#aiContent')));
+    h.check('switched on', (await h.eval(c => api('/ai/settings', 'POST', c), {analysis_enabled: true, attackers_auto_block: true})).success);
+    await show('Incidents');
+    await show('Attackers');
+    h.check('it is on, but the service account is missing (4.x only)', /Automatic blocking is on, but there is no service account/.test(await h.text('#aiContent')) === !five);
+    await best();
+    const auto = await h.text('#aiAtkSrc');
+    h.check('why each address is not blocked', five ? !/Automatic block/.test(auto) : /Automatic block/.test(auto) && /The model named addresses that are not in the data/.test(auto), auto);
+    if (!five) await h.click({in: '#aiAtkSrc thead', sel: 'th', text: 'Automatic block'});
     // set aside and shown again
     await h.click({in: F, text: 'Set aside'});
     await h.modalOpen(/^Set aside$/);

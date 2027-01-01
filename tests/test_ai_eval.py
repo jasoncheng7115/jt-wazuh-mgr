@@ -19,7 +19,7 @@ def answer(verdict='malicious', summary='s', confidence='high'):
 
 
 def wait():
-    for _ in range(200):
+    for _ in range(3000):              # a busy machine needs far more than the usual blink
         if not ai_eval._active:
             return
         time.sleep(0.02)

@@ -99,20 +99,20 @@ def parse_ar_conf(text: str) -> dict:
     return out
 
 
-def block_command(platform: str, commands: dict, auto: bool = False) -> tuple:
+def block_command(platform: str, commands: dict, auto: bool = False, longest: bool = False) -> tuple:
     """(command, timeout) to block an address on an agent of this platform, or (None, why).
     Only a firewall-drop / netsh command with a timeout is acceptable; an automatic block only one
     that lifts itself within AUTO_MAX_TIMEOUT."""
     script = 'netsh.exe' if (platform or '').lower() == 'windows' else 'firewall-drop'
-    longest = AUTO_MAX_TIMEOUT if auto else MAX_TIMEOUT
+    limit = AUTO_MAX_TIMEOUT if auto else MAX_TIMEOUT
     best = None
     for name, (scr, timeout) in commands.items():
-        if scr == script and MIN_TIMEOUT <= timeout <= longest:
-            if best is None or timeout < best[1]:
+        if scr == script and MIN_TIMEOUT <= timeout <= limit:
+            if best is None or (timeout > best[1] if longest else timeout < best[1]):
                 best = (name, timeout)
     if not best:
         return None, ('The manager has no %s command with a timeout of at most %d hours; add an <active-response> '
-                      'block with a <timeout> for it in ossec.conf first' % (script, longest // 3600))
+                      'block with a <timeout> for it in ossec.conf first' % (script, limit // 3600))
     return best
 
 
@@ -191,9 +191,10 @@ def sent_to(res, agent_id: str) -> bool:
     return str(agent_id) in items
 
 
-def run_proposal(p: dict, api, auto: bool = False) -> tuple:
+def run_proposal(p: dict, api, auto: bool = False, longest: bool = False) -> tuple:
     """Runs an approved proposal through the Wazuh API: the approver's own session, or the
-    restricted service account for an automatic block (auto=True: the shorter limits apply).
+    restricted service account for an automatic block (auto=True: the shorter limits apply; longest=True:
+    the longest of the manager's timed commands within them instead of the shortest).
     Returns (ok, result); ok only when Wazuh confirms the command was sent to the agent."""
     from . import ai_store
     params = p.get('params') or {}
@@ -215,7 +216,7 @@ def run_proposal(p: dict, api, auto: bool = False) -> tuple:
     if agent.get('status') != 'active':
         return False, {'error': 'Agent %s is %s' % (agent.get('name'), agent.get('status'))}
     if p['action'] == 'block_ip':
-        cmd, timeout = block_command((agent.get('os') or {}).get('platform', ''), commands, auto=auto)
+        cmd, timeout = block_command((agent.get('os') or {}).get('platform', ''), commands, auto=auto, longest=longest)
         if not cmd:
             return False, {'error': timeout}
         own, why = all_agent_addresses(api)

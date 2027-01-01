@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from flask import jsonify, request
 
-from . import ai_attackers, ai_behavior, ai_blast, ai_cases, ai_casework, ai_chain, ai_coverage, ai_customers, ai_flows, ai_health, ai_hunt, ai_indexer, ai_intel, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_store, ai_tuning
+from . import ai_attackers, ai_behavior, ai_blast, ai_cases, ai_casework, ai_chain, ai_coverage, ai_customers, ai_flows, ai_health, ai_hunt, ai_indexer, ai_intel, ai_investigate, ai_ioc, ai_logins, ai_risk, ai_service, ai_store, ai_tuning
 
 
 def register(app, h):
@@ -280,7 +280,11 @@ def register(app, h):
         for r in v['rows']:
             for s in r['sources']:
                 s['url'] = h.discover('data.srcip:%s' % ai_logins.quoted(s['ip']), s['first'] - 900, s['last'] + 900, False)
-        return dict(v, indexer=ready())
+        settings, auto = ai_store.load_settings(), ''
+        if ai_attackers.auto_on(settings):
+            auto = 'no_account' if not ai_service.load() else 'no_signin' if ai_attackers._signin['error'] else 'on'
+            ai_attackers.explain(v['rows'], settings, auto != 'no_account')
+        return dict(v, indexer=ready(), auto_block=auto)
 
     def attackers_do(fn):
         """One of the changes to a group: its number checked, AttackerError as an answer."""

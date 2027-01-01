@@ -4,6 +4,33 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.76.0 (2027-01-02)
+
+**Attackers can now be blocked without waiting for approval.** It is off by default and has its own switch under AI response, Settings. Wazuh 4.x only, because Wazuh 5.0 has no active-response API.
+
+- Blocked automatically: addresses in the Attackers view that the program saw attacking and that the model calls an attack with **high** confidence, if they were seen in the last two hours. Everything else stays a proposal that a person approves.
+- Never blocked: addresses people signed in from in the last 14 days, your own addresses, the never-block list, private addresses and content delivery networks. What a person rejected is not blocked for 7 days.
+- The block is set on the host the address attacked most, with the longest timed command your manager has that lasts at most a day, and it lifts itself. Who comes back after that is blocked again.
+- New setting: how many attackers are blocked in an hour (10). It is separate from the limit for incidents.
+- Every automatic block is in the audit log and sent to your notification channels, and so is one that could not be sent. It needs the service account for automatic blocks. If that account cannot sign in, you are told (at most every 6 hours) and the blocks wait for approval.
+- The Attackers view says when automatic blocking is on, and when the service account is missing or cannot sign in.
+- While it is on, the details of a group say for every address whether it is blocked at the next run, and if not, why: for example the model is not sure enough, somebody signs in from there, it has not been seen for two hours, or the limit of the hour is reached.
+
+**Unsaved text in an editor is no longer lost by accident**
+
+- While you edit ossec.conf, the agent.conf of a group or a CDB list, Cancel, the cross and Esc now ask before your changes are discarded. Closing the browser tab or being signed out warns you too.
+- Reloading the ruleset while ossec.conf is being edited now shows its warnings below the editor. They used to replace the whole window, and the unsaved text was gone.
+
+**Fixed**
+
+- When the model named the network of an address it had been shown (for example a /24), the page warned about a made-up address. Networks that hold an address of the data are no longer reported, unless they are very large (wider than /16, for IPv6 /32) or not written as a network (for example 192.0.2.7/24). This applies to incidents and to attackers.
+
+**Rule pack jt-yara 1.2.0**
+
+- Scanning no longer stops the agent from reporting when many files change at once. The agent used to wait for each scan before it did anything else. Now the file only goes into a queue, and one background process scans everything waiting together.
+- A file whose owner, permissions or time changed, but not its contents, is no longer scanned. When the alert does not show that the contents are the same, the file is still scanned. Restarting Zimbra's mailboxd, for example, resets the owner of about 5,000 files.
+- After updating the pack, run `jt-yara-install.sh` again on every host that scans, to put the new script in place. The agent does not need a restart.
+
 ## v1.75.0 (2026-12-31)
 
 **The local AI now looks at who attacks from the internet.** Until now it only read incidents of level 10 or 12 and up. Attacks from the internet are mostly low-level alerts from many addresses, so it never saw them.
