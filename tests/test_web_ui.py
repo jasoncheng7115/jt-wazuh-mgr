@@ -16,7 +16,9 @@ import io
 import json
 import os
 import re
+import atexit
 import shutil
+import tempfile
 import subprocess
 import sys
 import textwrap
@@ -27,6 +29,9 @@ from contextlib import contextmanager, redirect_stdout as _redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+DATA_DIR = tempfile.mkdtemp(prefix='jt-wazuh-mgr-data-')     # never the records of this machine, or of whoever starts the tests
+atexit.register(shutil.rmtree, DATA_DIR, True)
+os.environ['JTWM_AI_DATA'] = DATA_DIR
 import lib.web_ui as web_ui  # noqa: E402
 
 
@@ -698,7 +703,7 @@ class TestCustomWpkUpgrade(WebUITestCase):
         resp = self.upgrade(agent_ids=['001'], file_path='wazuh_agent_v4.14.7_linux_amd64.deb.wpk')
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.get_json()['success_count'], 1)
-        method, endpoint, params = self.api_calls[0]
+        (method, endpoint, params), = [c for c in self.api_calls if c[0] != 'GET']
         self.assertEqual((method, endpoint), ('PUT', '/agents/upgrade_custom'))
         # 4.14.10 refuses 'var/upgrade/x.wpk' ("is not a 'wpk_path'"): it takes a full path only
         self.assertEqual(params['file_path'],
@@ -712,7 +717,7 @@ class TestCustomWpkUpgrade(WebUITestCase):
     def test_path_is_rebuilt_so_traversal_cannot_escape(self):
         resp = self.upgrade(agent_ids=['001'], file_path='../../../../etc/evil.wpk')
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(self.api_calls[0][2]['file_path'], '/var/ossec/var/upgrade/evil.wpk')
+        self.assertEqual([c[2]['file_path'] for c in self.api_calls if c[0] != 'GET'], ['/var/ossec/var/upgrade/evil.wpk'])
 
     def test_still_validates_agent_ids(self):
         self.assertEqual(self.upgrade(file_path='a.wpk').status_code, 400)

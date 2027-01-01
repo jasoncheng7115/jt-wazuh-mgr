@@ -64,7 +64,7 @@ class TestYaraAgentScripts(unittest.TestCase):
     def test_end_to_end_in_a_container(self):
         if subprocess.run(['docker', 'image', 'inspect', IMAGE], capture_output=True).returncode:
             self.skipTest('image %s not present (not downloaded by the tests)' % IMAGE)
-        r = subprocess.run(['docker', 'run', '--rm', '-v', AGENT + ':/pack:ro', '-v', YR + ':/yr:ro',
+        r = subprocess.run(['docker', 'run', '--rm', '--tmpfs', '/var/ossec/tmp:size=256k', '-v', AGENT + ':/pack:ro', '-v', YR + ':/yr:ro',
                             '-v', os.path.join(ROOT, 'tests', 'yara', 'agent-e2e.sh') + ':/e2e.sh:ro',
                             IMAGE, 'bash', '/e2e.sh'], capture_output=True, text=True, timeout=600)
         out = r.stdout + r.stderr

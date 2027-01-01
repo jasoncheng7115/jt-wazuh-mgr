@@ -4,6 +4,31 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.77.0 (2027-01-02)
+
+**What became of the agent upgrades you started**
+
+- The Agents tab has a new button, "Upgrades started here". It lists the latest upgrade of every agent started in this tool in the last 30 days and compares it with what the manager says now: upgraded, still waiting, still on the old version, or **did not come back**. For the last two it says where to look on the host. It works on Wazuh 4.x and 5.x (beta); 5.x itself keeps no upgrade results at all.
+- Monitoring gaps: an agent that was last heard when its upgrade started now says so.
+- On 5.x this list opens after you start an upgrade.
+- "Not clear from the version" is said when the version proves nothing: the agent had it before, or the version before could not be read.
+- An agent that changed its version, but not to the one you asked for, is shown as "Another version than asked for".
+- An upgrade answer that arrives late no longer replaces a dialog you opened meanwhile, such as an editor with unsaved text.
+- When a WPK file is chosen, "Force upgrade" is switched off: it never had an effect on a file.
+
+**Wazuh 5.x (beta)**
+
+- The Node and Sync columns, their filters, the two charts and the two export columns are no longer shown. Wazuh 5.0 does not report either value, so they were always empty.
+
+**Fixed**
+
+- Opening the configuration of two nodes quickly after each other could show one file while Save wrote to the other node. The file opened last now stays. The same holds for the agent.conf of groups.
+- Upgrade Progress also shows the agents whose upgrade was refused, and a slow answer no longer puts the results of one batch into the dialog of the next.
+
+**Rule pack jt-yara 1.2.1**
+
+- When the disk of a host fills up during a scan, the files are now scanned again later. Until now some of them could be counted as scanned without a result.
+
 ## v1.76.0 (2027-01-02)
 
 **Attackers can now be blocked without waiting for approval.** It is off by default and has its own switch under AI response, Settings. Wazuh 4.x only, because Wazuh 5.0 has no active-response API.

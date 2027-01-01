@@ -28,7 +28,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import ai_indexer, ai_store
+from . import ai_indexer, ai_store, upgrades
 
 ALERTS = 'wazuh-alerts-*'
 EVENTS_5 = 'wazuh-events-v5-*'
@@ -88,7 +88,7 @@ def agents_of(api) -> list:
     out = []
     while len(out) < 100000:
         d = api.request('GET', '/agents', params={'limit': 500, 'offset': len(out), 'sort': 'id',
-                                                  'select': 'id,name,status,lastKeepAlive,os.platform,dateAdd'})
+                                                  'select': 'id,name,status,version,lastKeepAlive,os.platform,dateAdd'})
         if (d or {}).get('error') not in (0, None, 2) or 'data' not in (d or {}):
             raise HealthError('Could not read the agent list: %s' % str((d or {}).get('detail') or (d or {}).get('message') or '')[:200])
         items = (d.get('data') or {}).get('affected_items') or []
@@ -292,8 +292,8 @@ def _logs(rows: dict, names: dict, evidence: str) -> list:
     return out
 
 
-def check_agents(agents: list, now: float) -> list:
-    out = []
+def check_agents(agents: list, now: float, server: str = '') -> list:
+    out, lost = [], upgrades.lost(server, agents, now)
     for a in agents:
         st = a.get('status')
         if st == 'disconnected':
@@ -301,7 +301,8 @@ def check_agents(agents: list, now: float) -> list:
             age = now - seen.timestamp() if seen else None
             if age is None or age > 3600:
                 out.append(_f('agent_offline', 'low' if age and age > 30 * 86400 else 'high', 'agents', a['id'], a.get('name', ''),
-                              last=seen.timestamp() if seen else None))
+                              last=seen.timestamp() if seen else None,
+                              **({'upgrade': lost[str(a['id'])]} if str(a['id']) in lost else {})))
         elif st in ('never_connected', 'pending'):
             added = ai_indexer._when(a.get('dateAdd'))
             if not added or now - added.timestamp() > 3600:
@@ -417,7 +418,7 @@ def _refresh(api, now) -> dict:
     else:
         agents = agents_of(api)
         names = {str(a['id']): a.get('name') or '' for a in agents if a.get('status') == 'active'}
-        found += check_agents(agents, now)
+        found += check_agents(agents, now, upgrades.manager(getattr(api, 'host', ''), getattr(api, 'port', '')))
         if not five:
             info = sample(api, agents, now)
             if info['failed']:

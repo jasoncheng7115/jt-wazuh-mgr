@@ -59,7 +59,7 @@ in_scope() {
 # scan_batch <queue entries...>: scans the files they name; entries of files still growing stay.
 # Fails when nothing could be scanned or reported: the names then stay for the next worker.
 scan_batch() {
-    local work entry file size n
+    local work entry file size n full=''
     declare -A before=()
     local -a ready=() running=()
     for entry in "$@"; do
@@ -85,23 +85,25 @@ scan_batch() {
     for file in "${ready[@]}"; do
         if [[ "$file" == *[[:cntrl:]]* ]]; then
             log ERROR "file name with control characters: $(escaped "$file")"
-            scan_one "$work" "$file"            # a name with a newline cannot stand in a list
+            scan_one "$work" "$file" || full=1  # a name with a newline cannot stand in a list
         else
-            printf '%s\n' "$file" >> "$work/list"
+            printf '%s\n' "$file" >> "$work/list" || full=1
         fi
     done
-    if [ -s "$work/list" ]; then
+    if [ -z "$full" ] && [ -s "$work/list" ]; then
         # yr gives up on the rest of a list at a name it cannot read, and still ends with 0. The
         # last name is therefore a file that must match: without that match the list was not
         # finished, and every file is scanned on its own.
-        printf '%s\n' "$MARKER" > "$work/end"
-        { cat "$work/list"; printf '%s\n' "$work/end"; } > "$work/all"
-        if ! run_scan "$work/err" 1800 --scan-list "$work/all" >> "$work/out" ||
+        printf '%s\n' "$MARKER" > "$work/end" && { cat "$work/list" && printf '%s\n' "$work/end"; } > "$work/all" || full=1
+        if [ -n "$full" ]; then :
+        elif ! run_scan 1800 --scan-list "$work/all" >> "$work/out" 2>/dev/null ||
            ! grep -F "\"path\":\"$work/end\"" "$work/out" | grep -q '"JT_Wazuh_YARA_Test"'; then
-            while IFS= read -r file; do scan_one "$work" "$file"; done < "$work/list"
+            while IFS= read -r file; do scan_one "$work" "$file" || { full=1; break; }; done < "$work/list"
         fi
     fi
-    if ! n=$(report "$work/out" "${ready[@]}" 2>/dev/null); then    # the log cannot be written
+    # a full disk cuts the lists and results short without a word: then nothing of this batch counts
+    head -c 65536 /dev/zero > "$work/room" || full=1
+    if [ -n "$full" ] || ! n=$(report "$work/out" "${ready[@]}" 2>/dev/null); then    # or the log cannot be written
         bump 0 1 0
         rm -rf "$work"
         return 1
@@ -112,21 +114,25 @@ scan_batch() {
     return 0
 }
 
-# scan_one <work dir> <file>: a file that is gone by now is no failure
+# scan_one <work dir> <file>: fails only when the result cannot be written. A file that is gone by now is no failure.
 scan_one() {
-    run_scan "$1/err" 300 "$2" >> "$1/out" && return
-    [ ! -e "$2" ] || log_failed "$1/err" "$(escaped "$2")"
+    local why
+    printf '\n' >> "$1/out" || return 1         # ends a line that was cut short
+    why=$(run_scan 300 "$2" 2>&1 >> "$1/out") && return 0
+    case "$why" in *"failed printing to stdout"*|*"No space left"*) return 1 ;; esac
+    [ ! -e "$2" ] || log_failed "$why" "$(escaped "$2")"
+    return 0
 }
 
 escaped() { printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read())[1:-1])'; }
-log_failed() { log ERROR "yr failed on $2: $(head -c 300 "$1" | tr -d '\000-\037')"; bump 0 1 0; }
+log_failed() { log ERROR "yr failed on $2: $(printf '%s' "${1:0:300}" | tr -d '\000-\037')"; bump 0 1 0; }
 
-# run_scan <file for errors> <seconds> [--scan-list] <target>
+# run_scan <seconds> [--scan-list] <target>
 run_scan() {
-    local err=$1 limit=$2; shift 2
+    local limit=$1; shift
     local -a opt=()
     [ "$1" = --scan-list ] && { opt=(--scan-list); shift; }
-    nice -n 19 ionice -c3 timeout "$limit" "$YR" scan -o ndjson -p 1 "${opt[@]}" -C "$RULES" "$1" 2>"$err"
+    nice -n 19 ionice -c3 timeout "$limit" "$YR" scan -o ndjson -p 1 "${opt[@]}" -C "$RULES" "$1"
 }
 
 # A file or directory name can hold a newline. yr's text output prints it as

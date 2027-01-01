@@ -121,6 +121,7 @@ SERVER_FEATURES = {
     'group_config_api':  {'added_in': 5, 'what': 'the /groups/{id}/configuration endpoint'},
     'rule_packs_v5':     {'added_in': 5, 'what': 'Wazuh 5.x rule packs (beta), which live in the indexer'},
     # 5.0 GA (checked against its API specification and a live 5.0.0 manager, 2026-12-17)
+    'agent_node':        {'removed_in': 5, 'what': 'the node of an agent and whether it has its group configuration'},
     'agent_runtime_config': {'removed_in': 5, 'what': 'the /agents/{id}/config endpoint'},
     'enrollment_tokens': {'added_in': 5, 'what': 'enrollment tokens (/agents/enrollment-tokens)'},
     'agent_reload':      {'added_in': 5, 'what': 'reloading agents (/agents/reload)'},
@@ -2070,11 +2071,11 @@ HTML_TEMPLATE = '''
                     <div class="multi-select-btn" onclick="toggleMultiSelect('versionFilter')">Version <svg class="icon"><use href="#icon-nav-arrow-down"/></svg></div>
                     <div class="multi-select-dropdown" id="versionFilterDropdown"></div>
                 </div>
-                <div class="multi-select" id="nodeFilterWrap">
+                <div class="multi-select" id="nodeFilterWrap" data-needs="agent_node">
                     <div class="multi-select-btn" onclick="toggleMultiSelect('nodeFilter')">Node <svg class="icon"><use href="#icon-nav-arrow-down"/></svg></div>
                     <div class="multi-select-dropdown" id="nodeFilterDropdown"></div>
                 </div>
-                <div class="multi-select" id="syncFilterWrap">
+                <div class="multi-select" id="syncFilterWrap" data-needs="agent_node">
                     <div class="multi-select-btn" onclick="toggleMultiSelect('syncFilter')">Sync <svg class="icon"><use href="#icon-nav-arrow-down"/></svg></div>
                     <div class="multi-select-dropdown" id="syncFilterDropdown"></div>
                 </div>
@@ -2090,11 +2091,12 @@ HTML_TEMPLATE = '''
                         <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'os')"><input type="checkbox" checked data-col="os"><span class="multi-select-item-text">OS</span></div>
                         <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'version')"><input type="checkbox" checked data-col="version"><span class="multi-select-item-text">Version</span></div>
                         <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'group')"><input type="checkbox" checked data-col="group"><span class="multi-select-item-text">Group</span></div>
-                        <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'node_name')"><input type="checkbox" checked data-col="node_name"><span class="multi-select-item-text">Node</span></div>
-                        <div class="multi-select-item" onclick="toggleColumnItem(event, this, 'synced')"><input type="checkbox" checked data-col="synced"><span class="multi-select-item-text">Sync</span></div>
+                        <div class="multi-select-item" data-needs="agent_node" onclick="toggleColumnItem(event, this, 'node_name')"><input type="checkbox" checked data-col="node_name"><span class="multi-select-item-text">Node</span></div>
+                        <div class="multi-select-item" data-needs="agent_node" onclick="toggleColumnItem(event, this, 'synced')"><input type="checkbox" checked data-col="synced"><span class="multi-select-item-text">Sync</span></div>
                     </div>
                 </div>
                 <button class="btn" id="btnUpgradeProgress" data-needs="upgrade_result" style="background:var(--solid-17a2b8);color:#fff;" onclick="showAllUpgradeProgress()" title="View upgrade progress"><svg class="icon"><use href="#icon-clock"/></svg></button>
+                <button class="btn" id="btnUpgradesStarted" onclick="showUpgradesStarted()" title="Upgrades started here"><svg class="icon"><use href="#icon-package"/></svg></button>
                 <div class="export-dropdown">
                     <button class="btn" onclick="toggleExportMenu()" title="Export to file"><svg class="icon"><use href="#icon-download"/></svg></button>
                     <div class="export-menu" id="exportMenu">
@@ -2123,8 +2125,8 @@ HTML_TEMPLATE = '''
                         <option value="os">OS</option>
                         <option value="version">Version</option>
                         <option value="group">Group</option>
-                        <option value="node">Node</option>
-                        <option value="sync">Sync</option>
+                        <option value="node" data-needs="agent_node">Node</option>
+                        <option value="sync" data-needs="agent_node">Sync</option>
                     </select>
                     <div class="distribution-chart" id="distributionChart"></div>
                 </div>
@@ -2779,6 +2781,9 @@ HTML_TEMPLATE = '''
             applyColumnVisibility();
         }
 
+        // 5.x does not say which node an agent is connected to, nor whether it has its group configuration
+        const colShown = col => visibleColumns[col] !== false && (!['node_name', 'synced'].includes(col) || capOn('agent_node'));
+
         // Toggle column visibility (for multi-select style)
         function toggleColumnItem(event, elem, col) {
             const checkbox = elem.querySelector('input[type="checkbox"]');
@@ -2797,7 +2802,7 @@ HTML_TEMPLATE = '''
             document.querySelectorAll('#agentsTable th[data-col]').forEach(th => {
                 const col = th.dataset.col;
                 if (col === 'queue_size') return; // Queue DB has its own toggle
-                th.style.display = visibleColumns[col] === false ? 'none' : '';
+                th.style.display = colShown(col) ? '' : 'none';
             });
             // Apply to body cells - re-render will handle this
             renderAgents();
@@ -3038,6 +3043,7 @@ HTML_TEMPLATE = '''
             serverInfo = info;
             serverCapabilities = info.capabilities || {};
             document.querySelectorAll('[data-needs]').forEach(el => { el.style.display = capOn(el.dataset.needs) ? '' : 'none'; });
+            applyColumnVisibility();
             if (info.beta) {
                 // 5.x support is beta until 5.0 has been in use for a while (user, 2026-11-09)
                 const h1 = document.querySelector('header h1');
@@ -3525,7 +3531,7 @@ HTML_TEMPLATE = '''
 
             const body = document.getElementById('agentsBody');
             // Helper to conditionally show/hide column
-            const colStyle = (col) => visibleColumns[col] === false ? 'display:none' : '';
+            const colStyle = (col) => colShown(col) ? '' : 'display:none';
 
             body.innerHTML = paged.map(a => {
                 const isInactive = a.status && a.status.toLowerCase() !== 'active';
@@ -4828,7 +4834,9 @@ HTML_TEMPLATE = '''
             if (typeof upgradeProgressInterval !== 'undefined' && upgradeProgressInterval) { clearInterval(upgradeProgressInterval); upgradeProgressInterval = null; }
         }
 
+        let dialogTurn = 0;     // counts the dialogs, and the editors that are still loading: only the last one asked for may open
         function showModal(title, body, footer, wide = false) {
+            dialogTurn++;
             clearModalOwner();
             document.getElementById('modalTitle').textContent = title;
             document.getElementById('modalBody').innerHTML = body;
@@ -5391,7 +5399,7 @@ HTML_TEMPLATE = '''
                     ${versionSummary}
                 </div>
                 <p style="color:var(--text-dim);margin-bottom:5px;">Upgrade Options</p>
-                <div style="background:var(--bg);padding:12px;border-radius:4px;margin-bottom:15px;">
+                <div style="background:var(--bg);padding:12px;border-radius:4px;margin-bottom:15px;" onchange="upgradeTypeChanged()" onfocusin="upgradeTypeChanged()">
                     <div style="margin-bottom:10px;"><input type="radio" name="upgradeType" value="latest" id="upgradeLatest" checked style="margin-right:8px;"><label for="upgradeLatest" style="cursor:pointer;"><span>Upgrade to manager version</span>${managerVersion ? ' (<span style="color:var(--accent);">v' + escapeHtml(managerVersion) + '</span>)' : ''}</label></div>
                     <div style="margin-bottom:10px;"><input type="radio" name="upgradeType" value="custom" id="upgradeCustom" style="margin-right:8px;"><label for="upgradeCustom" style="cursor:pointer;">Specify version:</label> <input type="text" id="customVersion" placeholder="e.g., 4.14.0" style="width:100px;margin-left:5px;background:var(--surface);border:1px solid var(--border-1a3a6e);color:var(--text);padding:6px 10px;border-radius:4px;" onfocus="document.getElementById('upgradeCustom').checked=true;"></div>
                     <div><input type="radio" name="upgradeType" value="wpk" id="upgradeWpk" style="margin-right:8px;"><label for="upgradeWpk" style="cursor:pointer;">WPK file on the manager:</label>
@@ -5401,7 +5409,7 @@ HTML_TEMPLATE = '''
                         <div style="color:var(--text-muted);font-size:11px;margin-top:4px;">Use this when the manager has no internet access.</div>
                     </div>
                 </div>
-                <div><input type="checkbox" id="upgradeForce" style="margin-right:8px;"><label for="upgradeForce" style="cursor:pointer;">Force upgrade (even if same version)</label></div>
+                <div id="upgradeForceRow"><input type="checkbox" id="upgradeForce" style="margin-right:8px;"><label for="upgradeForce" style="cursor:pointer;">Force upgrade (even if same version)</label></div>
             `;
             const footer = `
                 <button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Cancel</button>
@@ -5433,6 +5441,19 @@ HTML_TEMPLATE = '''
             select.innerHTML = files.map(f => '<option value="' + escapeHtml(f.name) + '">' + escapeHtml(f.name) + '</option>').join('');
         }
 
+        // A WPK file is sent whatever version the agent has: there is nothing to force.
+        function upgradeTypeChanged() {
+            const wpk = document.getElementById('upgradeWpk').checked;
+            document.getElementById('upgradeForce').disabled = wpk;
+            document.getElementById('upgradeForceRow').style.opacity = wpk ? '0.5' : '';
+        }
+
+        // The answer of an upgrade that was started. A dialog opened meanwhile, or an editor still loading, comes first.
+        function upgradeAnswer(turn, show, refused = []) {
+            if (turn === dialogTurn && !document.getElementById('modal').classList.contains('show')) { show(); return; }
+            if (refused.length) showToast(refused.slice(0, 3).map(f => f.id + ': ' + f.error).join('; ') + (refused.length > 3 ? '; ...' : ''), 'error', 10000);
+        }
+
         async function executeUpgrade() {
             const selectedList = Array.from(selectedAgents);
             const upgradeType = document.querySelector('input[name="upgradeType"]:checked').value;
@@ -5453,6 +5474,7 @@ HTML_TEMPLATE = '''
                 }
                 const back = keepModal();
                 if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s) using ' + escapeHtml(wpkFile) + '?', true)) { back(); return; }
+                const turn = dialogTurn;
                 showToast('Starting upgrade for ' + selectedList.length + ' agent(s)...', 'info');
                 const wpkResult = await api('/agents/upgrade-custom', 'POST', {
                     agent_ids: selectedList, file_path: wpkFile, dry_run: dryRun
@@ -5462,16 +5484,18 @@ HTML_TEMPLATE = '''
                 if (wpkResult.error) {
                     showToast(String(wpkResult.error), 'error', 8000);
                 } else if (wpkFailed.length && !wpkResult.success_count) {
-                    showUpgradeErrorModal(wpkFailed);
+                    upgradeAnswer(turn, () => showUpgradeErrorModal(wpkFailed), wpkFailed);
                 } else {
                     showToast(wpkResult.message || 'Upgrade queued', wpkResult.fail_count ? 'warning' : 'success', wpkResult.fail_count ? 8000 : 4000);
-                    if (!dryRun) showUpgradeProgress(selectedList, wpkFailed);
+                    if (!dryRun) followUpgrade(turn, selectedList, wpkFailed);
+                    if (!dryRun) upgradeAnswer(turn, () => showUpgradeProgress(selectedList, wpkFailed), wpkFailed);
                 }
                 return;
             }
 
             const back = keepModal();
             if (!await showConfirm('Upgrade ' + selectedList.length + ' agent(s)' + (upgradeType === 'custom' ? ' to v' + escapeHtml(customVersion) : ' to latest version') + '?', true)) { back(); return; }
+            const turn = dialogTurn;
 
             showToast('Starting upgrade for ' + selectedList.length + ' agent(s)...', 'info');
 
@@ -5492,17 +5516,19 @@ HTML_TEMPLATE = '''
 
                     if (failCount > 0 && successCount === 0) {
                         // All failed - show error details in modal
-                        showUpgradeErrorModal(failedAgents);
+                        upgradeAnswer(turn, () => showUpgradeErrorModal(failedAgents), failedAgents);
                     } else if (failCount > 0) {
                         // Partial success
                         showToast(`Upgrade: ${successCount} success, ${failCount} failed`, 'warning', 8000);
                         if (!dryRun) {
-                            showUpgradeProgress(selectedList, failedAgents);
+                            followUpgrade(turn, selectedList, failedAgents);
+                            upgradeAnswer(turn, () => showUpgradeProgress(selectedList, failedAgents), failedAgents);
                         }
                     } else {
                         showToast(result.message || 'Upgrade initiated for ' + successCount + ' agent(s)', 'success');
                         if (!dryRun && successCount > 0) {
-                            showUpgradeProgress(selectedList);
+                            followUpgrade(turn, selectedList);
+                            upgradeAnswer(turn, () => showUpgradeProgress(selectedList));
                         }
                     }
                 }
@@ -5584,16 +5610,23 @@ HTML_TEMPLATE = '''
             return 'waiting';
         }
 
+        // What "Upgrade Progress" shows from now on, also when its dialog does not open by itself
+        let followedTurn = 0, lastUpgradeRefused = {};
+        function followUpgrade(turn, agentIds, refused = []) {
+            if (turn < followedTurn) return;        // the answer of an older one comes last
+            followedTurn = turn;
+            lastUpgradeRefused = Object.fromEntries(refused.map(f => [f.id, f.error]));
+            lastUpgradedAgentIds = agentIds;
+            upgradeHistoryCleared = false;
+        }
+
         // refused: [{id, error}] of the agents no upgrade was started for
         function showUpgradeProgress(agentIds, refused = []) {
             if (!capOn('upgrade_result')) {  // 5.x has no upgrade results to follow
-                if (refused.length) showUpgradeErrorModal(refused);
+                if (refused.length === agentIds.length) showUpgradeErrorModal(refused); else showUpgradesStarted(refused);
                 return;
             }
             window.upgradeRefused = Object.fromEntries(refused.map(f => [f.id, f.error]));
-            // Store for later viewing and reset cleared flag
-            lastUpgradedAgentIds = agentIds;
-            upgradeHistoryCleared = false;
             const body = `
                 <div style="background:var(--bg);border-left:3px solid #17a2b8;padding:10px 15px;margin-bottom:15px;border-radius:4px;">
                     <p style="color:var(--text-dim);font-size:12px;margin:0;">Tracking upgrade progress for ${agentIds.length} agent(s). Status updates every 5 seconds.</p>
@@ -5618,7 +5651,52 @@ HTML_TEMPLATE = '''
             refreshUpgradeProgress();
 
             // Start polling every 5 seconds
+            clearInterval(upgradeProgressInterval);     // of a dialog closed by its cross
             upgradeProgressInterval = setInterval(refreshUpgradeProgress, 5000);
+        }
+
+        // The upgrades of the last 30 days that this tool started, compared with what the manager says now (4.x and 5.x)
+        const UPGRADE_STATES = { lost: ['Did not come back', '--danger-dc3545'], unchanged: ['Still on the old version', '--warning'], other: ['Another version than asked for', '--warning'], unclear: ['Not clear from the version', '--warning'],
+            waiting: ['Waiting for the agent', '--text-muted'], done: ['Upgraded', '--success-28a745'] };
+
+        // refused: [{id, error}] of agents whose upgrade was not started just now
+        async function showUpgradesStarted(refused = []) {
+            showModal('Upgrades Started Here', `
+                <p style="color:var(--text-dim);font-size:12px;margin:0 0 12px;">The latest upgrade of each agent that was started in this tool in the last 30 days, compared with what the manager says about the agent now. An upgrade may take 15 minutes.</p>
+                ${refused.length ? '<div class="alert alert-warning"><span>Not started:</span>' + refused.map(f => '<div data-noi18n>' + escapeHtml(f.id + ' ' + ((agents.find(a => a.id === f.id) || {}).name || '') + ': ' + f.error) + '</div>').join('') + '</div>' : ''}
+                <div id="upgradesStarted"><div class="loading"><div class="spinner"></div>Loading...</div></div>`,
+                '<button class="btn" onclick="closeModal()"><svg class="icon"><use href="#icon-xmark"/></svg>Close</button>' +
+                '<button class="btn" onclick="loadUpgradesStarted()"><svg class="icon"><use href="#icon-refresh"/></svg>Refresh</button>', true);
+            await loadUpgradesStarted();
+        }
+
+        async function loadUpgradesStarted() {
+            const box = document.getElementById('upgradesStarted'), turn = box.turn = (box.turn || 0) + 1;
+            let d;
+            try { d = await api('/agents/upgrades'); } catch (e) { d = { error: e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message }; }
+            if (!d || !stillOpen(box) || turn !== box.turn) return;     // closed, or asked again meanwhile
+            if (d.error) {
+                box.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(String(d.error)) + '</div>';
+                return;
+            }
+            if (!d.upgrades.length) {
+                box.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);">No upgrade was started here in the last 30 days.</div>';
+                return;
+            }
+            const count = s => d.upgrades.filter(u => u.state === s).length;
+            const th = s => '<th style="padding:8px 10px;text-align:left;">' + s + '</th>', td = (s, more) => '<td style="padding:8px 10px;' + (more || '') + '">' + s + '</td>';
+            box.innerHTML = '<div style="margin-bottom:12px;">' + Object.keys(UPGRADE_STATES).filter(count).map(s =>
+                    '<span style="margin-right:18px;color:var(' + UPGRADE_STATES[s][1] + ');"><span>' + UPGRADE_STATES[s][0] + '</span>: ' + count(s) + '</span>').join('') + '</div>' +
+                (count('unclear') ? '<p class="pp-note" style="margin:0 0 12px;">Not clear: the agent had this version before, or the version before or now is not known. The upgrade log on the host says it.</p>' : '') +
+                (count('lost') || count('unchanged') || count('other') ? '<p style="font-size:12px;border-left:3px solid var(--warning);padding:6px 12px;margin:0 0 12px;">On the host, check that the agent service runs, and read the log of the upgrade in the directory of the agent: logs/upgrade.log on Linux and macOS, upgrade/upgrade.log on Windows.</p>' : '') +
+                '<div style="max-height:420px;overflow:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:var(--surface);">' +
+                ['Agent', 'Result', 'Version now', 'Version before', 'Version asked for', 'Started at', 'Started by'].map(th).join('') + '</tr></thead><tbody>' +
+                d.upgrades.map(u => '<tr style="border-bottom:1px solid var(--border-1a3a6e);">' +
+                    td('<span style="color:var(--info-0dcaf0);">' + escapeHtml(u.agent_id) + '</span> <span data-noi18n>' + escapeHtml(u.name) + '</span>', 'white-space:nowrap;') +
+                    td('<span>' + UPGRADE_STATES[u.state][0] + '</span>', 'color:var(' + UPGRADE_STATES[u.state][1] + ');') +
+                    td(formatAgentVersion(u.version) + (u.status === 'active' ? '' : ' <span class="status status-' + getStatusClass(u.status) + '">' + escapeHtml(u.status) + '</span>')) +
+                    td(escapeHtml(u.before || '-')) + td(u.target ? 'v' + escapeHtml(u.target) : escapeHtml(u.file || '-')) +
+                    td(aiTime(u.ts), 'white-space:nowrap;') + td('<span data-noi18n>' + escapeHtml(u.by) + '</span>') + '</tr>').join('') + '</tbody></table></div>';
         }
 
         function closeUpgradeProgress() {
@@ -5633,11 +5711,12 @@ HTML_TEMPLATE = '''
         async function refreshUpgradeProgress() {
             const agentIds = window.upgradeAgentIds || [];
             if (!agentIds.length) return;
+            const box = document.getElementById('upgradeProgressContent');
+            if (!stillOpen(box)) return;
 
             try {
                 const data = await api('/agents/upgrade-result?agent_ids=' + agentIds.join(','));
-                const box = document.getElementById('upgradeProgressContent');
-                if (!data || !stillOpen(box)) return;
+                if (!data || !stillOpen(box)) return;       // closed, or the progress of another upgrade is open now
 
                 if (data.error) {
                     box.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(String(data.error)) + '</div>';
@@ -5733,7 +5812,6 @@ HTML_TEMPLATE = '''
                 }
 
             } catch (e) {
-                const box = document.getElementById('upgradeProgressContent');
                 const text = e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message;
                 if (stillOpen(box)) box.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(text) + '</div>';
             }
@@ -5776,22 +5854,22 @@ HTML_TEMPLATE = '''
             showModal('Upgrade Progress', body, footer);
 
             // Fetch upgrade results (with agent filter if available)
+            const container = document.getElementById('allUpgradeProgressContent'), refused = useAgentIds ? lastUpgradeRefused : {};
             try {
                 const url = useAgentIds
                     ? '/agents/upgrade-result?agent_ids=' + lastUpgradedAgentIds.join(',')
                     : '/agents/upgrade-result';
                 const data = await api(url);
-                if (!data) return;
-
-                const container = document.getElementById('allUpgradeProgressContent');
-                if (!container) return;
+                if (!data || !stillOpen(container)) return;
 
                 if (data.error) {
                     container.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(data.error) + '</div>';
                     return;
                 }
 
-                const results = data.results || [];
+                // a refused agent has no task; one the manager still lists for it is of an older upgrade
+                const results = Object.entries(refused).map(([id, error]) => ({ agent_id: id, status: 'Failed', error }))
+                    .concat((data.results || []).filter(r => !refused[r.agent_id]));
                 if (results.length === 0) {
                     container.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);">No recent upgrade tasks found.</div>';
                     return;
@@ -5859,9 +5937,8 @@ HTML_TEMPLATE = '''
                 container.innerHTML = html + summary;
 
             } catch (e) {
-                const container = document.getElementById('allUpgradeProgressContent');
                 const text = e.message === 'BACKEND_UNAVAILABLE' ? 'Backend Service Unavailable' : e.message;
-                if (container) {
+                if (stillOpen(container)) {
                     container.innerHTML = '<div style="color:var(--danger-dc3545);padding:20px;">Error: ' + escapeHtml(text) + '</div>';
                 }
             }
@@ -6258,11 +6335,11 @@ HTML_TEMPLATE = '''
         let configDoc = {};             // a new object for every file that is opened: whose answer is this?
 
         async function showConfigModal(nodeName) {
-            currentConfigNode = nodeName;
-            configEditMode = false;
+            const turn = ++dialogTurn;
             showToast('Loading config...', 'info');
 
             const result = await api('/nodes/' + nodeName + '/config').catch(() => null);
+            if (turn !== dialogTurn) return;     // another dialog was opened meanwhile; Save writes to the file in that one
             if (!result || result.error) {
                 // Check if this is a remote node error - show SSH setup tutorial
                 if (result && result.is_remote) {
@@ -6275,6 +6352,8 @@ HTML_TEMPLATE = '''
 
             configContent = result.content || '';
             configSignature = result.signature || '';
+            currentConfigNode = nodeName;
+            configEditMode = false;
             configDoc = {};
             configEditor = null;
 
@@ -7286,12 +7365,11 @@ HTML_TEMPLATE = '''
         let groupConfigEditMode = false;
 
         async function showGroupAgentConfModal(groupName) {
-            currentConfigGroup = groupName;
-            groupConfigEditMode = false;
+            const turn = ++dialogTurn;
             showToast('Loading agent.conf...', 'info');
 
             const result = await apiAnswer('/groups/' + encodeURIComponent(groupName) + '/config');
-            if (currentConfigGroup !== groupName) return;  // another group was opened meanwhile; Save writes to that one
+            if (turn !== dialogTurn) return;  // another dialog was opened meanwhile; Save writes to the file in that one
             if (!result || result.error) {
                 showToast(result ? result.error : 'Failed to load config', 'error');
                 return;
@@ -7300,6 +7378,8 @@ HTML_TEMPLATE = '''
             groupConfigPath = result.path || '';
             groupConfigSignature = result.signature || '';
             groupConfigSaved = result.content || '';
+            currentConfigGroup = groupName;
+            groupConfigEditMode = false;
             groupConfigDoc = {};
             renderGroupAgentConfModal(groupName, result.content, groupConfigPath);
         }
@@ -13233,6 +13313,7 @@ HTML_TEMPLATE = '''
         function gapDetail(r) {
             const x = r.data || {}, out = [];
             if (x.last) out.push('<span>Last:</span> ' + escapeHtml(aiTime(x.last)));
+            if (x.upgrade) out.push('<span>Not heard since its upgrade started:</span> ' + escapeHtml((x.upgrade.target ? 'v' + x.upgrade.target + ', ' : '') + aiTime(x.upgrade.ts)));
             if (x.usual !== undefined && x.usual !== null) out.push('<span>In 6 hours:</span> ' + Number(x.now || 0) + ' · <span>usually:</span> ' + Number(x.usual));
             if (x.count) out.push('<span>How often:</span> ' + Number(x.count) + (x.of ? ' / ' + Number(x.of) : ''));
             return out.map(o => '<div>' + o + '</div>').join('');
@@ -15652,8 +15733,8 @@ HTML_TEMPLATE = '''
                 return;
             }
 
-            const columns = ['id', 'name', 'ip', 'status', 'os', 'version', 'group', 'node_name', 'synced'];
-            const headers = ['ID', 'Name', 'IP', 'Status', 'OS', 'Version', 'Group', 'Node', 'Sync'];
+            const columns = ['id', 'name', 'ip', 'status', 'os', 'version', 'group'].concat(capOn('agent_node') ? ['node_name', 'synced'] : []);
+            const headers = ['ID', 'Name', 'IP', 'Status', 'OS', 'Version', 'Group', 'Node', 'Sync'].slice(0, columns.length);
             let content, filename, mimeType;
 
             if (format === 'json') {
@@ -15832,6 +15913,7 @@ HTML_TEMPLATE = '''
                 panel.setAttribute('role', 'listbox');
                 Array.prototype.forEach.call(sel.children, function (node) {
                     const add = function (opt) {
+                        if (opt.style.display === 'none') return;      // not on this version of Wazuh
                         const el = document.createElement('div');
                         el.className = 'jt-select-option' + (opt.selected ? ' selected' : '') + (opt.disabled ? ' disabled' : '');
                         el.setAttribute('role', 'option');
@@ -15933,10 +16015,11 @@ HTML_TEMPLATE = '''
                 } else if (k === 'ArrowDown' || k === 'ArrowUp') {
                     // closed: move the choice like Windows does (macOS would pop up the native menu)
                     e.preventDefault();
-                    opts = Array.prototype.map.call(sel.options, function (o) { return { opt: o }; });
-                    const i = step(sel.selectedIndex, k === 'ArrowDown' ? 1 : -1);
+                    opts = Array.prototype.filter.call(sel.options, function (o) { return o.style.display !== 'none'; }).map(function (o) { return { opt: o }; });
+                    const i = step(opts.findIndex(function (o) { return o.opt.index === sel.selectedIndex; }), k === 'ArrowDown' ? 1 : -1);
+                    const o = opts[i];
                     opts = [];
-                    choose(sel, i);
+                    if (o) choose(sel, o.opt.index);
                 }
             }, true);
 
@@ -15976,6 +16059,23 @@ _I18N_SCRIPT = r"""
 
   var I18N = {
     'zh-TW': {
+      'Not clear: the agent had this version before, or the version before or now is not known. The upgrade log on the host says it.': '無法判斷：代理程式原本就是這個版本，或不知道它原本或現在的版本。請查看該主機的升級記錄。',
+      'Another version than asked for': '與指定的版本不同',
+      'Not clear from the version': '無法從版本判斷',
+      'Not started:': '沒有啟動：',
+      'Not heard since its upgrade started:': '開始升級後就沒有回報：',
+      'Upgrades started here': '從這裡啟動的升級',
+      'Upgrades Started Here': '從這裡啟動的升級',
+      'The latest upgrade of each agent that was started in this tool in the last 30 days, compared with what the manager says about the agent now. An upgrade may take 15 minutes.': '最近 30 天從本工具啟動的升級（每個代理程式只列最後一次），對照 manager 目前記錄的狀態。升級最多可能需要 15 分鐘。',
+      'No upgrade was started here in the last 30 days.': '最近 30 天沒有從這裡啟動升級。',
+      'Did not come back': '沒有回來',
+      'Still on the old version': '仍是舊版本',
+      'Upgraded': '已升級',
+      'On the host, check that the agent service runs, and read the log of the upgrade in the directory of the agent: logs/upgrade.log on Linux and macOS, upgrade/upgrade.log on Windows.': '請到該主機確認代理程式服務是否執行中，並查看代理程式目錄中的升級記錄：Linux 與 macOS 是 logs/upgrade.log，Windows 是 upgrade/upgrade.log。',
+      'Version now': '目前版本',
+      'Version before': '原本版本',
+      'Version asked for': '指定版本',
+      'Started at': '啟動時間',
       'The service account cannot sign in': '服務帳號無法登入',
       'Automatic blocking is on, but the service account cannot sign in, so nothing is blocked. Create it again under Settings.': '自動封鎖已開啟，但服務帳號無法登入，所以不會封鎖任何位址。請到「設定」重新建立。',
       'Your changes are not saved. Discard them?': '你的修改還沒有儲存，要放棄嗎？',
@@ -18750,6 +18850,23 @@ _I18N_SCRIPT = r"""
       'Wazuh did not create the role or policy': 'Wazuh 沒有建立角色或政策'
     },
     'ja': {
+      'Not clear: the agent had this version before, or the version before or now is not known. The upgrade log on the host says it.': '判断できません：以前からこのバージョンだったか、以前または現在のバージョンが分かりません。ホストのアップグレードログで確認してください。',
+      'Another version than asked for': '指定と異なるバージョン',
+      'Not clear from the version': 'バージョンからは判断できません',
+      'Not started:': '開始されませんでした：',
+      'Not heard since its upgrade started:': 'アップグレード開始後、応答がありません：',
+      'Upgrades started here': 'ここから開始したアップグレード',
+      'Upgrades Started Here': 'ここから開始したアップグレード',
+      'The latest upgrade of each agent that was started in this tool in the last 30 days, compared with what the manager says about the agent now. An upgrade may take 15 minutes.': '過去 30 日間に本ツールから開始したアップグレード（エージェントごとに最新の 1 件）を、マネージャーが現在把握している状態と比較します。アップグレードには 15 分ほどかかることがあります。',
+      'No upgrade was started here in the last 30 days.': '過去 30 日間にここから開始したアップグレードはありません。',
+      'Did not come back': '戻ってきていません',
+      'Still on the old version': '旧バージョンのまま',
+      'Upgraded': 'アップグレード済み',
+      'On the host, check that the agent service runs, and read the log of the upgrade in the directory of the agent: logs/upgrade.log on Linux and macOS, upgrade/upgrade.log on Windows.': '該当ホストでエージェントのサービスが動作しているか確認し、エージェントのディレクトリにあるアップグレードのログを確認してください。Linux と macOS は logs/upgrade.log、Windows は upgrade/upgrade.log です。',
+      'Version now': '現在のバージョン',
+      'Version before': '以前のバージョン',
+      'Version asked for': '指定したバージョン',
+      'Started at': '開始日時',
       'The service account cannot sign in': 'サービスアカウントがサインインできません',
       'Automatic blocking is on, but the service account cannot sign in, so nothing is blocked. Create it again under Settings.': '自動ブロックはオンですが、サービスアカウントがサインインできないため何もブロックされません。「設定」で作り直してください。',
       'Your changes are not saved. Discard them?': '変更は保存されていません。破棄しますか？',
@@ -22447,6 +22564,7 @@ _I18N_SCRIPT = r"""
       'the analysisd ruleset reload endpoint': 'analysisd 的規則集重新載入端點',
       'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration 端點',
       'the /agents/{id}/config endpoint': '/agents/{id}/config 端點',
+      'the node of an agent and whether it has its group configuration': '代理程式所在的節點，以及是否已收到群組設定',
       'enrollment tokens (/agents/enrollment-tokens)': '註冊權杖（/agents/enrollment-tokens）',
       'reloading agents (/agents/reload)': '重新載入代理程式（/agents/reload）',
       'reloading the manager daemons (/cluster/reload)': '重新載入 Manager 服務程式（/cluster/reload）',
@@ -22467,6 +22585,7 @@ _I18N_SCRIPT = r"""
       'the analysisd ruleset reload endpoint': 'analysisd のルールセット再読み込みエンドポイント',
       'the /groups/{id}/configuration endpoint': '/groups/{id}/configuration エンドポイント',
       'the /agents/{id}/config endpoint': '/agents/{id}/config エンドポイント',
+      'the node of an agent and whether it has its group configuration': 'エージェントの接続先ノードと、グループ設定を受信済みかどうか',
       'enrollment tokens (/agents/enrollment-tokens)': '登録トークン（/agents/enrollment-tokens）',
       'reloading agents (/agents/reload)': 'エージェントの再読み込み（/agents/reload）',
       'reloading the manager daemons (/cluster/reload)': 'マネージャーのデーモンの再読み込み（/cluster/reload）',
@@ -23471,7 +23590,7 @@ class WazuhAPISession:
             affected = result.get('data', {}).get('affected_items', [])
             if affected:
                 logger.info(f"Upgrade initiated for agent {agent_id}: {affected}")
-                return {'success': True, 'result': result}
+                return {'success': True, 'result': result, 'version_before': agent_version}
             else:
                 # No affected items and no errors - Wazuh silently ignored the request
                 # This typically means WPK not available or version mismatch
@@ -23806,7 +23925,8 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             text = str((why.get('message') if isinstance(why, dict) else why) or 'unknown error')
             ids = f.get('id')
             failed += [{'id': str(i), 'error': text} for i in (ids if isinstance(ids, list) else [ids])]
-        done = [str(x.get('id') if isinstance(x, dict) else x) for x in data.get('affected_items') or []]
+        # an upgrade task names its agent 'agent'
+        done = [str(x.get('id') or x.get('agent') if isinstance(x, dict) else x) for x in data.get('affected_items') or []]
         error = None
         if not done:
             error = failed[0]['error'] if failed else api_failure(result) or 'The Wazuh API changed nothing'
@@ -24672,6 +24792,54 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             logger.error(f"AGENT RECONNECT ERROR: {str(e)}")
             return jsonify({'error': str(e)}), 500
 
+    def _agents_now(api, ids):
+        """{id: agent} with the version, status and last keep alive, as the manager has them."""
+        out = {}
+        for i in range(0, len(ids), 200):
+            answer = api.request('GET', '/agents', params={'agents_list': ','.join(ids[i:i + 200]), 'limit': 200,
+                                                           'select': 'id,name,status,version,lastKeepAlive'})
+            found = ((answer or {}).get('data') or {}).get('affected_items') or []
+            if not found and not ((answer or {}).get('data') or {}).get('failed_items') and api_failure(answer):
+                raise WazuhAPIError(api_failure(answer))
+            out.update((str(a.get('id')), a) for a in found)
+        return out
+
+    def _agents_before(api, ids):
+        """The same before an upgrade, which is not held up when they cannot be read."""
+        try:
+            return _agents_now(api, ids)
+        except Exception as e:
+            logger.warning(f"AGENT UPGRADE: the versions before are not known: {e}")
+            return {}
+
+    def _upgrade_server():
+        from . import upgrades
+        d = session.get('api_session') or {}
+        return upgrades.manager(d.get('host'), d.get('port'))
+
+    def _upgrade_started(ids, failed, before, asked_at, target, file=''):
+        """Remembers what was started, for /api/agents/upgrades. The upgrade itself never fails because of it."""
+        from . import upgrades
+        try:
+            refused = {f['id'] for f in failed or []}
+            upgrades.started(_upgrade_server(), [before.get(i) or {'id': i} for i in ids if i not in refused],
+                             target, get_current_user(), file, asked_at)
+        except Exception as e:
+            logger.warning(f"AGENT UPGRADE: not remembered: {e}")
+
+    @app.route('/api/agents/upgrades', methods=['GET'])
+    @login_required
+    def started_upgrades():
+        """The upgrades started in this tool in the last 30 days and what became of each."""
+        from . import upgrades
+        try:
+            server = _upgrade_server()
+            rows = upgrades.rows(server)        # before the agents are asked: one started meanwhile waits for the next time
+            return jsonify({'upgrades': upgrades.view(rows, _agents_now(get_api_session(), [r['agent_id'] for r in rows])) if rows else []})
+        except Exception as e:
+            logger.error(f"STARTED UPGRADES ERROR: {e}")
+            return jsonify({'error': str(e)}), 500
+
     @app.route('/api/agents/upgrade', methods=['POST'])
     @login_required
     def upgrade_agents():
@@ -24712,12 +24880,15 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                     'fail_count': 0
                 })
 
+            before = _agents_before(api, agent_ids)
+
             # Upgrade agents one by one and collect results
             success_count = 0
             fail_count = 0
             failed_agents = []
 
             for agent_id in agent_ids:
+                asked_at = time.time()
                 try:
                     result = api.upgrade_agent(agent_id, version=version, force=force, manager_version=manager_version)
                     if result.get('error'):
@@ -24725,6 +24896,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
                         failed_agents.append({'id': agent_id, 'error': result.get('error')})
                     else:
                         success_count += 1
+                        if result.get('version_before'):        # read just before; the batch may have taken long
+                            before[agent_id] = dict(before.get(agent_id) or {'id': agent_id}, version=result['version_before'])
+                        _upgrade_started([agent_id], [], before, asked_at, version or manager_version or '')
                 except Exception as e:
                     fail_count += 1
                     failed_agents.append({'id': agent_id, 'error': str(e)})
@@ -32501,6 +32675,7 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             if installer:
                 params['installer'] = installer
             api = get_api_session()
+            before, asked_at = _agents_before(api, agent_ids), time.time()
             result = api.request('PUT', '/agents/upgrade_custom', params=params)
             affected, failed, error = _agent_outcome(result)
             logger.info(
@@ -32509,6 +32684,9 @@ def create_app(max_login_attempts: int = 3, lockout_minutes: int = 30) -> 'Flask
             )
             if error and not failed:
                 return jsonify({'error': f"Upgrade failed: {error}"}), 400
+            if affected:
+                # only those with a task; the manager may leave one out without a word
+                _upgrade_started([i for i in agent_ids if i in affected], failed, before, asked_at, '', filename)
             return jsonify({
                 'success_count': len(affected),
                 'fail_count': len(failed),

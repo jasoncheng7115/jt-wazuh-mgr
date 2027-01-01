@@ -41,8 +41,7 @@ socket.gethostname = lambda: 'wazuh-manager'
 socket.getfqdn = lambda *a: 'wazuh-manager'
 
 # AI settings and usage go to a throwaway directory, never /etc/jt-wazuh-mgr of the machine running the test
-os.environ.setdefault('JTWM_AI_DIR', tempfile.mkdtemp(prefix='jt-e2e-ai-'))
-os.environ.setdefault('JTWM_AI_DATA', os.environ['JTWM_AI_DIR'])
+os.environ['JTWM_AI_DIR'] = os.environ['JTWM_AI_DATA'] = tempfile.mkdtemp(prefix='jt-e2e-ai-')
 import builtins  # noqa: E402
 import lib.web_ui as web_ui  # noqa: E402
 

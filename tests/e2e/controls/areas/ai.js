@@ -2220,14 +2220,15 @@ module.exports = async function (h) {
     h.check('the agents that are away', /build-01/.test(await h.text('#gapGrid')) && /kiosk-02/.test(await h.text('#gapGrid')), await h.text('#gapGrid'));
     const now = Date.now() / 1000;
     for (const [code, more] of [['log_silent', {source: '/var/log/a ' + B.nasty, data: {last: now - 40000, now: 0, usual: 500}}], ['log_low', {severity: 'medium', source: '/b', data: {now: 3, usual: 500}}],
-      ['log_drops', {severity: 'medium', source: '/c', data: {count: 9}}], ['no_alerts', {severity: 'medium', evidence: 'both', source: '/d', data: {now: 40, usual: 8}}], ['agent_never', {severity: 'medium', evidence: 'agents'}],
+      ['log_drops', {severity: 'medium', source: '/c', data: {count: 9}}], ['no_alerts', {severity: 'medium', evidence: 'both', source: '/d', data: {now: 40, usual: 8}}], ['agent_never', {severity: 'medium', evidence: 'agents'}], ['agent_offline', {evidence: 'agents', source: '/up', data: {last: now - 9000, upgrade: {ts: now - 9100, target: '9.9.9', by: 'ann'}}}],
       ['queue_full', {evidence: 'alerts', data: {count: 40}}], ['node_silent', {agent: '', evidence: 'alerts', source: 'node-02', data: {last: now - 9000}}], ['mail_failed', {agent: '', evidence: 'alerts', data: {count: 2}}],
       ['list_old', {severity: 'medium', agent: '', evidence: 'files', source: 'malware_hash', data: {last: 1}}], ['ai_failing', {severity: 'medium', agent: '', evidence: 'records', data: {count: 5, of: 6}}],
       ['response_failed', {agent: '', evidence: 'records', data: {count: 1}, skipped: [{check: 'collectors', why: 'no_answer', count: 2, of: 9, agents: ['slow-1 ' + B.nasty, 'slow-2']}, {check: 'logs', why: 'error', error: 'shard ' + ODD}]}]]) await set('gap', Object.assign({code}, more));
     await h.click({in: '#ai-panel', text: 'Refresh'});
-    await h.until(() => document.querySelectorAll('#aiGapGrid tbody tr').length >= 11);
+    await h.until(() => document.querySelectorAll('#aiGapGrid tbody tr').length >= 12);
     const total = await rows(), t = await h.text('#aiContent');
     h.check('every finding has words', !/log_silent|node_silent|undefined|null/.test(t) && /No events from this log/.test(t) && /Manager node writes no alerts/.test(t), t.slice(0, 1500));
+    h.check('gone since an upgrade', /Not heard since its upgrade started: v9\.9\.9, 20\d\d-/.test(t), t.slice(0, 2500));
     h.check('what could not be checked', /did not answer in time/.test(t) && t.includes('slow-1 ' + B.nasty) && /may be incomplete/.test(t));
     await xss('the gaps');
     await sorts('aiGapGrid', ['Agent', 'Log or source', 'Seen in', 'Found on']);

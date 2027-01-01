@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.76.0
+# jt-wazuh-mgr v1.77.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -9,7 +9,7 @@
 > **建議**：以 Web UI 作為主要操作介面，這是本工具功能最完整的核心。
 
 [![贊助](https://img.shields.io/badge/%E8%B4%8A%E5%8A%A9-Sponsor-e57000)](https://p.ecpay.com.tw/4CADF26)
-![Version](https://img.shields.io/badge/version-1.76.0-blue)
+![Version](https://img.shields.io/badge/version-1.77.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -84,7 +84,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **移動到節點**（規劃中）：透過 HAProxy 整合將 Agent 遷移到指定節點（開發中）
 - 健康檢查與重複 Agent 偵測（命令列：`agent health`、`agent duplicate --by=ip|name`）
 - **Queue DB 容量檢查**：監控 Agent queue 資料庫使用量，支援批次清除
-- Agent 升級並即時追蹤進度
+- Agent 升級並即時追蹤進度，並列出每次從這裡啟動的升級後來的結果：已升級、仍是舊版本，或沒有回來（5.x 也可以使用）
 
 ### 叢集支援
 - 完整的 Master/Worker 叢集支援

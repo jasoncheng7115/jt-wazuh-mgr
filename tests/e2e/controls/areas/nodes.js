@@ -224,6 +224,30 @@ module.exports = async function (h) {
     await late('health', /\/node-02\/daemon-stats/, () => node(WORKER, 'Health'));
     await late('config diff', /\/config-diff/, () => h.click({in: '#nodes-panel', text: 'Config Diff'}));
     await late('files of the other node', /\/node-02\/upgrade-files/, () => node(WORKER, 'WPK Files'));
+    // two files asked for, the first answer last: the second stays, and Save would write to its node
+    const k = hook(/GET \/api\/nodes\/node-02\/config$/, 'hold');
+    await h.click({in: WORKER, sel: 'button[onclick^="showConfigModal"]'});
+    await held(k);
+    await h.click({in: MASTER, sel: 'button[onclick^="showConfigModal"]'});
+    await h.until(() => / - node-01$/.test(document.getElementById('modalTitle').textContent) && !!document.getElementById('configEditorArea'));
+    const text = await h.eval(() => configText());
+    await unhook(k);
+    await wait(900);
+    h.equal('the file opened last stays', [await title(), await h.eval(() => currentConfigNode), await h.eval(() => configText()) === text], [CONF + ' - node-01', 'node-01', true]);
+    await closeX();
+    const k2 = hook(/GET \/api\/nodes\/node-02\/config$/, 'hold');
+    await h.click({in: WORKER, sel: 'button[onclick^="showConfigModal"]'});
+    await held(k2);
+    await h.tab('groups');
+    await h.click({in: '#groupsBody', text: 'agent.conf'});
+    await h.modalOpen(/^agent\.conf - /);
+    const at = await title();
+    await unhook(k2);
+    await wait(900);
+    h.equal('nor does a node replace the file of a group', await title(), at);
+    await closeX();
+    await h.tab('nodes');
+    await loaded();
     await set({ssh: ''});
   });
 

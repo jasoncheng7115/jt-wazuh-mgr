@@ -1,4 +1,4 @@
-# jt-wazuh-mgr v1.76.0
+# jt-wazuh-mgr v1.77.0
 
 [English](README.md) | [繁體中文](README-zh-TW.md) | [日本語](README-ja.md)
 
@@ -8,7 +8,7 @@
 
 > **推奨**: Web UI を主なインターフェースとしてお使いください。本ツールの中心となる機能であり、すべての機能が利用できます。
 
-![Version](https://img.shields.io/badge/version-1.76.0-blue)
+![Version](https://img.shields.io/badge/version-1.77.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-orange)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-blueviolet)
@@ -85,7 +85,7 @@ grep __version__ /opt/jt-wazuh-mgr/lib/__init__.py && systemctl is-active jt-waz
 - **ノードへ移動**（予定）: HAProxy 連携により特定ノードへエージェントを移行（開発中）
 - ヘルスチェックと重複エージェントの検出（CLI：`agent health`、`agent duplicate --by=ip|name`）
 - **Queue DB サイズの確認**: エージェントのキューデータベース使用量を監視し、一括クリアにも対応
-- リアルタイムな進捗表示付きのエージェントアップグレード
+- リアルタイムな進捗表示付きのエージェントアップグレードと、ここから開始したアップグレードのその後の一覧：アップグレード済み、旧バージョンのまま、戻ってきていない（5.x でも利用可）
 
 ### クラスタ対応
 - マスター／ワーカー構成に完全対応

@@ -69,6 +69,9 @@ def install(mock, web_ui):
         SW.clear()
         CALLS[:] = []
         extra[:] = []
+        from lib import ai_store, upgrades           # its data is in a throwaway directory: see mock_api.py
+        upgrades.rows('local')
+        ai_store._write('DELETE FROM agent_upgrade', ())
         mock.AGENTS[:] = copy.deepcopy(agents0)
         mock.STATE.clear()
         mock.STATE.update(copy.deepcopy(state0))
@@ -215,10 +218,15 @@ def install(mock, web_ui):
                 odd()
             if q.get('many'):
                 many(q['many'])
-            if q.get('change'):                     # {"001": {"status": "disconnected"}}
+            if q.get('change'):                     # {"001": {"status": "disconnected", "version": "v4.14.8"}}
                 for n, a in enumerate(mock.AGENTS):
                     if a[0] in q['change']:
-                        mock.AGENTS[n] = a[:3] + (q['change'][a[0]]['status'],) + a[4:]
+                        new = q['change'][a[0]]
+                        mock.AGENTS[n] = a[:3] + (new.get('status', a[3]),) + a[4:6] + (new.get('version', a[6]),) + a[7:]
+            if 'started_ago' in q:                  # the upgrades started here, so many minutes earlier
+                from lib import ai_store, upgrades
+                upgrades.rows('local')
+                ai_store._write('UPDATE agent_upgrade SET ts=ts-?', (q['started_ago'] * 60,))
             mock.STATE['tokens'].extend(q.get('tokens') or [])
             if 'ssh_fail' in q:
                 write(ROOT + '/ssh_fail', q['ssh_fail'])

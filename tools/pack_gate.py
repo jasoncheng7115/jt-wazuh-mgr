@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release gate for the rule packs: install them the way a customer does.
 
-    tools/pack_gate.py run [--versions 4.12.0,4.13.1,4.14.9] [--only jt-a,jt-b]
+    tools/pack_gate.py run [--versions 4.12.0,4.13.1,4.14.10] [--only jt-a,jt-b]
                            [--from-tag v1.22.3] [--skip fresh,no-cron,upgrade,cluster]
                            [--keep] [--resume DIR]
     tools/pack_gate.py clean          remove every jtgate-* container and network
@@ -79,7 +79,7 @@ import pack_sandbox as sb            # noqa: E402  readiness, slimming, replay h
 
 OSSEC = '/var/ossec'
 TOOL_DIR = '/opt/jtwm'              # where the tool is unpacked inside a container
-DEFAULT_VERSIONS = ['4.12.0', '4.13.1', '4.14.9']
+DEFAULT_VERSIONS = ['4.12.0', '4.13.1', '4.14.10']
 NETWORK = 'jtgate-net'
 LOGTEST_THREADS = int(os.environ.get('JT_GATE_LOGTEST_THREADS', '3'))   # set by cmd_run from the CPUs
 RAW_DIR = None                      # set by run: raw replay output kept for analysis

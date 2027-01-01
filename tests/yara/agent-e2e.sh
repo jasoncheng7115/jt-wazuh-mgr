@@ -135,6 +135,28 @@ rmdir $LOG; mv $LOG.aside $LOG
 /usr/local/sbin/jt-yara-status; sleep 1; idle
 [ "$(grep -c 'Scan result' $LOG)" = "$((n + 1))" ] && [ -z "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "and is reported by the next worker" || { bad "after the log is back"; tail -3 $LOG; }
 
+# 6g2. the disk fills up after the worker has started (needs --tmpfs /var/ossec/tmp:size=256k): nothing is taken as scanned
+if mountpoint -q /var/ossec/tmp; then
+    n=$(grep -c 'Scan result' $LOG); q=/var/ossec/var/jt-yara.queue/$(printf w | sha256sum | cut -c1-64)
+    for room in 0 1 9 17; do        # so many 4k pages are left
+        printf '/var/www/html/attr.php\0' > "$q"
+        head -c $(( (64 - room) * 4096 )) /dev/zero > /var/ossec/tmp/filler 2>/dev/null
+        /var/ossec/active-response/bin/jt-yara.sh --worker 2>/dev/null; idle
+        [ -n "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "a full disk keeps the name ($room pages left)" || bad "a full disk lost a name ($room pages left)"
+    done
+    rm -f /var/ossec/tmp/filler
+    # the results cannot be written, and there is room again before they are read
+    mv /usr/local/bin/yr /usr/local/bin/yr.real
+    printf '#!/bin/bash\nhead -c 300000 /dev/zero > /var/ossec/tmp/filler 2>/dev/null\n/usr/local/bin/yr.real "$@"; rc=$?\nrm -f /var/ossec/tmp/filler; exit $rc\n' > /usr/local/bin/yr; chmod +x /usr/local/bin/yr
+    printf '/var/www/html/attr.php\0' > "$q"
+    /var/ossec/active-response/bin/jt-yara.sh --worker 2>/dev/null; idle
+    { [ -n "$(ls -A /var/ossec/var/jt-yara.queue)" ] || [ "$(grep -c 'Scan result' $LOG)" -gt "$n" ]; } && ok "full only while it scans: kept or reported" || bad "full only while it scans: lost"
+    mv /usr/local/bin/yr.real /usr/local/bin/yr
+    printf '/var/www/html/attr.php\0' > "$q"; n=$(grep -c 'Scan result' $LOG)
+    /usr/local/sbin/jt-yara-status; sleep 1; idle
+    [ "$(grep -c 'Scan result' $LOG)" -gt "$n" ] && [ -z "$(ls -A /var/ossec/var/jt-yara.queue)" ] && ok "and it is scanned when there is room" || { bad "after there is room"; tail -3 $LOG; }
+fi
+
 # 6h. the queue cannot be written: said in the log, the agent does not wait
 mv /var/ossec/var/jt-yara.queue /tmp/queue.aside; : > /var/ossec/var/jt-yara.queue
 fim /var/www/html/attr.php '"sha256"' "$H"

@@ -155,8 +155,7 @@ module.exports = async function (h) {
       await run('nodeFilter', 'Node', 'node-02', ['004', '005', '008', '010']);
       await run('syncFilter', 'Sync', 'synced', ['000', '001', '002', '003', '004', '005', '006', '007', '008', '009', '010', '011']);
     } else {
-      await run('nodeFilter', 'Node', 'Unknown', await h.eval(() => agents.map(a => a.id)));
-      await run('syncFilter', 'Sync', 'unknown', await h.eval(() => agents.map(a => a.id)));
+      h.equal('5.x does not say the node or the sync state: no filters for them', [await h.count('#nodeFilterWrap'), await h.count('#syncFilterWrap')], [0, 0]);
     }
     h.equal('versions from high to low', await h.eval(() => [...document.querySelectorAll('#versionFilterDropdown input')].map(c => c.value)), ['v4.14.8', 'v4.14.6', 'v4.13.0']);
     // two filters and the search together, kept by a refresh
@@ -191,20 +190,21 @@ module.exports = async function (h) {
   await test('columns', async () => {
     const shown = () => h.eval(() => [...document.querySelectorAll('#agentsTable th[data-col]')].filter(t => t.getClientRects().length).map(t => t.dataset.col));
     const cells = () => h.eval(() => [...document.querySelector('#agentsBody tr').cells].filter(c => c.getClientRects().length).length);
-    const all = HEAD.slice(0, 9);
+    const all = HEAD.slice(0, five ? 7 : 9);
     h.equal('all at first', await shown(), all);
     await h.click('#columnsFilterWrap button');
+    h.equal('the columns to choose from', await h.count('#columnsFilterDropdown .multi-select-item'), all.length);
     const labels = {id: 'ID', name: 'Name', ip: 'IP', status: 'Status', os: 'OS', version: 'Version', group: 'Group', node_name: 'Node', synced: 'Sync'};
     for (const c of all) {
       await h.click({in: '#columnsFilterDropdown', sel: '.multi-select-item-text', text: labels[c]});
-      h.equal(c + ' hidden by its name', [await shown(), await cells()], [all.filter(x => x !== c), 10]);
+      h.equal(c + ' hidden by its name', [await shown(), await cells()], [all.filter(x => x !== c), all.length + 1]);
       await h.click(`#columnsFilterDropdown input[data-col="${c}"]`);
-      h.equal(c + ' back by its box', [await shown(), await cells()], [all, 11]);
+      h.equal(c + ' back by its box', [await shown(), await cells()], [all, all.length + 2]);
     }
     await h.click('#columnsFilterDropdown input[data-col="ip"]');
     await h.goto('/');
     await loaded();
-    h.equal('remembered', [await shown(), await cells()], [all.filter(x => x !== 'ip'), 10]);
+    h.equal('remembered', [await shown(), await cells()], [all.filter(x => x !== 'ip'), all.length + 1]);
     await h.click('#columnsFilterWrap button');
     h.equal('the box says so', await h.value('#columnsFilterDropdown input[data-col="ip"]'), false);
     await h.click('#columnsFilterDropdown input[data-col="ip"]');
@@ -228,7 +228,7 @@ module.exports = async function (h) {
     h.equal('versions by number', await col('version'), ['-', 'v4.13.0', 'v4.14.6', 'v4.14.6', ...Array(9).fill('v4.14.8'), 'v4.15.0']);
     await th('version');
     h.equal('versions the other way', (await col('version')).slice(0, 2), ['v4.15.0', 'v4.14.8']);
-    for (const c of ['status', 'os', 'group', 'node_name', 'synced']) {
+    for (const c of ['status', 'os', 'group', ...(five ? [] : ['node_name', 'synced'])]) {
       const text = async () => (await col(c)).map(s => (s === '-' ? '' : s.replace(/\s+/g, c === 'group' ? ',' : ' ')).toLowerCase());
       await th(c);
       const up = await text();
@@ -344,13 +344,21 @@ module.exports = async function (h) {
     h.equal('by group', await ids(), ['003']);
     await h.click(seg('(no group) (1)'));
     h.equal('by no group', await ids(), ['000']);
-    await h.select('#distributionType', 'node');
-    h.equal('by node', await names(), five ? ['Unknown (12)'] : ['node-01 (8)', 'node-02 (4)']);
-    await h.click(seg(five ? 'Unknown (12)' : 'node-02 (4)'));
-    h.equal('the agents of it', (await ids()).length, five ? 12 : 4);
-    await h.select('#distributionType', 'sync');
-    await h.click(seg(five ? 'unknown (12)' : 'synced (12)'));
-    h.equal('by sync', (await ids()).length, 12);
+    if (five) {
+      h.equal('5.x: not by node or sync', await h.eval(() => [...document.getElementById('distributionType').options].filter(o => o.style.display !== 'none').map(o => o.value)), ['status', 'os', 'version', 'group']);
+      await h.page.click('#distributionType');
+      await h.until(() => !!document.querySelector('.jt-select-panel'));
+      h.equal('nor in the list that opens', await h.eval(() => [...document.querySelectorAll('.jt-select-panel .jt-select-option')].map(o => o.innerText.trim())), ['Status', 'OS', 'Version', 'Group']);
+      await h.page.keyboard.press('Escape');
+    } else {
+      await h.select('#distributionType', 'node');
+      h.equal('by node', await names(), ['node-01 (8)', 'node-02 (4)']);
+      await h.click(seg('node-02 (4)'));
+      h.equal('the agents of it', (await ids()).length, 4);
+      await h.select('#distributionType', 'sync');
+      await h.click(seg('synced (12)'));
+      h.equal('by sync', (await ids()).length, 12);
+    }
     await h.select('#distributionType', 'status');
   });
 
@@ -364,10 +372,10 @@ module.exports = async function (h) {
       const d = await h.downloads();
       return [d[d.length - 1], note, d.length];
     };
-    const header = ['ID', 'Name', 'IP', 'Status', 'OS', 'Version', 'Group', 'Node', 'Sync'];
+    const header = ['ID', 'Name', 'IP', 'Status', 'OS', 'Version', 'Group', ...(five ? [] : ['Node', 'Sync'])];
     let [d, note] = await get('CSV');
     let lines = d.text.split('\n');
-    h.equal('CSV', [d.name, note, lines.length, lines[0], lines[2]], ['agents.csv', 'Exported 14 agents to agents.csv', 15, header.join(','), '001,web-01,10.0.10.11,active,Ubuntu 24.04,v4.14.8,"default,web",' + (five ? ',' : 'node-01,synced')]);
+    h.equal('CSV', [d.name, note, lines.length, lines[0], lines[2]], ['agents.csv', 'Exported 14 agents to agents.csv', 15, header.join(','), '001,web-01,10.0.10.11,active,Ubuntu 24.04,v4.14.8,"default,web"' + (five ? '' : ',node-01,synced')]);
     h.check('quotes are doubled', lines[14].includes(`"lab-<b>x</b>'""&"`), lines[14]);
     [d, note] = await get('TSV');
     lines = d.text.split('\n').map(l => l.split('\t'));
@@ -425,7 +433,7 @@ module.exports = async function (h) {
     await h.fill('#agentSearch', 'nothing like this');
     await h.click('.export-dropdown > button');
     await h.click({in: '#exportMenu', sel: '.export-item', text: 'CSV'});
-    await h.until(() => !!document.querySelector('.toast'));
+    await h.until(() => { const n = document.querySelector('.toast'); return !!n && n.getAnimations().every(x => x.playState === 'finished'); });   // it slides in
     await h.click('.toast .toast-close');
     h.equal('gone', await h.count('.toast'), 0);
   });
@@ -929,8 +937,11 @@ module.exports = async function (h) {
     h.equal('back to the manager version', await chosen(), 'latest');
     await h.select('#upgradeWpkFile', 'wazuh_agent_v4.14.8_windows.wpk');
     h.equal('choosing a file chooses WPK', await chosen(), 'wpk');
+    const force = () => h.eval(() => document.getElementById('upgradeForce').disabled);
+    h.equal('a file is sent whatever the version is: nothing to force', await force(), true);
     await h.click('#upgradeCustom');
     await h.fill('#customVersion', '4.14.7');
+    h.equal('a version can be forced', await force(), false);
     await h.click('#upgradeForce');
     h.check('the question', /Upgrade 3 agent\(s\) to v4\.14\.7\?/.test(await start(null, false)));
     h.equal('Cancel goes back to the form as it was', [await title(), await h.value('#customVersion'), await h.value('#upgradeForce'), await chosen()], ['Upgrade Agents', '4.14.7', true, 'custom']);
@@ -985,8 +996,10 @@ module.exports = async function (h) {
     h.equal('one call per agent', (await sent('PUT', '/agents/upgrade')).map(c => c[2]), ['001', '006'].map(a => ({agents_list: a, force: 'true', upgrade_version: '4.14.8'})));
     await h.toast(/Upgrade initiated: 2 success, 0 failed/);
     if (five) {
-      await wait(300);
-      h.check('5.x gives no results, so there is no progress to follow', !await open());
+      await h.modalOpen(/^Upgrades Started Here$/);   // 5.x gives no results to follow
+      await h.until(() => /Waiting for the agent: 2/.test(document.getElementById('modalBody').innerText));
+      await h.click(foot('Close'));
+      await h.modalClosed();
       h.equal('and none is asked for', h.requests.filter(r => /upgrade-result/.test(r.path)).length, 0);
       return;
     }
@@ -1034,14 +1047,39 @@ module.exports = async function (h) {
     await start();
     h.equal('the notice', await h.toast(/1 failed/), 'Upgrade: 1 success, 1 failed');
     if (five) {
-      await h.modalOpen(/^Upgrade Failed$/);
-      h.check('which one and why', /007 build-01/.test(await body()) && /Agent must be active\/connected to upgrade \(current status: disconnected\)/.test(await body()), await body());
+      await h.modalOpen(/^Upgrades Started Here$/);
+      await h.until(() => /001/.test((document.querySelector('#upgradesStarted tbody') || {}).innerText));
+      h.check('the one that was started is in the list', !/007/.test(await h.text('#upgradesStarted tbody')));
+      h.check('which one and why', /Not started:\s*007 build-01/.test(await body()) && /Agent must be active\/connected to upgrade \(current status: disconnected\)/.test(await body()), await body());
       await cross();
       return;
     }
     await h.modalOpen(/^Upgrade Progress$/);
     await h.until(() => /1 Updated/.test(document.getElementById('upgradeProgressContent').innerText));
     h.check('which one and why, not the result of an older upgrade', /1 Failed/.test(await body()) && /Agent must be active\/connected to upgrade \(current status: disconnected\)/.test(await body()) && !/In Progress/.test(await body()), await body());
+    await cross();
+  });
+
+  if (!five) await test('Upgrade: the progress of one batch stays out of the dialog of the next', async () => {
+    await board({set: {results: [result('001', 'Updated'), result('003', 'Updating')]}});
+    const k = hook(/upgrade-result\?agent_ids=001$/, 'hold');
+    await pick('001');
+    await upgrade();
+    await start();
+    await h.modalOpen(/^Upgrade Progress$/);
+    await held(k);
+    await cross();
+    await h.eval(() => clearSelection());
+    await pick('003');
+    await upgrade();
+    await start();
+    await h.modalOpen(/^Upgrade Progress$/);
+    const text = () => h.text('#upgradeProgressContent');
+    await h.until(() => /1 In Progress/.test(document.getElementById('upgradeProgressContent').innerText));
+    await unhook(k);
+    await wait(900);
+    h.check('the agent of this batch', /003/.test(await text()) && !/001/.test(await text()), await text());
+    h.equal('and it is still followed', await h.eval(() => upgradeProgressInterval !== null), true);
     await cross();
   });
 
@@ -1086,7 +1124,7 @@ module.exports = async function (h) {
     await go();
     h.equal('the manager gets the full path', (await sent('PUT', '/agents/upgrade_custom')).map(c => c[2]), [{agents_list: '004,010', file_path: root.upgrade + '/wazuh_agent_v4.14.8_windows.wpk'}]);
     h.equal('the notice', await h.toast(/queued/), 'Custom upgrade queued for 1 agent(s)');
-    await h.modalOpen(five ? /^Upgrade Failed$/ : /^Upgrade Progress$/);
+    await h.modalOpen(five ? /^Upgrades Started Here$/ : /^Upgrade Progress$/);
     await h.until(() => /agent is not active/.test(document.getElementById('modalBody').innerText));
     h.check('the refused one with its reason', five || /1 Updated/.test(await body()) && /1 Failed/.test(await body()), await body());
     await cross();
@@ -1100,6 +1138,117 @@ module.exports = async function (h) {
     await go();
     h.equal('the call refused', await h.toast(/failed/), 'Upgrade failed: Permission denied: ' + ODD);
     h.check('no progress', !await open());
+  });
+
+  await test('the upgrades started here', async () => {
+    allow(/agents\/upgrades$/, 500, 'GET');
+    const view = async () => { await h.click('#btnUpgradesStarted'); await h.modalOpen(/^Upgrades Started Here$/); await h.until(() => !document.querySelector('#modalBody .spinner')); return body(); };
+    const again = async want => { await h.clickApi(foot('Refresh'), /GET \/api\/agents\/upgrades$/); await h.until(s => new RegExp(s).test(document.getElementById('modalBody').innerText), want); };
+    const table = () => h.eval(() => [...document.querySelectorAll('#upgradesStarted tbody tr')].map(r => [...r.cells].map(c => c.innerText.trim().replace(/\s+/g, ' '))).map(c => [...c.slice(0, 5), c[6]]));
+    h.check('none yet', /No upgrade was started here in the last 30 days/.test(await view()));
+    await h.click(foot('Close'));
+    await h.modalClosed();
+    await pick('001', '006', '008');
+    await upgrade();
+    await h.click('#upgradeCustom');
+    await h.fill('#customVersion', '4.14.10');
+    await start();
+    await h.modalOpen(five ? /^Upgrades Started Here$/ : /^Upgrade Progress$/);
+    await cross();
+    const first = await view();
+    h.check('all three wait, no advice yet', /Waiting for the agent: 3/.test(first) && !/On the host/.test(first), first);
+    await board({started_ago: 20, change: {'001': {version: 'v4.14.10'}, '006': {status: 'disconnected'}}});
+    await again('Did not come back: 1');
+    const names = await h.eval(() => agents.map(a => [a.id, a.name]));
+    const label = id => id + ' ' + names.find(n => n[0] === id)[1];
+    const who = (await table())[0][5];
+    h.equal('the worst first', (await table()).map(r => [r[0], r[1], r[2], r[4]]), [
+      [label('006'), 'Did not come back', 'v4.14.6 disconnected', 'v4.14.10'],
+      [label('008'), 'Still on the old version', 'v4.14.8', 'v4.14.10'],
+      [label('001'), 'Upgraded', 'v4.14.10', 'v4.14.10']]);
+    h.equal('the version before', (await table()).map(r => r[3]), ['v4.14.6', 'v4.14.8', 'v4.14.8']);
+    h.check('who started it', who.length > 0, who);
+    h.check('what to do on the host', /upgrade\/upgrade\.log on Windows/.test(await body()));
+    await board({change: {'001': {version: 'v4.14.10'}}});
+    await cross();
+    await h.eval(() => clearSelection());
+    await refresh();
+    await pick('001', '010');       // has the version already; cannot be asked
+    await upgrade();
+    await h.click('#upgradeCustom');
+    await h.fill('#customVersion', '4.14.10');
+    await start();
+    await h.modalOpen(five ? /^Upgrades Started Here$/ : /^Upgrade Progress$/);
+    if (five) h.check('the refused one is named above the list', /Not started:\s*010 [^:]+: /.test(await body()), await body());
+    await cross();
+    await board({started_ago: 20});
+    await view();
+    h.check('the version proves nothing', /Not clear from the version: 1/.test(await body()) && /had this version before/.test(await body()), await body());
+    const k = hook(/agents\/upgrades$/, {error: 'broken ' + ODD}, {status: 500});
+    await again('Error: broken');
+    h.check('the reason as text', (await body()).includes('broken ' + ODD));
+    await unhook(k);
+    const gone = hook(/agents\/upgrades$/, 'drop');
+    await h.click(foot('Refresh'));
+    await h.until(() => /Backend Service Unavailable/.test(document.getElementById('modalBody').innerText));
+    await unhook(gone);
+    await cross();
+  });
+
+  await test('Upgrade: a late answer leaves an editor alone', async () => {
+    await pick('001', '010');
+    await upgrade();
+    await h.click(foot('Upgrade'));
+    await h.modalOpen(/^Confirm$/);
+    const k = hook(/POST \/api\/agents\/upgrade$/, 'hold');
+    await h.click(foot('Confirm'));
+    await held(k);
+    await h.tab('groups');
+    await h.click({in: '#groupsBody', text: 'agent.conf'});
+    await h.modalOpen(/^agent\.conf - /);
+    const at = await title();
+    await clean();
+    await unhook(k);
+    h.check('the refusal is a notice', /must be active/.test(await h.toast(/010: /)), at);
+    await wait(300);
+    h.equal('the editor is still on screen', await title(), at);
+    await cross();
+    await h.tab('agents');
+    await loaded();
+    if (!five) h.equal('Upgrade Progress follows the new batch', await h.eval(() => [lastUpgradedAgentIds.join(), upgradeHistoryCleared, Object.keys(lastUpgradeRefused).join()]), ['001,010', false, '010']);
+    if (!five) {
+      await h.click('#btnUpgradeProgress');
+      await h.modalOpen(/^Upgrade Progress$/);
+      await h.until(() => /must be active/.test(document.getElementById('allUpgradeProgressContent').innerText));
+      h.check('with the refused one', /010/.test(await h.text('#allUpgradeProgressContent')) && /1 Failed/.test(await h.text('#allUpgradeProgressContent')), await h.text('#allUpgradeProgressContent'));
+      await cross();
+      // the answer of an older batch does not take the place of a newer one
+      h.equal('the newest batch is followed', await h.eval(() => { const was = [followedTurn, lastUpgradedAgentIds, lastUpgradeRefused]; followUpgrade(followedTurn - 1, ['099']); return lastUpgradedAgentIds === was[1] && lastUpgradeRefused === was[2]; }), true);
+    }
+    // the editor was asked for, but has not come yet
+    await h.eval(() => clearSelection());
+    await pick('003');
+    await upgrade();
+    await h.click(foot('Upgrade'));
+    await h.modalOpen(/^Confirm$/);
+    const u = hook(/POST \/api\/agents\/upgrade$/, 'hold'), c = hook(/GET \/api\/groups\/[^/]+\/config$/, 'hold');
+    await h.click(foot('Confirm'));
+    await held(u);
+    await h.tab('groups');
+    await h.click({in: '#groupsBody', text: 'agent.conf'});
+    await held(c);
+    await unhook(u);
+    await wait(900);
+    h.equal('no dialog comes before the editor', await h.count('#modal.show'), 0);
+    await unhook(c);
+    await h.modalOpen(/^agent\.conf - /);
+    await cross();
+    await h.tab('agents');
+    await loaded();
+    await h.click('#btnUpgradesStarted');
+    await h.until(() => /001/.test((document.querySelector('#upgradesStarted tbody') || {}).innerText));
+    h.check('the other one is in the list', !/010/.test(await h.text('#upgradesStarted tbody')));
+    await cross();
   });
 
   await test('Upgrade: the server fails', async () => {
