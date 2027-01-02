@@ -704,7 +704,7 @@
   <rule id="133768" level="6">
     <if_sid>133700</if_sid>
     <field name="jt_ai.tool" type="pcre2">^Bash$</field>
-    <field name="jt_ai.cmd" type="pcre2">(?:^|[\s;\x26|(`'"])(?:sudo\s+)?(?:nmap|masscan|zmap|rustscan|naabu|unicornscan)\s</field>
+    <field name="jt_ai.cmd" type="pcre2">(?:^|[;\x26|(`\n]|\b(?:then|do|else)\s|\b(?:(?:ba|z|da|k)?sh|su)(?:\s+[^\s'";|\x26]+){0,6}?\s+-\w*c\s+['"]|\bssh(?:\s+(?:-\w*[BbcDEeFIiJLlmOopQRSWw]\s+[^-\s]\S*|-\S+))*\s+[^-\s]\S*\s+['"]?)\s*(?:(?:/\S*/)?(?:sudo|timeout|nice|env|xargs|time|nohup|exec)(?:\s+(?:-[ugI]\s+[^-\s]\S*|-\S+|\d\S*|\w+=\S*))*+\s+|\w+=\S*\s+)*+(?:/\S*/)?(?:nmap|masscan|zmap|rustscan|naabu|unicornscan)\s</field>
     <description>AI agent $(jt_ai.agent) ($(jt_ai.user) on $(jt_ai.host)) ran a network scanner</description>
     <mitre>
       <id>T1046</id>

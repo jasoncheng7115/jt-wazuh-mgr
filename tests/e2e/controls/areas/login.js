@@ -51,6 +51,7 @@ module.exports = async function (h) {
   const signedOut = async () => { await h.take(); await page.goto('about:blank'); await h.goto('/logout'); await h.find('#username'); };
   const pick = async (menu, text) => { await clearToasts(); await h.click(menu); await leave({in: '.jtwz-lang-menu', text}); };
   /* Waits until the page has stopped going from one address to another. */
+  const SLOW = Number(process.env.E2E_SLOW) || 1;
   const settled = async () => {
     let loads = 0;
     const count = f => { if (f === page.mainFrame()) loads++; };
@@ -60,6 +61,9 @@ module.exports = async function (h) {
     page.off('framenavigated', count);
     return loads;
   };
+
+  // back at the login form; on a busy host that can take longer than settled() waits for the next page
+  const formBack = () => page.waitForFunction(() => location.pathname === '/login' && !!document.getElementById('username'), {timeout: 9000 * SLOW, polling: 60});
 
   /* Every test starts signed out, or signed in when its name begins with "in the app". */
   const test = (name, fn) => h.test(name, async () => {
@@ -453,12 +457,13 @@ module.exports = async function (h) {
       h.equal(`${s} seconds: colour`, await colour(), want);
     }
     await away();
-    await board({session_in: 7});
+    const secs = Math.ceil(7 * SLOW);                          // the page has to be loaded before it ends
+    await board({session_in: secs});
     await h.take();
     await page.goto(app, {waitUntil: 'domcontentloaded'});     // not network idle: the page itself leaves two seconds after the end
     const end = await h.eval(() => sessionExp - Date.now() / 1000);
-    h.check('the short session is the one the page has', end <= 7, end);
-    await h.until(() => document.getElementById('sessionTimer') && document.getElementById('sessionTimer').innerText === 'Session expired');
+    h.check('the short session is the one the page has', end <= secs, end);
+    await page.waitForFunction(() => document.getElementById('sessionTimer') && document.getElementById('sessionTimer').innerText === 'Session expired', {timeout: 9000 * SLOW + secs * 1000, polling: 60});
     h.equal('says so', await h.toast(/expired/), 'Session expired. Redirecting to login...');
     await h.until(() => location.pathname === '/login' && !!document.getElementById('username'));
     await h.login();
@@ -512,6 +517,7 @@ module.exports = async function (h) {
     h.equal('with a new token the work goes on', await h.text('.user-meta strong'), 'soc-analyst');
     await board({revoke: 1, auth: '401'});     // the user was deleted, or has another password
     await h.click(AGENTS);
+    await formBack();
     const again = await settled();
     h.check('comes to rest as well', again <= 3, again + ' page loads');
     h.equal('the login form says why', [await h.count('#username'), await said()], [1, 'Session expired. Please login again.']);
@@ -520,6 +526,7 @@ module.exports = async function (h) {
     await inApp();
     await board({refuse_all: 1});              // every token is refused, new ones too
     await h.click(AGENTS);
+    await formBack();
     const last = await settled();
     h.check('and no circle here', last <= 6, last + ' page loads');
     h.equal('the login form', await h.count('#username'), 1);

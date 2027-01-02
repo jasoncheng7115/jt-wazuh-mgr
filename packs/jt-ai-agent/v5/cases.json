@@ -1463,6 +1463,132 @@
   "note": "1.5 network scanner"
  },
  {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ssh -T host grep nmap inventory.txt\",\"cmd_len\":35}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 ssh options with and without a value"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ssh -T -p 2222 root@h nmap -sn 10.0.0.0/24\",\"cmd_len\":42}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 ssh options with and without a value"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"grep -c 'nmap ' inventory.txt\",\"cmd_len\":29}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 the -c of a shell, not of grep"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"bash -lc 'nmap -A 10.0.0.5'\",\"cmd_len\":27}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 the -c of a shell, not of grep"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"sudo apt-get install nmap -y\",\"cmd_len\":28}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 no scan"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"sudo grep nmap inventory.txt\",\"cmd_len\":28}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 no scan"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ssh h 'apt-get install nmap -y'\",\"cmd_len\":31}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 no scan"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"sudo -u root nmap -p 22 10.0.0.5\",\"cmd_len\":32}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 a scan behind another command"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"bash -c \\\"nmap -A 10.0.0.5\\\"\",\"cmd_len\":26}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 a scan behind another command"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ssh -i key root@h nmap -sn 10.0.0.0/24\",\"cmd_len\":38}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 a scan behind another command"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ps -ef | grep -i nmap | grep -v grep\",\"cmd_len\":36}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 looking for the word is no scan"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"apt-get install nmap -y\",\"cmd_len\":23}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133702"
+  ],
+  "from4x": "133702 L3",
+  "note": "1.7.6 installing it is no scan"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"ssh admin@10.0.0.5 '/usr/bin/nmap -sn 10.0.0.0/24'\",\"cmd_len\":50}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 with its path, on another host"
+ },
+ {
+  "event": "jt-ai-agent: {\"jt_ai\":{\"v\":1,\"ts\":\"2026-11-15T14:00:00+0800\",\"host\":\"devbox\",\"user\":\"dev\",\"event\":\"PreToolUse\",\"session\":\"s-b\",\"cwd\":\"/opt/p\",\"tool\":\"Bash\",\"agent\":\"claude-code\",\"cmd\":\"cd /tmp && timeout 60 nmap -p 22 10.0.0.5\",\"cmd_len\":41}}",
+  "location": "/var/log/jt-ai-agent/actions.log",
+  "rules": [
+   "133768"
+  ],
+  "from4x": "133768 L6",
+  "note": "1.7.6 behind timeout"
+ },
+ {
   "event_b64": "anQtYWktYWdlbnQ6IHsianRfYWkiOnsidiI6MSwidHMiOiIyMDI2LTExLTE1VDE0OjAwOjAwKzA4MDAiLCJob3N0IjoiZGV2Ym94IiwidXNlciI6ImRldiIsImV2ZW50IjoiUHJlVG9vbFVzZSIsInNlc3Npb24iOiJzLWIiLCJjd2QiOiIvb3B0L3AiLCJ0b29sIjoiQmFzaCIsImFnZW50IjoiY2xhdWRlLWNvZGUiLCJjbWQiOiJ4bXJpZyAtLXZlcnNpb24iLCJjbWRfbGVuIjoxNX19",
   "location": "/var/log/jt-ai-agent/actions.log",
   "rules": [

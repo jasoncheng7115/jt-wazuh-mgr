@@ -740,11 +740,13 @@ def _count_unittest_tests():
         classes = {n.name: n for n in ast.parse(read(path)).body if isinstance(n, ast.ClassDef)}
 
         def names(cls):
-            found = {f.name for f in cls.body if isinstance(f, ast.FunctionDef) and f.name.startswith('test_')}
+            found = set()
             for base in cls.bases:
                 if isinstance(base, ast.Name) and base.id in classes:
                     found |= names(classes[base.id])
-            return found
+            # "test_x = None" switches an inherited test off
+            found -= {n.id for a in cls.body if isinstance(a, ast.Assign) for t in a.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+            return found | {f.name for f in cls.body if isinstance(f, ast.FunctionDef) and f.name.startswith('test_')}
         total += sum(len(names(c)) for c in classes.values())
     return total
 

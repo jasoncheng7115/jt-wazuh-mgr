@@ -180,7 +180,7 @@ class TestStored5(TestStored):
     five = True
 
 
-class TestModel(Site):
+class ModelSetup(Site):
     settings = {'enabled': True, 'analysis_enabled': True, 'attackers_per_hour': 4, 'llm_servers': [SPARK], 'default_llm': SPARK['name']}
 
     def setUp(self):
@@ -202,6 +202,8 @@ class TestModel(Site):
     def judge(self, ip, lang='en'):
         return at.judge(self.of(ip)['id'], self.settings, self.server, 'me', lang)
 
+
+class TestModel(ModelSetup):
     def test_what_the_model_gets_is_data(self):
         self.judge(TALKS)
         system, user = (m['content'] for m in self.asked_of_model[0])
@@ -303,8 +305,7 @@ class TestModel(Site):
 SESSION = ai_service.session         # the real one: setUp() below replaces it
 
 
-class TestAutoBlock(TestModel):
-    """Blocking without a person (v1.76.0): its own switch, only what the model is sure of, and never twice by mistake."""
+class AutoBlockSetup(ModelSetup):
     def setUp(self):
         super().setUp()
         self.on = dict(self.settings, attackers_auto_block=True, attackers_block_per_hour=10)
@@ -344,6 +345,14 @@ class TestAutoBlock(TestModel):
     def decided(self, pid, ago):
         ai_store._write('UPDATE proposal SET decided_ts=? WHERE id=?', (time.time() - ago, pid))
 
+    def why(self, ip, account=True, **settings):
+        rows = at.view()['rows']
+        at.explain(rows, dict(self.on, **settings), account)
+        return next(s['auto'] for g in rows for s in g['sources'] if s['ip'] == ip)
+
+
+class TestAutoBlock(AutoBlockSetup):
+    """Blocking without a person (v1.76.0): its own switch, only what the model is sure of, and never twice by mistake."""
     def test_it_blocks_what_the_model_is_sure_of(self):
         self.read(SQLI)
         self.seen(SQLI, 60)
@@ -429,11 +438,6 @@ class TestAutoBlock(TestModel):
         self.assertEqual(at.auto_block(object, self.on), [])
         self.decided(ai_store.list_proposals(5)[0]['id'], at.AUTO_RETRY + 60)
         self.assertEqual(at.auto_block(object, self.on), [(GUESS, False)])
-
-    def why(self, ip, account=True, **settings):
-        rows = at.view()['rows']
-        at.explain(rows, dict(self.on, **settings), account)
-        return next(s['auto'] for g in rows for s in g['sources'] if s['ip'] == ip)
 
     def test_why_an_address_is_not_blocked_is_what_the_program_does(self):
         """What the interface says and what auto_due() does come from the same function; here each answer is checked."""
@@ -602,7 +606,7 @@ class TestAutoBlock(TestModel):
         self.assertEqual(ai_actions.block_command('ubuntu', cmds, auto=True), ('a', 600))
 
 
-class TestAutoBlock5(TestAutoBlock):
+class TestAutoBlock5(AutoBlockSetup):
     five = True
 
     def test_it_blocks_what_the_model_is_sure_of(self):
@@ -610,12 +614,6 @@ class TestAutoBlock5(TestAutoBlock):
         self.seen(SQLI, 60)
         self.assertEqual(at.auto_block(object, self.on), [])
         self.assertEqual(self.ran, [])
-
-
-for _c, _names in ((TestAutoBlock, [n for n in dir(TestModel) if n.startswith('test_')]),
-                   (TestAutoBlock5, [n for n in dir(TestAutoBlock) if n.startswith('test_') and n != 'test_it_blocks_what_the_model_is_sure_of'])):
-    for _n in _names:                # inherited for the set-up only
-        setattr(_c, _n, None)
 
 
 class TestModel5(TestModel):

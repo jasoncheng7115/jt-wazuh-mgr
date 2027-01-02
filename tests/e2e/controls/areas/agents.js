@@ -1040,6 +1040,29 @@ module.exports = async function (h) {
     await cross();
   });
 
+  if (five) await test('the distribution: 5.x is recognized while the list is open', async () => {
+    await h.eval(() => {       // as it is before /capabilities answers
+      document.querySelectorAll('#distributionType option').forEach(o => { o.style.display = ''; });
+      document.getElementById('distributionType').value = 'node';
+    });
+    const k = hook(/\/capabilities$/, 'hold');
+    const done = h.eval(() => applyServerCapabilities());
+    await held(k);
+    await h.eval(() => document.body.classList.remove('version-unknown'));
+    await h.page.click('#distributionType');
+    await h.until(() => !!document.querySelector('.jt-select-panel'));
+    await unhook(k);
+    await done;
+    h.equal('the list is closed and a choice 5.x has is taken', await h.eval(() => [document.querySelectorAll('.jt-select-panel').length, document.getElementById('distributionType').value]), [0, 'status']);
+  });
+
+  await test('the version answer leaves another open menu alone', async () => {
+    await h.eval(() => toggleMultiSelect('statusFilter'));
+    await h.eval(() => applyServerCapabilities());
+    h.check('the status filter is still open', await h.eval(() => document.getElementById('statusFilterDropdown').classList.contains('show')));
+    await h.eval(() => toggleMultiSelect('statusFilter'));
+  });
+
   await test('Upgrade: some agents refused', async () => {
     await board({set: {results: [result('001', 'Updated'), result('007', 'Updated')]}});
     await pick('001', '007');

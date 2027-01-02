@@ -386,7 +386,7 @@ normalize:
     map:
       - _ai.r: "r133741"
       - event.action: "vscode-settings-changed"
-  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:^|[\\\\s;\\\\x26|(`\\\\x27\"])(?:sudo\\\\s+)?(?:nmap|masscan|zmap|rustscan|naabu|unicornscan)\\\\s')"
+  - check: "exists($_ai.ok) AND not_exists($_ai.r) AND exists($_ai.cmd) AND exists($_ai.tool) AND ($_ai.tool == 'Bash') AND regex_match($_ai.cmd, '(?:^|[;\\\\x26|(`\\\\n]|\\\\b(?:then|do|else)\\\\s|\\\\b(?:(?:ba|z|da|k)?sh|su)(?:\\\\s+[^\\\\s\\\\x27\";|\\\\x26]+){0,6}?\\\\s+-\\\\w*c\\\\s+[\\\\x27\"]|\\\\bssh(?:\\\\s+(?:-\\\\w*[BbcDEeFIiJLlmOopQRSWw]\\\\s+[^-\\\\s]\\\\S*|-\\\\S+))*\\\\s+[^-\\\\s]\\\\S*\\\\s+[\\\\x27\"]?)\\\\s*(?:(?:/\\\\S*/)?(?:sudo|timeout|nice|env|xargs|time|nohup|exec)(?:\\\\s+(?:-[ugI]\\\\s+[^-\\\\s]\\\\S*|-\\\\S+|\\\\d\\\\S*|\\\\w+=\\\\S*))*\\\\s+|\\\\w+=\\\\S*\\\\s+)*(?:/\\\\S*/)?(?:nmap|masscan|zmap|rustscan|naabu|unicornscan)\\\\s')"
     map:
       - _ai.r: "r133768"
       - event.action: "network-scan"

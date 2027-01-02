@@ -4,6 +4,16 @@ All notable changes to **jt-wazuh-mgr** are documented here.
 
 [English](CHANGELOG.md) | [繁體中文](CHANGELOG-zh-TW.md) | [日本語](CHANGELOG-ja.md)
 
+## v1.78.0 (2027-01-02)
+
+**Fixed**
+
+- Wazuh 5.x (beta): when the page loaded slowly, the distribution list on the Agents tab could stay on "Node" or "Sync", which 5.x does not have. It now switches to a choice the server supports.
+
+**Rule pack jt-ai-agent 1.7.6**
+
+- "Ran a network scanner" (133768) is no longer raised when an AI agent only searches for a scanner's name or installs it. (A search text that is itself written like a command line can still raise it.) A scanner started with its full path, or through a command such as `timeout`, is recognized.
+
 ## v1.77.0 (2027-01-02)
 
 **What became of the agent upgrades you started**

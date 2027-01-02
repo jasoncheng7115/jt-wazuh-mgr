@@ -3042,7 +3042,19 @@ HTML_TEMPLATE = '''
             if (!info || info.error) return;
             serverInfo = info;
             serverCapabilities = info.capabilities || {};
-            document.querySelectorAll('[data-needs]').forEach(el => { el.style.display = capOn(el.dataset.needs) ? '' : 'none'; });
+            const lists = new Set();                // the lists whose choices changed
+            document.querySelectorAll('[data-needs]').forEach(el => {
+                const d = capOn(el.dataset.needs) ? '' : 'none';
+                if (el.tagName === 'OPTION' && el.style.display !== d) lists.add(el.closest('select'));
+                el.style.display = d;
+            });
+            lists.forEach(s => {
+                s.dispatchEvent(new Event('jtwz-options', { bubbles: true }));       // an open picker of it is out of date
+                const o = s.options[s.selectedIndex];
+                if (!o || o.style.display !== 'none') return;
+                s.selectedIndex = [...s.options].findIndex(x => x.style.display !== 'none');
+                s.dispatchEvent(new Event('change', { bubbles: true }));
+            });
             applyColumnVisibility();
             if (info.beta) {
                 // 5.x support is beta until 5.0 has been in use for a while (user, 2026-11-09)
@@ -15959,6 +15971,7 @@ HTML_TEMPLATE = '''
             }
 
             document.addEventListener('jtwz-menu-open', function (e) { if (e.detail !== 'jt-select') close(false); });
+            document.addEventListener('jtwz-options', function (e) { if (cur === e.target) close(false); });
 
             // Touch screens keep the platform picker. On iPad / iPhone a <select> that gets focus
             // opens the native picker no matter what, so drawing our list as well showed two at
